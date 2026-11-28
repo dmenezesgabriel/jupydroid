@@ -48,6 +48,13 @@ class SpaceDirs(val spaceDir: File) {
   val gnuPkgs: File get() = File(spaceDir, SPACE_GNU_PKGS_DIR)
 
   /**
+   * `pkgs-gnu/bin`'s scripts as the terminal meets them: a same-named `#!/bin/sh` wrapper per
+   * script, exec'ing it under the glibc kernel env ([GnuConsoleScriptBridge]). On PATH after
+   * `pkgs/bin`, so a musl-side install still shadows ([SpaceRuntime]'s environment).
+   */
+  val gnuBin: File get() = File(spaceDir, "gnu-bin")
+
+  /**
    * [dir]'s path as a process in this Space sees it: the Space is its own `/` under proot
    * (ADR-0073), so that is its path under [spaceDir]. `inRoot(workspace)` is `/home/jupydroid`.
    */
@@ -58,7 +65,7 @@ class SpaceDirs(val spaceDir: File) {
 
   /** Creates whichever of the Space's writable directories are missing; never touches their contents. */
   fun ensure() {
-    listOf(workspace, runtime, tmp, pkgs, gnuPkgs).forEach { dir ->
+    listOf(workspace, runtime, tmp, pkgs, gnuPkgs, gnuBin).forEach { dir ->
       check(dir.isDirectory || dir.mkdirs()) { "could not create '$dir': expected a directory, found ${shapeOf(dir)}" }
     }
   }

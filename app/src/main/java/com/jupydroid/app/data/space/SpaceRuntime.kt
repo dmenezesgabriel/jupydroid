@@ -64,11 +64,14 @@ class SpaceRuntime(
     "PIP_ONLY_BINARY" to ":all:",
     "PIP_BREAK_SYSTEM_PACKAGES" to "1",
     // pkgs/bin first, so a user's console script shadows the shipped one - the precedence
-    // ~/.local/bin takes over /usr/bin on a desktop. The rest is the image's own login PATH
+    // ~/.local/bin takes over /usr/bin on a desktop. gnu-bin trails it: the bridge's wrappers
+    // (SpaceDirs.gnuBin) answer for pkgs-gnu/bin's scripts under the glibc kernel env, and a
+    // musl-side install of the same name still shadows. The rest is the image's own login PATH
     // (etc/profile in the shipped rootfs) - a Space's shell is never login, so this is the
     // only PATH a terminal sees, and /sbin/apk must resolve through it.
     "PATH" to listOf(
       dirs.inRoot(File(dirs.pkgs, "bin")),
+      dirs.inRoot(dirs.gnuBin),
       "/usr/local/sbin",
       "/usr/local/bin",
       "/usr/sbin",

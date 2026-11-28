@@ -168,11 +168,15 @@ class SpaceRuntimeTest {
     assertEquals(File(nativeDir, ProotCommand.PROOT_LOADER).path, env["PROOT_LOADER"])
   }
 
-  /** Android's own PATH would leak toybox into the Space; the image supplies its own. */
+  /**
+   * Android's own PATH would leak toybox into the Space; the image supplies its own. `/gnu-bin`
+   * trails `/pkgs/bin`: the bridge's gnu-script wrappers live there, and a musl-side install still
+   * shadows a gnu one with the same name ([SpaceDirs.gnuBin]).
+   */
   @Test
   fun environment_confinesPathToTheImage() {
     assertEquals(
-      "/pkgs/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+      "/pkgs/bin:/gnu-bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
       runtime.environment()["PATH"],
     )
   }
