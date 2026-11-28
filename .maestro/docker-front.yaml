@@ -1,0 +1,53 @@
+appId: com.jupydroid.app
+---
+# `docker` answering in a real terminal: version names the engine, pull lands the image,
+# run returns the guest's own output, images lists it, a wrong --network is declined.
+#
+# **TABLET ONLY (SM-X216B):** the emulator ships no rootfs, so its terminal has no shell.
+# The terminal draws to a `Canvas`, so nothing here is asserted by Maestro text - the flow
+# redirects each command's output to `docker-front.txt` and the driver reads it back with
+# `run-as`. `docker run`'s magic string is the oracle no pty echo can fake: only a guest
+# that exec'd could print it.
+- launchApp
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow: open-base-space.yaml
+- tapOn:
+    id: "launcher-card-NEW_TERMINAL"
+- extendedWaitUntil:
+    visible: "Tab: Terminal .*"
+    timeout: 300000
+- waitForAnimationToEnd:
+    timeout: 15000
+- takeScreenshot: 01-a-shell
+
+# Focus is taken, not waited for - `terminal-tablet.yaml` measured the first inputText's
+# leading keystrokes racing the IME's connection setup. A tap settles it before typing.
+- tapOn:
+    id: "terminal-input"
+- inputText: "docker version > docker-front.txt 2>&1; echo vrc=$? >> docker-front.txt"
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 15000
+- takeScreenshot: 02-version
+
+- inputText: "docker pull alpine >> docker-front.txt 2>&1; echo pullrc=$? >> docker-front.txt"
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 90000
+- takeScreenshot: 03-pull
+
+- inputText: "docker run alpine echo docker-front-magic-42 >> docker-front.txt 2>&1; echo runrc=$? >> docker-front.txt"
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 30000
+- takeScreenshot: 04-run
+
+- inputText: "docker images >> docker-front.txt 2>&1; docker run --network bridge alpine true >> docker-front.txt 2>&1; echo netrc=$? >> docker-front.txt; echo DONE >> docker-front.txt"
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 20000
+- hideKeyboard
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 05-images-and-net-decline

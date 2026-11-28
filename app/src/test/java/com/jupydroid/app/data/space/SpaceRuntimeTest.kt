@@ -424,6 +424,16 @@ class SpaceRuntimeTest {
     )
   }
 
+  /**
+   * `docker` and the `pd`/`proot-distro` escape hatch resolve proot through PD_PROOT_BIN,
+   * which must name the app's shim or a direct `pd` call dies PATH-searching for `proot`
+   * (`app/src/main/assets/space-tools/docker_pd.py` sets the same for `docker`).
+   */
+  @Test
+  fun environment_pointsProotDistroAtTheAppsProotShim() {
+    assertEquals("/usr/local/bin/jupydroid-proot", runtime.environment()["PD_PROOT_BIN"])
+  }
+
   private fun rootOf(command: List<String>): String = command[command.indexOf("-r") + 1]
 
   private fun spaceWithHandler(): File = spaceWith("lib/libsigsys_report.so")

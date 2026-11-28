@@ -79,7 +79,7 @@ class SpaceRuntime(
       "/sbin",
       "/bin",
     ).joinToString(":"),
-  ) + spaceIdentity() + sigsysHandler() + dnsResolverShim()
+  ) + spaceIdentity() + prootDistroProot() + sigsysHandler() + dnsResolverShim()
 
   /**
    * The `jupydroid-proot` shim names its launch socket `jupydroid-proot-<id>` from this
@@ -87,6 +87,15 @@ class SpaceRuntime(
    * `spaces/<id>` (`app/src/main/java/com/jupydroid/app/data/space/SpacesDirectory.kt`).
    */
   private fun spaceIdentity(): Map<String, String> = mapOf("JUPYDROID_SPACE_ID" to spaceDir.name)
+
+  /**
+   * proot-distro resolves proot through PD_PROOT_BIN, not PATH: without the override a
+   * `pd`/`proot-distro` call (the escape hatch beside `docker`, which sets it itself) would
+   * search PATH for a `proot` that is deliberately absent - the app's shim is the only
+   * proot a Space may spawn, because it reaches the sibling-launch service instead of
+   * nesting (proot-distro@f8abdd9 proot_distro/cli.py).
+   */
+  private fun prootDistroProot(): Map<String, String> = mapOf("PD_PROOT_BIN" to "/usr/local/bin/jupydroid-proot")
 
   /**
    * Android refuses syscalls outside bionic's allowlist with SECCOMP_RET_TRAP, and an

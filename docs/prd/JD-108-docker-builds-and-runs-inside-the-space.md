@@ -211,7 +211,7 @@ Not `shipped` until this has run on the tablet, with the frames looked at.
       (The socket's `<spaceId>` reaches the shim as `JUPYDROID_SPACE_ID`, a new derived
       variable `SpaceRuntime` exports from the Space dir's own name; the shim strips
       `LD_*`/`JUPYDROID_*` from the env it forwards - those name Space-internal paths.)
-- [ ] T3 — `docker` front (space-tools): verb map onto `proot_distro.command_*`, `PD_PROOT_BIN`
+- [x] T3 — `docker` front (space-tools): verb map onto `proot_distro.command_*`, `PD_PROOT_BIN`
       to the shim, `-p`/network notes, `exec` semantics message; install wiring that
       `pip install proot-distro`s into `/pkgs` like the env-helper installs its script.
 - [ ] T4 — guest preload policy: daemon binds the Space's `libproc_fd_shim.so` into every

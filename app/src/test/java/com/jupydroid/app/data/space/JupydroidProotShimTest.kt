@@ -31,6 +31,21 @@ class JupydroidProotShimTest {
     assertEquals(HELPER_MODE, Files.getPosixFilePermissions(shim.toPath()))
   }
 
+  /**
+   * proot-distro execs its proot under a login env that strips `JUPYDROID_SPACE_ID`, so the
+   * id must also live where a stripped env cannot lose it: the Space's rootfs. The shim reads
+   * `etc/jupydroid/space-id` when the variable is absent
+   * (`app/src/main/assets/space-tools/jupydroid_proot.py`).
+   */
+  @Test
+  fun install_writesTheSpaceIdWhereAStrippedEnvCanStillFindIt() = runTest {
+    val spaceDir = tempFolder.newFolder("space-1")
+
+    JupydroidProotShim.install(spaceDir, openAsset = { SCRIPT.toByteArray().inputStream() })
+
+    assertEquals("space-1", File(spaceDir, "etc/jupydroid/space-id").readText())
+  }
+
   /** Every Space start rewrites the shim, so an APK update reaches Spaces already extracted. */
   @Test
   fun install_rewritesAnOlderScript() = runTest {

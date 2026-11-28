@@ -5,6 +5,7 @@ back as the shim's own. The fake binds the same abstract socket name the app's s
 would, so the shim under test runs unmodified as a subprocess."""
 
 import array
+import importlib.util
 import itertools
 import json
 import os
@@ -13,11 +14,21 @@ import socket
 import struct
 import subprocess
 import sys
+import tempfile
 import threading
 import unittest
 
 SHIM = os.path.join(os.path.dirname(os.path.abspath(__file__)), "jupydroid_proot.py")
 SECONDS = 15
+
+
+def load_shim():
+    """The shim as a module - its id resolution is unit-testable without a spawn."""
+    spec = importlib.util.spec_from_file_location("jupydroid_proot", SHIM)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
 
 FRAME_STDIN = 1
 FRAME_STDIN_EOF = 2
@@ -269,6 +280,27 @@ class JupydroidProotShimTest(unittest.TestCase):
 
         self.assertNotEqual(0, proc.returncode)
         self.assertIn(b"JUPYDROID_SPACE_ID", proc.stderr)
+
+    def test_reads_the_space_id_file_when_the_env_is_stripped(self) -> None:
+        """proot-distro execs proot under its own clean login env, which drops
+        `JUPYDROID_SPACE_ID` - the file `JupydroidProotShim` writes into the
+        Space's rootfs is the channel that survives (`docker run` proves it on
+        device in `DockerFrontDeviceTest`)."""
+        shim = load_shim()
+        tmp = tempfile.mkdtemp()
+        id_file = os.path.join(tmp, "space-id")
+        with open(id_file, "w") as fh:
+            fh.write("space-9\n")
+        shim.SPACE_ID_FILE = id_file
+        try:
+            self.assertEqual("space-9", shim.space_id_of({}))
+            self.assertEqual(
+                "space-env",
+                shim.space_id_of({"JUPYDROID_SPACE_ID": "space-env"}),
+            )
+        finally:
+            shim.SPACE_ID_FILE = os.path.join(tmp, "absent")
+        self.assertIsNone(shim.space_id_of({}))
 
 
 if __name__ == "__main__":

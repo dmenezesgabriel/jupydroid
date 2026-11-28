@@ -1,5 +1,8 @@
 package com.jupydroid.app.data.space
 
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlin.time.Duration
 
 /**
@@ -23,3 +26,22 @@ internal fun boundedShellArgs(arg0: String, script: String, timeout: Duration): 
   arg0,
   script,
 )
+
+/**
+ * [script] bounded like [boundedShellArgs], run to completion with its merged output collected:
+ * the `ProcessOutcome` shape of `PythonRunner` for a job a stream would over-serve - the
+ * Space-start installs, which want the exit status and the tail, not live lines.
+ */
+internal suspend fun boundedShellOutcome(
+  runtime: SpaceRuntime,
+  arg0: String,
+  script: String,
+  timeout: Duration,
+  ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+): ProcessOutcome = withContext(ioDispatcher) {
+  val process = runtime.execProcessBuilder(boundedShellArgs(arg0, script, timeout), killOnExit = true)
+    .redirectErrorStream(true)
+    .start()
+  val output = process.inputStream.bufferedReader().use { it.readText() }
+  ProcessOutcome(process.waitFor(), output.trim())
+}
