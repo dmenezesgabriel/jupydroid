@@ -12,7 +12,7 @@ import com.jupydroid.app.domain.model.BASE_SPACE
  * (ADR-0166). The kernelspec, the gnu pip.conf, the `jupydroid-env` helper and the gnu
  * console-script bridge are rewritten on every start, not only at extract: a Space whose image
  * predates the glibc kernel still gets today's spec, and one whose APK update carried a newer
- * helper script gets it too.
+ * helper script gets it too. The `jupydroid-proot` shim rides the same rewrite.
  *
  * ```
  * SpaceServer(space, installSpace = installOnStartOf(context, space.id), …)
@@ -31,6 +31,7 @@ internal fun installOnStartOf(context: Context, id: String): suspend () -> Unit 
     GnuPipConfig.ensure(spaceDir)
     SpaceKernelSpec.install(spaceDir)
     JupydroidEnvHelper.install(spaceDir, openAsset = { context.assets.open(it) })
+    JupydroidProotShim.install(spaceDir, openAsset = { context.assets.open(it) })
     GnuConsoleScriptBridge(SpaceDirs(spaceDir)).sync()
   }
 }

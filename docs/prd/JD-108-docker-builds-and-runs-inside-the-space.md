@@ -205,9 +205,12 @@ Not `shipped` until this has run on the tablet, with the frames looked at.
       translation with the refusal table, spawn via `libproot.so`, stdio+exit+signal relay.
       Unit tests for codec/translation/refusals; a device-side probe that a spawned guest
       prints back.
-- [ ] T2 — `jupydroid-proot` shim (space-tools): reads argv+cwd+env, connects to the socket,
+- [x] T2 — `jupydroid-proot` shim (space-tools): reads argv+cwd+env, connects to the socket,
       relays stdio/signals, exits with the guest's code; `openpty`+fd-pass when stdin is a
       tty. Pinned by unit tests against a fake service; device-verified through T1's probe.
+      (The socket's `<spaceId>` reaches the shim as `JUPYDROID_SPACE_ID`, a new derived
+      variable `SpaceRuntime` exports from the Space dir's own name; the shim strips
+      `LD_*`/`JUPYDROID_*` from the env it forwards - those name Space-internal paths.)
 - [ ] T3 — `docker` front (space-tools): verb map onto `proot_distro.command_*`, `PD_PROOT_BIN`
       to the shim, `-p`/network notes, `exec` semantics message; install wiring that
       `pip install proot-distro`s into `/pkgs` like the env-helper installs its script.

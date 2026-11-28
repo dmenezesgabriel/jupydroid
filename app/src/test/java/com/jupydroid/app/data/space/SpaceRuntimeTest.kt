@@ -226,6 +226,15 @@ class SpaceRuntimeTest {
     assertEquals("/lib/libsigsys_report.so /lib/libgetaddrinfo_shim.so", preload)
   }
 
+  /**
+   * The `jupydroid-proot` shim names its socket `jupydroid-proot-<id>` from this variable,
+   * and the id is the Space directory's own name: [spaceDirIn] files a Space under `spaces/<id>`.
+   */
+  @Test
+  fun environment_namesTheSpaceSoItsProotShimFindsItsService() {
+    assertEquals("space-1", userSpaceRuntime.environment()["JUPYDROID_SPACE_ID"])
+  }
+
   /** Sourced from Android's ConnectivityManager, bypassing /etc/resolv.conf entirely. */
   @Test
   fun environment_namesTheConfiguredNameserversWhenTheShimIsPresent() {
