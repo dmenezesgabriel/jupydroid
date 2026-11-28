@@ -8,7 +8,6 @@ import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.nio.file.Files
-import java.nio.file.attribute.PosixFilePermission
 
 /**
  * The Space's `jupydroid-env` helper - the script asset the terminal runs by name and
@@ -36,7 +35,7 @@ object JupydroidEnvHelper {
     val helper = File(spaceDir, HELPER_PATH)
     helper.parentFile?.mkdirs()
     helper.writeTextAtomically(scriptOf(openAsset))
-    Files.setPosixFilePermissions(helper.toPath(), HELPER_MODE)
+    Files.setPosixFilePermissions(helper.toPath(), EXECUTABLE_SCRIPT_MODE)
   }
 
   /** The helper's script bytes as the APK ships them; [openAsset] is `AssetManager.open`, injected for tests. */
@@ -48,14 +47,4 @@ object JupydroidEnvHelper {
       failure,
     )
   }
-
-  private val HELPER_MODE = setOf(
-    PosixFilePermission.OWNER_READ,
-    PosixFilePermission.OWNER_WRITE,
-    PosixFilePermission.OWNER_EXECUTE,
-    PosixFilePermission.GROUP_READ,
-    PosixFilePermission.GROUP_EXECUTE,
-    PosixFilePermission.OTHERS_READ,
-    PosixFilePermission.OTHERS_EXECUTE,
-  )
 }

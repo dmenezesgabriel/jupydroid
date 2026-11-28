@@ -129,7 +129,7 @@ Not `shipped` until this has run on the tablet, with the frames looked at.
 
 ## Tasks
 
-- [ ] T1 — console-script bridge: the mirror dir in `SpaceDirs` + derived `PATH`, the sync
+- [x] T1 — console-script bridge: the mirror dir in `SpaceDirs` + derived `PATH`, the sync
       (mirrors every regular file in `pkgs-gnu/bin`, removes stale wrappers), the observer during a
       run, wiring at start. Unit tests pin wrapper env to `DEFAULT_KERNEL_ENV`; device-side check
       that a fresh `%pip` script resolves by name in an already-open terminal.

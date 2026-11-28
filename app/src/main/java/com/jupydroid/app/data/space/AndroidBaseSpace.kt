@@ -13,6 +13,9 @@ import com.jupydroid.app.domain.port.NotebookExporter
 import com.jupydroid.app.domain.port.SpaceRepository
 import com.jupydroid.app.domain.port.TerminalGateway
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
 import java.io.File
 
 fun baseSpaceDir(context: Context): File = spaceDirIn(spacesDir(context), BASE_SPACE.id)
@@ -83,6 +86,24 @@ fun spaceServers(
       // The Space's spare kernel, started while the user walks to the first cell (ADR-0080).
       prestartKernel = { connection -> OkHttpKernelLifecycle(connection).startBareKernel() },
     )
+  }.also { servers -> servers.watchGnuConsoleScripts(context, watchScope) }
+}
+
+/**
+ * A running Space's `pkgs-gnu/bin` stays mirrored onto the terminal's PATH while it runs: a
+ * `%pip` finishing mid-run writes its console script under proot, the bridge's inotify watch
+ * hears it, and the next typed command resolves - in a terminal that was already open, since its
+ * PATH names the mirror dir and not the files ([GnuConsoleScriptBridge]).
+ */
+private fun JupyterSpaceServers.watchGnuConsoleScripts(context: Context, watchScope: CoroutineScope) {
+  val watches = mutableMapOf<String, Job>()
+  watchScope.launch {
+    running.collect { ids ->
+      watches.keys.filter { it !in ids }.forEach { watches.remove(it)?.cancel() }
+      ids.filter { it !in watches }.forEach { id ->
+        watches[id] = GnuConsoleScriptBridge(SpaceDirs(spaceDirIn(spacesDir(context), id))).watchIn(this)
+      }
+    }
   }
 }
 

@@ -23,7 +23,7 @@ class SpaceDirsTest {
 
     SpaceDirs(spaceDir).ensure()
 
-    listOf("home/jupydroid", "run", "tmp", "pkgs", "pkgs-gnu").forEach { relative ->
+    listOf("home/jupydroid", "run", "tmp", "pkgs", "pkgs-gnu", "gnu-bin").forEach { relative ->
       assertTrue("expected $relative under $spaceDir", File(spaceDir, relative).isDirectory)
     }
   }
@@ -61,6 +61,7 @@ class SpaceDirsTest {
     assertEquals(File(spaceDir, "tmp"), SpaceDirs(spaceDir).tmp)
     assertEquals(File(spaceDir, "pkgs"), SpaceDirs(spaceDir).pkgs)
     assertEquals(File(spaceDir, "pkgs-gnu"), SpaceDirs(spaceDir).gnuPkgs)
+    assertEquals(File(spaceDir, "gnu-bin"), SpaceDirs(spaceDir).gnuBin)
     assertEquals(File(spaceDir, "server-logs"), SpaceDirs(spaceDir).serverLogs)
   }
 
@@ -74,6 +75,7 @@ class SpaceDirsTest {
     assertEquals("/tmp", dirs.inRoot(dirs.tmp))
     assertEquals("/pkgs", dirs.inRoot(dirs.pkgs))
     assertEquals("/pkgs-gnu", dirs.inRoot(dirs.gnuPkgs))
+    assertEquals("/gnu-bin", dirs.inRoot(dirs.gnuBin))
   }
 
   @Test
