@@ -214,7 +214,7 @@ Not `shipped` until this has run on the tablet, with the frames looked at.
 - [x] T3 — `docker` front (space-tools): verb map onto `proot_distro.command_*`, `PD_PROOT_BIN`
       to the shim, `-p`/network notes, `exec` semantics message; install wiring that
       `pip install proot-distro`s into `/pkgs` like the env-helper installs its script.
-- [ ] T4 — guest preload policy: daemon binds the Space's `libproc_fd_shim.so` into every
+- [x] T4 — guest preload policy: daemon binds the Space's `libproc_fd_shim.so` into every
       container and preloads per detected guest libc (musl shim set vs gnu shm-sem set,
       never crossed — ADR-0166's rule); device-verified `apk add` in alpine and `apt` in
       debian guests.

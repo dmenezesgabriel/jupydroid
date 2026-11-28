@@ -41,11 +41,14 @@ object SiblingProotTranslation {
     }
     val hostRootfs = inSpace(root, request.cwd, spaceDir)
     if (!hostRootfs.isDirectory) throw SiblingProotRefusal("rootfs '$root' is not a directory in the Space")
+    // The guest's own libc picks its preload set here - the one spawn point `login`,
+    // `run`, `exec` and every build RUN step share, so the policy is stated once.
+    val guestShims = GuestPreloadPolicy.forGuest(hostRootfs, spaceDir)
     return SiblingProotLaunch(
       rootfsPath = hostRootfs.path,
-      prootArgs = scan.prootArgs + "--kill-on-exit",
+      prootArgs = scan.prootArgs + guestShims.prootArgs + "--kill-on-exit",
       command = command,
-      env = request.env,
+      env = request.env + guestShims.env,
       ptySlavePath = ptySlavePath,
     )
   }

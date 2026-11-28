@@ -404,10 +404,17 @@ def walk_flags(
     return pd_flags, positionals, captures
 
 
-def tr_pull(args: list[str], _inst: IsInstalled, _alias: RefAlias) -> list[Step]:
+def tr_pull(args: list[str], is_installed: IsInstalled, alias_of: RefAlias) -> list[Step]:
     flags, pos, _caps = walk_flags(args, PULL_FLAGS)
     if not pos:
         raise Declined("docker pull needs an image: `docker pull alpine`")
+    name = alias_of(pos[0])
+    if is_installed(name):
+        # docker pull refreshes an image it already has; `reset` re-pulls the
+        # container's recorded image ref, where `install` would only fail on the
+        # name (proot-distro@f8abdd9 proot_distro/commands/reset.py).
+        quiet = ["-q"] if "-q" in flags else []
+        return [Step(["reset", *quiet, name])]
     return [Step(["install", *flags, *pos])]
 
 

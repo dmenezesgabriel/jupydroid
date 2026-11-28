@@ -81,7 +81,7 @@ ADD --checksum=sha256:27cf208c6d2924b22ed3b9ceff304b992e1f07ef7b0ef0023958559558
     /inputs/libxext6.deb
 COPY gnu/requirements-gnu.lock jupydroid_kernel.py jupydroid_usersite.py jupydroid_usersite.pth \
      user_site_probe.py /inputs/
-COPY gnu/shm_sem_shim.c shm_sem_probe.c /inputs/
+COPY gnu/shm_sem_shim.c gnu/link_shim.c shm_sem_probe.c /inputs/
 
 # The toolchain is a build-time input like the musl image's `apk add gcc musl-dev`, not a
 # shipped artifact: the payload it compiles is the pinned part, the compiler need not be.
@@ -155,6 +155,9 @@ RUN PYTHONUSERBASE=/tmp/probe-pkgs /payload/opt/gnu/python/bin/python3.12 /input
 RUN gcc -shared -fPIC -O2 -Wall -Wextra -Werror \
       -o /payload/usr/lib/aarch64-linux-gnu/libshm_sem_shim.so /inputs/shm_sem_shim.c \
  && strip /payload/usr/lib/aarch64-linux-gnu/libshm_sem_shim.so \
+ && gcc -shared -fPIC -O2 -Wall -Wextra -Werror \
+      -o /payload/usr/lib/aarch64-linux-gnu/liblink_shim.so /inputs/link_shim.c -ldl \
+ && strip /payload/usr/lib/aarch64-linux-gnu/liblink_shim.so \
  && gcc -O2 -Wall -Wextra -Werror -o /tmp/shm_sem_probe /inputs/shm_sem_probe.c \
  && LD_PRELOAD=/payload/usr/lib/aarch64-linux-gnu/libshm_sem_shim.so /tmp/shm_sem_probe
 

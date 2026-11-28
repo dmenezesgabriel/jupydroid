@@ -36,6 +36,12 @@ class SiblingProotTranslationTest {
     SiblingProotTranslation.toLaunch(request(argv), spaceDir, null)
   }.exceptionOrNull() as SiblingProotRefusal
 
+  /** Creates [relative] as an empty file under [dir], parent dirs included. */
+  private fun touch(dir: File, relative: String): File = File(dir, relative).apply {
+    parentFile?.mkdirs()
+    createNewFile()
+  }
+
   @Test
   fun pdLoginArgvBecomesAHostSideLaunch() {
     rootfsDir
@@ -148,5 +154,31 @@ class SiblingProotTranslationTest {
     val launch = SiblingProotTranslation.toLaunch(request(listOf("--rootfs=.", "/bin/true")), spaceDir, null)
 
     assertTrue(launch.prootArgs.contains("--kill-on-exit"))
+  }
+
+  /** [GuestPreloadPolicy]'s binds and preload land in the one launch every guest path shares. */
+  @Test
+  fun aMuslGuestIsBoundAndPreloadedWithTheSpacesShims() {
+    File(rootfsDir, ".shm").mkdirs()
+    touch(rootfsDir, "lib/ld-musl-aarch64.so.1")
+    val procFd = touch(spaceDir, "lib/libproc_fd_shim.so")
+    val shmSem = touch(spaceDir, "lib/libshm_sem_shim.so")
+
+    val launch = SiblingProotTranslation.toLaunch(request(pdLoginArgv), spaceDir, null)
+
+    val shimDir = GuestPreloadPolicy.GUEST_SHIM_DIR
+    assertTrue(launch.prootArgs.contains("--bind=${procFd.path}:$shimDir/libproc_fd_shim.so"))
+    assertTrue(launch.prootArgs.contains("--bind=${shmSem.path}:$shimDir/libshm_sem_shim.so"))
+    assertEquals("$shimDir/libproc_fd_shim.so $shimDir/libshm_sem_shim.so", launch.env["LD_PRELOAD"])
+    assertEquals("/root", launch.env["HOME"]) // the request's env survives beside the policy's
+  }
+
+  @Test
+  fun anUntypedGuestKeepsTheRequestEnvUntouched() {
+    File(rootfsDir, ".shm").mkdirs() // no loader in its lib/ - no preload the policy can justify
+
+    val launch = SiblingProotTranslation.toLaunch(request(pdLoginArgv), spaceDir, null)
+
+    assertEquals(mapOf("HOME" to "/root"), launch.env)
   }
 }
