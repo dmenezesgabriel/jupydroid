@@ -35,6 +35,10 @@ data class ProotCommand(val nativeLibraryDir: File, val root: File, val inRootWo
     inRootWorkingDir,
     "-b",
     "/dev",
+    // Android's /dev has no shm, and POSIX shm_open/sem_open need a real dir to hold their files:
+    // the Space's own dev-shm goes over the guest's /dev/shm (SpaceDirs.ensure provisions it).
+    "-b",
+    "${File(root, SPACE_DEV_SHM_DIR).path}:/dev/shm",
     "-b",
     "/proc",
   ) + command

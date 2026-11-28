@@ -32,6 +32,9 @@ class PrivateRootUnderTest(private val context: Context, name: String) {
     val entries = runBlocking {
       TarZstdExtractor().extract({ context.assets.open("spaces/base/rootfs-arm64-v8a.tzst") }, dir)
     }
+    // The writable dirs too: [proot]'s `-b` fails on a missing dev-shm source, and a probe may
+    // launch a process with no server start to provision them.
+    SpaceDirs(dir).ensure()
     Log.i(PROBE_TAG, "private rootfs extracted entries=$entries ms=${start.elapsedNow().inWholeMilliseconds}")
   }
 

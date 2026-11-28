@@ -12,6 +12,12 @@ const val SPACE_PKGS_DIR = "pkgs"
 const val SPACE_GNU_PKGS_DIR = "pkgs-gnu"
 
 /**
+ * The Space's own `/dev/shm` backing dir: bound over the guest's `/dev/shm` by every proot
+ * command line (ProotCommand.argv), since Android's `/dev` has no `shm` to pass through.
+ */
+const val SPACE_DEV_SHM_DIR = "dev-shm"
+
+/**
  * The writable directories a Space's processes need, provisioned the first time the Space runs.
  *
  * First launch rather than create, because creating is not the only way a directory becomes a
@@ -55,6 +61,13 @@ class SpaceDirs(val spaceDir: File) {
   val gnuBin: File get() = File(spaceDir, "gnu-bin")
 
   /**
+   * Bound over guest `/dev/shm` so POSIX `shm_open`/`sem_open` have a real directory to write
+   * their files in. musl's are plain opens and work here; glibc's still refuse, because glibc
+   * also statfs-checks that `/dev/shm` is a tmpfs - which no unrooted bind can satisfy.
+   */
+  val devShm: File get() = File(spaceDir, SPACE_DEV_SHM_DIR)
+
+  /**
    * [dir]'s path as a process in this Space sees it: the Space is its own `/` under proot
    * (ADR-0073), so that is its path under [spaceDir]. `inRoot(workspace)` is `/home/jupydroid`.
    */
@@ -65,7 +78,7 @@ class SpaceDirs(val spaceDir: File) {
 
   /** Creates whichever of the Space's writable directories are missing; never touches their contents. */
   fun ensure() {
-    listOf(workspace, runtime, tmp, pkgs, gnuPkgs, gnuBin).forEach { dir ->
+    listOf(workspace, runtime, tmp, pkgs, gnuPkgs, gnuBin, devShm).forEach { dir ->
       check(dir.isDirectory || dir.mkdirs()) { "could not create '$dir': expected a directory, found ${shapeOf(dir)}" }
     }
   }

@@ -33,7 +33,7 @@ with `PYTHONUSERBASE=/pkgs-gnu`, `LD_PRELOAD=""`, `PROOT_SIGSYS_ENOSYS=1`
 | flask `:8899` | HTTP 200, app text — same reach |
 | gradio verbatim `gr.Interface(...).launch()` | **`PermissionError: [Errno 13] EACCES`** in `Interface.__init__` → `CSVLogger.__init__` → `multiprocessing.Lock()` → `sem_open` |
 | gradio with `flagging_callback=gr.SimpleCSVLogger()` (`__init__` is `pass`, `flagging.py`) | serves HTTP 200 on `:7870` — the per-app dodge exists and works |
-| `/dev/shm` in the Space | absent; `-b <dir>:/dev/shm` binds a real dir — plain `open()` creates files there, but glibc `sem_open`/`shm_open` still fail EACCES: glibc's `shm_directory` additionally statfs-checks the dir is a tmpfs, which no unrooted mount can satisfy. musl does not statfs-check — its `shm_open`/`sem_open` work over the bound dir alone |
+| `/dev/shm` in the Space | absent; `-b <dir>:/dev/shm` binds a real dir — plain `open()` creates files there, but glibc `sem_open`/`shm_open` still fail EACCES: glibc's `shm_directory` additionally statfs-checks the dir is a tmpfs, which no unrooted mount can satisfy. musl does not statfs-check, so its `shm_open` works over the bound dir alone — but musl's `sem_open` publishes its name by `link()`, which Android denies an app uid everywhere (`proc_fd_shim.c` measured it first); `renameat2(NOREPLACE)` is permitted and answers the same atomic create — but musl calls its own `link()` directly, not through the PLT (no JUMP_SLOT in the shipped libc), so `libshm_sem_shim.so` interposes `sem_open` itself and runs musl's algorithm with the renameat2 publish (all measured on SM-X216B) |
 | other `multiprocessing` uses in gradio | `flagging.py` `Lock` (the measured hit) and `static_server.py` `StaticWorkerPool` (`multiprocessing.Process` — fork, off the default `launch()` path) |
 | `sigsys.log` during all of the above | only tolerated `syscall=235` (mbind) — no new refused syscalls from any framework |
 
@@ -133,8 +133,9 @@ Not `shipped` until this has run on the tablet, with the frames looked at.
       (mirrors every regular file in `pkgs-gnu/bin`, removes stale wrappers), the observer during a
       run, wiring at start. Unit tests pin wrapper env to `DEFAULT_KERNEL_ENV`; device-side check
       that a fresh `%pip` script resolves by name in an already-open terminal.
-- [ ] T2 — `/dev/shm` bind: `dev-shm` dir provisioned + `ProotCommand` `-b`; device-verified that
-      musl `multiprocessing.Lock()` / `shm_open` succeed (the terminal's own `python3` covers it).
+- [x] T2 — `/dev/shm` bind: `dev-shm` dir provisioned + `ProotCommand` `-b` + musl-side
+      `shm_sem_shim` interposing `sem_open`, whose `link()` publish Android denies (musl's intra-libc `link` call is not PLT-reachable); device-verified that musl
+      `multiprocessing.Lock()` / `shm_open` succeed (the terminal's own `python3` covers it).
 - [ ] T3 — glibc POSIX shm/sem interposer: `tools/rootfs/gnu/*.c` + Dockerfile stage + payload
       placement; `DEFAULT_KERNEL_ENV` and `kernel_env_run gnu` carry the preload (absent-file →
       empty preload, `SpaceRuntime.sigsysHandler`'s conditional pattern). Device-verified:

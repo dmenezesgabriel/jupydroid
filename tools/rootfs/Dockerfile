@@ -53,6 +53,18 @@ RUN gcc -shared -fPIC -O2 -Wall -Wextra -Werror -o /tmp/libproc_fd_shim.so /tmp/
 COPY proc_fd_probe.c /tmp/proc_fd_probe.c
 RUN gcc -O2 -Wall -Wextra -Werror -o /tmp/proc_fd_probe /tmp/proc_fd_probe.c
 
+# Ships on both ABIs for the same reason proc_fd_shim does: the link() denial it answers is
+# platform policy, not an arch difference. See shm_sem_shim.c for why sem_open - not link() -
+# is the interposed symbol.
+COPY shm_sem_shim.c /tmp/shm_sem_shim.c
+RUN gcc -shared -fPIC -O2 -Wall -Wextra -Werror -o /tmp/libshm_sem_shim.so /tmp/shm_sem_shim.c \
+ && strip /tmp/libshm_sem_shim.so
+
+# The probe exercises the replacement's whole algorithm - create, take, reopen, close, unlink -
+# under the preload, which a build container lets it do whether or not the policy fires.
+COPY shm_sem_probe.c /tmp/shm_sem_probe.c
+RUN gcc -O2 -Wall -Wextra -Werror -o /tmp/shm_sem_probe /tmp/shm_sem_probe.c
+
 # busybox is built here rather than taken from `apk add busybox`, and the reason is one config
 # flag: Alpine ships CONFIG_FEATURE_SUID=y, which compiles in check_suid() and makes every applet
 # dispatch call setgid()/setuid() - both refused to app processes by Android's seccomp filter, so
@@ -242,6 +254,16 @@ COPY --from=sigsys-builder /tmp/libproc_fd_shim.so /lib/libproc_fd_shim.so
 COPY --from=sigsys-builder /tmp/proc_fd_probe /tmp/proc_fd_probe
 RUN LD_PRELOAD=/lib/libproc_fd_shim.so /tmp/proc_fd_probe \
  && rm -f /tmp/proc_fd_probe
+
+# Ships on both ABIs; see the note beside its build above.
+COPY --from=sigsys-builder /tmp/libshm_sem_shim.so /lib/libshm_sem_shim.so
+
+# Prove the preload resolves and its sem_open does the whole publish - create, take, reopen,
+# close, unlink. The policy denial that makes the replacement necessary is device-only, but the
+# algorithm is the same either way, so the probe proves it here (DevShmDeviceTest on device).
+COPY --from=sigsys-builder /tmp/shm_sem_probe /tmp/shm_sem_probe
+RUN mkdir -p /dev/shm && LD_PRELOAD=/lib/libshm_sem_shim.so /tmp/shm_sem_probe \
+ && rm -f /tmp/shm_sem_probe
 
 # **The interposer ships in the x86_64 image alone**, because on arm64 musl already issues the
 # `*at` syscalls - the legacy four do not exist in that kernel ABI - so it would be dead code.

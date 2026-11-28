@@ -18,11 +18,20 @@ class ProotCommandTest {
     assertEquals(listOf("/usr/bin/python3", "-c", "pass"), argv.takeLast(3))
   }
 
-  /** `-0` is what `apk add` needs; `/dev` and `/proc` are the device's, not the image's. */
+  /**
+   * `-0` is what `apk add` needs; `/dev` and `/proc` are the device's, not the image's. Bound over
+   * `/dev/shm` inside them is the Space's own dir: POSIX `shm_open`/`sem_open` write ordinary
+   * files there, and Android's `/dev` has no `shm` of its own to pass through.
+   */
   @Test
-  fun theRootIsTheSpaceAndUidZeroWithDevAndProcBoundThrough() {
+  fun theRootIsTheSpaceAndUidZeroWithDevShmAndProcBoundThrough() {
     assertEquals(
-      listOf("-r", root.path, "-0", "-w", "/", "-b", "/dev", "-b", "/proc"),
+      listOf(
+        "-r", root.path, "-0", "-w", "/",
+        "-b", "/dev",
+        "-b", "${File(root, "dev-shm").path}:/dev/shm",
+        "-b", "/proc",
+      ),
       proot.argv(emptyList()).drop(1),
     )
   }
