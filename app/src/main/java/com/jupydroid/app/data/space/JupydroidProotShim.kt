@@ -27,6 +27,15 @@ object JupydroidProotShim {
   private const val SHIM_PATH = "usr/local/bin/jupydroid-proot"
   private const val SCRIPT_ASSET = "space-tools/jupydroid_proot.py"
 
+  /**
+   * Where the shim looks up the Space's id when `JUPYDROID_SPACE_ID` never reached it:
+   * proot-distro execs its proot under a clean login env (proot-distro@f8abdd9
+   * `proot_distro/commands/login/__init__.py`), so only a file inside the rootfs carries
+   * the id through. The directory name is the id - `spaceDirIn` files a Space under
+   * `spaces/<id>` (SpacesDirectory.kt).
+   */
+  private const val SPACE_ID_PATH = "etc/jupydroid/space-id"
+
   /** Writes [spaceDir]'s `jupydroid-proot` executable - every call, like the env helper. */
   suspend fun install(
     spaceDir: File,
@@ -37,6 +46,9 @@ object JupydroidProotShim {
     shim.parentFile?.mkdirs()
     shim.writeTextAtomically(scriptOf(openAsset))
     Files.setPosixFilePermissions(shim.toPath(), EXECUTABLE_SCRIPT_MODE)
+    val idFile = File(spaceDir, SPACE_ID_PATH)
+    idFile.parentFile?.mkdirs()
+    idFile.writeTextAtomically(spaceDir.name)
   }
 
   /** The shim's script bytes as the APK ships them; [openAsset] is `AssetManager.open`, injected for tests. */

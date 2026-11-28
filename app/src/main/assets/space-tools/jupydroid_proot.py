@@ -35,6 +35,11 @@ FRAME_EXITED = 5
 FRAME_SIGNAL = 6
 
 SPACE_ID_VARIABLE = "JUPYDROID_SPACE_ID"
+
+# Inside the Space's own rootfs, written by JupydroidProotShim.install: the channel that
+# survives a caller whose env never carried the variable - proot-distro execs its proot
+# under a clean login env (proot-distro@f8abdd9 proot_distro/commands/login/__init__.py).
+SPACE_ID_FILE = "/etc/jupydroid/space-id"
 # The Space's loader overrides (LD_PRELOAD shims) and app channels (JUPYDROID_*) name
 # paths and sockets that only exist inside the Space itself - a guest that inherited them
 # would preload libraries absent from its own rootfs. Everything else flows through as
@@ -42,6 +47,19 @@ SPACE_ID_VARIABLE = "JUPYDROID_SPACE_ID"
 GUEST_ENV_STRIPPED = ("LD_", "JUPYDROID_")
 CHUNK = 65536
 RELAYED_SIGNALS = (signal.SIGINT, signal.SIGTERM, signal.SIGQUIT, signal.SIGHUP)
+
+
+def space_id_of(environ: Mapping[str, str]) -> str | None:
+    """The Space's id: its variable first - every process the app launches carries it -
+    then `SPACE_ID_FILE`, which is what a proot-distro-spawned invocation finds.
+    """
+    if environ.get(SPACE_ID_VARIABLE):
+        return environ[SPACE_ID_VARIABLE]
+    try:
+        with open(SPACE_ID_FILE) as fh:
+            return fh.read().strip() or None
+    except OSError:
+        return None
 
 
 def socket_name(space_id: str) -> str:
@@ -190,10 +208,11 @@ def relay_pty(sock: socket.socket, master: int) -> int:
 def main(argv: list[str] | None = None, environ: Mapping[str, str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     environ = os.environ if environ is None else environ
-    space_id = environ.get(SPACE_ID_VARIABLE)
+    space_id = space_id_of(environ)
     if not space_id:
         print(
-            f"jupydroid-proot: ${SPACE_ID_VARIABLE} is unset - the app exports it into every Space process",
+            f"jupydroid-proot: ${SPACE_ID_VARIABLE} is unset and {SPACE_ID_FILE} "
+            "is absent - the app exports the id one way or the other",
             file=sys.stderr,
         )
         return 2

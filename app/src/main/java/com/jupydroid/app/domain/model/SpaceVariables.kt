@@ -30,6 +30,9 @@ val DERIVED_VARIABLE_NAMES: Set<String> = setOf(
   // The `jupydroid-proot` shim's channel to the app's spawn service; derived from the
   // Space's own directory name, so it is not a variable a person may set either.
   "JUPYDROID_SPACE_ID",
+  // Points every proot-distro call - `docker` and the `pd` escape hatch alike - at the app's
+  // shim; a user-set `proot` here would nest under the Space's own proot and fail.
+  "PD_PROOT_BIN",
   "PROOT_LOADER",
   "PROOT_TMP_DIR",
   // Set on the glibc kernel alone through its kernelspec env (ADR-0166): a Space-wide value
