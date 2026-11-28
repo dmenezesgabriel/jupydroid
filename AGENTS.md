@@ -151,6 +151,12 @@ is skipped "for speed". A step is only finished when all of them hold.
 - No hacks to force a test or build green. If a simpler approach exists, take it
   and say so.
 - Touch only what the task requires; leave pre-existing code alone unless asked.
+- **Native first.** Prefer the platform's real mechanism over shims, mocks, stubs
+  and patches — every time. A shim/interposer/patch is admissible only when
+  measurement proves the native path cannot exist on this Android/Proot stack
+  (as the sem_open interposers do), and then it must be the smallest measured
+  substitute, documented with the proof, never a convenience. Mocks live in
+  tests only, never in shipped code.
 
 ### 5. Formatting and linting are mandatory (automatic)
 - Wired into the Gradle build so they cannot be skipped:
