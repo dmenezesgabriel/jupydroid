@@ -190,11 +190,20 @@ Everything runs inside a Space and spawns real processes — the device is the a
    redirected output files (terminal Canvas can't be asserted — `dev-shm-gnu` idiom).
 5. `docker run -it alpine sh` — prompt visible in the screenshot; `exit` returns to the
    Space shell.
-6. Timing evidence: `time` around pull/run/build into the verdict file; the commit body
+6. **A web framework inside the container, reached in the device browser** — the complete
+   experience: extend the image (or a second build) with a framework — e.g. `RUN apk add
+   py3-pip && pip install fastapi uvicorn` (or streamlit) — `docker run -d` it serving a
+   hello page on its port, tap/enter `http://localhost:<port>` in the device browser, and
+   capture the rendered page as a screenshot. proot shares the network stack, so the
+   container's server answers on the device's own loopback — no forwarding. The frame is
+   looked at: the app inside docker is installable, runnable and browser-accessible, the
+   same bar JD-107 set for frameworks in the Space.
+7. Timing evidence: `time` around pull/run/build into the verdict file; the commit body
    quotes the numbers against the desktop order of magnitude.
-7. Kill and relaunch the Space — `docker images`/`docker ps` state persists.
+8. Kill and relaunch the Space — `docker images`/`docker ps` state persists.
 
-Not `shipped` until this has run on the tablet, with the frames looked at.
+Not `shipped` until this has run on the tablet, with the frames looked at — including the
+in-container framework's browser screenshot.
 
 ## Tasks
 
