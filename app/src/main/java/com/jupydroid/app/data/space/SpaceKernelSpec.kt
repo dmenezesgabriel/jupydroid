@@ -89,6 +89,19 @@ object SpaceKernelSpec {
       "/$SPACE_GNU_PKGS_DIR/bin:/$SPACE_PKGS_DIR/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
   )
 
+  /** The gnu payload's shm-sem interposer, named the way a process in the Space names it. */
+  internal const val GNU_SHM_SEM_SHIM = "usr/lib/aarch64-linux-gnu/libshm_sem_shim.so"
+
+  /**
+   * [DEFAULT_KERNEL_ENV] plus the payload's shm-sem interposer preloaded where it is present -
+   * emptied rather than dangling where absent (the glibc loader warns on every exec over a
+   * missing preload). glibc's `sem_open` publishes its name by an intra-libc `link()` no
+   * preload can reach and Android denies, so `libshm_sem_shim.so` interposes `sem_open` itself
+   * (tools/rootfs/gnu/shm_sem_shim.c).
+   */
+  internal fun gnuKernelEnv(spaceDir: File): Map<String, String> = DEFAULT_KERNEL_ENV +
+    ("LD_PRELOAD" to if (File(spaceDir, GNU_SHM_SEM_SHIM).isFile) "/$GNU_SHM_SEM_SHIM" else "")
+
   /** A musl venv kernel stays musl: it inherits the server's preloads and handler, needing only faulthandler. */
   private val ENVIRONMENT_KERNEL_ENV = mapOf("PYTHONFAULTHANDLER" to "1")
 
@@ -97,7 +110,7 @@ object SpaceKernelSpec {
     val kernelJson = File(baseDir, KERNEL_PATH)
     kernelJson.parentFile?.mkdirs()
     kernelJson.writeTextAtomically(
-      kernelSpecJson(listOf(GNU_INTERPRETER, "-m", KERNEL_MODULE), DEFAULT_KERNEL_DISPLAY_NAME, DEFAULT_KERNEL_ENV),
+      kernelSpecJson(listOf(GNU_INTERPRETER, "-m", KERNEL_MODULE), DEFAULT_KERNEL_DISPLAY_NAME, gnuKernelEnv(baseDir)),
     )
   }
 
@@ -105,7 +118,7 @@ object SpaceKernelSpec {
    * Writes the spec [name] into the Space at [spaceDir], starting a kernel under [interpreter] - an
    * environment's own, as a process in the Space names it - so `sys.prefix` is that environment.
    *
-   * [isGnu] picks the kernel's environment: a glibc interpreter gets [DEFAULT_KERNEL_ENV], the
+   * [isGnu] picks the kernel's environment: a glibc interpreter gets [gnuKernelEnv], the
    * glibc half of the refusal split (ADR-0166) - no musl preload may enter it and the tracer
    * answers its seccomp traps with ENOSYS - while a musl one keeps [ENVIRONMENT_KERNEL_ENV] and
    * inherits the server's own.
@@ -129,7 +142,7 @@ object SpaceKernelSpec {
       kernelSpecJson(
         listOf(interpreter, "-c", RUN_KERNEL_MODULE_BY_PATH),
         displayName,
-        if (isGnu) DEFAULT_KERNEL_ENV else ENVIRONMENT_KERNEL_ENV,
+        if (isGnu) gnuKernelEnv(spaceDir) else ENVIRONMENT_KERNEL_ENV,
       ),
     )
   }

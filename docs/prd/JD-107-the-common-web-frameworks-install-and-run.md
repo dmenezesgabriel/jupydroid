@@ -141,11 +141,16 @@ screenshot per framework in the evidence set.
 - [x] T2 — `/dev/shm` bind: `dev-shm` dir provisioned + `ProotCommand` `-b` + musl-side
       `shm_sem_shim` interposing `sem_open`, whose `link()` publish Android denies (musl's intra-libc `link` call is not PLT-reachable); device-verified that musl
       `multiprocessing.Lock()` / `shm_open` succeed (the terminal's own `python3` covers it).
-- [ ] T3 — glibc POSIX shm/sem interposer: `tools/rootfs/gnu/*.c` + Dockerfile stage + payload
-      placement; `DEFAULT_KERNEL_ENV` and `kernel_env_run gnu` carry the preload (absent-file →
-      empty preload, `SpaceRuntime.sigsysHandler`'s conditional pattern). Device-verified:
-      `multiprocessing.Lock()` under the glibc interpreter, then gradio's verbatim `launch()`. The
-      shm ADR lands here.
+- [x] T3 — glibc POSIX shm/sem interposer: `tools/rootfs/gnu/shm_sem_shim.c` interposes
+      `sem_open`/`sem_close` only — glibc's `shm_open`/`shm_unlink`/`sem_unlink` measured working
+      over the bound dir (the statfs check died before glibc 2.34); reruns glibc's algorithm with
+      `renameat2(NOREPLACE)` as the publish. `SpaceKernelSpec.gnuKernelEnv` names the preload
+      where the payload carries it, `gnu_ld_preload` mirrors that rule in `jupydroid-env.sh` —
+      so the kernelspec, `register`/`create` and the gnu-bin wrappers cannot drift. Payload
+      v2. Device-verified: `multiprocessing.Lock()` `lock ok` under `/opt/gnu/python`, and
+      gradio 6.32.0's verbatim `launch()` serving `http 200` on :7860 in the terminal
+      (`.maestro/dev-shm-gnu.yaml` via `scripts/dev-shm-gnu-driver.sh`). The shm ADR is
+      ADR-0180.
 - [ ] T4 — the demo driver + flows above, run on `SM-X216B`; the loopback/no-forwarding ADR and
       the gnu-console-script-bridge decision land as ADRs or code comments before the ship commit.
 

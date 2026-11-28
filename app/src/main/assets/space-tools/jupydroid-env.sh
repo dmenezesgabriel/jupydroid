@@ -39,6 +39,16 @@ refuse() {
   exit "${2:-1}"
 }
 
+# The gnu kernel's LD_PRELOAD, one rule for both writers of the gnu env (this script and
+# SpaceKernelSpec.gnuKernelEnv): the payload's shm-sem interposer where the image carries it -
+# glibc's sem_open publishes its name by an intra-libc link() no preload can reach and Android
+# denies - emptied rather than dangling where absent, since the glibc loader warns on every exec
+# over a missing preload.
+gnu_ld_preload() {
+  shm_sem_shim=/usr/lib/aarch64-linux-gnu/libshm_sem_shim.so
+  if [ -f "$shm_sem_shim" ]; then printf %s "$shm_sem_shim"; fi
+}
+
 # kernel_env_run <gnu|musl> <cmd...>: under the kernel env that decides whether a glibc process
 # survives proot - no musl preload may enter it, and the patched tracer answers its seccomp traps
 # with ENOSYS rather than a SIGSYS glibc's threads cannot survive (ADR-0166) - while a musl
@@ -47,7 +57,7 @@ kernel_env_run() {
   libc=$1
   shift
   if [ "$libc" = gnu ]; then
-    env LD_PRELOAD= PROOT_SIGSYS_ENOSYS=1 "$@"
+    env LD_PRELOAD="$(gnu_ld_preload)" PROOT_SIGSYS_ENOSYS=1 "$@"
   else
     "$@"
   fi
@@ -77,12 +87,13 @@ env_spec_path() {
 # One spec shape, two writers - this script and SpaceKernelSpec.installEnvironment
 # (app/src/main/java/com/jupydroid/app/data/space/SpaceKernelSpec.kt): argv[0] the interpreter, the
 # image's jupydroid_kernel run by path because a venv's sys.path lacks the system site-packages
-# (`tools/rootfs/jupydroid_kernel.py`), and the libc's half of the env split (ADR-0166).
+# (`tools/rootfs/jupydroid_kernel.py`), and the libc's half of the env split (ADR-0166), its
+# LD_PRELOAD resolved by gnu_ld_preload so the spec cannot outlive the shim file it names.
 write_spec() {
-  python3 - "$KERNELS_DIR/$1/kernel.json" "$2" "$3" "$4" <<'PY'
+  python3 - "$KERNELS_DIR/$1/kernel.json" "$2" "$3" "$4" "$(gnu_ld_preload)" <<'PY'
 import json, os, sys
 
-path, interpreter, display, libc = sys.argv[1:5]
+path, interpreter, display, libc, preload = sys.argv[1:6]
 spec = {
     "argv": [
         interpreter,
@@ -96,7 +107,7 @@ spec = {
     "language": "python",
     "env": {
         "PYTHONFAULTHANDLER": "1",
-        "LD_PRELOAD": "",
+        "LD_PRELOAD": preload,
         "PYTHONUSERBASE": "/pkgs-gnu",
         "PROOT_SIGSYS_ENOSYS": "1",
         "PATH": "/pkgs-gnu/bin:/pkgs/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
