@@ -99,11 +99,11 @@ class GnuConsoleScriptBridge(private val dirs: SpaceDirs) {
   }
 
   /**
-   * `env K=V` per [SpaceKernelSpec.DEFAULT_KERNEL_ENV] entry, single-quoted - the kernelspec's own
+   * `env K=V` per [SpaceKernelSpec.gnuKernelEnv] entry, single-quoted - the kernelspec's own
    * env is the one source, so a change there cannot leave the wrappers behind.
    */
   private fun wrapperText(name: String): String {
-    val env = SpaceKernelSpec.DEFAULT_KERNEL_ENV.entries.joinToString(" ") { (key, value) ->
+    val env = SpaceKernelSpec.gnuKernelEnv(dirs.spaceDir).entries.joinToString(" ") { (key, value) ->
       "$key=$value".shellQuoted()
     }
     val script = "/$SPACE_GNU_PKGS_DIR/bin/$name".shellQuoted()

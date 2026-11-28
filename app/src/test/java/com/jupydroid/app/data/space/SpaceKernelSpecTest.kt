@@ -49,6 +49,38 @@ class SpaceKernelSpecTest {
     assertTrue(env.getValue("PATH"), env.getValue("PATH").startsWith("/pkgs-gnu/bin:"))
   }
 
+  /**
+   * Where the gnu payload carries its shm-sem interposer, the kernel's `LD_PRELOAD` names it:
+   * glibc's `sem_open` publishes its name by `link()`, which Android denies, and its own
+   * intra-libc call is not PLT-reachable - so `libshm_sem_shim.so` interposes `sem_open`
+   * itself (tools/rootfs/gnu/shm_sem_shim.c). Where the payload lacks it, the variable is
+   * emptied rather than dangling: glibc's loader warns on every exec over a missing preload.
+   */
+  @Test
+  fun install_preloadsTheGnuShmSemShimWhereThePayloadCarriesIt() = runTest {
+    val baseDir = tempFolder.newFolder("base")
+    File(baseDir, "usr/lib/aarch64-linux-gnu").mkdirs()
+    File(baseDir, "usr/lib/aarch64-linux-gnu/libshm_sem_shim.so").writeText("ELF")
+
+    SpaceKernelSpec.install(baseDir)
+
+    assertEquals("/usr/lib/aarch64-linux-gnu/libshm_sem_shim.so", kernelEnv(baseDir)["LD_PRELOAD"])
+  }
+
+  @Test
+  fun installEnvironment_gnuInterpreterPreloadsTheShimWhereThePayloadCarriesIt() = runTest {
+    val spaceDir = tempFolder.newFolder("space-1")
+    File(spaceDir, "usr/lib/aarch64-linux-gnu").mkdirs()
+    File(spaceDir, "usr/lib/aarch64-linux-gnu/libshm_sem_shim.so").writeText("ELF")
+
+    installStatsEnv(spaceDir, isGnu = true)
+
+    assertEquals(
+      "/usr/lib/aarch64-linux-gnu/libshm_sem_shim.so",
+      environmentKernelEnv(spaceDir, "stats")["LD_PRELOAD"],
+    )
+  }
+
   /** A kernel death with no traceback is the failure mode we refuse to ship. */
   @Test
   fun install_keepsFaulthandlerOnSoAKernelCrashIsNeverSilent() = runTest {

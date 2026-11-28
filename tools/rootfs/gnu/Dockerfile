@@ -81,6 +81,13 @@ ADD --checksum=sha256:27cf208c6d2924b22ed3b9ceff304b992e1f07ef7b0ef0023958559558
     /inputs/libxext6.deb
 COPY gnu/requirements-gnu.lock jupydroid_kernel.py jupydroid_usersite.py jupydroid_usersite.pth \
      user_site_probe.py /inputs/
+COPY gnu/shm_sem_shim.c shm_sem_probe.c /inputs/
+
+# The toolchain is a build-time input like the musl image's `apk add gcc musl-dev`, not a
+# shipped artifact: the payload it compiles is the pinned part, the compiler need not be.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends gcc libc6-dev \
+ && rm -rf /var/lib/apt/lists/*
 
 # The payload layout is the one the image-shapes probe measured on the tablet: the CPython
 # tree under opt/gnu (its tarball's top level is `python/`), the glibc runtime files at the
@@ -139,6 +146,17 @@ print('gnu interpreter OK:', sys.version.split()[0], platform.libc_ver()[0])"
 # The same user-site gate the musl image runs, against the payload's interpreter.
 RUN PYTHONUSERBASE=/tmp/probe-pkgs /payload/opt/gnu/python/bin/python3.12 /inputs/user_site_probe.py \
  && rm -rf /tmp/probe-pkgs
+
+# The shm-sem interposer the payload carries at the multiarch path, where the kernel env's
+# LD_PRELOAD names it (SpaceKernelSpec.gnuKernelEnv). glibc's sem_open publishes its name by
+# an intra-libc link() Android's app-domain policy refuses - measured on SM-X216B, shm_open
+# fine over the bound /dev/shm, sem_open EACCES - and the shim reruns glibc's own algorithm
+# with renameat2(NOREPLACE) as the publish (gnu/shm_sem_shim.c says why these two symbols).
+RUN gcc -shared -fPIC -O2 -Wall -Wextra -Werror \
+      -o /payload/usr/lib/aarch64-linux-gnu/libshm_sem_shim.so /inputs/shm_sem_shim.c \
+ && strip /payload/usr/lib/aarch64-linux-gnu/libshm_sem_shim.so \
+ && gcc -O2 -Wall -Wextra -Werror -o /tmp/shm_sem_probe /inputs/shm_sem_probe.c \
+ && LD_PRELOAD=/payload/usr/lib/aarch64-linux-gnu/libshm_sem_shim.so /tmp/shm_sem_probe
 
 # Bytecode caches ship checked-hash, as the musl image's do (ADR-0013): extraction-time
 # mtimes would invalidate timestamp pyc, and a cold kernel start pays the recompile. Test

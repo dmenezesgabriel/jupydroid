@@ -1,0 +1,83 @@
+appId: com.jupydroid.app
+---
+# gradio's verbatim `demo.launch()` running its `multiprocessing.Lock()` under the glibc
+# payload - the call that measured EACCES before `libshm_sem_shim.so` (tools/rootfs/gnu/
+# shm_sem_shim.c): glibc's `sem_open` publishes by an intra-libc `link()` Android refuses,
+# and the preload reruns glibc's own algorithm with `renameat2(NOREPLACE)` as the publish.
+# The terminal reaches the script through the gnu-bin wrapper, which execs it under the
+# kernel env - the LD_PRELOAD the kernelspec writes (SpaceKernelSpec.gnuKernelEnv).
+#
+# TABLET ONLY (SM-X216B): a cell runs - `%pip` needs the real kernel, and on x86_64 the app
+# falls back to FakeKernelGateway. The terminal draws to a `Canvas`, so nothing here is
+# asserted by Maestro text - the flow redirects output to files and the driver reads it back.
+- launchApp
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow: open-base-space.yaml
+
+- tapOn:
+    id: "launcher-card-NEW_TERMINAL"
+- extendedWaitUntil:
+    visible: "Tab: Terminal .*"
+    timeout: 300000
+- waitForAnimationToEnd:
+    timeout: 15000
+- takeScreenshot: 01-terminal-open
+
+# gradio from PyPI, into the gnu user base by the kernelspec's PYTHONUSERBASE - the install
+# the app itself would run, not a fixture staged around it.
+- tapOn: "New"
+- extendedWaitUntil:
+    visible: "New notebook"
+    timeout: 5000
+- tapOn: "New notebook"
+- extendedWaitUntil:
+    visible: "Untitled.ipynb"
+    timeout: 10000
+- tapOn: "Untitled.ipynb"
+- extendedWaitUntil:
+    visible: "\\[ \\]:"
+    timeout: 30000
+- runFlow:
+    file: focus-cell.yaml
+    env:
+      CELL_INDEX: 0
+- inputText: "%pip install gradio"
+- hideKeyboard
+- tapOn:
+    text: "Run cell"
+    index: 0
+# gradio pulls the pandas/numpy/fastapi family - manylinux wheels, but the download and the
+# metadata resolution are a real network round trip on the device.
+- extendedWaitUntil:
+    visible:
+      text: "[\\s\\S]*(Successfully installed|Requirement already satisfied: gradio)[\\s\\S]*"
+      childOf: {text: "Cell output", index: 0}
+    timeout: 600000
+- takeScreenshot: 02-gradio-installed-in-a-cell
+
+# Back in the terminal. The verbatim launch script lands by base64 - a heredoc typed through
+# the IME corrupts quotes and indent, and those are the bytes gradio reads.
+- tapOn:
+    text: "Tab: Terminal .*"
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn:
+    id: "terminal-input"
+- inputText: "echo aW1wb3J0IGdyYWRpbyBhcyBncgoKZGVmIGdyZWV0KG5hbWUpOgogICAgcmV0dXJuICJIZWxsbyAiICsgbmFtZSArICIhIgoKZGVtbyA9IGdyLkludGVyZmFjZShmbj1ncmVldCwgaW5wdXRzPSJ0ZXh0Iiwgb3V0cHV0cz0idGV4dCIpCmRlbW8ubGF1bmNoKCkK | base64 -d > app.py"
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 5000
+
+# `gradio app.py` - the console script by name, its wrapper carrying the preload. launch()
+# binds after Interface.__init__'s CSVLogger makes its multiprocessing.Lock(); before the
+# shim that line was the EACCES. The verdict file is what the driver reads back.
+- inputText: "gradio app.py > gradio-launch.log 2>&1 &"
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 25000
+- inputText: "sleep 10; { head -15 gradio-launch.log; python3 -c \"import urllib.request;print('http',urllib.request.urlopen('http://127.0.0.1:7860',timeout=8).status)\" 2>&1; } > gradio-verdict.txt"
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 25000
+- takeScreenshot: 03-gradio-launch-in-the-terminal

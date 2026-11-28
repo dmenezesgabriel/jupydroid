@@ -45,18 +45,31 @@ class GnuConsoleScriptBridgeTest {
 
   /** The wrapper is the third writer of the gnu env; a fourth must not appear beside it. */
   @Test
-  fun sync_pinsTheWrapperEnvironmentToTheDefaultKernelEnv() = runTest {
+  fun sync_pinsTheWrapperEnvironmentToTheGnuKernelEnv() = runTest {
     scriptInGnuBin("uvicorn")
 
     bridge().sync()
 
     val text = File(mirrorDir, "uvicorn").readText()
-    SpaceKernelSpec.DEFAULT_KERNEL_ENV.forEach { (name, value) ->
+    SpaceKernelSpec.gnuKernelEnv(spaceDir).forEach { (name, value) ->
       assertTrue(text, text.contains("$name=$value"))
     }
-    SpaceKernelSpec.DEFAULT_KERNEL_ENV.keys.forEach { name ->
+    SpaceKernelSpec.gnuKernelEnv(spaceDir).keys.forEach { name ->
       assertTrue(text, text.contains("$name="))
     }
+  }
+
+  /** Where the payload carries the shm-sem interposer, a wrapper execs the script preloading it. */
+  @Test
+  fun sync_writesTheShmSemPreloadIntoTheWrapperWhereThePayloadCarriesIt() = runTest {
+    File(spaceDir, "usr/lib/aarch64-linux-gnu").mkdirs()
+    File(spaceDir, "usr/lib/aarch64-linux-gnu/libshm_sem_shim.so").writeText("ELF")
+    scriptInGnuBin("gradio")
+
+    bridge().sync()
+
+    val text = File(mirrorDir, "gradio").readText()
+    assertTrue(text, text.contains("'LD_PRELOAD=/usr/lib/aarch64-linux-gnu/libshm_sem_shim.so'"))
   }
 
   @Test

@@ -3,6 +3,7 @@ package com.jupydroid.app.data.space
 import android.os.Build
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.jupydroid.app.domain.model.BASE_SPACE
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -18,12 +19,12 @@ import org.junit.runner.RunWith
  *
  * `shm_open` is a plain open and works on the bound dir alone; `sem_open` additionally needs
  * `link()` to publish the semaphore's name, and Android's app-domain policy refuses `link()`
- * anywhere - so `libshm_sem_shim.so` interposes `sem_open` itself (musl calls its own `link()`
- * directly, not through the PLT, so interposing `link()` cannot reach it) and publishes with
- * `renameat2(NOREPLACE)` (tools/rootfs/shm_sem_shim.c). `Lock()` is `sem_open` and
- * `SharedMemory` is `shm_open` + `mmap`: together they are `multiprocessing`'s POSIX half.
- * glibc's statfs-check that `/dev/shm` is a tmpfs is the gnu interposer's problem; the same
- * calls failing there is expected here, not a defect of the bind.
+ * anywhere - so `libshm_sem_shim.so` interposes `sem_open` itself (each libc calls its own
+ * `link()` directly, not through the PLT, so interposing `link()` cannot reach it) and
+ * publishes with `renameat2(NOREPLACE)` (tools/rootfs/shm_sem_shim.c,
+ * tools/rootfs/gnu/shm_sem_shim.c). `Lock()` is `sem_open` and `SharedMemory` is `shm_open` +
+ * `mmap`: together they are `multiprocessing`'s POSIX half - asked of the musl interpreter
+ * the terminal runs and of the glibc one the kernels run.
  *
  * In the app process, where the seccomp filter applies - see [SpaceProcessRun].
  *
@@ -40,7 +41,31 @@ class DevShmDeviceTest {
       "no rootfs ships for ${Build.SUPPORTED_ABIS.first()}, so there is no Space to run",
       runCatching { SpaceAbi.of(Build.SUPPORTED_ABIS.first()) }.isSuccess,
     )
-    runBlocking { baseSpaceInstaller(InstrumentationRegistry.getInstrumentation().targetContext).installIfNeeded() }
+    val context = InstrumentationRegistry.getInstrumentation().targetContext
+    runBlocking {
+      baseSpaceInstaller(context).installIfNeeded()
+      gnuSpaceImageInstaller(context).ensureInstalled(spaceDirIn(spacesDir(context), BASE_SPACE.id))
+    }
+  }
+
+  /**
+   * The glibc interpreter's `sem_open` under the kernel env: `libshm_sem_shim.so` answers the
+   * publish `link()` denial (measured: glibc `shm_open` already worked over the bound dir,
+   * `sem_open` alone returned EACCES). The env is the one the kernelspec writes, resolved for
+   * the space the test's interpreter lives in.
+   */
+  @Test
+  fun theGnuInterpreterOpensNamedSemaphoresThroughThePreload() {
+    val context = InstrumentationRegistry.getInstrumentation().targetContext
+    val run = runInSpace(
+      GNU_INTERPRETER,
+      "-c",
+      LOCK_PROBE,
+      extraEnv = SpaceKernelSpec.gnuKernelEnv(spaceDirIn(spacesDir(context), BASE_SPACE.id)),
+    )
+
+    assertSurvived(run)
+    assertTrue("expected 'lock ok', got: ${run.output}", "lock ok" in run.output)
   }
 
   /** `sem_open` under the bound dir: a named semaphore is created, taken and given back. */
