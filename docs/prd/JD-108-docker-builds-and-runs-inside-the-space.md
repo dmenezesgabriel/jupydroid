@@ -169,7 +169,7 @@ Disagreements/disparities that decide things:
 | `data/<mechanism>` | new `data/space/` adapter `SocketProotLauncherService` (per-Space unix-socket listener, path translation, `ProotCommand`-style spawn, stdio+signal relay, `LocalSocket` fd-pass for pty) |
 | `data/fake` | `FakeSiblingProotLauncher` (records argv; returns canned exit) |
 | `ui/<screen>` | — (terminal already does the drawing; no new screen) |
-| `di/AppContainer` | service lifetime on `applicationScope` per Space server, socket at `<space>/run/proot.sock` |
+| `di/AppContainer` | service lifetime on `applicationScope` per Space server, abstract socket `jupydroid-proot-<spaceId>` (built T1: a filesystem `run/proot.sock` is unbindable on minSdk 32 - `LocalServerSocket(File)` does not exist and `android.system.UnixSocketAddress` is hidden; the abstract name scopes per Space just the same and proot leaves a NUL-prefixed `sun_path` untranslated) |
 | `app/src/main/assets/space-tools/` | new `docker` front (python) + `jupydroid-proot` shim (python); install wiring like `JupydroidEnvHelper`/`SpaceOpencodeConfig` precedents |
 | rootfs | none — pd arrives by `pip`; shims already ship |
 | unit tests | protocol codec, path-translation+refusal table, verb-map front output, preload policy per guest libc |
@@ -198,8 +198,10 @@ Not `shipped` until this has run on the tablet, with the frames looked at.
 
 ## Tasks
 
-- [ ] T1 — `SiblingProotLauncher` port + `SocketProotLauncherService`: per-Space unix-socket
-      listener under `SpaceDirs.runtime`, request codec (argv/cwd/env/pty), in-root→host path
+- [x] T1 — `SiblingProotLauncher` port + `SocketProotLauncherService`: per-Space unix-socket
+      listener (abstract name `jupydroid-proot-<spaceId>`, not `<space>/run/proot.sock` -
+      see Surface; the service starts/stops with the Space via `watchSiblingProotSpawns`),
+      request codec (argv/cwd/env/pty), in-root→host path
       translation with the refusal table, spawn via `libproot.so`, stdio+exit+signal relay.
       Unit tests for codec/translation/refusals; a device-side probe that a spawned guest
       prints back.

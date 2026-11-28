@@ -86,7 +86,17 @@ fun spaceServers(
       // The Space's spare kernel, started while the user walks to the first cell (ADR-0080).
       prestartKernel = { connection -> OkHttpKernelLifecycle(connection).startBareKernel() },
     )
-  }.also { servers -> servers.watchGnuConsoleScripts(context, watchScope) }
+  }.also { it.watchSpaceServices(context, watchScope, nativeLibraryDir) }
+}
+
+/** The services that live and die with a running Space: its script mirror and its spawn socket. */
+private fun JupyterSpaceServers.watchSpaceServices(
+  context: Context,
+  watchScope: CoroutineScope,
+  nativeLibraryDir: File,
+) {
+  watchGnuConsoleScripts(context, watchScope)
+  watchSiblingProotSpawns(context, watchScope, nativeLibraryDir)
 }
 
 /**
