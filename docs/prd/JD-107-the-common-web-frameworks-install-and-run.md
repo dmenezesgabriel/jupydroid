@@ -65,7 +65,7 @@ bridges two interpreters, because none splits them. The gap is ours alone.
 |---|---|---|---|
 | Reaching a Space server | vscode/intellij → agent watches ports, opens tunnels; jupyterlab → server-side `/proxy`; termux → shared loopback, nothing | A forwarding layer would proxy the device's own loopback back to itself | **Shared loopback, no forwarding.** Measured above: `adb forward` reaches the Space's servers; the device browser reaches `localhost:<port>` directly; the printed-link → "Open Link?" → browser path is already shipped (`TerminalWebLink`, `IntentExternalLinkOpener`). The story becomes an ADR |
 | `pkgs-gnu/bin` console-script visibility | (a) mirror wrappers on PATH; (b) `pkgs-gnu/bin` added to PATH as-is; (c) a `jupydroid-gnu <cmd>` prefix command; (d) sync wrappers only at terminal spawn | (b) resolves the name but still runs under the musl env — the measured `ModuleNotFoundError`; (c) never answers `streamlit run` verbatim, which is the item's complaint; (d) leaves an already-open terminal stale mid-install | **(a) mirrored wrappers + live sync.** Each script gets a same-named `#!/bin/sh` wrapper that execs it under the kernel env (`LD_PRELOAD` glibc-side, `PROOT_SIGSYS_ENOSYS=1`, `PYTHONUSERBASE=/pkgs-gnu`, `PATH=/pkgs-gnu/bin:$PATH`); synced at space start and watched while it runs, so a `%pip` that finishes while the terminal is open resolves on the next typed command. Wrappers sit *after* `/pkgs/bin` on PATH, keeping musl-side installs shadowing (the precedence `SpaceRuntime.environment`'s comment already states) |
-| Gradio's `sem_open` EACCES | (a) file-backed POSIX shm/sem interposer in the gnu payload; (b) `flagging_callback` flag per app; (c) an `fstatfs` lie reporting `/dev/shm` as tmpfs; (d) record gradio as a limitation | (b) is a per-app patch — leaves `multiprocessing` (stdlib: `Lock`, `Queue`, `shared_memory`) broken for every package and every cell; (c) works only while glibc's internal check stays shaped as today; (d) is prohibited — a mechanism demonstrably exists | **(a) the interposer, whole.** `-b <space>/dev-shm:/dev/shm` fixes musl natively; a glibc-linked `libjupydroid_shm.so` interposes `sem_open`/`sem_close`/`sem_unlink`/`shm_open`/`shm_unlink` as files under that same bound dir (open → ftruncate → `mmap` → `sem_init` — the libandroid-shmem family of technique, minus its service). Preloaded by the gnu half of the env everywhere the gnu env is written. ADR-0166's "no preload enters a glibc process" is amended: the preload is *glibc-linked*, carrying POSIX semantics musl already gets for free |
+| Gradio's `sem_open` EACCES | (a) file-backed POSIX shm/sem interposer in the gnu payload; (b) `flagging_callback` flag per app; (c) an `fstatfs` lie reporting `/dev/shm` as tmpfs; (d) record gradio as a limitation | (b) is a per-app patch — leaves `multiprocessing` (stdlib: `Lock`, `Queue`, `shared_memory`) broken for every package and every cell; (c) works only while glibc's internal check stays shaped as today; (d) is prohibited — a mechanism demonstrably exists | **(a) the interposer, corrected by measurement.** `-b <space>/dev-shm:/dev/shm` fixes musl natively; measured on-device, glibc 2.41's `shm_open`/`shm_unlink`/`sem_unlink` are plain file ops that already work over the bound dir (its statfs check was dropped pre-2.34 — option (c) answered a check that no longer exists) and only `sem_open` fails: it publishes the name by an intra-libc `link()` Android refuses and no preload can reach. So `libshm_sem_shim.so` interposes exactly `sem_open` + `sem_close`, rerunning glibc's own algorithm with `renameat2(NOREPLACE)` as the publish (musl got the same shape in T2). Preloaded by the gnu half of the env everywhere the gnu env is written — kernelspec, script-register and gnu-bin wrappers. ADR-0166's "no preload enters a glibc process" is amended: the preload is *glibc-linked*, carrying POSIX semantics musl already gets for free |
 
 ## Deviations
 
@@ -122,10 +122,15 @@ The driver is numbered; each server stays running so its page stays openable.
    terminal) → `:8000`; `flask run` → `:5000`; `gradio app.py` → `:7860`. Servers backgrounded so
    the prompt returns.
 4. Tap each printed URL → "Open Link?" names it → Open — the driver asserts the browser resumes
-   (`require_another_app_resumed`) and curls each port for its page content.
+   (`require_another_app_resumed`) and curls each port for its page content. **Each framework's
+   page is captured as a screenshot in the browser** — streamlit, gradio, fastapi/uvicorn and
+   flask each get one frame showing its app actually rendered — and the frames are looked at:
+   per framework, the screenshot is the proof it is installable, runnable and reachable through
+   the browser, not just that a port answered.
 5. Kill and relaunch: every command still resolves by name (wrappers persisted), servers relaunch.
 
-Not `shipped` until this has run on the tablet, with the frames looked at.
+Not `shipped` until this has run on the tablet, with the frames looked at — one browser
+screenshot per framework in the evidence set.
 
 ## Tasks
 
