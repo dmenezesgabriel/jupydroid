@@ -8,7 +8,7 @@
  #include <unistd.h>     /* fork(2), chdir(2), getpid(2), */
  #include <string.h>     /* strcmp(3), */
  #include <errno.h>      /* errno(3), */
-@@ -388,6 +389,133 @@
+@@ -388,6 +389,142 @@
  }
  
  /**
@@ -69,11 +69,20 @@
 + * is a pointer a libc cannot tell from a tid.  Snapshot CURRENT as
 + * ORIGINAL first so push_regs()' restore pass is a no-op, then poke only
 + * the result register (seccomp(2); ADR-0166).
++ *
++ * The notify_extensions() call runs each extension's exit stage over the
++ * skipped call: a trap-fired syscall produces no syscall-exit stop, so
++ * without it an emulator like fake_id0 never sees the denial it exists to
++ * refine - `apt` dies on setgroups(2) returning -ENOSYS under
++ * --change-id.  -ENOSYS is poked first because that stage reads the
++ * CURRENT result to decide whether to override.
 + */
 +static int seccomp_trap_answer_enosys(Tracee *tracee)
 +{
 +	save_current_regs(tracee, ORIGINAL);
 +	poke_reg(tracee, SYSARG_RESULT, (word_t) -ENOSYS);
++	(void) notify_extensions(tracee, SYSCALL_EXIT_START, 0, 0);
++	(void) notify_extensions(tracee, SYSCALL_EXIT_END, 0, 0);
 +	return push_regs(tracee);
 +}
 +
@@ -251,3 +260,20 @@
 +	[ 293 ] = PR_rseq,
          [ 435 ] = PR_clone3,
  };
+--- a/src/extension/fake_id0/fake_id0.c
++++ b/src/extension/fake_id0/fake_id0.c
+@@ -601,9 +601,12 @@
+ 	case PR_fchownat: {
+ 		word_t result;
+ 
+-		/* Override only permission errors.  */
++		/* Override only permission errors; under a seccomp
++		 * filter that traps, the skipped call answers -ENOSYS
++		 * for the same lack of privilege an -EPERM reports,
++		 * so refuse it the same way.  */
+ 		result = peek_reg(tracee, CURRENT, SYSARG_RESULT);
+-		if ((int) result != -EPERM)
++		if ((int) result != -EPERM && (int) result != -ENOSYS)
+ 			return 0;
+ 
+ 		/* Force success if the tracee was supposed to have

@@ -46,6 +46,7 @@ class DockerFrontDeviceTest {
     )
     runBlocking {
       baseSpaceInstaller(context).installIfNeeded()
+      gnuSpaceImageInstaller(context).ensureInstalled(spaceDir)
       SpaceDirs(spaceDir).ensure()
       JupydroidProotShim.install(spaceDir, openAsset = { context.assets.open(it) })
       JupydroidDockerFront.install(spaceDir, openAsset = { context.assets.open(it) })
@@ -110,6 +111,59 @@ class DockerFrontDeviceTest {
     val images = dockerInSpace("images")
     assertEquals("images output: ${images.output}", 0, images.exitCode)
     assertTrue("images output: ${images.output}", "alpine" in images.output)
+  }
+
+  /**
+   * `apk` publishes through `/proc/self/fd` with `link()`, which SELinux refuses an app
+   * - the musl `proc_fd` shim's whole reason (`tools/rootfs/proc_fd_shim.c`). Without
+   * the guest preload this dies `Permission denied`; with it the add lands and the
+   * installed binary runs.
+   */
+  @Test
+  fun apkAddWorksInAnAlpineGuest() = runBlocking {
+    val service = serviceJob()
+    try {
+      dockerInSpace("pull", "alpine")
+
+      val run = dockerInSpace(
+        "run",
+        "alpine",
+        "sh",
+        "-c",
+        "apk add -q curl && curl --version | head -1",
+      )
+      assertTrue("run output: ${run.output}", "curl" in run.output)
+      assertEquals("run output: ${run.output}", 0, run.exitCode)
+    } finally {
+      service.close()
+    }
+  }
+
+  /**
+   * A glibc guest gets the gnu `shm_sem` build, never a musl shim (ADR-0166's rule -
+   * the wrong libc's `.so` in-process is the failure, and here it would make every
+   * exec in the guest fail at load). `apt`'s update+install is the oracle only the
+   * right pairing can pass.
+   */
+  @Test
+  fun aptInstallWorksInADebianGuest() = runBlocking {
+    val service = serviceJob()
+    try {
+      val pull = dockerInSpace("pull", "debian")
+      assertEquals("pull output: ${pull.output}", 0, pull.exitCode)
+
+      val run = dockerInSpace(
+        "run",
+        "debian",
+        "sh",
+        "-c",
+        "apt-get update -qq && apt-get install -y -qq hello && hello",
+      )
+      assertTrue("run output: ${run.output}", "Hello" in run.output)
+      assertEquals("run output: ${run.output}", 0, run.exitCode)
+    } finally {
+      service.close()
+    }
   }
 
   private companion object {

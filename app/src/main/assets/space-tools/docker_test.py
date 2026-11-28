@@ -279,13 +279,25 @@ class Translate(unittest.TestCase):
 
     def test_pull_maps_to_install(self):
         self.assertEqual(
-            self.steps(["pull", "alpine"]),
+            self.steps(["pull", "alpine"], installed=self.missing),
             [self.docker.Step(["install", "alpine"], False)],
+        )
+
+    def test_pull_of_an_installed_image_resets_instead_of_failing(self):
+        self.assertEqual(
+            self.steps(["pull", "alpine"]),
+            [self.docker.Step(["reset", "alpine"], False)],
+        )
+
+    def test_pull_quiet_reaches_the_reset(self):
+        self.assertEqual(
+            self.steps(["pull", "-q", "alpine"]),
+            [self.docker.Step(["reset", "-q", "alpine"], False)],
         )
 
     def test_pull_passes_quiet_and_platform(self):
         self.assertEqual(
-            self.steps(["pull", "--quiet", "--platform", "linux/arm64", "alpine:3.20"]),
+            self.steps(["pull", "--quiet", "--platform", "linux/arm64", "alpine:3.20"], installed=self.missing),
             [self.docker.Step(["install", "-q", "-a", "linux/arm64", "alpine:3.20"], False)],
         )
 

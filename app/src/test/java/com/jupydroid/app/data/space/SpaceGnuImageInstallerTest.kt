@@ -26,7 +26,8 @@ class SpaceGnuImageInstallerTest {
     File(space, "pkgs").mkdirs()
     File(space, "pkgs/installed-by-the-space").writeText("the Space's own")
 
-    val written = SpaceGnuImageInstaller(archive = { payload().inputStream() }).ensureInstalled(space)
+    val installer = SpaceGnuImageInstaller(archive = { payload().inputStream() }, bundledVersion = 2)
+    val written = installer.ensureInstalled(space)
 
     assertEquals(3, written)
     assertEquals("elf", File(space, "opt/gnu/python/bin/python3.12").readText())
@@ -49,6 +50,7 @@ class SpaceGnuImageInstallerTest {
 
     val written = SpaceGnuImageInstaller(
       archive = { error("the archive must not open for an installed payload") },
+      bundledVersion = 2,
     ).ensureInstalled(space)
 
     assertEquals(0, written)
@@ -65,7 +67,10 @@ class SpaceGnuImageInstallerTest {
     File(space, ".jupydroid").mkdirs()
     File(space, ".jupydroid/gnu-version").writeText("2")
 
-    val written = SpaceGnuImageInstaller(archive = { payload().inputStream() }).ensureInstalled(space)
+    val written = SpaceGnuImageInstaller(
+      archive = { payload().inputStream() },
+      bundledVersion = 2,
+    ).ensureInstalled(space)
 
     assertEquals(3, written)
     assertTrue(File(space, "opt/gnu/python/bin/python3.12").isFile)
