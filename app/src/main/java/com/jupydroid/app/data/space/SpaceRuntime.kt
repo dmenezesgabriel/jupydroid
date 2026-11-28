@@ -79,7 +79,14 @@ class SpaceRuntime(
       "/sbin",
       "/bin",
     ).joinToString(":"),
-  ) + sigsysHandler() + dnsResolverShim()
+  ) + spaceIdentity() + sigsysHandler() + dnsResolverShim()
+
+  /**
+   * The `jupydroid-proot` shim names its launch socket `jupydroid-proot-<id>` from this
+   * variable; the directory's own name is the id, since `spaceDirIn` files a Space under
+   * `spaces/<id>` (`app/src/main/java/com/jupydroid/app/data/space/SpacesDirectory.kt`).
+   */
+  private fun spaceIdentity(): Map<String, String> = mapOf("JUPYDROID_SPACE_ID" to spaceDir.name)
 
   /**
    * Android refuses syscalls outside bionic's allowlist with SECCOMP_RET_TRAP, and an

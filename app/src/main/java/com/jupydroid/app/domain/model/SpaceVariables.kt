@@ -27,6 +27,9 @@ val DERIVED_VARIABLE_NAMES: Set<String> = setOf(
   "LD_PRELOAD",
   "JUPYDROID_SIGSYS_LOG",
   "JUPYDROID_NAMESERVERS",
+  // The `jupydroid-proot` shim's channel to the app's spawn service; derived from the
+  // Space's own directory name, so it is not a variable a person may set either.
+  "JUPYDROID_SPACE_ID",
   "PROOT_LOADER",
   "PROOT_TMP_DIR",
   // Set on the glibc kernel alone through its kernelspec env (ADR-0166): a Space-wide value

@@ -1,0 +1,9 @@
+# The Space's interpreter is the image's Python 3.12 (tools/rootfs/Dockerfile), the host's 3.14:
+# same rules as the root, an older target.
+extend = "../../../../../pyproject.toml"
+target-version = "py312"
+cache-dir = "../../../../../.ruff_cache"
+
+# S603/S607: the test runs this repository's own shim with this interpreter, from literal argv.
+[lint.per-file-ignores]
+"jupydroid_proot_test.py" = ["S603", "S607"]
