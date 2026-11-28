@@ -73,6 +73,18 @@ class BaseSpaceInstallerTest {
     assertTrue(kernelJson, "\"$GNU_INTERPRETER\"" in kernelJson)
   }
 
+  /**
+   * The proot command line binds the Space's `dev-shm` over guest `/dev/shm`, and `-b` fails on a
+   * missing source - so an install leaves the writable dirs in place too, for the callers that
+   * launch a process in base without a server start to `SpaceDirs.ensure()` first.
+   */
+  @Test
+  fun install_leavesTheWritableDirsAProcessNeeds() = runTest {
+    val installed = installer(version = 1).installIfNeeded()
+
+    assertTrue(File(installed.baseDir, "dev-shm").isDirectory)
+  }
+
   /** Base's server-less callers (`PythonRunner`) run pip with no server start to write it. */
   @Test
   fun install_writesBasesOwnPipConf() = runTest {

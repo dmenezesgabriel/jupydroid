@@ -48,6 +48,10 @@ class BaseSpaceInstaller(
     sweepStaleScriptLinks()
     SpaceKernelSpec.install(baseDir, ioDispatcher)
     withContext(ioDispatcher) {
+      // Every launch, not only a re-extract: a re-extract wipes dev-shm (it is not SPACE_STATE),
+      // and an install from before it existed never had one - and proot's `-b` fails on a
+      // missing source (ProotCommand.argv), with or without a server start to ensure() first.
+      SpaceDirs(baseDir).ensure()
       SpacePipConfig.ensure(baseDir)
       SpaceOpencodeConfig.ensure(baseDir)
     }
@@ -126,6 +130,6 @@ class BaseSpaceInstaller(
     const val CONSOLE_SCRIPT_DIR = "usr/local/bin"
 
     /** Bump when the bundled rootfs changes so installed Spaces are re-extracted. */
-    const val BUNDLED_ROOTFS_VERSION = 23
+    const val BUNDLED_ROOTFS_VERSION = 24
   }
 }

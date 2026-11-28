@@ -192,11 +192,18 @@ class SpaceRuntime(
     const val GETADDRINFO_SHIM = "lib/libgetaddrinfo_shim.so"
 
     /**
+     * Built into both ABIs like proc_fd: the link() denial it answers for musl's `sem_open`
+     * publish is platform policy, not an arch difference; see tools/rootfs/shm_sem_shim.c.
+     */
+    const val SHM_SEM_SHIM = "lib/libshm_sem_shim.so"
+
+    /**
      * In load order: the reporter first, so it is armed before the shims' own calls run, and
      * proc_fd before at_shim so its access() - the one that also answers /proc/self/fd - is the
-     * definition every caller resolves on x86_64 too.
+     * definition every caller resolves on x86_64 too. The shm-sem shim is last: it defines only
+     * sem_open()/sem_close(), which no other entry here does.
      */
-    val PRELOADS = listOf(SIGSYS_HANDLER, PROC_FD_SHIM, AT_SHIM, GETADDRINFO_SHIM)
+    val PRELOADS = listOf(SIGSYS_HANDLER, PROC_FD_SHIM, AT_SHIM, GETADDRINFO_SHIM, SHM_SEM_SHIM)
 
     /** In the Space's own tmp/, which [SpaceDirs.ensure] provisions before any process runs. */
     const val SIGSYS_LOG = "sigsys.log"

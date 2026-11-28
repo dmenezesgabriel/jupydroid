@@ -146,6 +146,20 @@ class SpaceRuntimeTest {
   }
 
   /**
+   * The shm-sem interposer joins the preload where the image carries it: it is what
+   * `sem_open`'s publish reaches for under Android's link() denial
+   * (`tools/rootfs/shm_sem_shim.c`).
+   */
+  @Test
+  fun environment_preloadsTheShmSemShimWhereTheImageCarriesIt() {
+    val installed = spaceWith("lib/libshm_sem_shim.so")
+
+    val preload = SpaceRuntime(installed, nativeDir).environment().getValue("LD_PRELOAD")
+
+    assertEquals("/lib/libshm_sem_shim.so", preload)
+  }
+
+  /**
    * Console scripts are not Python source: `/usr/bin/pylsp` is a `#!` script proot execs as the
    * kernel would. Running one through [SpaceRuntime.command] would produce `python3 <path>` - so the
    * direct-exec builder must not prepend the interpreter, while keeping the same environment
