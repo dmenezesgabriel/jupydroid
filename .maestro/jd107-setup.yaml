@@ -1,0 +1,110 @@
+appId: com.jupydroid.app
+---
+# The web-framework demo, first part: the four frameworks installed into the gnu user base and every
+# one of them running its documented command in a terminal that was ALREADY OPEN while the
+# install ran - the bridge's inotify watch is what puts them on PATH (ADR-0166's env split,
+# GnuConsoleScriptBridge.kt). Servers stay backgrounded so jd107-tap-url.yaml can tap each
+# printed URL; their logs are files the driver reads back, since the grid draws to a Canvas.
+#
+# TABLET ONLY (SM-X216B): a cell runs - `%pip` needs the real kernel, and on x86_64 the app
+# falls back to FakeKernelGateway.
+- launchApp
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow: open-base-space.yaml
+
+- tapOn:
+    id: "launcher-card-NEW_TERMINAL"
+- extendedWaitUntil:
+    visible: "Tab: Terminal .*"
+    timeout: 300000
+- waitForAnimationToEnd:
+    timeout: 15000
+- takeScreenshot: 01-terminal-open-before-the-installs
+
+# Now the install, from a cell. streamlit is the heavy one; the rest are already satisfied
+# where a prior run installed them - both outputs are the accepted oracle.
+- tapOn: "New"
+- extendedWaitUntil:
+    visible: "New notebook"
+    timeout: 5000
+- tapOn: "New notebook"
+- extendedWaitUntil:
+    visible: "Untitled.ipynb"
+    timeout: 10000
+- tapOn: "Untitled.ipynb"
+- extendedWaitUntil:
+    visible: "\\[ \\]:"
+    timeout: 30000
+- runFlow:
+    file: focus-cell.yaml
+    env:
+      CELL_INDEX: 0
+- inputText: "%pip install streamlit fastapi uvicorn flask gradio"
+- hideKeyboard
+- tapOn:
+    text: "Run cell"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      text: "[\\s\\S]*(Successfully installed|Requirement already satisfied: gradio)[\\s\\S]*"
+      childOf: {text: "Cell output", index: 0}
+    timeout: 600000
+- takeScreenshot: 02-frameworks-installed-in-a-cell
+
+# Back in the terminal that predates the installs. The three app sources land by base64 - a
+# heredoc through the IME corrupts quotes and indent.
+- tapOn:
+    text: "Tab: Terminal .*"
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn:
+    id: "terminal-input"
+- inputText: "echo ZnJvbSBmYXN0YXBpIGltcG9ydCBGYXN0QVBJCgphcHAgPSBGYXN0QVBJKCkKCgpAYXBwLmdldCgiLyIpCmRlZiByb290KCk6CiAgICByZXR1cm4geyJmcmFtZXdvcmsiOiAiZmFzdGFwaSIsICJzdGF0dXMiOiAib2sifQo= | base64 -d > main.py"
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 4000
+- inputText: "echo ZnJvbSBmbGFzayBpbXBvcnQgRmxhc2sKCmFwcCA9IEZsYXNrKF9fbmFtZV9fKQoKCkBhcHAucm91dGUoIi8iKQpkZWYgaG9tZSgpOgogICAgcmV0dXJuICJmbGFzayBva1xuIgo= | base64 -d > wsgi.py"
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 4000
+- inputText: "echo aW1wb3J0IGdyYWRpbyBhcyBncgoKZGVmIGdyZWV0KG5hbWUpOgogICAgcmV0dXJuICJIZWxsbyAiICsgbmFtZSArICIhIgoKZGVtbyA9IGdyLkludGVyZmFjZShmbj1ncmVldCwgaW5wdXRzPSJ0ZXh0Iiwgb3V0cHV0cz0idGV4dCIpCmRlbW8ubGF1bmNoKCkK | base64 -d > app.py"
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 4000
+
+# Leftovers from a previous run die first - the proot children outlive the Space's server, and
+# a second bind of a taken port serves nothing. The real cmdlines name the script path
+# (`/pkgs-gnu/bin/streamlit`, `python3.12 -u /home/jupydroid/app.py`), so those are the patterns.
+- inputText: "pkill -f 'pkgs-gnu/bin/'; pkill -f 'app\\.py'; true"
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 4000
+
+# Each framework's own documented command, by name through the gnu-bin wrappers, backgrounded
+# so the prompt returns. `streamlit hello` reads stdin for its first-run email prompt; the
+# redirect gives it EOF so the server binds without answering.
+- inputText: "streamlit hello > streamlit.log 2>&1 < /dev/null &"
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 4000
+- inputText: "uvicorn main:app > uvicorn.log 2>&1 &"
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 4000
+- inputText: "flask --app wsgi run > flask.log 2>&1 &"
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 4000
+- inputText: "gradio app.py > gradio.log 2>&1 &"
+- pressKey: Enter
+# gradio's own import chain is the long one - it bound inside ~30s measured, and
+# waitForAnimationToEnd can return on the first quiet frame, so the typed `sleep` is the
+# deterministic part of the settle.
+- waitForAnimationToEnd:
+    timeout: 40000
+- inputText: "sleep 15; for f in streamlit uvicorn flask gradio; do echo \"== $f\"; cat $f.log; done > servers-bound.txt"
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: 03-four-servers-backgrounded
