@@ -22,8 +22,8 @@ site_dir: ../build/site
 
 theme:
   name: material
-  logo: assets/images/mark.svg
-  favicon: assets/images/mark.svg
+  logo: assets/images/jupydroid-icon.png
+  favicon: assets/images/jupydroid-icon.png
   palette:
     - media: "(prefers-color-scheme)"
       toggle:
