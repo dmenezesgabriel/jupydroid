@@ -31,6 +31,7 @@ class ProotCommandTest {
         "-b", "/dev",
         "-b", "${File(root, "dev-shm").path}:/dev/shm",
         "-b", "/proc",
+        "--link2symlink",
       ),
       proot.argv(emptyList()).drop(1),
     )
