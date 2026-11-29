@@ -10,10 +10,12 @@ A user who opens a stopped Space's Settings sees a **Shells** section beside the
 a `zsh` row that probes the Space's disk live, expands to the exact install script that will run,
 and streams its install's output into the row. The script `apk add`s `zsh`, `oh-my-zsh` and
 `zsh-autosuggestions` — all three real Alpine packages, measured below — and writes the Space's
-`~/.zshrc`, so the next terminal opens zsh already configured and suggesting. A **Shell** field in
-the same dialog, JupyterLab-parity with terminado's `shell_command`, picks which shell a new
-terminal opens; it offers `sh` plus every installed catalog shell, and a picked zsh lands in
-terminado's `shell_command` and the Space's `SHELL` on the next start.
+`~/.zshrc`, so the next terminal opens zsh already configured and suggesting. **Installing a
+catalog shell makes it the Space's default in the same act** — the install's completion lands
+the pick (Shell field and `SHELL` update with it), so nothing else is required: no second
+visit to Settings, no separate save. The Shell field stays for *changing* the default later;
+it offers `sh` plus every installed catalog shell, and a picked shell lands in terminado's
+`shell_command` and the Space's `SHELL` on the next start.
 
 ## Demo
 
@@ -24,11 +26,12 @@ ships a rootfs for — on x86_64 the emulator would prove nothing about any of t
 1. Cold start, Base stopped, open its Settings: the Shells row answers `Not installed`; expand it
    to the script's exact bytes; the Shell field offers `sh` only.
 2. Install zsh: the run's tail streams into the row, the keep-open hint shows, the row re-probes
-   to `Installed`.
-3. Open the Shell field: `zsh` is now a choice; pick it, Save.
-4. Run Base, open a terminal: the prompt is zsh's; `echo $SHELL` prints `/bin/zsh`; type the head
+   to `Installed` — and the Shell field already reads `zsh`: the install landed the default in
+   the same act, with no second visit and no separate save.
+3. Run Base, open a terminal: the prompt is zsh's; `echo $SHELL` prints `/bin/zsh`; type the head
    of a command the history already holds and the autosuggestion greys in — a frame per step.
-5. Kill the app and relaunch: the Shells row still says `Installed`, the Shell field still reads
+   Nothing was configured by hand beyond tapping Install.
+4. Kill the app and relaunch: the Shells row still says `Installed`, the Shell field still reads
    zsh, a new terminal still opens zsh.
 
 The item is not `shipped` until this has been run on that device, with screenshots, snapshots and
