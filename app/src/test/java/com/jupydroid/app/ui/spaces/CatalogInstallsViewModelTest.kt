@@ -11,6 +11,7 @@ import com.jupydroid.app.domain.model.CHAT_HARNESS_CATALOG
 import com.jupydroid.app.domain.model.CatalogEntry
 import com.jupydroid.app.domain.model.CatalogPresence
 import com.jupydroid.app.domain.model.CatalogVersion
+import com.jupydroid.app.domain.model.TERMINAL_SHELL_CATALOG
 import com.jupydroid.app.domain.model.probeScript
 import com.jupydroid.app.domain.port.InstallScripts
 import com.jupydroid.app.domain.port.SpaceShell
@@ -29,11 +30,11 @@ import org.junit.Test
 import kotlin.time.Duration
 
 /**
- * What the harnesses section's ViewModel asks of [SpaceShell] and [InstallScripts]: a probe of
- * every catalog harness when the Space's Settings opens, and one bounded install per harness whose
- * streamed output, re-probe and failure the rows report.
+ * What a catalog installs ViewModel asks of [SpaceShell] and [InstallScripts]: a probe of every
+ * entry of the catalog it is constructed over when the Space's Settings opens, and one bounded
+ * install per installable entry whose streamed output, re-probe and failure the rows report.
  */
-class SpaceHarnessesViewModelTest {
+class CatalogInstallsViewModelTest {
   @get:Rule val mainDispatcherRule = MainDispatcherRule()
 
   private val shell = FakeSpaceShell()
@@ -41,24 +42,24 @@ class SpaceHarnessesViewModelTest {
 
   private fun harness(id: String) = CHAT_HARNESS_CATALOG.first { it.id == id }
 
-  private fun SpaceHarnessesViewModel.row(id: String) = uiState.value.harnesses.first { it.harness.id == id }
+  private fun CatalogInstallsViewModel.row(id: String) = uiState.value.rows.first { it.entry.id == id }
 
   /** The catalog's rows are there before any probe answers, each still probing and installable-idle. */
   @Test
   fun theCatalogRowsAreThereBeforeAnyProbeAnswers() {
-    val model = SpaceHarnessesViewModel(shell, scripts)
+    val model = CatalogInstallsViewModel(shell, scripts, CHAT_HARNESS_CATALOG)
 
-    assertEquals(CHAT_HARNESS_CATALOG, model.uiState.value.harnesses.map { it.harness })
-    model.uiState.value.harnesses.forEach { row ->
-      assertTrue(row.probe is HarnessProbeState.Probing)
-      assertEquals(HarnessInstallState.Idle, row.install)
+    assertEquals(CHAT_HARNESS_CATALOG, model.uiState.value.rows.map { it.entry })
+    model.uiState.value.rows.forEach { row ->
+      assertTrue(row.probe is CatalogProbeState.Probing)
+      assertEquals(CatalogInstallState.Idle, row.install)
     }
   }
 
   /** Opening probes every catalog harness in the given Space, each bounded by the probe's own timeout. */
   @Test
   fun openProbesEveryCatalogHarnessInTheSpace() = runTest {
-    val model = SpaceHarnessesViewModel(shell, scripts)
+    val model = CatalogInstallsViewModel(shell, scripts, CHAT_HARNESS_CATALOG)
     shell.eventsFor = { absentProbeEvents() }
 
     model.open(BASE_SPACE.id)
@@ -68,15 +69,15 @@ class SpaceHarnessesViewModelTest {
     CHAT_HARNESS_CATALOG.forEach { catalogHarness ->
       val run = shell.runs.single { it.script == catalogHarness.probeScript() }
       assertEquals(BASE_SPACE.id, run.spaceId)
-      assertEquals(HARNESS_PROBE_TIMEOUT, run.timeout)
-      assertTrue(model.row(catalogHarness.id).probe is HarnessProbeState.Answered)
+      assertEquals(CATALOG_PROBE_TIMEOUT, run.timeout)
+      assertTrue(model.row(catalogHarness.id).probe is CatalogProbeState.Answered)
     }
   }
 
   /** A second open probes the Space it is given, not the first one's. */
   @Test
   fun openProbesTheSpaceItIsGiven() = runTest {
-    val model = SpaceHarnessesViewModel(shell, scripts)
+    val model = CatalogInstallsViewModel(shell, scripts, CHAT_HARNESS_CATALOG)
     shell.eventsFor = { absentProbeEvents() }
 
     model.open("space-1")
@@ -91,19 +92,19 @@ class SpaceHarnessesViewModelTest {
 
   @Test
   fun aProbeThatFindsNothingReadsNotInstalled() = runTest {
-    val model = SpaceHarnessesViewModel(shell, scripts)
+    val model = CatalogInstallsViewModel(shell, scripts, CHAT_HARNESS_CATALOG)
     shell.eventsFor = { absentProbeEvents() }
 
     model.open(BASE_SPACE.id)
     advanceUntilIdle()
 
-    assertEquals(HarnessProbeState.Answered(CatalogPresence.NotInstalled), model.row("opencode").probe)
+    assertEquals(CatalogProbeState.Answered(CatalogPresence.NotInstalled), model.row("opencode").probe)
   }
 
   /** opencode's persona reads `--version` too, so an in-range semver is part of "installed". */
   @Test
   fun aProbeThatFindsAnInRangeVersionReadsInstalled() = runTest {
-    val model = SpaceHarnessesViewModel(shell, scripts)
+    val model = CatalogInstallsViewModel(shell, scripts, CHAT_HARNESS_CATALOG)
     shell.eventsFor = { run ->
       if (run.script == harness("opencode").probeScript()) installedProbeEvents("1.19.3") else absentProbeEvents()
     }
@@ -117,32 +118,32 @@ class SpaceHarnessesViewModelTest {
   /** A run that ends without the probe's markers did not answer - the row says so, not "checking". */
   @Test
   fun aProbeThatDoesNotAnswerFailsTheRow() = runTest {
-    val model = SpaceHarnessesViewModel(shell, scripts)
+    val model = CatalogInstallsViewModel(shell, scripts, CHAT_HARNESS_CATALOG)
     shell.eventsFor = { listOf(SpaceShellEvent.Finished(0)) }
 
     model.open(BASE_SPACE.id)
     advanceUntilIdle()
 
-    assertTrue(model.row("opencode").probe is HarnessProbeState.Failed)
+    assertTrue(model.row("opencode").probe is CatalogProbeState.Failed)
   }
 
   /** A refused run is the port's own words on the row, as every other surface shows refusals. */
   @Test
   fun aProbeTheShellRefusesFailsTheRowInThePortsWords() = runTest {
-    val model = SpaceHarnessesViewModel(shell, scripts)
+    val model = CatalogInstallsViewModel(shell, scripts, CHAT_HARNESS_CATALOG)
     shell.eventsFor = { throw IllegalArgumentException("no Space has id 'space-404'") }
 
     model.open("space-404")
     advanceUntilIdle()
 
-    val failed = model.row("opencode").probe as HarnessProbeState.Failed
+    val failed = model.row("opencode").probe as CatalogProbeState.Failed
     assertTrue(failed.message.contains("space-404"))
   }
 
   /** The install runs the port's script bytes - the same string the section shows - bounded. */
   @Test
   fun anInstallRunsThePortsScriptBounded() = runTest {
-    val model = SpaceHarnessesViewModel(shell, scripts)
+    val model = CatalogInstallsViewModel(shell, scripts, CHAT_HARNESS_CATALOG)
     shell.eventsFor = { run -> if (run.isProbe()) absentProbeEvents() else cleanInstallEvents() }
     model.open(BASE_SPACE.id)
     advanceUntilIdle()
@@ -153,7 +154,7 @@ class SpaceHarnessesViewModelTest {
 
     val run = shell.runs.single { it.script == installScript }
     assertEquals(BASE_SPACE.id, run.spaceId)
-    assertEquals(HARNESS_INSTALL_TIMEOUT, run.timeout)
+    assertEquals(CATALOG_INSTALL_TIMEOUT, run.timeout)
   }
 
   /**
@@ -164,7 +165,7 @@ class SpaceHarnessesViewModelTest {
   fun anInstallStreamsItsOutputLinesIntoTheRow() = runTest {
     val gate = CompletableDeferred<Unit>()
     val gated = GatedSpaceShell()
-    val model = SpaceHarnessesViewModel(gated, scripts)
+    val model = CatalogInstallsViewModel(gated, scripts, CHAT_HARNESS_CATALOG)
     gated.eventsFor = streamingOrAbsent(gate)
     model.open(BASE_SPACE.id)
     advanceUntilIdle()
@@ -172,12 +173,12 @@ class SpaceHarnessesViewModelTest {
     model.install(harness("opencode"))
     advanceUntilIdle()
 
-    val running = model.row("opencode").install as HarnessInstallState.Running
+    val running = model.row("opencode").install as CatalogInstallState.Running
     assertEquals(listOf("fetching opencode 1.19.3", "fetch-seconds=8.1"), running.lines)
 
     gate.complete(Unit)
     advanceUntilIdle()
-    assertEquals(HarnessInstallState.Idle, model.row("opencode").install)
+    assertEquals(CatalogInstallState.Idle, model.row("opencode").install)
   }
 
   /**
@@ -186,7 +187,7 @@ class SpaceHarnessesViewModelTest {
    */
   @Test
   fun aCleanInstallReprobesTheHarness() = runTest {
-    val model = SpaceHarnessesViewModel(shell, scripts)
+    val model = CatalogInstallsViewModel(shell, scripts, CHAT_HARNESS_CATALOG)
     shell.eventsFor = reprobeAnswersInstalled()
     model.open(BASE_SPACE.id)
     advanceUntilIdle()
@@ -194,7 +195,7 @@ class SpaceHarnessesViewModelTest {
     model.install(harness("opencode"))
     advanceUntilIdle()
 
-    assertEquals(HarnessInstallState.Idle, model.row("opencode").install)
+    assertEquals(CatalogInstallState.Idle, model.row("opencode").install)
     assertEquals(installedAnswer(), model.row("opencode").probe)
   }
 
@@ -206,7 +207,7 @@ class SpaceHarnessesViewModelTest {
   fun anInstallCancelsTheHarnessesPendingProbe() = runTest {
     val staleProbeRelease = CompletableDeferred<Unit>()
     val gated = GatedSpaceShell()
-    val model = SpaceHarnessesViewModel(gated, scripts)
+    val model = CatalogInstallsViewModel(gated, scripts, CHAT_HARNESS_CATALOG)
     gated.eventsFor = staleFirstProbe(staleProbeRelease)
     model.open(BASE_SPACE.id)
     advanceUntilIdle()
@@ -222,7 +223,7 @@ class SpaceHarnessesViewModelTest {
   /** A non-zero exit keeps the output's tail - what a person needs to see why it failed. */
   @Test
   fun aFailedInstallKeepsTheTailOfItsOutput() = runTest {
-    val model = SpaceHarnessesViewModel(shell, scripts)
+    val model = CatalogInstallsViewModel(shell, scripts, CHAT_HARNESS_CATALOG)
     shell.eventsFor = { run -> if (run.isProbe()) absentProbeEvents() else failedInstallEvents() }
     model.open(BASE_SPACE.id)
     advanceUntilIdle()
@@ -230,7 +231,7 @@ class SpaceHarnessesViewModelTest {
     model.install(harness("opencode"))
     advanceUntilIdle()
 
-    val failed = model.row("opencode").install as HarnessInstallState.Failed
+    val failed = model.row("opencode").install as CatalogInstallState.Failed
     assertEquals(3, failed.exitCode)
     assertTrue(failed.excerpt.contains("npm ERR! Log files were not written"))
   }
@@ -238,7 +239,7 @@ class SpaceHarnessesViewModelTest {
   /** A run that never produced an exit is the port's refusal, not an exit code. */
   @Test
   fun anInstallTheShellRefusesIsReportedInThePortsWords() = runTest {
-    val model = SpaceHarnessesViewModel(shell, scripts)
+    val model = CatalogInstallsViewModel(shell, scripts, CHAT_HARNESS_CATALOG)
     shell.eventsFor = { run ->
       if (run.isProbe()) absentProbeEvents() else throw IllegalStateException("proot refused 'base'")
     }
@@ -248,7 +249,7 @@ class SpaceHarnessesViewModelTest {
     model.install(harness("opencode"))
     advanceUntilIdle()
 
-    val refused = model.row("opencode").install as HarnessInstallState.Refused
+    val refused = model.row("opencode").install as CatalogInstallState.Refused
     assertTrue(refused.message.contains("proot refused 'base'"))
   }
 
@@ -256,26 +257,26 @@ class SpaceHarnessesViewModelTest {
   @Test
   fun dismissCancelsARunningInstall() = runTest {
     var installCollectCancelled = false
-    val model = SpaceHarnessesViewModel(shell, scripts)
+    val model = CatalogInstallsViewModel(shell, scripts, CHAT_HARNESS_CATALOG)
     shell.eventsFor = hangingInstallEvents { installCollectCancelled = true }
     model.open(BASE_SPACE.id)
     advanceUntilIdle()
 
     model.install(harness("opencode"))
     advanceUntilIdle()
-    assertTrue(model.row("opencode").install is HarnessInstallState.Running)
+    assertTrue(model.row("opencode").install is CatalogInstallState.Running)
 
     model.dismiss()
     advanceUntilIdle()
 
     assertTrue(installCollectCancelled)
-    assertEquals(HarnessInstallState.Idle, model.row("opencode").install)
+    assertEquals(CatalogInstallState.Idle, model.row("opencode").install)
   }
 
   /** A second tap while an install runs does not start a second one. */
   @Test
   fun aSecondInstallOfTheSameHarnessIsRefusedWhileOneRuns() = runTest {
-    val model = SpaceHarnessesViewModel(shell, scripts)
+    val model = CatalogInstallsViewModel(shell, scripts, CHAT_HARNESS_CATALOG)
     shell.eventsFor = hangingInstallEvents()
     model.open(BASE_SPACE.id)
     advanceUntilIdle()
@@ -291,7 +292,7 @@ class SpaceHarnessesViewModelTest {
   /** Before the dialog opens there is no Space to install into - the tap does nothing. */
   @Test
   fun anInstallBeforeOpenDoesNothing() = runTest {
-    val model = SpaceHarnessesViewModel(shell, scripts)
+    val model = CatalogInstallsViewModel(shell, scripts, CHAT_HARNESS_CATALOG)
 
     model.install(harness("opencode"))
     advanceUntilIdle()
@@ -302,7 +303,7 @@ class SpaceHarnessesViewModelTest {
   /** Opening also fetches each harness's install script - the bytes the expander shows before anything runs. */
   @Test
   fun openLoadsEachHarnesssScriptForTheExpander() = runTest {
-    val model = SpaceHarnessesViewModel(shell, scripts)
+    val model = CatalogInstallsViewModel(shell, scripts, CHAT_HARNESS_CATALOG)
     shell.eventsFor = { absentProbeEvents() }
 
     model.open(BASE_SPACE.id)
@@ -310,7 +311,7 @@ class SpaceHarnessesViewModelTest {
 
     CHAT_HARNESS_CATALOG.forEach { catalogHarness ->
       val expected = scripts.installScript(catalogHarness)
-      assertEquals(HarnessScriptState.Ready(expected), model.row(catalogHarness.id).script)
+      assertEquals(CatalogScriptState.Ready(expected), model.row(catalogHarness.id).script)
     }
   }
 
@@ -322,11 +323,11 @@ class SpaceHarnessesViewModelTest {
   @Test
   fun anInstallRunsTheScriptBytesTheRowShows() = runTest {
     val changing = FirstThenDifferentScripts()
-    val model = SpaceHarnessesViewModel(shell, changing)
+    val model = CatalogInstallsViewModel(shell, changing, CHAT_HARNESS_CATALOG)
     shell.eventsFor = { run -> if (run.isProbe()) absentProbeEvents() else cleanInstallEvents() }
     model.open(BASE_SPACE.id)
     advanceUntilIdle()
-    val shown = (model.row("opencode").script as HarnessScriptState.Ready).text
+    val shown = (model.row("opencode").script as CatalogScriptState.Ready).text
 
     model.install(harness("opencode"))
     advanceUntilIdle()
@@ -335,19 +336,64 @@ class SpaceHarnessesViewModelTest {
     assertTrue(shell.runs.none { it.script == "refetched-opencode" })
   }
 
-  /** A script the port cannot read fails its own row only - the probe still answers for the Space. */
+  /** The same asks over the shell catalog: every catalog shell is probed in the given Space. */
   @Test
-  fun aScriptThePortCannotReadFailsTheRowAndTheProbeStillAnswers() = runTest {
-    val model = SpaceHarnessesViewModel(shell, FailingInstallScripts("opencode"))
+  fun aShellCatalogProbesItsShells() = runTest {
+    val model = CatalogInstallsViewModel(shell, scripts, TERMINAL_SHELL_CATALOG)
     shell.eventsFor = { absentProbeEvents() }
 
     model.open(BASE_SPACE.id)
     advanceUntilIdle()
 
-    val failed = model.row("opencode").script as HarnessScriptState.Failed
+    assertEquals(TERMINAL_SHELL_CATALOG, model.uiState.value.rows.map { it.entry })
+    TERMINAL_SHELL_CATALOG.forEach { shellEntry ->
+      val run = shell.runs.single { it.script == shellEntry.probeScript() }
+      assertEquals(BASE_SPACE.id, run.spaceId)
+      assertTrue(model.row(shellEntry.id).probe is CatalogProbeState.Answered)
+    }
+  }
+
+  /** `sh` ships in the image - it is probed like any row but never read for a script. */
+  @Test
+  fun aNonInstallableEntryIsProbedAndOffersNoScript() = runTest {
+    val model = CatalogInstallsViewModel(shell, scripts, TERMINAL_SHELL_CATALOG)
+    shell.eventsFor = { absentProbeEvents() }
+
+    model.open(BASE_SPACE.id)
+    advanceUntilIdle()
+
+    assertEquals(CatalogProbeState.Answered(CatalogPresence.NotInstalled), model.row("sh").probe)
+    assertEquals(CatalogScriptState.NotOffered, model.row("sh").script)
+  }
+
+  /** The image's own shell offers no install: `install` refuses it before asking the port. */
+  @Test
+  fun aNonInstallableEntryCannotBeInstalled() = runTest {
+    val model = CatalogInstallsViewModel(shell, scripts, TERMINAL_SHELL_CATALOG)
+    shell.eventsFor = { absentProbeEvents() }
+    model.open(BASE_SPACE.id)
+    advanceUntilIdle()
+    val probes = shell.runs.size
+
+    model.install(TERMINAL_SHELL_CATALOG.first { it.id == "sh" })
+    advanceUntilIdle()
+
+    assertEquals(probes, shell.runs.size)
+  }
+
+  /** A script the port cannot read fails its own row only - the probe still answers for the Space. */
+  @Test
+  fun aScriptThePortCannotReadFailsTheRowAndTheProbeStillAnswers() = runTest {
+    val model = CatalogInstallsViewModel(shell, FailingInstallScripts("opencode"), CHAT_HARNESS_CATALOG)
+    shell.eventsFor = { absentProbeEvents() }
+
+    model.open(BASE_SPACE.id)
+    advanceUntilIdle()
+
+    val failed = model.row("opencode").script as CatalogScriptState.Failed
     assertTrue(failed.message.contains("opencode"))
-    assertEquals(HarnessProbeState.Answered(CatalogPresence.NotInstalled), model.row("opencode").probe)
-    assertTrue(model.row("claude-agent-acp").script is HarnessScriptState.Ready)
+    assertEquals(CatalogProbeState.Answered(CatalogPresence.NotInstalled), model.row("opencode").probe)
+    assertTrue(model.row("claude-agent-acp").script is CatalogScriptState.Ready)
   }
 }
 
@@ -356,7 +402,7 @@ private fun SpaceShellRun.isProbe() = script.contains("catalog-probe:")
 
 private val opencodeProbeScript = CHAT_HARNESS_CATALOG.first { it.id == "opencode" }.probeScript()
 
-private fun installedAnswer() = HarnessProbeState.Answered(CatalogPresence.Installed(CatalogVersion(1, 19, 3)))
+private fun installedAnswer() = CatalogProbeState.Answered(CatalogPresence.Installed(CatalogVersion(1, 19, 3)))
 
 private fun absentProbeEvents() = listOf(
   SpaceShellEvent.Output("catalog-probe:absent"),

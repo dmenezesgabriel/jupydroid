@@ -23,13 +23,14 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.input.KeyboardType
-import com.jupydroid.app.domain.model.ChatHarness
+import com.jupydroid.app.domain.model.CatalogEntry
 import com.jupydroid.app.domain.model.IDLE_SHUTDOWN_MINUTES_RANGE
 import com.jupydroid.app.domain.model.KernelSpec
 import com.jupydroid.app.domain.model.PythonEnvironment
 import com.jupydroid.app.domain.model.SpaceConfig
 import com.jupydroid.app.domain.model.SpaceSettings
 import com.jupydroid.app.domain.model.THREAD_CAP_RANGE
+import com.jupydroid.app.domain.model.TerminalShell
 import com.jupydroid.app.syntax.ShellSyntax
 import com.jupydroid.app.theme.Spacing
 import com.jupydroid.app.ui.editor.CodeCellField
@@ -66,7 +67,9 @@ internal const val SAVE_SETTINGS = "Save"
  * [kernelChoices] are the kernelspecs on the Space's disk, null while being read, and the default
  * kernel is picked among them. [refusal] is the last refusal Settings' own acts met. [harnesses]
  * is the harnesses section's live state, null where the surface has no `SpaceShell` to probe with;
- * [onHarnessInstall] hands a catalog harness to `SpaceHarnessesViewModel.install`.
+ * [onHarnessInstall] hands a catalog harness to `CatalogInstallsViewModel.install`. [shellChoices]
+ * are the catalog shells the same probe answered Installed for, null while they are read, and the
+ * terminal shell is picked among them.
  *
  * ```
  * SpaceSettingsDialog(
@@ -83,14 +86,16 @@ fun SpaceSettingsDialog(
   onDismiss: () -> Unit,
   onRegister: (String) -> Unit = {},
   refusal: String? = null,
-  harnesses: SpaceHarnessesState? = null,
-  onHarnessInstall: (ChatHarness) -> Unit = {},
+  harnesses: CatalogInstallsState? = null,
+  onHarnessInstall: (CatalogEntry) -> Unit = {},
+  shellChoices: List<TerminalShell>? = null,
 ) {
   var idleText by remember(space) { mutableStateOf(space.settings.idleShutdownMinutes.toString()) }
   var capText by remember(space) { mutableStateOf(space.settings.threadCap?.toString().orEmpty()) }
   var variableRows by remember(space) { mutableStateOf(variableRowsOf(space.settings.environmentVariables)) }
   val script = remember(space) { TextFieldState(space.settings.startupScript) }
   var defaultKernel by remember(space) { mutableStateOf(space.settings.defaultKernel) }
+  var defaultShell by remember(space) { mutableStateOf(space.settings.terminalShell) }
   val idleMinutes = idleText.trim().toIntOrNull()?.takeIf { it in IDLE_SHUTDOWN_MINUTES_RANGE }
   val threadCap = threadCapOf(capText)
   val savable = idleMinutes?.takeIf { threadCap.isSuccess && variableRows.refusals().all { it == null } }
@@ -104,6 +109,7 @@ fun SpaceSettingsDialog(
         SpaceVariablesEditor(variableRows, onRowsChange = { variableRows = it })
         StartupScriptField(script)
         SpaceDefaultKernelField(kernelChoices, selected = defaultKernel, onPick = { defaultKernel = it })
+        SpaceDefaultShellField(shellChoices, selected = defaultShell, onPick = { defaultShell = it })
         SpaceEnvironmentsSection(environments, onRegister, refusal)
         harnesses?.let { SpaceHarnessesSection(it, onHarnessInstall) }
       }
@@ -119,6 +125,7 @@ fun SpaceSettingsDialog(
                 threadCap = threadCap.getOrNull(),
                 startupScript = script.text.toString(),
                 defaultKernel = defaultKernel,
+                terminalShell = defaultShell,
               ),
             )
           }

@@ -67,7 +67,7 @@ internal class ScriptActRunner(
     val (exitCode, lines) = collectAct(slot, subject, events)
     if (exitCode != EXIT_OK) {
       // The failure's tail, the same 2000 characters a failed install's log keeps -
-      // `INSTALL_EXCERPT_CHARS` in `app/src/main/java/com/jupydroid/app/ui/spaces/SpaceHarnessesViewModel.kt`.
+      // `INSTALL_EXCERPT_CHARS` in `app/src/main/java/com/jupydroid/app/ui/spaces/CatalogInstallsViewModel.kt`.
       val excerpt = lines.joinToString("\n").takeLast(ACT_EXCERPT_CHARS)
       state.update { slot.put(it, ScriptActState.Failed(subject, exitCode, excerpt)) }
       return
@@ -103,7 +103,7 @@ internal class ScriptActRunner(
 
     /**
      * How many characters of a failed act's tail the state keeps - a failed install's own bound
-     * (`SpaceHarnessesViewModel`'s `INSTALL_EXCERPT_CHARS`).
+     * (`CatalogInstallsViewModel`'s `INSTALL_EXCERPT_CHARS`).
      */
     const val ACT_EXCERPT_CHARS = 2000
   }

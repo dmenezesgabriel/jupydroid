@@ -11,8 +11,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import com.jupydroid.app.domain.model.CatalogEntry
 import com.jupydroid.app.domain.model.CatalogPresence
-import com.jupydroid.app.domain.model.ChatHarness
 import com.jupydroid.app.theme.Spacing
 import com.jupydroid.app.ui.editor.codeTextStyle
 import com.jupydroid.extension.api.FocusRingTextButton
@@ -27,12 +27,12 @@ internal fun installLabel(name: String): String = "Install $name"
  * hidden behind the expander.
  */
 @Composable
-internal fun HarnessInstallArea(row: HarnessRowState, onInstall: (ChatHarness) -> Unit) {
+internal fun HarnessInstallArea(row: CatalogRowState, onInstall: (CatalogEntry) -> Unit) {
   when (val install = row.install) {
-    HarnessInstallState.Idle -> IdleInstall(row, onInstall)
-    is HarnessInstallState.Running -> RunningInstall(install.lines)
-    is HarnessInstallState.Failed -> FailedInstall(row.harness, install, onInstall)
-    is HarnessInstallState.Refused -> RefusedInstall(row.harness, install.message, onInstall)
+    CatalogInstallState.Idle -> IdleInstall(row, onInstall)
+    is CatalogInstallState.Running -> RunningInstall(install.lines)
+    is CatalogInstallState.Failed -> FailedInstall(row.entry, install, onInstall)
+    is CatalogInstallState.Refused -> RefusedInstall(row.entry, install.message, onInstall)
   }
 }
 
@@ -42,10 +42,10 @@ internal fun HarnessInstallArea(row: HarnessRowState, onInstall: (ChatHarness) -
  * accepts). `Installed` offers nothing, and `Probing`/`Failed` offer nothing honest yet.
  */
 @Composable
-private fun IdleInstall(row: HarnessRowState, onInstall: (ChatHarness) -> Unit) {
-  val presence = (row.probe as? HarnessProbeState.Answered)?.presence ?: return
-  if (presence is CatalogPresence.Installed) return
-  InstallButton(row.harness, onInstall)
+private fun IdleInstall(row: CatalogRowState, onInstall: (CatalogEntry) -> Unit) {
+  val presence = (row.probe as? CatalogProbeState.Answered)?.presence
+  if (!row.entry.installable || presence == null || presence is CatalogPresence.Installed) return
+  InstallButton(row.entry, onInstall)
 }
 
 @Composable
@@ -62,7 +62,7 @@ private fun RunningInstall(lines: List<String>) {
 }
 
 @Composable
-private fun FailedInstall(harness: ChatHarness, failure: HarnessInstallState.Failed, onInstall: (ChatHarness) -> Unit) {
+private fun FailedInstall(entry: CatalogEntry, failure: CatalogInstallState.Failed, onInstall: (CatalogEntry) -> Unit) {
   Column(Modifier.padding(top = Spacing.xs)) {
     Text(
       "Install failed (exit ${failure.exitCode})",
@@ -72,23 +72,23 @@ private fun FailedInstall(harness: ChatHarness, failure: HarnessInstallState.Fai
     if (failure.excerpt.isNotEmpty()) {
       SelectionContainer { Text(failure.excerpt, style = codeTextStyle()) }
     }
-    InstallButton(harness, onInstall)
+    InstallButton(entry, onInstall)
   }
 }
 
 @Composable
-private fun RefusedInstall(harness: ChatHarness, message: String, onInstall: (ChatHarness) -> Unit) {
+private fun RefusedInstall(entry: CatalogEntry, message: String, onInstall: (CatalogEntry) -> Unit) {
   Column(Modifier.padding(top = Spacing.xs)) {
     Text(message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-    InstallButton(harness, onInstall)
+    InstallButton(entry, onInstall)
   }
 }
 
 @Composable
-private fun InstallButton(harness: ChatHarness, onInstall: (ChatHarness) -> Unit) {
+private fun InstallButton(entry: CatalogEntry, onInstall: (CatalogEntry) -> Unit) {
   FocusRingTextButton(
-    onClick = { onInstall(harness) },
-    modifier = Modifier.semantics { contentDescription = installLabel(harness.name) },
+    onClick = { onInstall(entry) },
+    modifier = Modifier.semantics { contentDescription = installLabel(entry.name) },
   ) {
     Text("Install")
   }

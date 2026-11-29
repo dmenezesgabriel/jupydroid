@@ -4,6 +4,8 @@ import android.content.Context
 import android.net.ConnectivityManager
 import com.jupydroid.app.domain.model.BASE_SPACE
 import com.jupydroid.app.domain.model.Space
+import com.jupydroid.app.domain.model.SpaceSettings
+import com.jupydroid.app.domain.model.spaceProcessVariables
 import java.io.File
 
 /** Command line and environment for the installed base Space's interpreter. */
@@ -11,19 +13,21 @@ fun baseSpaceRuntime(context: Context): SpaceRuntime = spaceRuntime(context, BAS
 
 /**
  * Command line and environment for [space]: its own directory is its whole system and its `/`
- * under proot (ADR-0073), with [variables] - the Space's own, from its settings - under the derived
- * set. A Space whose directory carries no image yet has nothing to run.
+ * under proot (ADR-0073), with [settings]' own variables under the derived set and its stored
+ * shell resolved on this disk. A Space whose directory carries no image yet has nothing to run;
+ * a caller without settings runs the defaults - `sh` included.
  */
 fun spaceRuntime(
   context: Context,
   space: Space,
-  variables: Map<String, String> = emptyMap(),
+  settings: SpaceSettings = SpaceSettings(),
   nativeLibraryDir: File = File(context.applicationInfo.nativeLibraryDir),
 ): SpaceRuntime = SpaceRuntime(
   spaceDir = spaceDirIn(spacesDir(context), space.id),
   nativeLibraryDir = nativeLibraryDir,
   dnsServers = androidDnsServerSource(context),
-  variables = variables,
+  variables = settings.spaceProcessVariables(),
+  terminalShell = settings.terminalShell,
 )
 
 /** [space]'s writable directories under the app's `files/spaces/`. */

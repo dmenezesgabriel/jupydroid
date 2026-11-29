@@ -18,7 +18,7 @@ class SpaceShellEnvironmentCreation(private val spaceShell: SpaceShell) : SpaceE
     spaceShell.run(spaceId, "jupydroid-env create ${project.shellQuoted()}", CREATE_TIMEOUT)
 
   private companion object {
-    /** A venv's pip is the slow part; the bound is the harness installs' (`SpaceHarnessesViewModel`). */
+    /** A venv's pip is the slow part; the bound is the harness installs' (`CatalogInstallsViewModel`). */
     val CREATE_TIMEOUT = 5.minutes
   }
 }

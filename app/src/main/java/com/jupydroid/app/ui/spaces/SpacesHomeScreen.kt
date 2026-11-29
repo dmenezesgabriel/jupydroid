@@ -42,7 +42,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jupydroid.app.domain.model.BASE_SPACE
+import com.jupydroid.app.domain.model.CHAT_HARNESS_CATALOG
+import com.jupydroid.app.domain.model.CatalogPresence
 import com.jupydroid.app.domain.model.SpaceConfig
+import com.jupydroid.app.domain.model.TERMINAL_SHELL_CATALOG
+import com.jupydroid.app.domain.model.TerminalShell
 import com.jupydroid.app.domain.port.InstallScripts
 import com.jupydroid.app.domain.port.KernelSpecs
 import com.jupydroid.app.domain.port.SpaceEnvironments
@@ -117,12 +121,18 @@ fun SpacesHomeScreen(
   viewModel: SpacesViewModel = viewModel {
     SpacesViewModel(spaceRepository, spaceServers, spaceEnvironments, stoppedKernelSpecs)
   },
-  harnessesViewModel: SpaceHarnessesViewModel = viewModel {
-    SpaceHarnessesViewModel(spaceShell, installScripts)
+  harnessesViewModel: CatalogInstallsViewModel = viewModel(key = "space-harnesses") {
+    CatalogInstallsViewModel(spaceShell, installScripts, CHAT_HARNESS_CATALOG)
+  },
+  // Two catalogs of one ViewModel class need two keys: the default key is the class's own name,
+  // so unkeyed the second call would be handed the harnesses instance.
+  shellsViewModel: CatalogInstallsViewModel = viewModel(key = "space-shells") {
+    CatalogInstallsViewModel(spaceShell, installScripts, TERMINAL_SHELL_CATALOG)
   },
 ) {
   val state by viewModel.uiState.collectAsStateWithLifecycle()
   val harnessesState by harnessesViewModel.uiState.collectAsStateWithLifecycle()
+  val shellsState by shellsViewModel.uiState.collectAsStateWithLifecycle()
   var creating by remember { mutableStateOf(false) }
   var renaming by remember { mutableStateOf<SpaceConfig?>(null) }
   var deleting by remember { mutableStateOf<SpaceConfig?>(null) }
@@ -183,14 +193,23 @@ fun SpacesHomeScreen(
   }
   configuring?.let { space ->
     LaunchedEffect(space.id) { viewModel.openSpaceSettings(space.id) }
-    // The harnesses' probes and installs live exactly as long as the dialog: open() re-asks
-    // every catalog harness in this Space's shell, and dismiss() ends whatever is in flight.
-    LaunchedEffect(space.id) { harnessesViewModel.open(space.id) }
-    DisposableEffect(space.id) { onDispose { harnessesViewModel.dismiss() } }
+    // The catalogs' probes and installs live exactly as long as the dialog: open() re-asks
+    // every catalog entry in this Space's shell, and dismiss() ends whatever is in flight.
+    LaunchedEffect(space.id) {
+      harnessesViewModel.open(space.id)
+      shellsViewModel.open(space.id)
+    }
+    DisposableEffect(space.id) {
+      onDispose {
+        harnessesViewModel.dismiss()
+        shellsViewModel.dismiss()
+      }
+    }
     SpaceSettingsDialog(
       space = space,
       environments = state.environments,
       kernelChoices = state.kernelChoices,
+      shellChoices = installedShells(shellsState),
       onSave = {
         configuring = null
         viewModel.configure(space.id, it)
@@ -212,6 +231,19 @@ fun SpacesHomeScreen(
       onDismiss = { deleting = null },
     )
   }
+}
+
+/**
+ * The shells the field may offer: the catalog rows whose probe answered Installed, in catalog
+ * order - the same "on the disk" rule `effectiveTerminalShell` applies to the stored pick, so a
+ * choice the field offers is one the next start runs. Null while any probe is still out, so the
+ * field stays disabled rather than opening a menu that reads as if the disk answered.
+ */
+internal fun installedShells(state: CatalogInstallsState): List<TerminalShell>? {
+  if (state.rows.any { it.probe is CatalogProbeState.Probing }) return null
+  return state.rows.filter { row ->
+    (row.probe as? CatalogProbeState.Answered)?.presence is CatalogPresence.Installed
+  }.mapNotNull { it.entry as? TerminalShell }
 }
 
 /**

@@ -148,6 +148,30 @@ class JupyterServerLauncherSpaceTest {
   }
 
   /**
+   * The stored shell pick is resolved on the Space's disk **at each start**: a `bin/zsh` it has
+   * lands as `SHELL` and `shell_command`, and one `apk del` removed since falls back to `sh` -
+   * the same rule [effectiveTerminalShell] gives the Settings field, so they cannot disagree.
+   */
+  @Test
+  fun eachStartResolvesTheSpacesTerminalShellOnTheDiskAsItIsThen() = runBlocking {
+    val launcher = launcherWith { FakeJupyterServerScript.listening(it, port = 4321) }
+    File(spaceOneDir(), "bin/zsh").apply { parentFile!!.mkdirs() }.writeText("fake")
+    spaceOneSettings = SpaceSettings(terminalShell = "zsh")
+    launcher.start(spaceOne)
+    val pickedEnv = serverEnv()
+    val pickedArgs = serverArgs()
+    killSpaceOnesServer()
+
+    File(spaceOneDir(), "bin/zsh").delete()
+    launcher.start(spaceOne)
+
+    assertTrue(pickedEnv.toString(), "SHELL=/bin/zsh" in pickedEnv)
+    assertTrue(pickedArgs.toString(), pickedArgs.any { """"shell_command": ["/bin/zsh"]""" in it })
+    assertTrue(serverEnv().toString(), "SHELL=/bin/sh" in serverEnv())
+    assertTrue(serverArgs().toString(), serverArgs().any { """"shell_command": ["/bin/sh"]""" in it })
+  }
+
+  /**
    * The script runs **before** the server - no runtime file exists yet - from the workspace, with
    * the Space's own variables, which is what lets it prepare what the server and kernels then find.
    */
@@ -302,6 +326,7 @@ class JupyterServerLauncherSpaceTest {
           nativeDir,
           dnsServers = DnsServerSource { dnsServers },
           variables = settings.spaceProcessVariables(),
+          terminalShell = settings.terminalShell,
         )
       },
       dirsFor = { space -> SpaceDirs(spaceDirIn(spacesDir, space.id)) },

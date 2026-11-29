@@ -1,9 +1,11 @@
 package com.jupydroid.app.data.space
 
 import com.jupydroid.app.domain.model.DEFAULT_KERNEL_ID
+import com.jupydroid.app.domain.model.DEFAULT_TERMINAL_SHELL_ENTRY
 import com.jupydroid.app.domain.model.ErrorLogCaps
 import com.jupydroid.app.domain.model.Space
 import com.jupydroid.app.domain.model.SpaceSettings
+import com.jupydroid.app.domain.model.TerminalShell
 import com.jupydroid.app.domain.port.ServerConnection
 import com.jupydroid.app.domain.port.ServerLauncher
 import kotlinx.coroutines.CoroutineDispatcher
@@ -255,7 +257,7 @@ internal fun jupyterServerProcess(
   // downstream is written against that. A terminal is the client that proves it: `PtyWithClients`
   // inherits this cwd whenever the POST carries none (`terminado/management.py:225-232`). See
   // [JupyterServerWorkingDirTest].
-  jupyterServerArgs(rootDir, token, settings.idleShutdownMinutes, defaultKernel, mcpPort),
+  jupyterServerArgs(rootDir, token, settings.idleShutdownMinutes, runtime.terminalShell, defaultKernel, mcpPort),
 )
   .redirectErrorStream(true)
   .redirectOutput(jupyterServerLogFile(runtimeDir))
@@ -278,6 +280,7 @@ internal fun jupyterServerArgs(
   rootDir: String,
   token: String,
   idleShutdownMinutes: Int,
+  terminalShell: TerminalShell = DEFAULT_TERMINAL_SHELL_ENTRY,
   defaultKernel: String = DEFAULT_KERNEL_ID,
   mcpPort: Int = UPSTREAM_MCP_PORT,
 ): List<String> = listOf(
@@ -305,8 +308,9 @@ internal fun jupyterServerArgs(
   // path would be one quoting rule away from being torn in two, while a list reaches ptyprocess
   // as the argv it already is. Measured against jupyter_server 2.20.0 and
   // jupyter_server_terminals 0.5.4 - the versions in `tools/rootfs/requirements.lock` - rather
-  // than assumed to parse.
-  """--ServerApp.terminado_settings={"shell_command": ["$SPACE_SHELL"]}""",
+  // than assumed to parse. [terminalShell] is the runtime's resolved pick - the same
+  // entry `SHELL` names, so the two can never disagree.
+  """--ServerApp.terminado_settings={"shell_command": ["${terminalShell.path}"]}""",
   // The server may stop itself. `shutdown_no_activity_timeout` fires only while **no
   // kernels** exist (serverapp.py `shutdown_no_activity` returns early when `len(km) != 0`),
   // and idle kernels are culled first by `MappingKernelManager.cull_idle_timeout`. Culling

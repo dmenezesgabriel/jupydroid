@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.jupydroid.app.domain.model.KernelSpec
@@ -77,9 +78,16 @@ internal fun SpaceDefaultKernelField(choices: List<KernelSpec>?, selected: Strin
       FocusRingTextButton(
         onClick = { open = true },
         enabled = choices != null,
-        modifier = Modifier.semantics { contentDescription = defaultKernelDescription(shown) },
       ) {
-        Text(shown)
+        // The name goes inside the button's own merging subtree so the one accessible node
+        // carries `Disabled` and `OnClick` with it - `SpaceDefaultShellField`'s comment explains.
+        Text(
+          shown,
+          modifier = Modifier.semantics {
+            contentDescription = defaultKernelDescription(shown)
+            if (choices == null) disabled()
+          },
+        )
         val caret = LocalDensity.current.glyphBesideText(
           DEFAULT_KERNEL_CARET,
           MaterialTheme.typography.labelLarge.fontSize,

@@ -39,7 +39,7 @@ class CatalogEntryProbeTest {
         exit 0
       fi
       echo "catalog-probe:path=${'$'}path"
-      timeout -s KILL 15 opencode --version 2>&1
+      timeout -s KILL 15 opencode --version 2>&1 </dev/null
       rc=$?
       echo
       echo "catalog-probe:version-rc=${'$'}rc"
