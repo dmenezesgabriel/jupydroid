@@ -4,6 +4,9 @@ package com.jupydroid.app.domain.model
  * The probe as a POSIX sh script for the Space's shell: the consumer's own two checks - `command -v`
  * for `which`, then `<executable> --version` bounded by busybox `timeout` in the `timeout -s KILL`
  * shape `boundedShellArgs` uses (`app/src/main/java/com/jupydroid/app/data/space/BoundedSpaceShell.kt`).
+ * `--version`'s stdin is closed: an executable that does not know the flag may read commands from
+ * stdin instead - busybox `sh` does exactly that, and with the run's open pipe it would hold the
+ * whole bound rather than answer.
  *
  * Lines starting `catalog-probe:` are the probe's own; every other line is the executable's
  * `--version` output, which [presenceFromProbe] reads for a version. `absent` is the whole answer
@@ -23,7 +26,7 @@ fun CatalogEntry.probeScript(): String = """
     exit 0
   fi
   echo "catalog-probe:path=${'$'}path"
-  timeout -s KILL $PROBE_VERSION_TIMEOUT_SECONDS $executable --version 2>&1
+  timeout -s KILL $PROBE_VERSION_TIMEOUT_SECONDS $executable --version 2>&1 </dev/null
   rc=$?
   echo
   echo "catalog-probe:version-rc=${'$'}rc"

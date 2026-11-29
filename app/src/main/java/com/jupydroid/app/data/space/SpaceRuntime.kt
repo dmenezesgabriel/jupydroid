@@ -1,5 +1,9 @@
 package com.jupydroid.app.data.space
 
+import com.jupydroid.app.domain.model.DEFAULT_TERMINAL_SHELL
+import com.jupydroid.app.domain.model.TERMINAL_SHELL_CATALOG
+import com.jupydroid.app.domain.model.TerminalShell
+import com.jupydroid.app.domain.model.effectiveTerminalShell
 import java.io.File
 
 /**
@@ -24,7 +28,17 @@ class SpaceRuntime(
   private val dnsServers: DnsServerSource = DnsServerSource { emptyList() },
   /** The Space's own variables from its settings, laid under [environment] in every process. */
   private val variables: Map<String, String> = emptyMap(),
+  /** The id the Space's settings stored, resolved on this Space's disk once - see [terminalShell]. */
+  terminalShell: String = DEFAULT_TERMINAL_SHELL,
 ) {
+  /**
+   * The shell this Space's next processes run: the stored pick resolved against this `spaceDir`
+   * once, at construction - a start's one answer - so `SHELL` and the server's `shell_command`
+   * name the same in-root path and a pick `apk del` removed falls back to `sh` rather than exec
+   * a binary that is not there ([effectiveTerminalShell]).
+   */
+  val terminalShell: TerminalShell = resolveTerminalShell(spaceDir, terminalShell)
+
   /** The writable half's layout, from the one home [SpaceDirs.ensure] provisions too. */
   private val dirs = SpaceDirs(spaceDir)
 
@@ -53,7 +67,8 @@ class SpaceRuntime(
     //   - pexpect resolves it for a cell's printing escape, `!ls`, which would otherwise search PATH;
     //   - and `IPython/utils/_process_common.py:86-90` passes it as `Popen(executable=...)` for the
     //     *capture* escape, `files = !ls`.
-    "SHELL" to SPACE_SHELL,
+    // The resolved pick, the same value the server's `shell_command` is given.
+    "SHELL" to terminalShell.path,
     // PEP 668: Alpine marks this interpreter EXTERNALLY-MANAGED, so bare `pip install` is
     // refused - and even `--user` is refused without `--break-system-packages` (measured
     // on-device). The managed answer is the Space's own user base: PYTHONUSERBASE puts
@@ -224,4 +239,15 @@ class SpaceRuntime(
     /** In the Space's own tmp/, which [SpaceDirs.ensure] provisions before any process runs. */
     const val SIGSYS_LOG = "sigsys.log"
   }
+}
+
+/**
+ * [stored] resolved on [spaceDir]'s disk: the catalog entry whose file is there, else `sh`.
+ * The file is named in the root ([TerminalShell.path]); the host-side check reads it under
+ * [spaceDir].
+ */
+private fun resolveTerminalShell(spaceDir: File, stored: String): TerminalShell {
+  val candidate = TERMINAL_SHELL_CATALOG.firstOrNull { it.id == stored }
+  val exists = candidate != null && File(spaceDir, candidate.path.removePrefix("/")).isFile
+  return effectiveTerminalShell(stored, exists)
 }

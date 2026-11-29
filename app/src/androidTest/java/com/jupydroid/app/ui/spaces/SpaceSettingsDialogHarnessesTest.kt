@@ -18,9 +18,9 @@ import com.jupydroid.app.data.fake.FakeSpaceServers
 import com.jupydroid.app.data.fake.FakeSpaceShell
 import com.jupydroid.app.domain.model.BASE_SPACE
 import com.jupydroid.app.domain.model.CHAT_HARNESS_CATALOG
+import com.jupydroid.app.domain.model.CatalogEntry
 import com.jupydroid.app.domain.model.CatalogPresence
 import com.jupydroid.app.domain.model.CatalogVersion
-import com.jupydroid.app.domain.model.ChatHarness
 import com.jupydroid.app.domain.model.SpaceConfig
 import com.jupydroid.app.domain.model.defaultSpaceConfig
 import com.jupydroid.app.domain.port.SpaceShellEvent
@@ -39,14 +39,14 @@ import java.time.Instant
  * "what it adds" summary and the install script's own bytes, which are the bytes `SpaceShell`
  * is handed.
  *
- * The ViewModel's lifecycle is `SpaceHarnessesViewModelTest`'s; this holds what only a
+ * The ViewModel's lifecycle is `CatalogInstallsViewModelTest`'s; this holds what only a
  * composition can: that the states, the script and the install reach the screen.
  */
 @RunWith(AndroidJUnit4::class)
 class SpaceSettingsDialogHarnessesTest {
   @get:Rule val compose = createComposeRule()
 
-  private val installs = mutableListOf<ChatHarness>()
+  private val installs = mutableListOf<CatalogEntry>()
 
   private val opencode = CHAT_HARNESS_CATALOG.first { it.id == "opencode" }
   private val claude = CHAT_HARNESS_CATALOG.first { it.id == "claude-agent-acp" }
@@ -64,8 +64,8 @@ class SpaceSettingsDialogHarnessesTest {
   fun probeAnswersRenderTheirVerdicts() {
     show(
       stateOf(
-        row(opencode, HarnessProbeState.Answered(CatalogPresence.NotInstalled)),
-        row(claude, HarnessProbeState.Answered(CatalogPresence.Installed(CatalogVersion(0, 97, 0)))),
+        row(opencode, CatalogProbeState.Answered(CatalogPresence.NotInstalled)),
+        row(claude, CatalogProbeState.Answered(CatalogPresence.Installed(CatalogVersion(0, 97, 0)))),
       ),
     )
 
@@ -75,7 +75,7 @@ class SpaceSettingsDialogHarnessesTest {
 
   @Test
   fun anInstalledHarnessWithNoVersionReadsInstalled() {
-    show(stateOf(row(opencode, HarnessProbeState.Answered(CatalogPresence.Installed(null)))))
+    show(stateOf(row(opencode, CatalogProbeState.Answered(CatalogPresence.Installed(null)))))
 
     compose.onNodeWithText("Installed").assertExists()
   }
@@ -86,7 +86,7 @@ class SpaceSettingsDialogHarnessesTest {
       stateOf(
         row(
           opencode,
-          HarnessProbeState.Answered(CatalogPresence.Incompatible(CatalogVersion(2, 5, 0))),
+          CatalogProbeState.Answered(CatalogPresence.Incompatible(CatalogVersion(2, 5, 0))),
         ),
       ),
     )
@@ -97,14 +97,14 @@ class SpaceSettingsDialogHarnessesTest {
 
   @Test
   fun aProbeStillRunningReadsChecking() {
-    show(stateOf(row(opencode, HarnessProbeState.Probing)))
+    show(stateOf(row(opencode, CatalogProbeState.Probing)))
 
     compose.onNodeWithText("Checking…").assertExists()
   }
 
   @Test
   fun aProbeThatCouldNotAnswerShowsThePortsWords() {
-    show(stateOf(row(opencode, HarnessProbeState.Failed("proot refused 'space-1'"))))
+    show(stateOf(row(opencode, CatalogProbeState.Failed("proot refused 'space-1'"))))
 
     compose.onNodeWithText("proot refused 'space-1'").assertExists()
   }
@@ -113,8 +113,8 @@ class SpaceSettingsDialogHarnessesTest {
   fun installIsOfferedPerHarnessAndHandsTheHarnessOver() {
     show(
       stateOf(
-        row(opencode, HarnessProbeState.Answered(CatalogPresence.NotInstalled)),
-        row(claude, HarnessProbeState.Answered(CatalogPresence.NotInstalled)),
+        row(opencode, CatalogProbeState.Answered(CatalogPresence.NotInstalled)),
+        row(claude, CatalogProbeState.Answered(CatalogPresence.NotInstalled)),
       ),
     )
 
@@ -130,8 +130,8 @@ class SpaceSettingsDialogHarnessesTest {
       stateOf(
         row(
           opencode,
-          HarnessProbeState.Answered(CatalogPresence.NotInstalled),
-          install = HarnessInstallState.Running(listOf("fetching opencode 1.19.3", "fetch-seconds=8.1")),
+          CatalogProbeState.Answered(CatalogPresence.NotInstalled),
+          install = CatalogInstallState.Running(listOf("fetching opencode 1.19.3", "fetch-seconds=8.1")),
         ),
       ),
     )
@@ -148,8 +148,8 @@ class SpaceSettingsDialogHarnessesTest {
       stateOf(
         row(
           opencode,
-          HarnessProbeState.Answered(CatalogPresence.NotInstalled),
-          install = HarnessInstallState.Failed(3, "npm ERR! code 1\nnpm ERR! Log files were not written"),
+          CatalogProbeState.Answered(CatalogPresence.NotInstalled),
+          install = CatalogInstallState.Failed(3, "npm ERR! code 1\nnpm ERR! Log files were not written"),
         ),
       ),
     )
@@ -164,8 +164,8 @@ class SpaceSettingsDialogHarnessesTest {
       stateOf(
         row(
           opencode,
-          HarnessProbeState.Answered(CatalogPresence.NotInstalled),
-          install = HarnessInstallState.Refused("proot refused 'space-1'"),
+          CatalogProbeState.Answered(CatalogPresence.NotInstalled),
+          install = CatalogInstallState.Refused("proot refused 'space-1'"),
         ),
       ),
     )
@@ -180,8 +180,8 @@ class SpaceSettingsDialogHarnessesTest {
       stateOf(
         row(
           opencode,
-          HarnessProbeState.Answered(CatalogPresence.NotInstalled),
-          script = HarnessScriptState.Ready(script),
+          CatalogProbeState.Answered(CatalogPresence.NotInstalled),
+          script = CatalogScriptState.Ready(script),
         ),
       ),
     )
@@ -197,11 +197,11 @@ class SpaceSettingsDialogHarnessesTest {
   fun aScriptStillLoadingSaysSoAndOneThatFailedSaysWhy() {
     show(
       stateOf(
-        row(opencode, HarnessProbeState.Answered(CatalogPresence.NotInstalled)),
+        row(opencode, CatalogProbeState.Answered(CatalogPresence.NotInstalled)),
         row(
           claude,
-          HarnessProbeState.Answered(CatalogPresence.NotInstalled),
-          script = HarnessScriptState.Failed("no install script for 'claude-agent-acp'"),
+          CatalogProbeState.Answered(CatalogPresence.NotInstalled),
+          script = CatalogScriptState.Failed("no install script for 'claude-agent-acp'"),
         ),
       ),
     )
@@ -238,7 +238,7 @@ class SpaceSettingsDialogHarnessesTest {
 
     val installRun = shell.runs.single { it.script == shownScript }
     assertEquals(thesis.id, installRun.spaceId)
-    assertEquals(HARNESS_INSTALL_TIMEOUT, installRun.timeout)
+    assertEquals(CATALOG_INSTALL_TIMEOUT, installRun.timeout)
     assertTrue(shownScript.isNotBlank())
   }
 
@@ -252,22 +252,22 @@ class SpaceSettingsDialogHarnessesTest {
     SpaceShellEvent.Finished(0),
   )
 
-  private fun stateOf(vararg harnesses: ChatHarness) = SpaceHarnessesState(
+  private fun stateOf(vararg harnesses: CatalogEntry) = CatalogInstallsState(
     harnesses.map {
-      HarnessRowState(it)
+      CatalogRowState(it)
     }.toList(),
   )
 
-  private fun stateOf(vararg rows: HarnessRowState) = SpaceHarnessesState(rows.toList())
+  private fun stateOf(vararg rows: CatalogRowState) = CatalogInstallsState(rows.toList())
 
   private fun row(
-    harness: ChatHarness,
-    probe: HarnessProbeState,
-    install: HarnessInstallState = HarnessInstallState.Idle,
-    script: HarnessScriptState = HarnessScriptState.Loading,
-  ) = HarnessRowState(harness = harness, probe = probe, install = install, script = script)
+    entry: CatalogEntry,
+    probe: CatalogProbeState,
+    install: CatalogInstallState = CatalogInstallState.Idle,
+    script: CatalogScriptState = CatalogScriptState.Loading,
+  ) = CatalogRowState(entry = entry, probe = probe, install = install, script = script)
 
-  private fun show(state: SpaceHarnessesState) {
+  private fun show(state: CatalogInstallsState) {
     compose.setContent {
       JupydroidTheme {
         SpaceSettingsDialog(
@@ -287,7 +287,7 @@ class SpaceSettingsDialogHarnessesTest {
     val environments = FakeSpaceEnvironments(mapOf(BASE_SPACE.id to emptyList(), thesis.id to emptyList()))
     val kernelSpecs = FakeKernelSpecs()
     val spacesModel = SpacesViewModel(repository, servers, environments, kernelSpecs)
-    val harnessesModel = SpaceHarnessesViewModel(shell, scripts)
+    val harnessesModel = CatalogInstallsViewModel(shell, scripts, CHAT_HARNESS_CATALOG)
     compose.setContent {
       JupydroidTheme {
         SpacesHomeScreen(

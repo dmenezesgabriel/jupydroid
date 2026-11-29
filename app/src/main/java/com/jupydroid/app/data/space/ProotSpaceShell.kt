@@ -3,7 +3,6 @@ package com.jupydroid.app.data.space
 import android.content.Context
 import com.jupydroid.app.domain.model.Space
 import com.jupydroid.app.domain.model.SpaceSettings
-import com.jupydroid.app.domain.model.spaceProcessVariables
 import com.jupydroid.app.domain.model.spaceWithId
 import com.jupydroid.app.domain.port.SpaceRepository
 import com.jupydroid.app.domain.port.SpaceShell
@@ -130,7 +129,7 @@ fun spaceShell(
     installSpace = { id -> installOnStartOf(context, id).invoke() },
     settingsFor = { space -> spaceRepository.storedSettingsOf(space) },
     runtimeFor = { space, settings ->
-      spaceRuntime(context, space, settings.spaceProcessVariables(), nativeLibraryDir)
+      spaceRuntime(context, space, settings, nativeLibraryDir)
     },
     dirsFor = { space -> spaceDirs(context, space) },
   )

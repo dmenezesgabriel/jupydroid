@@ -19,7 +19,11 @@ const val SPACE_INTERPRETER = "/usr/bin/python3"
  */
 const val GNU_INTERPRETER = "/opt/gnu/python/bin/python3.12"
 
-/** The shell terminado spawns and `SHELL` names; busybox's `sh` applet in the image. */
+/**
+ * The shell every `#!/bin/sh` script runs under - the probe and install scripts included - and
+ * the shell `SHELL` names when none was picked: busybox's `sh` applet in the image. The pick
+ * itself is `SpaceRuntime.terminalShell`'s resolution, not this path.
+ */
 const val SPACE_SHELL = "/bin/sh"
 
 /** The language server's console script, which proot execs through its `#!` line. */

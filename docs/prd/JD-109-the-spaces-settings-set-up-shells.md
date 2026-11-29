@@ -192,7 +192,7 @@ One TDD unit each (red → green → refactor), one conventional commit each.
   `install-scripts/`, harness assets move byte-identical), `AssetInstallScripts`,
   `FakeInstallScripts`, `AppContainer` wiring, and `assets/install-scripts/zsh.sh` — `apk add`
   of the three packages, the `.zshrc` written only when absent, the self-check.
-- [ ] T3 — **The pick reaches the server.** `effectiveTerminalShell` into `jupyterServerArgs`
+- [x] T3 — **The pick reaches the server.** `effectiveTerminalShell` into `jupyterServerArgs`
   (`shell_command`) and `SpaceRuntime` (`SHELL`), resolved once per start; `SpaceDefaultShellField`
   in the dialog offering installed catalog shells, Save persisting the pick.
 - [ ] T4 — **The Shells section.** `CatalogInstallsViewModel`/`CatalogInstallsSection`/

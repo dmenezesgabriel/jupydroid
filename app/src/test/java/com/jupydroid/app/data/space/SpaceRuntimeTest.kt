@@ -214,6 +214,36 @@ class SpaceRuntimeTest {
   }
 
   /**
+   * The pick the Space's settings stored reaches `SHELL` when its binary is on the disk - the
+   * `sh` default's resolution is the fallback below, exercised every time nothing was picked.
+   */
+  @Test
+  fun environment_namesThePickedShellWhenTheDiskHasIt() {
+    val installed = spaceWith("bin/zsh")
+    val runtime = SpaceRuntime(installed, nativeDir, terminalShell = "zsh")
+
+    assertEquals("/bin/zsh", runtime.environment()["SHELL"])
+    assertEquals("zsh", runtime.terminalShell.id)
+  }
+
+  /** A stored pick `apk del` removed falls back to `sh` rather than exec a binary that is not there. */
+  @Test
+  fun environment_fallsBackToShWhenThePickedShellIsNotOnTheDisk() {
+    val runtime = SpaceRuntime(tempFolder.newFolder("space-no-shell"), nativeDir, terminalShell = "zsh")
+
+    assertEquals("/bin/sh", runtime.environment()["SHELL"])
+  }
+
+  /** An id the catalog does not hold resolves the same as a missing binary: `sh`. */
+  @Test
+  fun environment_fallsBackToShForAnIdTheCatalogDoesNotHold() {
+    val installed = spaceWith("bin/zsh")
+    val runtime = SpaceRuntime(installed, nativeDir, terminalShell = "fish")
+
+    assertEquals("/bin/sh", runtime.environment()["SHELL"])
+  }
+
+  /**
    * musl's own resolver cannot be redirected: this
    * joins the other two preloads exactly like they join each other, filtered by presence alone.
    */

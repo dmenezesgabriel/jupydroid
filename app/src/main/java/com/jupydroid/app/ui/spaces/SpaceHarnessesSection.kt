@@ -26,9 +26,9 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.testTagsAsResourceId
+import com.jupydroid.app.domain.model.CatalogEntry
 import com.jupydroid.app.domain.model.CatalogPresence
 import com.jupydroid.app.domain.model.CatalogVersion
-import com.jupydroid.app.domain.model.ChatHarness
 import com.jupydroid.app.theme.Spacing
 import com.jupydroid.app.ui.Twistie
 import com.jupydroid.app.ui.editor.codeTextStyle
@@ -50,9 +50,9 @@ internal const val HARNESS_KEEP_OPEN_HINT =
 /**
  * The Chat harnesses a stopped Space's Settings offers, one row per `CHAT_HARNESS_CATALOG` entry:
  * the live probe's answer beside the name, an expander that shows what the install adds and the
- * script's exact bytes - the same string [SpaceHarnessesViewModel] hands `SpaceShell`, since the
+ * script's exact bytes - the same string [CatalogInstallsViewModel] hands `SpaceShell`, since the
  * port's text is read once into the row's script state
- * (`SpaceHarnessesViewModelTest.anInstallRunsTheScriptBytesTheRowShows`).
+ * (`CatalogInstallsViewModelTest.anInstallRunsTheScriptBytesTheRowShows`).
  *
  * Install is offered only once the probe has answered that the harness is missing or unusable -
  * while the probe runs, or when it could not answer at all, there is nothing honest to install
@@ -64,8 +64,8 @@ internal const val HARNESS_KEEP_OPEN_HINT =
  * ```
  */
 @Composable
-internal fun SpaceHarnessesSection(state: SpaceHarnessesState, onInstall: (ChatHarness) -> Unit) {
-  val installing = state.harnesses.any { it.install is HarnessInstallState.Running }
+internal fun SpaceHarnessesSection(state: CatalogInstallsState, onInstall: (CatalogEntry) -> Unit) {
+  val installing = state.rows.any { it.install is CatalogInstallState.Running }
   Column(
     Modifier
       .padding(top = Spacing.sm)
@@ -75,12 +75,12 @@ internal fun SpaceHarnessesSection(state: SpaceHarnessesState, onInstall: (ChatH
   ) {
     Text("Harnesses", style = MaterialTheme.typography.labelLarge)
     if (installing) Text(HARNESS_KEEP_OPEN_HINT, style = MaterialTheme.typography.bodySmall)
-    state.harnesses.forEach { HarnessRow(it, onInstall) }
+    state.rows.forEach { HarnessRow(it, onInstall) }
   }
 }
 
 @Composable
-private fun HarnessRow(row: HarnessRowState, onInstall: (ChatHarness) -> Unit) {
+private fun HarnessRow(row: CatalogRowState, onInstall: (CatalogEntry) -> Unit) {
   var expanded by rememberSaveable { mutableStateOf(false) }
   Column(Modifier.padding(top = Spacing.xs)) {
     HarnessHeader(row, expanded, onToggle = { expanded = !expanded })
@@ -95,7 +95,7 @@ private fun HarnessRow(row: HarnessRowState, onInstall: (ChatHarness) -> Unit) {
  * heading keeps, so a flow has one string to address it by.
  */
 @Composable
-private fun HarnessHeader(row: HarnessRowState, expanded: Boolean, onToggle: () -> Unit) {
+private fun HarnessHeader(row: CatalogRowState, expanded: Boolean, onToggle: () -> Unit) {
   Row(
     modifier = Modifier
       .fillMaxWidth()
@@ -120,7 +120,7 @@ private fun HarnessHeader(row: HarnessRowState, expanded: Boolean, onToggle: () 
   ) {
     Twistie(collapsed = !expanded, labelSize = MaterialTheme.typography.bodyMedium.fontSize)
     Text(
-      text = row.harness.name,
+      text = row.entry.name,
       style = MaterialTheme.typography.bodyMedium,
       modifier = Modifier.weight(1f).padding(start = Spacing.sm),
     )
@@ -133,10 +133,10 @@ private fun HarnessHeader(row: HarnessRowState, expanded: Boolean, onToggle: () 
 }
 
 /** What the probe said, in its own words where it could not answer - the port's message verbatim. */
-private fun probeLabel(probe: HarnessProbeState): String = when (probe) {
-  HarnessProbeState.Probing -> PROBING_LABEL
-  is HarnessProbeState.Answered -> presenceLabel(probe.presence)
-  is HarnessProbeState.Failed -> probe.message
+private fun probeLabel(probe: CatalogProbeState): String = when (probe) {
+  CatalogProbeState.Probing -> PROBING_LABEL
+  is CatalogProbeState.Answered -> presenceLabel(probe.presence)
+  is CatalogProbeState.Failed -> probe.message
 }
 
 private fun presenceLabel(presence: CatalogPresence): String = when (presence) {
@@ -155,9 +155,9 @@ private fun incompatibleLabel(version: CatalogVersion?): String = when (version)
 }
 
 @Composable
-private fun probeColor(probe: HarnessProbeState): Color {
-  val unusable = probe is HarnessProbeState.Failed ||
-    (probe is HarnessProbeState.Answered && probe.presence is CatalogPresence.Incompatible)
+private fun probeColor(probe: CatalogProbeState): Color {
+  val unusable = probe is CatalogProbeState.Failed ||
+    (probe is CatalogProbeState.Answered && probe.presence is CatalogPresence.Incompatible)
   return if (unusable) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
 }
 
@@ -167,15 +167,16 @@ private fun probeColor(probe: HarnessProbeState): Color {
  * script only ever runs through Install.
  */
 @Composable
-private fun HarnessDetails(row: HarnessRowState) {
+private fun HarnessDetails(row: CatalogRowState) {
   Column(Modifier.padding(top = Spacing.xs)) {
-    Text(row.harness.whatItAdds, style = MaterialTheme.typography.bodySmall)
+    Text(row.entry.whatItAdds, style = MaterialTheme.typography.bodySmall)
     when (val script = row.script) {
-      HarnessScriptState.Loading -> Text(READING_SCRIPT_LABEL, style = MaterialTheme.typography.bodySmall)
-      is HarnessScriptState.Failed -> {
+      CatalogScriptState.Loading -> Text(READING_SCRIPT_LABEL, style = MaterialTheme.typography.bodySmall)
+      CatalogScriptState.NotOffered -> Unit
+      is CatalogScriptState.Failed -> {
         Text(script.message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
       }
-      is HarnessScriptState.Ready -> {
+      is CatalogScriptState.Ready -> {
         Text(INSTALL_SCRIPT_LABEL, style = MaterialTheme.typography.labelMedium)
         SelectionContainer { Text(script.text, style = codeTextStyle()) }
       }

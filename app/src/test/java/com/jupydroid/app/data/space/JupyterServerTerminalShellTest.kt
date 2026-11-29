@@ -1,6 +1,7 @@
 package com.jupydroid.app.data.space
 
 import com.jupydroid.app.domain.model.DEFAULT_IDLE_SHUTDOWN_MINUTES
+import com.jupydroid.app.domain.model.TERMINAL_SHELL_CATALOG
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -27,6 +28,23 @@ class JupyterServerTerminalShellTest {
     assertEquals(
       """--ServerApp.terminado_settings={"shell_command": ["/bin/sh"]}""",
       args.single { it.startsWith("--ServerApp.terminado_settings=") },
+    )
+  }
+
+  /** The pick a Space stored reaches `shell_command` by its in-root path, the same it gives `SHELL`. */
+  @Test
+  fun thePickedShellLandsInShellCommand() {
+    val zsh = TERMINAL_SHELL_CATALOG.first { it.id == "zsh" }
+    val picked = jupyterServerArgs(
+      rootDir = "/home/jupydroid",
+      token = "t",
+      idleShutdownMinutes = DEFAULT_IDLE_SHUTDOWN_MINUTES,
+      terminalShell = zsh,
+    )
+
+    assertEquals(
+      """--ServerApp.terminado_settings={"shell_command": ["/bin/zsh"]}""",
+      picked.single { it.startsWith("--ServerApp.terminado_settings=") },
     )
   }
 

@@ -50,6 +50,9 @@ val TERMINAL_SHELL_CATALOG: List<TerminalShell> = listOf(
   ),
 )
 
+/** The catalog's `sh` entry itself - the one every resolution falls back to. */
+val DEFAULT_TERMINAL_SHELL_ENTRY: TerminalShell = TERMINAL_SHELL_CATALOG.first { it.id == DEFAULT_TERMINAL_SHELL }
+
 /**
  * The shell a Space's next start runs: [stored] when the catalog knows it and [exists] says its
  * [TerminalShell.path] is on the Space's disk, else `sh`.
@@ -66,5 +69,5 @@ val TERMINAL_SHELL_CATALOG: List<TerminalShell> = listOf(
 fun effectiveTerminalShell(stored: String, exists: Boolean): TerminalShell {
   val entry = TERMINAL_SHELL_CATALOG.firstOrNull { it.id == stored }
   if (entry != null && exists) return entry
-  return TERMINAL_SHELL_CATALOG.first { it.id == DEFAULT_TERMINAL_SHELL }
+  return DEFAULT_TERMINAL_SHELL_ENTRY
 }

@@ -5,7 +5,6 @@ import android.os.Build
 import com.jupydroid.app.domain.model.BASE_SPACE
 import com.jupydroid.app.domain.model.Space
 import com.jupydroid.app.domain.model.SpaceSettings
-import com.jupydroid.app.domain.model.spaceProcessVariables
 import com.jupydroid.app.domain.model.spaceWithId
 import com.jupydroid.app.domain.port.KernelSpecs
 import com.jupydroid.app.domain.port.LanguageServerPort
@@ -38,7 +37,7 @@ fun spaceServerLauncher(
   nativeLibraryDir: File = File(context.applicationInfo.nativeLibraryDir),
 ): JupyterServerLauncher = JupyterServerLauncher(
   runtimeFor = { space, settings ->
-    spaceRuntime(context, space, settings.spaceProcessVariables(), nativeLibraryDir)
+    spaceRuntime(context, space, settings, nativeLibraryDir)
   },
   dirsFor = { space -> spaceDirs(context, space) },
   settingsFor = settingsFor,
@@ -138,8 +137,7 @@ fun baseSpaceLanguageServerPort(context: Context, spaceRepository: SpaceReposito
   return StdioLanguageServer(
     installSpace = { baseSpaceInstaller(context).installIfNeeded() },
     spawn = { space, _ ->
-      val variables = spaceRepository.storedSettingsOf(space).spaceProcessVariables()
-      startPylsp(spaceRuntime(context, space, variables), spaceDirs(context, space))
+      startPylsp(spaceRuntime(context, space, spaceRepository.storedSettingsOf(space)), spaceDirs(context, space))
     },
     log = LogcatSpaceLifecycleLog,
   )
