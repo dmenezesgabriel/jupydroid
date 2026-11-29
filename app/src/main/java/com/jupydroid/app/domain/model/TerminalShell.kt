@@ -17,6 +17,12 @@ data class TerminalShell(
   override val installable: Boolean,
 ) : CatalogEntry {
   override val requiredVersion: CatalogVersionRange? = null
+
+  /**
+   * Who the shell answers to: the terminal that would exec it. Unreachable while
+   * [requiredVersion] is null - no shell's probe can answer Incompatible.
+   */
+  override val consumerName: String = "a new terminal"
 }
 
 /** The shell a Space's terminals open when none was picked, and when a pick falls back: `sh`'s id. */

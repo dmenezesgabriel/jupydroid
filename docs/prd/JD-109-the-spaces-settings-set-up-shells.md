@@ -195,7 +195,7 @@ One TDD unit each (red → green → refactor), one conventional commit each.
 - [x] T3 — **The pick reaches the server.** `effectiveTerminalShell` into `jupyterServerArgs`
   (`shell_command`) and `SpaceRuntime` (`SHELL`), resolved once per start; `SpaceDefaultShellField`
   in the dialog offering installed catalog shells, Save persisting the pick.
-- [ ] T4 — **The Shells section.** `CatalogInstallsViewModel`/`CatalogInstallsSection`/
+- [x] T4 — **The Shells section.** `CatalogInstallsViewModel`/`CatalogInstallsSection`/
   `CatalogInstallArea` extracted over the contract, the harness trio rewritten onto it, the
   Shells section wired into the dialog and `SpacesHomeScreen`; instrumented test for the row,
   field and pick being pressable.

@@ -219,6 +219,8 @@ fun SpacesHomeScreen(
       refusal = state.failure,
       harnesses = harnessesState,
       onHarnessInstall = harnessesViewModel::install,
+      shells = shellsState,
+      onShellInstall = shellsViewModel::install,
     )
   }
   deleting?.let { space ->

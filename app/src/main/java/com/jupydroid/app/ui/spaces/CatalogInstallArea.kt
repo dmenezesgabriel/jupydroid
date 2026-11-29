@@ -21,13 +21,13 @@ import com.jupydroid.extension.api.FocusRingTextButton
 internal fun installLabel(name: String): String = "Install $name"
 
 /**
- * Where a harness row's install stands: the offer, the run's streamed tail, or how it failed -
+ * Where a catalog row's install stands: the offer, the run's streamed tail, or how it failed -
  * with Install back for a retry, since the scripts are idempotent and a re-run resumes.
- * `SpaceHarnessesSection` draws it under every row, expanded or not, so a run's output is never
+ * `CatalogInstallsSection` draws it under every row, expanded or not, so a run's output is never
  * hidden behind the expander.
  */
 @Composable
-internal fun HarnessInstallArea(row: CatalogRowState, onInstall: (CatalogEntry) -> Unit) {
+internal fun CatalogInstallArea(row: CatalogRowState, onInstall: (CatalogEntry) -> Unit) {
   when (val install = row.install) {
     CatalogInstallState.Idle -> IdleInstall(row, onInstall)
     is CatalogInstallState.Running -> RunningInstall(install.lines)
@@ -37,9 +37,10 @@ internal fun HarnessInstallArea(row: CatalogRowState, onInstall: (CatalogEntry) 
 }
 
 /**
- * Install appears only for a probe that answered the harness is missing or unusable: `NotInstalled`
- * is the ordinary offer, `Incompatible` the repair (the script pins the version the persona
- * accepts). `Installed` offers nothing, and `Probing`/`Failed` offer nothing honest yet.
+ * Install appears only for a probe that answered the entry is missing or unusable: `NotInstalled`
+ * is the ordinary offer, `Incompatible` the repair (the script pins the version the consumer
+ * accepts). `Installed` offers nothing, `Probing`/`Failed` offer nothing honest yet, and an
+ * entry the image already ships has no script to run at all.
  */
 @Composable
 private fun IdleInstall(row: CatalogRowState, onInstall: (CatalogEntry) -> Unit) {
