@@ -7,8 +7,8 @@ Docker's verbs land on proot-distro's `command_*` functions: `docker pull` is
 handlers minus `cli.main()`'s nested-proot refusal - under PD_PROOT_BIN every
 proot a command spawns is `/usr/local/bin/jupydroid-proot`, the shim that hands
 the launch to the app's `SocketProotLauncherService` as a sibling process, so
-the refusal would only refuse the supported path. No patching: `main` is
-skipped, the handlers run.
+the refusal would only refuse the supported path (ADR-0183). No patching:
+`main` is skipped, the handlers run.
 
 Differences that are the stack's, not oversights: a Space shares the device's
 network, so `-p` is accepted and ignored and `--network` is `host` only
