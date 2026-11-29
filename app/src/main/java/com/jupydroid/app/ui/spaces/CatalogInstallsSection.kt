@@ -34,8 +34,11 @@ import com.jupydroid.app.ui.Twistie
 import com.jupydroid.app.ui.editor.codeTextStyle
 import com.jupydroid.app.ui.shell.MINIMUM_TAP_TARGET
 
-/** The section's tag, for a test and - as a resource id - for a Maestro flow. */
+/** The harnesses section's tag, for a test and - as a resource id - for a Maestro flow. */
 const val SPACE_HARNESSES_TAG = "space-harnesses"
+
+/** The shells section's tag, for a test and - as a resource id - for a Maestro flow. */
+const val SPACE_SHELLS_TAG = "space-shells"
 
 /**
  * Said once while any install runs: a cold install is measured in tens of seconds
@@ -44,48 +47,53 @@ const val SPACE_HARNESSES_TAG = "space-harnesses"
  * tarball overwrite under `app/src/main/assets/install-scripts/`). Pinned by
  * `SpaceSettingsDialogHarnessesTest.aRunningInstallShowsItsOutputAndSaysToKeepTheAppOpen`.
  */
-internal const val HARNESS_KEEP_OPEN_HINT =
+internal const val INSTALL_KEEP_OPEN_HINT =
   "Keep Jupydroid open while an install runs - it is a download; run Install again to resume where it stopped"
 
 /**
- * The Chat harnesses a stopped Space's Settings offers, one row per `CHAT_HARNESS_CATALOG` entry:
- * the live probe's answer beside the name, an expander that shows what the install adds and the
- * script's exact bytes - the same string [CatalogInstallsViewModel] hands `SpaceShell`, since the
- * port's text is read once into the row's script state
+ * One catalog's installables in a stopped Space's Settings - Harnesses, Shells - one row per
+ * catalog entry: the live probe's answer beside the name, an expander that shows what the install
+ * adds and the script's exact bytes - the same string [CatalogInstallsViewModel] hands
+ * `SpaceShell`, since the port's text is read once into the row's script state
  * (`CatalogInstallsViewModelTest.anInstallRunsTheScriptBytesTheRowShows`).
  *
- * Install is offered only once the probe has answered that the harness is missing or unusable -
+ * Install is offered only once the probe has answered that the entry is missing or unusable -
  * while the probe runs, or when it could not answer at all, there is nothing honest to install
- * over. A harness the probe finds installed offers nothing: the personas cache their classes per
- * server process, so a second install would change nothing Chat lists.
+ * over. An entry the probe finds installed offers nothing, and neither does one the image ships
+ * ([CatalogEntry.installable]): there is no script to run for it.
  *
  * ```
- * SpaceHarnessesSection(harnessesState) { harness -> harnessesViewModel.install(harness) }
+ * CatalogInstallsSection("Harnesses", SPACE_HARNESSES_TAG, harnessesState, viewModel::install)
  * ```
  */
 @Composable
-internal fun SpaceHarnessesSection(state: CatalogInstallsState, onInstall: (CatalogEntry) -> Unit) {
+internal fun CatalogInstallsSection(
+  title: String,
+  tag: String,
+  state: CatalogInstallsState,
+  onInstall: (CatalogEntry) -> Unit,
+) {
   val installing = state.rows.any { it.install is CatalogInstallState.Running }
   Column(
     Modifier
       .padding(top = Spacing.sm)
       .then(if (installing) Modifier.keepScreenOn() else Modifier)
       .semantics { testTagsAsResourceId = true }
-      .testTag(SPACE_HARNESSES_TAG),
+      .testTag(tag),
   ) {
-    Text("Harnesses", style = MaterialTheme.typography.labelLarge)
-    if (installing) Text(HARNESS_KEEP_OPEN_HINT, style = MaterialTheme.typography.bodySmall)
-    state.rows.forEach { HarnessRow(it, onInstall) }
+    Text(title, style = MaterialTheme.typography.labelLarge)
+    if (installing) Text(INSTALL_KEEP_OPEN_HINT, style = MaterialTheme.typography.bodySmall)
+    state.rows.forEach { CatalogRow(it, onInstall) }
   }
 }
 
 @Composable
-private fun HarnessRow(row: CatalogRowState, onInstall: (CatalogEntry) -> Unit) {
+private fun CatalogRow(row: CatalogRowState, onInstall: (CatalogEntry) -> Unit) {
   var expanded by rememberSaveable { mutableStateOf(false) }
   Column(Modifier.padding(top = Spacing.xs)) {
-    HarnessHeader(row, expanded, onToggle = { expanded = !expanded })
-    if (expanded) HarnessDetails(row)
-    HarnessInstallArea(row, onInstall)
+    CatalogRowHeader(row, expanded, onToggle = { expanded = !expanded })
+    if (expanded) CatalogDetails(row)
+    CatalogInstallArea(row, onInstall)
   }
 }
 
@@ -95,7 +103,7 @@ private fun HarnessRow(row: CatalogRowState, onInstall: (CatalogEntry) -> Unit) 
  * heading keeps, so a flow has one string to address it by.
  */
 @Composable
-private fun HarnessHeader(row: CatalogRowState, expanded: Boolean, onToggle: () -> Unit) {
+private fun CatalogRowHeader(row: CatalogRowState, expanded: Boolean, onToggle: () -> Unit) {
   Row(
     modifier = Modifier
       .fillMaxWidth()
@@ -125,7 +133,7 @@ private fun HarnessHeader(row: CatalogRowState, expanded: Boolean, onToggle: () 
       modifier = Modifier.weight(1f).padding(start = Spacing.sm),
     )
     Text(
-      text = probeLabel(row.probe),
+      text = probeLabel(row),
       style = MaterialTheme.typography.bodySmall,
       color = probeColor(row.probe),
     )
@@ -133,25 +141,26 @@ private fun HarnessHeader(row: CatalogRowState, expanded: Boolean, onToggle: () 
 }
 
 /** What the probe said, in its own words where it could not answer - the port's message verbatim. */
-private fun probeLabel(probe: CatalogProbeState): String = when (probe) {
+private fun probeLabel(row: CatalogRowState): String = when (val probe = row.probe) {
   CatalogProbeState.Probing -> PROBING_LABEL
-  is CatalogProbeState.Answered -> presenceLabel(probe.presence)
+  is CatalogProbeState.Answered -> presenceLabel(row.entry, probe.presence)
   is CatalogProbeState.Failed -> probe.message
 }
 
-private fun presenceLabel(presence: CatalogPresence): String = when (presence) {
+private fun presenceLabel(entry: CatalogEntry, presence: CatalogPresence): String = when (presence) {
   CatalogPresence.NotInstalled -> NOT_INSTALLED_LABEL
   is CatalogPresence.Installed -> presence.version?.let { "$INSTALLED_LABEL · $it" } ?: INSTALLED_LABEL
-  is CatalogPresence.Incompatible -> incompatibleLabel(presence.version)
+  is CatalogPresence.Incompatible -> incompatibleLabel(entry, presence.version)
 }
 
 /**
- * An incompatible harness still runs, but the persona's own check would refuse it, so the row
- * says the Chat will not list it rather than repeating the version as if all were well.
+ * An incompatible entry still runs, but the consumer's own check would refuse it, so the row
+ * names whose check fails - [CatalogEntry.consumerName] - rather than repeating the version as
+ * if all were well.
  */
-private fun incompatibleLabel(version: CatalogVersion?): String = when (version) {
-  null -> "Installed, but the Chat cannot read its version"
-  else -> "$INSTALLED_LABEL · $version - not a version the Chat accepts"
+private fun incompatibleLabel(entry: CatalogEntry, version: CatalogVersion?): String = when (version) {
+  null -> "Installed, but ${entry.consumerName} cannot read its version"
+  else -> "$INSTALLED_LABEL · $version - not a version ${entry.consumerName} accepts"
 }
 
 @Composable
@@ -167,7 +176,7 @@ private fun probeColor(probe: CatalogProbeState): Color {
  * script only ever runs through Install.
  */
 @Composable
-private fun HarnessDetails(row: CatalogRowState) {
+private fun CatalogDetails(row: CatalogRowState) {
   Column(Modifier.padding(top = Spacing.xs)) {
     Text(row.entry.whatItAdds, style = MaterialTheme.typography.bodySmall)
     when (val script = row.script) {

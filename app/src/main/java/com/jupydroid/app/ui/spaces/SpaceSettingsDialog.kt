@@ -68,8 +68,9 @@ internal const val SAVE_SETTINGS = "Save"
  * kernel is picked among them. [refusal] is the last refusal Settings' own acts met. [harnesses]
  * is the harnesses section's live state, null where the surface has no `SpaceShell` to probe with;
  * [onHarnessInstall] hands a catalog harness to `CatalogInstallsViewModel.install`. [shellChoices]
- * are the catalog shells the same probe answered Installed for, null while they are read, and the
- * terminal shell is picked among them.
+ * are the catalog shells the shells probe answered Installed for, null while they are read, and the
+ * terminal shell is picked among them; [shells] is the shells section's own live state, and
+ * [onShellInstall] hands a catalog shell to the same port's `install`.
  *
  * ```
  * SpaceSettingsDialog(
@@ -89,6 +90,8 @@ fun SpaceSettingsDialog(
   harnesses: CatalogInstallsState? = null,
   onHarnessInstall: (CatalogEntry) -> Unit = {},
   shellChoices: List<TerminalShell>? = null,
+  shells: CatalogInstallsState? = null,
+  onShellInstall: (CatalogEntry) -> Unit = {},
 ) {
   var idleText by remember(space) { mutableStateOf(space.settings.idleShutdownMinutes.toString()) }
   var capText by remember(space) { mutableStateOf(space.settings.threadCap?.toString().orEmpty()) }
@@ -111,7 +114,8 @@ fun SpaceSettingsDialog(
         SpaceDefaultKernelField(kernelChoices, selected = defaultKernel, onPick = { defaultKernel = it })
         SpaceDefaultShellField(shellChoices, selected = defaultShell, onPick = { defaultShell = it })
         SpaceEnvironmentsSection(environments, onRegister, refusal)
-        harnesses?.let { SpaceHarnessesSection(it, onHarnessInstall) }
+        harnesses?.let { CatalogInstallsSection("Harnesses", SPACE_HARNESSES_TAG, it, onHarnessInstall) }
+        shells?.let { CatalogInstallsSection("Shells", SPACE_SHELLS_TAG, it, onShellInstall) }
       }
     },
     confirmButton = {

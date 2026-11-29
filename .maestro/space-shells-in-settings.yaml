@@ -1,0 +1,43 @@
+appId: com.jupydroid.app
+---
+# A stopped Space's Settings lists the terminal shells under "Shells", beside the Harnesses
+# section: the live probe's answer beside each name, what installing adds, and - expanded - the
+# install script's own bytes. No Install is pressed: installing zsh and opening a terminal under
+# it is the install demo's own flow, not this section's check.
+#
+# TABLET ONLY (SM-X216B): the probe runs each shell's `command -v` through the Space's real proot
+# shell, which only arm64 ships a rootfs for. On a fresh install the first probe pays the rootfs's
+# extract inside its prepare, so the bound is the wait for the field's enabled - installedShells
+# is null while any probe is out, and an enabled field means every row has answered, whatever it
+# said. The same signal space-terminal-shell-in-settings waits on.
+- launchApp
+- extendedWaitUntil:
+    visible: "Open Base \\(base\\)"
+    timeout: 30000
+- tapOn: "Settings Base \\(base\\)"
+- extendedWaitUntil:
+    visible: "Idle shutdown \\(minutes\\)"
+    timeout: 10000
+# Whatever shell was last saved, the field's name is "Terminal shell: <name>"; enabled is the
+# probes' whole answer, not one row's.
+- extendedWaitUntil:
+    visible:
+      text: "Terminal shell: .*"
+      enabled: true
+    timeout: 600000
+# The section sits under the Harnesses one, in the dialog's own scroll; scrolled to its last row
+# so both rows are on screen, not just the heading.
+- scrollUntilVisible:
+    element: "zsh"
+    direction: DOWN
+    timeout: 30000
+- takeScreenshot: 01-shells-section
+# sh is the image's own: listed and probed like zsh, but never offered an install.
+- assertNotVisible: "Install sh"
+- tapOn: "zsh"
+- extendedWaitUntil:
+    visible: "Install script"
+    timeout: 15000
+- assertVisible: "zsh 5.9, oh-my-zsh and zsh-autosuggestions through apk - about 12 MiB"
+- takeScreenshot: 02-zsh-expanded
+- tapOn: "Cancel"

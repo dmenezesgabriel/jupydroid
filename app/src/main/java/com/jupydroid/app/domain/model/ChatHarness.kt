@@ -20,7 +20,10 @@ data class ChatHarness(
   override val requiredVersion: CatalogVersionRange? = null,
   override val whatItAdds: String,
   override val installable: Boolean = true,
-) : CatalogEntry
+) : CatalogEntry {
+  /** Who lists the harness and refuses a version outside [requiredVersion]: the Chat's personas. */
+  override val consumerName: String = "the Chat"
+}
 
 /**
  * The harnesses the app offers to install, in the order the section lists them. An entry joins

@@ -74,7 +74,8 @@ sealed interface CatalogPresence {
  * claude's `shutil.which("claude-agent-acp")` does
  * (`usr/lib/python3.12/site-packages/jupyter_ai_acp_client/acp_personas/claude.py` in the shipped
  * rootfs) and as a shell's next `shell_command` does; opencode's also reads `--version` and refuses
- * outside its range (`.../acp_personas/opencode.py`).
+ * outside its range (`.../acp_personas/opencode.py`). [consumerName] is who a refused version
+ * matters to - "the Chat", "a new terminal" - so a row can say whose check the answer fails.
  *
  * [whatItAdds] is the plain summary a person reads before installing - the runtime the script
  * adds, the payload at its pinned version and the size measured on the tablet
@@ -91,6 +92,7 @@ interface CatalogEntry {
   val name: String
   val executable: String
   val requiredVersion: CatalogVersionRange?
+  val consumerName: String
   val whatItAdds: String
   val installable: Boolean
 }
