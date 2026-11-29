@@ -2,6 +2,32 @@
 
 <!-- version list -->
 
+## v0.7.0 (2026-11-29)
+
+### Features
+
+- **space**: A jupydroid-proot shim hands proot-distro's runs to the app's spawn service
+  ([`db2afa3`](https://github.com/dmenezesgabriel/jupydroid/commit/db2afa30ce441ef971426634f7421112084a18e1))
+
+- **space**: A unix socket asks the app to spawn sibling proots for its Space
+  ([`2033c08`](https://github.com/dmenezesgabriel/jupydroid/commit/2033c085755a99026f45cca26a9ce8eebee78ce2))
+
+- **space**: Bind /dev/shm and interpose musl's sem_open for POSIX semaphores
+  ([`d1fce80`](https://github.com/dmenezesgabriel/jupydroid/commit/d1fce80b4e2dfa622e472ac44dff2a563376017c))
+
+- **space**: Docker runs in the Space's terminal through proot-distro
+  ([`9bd24f5`](https://github.com/dmenezesgabriel/jupydroid/commit/9bd24f535f966e1637faac999c79fed1c11ef7ae))
+
+- **space**: Gnu console scripts answer by name in the terminal
+  ([`d6afc77`](https://github.com/dmenezesgabriel/jupydroid/commit/d6afc7717dbb8010c55e42f4ad47f42de3894c3e))
+
+- **space**: Guest containers get their own libc's shims and seccomp answer
+  ([`1f6ba94`](https://github.com/dmenezesgabriel/jupydroid/commit/1f6ba947fed52ca99369f3fa23d75b893a23a39c))
+
+- **space**: Interpose glibc's sem_open so kernels get POSIX semaphores
+  ([`877f4b8`](https://github.com/dmenezesgabriel/jupydroid/commit/877f4b8394d7a6656c0c34230cf2547b7a83297e))
+
+
 ## v0.6.0 (2026-11-28)
 
 ### Features
