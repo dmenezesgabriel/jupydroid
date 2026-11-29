@@ -32,10 +32,10 @@ class ChatHarnessTest {
   @Test
   fun catalog_pinsEachPersonasOwnVersionRequirement() {
     val range = requireNotNull(opencode.requiredVersion)
-    assertTrue(range.contains(HarnessVersion(1, 0, 0)))
-    assertTrue(range.contains(HarnessVersion(1, 19, 3)))
-    assertFalse(range.contains(HarnessVersion(0, 9, 9)))
-    assertFalse(range.contains(HarnessVersion(2, 0, 0)))
+    assertTrue(range.contains(CatalogVersion(1, 0, 0)))
+    assertTrue(range.contains(CatalogVersion(1, 19, 3)))
+    assertFalse(range.contains(CatalogVersion(0, 9, 9)))
+    assertFalse(range.contains(CatalogVersion(2, 0, 0)))
     assertNull(claude.requiredVersion)
   }
 
@@ -54,34 +54,34 @@ class ChatHarnessTest {
   /** The persona compares version tuples, so `1.9.9` precedes `1.19.3` where a string compare would not. */
   @Test
   fun harnessVersion_ordersNumericallyNotLexically() {
-    assertTrue(HarnessVersion(1, 9, 9) < HarnessVersion(1, 19, 3))
-    assertTrue(HarnessVersion(1, 99, 99) < HarnessVersion(2, 0, 0))
-    assertTrue(HarnessVersion(2, 0, 0) > HarnessVersion(1, 19, 3))
+    assertTrue(CatalogVersion(1, 9, 9) < CatalogVersion(1, 19, 3))
+    assertTrue(CatalogVersion(1, 99, 99) < CatalogVersion(2, 0, 0))
+    assertTrue(CatalogVersion(2, 0, 0) > CatalogVersion(1, 19, 3))
   }
 
   /** What a person reads beside "Installed". */
   @Test
   fun harnessVersion_rendersAsMajorMinorPatch() {
-    assertEquals("1.19.3", HarnessVersion(1, 19, 3).toString())
+    assertEquals("1.19.3", CatalogVersion(1, 19, 3).toString())
   }
 
   /** `>=1.0.0,<2` holds its inclusive floor and refuses everything from the exclusive ceiling up. */
   @Test
   fun harnessVersionRange_holdsAndRefusesItsBounds() {
-    val range = HarnessVersionRange(HarnessVersion(1, 0, 0), HarnessVersion(2, 0, 0))
-    assertTrue(range.contains(HarnessVersion(1, 0, 0)))
-    assertTrue(range.contains(HarnessVersion(1, 999, 999)))
-    assertFalse(range.contains(HarnessVersion(0, 9, 9)))
-    assertFalse(range.contains(HarnessVersion(2, 0, 0)))
-    assertFalse(range.contains(HarnessVersion(10, 0, 0)))
+    val range = CatalogVersionRange(CatalogVersion(1, 0, 0), CatalogVersion(2, 0, 0))
+    assertTrue(range.contains(CatalogVersion(1, 0, 0)))
+    assertTrue(range.contains(CatalogVersion(1, 999, 999)))
+    assertFalse(range.contains(CatalogVersion(0, 9, 9)))
+    assertFalse(range.contains(CatalogVersion(2, 0, 0)))
+    assertFalse(range.contains(CatalogVersion(10, 0, 0)))
   }
 
   /** A range with no ceiling - the shape a `>=X` requirement takes - holds all the way up. */
   @Test
   fun harnessVersionRange_withoutACeilingHoldsAboveItsFloor() {
-    val range = HarnessVersionRange(HarnessVersion(1, 0, 0))
-    assertTrue(range.contains(HarnessVersion(1, 0, 0)))
-    assertTrue(range.contains(HarnessVersion(99, 0, 0)))
-    assertFalse(range.contains(HarnessVersion(0, 99, 99)))
+    val range = CatalogVersionRange(CatalogVersion(1, 0, 0))
+    assertTrue(range.contains(CatalogVersion(1, 0, 0)))
+    assertTrue(range.contains(CatalogVersion(99, 0, 0)))
+    assertFalse(range.contains(CatalogVersion(0, 99, 99)))
   }
 }

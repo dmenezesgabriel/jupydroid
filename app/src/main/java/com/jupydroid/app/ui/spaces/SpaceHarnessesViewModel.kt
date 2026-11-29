@@ -3,8 +3,8 @@ package com.jupydroid.app.ui.spaces
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jupydroid.app.domain.model.CHAT_HARNESS_CATALOG
+import com.jupydroid.app.domain.model.CatalogPresence
 import com.jupydroid.app.domain.model.ChatHarness
-import com.jupydroid.app.domain.model.HarnessPresence
 import com.jupydroid.app.domain.model.presenceFromProbe
 import com.jupydroid.app.domain.model.probeScript
 import com.jupydroid.app.domain.port.HarnessScripts
@@ -55,7 +55,7 @@ sealed interface HarnessProbeState {
   data object Probing : HarnessProbeState
 
   /** The probe answered; [presence] is the persona's own verdict on it. */
-  data class Answered(val presence: HarnessPresence) : HarnessProbeState
+  data class Answered(val presence: CatalogPresence) : HarnessProbeState
 
   /** The run threw, or ended without the probe's markers - [message] says which, in the port's words. */
   data class Failed(val message: String) : HarnessProbeState
@@ -269,6 +269,6 @@ class SpaceHarnessesViewModel(private val spaceShell: SpaceShell, private val ha
   private companion object {
     const val EXIT_OK = 0
     const val INSTALL_EXCERPT_CHARS = 2000
-    const val PROBE_NO_ANSWER = "the probe did not answer; expected harness-probe: markers then version-rc="
+    const val PROBE_NO_ANSWER = "the probe did not answer; expected catalog-probe: markers then version-rc="
   }
 }

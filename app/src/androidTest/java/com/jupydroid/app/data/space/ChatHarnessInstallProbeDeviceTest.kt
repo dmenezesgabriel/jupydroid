@@ -8,8 +8,8 @@ import com.jupydroid.app.data.asset.AssetHarnessScripts
 import com.jupydroid.app.data.disk.DiskSpaceRepository
 import com.jupydroid.app.domain.model.BASE_SPACE
 import com.jupydroid.app.domain.model.CHAT_HARNESS_CATALOG
+import com.jupydroid.app.domain.model.CatalogPresence
 import com.jupydroid.app.domain.model.ChatHarness
-import com.jupydroid.app.domain.model.HarnessPresence
 import com.jupydroid.app.domain.model.presenceFromProbe
 import com.jupydroid.app.domain.model.probeScript
 import com.jupydroid.app.domain.port.SpaceShellEvent
@@ -129,10 +129,10 @@ class ChatHarnessInstallProbeDeviceTest {
   }
 
   /** The persona's own question after the install: the probe must now answer Installed. */
-  private fun probePresence(harness: ChatHarness): HarnessPresence {
+  private fun probePresence(harness: ChatHarness): CatalogPresence {
     val events = runBlocking { shell.run(BASE_SPACE.id, harness.probeScript(), PROBE_BOUND).toList() }
     val presence = harness.presenceFromProbe(events.outputLines())
-    check(presence is HarnessPresence.Installed) {
+    check(presence is CatalogPresence.Installed) {
       "probe after install answered $presence for ${harness.id}; lines: ${events.outputLines()}"
     }
     return presence
@@ -151,7 +151,7 @@ class ChatHarnessInstallProbeDeviceTest {
     harness: ChatHarness,
     elapsed: Duration,
     addedKiB: Long,
-    presence: HarnessPresence,
+    presence: CatalogPresence,
     finished: SpaceShellEvent,
   ): String = buildString {
     appendLine("== chat harness install measurement")

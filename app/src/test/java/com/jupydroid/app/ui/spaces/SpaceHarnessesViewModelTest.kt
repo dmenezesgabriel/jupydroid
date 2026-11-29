@@ -8,9 +8,9 @@ import com.jupydroid.app.data.fake.FakeSpaceShell
 import com.jupydroid.app.data.fake.SpaceShellRun
 import com.jupydroid.app.domain.model.BASE_SPACE
 import com.jupydroid.app.domain.model.CHAT_HARNESS_CATALOG
+import com.jupydroid.app.domain.model.CatalogPresence
+import com.jupydroid.app.domain.model.CatalogVersion
 import com.jupydroid.app.domain.model.ChatHarness
-import com.jupydroid.app.domain.model.HarnessPresence
-import com.jupydroid.app.domain.model.HarnessVersion
 import com.jupydroid.app.domain.model.probeScript
 import com.jupydroid.app.domain.port.HarnessScripts
 import com.jupydroid.app.domain.port.SpaceShell
@@ -97,7 +97,7 @@ class SpaceHarnessesViewModelTest {
     model.open(BASE_SPACE.id)
     advanceUntilIdle()
 
-    assertEquals(HarnessProbeState.Answered(HarnessPresence.NotInstalled), model.row("opencode").probe)
+    assertEquals(HarnessProbeState.Answered(CatalogPresence.NotInstalled), model.row("opencode").probe)
   }
 
   /** opencode's persona reads `--version` too, so an in-range semver is part of "installed". */
@@ -346,27 +346,27 @@ class SpaceHarnessesViewModelTest {
 
     val failed = model.row("opencode").script as HarnessScriptState.Failed
     assertTrue(failed.message.contains("opencode"))
-    assertEquals(HarnessProbeState.Answered(HarnessPresence.NotInstalled), model.row("opencode").probe)
+    assertEquals(HarnessProbeState.Answered(CatalogPresence.NotInstalled), model.row("opencode").probe)
     assertTrue(model.row("claude-agent-acp").script is HarnessScriptState.Ready)
   }
 }
 
 /** A probe run is the only one whose script carries the probe's own marker prefix. */
-private fun SpaceShellRun.isProbe() = script.contains("harness-probe:")
+private fun SpaceShellRun.isProbe() = script.contains("catalog-probe:")
 
 private val opencodeProbeScript = CHAT_HARNESS_CATALOG.first { it.id == "opencode" }.probeScript()
 
-private fun installedAnswer() = HarnessProbeState.Answered(HarnessPresence.Installed(HarnessVersion(1, 19, 3)))
+private fun installedAnswer() = HarnessProbeState.Answered(CatalogPresence.Installed(CatalogVersion(1, 19, 3)))
 
 private fun absentProbeEvents() = listOf(
-  SpaceShellEvent.Output("harness-probe:absent"),
+  SpaceShellEvent.Output("catalog-probe:absent"),
   SpaceShellEvent.Finished(0),
 )
 
 private fun installedProbeEvents(version: String) = listOf(
-  SpaceShellEvent.Output("harness-probe:path=/usr/local/bin/opencode"),
+  SpaceShellEvent.Output("catalog-probe:path=/usr/local/bin/opencode"),
   SpaceShellEvent.Output("opencode $version"),
-  SpaceShellEvent.Output("harness-probe:version-rc=0"),
+  SpaceShellEvent.Output("catalog-probe:version-rc=0"),
   SpaceShellEvent.Finished(0),
 )
 

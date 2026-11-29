@@ -11,8 +11,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import com.jupydroid.app.domain.model.CatalogPresence
 import com.jupydroid.app.domain.model.ChatHarness
-import com.jupydroid.app.domain.model.HarnessPresence
 import com.jupydroid.app.theme.Spacing
 import com.jupydroid.app.ui.editor.codeTextStyle
 import com.jupydroid.extension.api.FocusRingTextButton
@@ -44,7 +44,7 @@ internal fun HarnessInstallArea(row: HarnessRowState, onInstall: (ChatHarness) -
 @Composable
 private fun IdleInstall(row: HarnessRowState, onInstall: (ChatHarness) -> Unit) {
   val presence = (row.probe as? HarnessProbeState.Answered)?.presence ?: return
-  if (presence is HarnessPresence.Installed) return
+  if (presence is CatalogPresence.Installed) return
   InstallButton(row.harness, onInstall)
 }
 

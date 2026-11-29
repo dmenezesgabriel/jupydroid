@@ -1,51 +1,51 @@
 package com.jupydroid.app.domain.model
 
 /**
- * The probe as a POSIX sh script for the Space's shell: the persona's own two checks - `command -v`
+ * The probe as a POSIX sh script for the Space's shell: the consumer's own two checks - `command -v`
  * for `which`, then `<executable> --version` bounded by busybox `timeout` in the `timeout -s KILL`
  * shape `boundedShellArgs` uses (`app/src/main/java/com/jupydroid/app/data/space/BoundedSpaceShell.kt`).
  *
- * Lines starting `harness-probe:` are the probe's own; every other line is the executable's
+ * Lines starting `catalog-probe:` are the probe's own; every other line is the executable's
  * `--version` output, which [presenceFromProbe] reads for a version. `absent` is the whole answer
  * when `command -v` finds nothing; otherwise `path=` names where it was found and `version-rc=`
  * closes the run - the bare `echo` before it keeps a `--version` that forgets its trailing newline
  * from merging into the marker.
  *
  * ```
- * ChatHarness(id = "opencode", ...).probeScript()
+ * CHAT_HARNESS_CATALOG.first().probeScript()
  * ```
  */
-fun ChatHarness.probeScript(): String = """
+fun CatalogEntry.probeScript(): String = """
   #!/bin/sh
   path=${'$'}(command -v $executable 2>/dev/null)
   if [ -z "${'$'}path" ]; then
-    echo 'harness-probe:absent'
+    echo 'catalog-probe:absent'
     exit 0
   fi
-  echo "harness-probe:path=${'$'}path"
+  echo "catalog-probe:path=${'$'}path"
   timeout -s KILL $PROBE_VERSION_TIMEOUT_SECONDS $executable --version 2>&1
   rc=$?
   echo
-  echo "harness-probe:version-rc=${'$'}rc"
+  echo "catalog-probe:version-rc=${'$'}rc"
 """.trimIndent()
 
 /**
- * What [lines] - the output of [probeScript] run in a Space - say about this harness.
+ * What [lines] - the output of [probeScript] run in a Space - say about this entry.
  *
  * Null when the probe did not answer: no `absent` and no `path=` marker, or a `path=` with no
  * closing `version-rc=`. The persona raises on a non-zero `--version` before it reads stdout, so a
- * version is trusted only when `version-rc=0`; for a harness with a [ChatHarness.requiredVersion]
- * a missing or out-of-range version is [HarnessPresence.Incompatible], never "Installed".
+ * version is trusted only when `version-rc=0`; for an entry with a [CatalogEntry.requiredVersion]
+ * a missing or out-of-range version is [CatalogPresence.Incompatible], never "Installed".
  *
  * ```
- * opencode.presenceFromProbe(listOf("harness-probe:absent"))   // NotInstalled
+ * CHAT_HARNESS_CATALOG.first().presenceFromProbe(listOf("catalog-probe:absent"))   // NotInstalled
  * ```
  */
-fun ChatHarness.presenceFromProbe(lines: List<String>): HarnessPresence? {
+fun CatalogEntry.presenceFromProbe(lines: List<String>): CatalogPresence? {
   val marks = lines.filter { it.startsWith(PROBE_MARK_PREFIX) }
   val rc = completedRun(marks)
   return when {
-    PROBE_ABSENT in marks -> HarnessPresence.NotInstalled
+    PROBE_ABSENT in marks -> CatalogPresence.NotInstalled
     rc == null -> null
     else -> verdictFor(lines, rc)
   }
@@ -60,16 +60,16 @@ private fun completedRun(marks: List<String>): Int? {
   return if (found) rc else null
 }
 
-/** The persona's verdict on a finished probe run: installed or incompatible, by its own rules. */
-private fun ChatHarness.verdictFor(lines: List<String>, rc: Int): HarnessPresence {
+/** The consumer's verdict on a finished probe run: installed or incompatible, by its own rules. */
+private fun CatalogEntry.verdictFor(lines: List<String>, rc: Int): CatalogPresence {
   val version = versionPrinted(lines, rc)
-  val range = requiredVersion ?: return HarnessPresence.Installed(version)
+  val range = requiredVersion ?: return CatalogPresence.Installed(version)
   val accepted = version != null && range.contains(version)
-  return if (accepted) HarnessPresence.Installed(version) else HarnessPresence.Incompatible(version)
+  return if (accepted) CatalogPresence.Installed(version) else CatalogPresence.Incompatible(version)
 }
 
 /** The first `X.Y.Z` outside the probe's own lines, or null when `--version` did not exit 0. */
-private fun versionPrinted(lines: List<String>, rc: Int): HarnessVersion? {
+private fun versionPrinted(lines: List<String>, rc: Int): CatalogVersion? {
   if (rc != VERSION_OK) return null
   return lines.filterNot { it.startsWith(PROBE_MARK_PREFIX) }.firstNotNullOfOrNull(::firstVersionIn)
 }
@@ -78,17 +78,17 @@ private fun versionPrinted(lines: List<String>, rc: Int): HarnessVersion? {
  * The first `X.Y.Z` in [line], group for group - `re.search(r"(\d+\.\d+\.\d+)")`'s leftmost match.
  * A component too large for an `Int` reads as no version rather than failing the parse.
  */
-private fun firstVersionIn(line: String): HarnessVersion? {
+private fun firstVersionIn(line: String): CatalogVersion? {
   val parts = FIRST_SEMVER.find(line)?.groupValues?.drop(1)?.mapNotNull(String::toIntOrNull).orEmpty()
   if (parts.size != VERSION_PARTS) return null
   val (major, minor, patch) = parts
-  return HarnessVersion(major, minor, patch)
+  return CatalogVersion(major, minor, patch)
 }
 
-private const val PROBE_MARK_PREFIX = "harness-probe:"
-private const val PROBE_ABSENT = "harness-probe:absent"
-private const val PROBE_PATH = "harness-probe:path="
-private const val PROBE_RC = "harness-probe:version-rc="
+private const val PROBE_MARK_PREFIX = "catalog-probe:"
+private const val PROBE_ABSENT = "catalog-probe:absent"
+private const val PROBE_PATH = "catalog-probe:path="
+private const val PROBE_RC = "catalog-probe:version-rc="
 private const val PROBE_VERSION_TIMEOUT_SECONDS = 15
 private const val VERSION_OK = 0
 private const val VERSION_PARTS = 3

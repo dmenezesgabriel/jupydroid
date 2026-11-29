@@ -228,6 +228,30 @@ abstract class SpaceRepositoryContract {
     assertEquals(created, repository.spaces().single { it.id == created.id })
   }
 
+  @Test
+  fun aConfiguredTerminalShellIsStored() = runTest {
+    val repository = repository()
+    val created = repository.create("Thesis")
+
+    repository.configure(created.id, SpaceSettings(terminalShell = "zsh"))
+
+    assertEquals("zsh", repository.spaces().single { it.id == created.id }.settings.terminalShell)
+  }
+
+  /** A shell the catalog does not know is refused by value - a pick only ever names a catalog entry. */
+  @Test
+  fun aTerminalShellOutsideTheCatalogIsRefusedAndNothingIsWritten() = runTest {
+    val repository = repository()
+    val created = repository.create("Thesis")
+
+    val refusal = runCatching { repository.configure(created.id, SpaceSettings(terminalShell = "fish")) }
+      .exceptionOrNull()
+
+    assertTrue("expected IllegalArgumentException, was $refusal", refusal is IllegalArgumentException)
+    assertTrue("message must name it, was '${refusal?.message}'", refusal?.message?.contains("'fish'") == true)
+    assertEquals(created, repository.spaces().single { it.id == created.id })
+  }
+
   /** A cap outside `1..64` is refused by value, and the stored record is not touched. */
   @Test
   fun aThreadCapOutsideTheRangeIsRefusedAndNothingIsWritten() = runTest {

@@ -184,7 +184,7 @@ setting, and the one stored value reaching `SHELL` and `shell_command`.
 
 One TDD unit each (red → green → refactor), one conventional commit each.
 
-- [ ] T1 — **The contract + the catalog, domain-only.** `CatalogEntry` extracted (ChatHarness
+- [x] T1 — **The contract + the catalog, domain-only.** `CatalogEntry` extracted (ChatHarness
   implements it, harness suite stays green), `TerminalShell` + `TERMINAL_SHELL_CATALOG`, the
   probe script and its parser, `DEFAULT_TERMINAL_SHELL`, `effectiveTerminalShell`, and
   `SpaceSettings.terminalShell` with its validation and serialization defaults.
