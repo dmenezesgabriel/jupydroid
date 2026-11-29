@@ -15,8 +15,8 @@ import java.io.File
 /**
  * A running Space's spawn socket stays open while it runs: the Space's `PD_PROOT_BIN` shim
  * connects to `jupydroid-proot-<id>` to ask the app for a sibling proot - the only container
- * mechanism, since a tracee cannot trace ([SocketProotLauncherService]). The socket dies with
- * the server because every Space process that could reach it dies with it.
+ * mechanism, since a tracee cannot trace ([SocketProotLauncherService], ADR-0183). The socket
+ * dies with the server because every Space process that could reach it dies with it.
  */
 fun JupyterSpaceServers.watchSiblingProotSpawns(context: Context, watchScope: CoroutineScope, nativeLibraryDir: File) {
   val services = mutableMapOf<String, AutoCloseable>()

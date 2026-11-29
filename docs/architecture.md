@@ -2237,6 +2237,21 @@ a restored snapshot 0 of 5 (not a cold boot), and `-cores 2` 0 of 5 and then 5 o
 the guest's 2560 MB is the emulator raising the RAM itself, and is not the cause. No setting is kept and the
 stopgap stays. Not known: why it appears; the core count is the one setting not ruled out, since its two samples differ in the host's load as well.
 
+### GAP-213 — A connect from inside the Space to a docker guest's listener never returned, while the device browser got 200 OK
+
+Measured in `docker-demo` runs on `SM-X216B`: a `webbox` guest (alpine + fastapi/uvicorn built by `docker build`)
+bound `0.0.0.0:8137` and answered Chrome's `GET /` with `200 OK` — uvicorn's own access log is the transcript
+line — yet a Space-side probe line `sleep 15; wget -T 10 -qO- http://127.0.0.1:8137 || python3 -c urllib...timeout=10`
+produced nothing at all: no page, no error, and not even the `webrc=`/`PHASE1` echoes that follow
+unconditionally, across ~90 s before `stopApp`. `sleep`, `wget` and `python3` all exist in the Space's rootfs;
+the line is in `.ash_history`, so ash entered it. The asymmetry — a device app reaches the guest listener, the
+Space's own processes apparently cannot — is the same shape as JD-107's inbound serving (Space server reached
+by the browser) working. What is not known: whether the connect SYN leaves the Space unanswered or a different
+piece of the line stalls; a controlled experiment would run `docker exec webbox` connecting to itself, then a
+Space-side `python3 -c` connect with `JUPYDROID_SIGSYS_LOG` watched for a trapped syscall. Related: typed input
+lands on the guest's pty while its relay is alive, so every non-interactive command in the demo now runs with
+`< /dev/null` - typed mid-command, a line otherwise goes to the guest and never reaches the shell.
+
 ---
 
 ## 12. Glossary
