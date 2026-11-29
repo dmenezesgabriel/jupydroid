@@ -4,7 +4,7 @@ import android.os.Build
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.jupydroid.app.data.asset.AssetHarnessScripts
+import com.jupydroid.app.data.asset.AssetInstallScripts
 import com.jupydroid.app.data.disk.DiskSpaceRepository
 import com.jupydroid.app.domain.model.BASE_SPACE
 import com.jupydroid.app.domain.model.CHAT_HARNESS_CATALOG
@@ -78,7 +78,7 @@ class ChatHarnessInstallProbeDeviceTest {
       ?: error("spaceShell is null on arm64")
   }
 
-  private val scripts by lazy { AssetHarnessScripts(context.assets::open) }
+  private val scripts by lazy { AssetInstallScripts(context.assets::open) }
 
   /** opencode's cold install: the pinned musl tarball fetched into `/usr/local/bin`. */
   @Test(timeout = 2_700_000)

@@ -7,7 +7,7 @@ import android.os.Build
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
-import com.jupydroid.app.data.asset.AssetHarnessScripts
+import com.jupydroid.app.data.asset.AssetInstallScripts
 import com.jupydroid.app.data.asset.AssetLicenceDocuments
 import com.jupydroid.app.data.crash.ActivityManagerProcessExits
 import com.jupydroid.app.data.crash.ErrorLogUncaughtExceptionHandler
@@ -248,7 +248,7 @@ class JupydroidApplication : Application() {
     // Over the same shell as the create: the register IS `jupydroid-env register`, the bytes the
     // terminal runs by name - and its reads are the Space's disk, like the environments'.
     spaceKernelRegistration = SpaceShellKernelRegistration(shell, spacesDir(this)),
-    harnessScripts = AssetHarnessScripts(assets::open),
+    installScripts = AssetInstallScripts(assets::open),
     // Beside recents' own file rather than inside it, in `filesDir` for the same reason: app
     // state, not a Contents API file.
     editorSettings = DiskEditorSettingsRepository(filesDir),

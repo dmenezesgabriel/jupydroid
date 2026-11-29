@@ -20,7 +20,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.jupydroid.app.data.fake.FakeHarnessScripts
+import com.jupydroid.app.data.fake.FakeInstallScripts
 import com.jupydroid.app.data.fake.FakeKernelSpecs
 import com.jupydroid.app.data.fake.FakeSpaceEnvironments
 import com.jupydroid.app.data.fake.FakeSpaceRepository
@@ -419,7 +419,7 @@ class SpacesHomeScreenTest {
           environments,
           kernelSpecs,
           spaceShell = FakeSpaceShell(),
-          harnessScripts = FakeHarnessScripts(),
+          installScripts = FakeInstallScripts(),
           onOpen = onOpen,
           viewModel = model,
         )

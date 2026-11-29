@@ -13,7 +13,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.jupydroid.app.data.fake.FakeHarnessScripts
+import com.jupydroid.app.data.fake.FakeInstallScripts
 import com.jupydroid.app.data.fake.FakeKernelSpecs
 import com.jupydroid.app.data.fake.FakeSpaceEnvironments
 import com.jupydroid.app.data.fake.FakeSpaceRepository
@@ -112,7 +112,7 @@ class SpacesHomeScreenFontScaleTest {
               environments,
               kernelSpecs,
               spaceShell = FakeSpaceShell(),
-              harnessScripts = FakeHarnessScripts(),
+              installScripts = FakeInstallScripts(),
               onOpen = {},
               viewModel = model,
             )
