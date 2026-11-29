@@ -2,6 +2,31 @@
 
 <!-- version list -->
 
+## v0.8.0 (2026-11-29)
+
+### Bug Fixes
+
+- **space**: Answer the app filter's setfsuid/setfsgid traps -ENOSYS in proot
+  ([`0c22716`](https://github.com/dmenezesgabriel/jupydroid/commit/0c2271617c70b88701d894f5aef1d11b5f900134))
+
+- **space**: Guest hardlinks install through proot's link2symlink extension
+  ([`76b1957`](https://github.com/dmenezesgabriel/jupydroid/commit/76b1957bb11876b70a2c0392e32d211ec65f6855))
+
+### Features
+
+- **space**: A Shells section beside Harnesses probes, expands and installs
+  ([`1e2fe0d`](https://github.com/dmenezesgabriel/jupydroid/commit/1e2fe0d41ba3cb21cab04d6e9f8f09711fe669f3))
+
+- **space**: A terminal-shell catalog and the Space setting that picks one
+  ([`89140b0`](https://github.com/dmenezesgabriel/jupydroid/commit/89140b01a722c084f982bf112b7c50c5f8283c1e))
+
+- **space**: Install scripts serve every catalog entry, and zsh's ships
+  ([`19e3548`](https://github.com/dmenezesgabriel/jupydroid/commit/19e3548f0c4159b6b88ccd795231c589ffb09bcb))
+
+- **space**: The picked terminal shell reaches the server, and Settings offers it
+  ([`09791e1`](https://github.com/dmenezesgabriel/jupydroid/commit/09791e176b4d47b05d5bf16758383aff79803d80))
+
+
 ## v0.7.0 (2026-11-29)
 
 ### Features
