@@ -6,7 +6,8 @@
 # Writes build/proot/proot.static. The upstream tarball is fetched once into
 # tools/proot/ and pinned by the sha512 Alpine's own APKBUILD records for it; the
 # six Alpine patches under tools/proot/patches/ are vendored and match that
-# APKBUILD's sha512s, and seccomp-sigsys-enosys.patch is this project's. The
+# APKBUILD's sha512s; seccomp-sigsys-enosys.patch and link2symlink-symlinkat.patch
+# are this project's. The
 # image is pinned by digest like tools/rootfs/Dockerfile, and arm64 under qemu
 # needs the binfmt handler that file's header documents:
 #

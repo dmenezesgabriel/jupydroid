@@ -1,0 +1,268 @@
+--- a/src/extension/link2symlink/link2symlink.c	2023-05-13 04:08:11.000000000 -0300
++++ b/src/extension/link2symlink/link2symlink.c	2026-11-29 10:36:16.274793882 -0300
+@@ -1,5 +1,6 @@
+ #include <stdio.h>     /* rename(2), */
+ #include <stdlib.h>    /* atoi */
++#include <fcntl.h>     /* AT_FDCWD, */
+ #include <unistd.h>    /* symlink(2), symlinkat(2), readlink(2), lstat(2), unlink(2), unlinkat(2)*/
+ #include <string.h>    /* str*, strrchr, strcat, strcpy, strncpy, strncmp */
+ #include <sys/types.h> /* lstat(2), */
+@@ -21,10 +22,14 @@
+ 
+ /**
+  * Copy the contents of the @symlink into @value (nul terminated).
+- * This function returns -errno if an error occured, otherwise 0.
++ * A relative target is re-anchored against the link's own directory, so
++ * every caller sees a full path whether the stored target is absolute or
++ * relative.  This function returns -errno if an error occured, otherwise 0.
+  */
+ static int my_readlink(const char symlink[PATH_MAX], char value[PATH_MAX])
+ {
++	char dir[PATH_MAX];
++	char *sep;
+ 	ssize_t size;
+ 
+ 	size = readlink(symlink, value, PATH_MAX);
+@@ -34,22 +39,109 @@
+ 		return -ENAMETOOLONG;
+ 	value[size] = '\0';
+ 
++	if (size == 0 || value[0] == '/')
++		return 0;
++
++	if (strlen(symlink) + 1 + (size_t) size >= PATH_MAX)
++		return -ENAMETOOLONG;
++	strcpy(dir, symlink);
++	sep = strrchr(dir, '/');
++	if (sep == NULL)
++		return 0;
++	sep[1] = '\0';
++	memmove(value + strlen(dir), value, (size_t) size + 1);
++	memcpy(value, dir, strlen(dir));
++
++	return 0;
++}
++
++/**
++ * The last path component of @path: every name the extension links inside
++ * one directory is a sibling of its target, so the on-disk symlink can
++ * carry just this.  A relative target resolves to the same inode for the
++ * kernel and for PRoot's own canonicalizer, while an absolute host path
++ * resolves only for the kernel - a guest lookup re-anchors it inside the
++ * root, which is why execve(2) of a member answered ENOENT.
++ */
++static const char *base_name(const char *path)
++{
++	const char *sep = strrchr(path, '/');
++	return sep == NULL ? path : sep + 1;
++}
++
++/**
++ * Write @rel as the text a symlink created at @member must carry so it
++ * resolves to @target: the literal travels in the tracee's syscall, so it
++ * has to be right from the member's directory, whatever that directory
++ * maps to on either side of the root.  Both inputs are canonicalized
++ * absolute paths.  Returns -errno on overflow, otherwise 0.
++ */
++static int relativize(const char member[PATH_MAX], const char target[PATH_MAX],
++		      char rel[PATH_MAX])
++{
++	char dir[PATH_MAX];
++	char *sep;
++	size_t shared;
++	size_t rest;
++	size_t n;
++	const char *p;
++
++	strcpy(dir, member);
++	sep = strrchr(dir, '/');
++	if (sep == NULL)
++		return -EINVAL;
++	*sep = '\0';
++
++	/* Longest shared prefix that ends on a component boundary. */
++	shared = 0;
++	for (n = 0; dir[n] != '\0' && dir[n] == target[n]; n++)
++		if (dir[n] == '/')
++			shared = n + 1;
++	if (dir[n] == '\0' && target[n] == '/')
++		shared = n + 1;
++
++	/* One ".." per component @member's directory still carries.  shared
++	 * may sit one past dir's own end (dir a proper prefix of target), so
++	 * it is bounded before dir is read there. */
++	rest = 0;
++	if (shared <= strlen(dir) && dir[shared] != '\0') {
++		rest = 1;
++		for (p = dir + shared; *p != '\0'; p++)
++			if (*p == '/')
++				rest++;
++	}
++
++	if (rest * 3 + strlen(target + shared) + 1 > PATH_MAX)
++		return -ENAMETOOLONG;
++	n = 0;
++	while (rest-- > 0) {
++		memcpy(rel + n, "../", 3);
++		n += 3;
++	}
++	strcpy(rel + n, target + shared);
++	if (rel[0] == '\0')
++		strcpy(rel, ".");
++
+ 	return 0;
+ }
+ 
+ /**
+  * Move the path pointed to by @tracee's @sysarg to a new location,
+- * symlink the original path to this new one, make @tracee's @sysarg
+- * point to the new location.  This function returns -errno if an
+- * error occured, otherwise 0.
++ * symlink the original path to this new one, and make @tracee's @sysarg
++ * point to the new location *relative to @new_sysarg's directory* - the
++ * syscall being rewritten creates its link there, so the target it is
++ * handed must read right from that directory.  This function returns
++ * -errno if an error occured, otherwise 0.
+  */
+-static int move_and_symlink_path(Tracee *tracee, Reg sysarg)
++static int move_and_symlink_path(Tracee *tracee, Reg sysarg, Reg new_sysarg)
+ {
+ 	char original[PATH_MAX];
+ 	char intermediate[PATH_MAX];
+ 	char new_intermediate[PATH_MAX];
+ 	char final[PATH_MAX];
+ 	char new_final[PATH_MAX];
++	char newpath[PATH_MAX];
++	char relative[PATH_MAX];
+ 	char * name;
+ 	struct stat statl;
+ 	ssize_t size;
+@@ -118,14 +210,16 @@
+ 		if (status < 0)
+ 			return status;
+ 
+-		/* Symlink the intermediate to the final file.  */
+-		status = symlink(final, intermediate);
++		/* Symlink the intermediate to the final file; both names sit in
++		 * one directory, so a base name keeps the stored target true on
++		 * either side of the root.  */
++		status = symlink(base_name(final), intermediate);
+ 		if (status < 0)
+ 			return status;
+ 
+ 		/* Symlink the original path to the intermediate one.  */
+-			status = symlink(intermediate, original);
+-			if (status < 0)
++		status = symlink(base_name(intermediate), original);
++		if (status < 0)
+ 			return status;
+ 	} else {
+ 		/*Move the original content to new location, by incrementing count at end of path. */
+@@ -147,12 +241,26 @@
+ 		status = unlink(intermediate);
+ 		if (status < 0)
+ 			return status;
+-		status = symlink(final, intermediate);
++		status = symlink(base_name(final), intermediate);
+ 		if (status < 0)
+ 			return status;
+ 	}
+ 
+-	status = set_sysarg_path(tracee, intermediate, sysarg);
++	/* The rewritten syscall creates its member at @new_sysarg's path, so
++	 * the target it carries must read right from that directory - an
++	 * absolute host path resolves only for the kernel, never for a guest
++	 * lookup like execve(2).  */
++	size = read_string(tracee, newpath, peek_reg(tracee, CURRENT, new_sysarg), PATH_MAX);
++	if (size < 0)
++		return size;
++	if (size >= PATH_MAX)
++		return -ENAMETOOLONG;
++
++	status = relativize(newpath, intermediate, relative);
++	if (status < 0)
++		return status;
++
++	status = set_sysarg_path(tracee, relative, sysarg);
+ 	if (status < 0)
+ 		return status;
+ 
+@@ -229,7 +337,7 @@
+ 		if (status < 0)
+ 			return status;
+ 
+-		status = symlink(final, intermediate);
++		status = symlink(base_name(final), intermediate);
+ 		if (status < 0)
+ 			return status;
+ 	} else {
+@@ -503,11 +611,16 @@
+ 			 *     int symlink(const char *oldpath, const char *newpath);
+ 			 */
+ 
+-			status = move_and_symlink_path(tracee, SYSARG_1);
++			status = move_and_symlink_path(tracee, SYSARG_1, SYSARG_2);
+ 			if (status < 0)
+ 				return status;
+ 
+-			set_sysnum(tracee, PR_symlink);
++			/* See the PR_linkat case: the converted call is symlinkat(),
++			 * and every path here is canonicalized, so AT_FDCWD serves.
++			 */
++			poke_reg(tracee, SYSARG_3, peek_reg(tracee, CURRENT, SYSARG_2));
++			poke_reg(tracee, SYSARG_2, AT_FDCWD);
++			set_sysnum(tracee, PR_symlinkat);
+ 			break;
+ 
+ 		case PR_linkat:
+@@ -527,14 +640,19 @@
+ 			 *   newdirfd + newpath -> newpath
+ 			 */
+ 
+-			status = move_and_symlink_path(tracee, SYSARG_2);
++			status = move_and_symlink_path(tracee, SYSARG_2, SYSARG_4);
+ 			if (status < 0)
+ 				return status;
+ 
++			/* The converted call is symlinkat(), not symlink(): arm64 has
++			 * no SYS_symlink - only the at-forms exist there - so rewriting
++			 * to it leaves the tracee a voided call that answers ENOENT.
++			 * newdirfd is ignored for an absolute linkpath, and every path
++			 * here is canonicalized, so AT_FDCWD serves.  */
+ 			poke_reg(tracee, SYSARG_1, peek_reg(tracee, CURRENT, SYSARG_2));
+-			poke_reg(tracee, SYSARG_2, peek_reg(tracee, CURRENT, SYSARG_4));
+-
+-			set_sysnum(tracee, PR_symlink);
++			poke_reg(tracee, SYSARG_3, peek_reg(tracee, CURRENT, SYSARG_4));
++			poke_reg(tracee, SYSARG_2, AT_FDCWD);
++			set_sysnum(tracee, PR_symlinkat);
+ 			break;
+ 
+ 		default:
+@@ -548,7 +666,25 @@
+ 	}
+ 
+ 	case TRANSLATED_PATH:
+-		translated_path((char *) data1);
++		/* A member named as a rename or unlink source must keep its own
++		 * name in the kernel's view: dereffing it here makes the kernel
++		 * move or delete the shared content itself, and every member
++		 * left points at nothing - apk commits each name of a hardlink
++		 * group by linkat() of staging to staging then renameat() per
++		 * name, and the second renameat found its source dereffed away
++		 * (measured: "failed to commit bin/zsh-5.9" under the Space's
++		 * proot).  Read paths still deref, so a member opens and stats
++		 * as the real file it pretends to be.  */
++		switch (get_sysnum(TRACEE(extension), ORIGINAL)) {
++		case PR_rename:
++		case PR_renameat:
++		case PR_unlink:
++		case PR_unlinkat:
++			break;
++		default:
++			translated_path((char *) data1);
++			break;
++		}
+ 		return 0;
+ 
+ 	default:
