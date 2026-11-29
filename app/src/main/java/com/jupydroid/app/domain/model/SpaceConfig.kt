@@ -92,6 +92,11 @@ val THREAD_CAP_RANGE: IntRange = 1..MAX_THREAD_CAP
  *   (`usr/lib/python3.12/site-packages/jupyter_client/multikernelmanager.py`), which
  *   `jupyter_server/services/kernelspecs/handlers.py` answers as `default`. Read through
  *   [effectiveDefaultKernel], so a spec deleted since falls back to `python3`.
+ * @property terminalShell which of [TERMINAL_SHELL_CATALOG]'s shells a new terminal opens: the id a
+ *   pick stores, resolved through [effectiveTerminalShell] at the next start so a shell deleted
+ *   since falls back to `sh`. terminado's `shell_command` is its direct equivalent
+ *   (`usr/lib/python3.12/site-packages/jupyter_server_terminals/app.py`), and the Space's `SHELL`
+ *   answers the same way for `!` escapes in a cell.
  */
 data class SpaceSettings(
   val idleShutdownMinutes: Int = DEFAULT_IDLE_SHUTDOWN_MINUTES,
@@ -99,6 +104,7 @@ data class SpaceSettings(
   val threadCap: Int? = null,
   val startupScript: String = "",
   val defaultKernel: String = DEFAULT_KERNEL_ID,
+  val terminalShell: String = DEFAULT_TERMINAL_SHELL,
 )
 
 /**
@@ -118,6 +124,10 @@ fun requireValidSpaceSettings(settings: SpaceSettings) {
   }
   require(isKernelName(settings.defaultKernel)) {
     "default kernel '${settings.defaultKernel}'; expected a kernelspec name, letters, digits, '.', '_' or '-'"
+  }
+  require(settings.terminalShell in TERMINAL_SHELL_CATALOG.map { it.id }) {
+    "terminal shell '${settings.terminalShell}'; expected one of the catalog's shells: " +
+      TERMINAL_SHELL_CATALOG.joinToString { it.id }
   }
   settings.environmentVariables.forEach { (name, value) ->
     val refusal = variableNameRefusal(name) ?: variableValueRefusal(name, value)

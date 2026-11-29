@@ -18,9 +18,9 @@ import com.jupydroid.app.data.fake.FakeSpaceServers
 import com.jupydroid.app.data.fake.FakeSpaceShell
 import com.jupydroid.app.domain.model.BASE_SPACE
 import com.jupydroid.app.domain.model.CHAT_HARNESS_CATALOG
+import com.jupydroid.app.domain.model.CatalogPresence
+import com.jupydroid.app.domain.model.CatalogVersion
 import com.jupydroid.app.domain.model.ChatHarness
-import com.jupydroid.app.domain.model.HarnessPresence
-import com.jupydroid.app.domain.model.HarnessVersion
 import com.jupydroid.app.domain.model.SpaceConfig
 import com.jupydroid.app.domain.model.defaultSpaceConfig
 import com.jupydroid.app.domain.port.SpaceShellEvent
@@ -64,8 +64,8 @@ class SpaceSettingsDialogHarnessesTest {
   fun probeAnswersRenderTheirVerdicts() {
     show(
       stateOf(
-        row(opencode, HarnessProbeState.Answered(HarnessPresence.NotInstalled)),
-        row(claude, HarnessProbeState.Answered(HarnessPresence.Installed(HarnessVersion(0, 97, 0)))),
+        row(opencode, HarnessProbeState.Answered(CatalogPresence.NotInstalled)),
+        row(claude, HarnessProbeState.Answered(CatalogPresence.Installed(CatalogVersion(0, 97, 0)))),
       ),
     )
 
@@ -75,7 +75,7 @@ class SpaceSettingsDialogHarnessesTest {
 
   @Test
   fun anInstalledHarnessWithNoVersionReadsInstalled() {
-    show(stateOf(row(opencode, HarnessProbeState.Answered(HarnessPresence.Installed(null)))))
+    show(stateOf(row(opencode, HarnessProbeState.Answered(CatalogPresence.Installed(null)))))
 
     compose.onNodeWithText("Installed").assertExists()
   }
@@ -86,7 +86,7 @@ class SpaceSettingsDialogHarnessesTest {
       stateOf(
         row(
           opencode,
-          HarnessProbeState.Answered(HarnessPresence.Incompatible(HarnessVersion(2, 5, 0))),
+          HarnessProbeState.Answered(CatalogPresence.Incompatible(CatalogVersion(2, 5, 0))),
         ),
       ),
     )
@@ -113,8 +113,8 @@ class SpaceSettingsDialogHarnessesTest {
   fun installIsOfferedPerHarnessAndHandsTheHarnessOver() {
     show(
       stateOf(
-        row(opencode, HarnessProbeState.Answered(HarnessPresence.NotInstalled)),
-        row(claude, HarnessProbeState.Answered(HarnessPresence.NotInstalled)),
+        row(opencode, HarnessProbeState.Answered(CatalogPresence.NotInstalled)),
+        row(claude, HarnessProbeState.Answered(CatalogPresence.NotInstalled)),
       ),
     )
 
@@ -130,7 +130,7 @@ class SpaceSettingsDialogHarnessesTest {
       stateOf(
         row(
           opencode,
-          HarnessProbeState.Answered(HarnessPresence.NotInstalled),
+          HarnessProbeState.Answered(CatalogPresence.NotInstalled),
           install = HarnessInstallState.Running(listOf("fetching opencode 1.19.3", "fetch-seconds=8.1")),
         ),
       ),
@@ -148,7 +148,7 @@ class SpaceSettingsDialogHarnessesTest {
       stateOf(
         row(
           opencode,
-          HarnessProbeState.Answered(HarnessPresence.NotInstalled),
+          HarnessProbeState.Answered(CatalogPresence.NotInstalled),
           install = HarnessInstallState.Failed(3, "npm ERR! code 1\nnpm ERR! Log files were not written"),
         ),
       ),
@@ -164,7 +164,7 @@ class SpaceSettingsDialogHarnessesTest {
       stateOf(
         row(
           opencode,
-          HarnessProbeState.Answered(HarnessPresence.NotInstalled),
+          HarnessProbeState.Answered(CatalogPresence.NotInstalled),
           install = HarnessInstallState.Refused("proot refused 'space-1'"),
         ),
       ),
@@ -180,7 +180,7 @@ class SpaceSettingsDialogHarnessesTest {
       stateOf(
         row(
           opencode,
-          HarnessProbeState.Answered(HarnessPresence.NotInstalled),
+          HarnessProbeState.Answered(CatalogPresence.NotInstalled),
           script = HarnessScriptState.Ready(script),
         ),
       ),
@@ -197,10 +197,10 @@ class SpaceSettingsDialogHarnessesTest {
   fun aScriptStillLoadingSaysSoAndOneThatFailedSaysWhy() {
     show(
       stateOf(
-        row(opencode, HarnessProbeState.Answered(HarnessPresence.NotInstalled)),
+        row(opencode, HarnessProbeState.Answered(CatalogPresence.NotInstalled)),
         row(
           claude,
-          HarnessProbeState.Answered(HarnessPresence.NotInstalled),
+          HarnessProbeState.Answered(CatalogPresence.NotInstalled),
           script = HarnessScriptState.Failed("no install script for 'claude-agent-acp'"),
         ),
       ),
@@ -221,7 +221,7 @@ class SpaceSettingsDialogHarnessesTest {
     val shell = FakeSpaceShell()
     val scripts = FakeHarnessScripts()
     shell.eventsFor = { run ->
-      if (run.script.contains("harness-probe:")) absentProbeEvents() else cleanInstallEvents()
+      if (run.script.contains("catalog-probe:")) absentProbeEvents() else cleanInstallEvents()
     }
     showScreen(shell, scripts)
     compose.onNodeWithContentDescription(settingsThesis).performClick()
@@ -243,7 +243,7 @@ class SpaceSettingsDialogHarnessesTest {
   }
 
   private fun absentProbeEvents() = listOf(
-    SpaceShellEvent.Output("harness-probe:absent"),
+    SpaceShellEvent.Output("catalog-probe:absent"),
     SpaceShellEvent.Finished(0),
   )
 

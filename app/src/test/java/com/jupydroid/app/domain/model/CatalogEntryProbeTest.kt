@@ -5,9 +5,10 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class ChatHarnessProbeTest {
+class CatalogEntryProbeTest {
   private val opencode = CHAT_HARNESS_CATALOG.first { it.id == "opencode" }
   private val claude = CHAT_HARNESS_CATALOG.first { it.id == "claude-agent-acp" }
+  private val zsh = TERMINAL_SHELL_CATALOG.first { it.id == "zsh" }
 
   /**
    * The script asks the persona's own two questions in the Space's shell: `command -v` for the
@@ -34,14 +35,14 @@ class ChatHarnessProbeTest {
       #!/bin/sh
       path=${'$'}(command -v opencode 2>/dev/null)
       if [ -z "${'$'}path" ]; then
-        echo 'harness-probe:absent'
+        echo 'catalog-probe:absent'
         exit 0
       fi
-      echo "harness-probe:path=${'$'}path"
+      echo "catalog-probe:path=${'$'}path"
       timeout -s KILL 15 opencode --version 2>&1
       rc=$?
       echo
-      echo "harness-probe:version-rc=${'$'}rc"
+      echo "catalog-probe:version-rc=${'$'}rc"
       """.trimIndent(),
       opencode.probeScript(),
     )
@@ -50,11 +51,11 @@ class ChatHarnessProbeTest {
   /** `command -v` finding nothing is the whole answer: the persona's `which` check fails. */
   @Test
   fun presenceFromProbe_findsNoExecutable_isNotInstalled() {
-    assertEquals(HarnessPresence.NotInstalled, opencode.presenceFromProbe(listOf("harness-probe:absent")))
+    assertEquals(CatalogPresence.NotInstalled, opencode.presenceFromProbe(listOf("catalog-probe:absent")))
   }
 
   /**
-   * No `harness-probe:` markers at all, or a `path=` with no closing `version-rc=`, means the
+   * No `catalog-probe:` markers at all, or a `path=` with no closing `version-rc=`, means the
    * probe never answered - which is not the same as answering "not installed".
    */
   @Test
@@ -63,7 +64,7 @@ class ChatHarnessProbeTest {
     assertNull(opencode.presenceFromProbe(listOf("noise", "more noise")))
     assertNull(
       opencode.presenceFromProbe(
-        listOf("harness-probe:path=/usr/local/bin/opencode", "1.19.3"),
+        listOf("catalog-probe:path=/usr/local/bin/opencode", "1.19.3"),
       ),
     )
   }
@@ -73,13 +74,13 @@ class ChatHarnessProbeTest {
   fun presenceFromProbe_versionAnswered_isInstalledWithIt() {
     val presence = opencode.presenceFromProbe(
       listOf(
-        "harness-probe:path=/usr/local/bin/opencode",
+        "catalog-probe:path=/usr/local/bin/opencode",
         "1.19.3",
         "",
-        "harness-probe:version-rc=0",
+        "catalog-probe:version-rc=0",
       ),
     )
-    assertEquals(HarnessPresence.Installed(HarnessVersion(1, 19, 3)), presence)
+    assertEquals(CatalogPresence.Installed(CatalogVersion(1, 19, 3)), presence)
   }
 
   /**
@@ -90,12 +91,12 @@ class ChatHarnessProbeTest {
   fun presenceFromProbe_takesTheLeftmostSemver() {
     val presence = opencode.presenceFromProbe(
       listOf(
-        "harness-probe:path=/usr/local/bin/opencode",
+        "catalog-probe:path=/usr/local/bin/opencode",
         "opencode 2.0.0 build 2024.11.21.5",
-        "harness-probe:version-rc=0",
+        "catalog-probe:version-rc=0",
       ),
     )
-    assertEquals(HarnessPresence.Incompatible(HarnessVersion(2, 0, 0)), presence)
+    assertEquals(CatalogPresence.Incompatible(CatalogVersion(2, 0, 0)), presence)
   }
 
   /** The `path=` line is the probe's own, not version output: digits in it are never read. */
@@ -103,12 +104,12 @@ class ChatHarnessProbeTest {
   fun presenceFromProbe_digitsInThePathLineAreNotTheVersion() {
     val presence = claude.presenceFromProbe(
       listOf(
-        "harness-probe:path=/opt/1.2.3/bin/claude-agent-acp",
+        "catalog-probe:path=/opt/1.2.3/bin/claude-agent-acp",
         "0.97.0",
-        "harness-probe:version-rc=0",
+        "catalog-probe:version-rc=0",
       ),
     )
-    assertEquals(HarnessPresence.Installed(HarnessVersion(0, 97, 0)), presence)
+    assertEquals(CatalogPresence.Installed(CatalogVersion(0, 97, 0)), presence)
   }
 
   /** The persona raises on a non-zero `--version` before it ever reads stdout, so neither do we. */
@@ -116,23 +117,23 @@ class ChatHarnessProbeTest {
   fun presenceFromProbe_failedVersionRun_isNotTrusted() {
     val presence = opencode.presenceFromProbe(
       listOf(
-        "harness-probe:path=/usr/local/bin/opencode",
+        "catalog-probe:path=/usr/local/bin/opencode",
         "1.19.3",
-        "harness-probe:version-rc=1",
+        "catalog-probe:version-rc=1",
       ),
     )
-    assertEquals(HarnessPresence.Incompatible(null), presence)
+    assertEquals(CatalogPresence.Incompatible(null), presence)
   }
 
   /** Inside `>=1.0.0,<2` the persona lists the harness; its own floor and a mid-range build hold. */
   @Test
   fun presenceFromProbe_opencodeInsideItsRange_isInstalled() {
     assertEquals(
-      HarnessPresence.Installed(HarnessVersion(1, 0, 0)),
+      CatalogPresence.Installed(CatalogVersion(1, 0, 0)),
       opencode.presenceFromProbe(installedOutput("1.0.0")),
     )
     assertEquals(
-      HarnessPresence.Installed(HarnessVersion(1, 19, 3)),
+      CatalogPresence.Installed(CatalogVersion(1, 19, 3)),
       opencode.presenceFromProbe(installedOutput("opencode 1.19.3")),
     )
   }
@@ -141,15 +142,15 @@ class ChatHarnessProbeTest {
   @Test
   fun presenceFromProbe_opencodeOutsideItsRange_isIncompatible() {
     assertEquals(
-      HarnessPresence.Incompatible(HarnessVersion(0, 9, 9)),
+      CatalogPresence.Incompatible(CatalogVersion(0, 9, 9)),
       opencode.presenceFromProbe(installedOutput("0.9.9")),
     )
     assertEquals(
-      HarnessPresence.Incompatible(HarnessVersion(2, 0, 0)),
+      CatalogPresence.Incompatible(CatalogVersion(2, 0, 0)),
       opencode.presenceFromProbe(installedOutput("2.0.0")),
     )
     assertEquals(
-      HarnessPresence.Incompatible(HarnessVersion(2, 0, 1)),
+      CatalogPresence.Incompatible(CatalogVersion(2, 0, 1)),
       opencode.presenceFromProbe(installedOutput("2.0.1")),
     )
   }
@@ -157,15 +158,15 @@ class ChatHarnessProbeTest {
   /** Found but no readable version is still a refusal for a persona that requires one. */
   @Test
   fun presenceFromProbe_opencodeWithNoReadableVersion_isIncompatible() {
-    assertEquals(HarnessPresence.Incompatible(null), opencode.presenceFromProbe(installedOutput("no version here")))
-    assertEquals(HarnessPresence.Incompatible(null), opencode.presenceFromProbe(installedOutput("1.19.3", rc = 1)))
+    assertEquals(CatalogPresence.Incompatible(null), opencode.presenceFromProbe(installedOutput("no version here")))
+    assertEquals(CatalogPresence.Incompatible(null), opencode.presenceFromProbe(installedOutput("1.19.3", rc = 1)))
   }
 
   /** A version component too large for an Int is no version at all, not a crash in the parse. */
   @Test
   fun presenceFromProbe_versionComponentOverflowingInt_isNoVersion() {
     assertEquals(
-      HarnessPresence.Incompatible(null),
+      CatalogPresence.Incompatible(null),
       opencode.presenceFromProbe(installedOutput("99999999999.0.0.0")),
     )
   }
@@ -177,13 +178,13 @@ class ChatHarnessProbeTest {
   @Test
   fun presenceFromProbe_claudeIsPresenceOnly() {
     val installed = claude.presenceFromProbe(
-      listOf("harness-probe:path=/usr/bin/claude-agent-acp", "0.97.0", "harness-probe:version-rc=0"),
+      listOf("catalog-probe:path=/usr/bin/claude-agent-acp", "0.97.0", "catalog-probe:version-rc=0"),
     )
-    assertEquals(HarnessPresence.Installed(HarnessVersion(0, 97, 0)), installed)
+    assertEquals(CatalogPresence.Installed(CatalogVersion(0, 97, 0)), installed)
     val noVersion = claude.presenceFromProbe(
-      listOf("harness-probe:path=/usr/bin/claude-agent-acp", "not a version", "harness-probe:version-rc=1"),
+      listOf("catalog-probe:path=/usr/bin/claude-agent-acp", "not a version", "catalog-probe:version-rc=1"),
     )
-    assertEquals(HarnessPresence.Installed(null), noVersion)
+    assertEquals(CatalogPresence.Installed(null), noVersion)
   }
 
   /** The verdict reads the harness's own range, not a hardcoded one: a `>=2,<3` harness refuses 1.x. */
@@ -193,24 +194,56 @@ class ChatHarnessProbeTest {
       id = "future",
       name = "Future",
       executable = "future",
-      requiredVersion = HarnessVersionRange(HarnessVersion(2, 0, 0), HarnessVersion(3, 0, 0)),
+      requiredVersion = CatalogVersionRange(CatalogVersion(2, 0, 0), CatalogVersion(3, 0, 0)),
       whatItAdds = "",
     )
     val accepted = future.presenceFromProbe(
-      listOf("harness-probe:path=/usr/local/bin/future", "2.5.0", "harness-probe:version-rc=0"),
+      listOf("catalog-probe:path=/usr/local/bin/future", "2.5.0", "catalog-probe:version-rc=0"),
     )
-    assertEquals(HarnessPresence.Installed(HarnessVersion(2, 5, 0)), accepted)
+    assertEquals(CatalogPresence.Installed(CatalogVersion(2, 5, 0)), accepted)
     val refused = future.presenceFromProbe(
-      listOf("harness-probe:path=/usr/local/bin/future", "1.19.3", "harness-probe:version-rc=0"),
+      listOf("catalog-probe:path=/usr/local/bin/future", "1.19.3", "catalog-probe:version-rc=0"),
     )
-    assertEquals(HarnessPresence.Incompatible(HarnessVersion(1, 19, 3)), refused)
+    assertEquals(CatalogPresence.Incompatible(CatalogVersion(1, 19, 3)), refused)
+  }
+
+  /** The same script serves a shell: `command -v` and a bounded `--version` on its executable. */
+  @Test
+  fun probeScript_asksWhichThenVersionForAShellsExecutable() {
+    val script = zsh.probeScript()
+    assertTrue(script.contains("command -v zsh"))
+    assertTrue(script.contains("zsh --version"))
+    assertTrue(script.contains("timeout"))
+  }
+
+  /**
+   * A shell is presence-only like claude's `which` check: `zsh --version` prints `zsh 5.9` - no
+   * `X.Y.Z` - so the answer is Installed with no version, and a failed `--version` cannot make an
+   * installed shell read Incompatible.
+   */
+  @Test
+  fun presenceFromProbe_aShellIsPresenceOnly() {
+    val installed = zsh.presenceFromProbe(
+      listOf("catalog-probe:path=/bin/zsh", "zsh 5.9 (aarch64-alpine-linux-musl)", "catalog-probe:version-rc=0"),
+    )
+    assertEquals(CatalogPresence.Installed(null), installed)
+    val failedVersion = zsh.presenceFromProbe(
+      listOf("catalog-probe:path=/bin/zsh", "zsh: bad option", "catalog-probe:version-rc=1"),
+    )
+    assertEquals(CatalogPresence.Installed(null), failedVersion)
+  }
+
+  /** `command -v` finding no `zsh` is the whole answer: the next terminal starts `sh`. */
+  @Test
+  fun presenceFromProbe_noShellOnThePath_isNotInstalled() {
+    assertEquals(CatalogPresence.NotInstalled, zsh.presenceFromProbe(listOf("catalog-probe:absent")))
   }
 
   /** The shape `probeScript` writes when the executable answers: path, its `--version` text, rc. */
   private fun installedOutput(versionText: String, rc: Int = 0): List<String> = listOf(
-    "harness-probe:path=/usr/local/bin/opencode",
+    "catalog-probe:path=/usr/local/bin/opencode",
     versionText,
     "",
-    "harness-probe:version-rc=$rc",
+    "catalog-probe:version-rc=$rc",
   )
 }

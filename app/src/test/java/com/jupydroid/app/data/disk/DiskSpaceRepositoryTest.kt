@@ -257,6 +257,15 @@ class DiskSpaceRepositoryTest : SpaceRepositoryContract() {
     assertEquals("stats", openStore().spaces().single { it.id == created.id }.settings.defaultKernel)
   }
 
+  @Test
+  fun aTerminalShellSurvivesTheNextLaunch() = runTest {
+    val created = repository().create("Thesis")
+
+    openStore().configure(created.id, SpaceSettings(terminalShell = "zsh"))
+
+    assertEquals("zsh", openStore().spaces().single { it.id == created.id }.settings.terminalShell)
+  }
+
   /** Settings written before a Space had variables, a cap or a script keep their idle time and read none. */
   @Test
   fun settingsWithNoVariablesReadNone() = runTest {

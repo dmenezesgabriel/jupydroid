@@ -26,9 +26,9 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.testTagsAsResourceId
+import com.jupydroid.app.domain.model.CatalogPresence
+import com.jupydroid.app.domain.model.CatalogVersion
 import com.jupydroid.app.domain.model.ChatHarness
-import com.jupydroid.app.domain.model.HarnessPresence
-import com.jupydroid.app.domain.model.HarnessVersion
 import com.jupydroid.app.theme.Spacing
 import com.jupydroid.app.ui.Twistie
 import com.jupydroid.app.ui.editor.codeTextStyle
@@ -139,17 +139,17 @@ private fun probeLabel(probe: HarnessProbeState): String = when (probe) {
   is HarnessProbeState.Failed -> probe.message
 }
 
-private fun presenceLabel(presence: HarnessPresence): String = when (presence) {
-  HarnessPresence.NotInstalled -> NOT_INSTALLED_LABEL
-  is HarnessPresence.Installed -> presence.version?.let { "$INSTALLED_LABEL · $it" } ?: INSTALLED_LABEL
-  is HarnessPresence.Incompatible -> incompatibleLabel(presence.version)
+private fun presenceLabel(presence: CatalogPresence): String = when (presence) {
+  CatalogPresence.NotInstalled -> NOT_INSTALLED_LABEL
+  is CatalogPresence.Installed -> presence.version?.let { "$INSTALLED_LABEL · $it" } ?: INSTALLED_LABEL
+  is CatalogPresence.Incompatible -> incompatibleLabel(presence.version)
 }
 
 /**
  * An incompatible harness still runs, but the persona's own check would refuse it, so the row
  * says the Chat will not list it rather than repeating the version as if all were well.
  */
-private fun incompatibleLabel(version: HarnessVersion?): String = when (version) {
+private fun incompatibleLabel(version: CatalogVersion?): String = when (version) {
   null -> "Installed, but the Chat cannot read its version"
   else -> "$INSTALLED_LABEL · $version - not a version the Chat accepts"
 }
@@ -157,7 +157,7 @@ private fun incompatibleLabel(version: HarnessVersion?): String = when (version)
 @Composable
 private fun probeColor(probe: HarnessProbeState): Color {
   val unusable = probe is HarnessProbeState.Failed ||
-    (probe is HarnessProbeState.Answered && probe.presence is HarnessPresence.Incompatible)
+    (probe is HarnessProbeState.Answered && probe.presence is CatalogPresence.Incompatible)
   return if (unusable) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
 }
 
