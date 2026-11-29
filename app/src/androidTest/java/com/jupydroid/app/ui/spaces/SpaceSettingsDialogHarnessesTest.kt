@@ -10,7 +10,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.jupydroid.app.data.fake.FakeHarnessScripts
+import com.jupydroid.app.data.fake.FakeInstallScripts
 import com.jupydroid.app.data.fake.FakeKernelSpecs
 import com.jupydroid.app.data.fake.FakeSpaceEnvironments
 import com.jupydroid.app.data.fake.FakeSpaceRepository
@@ -219,7 +219,7 @@ class SpaceSettingsDialogHarnessesTest {
   @Test
   fun theExpandedScriptIsWhatSpaceShellIsHanded() {
     val shell = FakeSpaceShell()
-    val scripts = FakeHarnessScripts()
+    val scripts = FakeInstallScripts()
     shell.eventsFor = { run ->
       if (run.script.contains("catalog-probe:")) absentProbeEvents() else cleanInstallEvents()
     }
@@ -281,7 +281,7 @@ class SpaceSettingsDialogHarnessesTest {
     }
   }
 
-  private fun showScreen(shell: FakeSpaceShell, scripts: FakeHarnessScripts) {
+  private fun showScreen(shell: FakeSpaceShell, scripts: FakeInstallScripts) {
     val repository = FakeSpaceRepository(listOf(base, thesis))
     val servers = FakeSpaceServers()
     val environments = FakeSpaceEnvironments(mapOf(BASE_SPACE.id to emptyList(), thesis.id to emptyList()))
@@ -296,7 +296,7 @@ class SpaceSettingsDialogHarnessesTest {
           environments,
           kernelSpecs,
           spaceShell = shell,
-          harnessScripts = scripts,
+          installScripts = scripts,
           onOpen = {},
           viewModel = spacesModel,
           harnessesViewModel = harnessesModel,

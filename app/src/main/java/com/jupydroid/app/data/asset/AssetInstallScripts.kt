@@ -1,15 +1,15 @@
 package com.jupydroid.app.data.asset
 
-import com.jupydroid.app.domain.model.ChatHarness
-import com.jupydroid.app.domain.port.HarnessScripts
+import com.jupydroid.app.domain.model.CatalogEntry
+import com.jupydroid.app.domain.port.InstallScripts
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.io.InputStream
 
-/** The directory inside the APK's assets holding one `<harness id>.sh` per catalog entry. */
-private const val HARNESS_SCRIPTS_ASSET_DIR = "chat-harnesses"
+/** The directory inside the APK's assets holding one `<entry id>.sh` per installable catalog entry. */
+private const val INSTALL_SCRIPTS_ASSET_DIR = "install-scripts"
 
 /**
  * The install scripts shipped in the APK's assets, so the text the Settings section shows is the
@@ -18,20 +18,20 @@ private const val HARNESS_SCRIPTS_ASSET_DIR = "chat-harnesses"
  * [openAsset] is `AssetManager.open`, injected so the read is testable without a device.
  *
  * ```
- * AssetHarnessScripts(context.assets::open)
+ * AssetInstallScripts(context.assets::open)
  * ```
  */
-class AssetHarnessScripts(
+class AssetInstallScripts(
   private val openAsset: (String) -> InputStream,
   private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
-) : HarnessScripts {
-  override suspend fun installScript(harness: ChatHarness): String = withContext(ioDispatcher) {
-    val path = "$HARNESS_SCRIPTS_ASSET_DIR/${harness.id}.sh"
+) : InstallScripts {
+  override suspend fun installScript(entry: CatalogEntry): String = withContext(ioDispatcher) {
+    val path = "$INSTALL_SCRIPTS_ASSET_DIR/${entry.id}.sh"
     try {
       openAsset(path).use { it.readBytes().toString(Charsets.UTF_8) }
     } catch (failure: IOException) {
       throw IllegalStateException(
-        "harness script asset '$path' is not in the APK; a catalog entry ships its script beside it",
+        "install script asset '$path' is not in the APK; an installable catalog entry ships its script beside it",
         failure,
       )
     }

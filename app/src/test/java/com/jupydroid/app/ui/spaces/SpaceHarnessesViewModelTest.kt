@@ -3,16 +3,16 @@
 package com.jupydroid.app.ui.spaces
 
 import com.jupydroid.app.MainDispatcherRule
-import com.jupydroid.app.data.fake.FakeHarnessScripts
+import com.jupydroid.app.data.fake.FakeInstallScripts
 import com.jupydroid.app.data.fake.FakeSpaceShell
 import com.jupydroid.app.data.fake.SpaceShellRun
 import com.jupydroid.app.domain.model.BASE_SPACE
 import com.jupydroid.app.domain.model.CHAT_HARNESS_CATALOG
+import com.jupydroid.app.domain.model.CatalogEntry
 import com.jupydroid.app.domain.model.CatalogPresence
 import com.jupydroid.app.domain.model.CatalogVersion
-import com.jupydroid.app.domain.model.ChatHarness
 import com.jupydroid.app.domain.model.probeScript
-import com.jupydroid.app.domain.port.HarnessScripts
+import com.jupydroid.app.domain.port.InstallScripts
 import com.jupydroid.app.domain.port.SpaceShell
 import com.jupydroid.app.domain.port.SpaceShellEvent
 import kotlinx.coroutines.CompletableDeferred
@@ -29,7 +29,7 @@ import org.junit.Test
 import kotlin.time.Duration
 
 /**
- * What the harnesses section's ViewModel asks of [SpaceShell] and [HarnessScripts]: a probe of
+ * What the harnesses section's ViewModel asks of [SpaceShell] and [InstallScripts]: a probe of
  * every catalog harness when the Space's Settings opens, and one bounded install per harness whose
  * streamed output, re-probe and failure the rows report.
  */
@@ -37,7 +37,7 @@ class SpaceHarnessesViewModelTest {
   @get:Rule val mainDispatcherRule = MainDispatcherRule()
 
   private val shell = FakeSpaceShell()
-  private val scripts = FakeHarnessScripts()
+  private val scripts = FakeInstallScripts()
 
   private fun harness(id: String) = CHAT_HARNESS_CATALOG.first { it.id == id }
 
@@ -338,7 +338,7 @@ class SpaceHarnessesViewModelTest {
   /** A script the port cannot read fails its own row only - the probe still answers for the Space. */
   @Test
   fun aScriptThePortCannotReadFailsTheRowAndTheProbeStillAnswers() = runTest {
-    val model = SpaceHarnessesViewModel(shell, FailingHarnessScripts("opencode"))
+    val model = SpaceHarnessesViewModel(shell, FailingInstallScripts("opencode"))
     shell.eventsFor = { absentProbeEvents() }
 
     model.open(BASE_SPACE.id)
@@ -470,19 +470,19 @@ private class GatedSpaceShell : SpaceShell {
 }
 
 /** Answers "shown-<id>" on a harness's first ask and "refetched-<id>" on every later one. */
-private class FirstThenDifferentScripts : HarnessScripts {
+private class FirstThenDifferentScripts : InstallScripts {
   private val asked = mutableSetOf<String>()
 
-  override suspend fun installScript(harness: ChatHarness): String {
-    val first = asked.add(harness.id)
-    return if (first) "shown-${harness.id}" else "refetched-${harness.id}"
+  override suspend fun installScript(entry: CatalogEntry): String {
+    val first = asked.add(entry.id)
+    return if (first) "shown-${entry.id}" else "refetched-${entry.id}"
   }
 }
 
 /** Reads every script but [failFor]'s, whose ask throws the way a missing asset would. */
-private class FailingHarnessScripts(private val failFor: String) : HarnessScripts {
-  override suspend fun installScript(harness: ChatHarness): String {
-    if (harness.id == failFor) throw IllegalStateException("no install script for '${harness.id}'")
-    return "script-${harness.id}"
+private class FailingInstallScripts(private val failFor: String) : InstallScripts {
+  override suspend fun installScript(entry: CatalogEntry): String {
+    if (entry.id == failFor) throw IllegalStateException("no install script for '${entry.id}'")
+    return "script-${entry.id}"
   }
 }

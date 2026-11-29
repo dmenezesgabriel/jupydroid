@@ -41,7 +41,7 @@ const val SPACE_HARNESSES_TAG = "space-harnesses"
  * Said once while any install runs: a cold install is measured in tens of seconds
  * (`ChatHarnessInstallProbeDeviceTest`), the section holds the screen on for it, and a stopped
  * run resumes on the next Install because the scripts are idempotent (`apk add`, `npm i -g`,
- * tarball overwrite under `app/src/main/assets/chat-harnesses/`). Pinned by
+ * tarball overwrite under `app/src/main/assets/install-scripts/`). Pinned by
  * `SpaceSettingsDialogHarnessesTest.aRunningInstallShowsItsOutputAndSaysToKeepTheAppOpen`.
  */
 internal const val HARNESS_KEEP_OPEN_HINT =

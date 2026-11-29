@@ -7,7 +7,7 @@ import com.jupydroid.app.domain.model.CatalogPresence
 import com.jupydroid.app.domain.model.ChatHarness
 import com.jupydroid.app.domain.model.presenceFromProbe
 import com.jupydroid.app.domain.model.probeScript
-import com.jupydroid.app.domain.port.HarnessScripts
+import com.jupydroid.app.domain.port.InstallScripts
 import com.jupydroid.app.domain.port.SpaceShell
 import com.jupydroid.app.domain.port.SpaceShellEvent
 import kotlinx.coroutines.CancellationException
@@ -63,7 +63,7 @@ sealed interface HarnessProbeState {
 
 /** The install script's bytes for the expander: still being read, the text, or why it could not be. */
 sealed interface HarnessScriptState {
-  /** [HarnessScripts.installScript] has not answered yet. */
+  /** [InstallScripts.installScript] has not answered yet. */
   data object Loading : HarnessScriptState
 
   /** The script's exact bytes - what the expander shows and what an install runs. */
@@ -89,7 +89,7 @@ sealed interface HarnessInstallState {
 }
 
 /**
- * The harnesses section's asks of [SpaceShell] and [HarnessScripts]: load every catalog
+ * The harnesses section's asks of [SpaceShell] and [InstallScripts]: load every catalog
  * harness's install script and probe it in a stopped Space's shell when its Settings opens,
  * and run one harness's install at a time with its output streamed into the row.
  *
@@ -101,10 +101,10 @@ sealed interface HarnessInstallState {
  * scripts are idempotent, so a re-run resumes where the last stopped.
  *
  * ```
- * SpaceHarnessesViewModel(appContainer.spaceShell, appContainer.harnessScripts).open(space.id)
+ * SpaceHarnessesViewModel(appContainer.spaceShell, appContainer.installScripts).open(space.id)
  * ```
  */
-class SpaceHarnessesViewModel(private val spaceShell: SpaceShell, private val harnessScripts: HarnessScripts) :
+class SpaceHarnessesViewModel(private val spaceShell: SpaceShell, private val installScripts: InstallScripts) :
   ViewModel() {
   private val _uiState = MutableStateFlow(SpaceHarnessesState())
   val uiState: StateFlow<SpaceHarnessesState> = _uiState.asStateFlow()
@@ -167,7 +167,7 @@ class SpaceHarnessesViewModel(private val spaceShell: SpaceShell, private val ha
   @Suppress("TooGenericExceptionCaught")
   private suspend fun loadScript(harness: ChatHarness) {
     try {
-      val script = HarnessScriptState.Ready(harnessScripts.installScript(harness))
+      val script = HarnessScriptState.Ready(installScripts.installScript(harness))
       updateRow(harness.id) { it.copy(script = script) }
     } catch (cancelled: CancellationException) {
       throw cancelled
@@ -214,7 +214,7 @@ class SpaceHarnessesViewModel(private val spaceShell: SpaceShell, private val ha
 
   /** The happy path of [runInstall]: exit 0 re-probes, anything else keeps the output's tail. */
   private suspend fun installAndSettle(spaceId: String, harness: ChatHarness) {
-    val script = shownScriptOf(harness) ?: harnessScripts.installScript(harness)
+    val script = shownScriptOf(harness) ?: installScripts.installScript(harness)
     updateRow(harness.id) { it.copy(install = HarnessInstallState.Running(emptyList())) }
     val (exitCode, lines) = collectInstall(spaceId, harness.id, script)
     if (exitCode != EXIT_OK) {

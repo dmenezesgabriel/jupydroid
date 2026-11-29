@@ -7,7 +7,7 @@ import com.jupydroid.app.data.fake.FakeErrorLog
 import com.jupydroid.app.data.fake.FakeErrorLogSharer
 import com.jupydroid.app.data.fake.FakeExplorerSettingsRepository
 import com.jupydroid.app.data.fake.FakeExternalLinkOpener
-import com.jupydroid.app.data.fake.FakeHarnessScripts
+import com.jupydroid.app.data.fake.FakeInstallScripts
 import com.jupydroid.app.data.fake.FakeKernelSpecs
 import com.jupydroid.app.data.fake.FakeLanguageServerPort
 import com.jupydroid.app.data.fake.FakeLauncherSettingsRepository
@@ -39,7 +39,7 @@ import com.jupydroid.app.domain.port.ErrorLog
 import com.jupydroid.app.domain.port.ErrorLogSharer
 import com.jupydroid.app.domain.port.ExplorerSettingsRepository
 import com.jupydroid.app.domain.port.ExternalLinkOpener
-import com.jupydroid.app.domain.port.HarnessScripts
+import com.jupydroid.app.domain.port.InstallScripts
 import com.jupydroid.app.domain.port.KernelSpecs
 import com.jupydroid.app.domain.port.LanguageServerPort
 import com.jupydroid.app.domain.port.LauncherSettingsRepository
@@ -128,10 +128,10 @@ class AppContainer(
    */
   val spaceKernelRegistration: SpaceKernelRegistration = FakeSpaceKernelRegistration(),
   /**
-   * The install script each catalog harness ships - APK data, so real on every device, the fake
-   * only where a test has no assets behind it.
+   * The install script each installable catalog entry ships - APK data, so real on every device,
+   * the fake only where a test has no assets behind it.
    */
-  val harnessScripts: HarnessScripts = FakeHarnessScripts(),
+  val installScripts: InstallScripts = FakeInstallScripts(),
   /**
    * The app-wide editor preferences - `notebook:toggle-autoclosing-brackets` today, grown
    * rather than replaced. Read by every notebook and file editor alike, which is what "universal"

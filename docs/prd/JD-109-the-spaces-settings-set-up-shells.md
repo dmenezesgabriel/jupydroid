@@ -188,7 +188,7 @@ One TDD unit each (red → green → refactor), one conventional commit each.
   implements it, harness suite stays green), `TerminalShell` + `TERMINAL_SHELL_CATALOG`, the
   probe script and its parser, `DEFAULT_TERMINAL_SHELL`, `effectiveTerminalShell`, and
   `SpaceSettings.terminalShell` with its validation and serialization defaults.
-- [ ] T2 — **The scripts port + `zsh.sh`.** `InstallScripts` extracted (asset dir renamed to
+- [x] T2 — **The scripts port + `zsh.sh`.** `InstallScripts` extracted (asset dir renamed to
   `install-scripts/`, harness assets move byte-identical), `AssetInstallScripts`,
   `FakeInstallScripts`, `AppContainer` wiring, and `assets/install-scripts/zsh.sh` — `apk add`
   of the three packages, the `.zshrc` written only when absent, the self-check.

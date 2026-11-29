@@ -43,7 +43,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jupydroid.app.domain.model.BASE_SPACE
 import com.jupydroid.app.domain.model.SpaceConfig
-import com.jupydroid.app.domain.port.HarnessScripts
+import com.jupydroid.app.domain.port.InstallScripts
 import com.jupydroid.app.domain.port.KernelSpecs
 import com.jupydroid.app.domain.port.SpaceEnvironments
 import com.jupydroid.app.domain.port.SpaceRepository
@@ -111,14 +111,14 @@ fun SpacesHomeScreen(
   spaceEnvironments: SpaceEnvironments,
   stoppedKernelSpecs: KernelSpecs,
   spaceShell: SpaceShell,
-  harnessScripts: HarnessScripts,
+  installScripts: InstallScripts,
   onOpen: (spaceId: String) -> Unit,
   modifier: Modifier = Modifier,
   viewModel: SpacesViewModel = viewModel {
     SpacesViewModel(spaceRepository, spaceServers, spaceEnvironments, stoppedKernelSpecs)
   },
   harnessesViewModel: SpaceHarnessesViewModel = viewModel {
-    SpaceHarnessesViewModel(spaceShell, harnessScripts)
+    SpaceHarnessesViewModel(spaceShell, installScripts)
   },
 ) {
   val state by viewModel.uiState.collectAsStateWithLifecycle()

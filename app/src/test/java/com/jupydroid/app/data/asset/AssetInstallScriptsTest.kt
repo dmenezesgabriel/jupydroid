@@ -1,8 +1,8 @@
 package com.jupydroid.app.data.asset
 
 import com.jupydroid.app.domain.model.CHAT_HARNESS_CATALOG
-import com.jupydroid.app.domain.port.HarnessScripts
-import com.jupydroid.app.domain.port.HarnessScriptsContract
+import com.jupydroid.app.domain.port.InstallScripts
+import com.jupydroid.app.domain.port.InstallScriptsContract
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
@@ -12,25 +12,26 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 private val BUNDLED_SCRIPTS = mapOf(
-  "chat-harnesses/opencode.sh" to "#!/bin/sh\necho installing opencode\n",
-  "chat-harnesses/claude-agent-acp.sh" to "#!/bin/sh\necho installing claude-agent-acp\n",
+  "install-scripts/opencode.sh" to "#!/bin/sh\necho installing opencode\n",
+  "install-scripts/claude-agent-acp.sh" to "#!/bin/sh\necho installing claude-agent-acp\n",
+  "install-scripts/zsh.sh" to "#!/bin/sh\necho installing zsh\n",
 )
 
-class AssetHarnessScriptsTest : HarnessScriptsContract() {
+class AssetInstallScriptsTest : InstallScriptsContract() {
   private fun bundled(files: Map<String, String> = BUNDLED_SCRIPTS) =
-    InMemoryAssets(files).let { AssetHarnessScripts(it::open, Dispatchers.Unconfined) }
+    InMemoryAssets(files).let { AssetInstallScripts(it::open, Dispatchers.Unconfined) }
 
-  override fun scripts(): HarnessScripts = bundled()
+  override fun scripts(): InstallScripts = bundled()
 
   @Test
-  fun readsTheScriptAssetNamedForTheHarness() = runTest {
+  fun readsTheScriptAssetNamedForTheEntry() = runTest {
     val assets = InMemoryAssets(BUNDLED_SCRIPTS)
-    val scripts = AssetHarnessScripts(assets::open, Dispatchers.Unconfined)
+    val scripts = AssetInstallScripts(assets::open, Dispatchers.Unconfined)
     val opencode = CHAT_HARNESS_CATALOG.first { it.id == "opencode" }
 
     scripts.installScript(opencode)
 
-    assertEquals(listOf("chat-harnesses/opencode.sh"), assets.opened)
+    assertEquals(listOf("install-scripts/opencode.sh"), assets.opened)
   }
 
   @Test
@@ -45,13 +46,13 @@ class AssetHarnessScriptsTest : HarnessScriptsContract() {
 
   @Test
   fun aMissingScriptNamesItsPath() {
-    val without = BUNDLED_SCRIPTS - "chat-harnesses/opencode.sh"
+    val without = BUNDLED_SCRIPTS - "install-scripts/opencode.sh"
     val opencode = CHAT_HARNESS_CATALOG.first { it.id == "opencode" }
 
     val failure = assertThrows(IllegalStateException::class.java) {
       runBlocking { bundled(without).installScript(opencode) }
     }
 
-    assertTrue(failure.message.orEmpty(), "chat-harnesses/opencode.sh" in failure.message.orEmpty())
+    assertTrue(failure.message.orEmpty(), "install-scripts/opencode.sh" in failure.message.orEmpty())
   }
 }

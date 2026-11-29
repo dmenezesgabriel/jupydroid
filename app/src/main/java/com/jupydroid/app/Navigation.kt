@@ -318,7 +318,7 @@ fun MainNavigation(
               spaceEnvironments = appContainer.spaceEnvironments,
               stoppedKernelSpecs = appContainer.stoppedSpaceKernelSpecs,
               spaceShell = appContainer.spaceShell,
-              harnessScripts = appContainer.harnessScripts,
+              installScripts = appContainer.installScripts,
               onOpen = backStack::enterWorkspace,
             )
           }
