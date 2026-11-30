@@ -32,7 +32,7 @@ class RaceReportTest {
   @Test
   fun theSummaryCountsEveryVerdict() {
     assertEquals(
-      "summary sites=17 confined=0 locked=3 dispatcher_confined=8 unconfined=4 inherited_unresolved=2 unresolved=0",
+      "summary sites=20 confined=0 locked=5 dispatcher_confined=8 unconfined=5 inherited_unresolved=2 unresolved=0",
       lines.last(),
     )
   }

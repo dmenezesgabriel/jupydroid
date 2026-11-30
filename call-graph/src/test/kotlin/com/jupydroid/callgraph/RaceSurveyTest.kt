@@ -126,5 +126,8 @@ class RaceSurveyTest {
       VerdictRow("OneThread.seen", RaceVerdict.DISPATCHER_CONFINED),
       VerdictRow("Mixed.partial", RaceVerdict.INHERITED_UNRESOLVED),
       VerdictRow("SelfGuarded.entries", RaceVerdict.LOCKED),
+      VerdictRow("SynchronizedFold.held", RaceVerdict.LOCKED),
+      VerdictRow("SynchronizedFold.notes", RaceVerdict.LOCKED),
+      VerdictRow("LaunchedUnderLock.leaked", RaceVerdict.UNCONFINED),
     )
 }

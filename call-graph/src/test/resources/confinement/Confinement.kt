@@ -194,3 +194,53 @@ class SelfGuarded {
 
   fun value(key: String) = synchronized(entries) { entries[key] }
 }
+
+// A method annotated @Synchronized holds its receiver's monitor for its whole body, and a helper
+// it calls runs under that monitor too — the access inside the helper is locked by it.
+class SynchronizedFold {
+  private var held = 0
+  private val notes = mutableListOf<Int>()
+
+  @Synchronized
+  fun opened(value: Int) {
+    held = value
+    send()
+  }
+
+  @Synchronized
+  fun changed(value: Int) {
+    held = value
+    send()
+  }
+
+  private fun send() {
+    println(held)
+    notes.add(held)
+  }
+
+  @Composable
+  fun show() {
+    opened(1)
+  }
+}
+
+// A lock is held only where its body runs: a lambda the runtime invokes later does not inherit
+// the monitor of the call that created it.
+class LaunchedUnderLock {
+  private val gate = Any()
+  private var leaked = 0
+
+  fun start() = synchronized(gate) {
+    applicationScope.launch { leaked += 1 }
+  }
+
+  fun show() = synchronized(gate) {
+    println(leaked)
+  }
+
+  @Composable
+  fun draw() {
+    show()
+    start()
+  }
+}
