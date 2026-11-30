@@ -190,7 +190,7 @@ finds become `GAP-NNN` rows and `JD-NNN` items with their own sessions and demos
 
 One TDD unit each (red → green → refactor), one conventional commit each.
 
-- [ ] **T1 — the cold path, weighed on both devices.** `scripts/read_am_start.py`,
+- [x] **T1 — the cold path, weighed on both devices.** `scripts/read_am_start.py`,
   `scripts/read_app_memory.py`, `scripts/read_app_storage.py` and
   `scripts/footprint_cold_path_report.py`, each with fixture tests; the adb-only
   `scripts/footprint-cold-path-driver.sh`; the `dev36` boot/install harness
