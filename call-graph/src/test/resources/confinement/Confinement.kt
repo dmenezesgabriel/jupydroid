@@ -185,3 +185,12 @@ class Mixed {
     partial += 1
   }
 }
+
+// A site used as its own monitor — the lock acquisition is not an access of what it names.
+class SelfGuarded {
+  private val entries = mutableMapOf<String, Int>()
+
+  fun put(key: String, value: Int) = synchronized(entries) { entries[key] = value }
+
+  fun value(key: String) = synchronized(entries) { entries[key] }
+}

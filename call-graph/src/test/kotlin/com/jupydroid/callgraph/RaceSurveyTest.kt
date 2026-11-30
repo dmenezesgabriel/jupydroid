@@ -51,6 +51,11 @@ class RaceSurveyTest {
   }
 
   @Test
+  fun aLockAcquisitionIsNotAnAccess() {
+    assertEquals(2, verdictOf("SelfGuarded.entries").accesses)
+  }
+
+  @Test
   fun anUnconfinedSiteCarriesEveryPath() {
     val row = verdictOf("PipedFrames.frames")
     val paths = row.paths
@@ -120,5 +125,6 @@ class RaceSurveyTest {
       VerdictRow("TwoThreads.ticks2", RaceVerdict.UNCONFINED),
       VerdictRow("OneThread.seen", RaceVerdict.DISPATCHER_CONFINED),
       VerdictRow("Mixed.partial", RaceVerdict.INHERITED_UNRESOLVED),
+      VerdictRow("SelfGuarded.entries", RaceVerdict.LOCKED),
     )
 }

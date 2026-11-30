@@ -4874,10 +4874,10 @@ front end could not resolve, and a totals line.
 | Verdict | Sites | What it says |
 |---|---|---|
 | `CONFINED` | 106 | confined by construction — flows, channels, atomics, concurrent collections, Compose state |
-| `LOCKED` | 13 | every access path shares one lock |
+| `LOCKED` | 14 | every access path shares one lock |
 | `DISPATCHER_CONFINED` | 255 | every path runs on one context — main 247, `Dispatchers.IO` 8 |
 | `UNCONFINED` | 1 | two contexts reach the site with no common lock |
-| `INHERITED_UNRESOLVED` | 94 | at least one path's context could not be determined |
+| `INHERITED_UNRESOLVED` | 93 | at least one path's context could not be determined |
 
 469 sites in the 743-file tree: 156 `VAR`, 139 `CAPTURED_LOCAL`, 68 `COLLECTION`, 63 `STATE_FLOW`,
 16 `COMPOSE_STATE`, 12 `SHARED_FLOW`, 8 `ATOMIC`, 5 `CONCURRENT`, 2 `CHANNEL`. Every verdict is a
@@ -4889,15 +4889,19 @@ per verdict, `RaceSurveyTest` asserts the table.
   launches a coroutine on the injected `watchScope` that reads it (`awaitExit`, `isRunning`) with
   no lock. Of its 55 confinement paths, 54 share `startLock` (12 of them also inherit
   `NotebookHistory.walking` from the history call site) and one holds nothing. The verdict is
-  `UNCONFINED`; whether it is a `defect` and what repairs it is T4b's to read.
-- **13 `LOCKED`**: the six the first read found — `KernelSockets.sessionSockets`,
+  `UNCONFINED`; whether it is a `defect` and what repairs it is T4b-3's to read.
+- **14 `LOCKED`**: the six the first read found — `KernelSockets.sessionSockets`,
   `SessionSocket.greeted`, `PerRunningServer.current` and `.generation` (under `buildLock`),
   `SpaceServer.started`, `NotebookHistory.cursor` — plus seven the expansion reached:
   `FakeLanguageServerPort.changes`/`.closed`, `FakeServerLauncher.exited`,
   `JupyterServerLauncher.connection`, `LspFraming.readFrame.read`, `RunningServer.documents`,
-  `ServerPool.servers`. A lock names its declaration's source text, so two accesses under
-  `mutex.withLock` compare equal and two under different locks do not — `SplitWrites` pins that
-  two locks are not mutual exclusion.
+  `ServerPool.servers` — and `JupyterSpaceServers.servers`, a site used as its own monitor
+  (`synchronized(servers) { … }`). A lock acquisition is not an access of what it names: the
+  reference in `synchronized(site)`'s argument position is skipped before resolution
+  (`SelfGuarded` pins it), so the site's paths all carry `lock=servers` instead of splitting into
+  three `lock=servers` and three `lock=-`. A lock names its declaration's source text, so two
+  accesses under `mutex.withLock` compare equal and two under different locks do not —
+  `SplitWrites` pins that two locks are not mutual exclusion.
 - **`DISPATCHER_CONFINED` names its dispatcher because "one dispatcher" is not "one thread".**
   The 247 main-confined sites are single-threaded — composition, UI events and platform callbacks
   are one thread however they were reached (`SharedScreen` pins that a callback and a
@@ -4905,11 +4909,11 @@ per verdict, `RaceSurveyTest` asserts the table.
   `TarEntryWriter.current`/`.output`/`.written` and `SiblingProotTranslation.normalizeInRoot`'s
   `out`, plus four fakes written inside one `withContext(Dispatchers.IO)` block, so the verdict
   means "one dispatcher, not one thread" and the report prints which.
-- **The 94 unresolved are where a race could still hide, and the survey says so.** The interface
+- **The 93 unresolved are where a race could still hide, and the survey says so.** The interface
   wall is gone; two mechanisms remain: an injected scope parameter has no default to resolve
   (`applicationScope`, `watchScope` — a `withContext(ioDispatcher)` does, and `Defaulted` pins
   that a parameter's default `Dispatchers.IO` is read), and a node no entry reaches inherits
-  nothing. 60 are production code (concentrated in `TranscriptFold` 6, `GraphicRendition` 4,
+  nothing. 59 are production code (concentrated in `TranscriptFold` 6, `GraphicRendition` 4,
   `RealKernelDebugger` 3) and 34 are fakes. One unknown path makes the site
   `INHERITED_UNRESOLVED` — never a guess in the confined direction (`Mixed` pins it).
 - **`thread {}` and `Handler.post` bodies are not walk nodes** (the walk's own caveat): their
@@ -4926,15 +4930,16 @@ per verdict, `RaceSurveyTest` asserts the table.
 # the race survey — the measurement itself; report lands under the gitignored module build/
 scripts/gradlew-jbr :call-graph:walk --args="--races"
 R=call-graph/build/reports/call-graph-races.txt
-tail -1 "$R"   # summary sites=469 confined=106 locked=13 dispatcher_confined=255 unconfined=1 inherited_unresolved=94 unresolved=1031
+tail -1 "$R"   # summary sites=469 confined=106 locked=14 dispatcher_confined=255 unconfined=1 inherited_unresolved=93 unresolved=1031
 grep -c "^site " "$R"                                    # 469
 grep "^site " "$R" | awk '{print $2}' | sort | uniq -c   # the nine kinds, 156 VAR … 2 CHANNEL
-grep "^site .*verdict=LOCKED" "$R"                       # the thirteen lock-guarded sites
+grep "^site .*verdict=LOCKED" "$R"                       # the fourteen lock-guarded sites
 grep "^site .*verdict=UNCONFINED" "$R"                   # one: JupyterServerLauncher.process
 grep -c "dispatcher=DISPATCHER:Dispatchers.IO" "$R"      # 73 paths on the IO pool
-grep -c "^  path dispatcher=inherits " "$R"              # 428 paths with no context of their own
+grep -c "^  path dispatcher=inherits " "$R"              # 427 paths with no context of their own
 grep -c "^unresolved " "$R"                              # 1031
 grep "^unresolved " "$R" | awk '{print $2}' | sort | uniq -c | sort -rn | head   # what could not resolve
 ```
 
-The verdicts (T4c) follow; T4a is the walk's expansion and T4b the survey's defects.
+The verdicts (T4c) follow; T4a is the walk's expansion, T4b-1 the survey's lock-operand defect,
+T4b-2 the recents publish defect and T4b-3 the remaining verdicts.

@@ -204,7 +204,7 @@ One TDD unit each (red → green → refactor), one conventional commit each.
   body and two implementations; the walk and the context pass share one target decision, so a
   resolved call reaches the declaration and every override. Both measurements are re-run and the
   ledger's walk and race numbers replaced with the produced ones.
-- [ ] **T4b-1 — the lock-operand defect.** A lock acquisition is counted as an access, so
+- [x] **T4b-1 — the lock-operand defect.** A lock acquisition is counted as an access, so
   `synchronized(site)` reports `INHERITED_UNRESOLVED` (`JupyterSpaceServers.servers`: 3 paths
   `lock=servers`, 3 `lock=-`) — the fix and its fixture, then `--races` re-run and the ledger's
   race numbers replaced with the produced ones.

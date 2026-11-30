@@ -2,6 +2,9 @@ package com.jupydroid.callgraph
 
 import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
+import org.jetbrains.kotlin.psi.KtNameReferenceExpression
+import org.jetbrains.kotlin.psi.KtValueArgument
+import org.jetbrains.kotlin.psi.KtValueArgumentList
 
 /**
  * What one call site holds while its lambda body runs: `mutex.withLock { }` holds `mutex`, and
@@ -12,6 +15,19 @@ internal class LockEvidence {
   fun of(call: KtCallExpression): Set<String> {
     val name = calleeName(call) ?: return emptySet()
     return (withLock(name, call) ?: synchronizedLock(name, call)).orEmpty()
+  }
+
+  /**
+   * Whether [reference] is itself the lock expression of a `synchronized(...)` call — the
+   * acquisition, not an access of what it names (`SelfGuarded` pins the verdict this yields). Only
+   * the whole argument counts: in `synchronized(servers.size)` the reference is a genuine
+   * unconfined read of the site, evaluated before the lock is taken.
+   */
+  fun isLockOperand(reference: KtNameReferenceExpression): Boolean {
+    val argument = reference.parent as? KtValueArgument
+    val call = (argument?.parent as? KtValueArgumentList)?.parent as? KtCallExpression
+    val isWholeArgument = argument?.getArgumentExpression() == reference
+    return isWholeArgument && call?.let { callee -> calleeName(callee) } == "synchronized"
   }
 
   private fun withLock(name: String, call: KtCallExpression): Set<String>? {

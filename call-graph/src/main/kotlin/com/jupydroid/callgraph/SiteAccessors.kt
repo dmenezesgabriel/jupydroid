@@ -14,7 +14,8 @@ import org.jetbrains.kotlin.psi.psiUtil.collectDescendantsOfType
  * Every read and write of a mutable site, resolved — the survey's second half. Only references
  * whose name can be a site are resolved (the census's short names bound the pass); each is resolved
  * to its declaration so `counter` lands on *the* `counter`, and the site it hits is the one
- * `MutableSiteCensus` already classified. A reference that fails to resolve is recorded in
+ * `MutableSiteCensus` already classified. A `synchronized(site)` argument is the acquisition, not
+ * an access, so it is skipped before resolution. A reference that fails to resolve is recorded in
  * `unresolved` — the audit states what it could not resolve rather than reporting a smaller set.
  *
  * ```
@@ -25,6 +26,7 @@ import org.jetbrains.kotlin.psi.psiUtil.collectDescendantsOfType
 class SiteAccessors(private val session: CallGraphSession, private val census: MutableSiteCensus) {
   private val shape = WalkNodeShape()
   private val contexts = ContextClassifier(session)
+  private val locks = LockEvidence()
 
   fun accesses(): AccessResult {
     val names = siteShortNames()
@@ -54,6 +56,7 @@ class SiteAccessors(private val session: CallGraphSession, private val census: M
   }
 
   private fun classify(reference: KtNameReferenceExpression, lists: AccessLists) {
+    if (locks.isLockOperand(reference)) return
     val symbol = session.resolveReference(reference)
     if (symbol == null) {
       lists.unresolved += unresolvedReference(reference)
