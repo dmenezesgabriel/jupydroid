@@ -197,10 +197,23 @@ One TDD unit each (red → green → refactor), one conventional commit each.
   section lands in `parity-ledger.md` with the Areas row.
 - [x] **T3 — the race survey.** The shared mutable state census and its dispatcher/confinement
   analysis, per open decision 5; verdicts per site.
-- [ ] **T4 — the verdicts.** Per finding: the reference verdict, the our-state verdict and the
+- [ ] **T4a — the walk expands interface dispatch.** A call through one of our own interfaces stops
+  at the interface declaration, so the implementations' bodies are never walked and no context
+  reaches them — 443 edges in the produced report target `domain/port`, and it is one of the three
+  mechanisms behind the 140 `INHERITED_UNRESOLVED` sites. A fixture pins an interface with a default
+  body and two implementations; the walk and the context pass share one target decision, so a
+  resolved call reaches the declaration and every override. Both measurements are re-run and the
+  ledger's walk and race numbers replaced with the produced ones.
+- [ ] **T4b — the survey's defects.** A lock acquisition is counted as an access, so
+  `synchronized(site)` reports `INHERITED_UNRESOLVED` (`JupyterSpaceServers.servers`: 3 paths
+  `lock=servers`, 3 `lock=-`) — the fix and its fixture. `DiskRecentDocumentsRepository` publishes
+  its flow after the file lock is released, so two concurrent records can lose one — a red-first
+  fix. The remaining `INHERITED_UNRESOLVED` production sites are hand-read and given per-site
+  verdicts; the race table is updated.
+- [ ] **T4c — the verdicts.** Per finding: the reference verdict, the our-state verdict and the
   obligation — `absent` → `GAP-NNN` (next free ≈ `GAP-219`), `undocumented` → an ADR, `defect` → a
-  red-first fix in this slice. Splits per area as the counts demand (the `AUD-014` precedent). The
-  walker's gate status decided here (open decision in Deviations).
+  red-first fix in its own task above. The walker's gate status decided here (open decision in
+  Deviations), on its measured cost and stability.
 - [ ] **T5 — close.** The Areas row set to `examined`; the fix items named as `JD-NNN` rows (next
   free ≈ `JD-114`) if the findings warrant repairs of their own; this PRD deleted per ADR-0001; the
   backlog row edited and `← next` moved to `AUD-017`.
