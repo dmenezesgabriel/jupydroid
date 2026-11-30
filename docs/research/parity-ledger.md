@@ -65,7 +65,7 @@ Five, each obliging something different. The full definition is in
 | Security posture | `AUD-012` | examined — below |
 | Visual consistency and the theme matrix | `AUD-014` | examined — below, the tablet half's verdicts (two panes, then one pane: the tab surfaces, the launcher, the side panels, More's rail, the Spaces home and the dialogs), the high-contrast verdict, the phone half at one pane and the insets, gaps and unused space of the tablet at two panes, at one pane and in the dialogs, and of the phone, and the touch targets and names off the captured dumps, and 200% font scale on the tablet at two panes, at one pane and in the dialogs, and on the phone |
 | Object calisthenics | `AUD-015` | examined — below, the four-rule census and its verdicts, the detector adopted in the gates behind per-compilation baselines |
-| Call graph and the concurrency surface | `AUD-016` | opened — the walk expands interface dispatch, the race survey's determinable races are repaired, and the 53 unresolved production sites are read by hand (17 cross-context, all confined now), the verdicts below |
+| Call graph and the concurrency surface | `AUD-016` | examined — below, the resolved walk (716 entries, 34,332 edges, every entry rooted), the cost read, the race survey (469 sites, 0 determinable `UNCONFINED`), the two defects fixed and the gate decision (ADR-0186) |
 
 ---
 
@@ -4770,8 +4770,8 @@ resolved symbol to its declaration and, when the declaration is overridable, to 
 declarations it overrides, once per session. The walk and the context pass both ask it, so a call
 through one of our own ports reaches the code that actually runs and a context reaches it too.
 The first read stopped at the interface declaration; with the expansion the graph grew by half
-(22,892 → 34,303 edges at that read; 34,331 today) and `JupyterServerLauncher.process` is reached
-from 30 confinement paths today, 7 before the expansion.
+(22,892 → 34,303 edges at that read; 34,332 today) and `JupyterServerLauncher.process` is reached
+from 55 confinement paths, 7 before the expansion.
 
 | Entry-point family | Entries | Resolved edges | Leaves | Opaque | Edges/entry |
 |---|---|---|---|---|---|
@@ -4931,7 +4931,7 @@ per verdict, `RaceSurveyTest` asserts the table.
   interleaving. The site is `CONFINED` by construction - a `MutableStateFlow` - so the survey
   could not have found it; it was read off the repository.
 - **`DISPATCHER_CONFINED` names its dispatcher because "one dispatcher" is not "one thread".**
-  The 245 main-confined sites are single-threaded — composition, UI events and platform callbacks
+  The 244 main-confined sites are single-threaded — composition, UI events and platform callbacks
   are one thread however they were reached (`SharedScreen` pins that a callback and a
   recomposition are the same context). The 8 on `Dispatchers.IO` are a pool:
   `TarEntryWriter.current`/`.output`/`.written` and `SiblingProotTranslation.normalizeInRoot`'s
@@ -4949,7 +4949,7 @@ per verdict, `RaceSurveyTest` asserts the table.
   callees charge to the enclosing declaration, but the survey reads the thread context from the
   call site, and two accesses in two `thread {}` bodies are two threads while two in one body are
   one — `TwoThreads` and `OneThread` pin both.
-- **1,032 site-named references could not be resolved**: imports are
+- **1,033 site-named references could not be resolved**: imports are
   excluded because `import androidx.compose.foundation.layout.Box` names a declaration to bring in
   and reads nothing (`CodeReference`). What remains are member references on receivers the
   stdlib-only classpath cannot type (`Modifier.size`, `painter.color`, `ProcessBuilder.start`) and
@@ -5081,7 +5081,7 @@ demanded one (open decision 6).
 
 | Finding | Reference verdict | Ours | Obligation |
 |---|---|---|---|
-| The walk (a resolved call graph to the leaves) | absent — 0/7 ship one | present — `:call-graph`, ADR-0184; 716 entries, 34,331 edges, every entry rooted | none |
+| The walk (a resolved call graph to the leaves) | absent — 0/7 ship one | present — `:call-graph`, ADR-0184; 716 entries, 34,332 edges, every entry rooted | none |
 | The cost read (loops, recursion, per-element work off the walk) | absent — 0/7 | present — the reader read the walk; 97 loop nodes, 8 recursion, 34 port-dispatch self-edges | none |
 | The race survey (a verdict per shared mutable site) | absent — 0/7 ship a survey; intellij owns confinement | present — ADR-0185; 469 sites, 0 determinable `UNCONFINED` | none |
 | The 36 production `INHERITED_UNRESOLVED` sites | n/a — our machinery | adapted — hand read, each with the context its call site passes (the table above); the method is stated | none |
