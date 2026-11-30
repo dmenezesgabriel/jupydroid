@@ -23,6 +23,13 @@ agreement rather than two that drift.
   from there — never redefined locally.
 - No code duplication. Extract shared logic into a function/module.
 - Early returns over nested ifs. Max 2 levels of indentation.
+- One link per expression chain: at most one `.`/`?.` — ask the neighbour for
+  the outcome. A package or type head (`kotlin.collections.listOf`,
+  `LocalFoo.current`) is qualification, and a chain a `builderTypes` entry
+  heads is a fluent builder (`config/detekt/detekt.yml`).
+- No abbreviated tokens in declared names — spell the name out (`args` →
+  `arguments`). The enforced dictionary lives in `config/detekt/detekt.yml`;
+  the domain's own vocabulary (`KernelSpec`, `env`) is not an abbreviation.
 - Exception messages must include the offending value and expected shape.
 
 ## Comments

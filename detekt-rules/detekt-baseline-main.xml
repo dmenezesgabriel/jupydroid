@@ -1,0 +1,12 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>OneDotPerExpression:NestedControlFlowDepth.kt:NestedControlFlowDepth$function.bodyExpression?.accept(walker)</ID>
+    <ID>OneDotPerExpression:NoAbbreviatedNames.kt:NoAbbreviatedNames$abbreviations.map { it.lowercase() }.toSet()</ID>
+    <ID>OneDotPerExpression:NoAbbreviatedNames.kt:NoAbbreviatedNames$name.split(Regex("(?&lt;=[a-z0-9])(?=[A-Z])|_+")).map { it.lowercase() }</ID>
+    <ID>OneDotPerExpression:NoElse.kt:NoElse$expression.elseKeyword?.let { reportElse(it, "`else` keyword") }</ID>
+    <ID>OneDotPerExpression:OneDotPerExpression.kt:OneDotPerExpression$head.expressionType?.expandedSymbol?.classId?.asFqNameString()</ID>
+    <ID>OneDotPerExpression:OneDotPerExpression.kt:OneDotPerExpression$head.mainReference.resolveToSymbol()</ID>
+  </CurrentIssues>
+</SmellBaseline>

@@ -64,7 +64,7 @@ Five, each obliging something different. The full definition is in
 | Code health | `AUD-011` | examined — below |
 | Security posture | `AUD-012` | examined — below |
 | Visual consistency and the theme matrix | `AUD-014` | examined — below, the tablet half's verdicts (two panes, then one pane: the tab surfaces, the launcher, the side panels, More's rail, the Spaces home and the dialogs), the high-contrast verdict, the phone half at one pane and the insets, gaps and unused space of the tablet at two panes, at one pane and in the dialogs, and of the phone, and the touch targets and names off the captured dumps, and 200% font scale on the tablet at two panes, at one pane and in the dialogs, and on the phone |
-| Object calisthenics | `AUD-015` | opened — the census measured and the verdicts are recorded below; the detector is not yet in the gates |
+| Object calisthenics | `AUD-015` | opened — the census measured, the verdicts are recorded below, and the detector is in the gates: the four rules active behind a generated baseline, the hook on the per-compilation tasks |
 
 ---
 
@@ -4670,8 +4670,11 @@ over open subjects; nesting beyond depth 4 is 44 sites, not a tail; and `spec` i
 abbreviation count because `*_SPEC` constants name kernel/space specifications — a dictionary
 call, not a typo count.
 
-Produced, never stored (the activation block reverts afterward — `git status` must read clean on
-`config/detekt/detekt.yml`):
+Produced, never stored — at measurement time the activation block was appended for the run and
+reverted afterward (`git status` read clean on `config/detekt/detekt.yml`). The `jupydroid:` block
+is committed since the gate task landed, and each module's generated
+`detekt-baseline-<compilation>.xml` suppresses every finding below: the same run now reports green,
+and the census reproduces with the baseline files moved aside:
 
 ```sh
 # append the jupydroid: block to config/detekt/detekt.yml (NoElse, NestedControlFlowDepth
