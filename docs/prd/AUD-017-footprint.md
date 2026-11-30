@@ -156,6 +156,10 @@ finds become `GAP-NNN` rows and `JD-NNN` items with their own sessions and demos
   keystore exists locally; a debug install would delete them. The debug build is measured on
   `dev36`, where the app has no Spaces to lose. Heap-internal claims that need a debuggable process
   are reproduced on `dev36`, not on the tablet.
+- **The shipped rootfs is the installed APK's.** J4 extracts `assets/spaces/*/*.tzst` from the
+  pulled installed release and records their sha256 beside the working-tree assets; the installed
+  0.8.0 blobs differ from the rebuilt tree. The installed blobs are the shipped reading; the built
+  release's are the next release's.
 - **PSS is the app's share; RSS is the bound.** Both are reported, never one as the other. A
   shared page is counted once in PSS and whole in RSS, so a row says which it is.
 - **No new profiler dependency and no `profileable` flag.** `dumpsys`, `am`, `perfetto`, `top` and
@@ -211,9 +215,17 @@ One TDD unit each (red → green → refactor), one conventional commit each.
 - [x] **T3 — the long session.** J3: ten tabs, repeated open/close, rotation and background/foreground;
   object counts and PSS across cycles, terminal transcript behaviour, what survives when it should
   not.
-- [ ] **T4 — artifacts and payloads.** J4: APK groups (assets, dex, lib, res), the shipped rootfs's
-  contents, `space-tools`' test files and `__pycache__`, the release's `isMinifyEnabled = false`,
-  the app data/cache split and the Space directories. `read_apk_payload.py` with fixture tests.
+- [x] **T4a — the payload artifacts, read on the host.** J4's payload half: APK groups (assets, dex,
+  lib, res) for the built debug APK, the built unsigned release and the installed release; the
+  shipped rootfs's contents, `space-tools`' test files and `__pycache__`, the release's
+  `isMinifyEnabled = false`, the assets tree and the app data/cache split. `read_apk_payload.py`
+  and `read_rootfs_payload.py` with fixture tests; the adb-only
+  `scripts/footprint-artifacts-driver.sh`. Findings become rows for T6; a defect is fixed red-first.
+- [ ] **T4b — the Space's own directories, read on the tablet.** J4's remaining half: the Space's
+  directories through a `du`-printing notebook cell, because the installed release is not
+  debuggable and its terminal's rows are drawn rather than composed. `read_space_dirs.py` and the
+  notebook fixture with tests; `scripts/footprint-space-size-driver.sh` on the tablet; the app
+  data/cache split beside the Space's directories. Findings become rows for T6.
 - [ ] **T5 — the Space runtime.** J5: server and kernel boot time, idle PSS/CPU, import cost,
   `run/` and `pkgs` growth, using the existing `ProcessFootprint`, boot probe and
   `read_import_profile.py`.
