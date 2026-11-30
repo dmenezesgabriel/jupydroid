@@ -204,12 +204,15 @@ One TDD unit each (red → green → refactor), one conventional commit each.
   body and two implementations; the walk and the context pass share one target decision, so a
   resolved call reaches the declaration and every override. Both measurements are re-run and the
   ledger's walk and race numbers replaced with the produced ones.
-- [ ] **T4b — the survey's defects.** A lock acquisition is counted as an access, so
+- [ ] **T4b-1 — the lock-operand defect.** A lock acquisition is counted as an access, so
   `synchronized(site)` reports `INHERITED_UNRESOLVED` (`JupyterSpaceServers.servers`: 3 paths
-  `lock=servers`, 3 `lock=-`) — the fix and its fixture. `DiskRecentDocumentsRepository` publishes
-  its flow after the file lock is released, so two concurrent records can lose one — a red-first
-  fix. The remaining `INHERITED_UNRESOLVED` production sites are hand-read and given per-site
-  verdicts; the race table is updated.
+  `lock=servers`, 3 `lock=-`) — the fix and its fixture, then `--races` re-run and the ledger's
+  race numbers replaced with the produced ones.
+- [ ] **T4b-2 — the publish-after-lock defect.** `DiskRecentDocumentsRepository` publishes its
+  flow after the file lock is released, so two concurrent records can lose one — a red-first fix.
+- [ ] **T4b-3 — the remaining verdicts.** The `INHERITED_UNRESOLVED` production sites left after
+  T4b-1 and the `UNCONFINED` site are hand-read and given per-site verdicts; the race table is
+  updated.
 - [ ] **T4c — the verdicts.** Per finding: the reference verdict, the our-state verdict and the
   obligation — `absent` → `GAP-NNN` (next free ≈ `GAP-219`), `undocumented` → an ADR, `defect` → a
   red-first fix in its own task above. The walker's gate status decided here (open decision in
