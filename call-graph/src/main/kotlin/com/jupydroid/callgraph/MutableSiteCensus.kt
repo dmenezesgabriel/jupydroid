@@ -21,9 +21,12 @@ import org.jetbrains.kotlin.psi.psiUtil.collectDescendantsOfType
 class MutableSiteCensus(private val session: CallGraphSession) {
   private val classifier = SiteClassifier()
   private val captures = LocalCapture(session)
+  private val computed by lazy { compute() }
 
   /** Every site in the session's sources, in file order: files sorted by path, declarations in document order. */
-  fun sites(): List<MutableSite> {
+  fun sites(): List<MutableSite> = computed
+
+  private fun compute(): List<MutableSite> {
     val ktFiles = session.ktFiles
     val files = ktFiles.sortedBy { file -> SourceLocations.pathOf(file) }
     return files.flatMap { file -> sitesIn(file) }
@@ -37,9 +40,9 @@ class MutableSiteCensus(private val session: CallGraphSession) {
   private fun isSiteDeclaration(element: KtElement): Boolean =
     element is KtProperty || (element is KtParameter && element.hasValOrVar())
 
-  private fun siteOf(element: KtElement): MutableSite? =
-    (element as? KtProperty)?.let { property -> propertySite(property) }
-      ?: (element as? KtParameter)?.let { parameter -> parameterSite(parameter) }
+  /** The site [element] declares, or `null` — the same predicate the census applies, for the accessor pass. */
+  fun siteOf(element: KtElement): MutableSite? = (element as? KtProperty)?.let { property -> propertySite(property) }
+    ?: (element as? KtParameter)?.let { parameter -> parameterSite(parameter) }
 
   private fun propertySite(property: KtProperty): MutableSite? {
     if (property.isLocal) return localSite(property)
