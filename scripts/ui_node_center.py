@@ -10,13 +10,17 @@ centre is outside the window with `--on-screen`. The last is not a nicety: a `La
 cell just past the fold composed, so a tap aimed at it lands on the bar or the edge instead of the
 field, and a driver that types after such a tap is typing into whatever has focus.
 
+`--id` matches the node's `resource-id` exactly instead of its text or content description. That is
+the only reliable way to a Compose `testTag`-carrying control whose label another node shares: the
+launcher's `Terminal` card is named the same as a terminal tab's title.
+
 **A measurement helper, not a gate.** It prints the centre and exits 0, or exits 1 with the label
 it could not find.
 
     adb shell uiautomator dump /sdcard/ui.xml
     adb exec-out cat /sdcard/ui.xml > ui.xml
     python3 scripts/ui_node_center.py ui.xml "Open Base (base)" --enabled
-    python3 scripts/ui_node_center.py ui.xml "print(\"footprint run\")" --focused
+    python3 scripts/ui_node_center.py ui.xml "launcher-card-NEW_TERMINAL" --id
 
 Tests in ui_node_center_test.py.
 """
@@ -29,7 +33,7 @@ import sys
 import xml.etree.ElementTree as ElementTree
 
 _BOUNDS = re.compile(r"^\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]$")
-_FLAGS = {"--enabled", "--focused", "--on-screen", "--text-view", "--last"}
+_FLAGS = {"--enabled", "--focused", "--on-screen", "--text-view", "--last", "--id"}
 _TEXT_VIEW = "android.widget.TextView"
 
 
@@ -64,11 +68,13 @@ def center_of(
     on_screen_only: bool = False,
     text_view_only: bool = False,
     last: bool = False,
+    by_id: bool = False,
 ) -> tuple[int, int] | None:
     """The centre of the first node whose text or content description contains [label].
 
     The last with [last], which is how a dialog's action is told from its title: both read
-    "Delete", and the button is the lower one.
+    "Delete", and the button is the lower one. With [by_id] the match is on `resource-id` equality
+    instead, for a Compose `testTag` whose label another node also carries.
     """
     root = ElementTree.fromstring(dump)
     right, bottom = _screen_of(root) if on_screen_only else (0, 0)
@@ -80,7 +86,10 @@ def center_of(
             continue
         if text_view_only and node.get("class") != _TEXT_VIEW:
             continue
-        named = label in node.get("text", "") or label in node.get("content-desc", "")
+        if by_id:
+            named = label == node.get("resource-id", "")
+        else:
+            named = label in node.get("text", "") or label in node.get("content-desc", "")
         if not named:
             continue
         left, top, node_right, node_bottom = bounds_of(node.get("bounds", ""))
@@ -99,7 +108,7 @@ def main(argv: list[str]) -> int:
     if len(positional) != 2 or flags - _FLAGS:
         raise SystemExit(
             f"usage: {pathlib.Path(sys.argv[0]).name} <ui.xml> <label> "
-            "[--enabled] [--focused] [--on-screen] [--text-view] [--last]"
+            "[--enabled] [--focused] [--on-screen] [--text-view] [--last] [--id]"
         )
     center = center_of(
         pathlib.Path(positional[0]).read_text(encoding="utf-8"),
@@ -109,12 +118,12 @@ def main(argv: list[str]) -> int:
         on_screen_only="--on-screen" in flags,
         text_view_only="--text-view" in flags,
         last="--last" in flags,
+        by_id="--id" in flags,
     )
     if center is None:
         requirement = " ".join(sorted(flags)) or "matching"
-        raise SystemExit(
-            f"no {requirement} node whose text or content-desc contains {positional[1]!r} in {positional[0]}"
-        )
+        matched_by = "resource-id" if "--id" in flags else "text or content-desc"
+        raise SystemExit(f"no {requirement} node whose {matched_by} matches {positional[1]!r} in {positional[0]}")
     print(f"{center[0]} {center[1]}")
     return 0
 

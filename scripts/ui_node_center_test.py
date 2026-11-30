@@ -22,6 +22,7 @@ DUMP = """\
     <node index="5" text="focused source" resource-id="" class="android.widget.EditText" package="com.jupydroid.app" content-desc="" enabled="true" focused="true" bounds="[883,809][1884,881]" />
     <node index="6" text="Delete" resource-id="" class="android.widget.TextView" package="com.jupydroid.app" content-desc="" enabled="true" focused="false" bounds="[597,461][702,511]" />
     <node index="7" text="Delete" resource-id="" class="android.widget.TextView" package="com.jupydroid.app" content-desc="" enabled="true" focused="false" bounds="[1238,658][1305,692]" />
+    <node index="8" text="" resource-id="launcher-card-NEW_TERMINAL" class="android.view.View" package="com.jupydroid.app" content-desc="" enabled="true" focused="false" bounds="[860,624][1010,774]" />
   </node>
 </hierarchy>
 """
@@ -80,6 +81,17 @@ class CenterTest(unittest.TestCase):
         self.assertEqual((1271, 675), center_of(DUMP, "Delete", last=True))
 
 
+class IdTest(unittest.TestCase):
+    def test_a_node_is_found_by_its_resource_id(self) -> None:
+        self.assertEqual((935, 699), center_of(DUMP, "launcher-card-NEW_TERMINAL", by_id=True))
+
+    def test_an_id_is_not_what_a_label_lookup_reads(self) -> None:
+        self.assertIsNone(center_of(DUMP, "launcher-card-NEW_TERMINAL"))
+
+    def test_a_text_label_is_not_what_an_id_lookup_reads(self) -> None:
+        self.assertIsNone(center_of(DUMP, "Run", by_id=True))
+
+
 class MainTest(unittest.TestCase):
     def test_main_prints_the_center_for_a_dump_file(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -106,6 +118,25 @@ class MainTest(unittest.TestCase):
             )
         self.assertEqual(1, completed.returncode)
         self.assertIn("Not here", completed.stderr)
+
+    def test_main_reads_a_resource_id_when_the_flag_says_so(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = pathlib.Path(tmp) / "dump.xml"
+            path.write_text(DUMP, encoding="utf-8")
+            completed = subprocess.run(
+                [
+                    "python3",
+                    str(pathlib.Path(__file__).parent / "ui_node_center.py"),
+                    str(path),
+                    "launcher-card-NEW_TERMINAL",
+                    "--id",
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+        self.assertEqual(0, completed.returncode)
+        self.assertEqual("935 699", completed.stdout.strip())
 
 
 if __name__ == "__main__":

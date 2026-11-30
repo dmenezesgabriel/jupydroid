@@ -34,7 +34,7 @@ start, with the app force-stopped and the previous run's process gone.
 |---|---|---|
 | **J1 cold path** | force-stop → `am start -W` → Spaces home, settled | tablet and `dev36` |
 | **J2 notebook** | open a fixture notebook, render its outputs, scroll, edit | tablet and `dev36`; a cell run is tablet only |
-| **J3 long session** | ten tabs, repeated open/close, rotation, background/foreground | tablet and `dev36` |
+| **J3 long session** | ten tabs, repeated open/close, rotation, background/foreground | tablet and `dev36`; `dev36` at an 800x1000 logical window, and the transcript is the tablet's |
 | **J4 artifacts** | the built APK, its assets, the shipped rootfs, the app's data/cache | host and tablet; `dev36` for the debug APK |
 | **J5 runtime** | start the Space server, its kernel, the language server, open a terminal | tablet only |
 
@@ -167,6 +167,14 @@ finds become `GAP-NNN` rows and `JD-NNN` items with their own sessions and demos
 - **`dev36` excludes the kernel rows.** Its fake gateway answers without a Space; a cell run there
   proves nothing about the runtime
   ([ADR-0003](../adr/0003-musl-not-glibc-and-arm64-only-at-runtime.md)).
+- **`dev36` runs J3 at an 800x1000 logical window.** The app draws two panes only at Expanded width
+  (`PaneDirective.kt`: 840 dp and up), and its natural 320 dp window is one pane, where the bar that
+  mints a second tab is not drawn. The override is 800x1000 at the emulator's 160 dpi; rotated to
+  the wide frame it is 1000x800, the same two widths the tablet measures.
+- **`tabs_seen` is the strip's visible tabs, not the opened count.** A strip that overflows does not
+  put the tabs scrolled off it in the accessibility dump: the tablet's wide frame carries 8 labels
+  of ten, its narrow frame 7, and `dev36`'s wide frame 5. The ten opens and ten closes are what
+  count the tabs; the dump is the visible reading.
 
 ## Open decisions
 
@@ -200,7 +208,7 @@ One TDD unit each (red → green → refactor), one conventional commit each.
 - [x] **T2 — the notebook path.** J2: a fixture notebook with outputs, scrolled and edited; PSS,
   `dumpsys gfxinfo` frame statistics and CPU on the tablet; the image/base64 and output-render
   paths read for duplicate work. A cell run is tablet only.
-- [ ] **T3 — the long session.** J3: ten tabs, repeated open/close, rotation and background/foreground;
+- [x] **T3 — the long session.** J3: ten tabs, repeated open/close, rotation and background/foreground;
   object counts and PSS across cycles, terminal transcript behaviour, what survives when it should
   not.
 - [ ] **T4 — artifacts and payloads.** J4: APK groups (assets, dex, lib, res), the shipped rootfs's

@@ -86,48 +86,10 @@ SWIPE_TOP=$((SCREEN_H / 4))
 SWIPE_BOTTOM=$((SCREEN_H * 3 / 4))
 printf 'screen=%sx%s\n' "$SCREEN_W" "$SCREEN_H" >>"$OUT/device.txt"
 
-# --- the two node readers -------------------------------------------------------------------
+# --- the node readers, shared with the other footprint drivers -------------------------------
 
-dump_ui() { # dump_ui <file>
-  adb_shell uiautomator dump /sdcard/footprint-ui.xml >/dev/null 2>&1 || return 1
-  "${ADB_DEVICE[@]}" exec-out cat /sdcard/footprint-ui.xml >"$1"
-}
-
-center_of() { # center_of <label> [--enabled] [--focused] [--on-screen]
-  local label="$1" dump="$WORK/ui.xml"
-  shift
-  dump_ui "$dump" || return 1
-  python3 "$ROOT/scripts/ui_node_center.py" "$dump" "$label" "$@"
-}
-
-wait_center() { # wait_center <label> <timeout-s> [flags...]
-  local label="$1" timeout="$2" waited=0 center
-  shift 2
-  while [ "$waited" -lt "$timeout" ]; do
-    if center="$(center_of "$label" "$@")"; then
-      printf '%s\n' "$center"
-      return 0
-    fi
-    sleep 2
-    waited=$((waited + 2))
-  done
-  echo "timed out after ${timeout}s waiting for a node containing '$label'" >&2
-  cp "$WORK/ui.xml" "$OUT/timeout-$(printf '%s' "$label" | tr -c '[:alnum:]' '-').xml" 2>/dev/null || true
-  return 1
-}
-
-tap_center() { # tap_center "x y"
-  local x y
-  read -r x y <<<"$1"
-  adb_shell input tap "$x" "$y"
-}
-
-tap_label() { # tap_label <label> [flags...]
-  local label="$1" center
-  shift
-  center="$(center_of "$label" "$@")" || return 1
-  tap_center "$center"
-}
+# shellcheck source=scripts/footprint-ui.sh
+. "$ROOT/scripts/footprint-ui.sh"
 
 # --- navigation ------------------------------------------------------------------------------
 
@@ -137,40 +99,10 @@ launch_app() {
   adb_shell am start -n "$ACTIVITY" >/dev/null
 }
 
-start_base() { # start_base - Run, and wait for the Stop that means it returned
-  local center
-  if center="$(wait_center "Run Base (base)" 20 --enabled)"; then
-    # The row is found as soon as it is laid out; a tap before the card settles is swallowed.
-    sleep 2
-    center="$(center_of "Run Base (base)" --enabled)" || center=""
-    [ -z "$center" ] || tap_center "$center"
-  fi
-  for _ in 1 2 3; do
-    if wait_center "Stop Base (base)" 90 --enabled >/dev/null; then
-      return 0
-    fi
-    echo "Run did not start base; tapping Run again" >&2
-    center="$(center_of "Run Base (base)" --enabled)" || return 1
-    tap_center "$center"
-  done
-  return 1
-}
+# --- the Spaces home, shared with the other footprint drivers ---------------------------------
 
-open_space() {
-  local center
-  start_base || fail "base never started; Stop never appeared"
-  # The tap that leaves the home can be swallowed while the card is still settling, so a tap that
-  # did not land is retried rather than treated as a dead server.
-  for _ in 1 2 3; do
-    center="$(center_of "Open Base (base)")" || break
-    tap_center "$center"
-    if wait_center "Workspace" 20 >/dev/null 2>&1; then
-      return 0
-    fi
-    echo "Open did not leave the Spaces home; tapping again" >&2
-  done
-  fail "base never opened; the browser never showed"
-}
+# shellcheck source=scripts/footprint-space.sh
+. "$ROOT/scripts/footprint-space.sh"
 
 open_notebook() {
   local center
