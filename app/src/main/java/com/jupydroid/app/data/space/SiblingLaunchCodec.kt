@@ -57,6 +57,14 @@ class MalformedSpawnRequest(message: String) : Exception(message)
  */
 object SiblingLaunchCodec {
 
+  /**
+   * A frame body is bounded before it is allocated. The request header already is
+   * ([MAX_REQUEST_BYTES]); without the same guard a peer that announces a huge frame makes the
+   * reader allocate it before `pumpFramesIn` can read the peer as one that walked away.
+   * `aFrameLengthPastTheCapIsRefusedBeforeItIsAllocated` holds it.
+   */
+  internal const val MAX_FRAME_BYTES = 16 shl 20
+
   fun writeRequest(out: OutputStream, request: SiblingSpawnRequest) {
     val json = buildJsonObject {
       put("argv", buildJsonArray { request.argv.forEach { add(it) } })
@@ -94,6 +102,9 @@ object SiblingLaunchCodec {
     val data = DataInputStream(input)
     val type = runCatching { data.readUnsignedByte() }.getOrElse { return null }
     val size = data.readInt()
+    if (size < 0 || size > MAX_FRAME_BYTES) {
+      throw MalformedSpawnRequest("frame length $size is not within 0..$MAX_FRAME_BYTES bytes")
+    }
     val payload = ByteArray(size).also { data.readFully(it) }
     return when (type) {
       TYPE_STDIN -> SiblingFrame.Stdin(payload)
