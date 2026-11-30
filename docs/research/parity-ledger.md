@@ -4902,6 +4902,14 @@ per verdict, `RaceSurveyTest` asserts the table.
   three `lock=servers` and three `lock=-`. A lock names its declaration's source text, so two
   accesses under `mutex.withLock` compare equal and two under different locks do not —
   `SplitWrites` pins that two locks are not mutual exclusion.
+- **One publish-after-lock defect, repaired.** `DiskRecentDocumentsRepository` read the list it
+  was about to extend inside `DiskRecentDocumentsFile`'s write lock, then published the result
+  after releasing it: two concurrent records both computed from the same list, so the second wrote
+  the first's entry away and the first published a flow missing the second's. The repository now
+  holds its own write lock across the read, the file update and the publish
+  (`DiskEditorSettingsRepository`'s shape), and `concurrentRecordsKeepBothEntries` pins the
+  interleaving. The site is `CONFINED` by construction - a `MutableStateFlow` - so the survey
+  could not have found it; it was read off the repository.
 - **`DISPATCHER_CONFINED` names its dispatcher because "one dispatcher" is not "one thread".**
   The 247 main-confined sites are single-threaded — composition, UI events and platform callbacks
   are one thread however they were reached (`SharedScreen` pins that a callback and a
@@ -4941,5 +4949,5 @@ grep -c "^unresolved " "$R"                              # 1031
 grep "^unresolved " "$R" | awk '{print $2}' | sort | uniq -c | sort -rn | head   # what could not resolve
 ```
 
-The verdicts (T4c) follow; T4a is the walk's expansion, T4b-1 the survey's lock-operand defect,
-T4b-2 the recents publish defect and T4b-3 the remaining verdicts.
+The verdicts (T4c) follow; T4a is the walk's expansion, T4b-1 the survey's lock-operand defect and
+T4b-3 the remaining verdicts.

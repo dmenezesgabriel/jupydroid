@@ -208,7 +208,7 @@ One TDD unit each (red → green → refactor), one conventional commit each.
   `synchronized(site)` reports `INHERITED_UNRESOLVED` (`JupyterSpaceServers.servers`: 3 paths
   `lock=servers`, 3 `lock=-`) — the fix and its fixture, then `--races` re-run and the ledger's
   race numbers replaced with the produced ones.
-- [ ] **T4b-2 — the publish-after-lock defect.** `DiskRecentDocumentsRepository` publishes its
+- [x] **T4b-2 — the publish-after-lock defect.** `DiskRecentDocumentsRepository` publishes its
   flow after the file lock is released, so two concurrent records can lose one — a red-first fix.
 - [ ] **T4b-3 — the remaining verdicts.** The `INHERITED_UNRESOLVED` production sites left after
   T4b-1 and the `UNCONFINED` site are hand-read and given per-site verdicts; the race table is
