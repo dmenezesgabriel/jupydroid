@@ -65,7 +65,7 @@ Five, each obliging something different. The full definition is in
 | Security posture | `AUD-012` | examined — below |
 | Visual consistency and the theme matrix | `AUD-014` | examined — below, the tablet half's verdicts (two panes, then one pane: the tab surfaces, the launcher, the side panels, More's rail, the Spaces home and the dialogs), the high-contrast verdict, the phone half at one pane and the insets, gaps and unused space of the tablet at two panes, at one pane and in the dialogs, and of the phone, and the touch targets and names off the captured dumps, and 200% font scale on the tablet at two panes, at one pane and in the dialogs, and on the phone |
 | Object calisthenics | `AUD-015` | examined — below, the four-rule census and its verdicts, the detector adopted in the gates behind per-compilation baselines |
-| Call graph and the concurrency surface | `AUD-016` | opened — the walk measured, the race survey and the verdicts follow |
+| Call graph and the concurrency surface | `AUD-016` | opened — the walk and the race survey measured, the verdicts follow |
 
 ---
 
@@ -4845,4 +4845,73 @@ grep "^entry " "$R" | awk -F'edges=' '{n=$2+0; print n, $0}' | sort -rn | head -
 grep -A600 "^entry PLATFORM_CALLBACK MainActivity.onCreate" "$R" | grep "^  leaf " | sort -u
 ```
 
-The race survey (T3) and the verdicts (T4) follow; the Areas row opens rather than examines.
+### The race survey — the concurrency read
+
+Per open decision 5: every shared mutable site, every access of it, and the context that access
+runs on, joined into one verdict per site. `scripts/gradlew-jbr :call-graph:walk --args="--races"`
+writes `call-graph/build/reports/call-graph-races.txt` (gitignored): a `site` line per site — kind,
+name, location, `accesses=`, `verdict=` — one `path` line per confinement path seen (`dispatcher=`
+the context the access runs on, `lock=` the locks held along it), every site-named reference the
+front end could not resolve, and a totals line.
+
+| Verdict | Sites | What it says |
+|---|---|---|
+| `CONFINED` | 106 | confined by construction — flows, channels, atomics, concurrent collections, Compose state |
+| `LOCKED` | 6 | every access path shares one lock |
+| `DISPATCHER_CONFINED` | 217 | every path runs on one context — main 213, `Dispatchers.IO` 4 |
+| `UNCONFINED` | 0 | two contexts reach the site with no common lock |
+| `INHERITED_UNRESOLVED` | 140 | at least one path's context could not be determined |
+
+469 sites in the 743-file tree: 156 `VAR`, 139 `CAPTURED_LOCAL`, 68 `COLLECTION`, 63 `STATE_FLOW`,
+16 `COMPOSE_STATE`, 12 `SHARED_FLOW`, 8 `ATOMIC`, 5 `CONCURRENT`, 2 `CHANNEL`. Every verdict is a
+predicate pinned as fixture Kotlin under `call-graph/src/test/resources/confinement/` — one class
+per verdict, `RaceSurveyTest` asserts the table.
+
+- **No determinable race.** No site is reached from two contexts. The six `LOCKED` are real
+  discipline, not a false negative: `KernelSockets.sessionSockets`, `SessionSocket.greeted`,
+  `PerRunningServer.current` and `.generation` (under `buildLock`), `SpaceServer.started`,
+  `NotebookHistory.cursor`. A lock names its declaration's source text, so two accesses under
+  `mutex.withLock` compare equal and two under different locks do not — `SplitWrites` pins that
+  two locks are not mutual exclusion.
+- **`DISPATCHER_CONFINED` names its dispatcher because "one dispatcher" is not "one thread".**
+  The 213 main-confined sites are single-threaded — composition, UI events and platform callbacks
+  are one thread however they were reached (`SharedScreen` pins that a callback and a
+  recomposition are the same context). The 4 on `Dispatchers.IO` are a pool:
+  `TarEntryWriter.current`/`.output`/`.written` and `SiblingProotTranslation.normalizeInRoot`'s
+  `out` are written inside one `withContext(Dispatchers.IO)` block, so the verdict means "one
+  dispatcher, not one thread" and the report prints which.
+- **The 140 unresolved are where a race could hide, and the survey says so.** Three mechanisms
+  stop a context from being determined: a call through our own port interface stops at the
+  interface (`RealKernelDebugger.seqBySession` is written in `nextSeq` under `seqLock`, but
+  `setBreakpoints` is reached through `KernelDebugger`, so the implementation is never walked); an
+  injected `applicationScope: CoroutineScope` parameter has no default to resolve — a
+  `withContext(ioDispatcher)` does, and `Defaulted` pins that a parameter's default
+  `Dispatchers.IO` is read; and a node no entry reaches inherits nothing. One unknown path makes
+  the site `INHERITED_UNRESOLVED` — never a guess in the confined direction (`Mixed` pins it).
+- **`thread {}` and `Handler.post` bodies are not walk nodes** (the walk's own caveat): their
+  callees charge to the enclosing declaration, but the survey reads the thread context from the
+  call site, and two accesses in two `thread {}` bodies are two threads while two in one body are
+  one — `TwoThreads` and `OneThread` pin both.
+- **1,031 site-named references could not be resolved**, 587 fewer than before imports were
+  excluded: `import androidx.compose.foundation.layout.Box` names a declaration to bring in and
+  reads nothing, so import and package lines are not accesses (`CodeReference`). What remains are
+  member references on receivers the stdlib-only classpath cannot type (`Modifier.size`,
+  `painter.color`, `ProcessBuilder.start`) — recorded, never dropped, and never counted as an
+  access either.
+
+```sh
+# the race survey — the measurement itself; report lands under the gitignored module build/
+scripts/gradlew-jbr :call-graph:walk --args="--races"
+R=call-graph/build/reports/call-graph-races.txt
+tail -1 "$R"   # summary sites=469 confined=106 locked=6 dispatcher_confined=217 unconfined=0 inherited_unresolved=140 unresolved=1031
+grep -c "^site " "$R"                                    # 469
+grep "^site " "$R" | awk '{print $2}' | sort | uniq -c   # the nine kinds, 156 VAR … 2 CHANNEL
+grep "^site .*verdict=LOCKED" "$R"                       # the six lock-guarded sites
+grep "^site .*verdict=UNCONFINED" "$R"                   # none
+grep -c "dispatcher=DISPATCHER:Dispatchers.IO" "$R"      # 32 paths on the IO pool
+grep -c "^  path dispatcher=inherits " "$R"              # 654 paths with no context of their own
+grep -c "^unresolved " "$R"                              # 1031
+grep "^unresolved " "$R" | awk '{print $2}' | sort | uniq -c | sort -rn | head   # what could not resolve
+```
+
+The verdicts (T4) follow; the Areas row opens rather than examines.

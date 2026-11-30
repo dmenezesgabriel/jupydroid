@@ -195,7 +195,7 @@ One TDD unit each (red → green → refactor), one conventional commit each.
 - [x] **T2 — the walk.** Every entry point walked; the per-entry-point reachable leaf set and the
   cost read land in the ledger as a produced command and its output. The `## Call graph — AUD-016`
   section lands in `parity-ledger.md` with the Areas row.
-- [ ] **T3 — the race survey.** The shared mutable state census and its dispatcher/confinement
+- [x] **T3 — the race survey.** The shared mutable state census and its dispatcher/confinement
   analysis, per open decision 5; verdicts per site.
 - [ ] **T4 — the verdicts.** Per finding: the reference verdict, the our-state verdict and the
   obligation — `absent` → `GAP-NNN` (next free ≈ `GAP-219`), `undocumented` → an ADR, `defect` → a

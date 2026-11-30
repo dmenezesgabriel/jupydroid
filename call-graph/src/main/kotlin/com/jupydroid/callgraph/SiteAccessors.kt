@@ -24,6 +24,7 @@ import org.jetbrains.kotlin.psi.psiUtil.collectDescendantsOfType
  */
 class SiteAccessors(private val session: CallGraphSession, private val census: MutableSiteCensus) {
   private val shape = WalkNodeShape()
+  private val contexts = ContextClassifier(session)
 
   fun accesses(): AccessResult {
     val names = siteShortNames()
@@ -47,7 +48,7 @@ class SiteAccessors(private val session: CallGraphSession, private val census: M
   private fun collectIn(file: KtFile, names: Set<String>, lists: AccessLists) {
     val references =
       file.collectDescendantsOfType<KtNameReferenceExpression> { reference ->
-        reference.getReferencedName() in names
+        reference.getReferencedName() in names && CodeReference.isCode(reference)
       }
     references.forEach { reference -> classify(reference, lists) }
   }
@@ -76,6 +77,7 @@ class SiteAccessors(private val session: CallGraphSession, private val census: M
       node,
       SourceLocations.pathOf(reference),
       SourceLocations.lineOf(reference),
+      contexts.evidenceWithin(reference),
     )
   }
 

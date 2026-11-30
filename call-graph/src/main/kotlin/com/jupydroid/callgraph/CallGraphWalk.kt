@@ -1,12 +1,8 @@
 package com.jupydroid.callgraph
 
-import com.intellij.psi.util.PsiTreeUtil
 import org.jetbrains.kotlin.analysis.api.symbols.KaCallableSymbol
 import org.jetbrains.kotlin.psi.KtCallExpression
-import org.jetbrains.kotlin.psi.KtClassOrObject
-import org.jetbrains.kotlin.psi.KtConstructor
 import org.jetbrains.kotlin.psi.KtElement
-import org.jetbrains.kotlin.psi.KtNamedFunction
 
 /** One resolved call: [caller] names [callee] at a source location. */
 data class CallEdge(val caller: String, val callee: String, val path: String, val line: Int)
@@ -64,7 +60,7 @@ class CallGraphWalk(private val session: CallGraphSession) {
 
   private fun visitCall(call: KtCallExpression, callerId: String, state: WalkState) {
     val symbol = session.resolveCallee(call)
-    val target = targetOf(symbol)
+    val target = WalkTarget.of(symbol)
     if (target == null) {
       recordUnresolved(call, symbol, callerId, state)
       return
@@ -73,14 +69,6 @@ class CallGraphWalk(private val session: CallGraphSession) {
     val calleeId = shape.nodeIdOf(target)
     state.edges += CallEdge(callerId, calleeId, site.path, site.line)
     visit(target, state)
-  }
-
-  /** The walkable node a resolved callee is: our function, our class, or a constructor's class. */
-  private fun targetOf(symbol: KaCallableSymbol?): KtElement? {
-    val element = symbol?.psi
-    if (element is KtNamedFunction || element is KtClassOrObject) return element
-    val constructor = element as? KtConstructor<*>
-    return constructor?.let { owner -> PsiTreeUtil.getParentOfType(owner, KtClassOrObject::class.java) }
   }
 
   private fun recordUnresolved(call: KtCallExpression, symbol: KaCallableSymbol?, callerId: String, state: WalkState) {

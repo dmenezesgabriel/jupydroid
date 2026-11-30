@@ -7,16 +7,21 @@ import kotlin.system.exitProcess
 /** The report `--all` writes, under the module's gitignored `build/` — produced, never stored. */
 private const val REPORT_PATH = "call-graph/build/reports/call-graph-walk.txt"
 
+/** The report `--races` writes: one verdict per mutable site, produced, never stored. */
+private const val RACE_REPORT_PATH = "call-graph/build/reports/call-graph-races.txt"
+
 /**
  * The walker's measurement (ADR-0184): the entry-point census over the app's main sources, then one
  * entry point walked to its leaves — or every entry point with `--all`, which writes the
- * per-entry-point reachable sets to `call-graph/build/reports/call-graph-walk.txt`. A measurement,
- * not a gate — nothing in the build fails on its output (`scripts/read_port_surface.py`'s
- * convention).
+ * per-entry-point reachable sets to `call-graph/build/reports/call-graph-walk.txt`. `--races` runs
+ * the race survey instead and writes one verdict per mutable site to
+ * `call-graph/build/reports/call-graph-races.txt`. A measurement, not a gate — nothing in the build
+ * fails on its output (`scripts/read_port_surface.py`'s convention).
  *
  * ```
  * scripts/gradlew-jbr :call-graph:walk --args "MainActivity.onCreate"
  * scripts/gradlew-jbr :call-graph:walk --args "--all"
+ * scripts/gradlew-jbr :call-graph:walk --args "--races"
  * ```
  */
 fun main(arguments: Array<String>) {
@@ -36,6 +41,14 @@ private fun printCensus(entries: List<EntryPoint>) {
 }
 
 private fun runRequestedWalk(repoRoot: Path, session: CallGraphSession, entries: List<EntryPoint>, wanted: String?) {
+  if (wanted == "--races") {
+    surveyRaces(repoRoot, session)
+    return
+  }
+  walkRequested(repoRoot, session, entries, wanted)
+}
+
+private fun walkRequested(repoRoot: Path, session: CallGraphSession, entries: List<EntryPoint>, wanted: String?) {
   val walk = CallGraphWalk(session)
   if (wanted == "--all") {
     walkEveryEntry(repoRoot, entries, walk)
@@ -43,10 +56,20 @@ private fun runRequestedWalk(repoRoot: Path, session: CallGraphSession, entries:
   }
   val target = entries.firstOrNull { entry -> matches(entry, wanted) }
   if (target == null) {
-    println("no entry point matches ${wanted ?: "<none>"}; pass one, e.g. MainActivity.onCreate, or --all")
+    println("no entry point matches ${wanted ?: "<none>"}; pass one, e.g. MainActivity.onCreate, --all or --races")
     return
   }
   printWalk(repoRoot, walk.walk(target))
+}
+
+private fun surveyRaces(repoRoot: Path, session: CallGraphSession) {
+  val result = RaceSurvey(session).survey()
+  val lines = RaceReport(repoRoot).lines(result)
+  val reportPath = repoRoot.resolve(RACE_REPORT_PATH)
+  Files.createDirectories(reportPath.parent)
+  Files.write(reportPath, lines)
+  println(lines.last())
+  println("report: $reportPath")
 }
 
 private fun walkEveryEntry(repoRoot: Path, entries: List<EntryPoint>, walk: CallGraphWalk) {
