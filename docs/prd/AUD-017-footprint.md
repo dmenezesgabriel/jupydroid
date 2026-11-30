@@ -221,7 +221,7 @@ One TDD unit each (red → green → refactor), one conventional commit each.
   `isMinifyEnabled = false`, the assets tree and the app data/cache split. `read_apk_payload.py`
   and `read_rootfs_payload.py` with fixture tests; the adb-only
   `scripts/footprint-artifacts-driver.sh`. Findings become rows for T6; a defect is fixed red-first.
-- [ ] **T4b — the Space's own directories, read on the tablet.** J4's remaining half: the Space's
+- [x] **T4b — the Space's own directories, read on the tablet.** J4's remaining half: the Space's
   directories through a `du`-printing notebook cell, because the installed release is not
   debuggable and its terminal's rows are drawn rather than composed. `read_space_dirs.py` and the
   notebook fixture with tests; `scripts/footprint-space-size-driver.sh` on the tablet; the app

@@ -91,25 +91,21 @@ printf 'screen=%sx%s\n' "$SCREEN_W" "$SCREEN_H" >>"$OUT/device.txt"
 # shellcheck source=scripts/footprint-ui.sh
 . "$ROOT/scripts/footprint-ui.sh"
 
-# --- navigation ------------------------------------------------------------------------------
-
-launch_app() {
-  adb_shell am force-stop "$APP"
-  sleep 1
-  adb_shell am start -n "$ACTIVITY" >/dev/null
-}
-
 # --- the Spaces home, shared with the other footprint drivers ---------------------------------
 
 # shellcheck source=scripts/footprint-space.sh
 . "$ROOT/scripts/footprint-space.sh"
 
-open_notebook() {
-  local center
-  open_space
-  center="$(wait_center "$ROW" 30)" || fail "the browser never listed $ROW"
-  tap_center "$center"
-  wait_center "Tab: $ROW" "$OPEN_TIMEOUT_SECONDS" >/dev/null || fail "$ROW never opened"
+# --- the fixture import, shared with the other footprint drivers ------------------------------
+
+# shellcheck source=scripts/footprint-notebook.sh
+. "$ROOT/scripts/footprint-notebook.sh"
+
+# The emulator's debug build is seeded through `run-as` by footprint-dev36-notebook-driver.sh;
+# importing through the VIEW door is the tablet's path, because its release is not debuggable.
+ensure_fixture() {
+  [ "$TABLET" = 1 ] || return 0
+  refresh_fixture "$FIXTURE" "$ROW"
 }
 
 hide_keyboard() { adb_shell input keyevent 111 >/dev/null 2>&1 || true; sleep 0.3; }
@@ -180,54 +176,6 @@ focus_cell() { # focus_cell <source-label> [--probe]
   return 1
 }
 
-# --- the fixture on the tablet ---------------------------------------------------------------
-
-import_fixture() {
-  local remote="/sdcard/Download/$ROW" media_id
-  "${ADB_DEVICE[@]}" push "$FIXTURE" "$remote" >/dev/null
-  adb_shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file://$remote" >/dev/null 2>&1 || true
-  sleep 2
-  media_id="$(adb_shell content query --uri content://media/external/file --projection _id:_display_name |
-    grep -F "$ROW" | grep -m1 -oE '_id=[0-9]+' | cut -d= -f2 | tr -d '\r')"
-  [ -n "$media_id" ] || fail "no MediaStore id for $ROW after the push"
-  adb_shell am force-stop "$APP"
-  adb_shell "am start -a android.intent.action.VIEW -d 'content://media/external/file/$media_id' -t '*/*' -f 0x1 $APP" \
-    >/dev/null
-  wait_center "Tab: $ROW" "$OPEN_TIMEOUT_SECONDS" >/dev/null || fail "the import never opened $ROW"
-  adb_shell am force-stop "$APP"
-}
-
-delete_row() { # delete_row <name> - the browser's row menu, then the dialog's own Delete
-  local center
-  center="$(wait_center "$1" 20 --on-screen)" || return 1
-  read -r x y <<<"$center"
-  adb_shell input swipe "$x" "$y" "$x" "$y" 900 >/dev/null
-  sleep 1
-  tap_label "Delete" --on-screen || return 1
-  sleep 1
-  # The dialog's title reads "Delete" too; the button is the lower of the two.
-  tap_label "Delete" --on-screen --last || return 1
-  sleep 1
-  if center_of "$1" --on-screen >/dev/null; then
-    echo "$1 is still listed after the delete" >&2
-    return 1
-  fi
-}
-
-ensure_fixture() {
-  local center
-  [ "$TABLET" = 1 ] || return 0
-  launch_app
-  open_space
-  if center="$(center_of "$ROW" --on-screen)"; then
-    echo "removing the previous $ROW so this run starts from the fixture" >&2
-    delete_row "$ROW" || fail "could not remove the previous $ROW"
-  fi
-  adb_shell am force-stop "$APP"
-  echo "importing $ROW through the app's VIEW door" >&2
-  import_fixture
-}
-
 # --- the readings ----------------------------------------------------------------------------
 
 gfx_reset() { adb_shell dumpsys gfxinfo "$APP" reset >/dev/null 2>&1 || true; }
@@ -275,7 +223,7 @@ measure_open() { # measure_open <state-dir>
   gfx_reset
   zero_baseline "$1"
   adb_shell am start -n "$ACTIVITY" >/dev/null
-  open_notebook
+  open_notebook "$ROW"
   sleep "$SETTLE_SECONDS"
   cpu_after "$1"
   capture "$1"

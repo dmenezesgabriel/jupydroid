@@ -11,7 +11,14 @@
 # A real server's first start on the tablet is long, so the Stop wait is 90 seconds.
 set -euo pipefail
 
-# shellcheck disable=SC2154 # the caller's fail, center_of, tap_center and wait_center
+# shellcheck disable=SC2154 # the caller's fail, adb_shell, APP, ACTIVITY, center_of, tap_center and wait_center
+
+# Launching is the first step of reaching a Space; the caller names the app and its activity.
+launch_app() {
+  adb_shell am force-stop "$APP"
+  sleep 1
+  adb_shell am start -n "$ACTIVITY" >/dev/null
+}
 
 start_base() { # start_base - Run, and wait for the Stop that means it returned
   local center
