@@ -64,6 +64,7 @@ Five, each obliging something different. The full definition is in
 | Code health | `AUD-011` | examined — below |
 | Security posture | `AUD-012` | examined — below |
 | Visual consistency and the theme matrix | `AUD-014` | examined — below, the tablet half's verdicts (two panes, then one pane: the tab surfaces, the launcher, the side panels, More's rail, the Spaces home and the dialogs), the high-contrast verdict, the phone half at one pane and the insets, gaps and unused space of the tablet at two panes, at one pane and in the dialogs, and of the phone, and the touch targets and names off the captured dumps, and 200% font scale on the tablet at two panes, at one pane and in the dialogs, and on the phone |
+| Object calisthenics | `AUD-015` | opened — the census measured, no verdicts yet |
 
 ---
 
@@ -4593,4 +4594,99 @@ adb shell settings put system font_scale 2.0                                    
 grep -rn 'Icon(' app/src/main --include='*.kt' | wc -l                           # 98 icon sites, none sized from the font
 grep -rnE 'Icon\(' -A4 app/src/main --include='*.kt' | grep -oE 'size\([A-Za-z_0-9.]+\)' | sort | uniq -c   # the 11 fixed sizes
 python3 scripts/read_font_scale_fit.py <dir>/scale-1.0/device-night-no/app-System <dir>/scale-2.0/device-night-no/app-System 240  # the dumps the ratios come off
+```
+
+## Object calisthenics — `AUD-015`
+
+**The surface is the Kotlin tree's own style against four rules — `else` leaves, control-flow
+nesting, chain traversals and abbreviated names — measured by a detekt ruleset written for the
+audit.** There is no reference command surface here either (the `AUD-011` shape): the rules
+restate or propose Working-Agreement prose, not a package's commands, so
+`read_ledger_partition.py` and `read_ledger_verdicts.py` have nothing to own and are unchanged.
+What the census produces is a count per rule, per module, per source set — T3 turns those counts
+into verdicts.
+
+**The detector is `:detekt-rules`** — a plain JVM module whose `JupydroidRuleSetProvider`
+registers four rules through detekt's ServiceLoader, wired into consumers by
+`detektPlugins(project(":detekt-rules"))` (`detekt-rules/` and the four `detektPlugins` call sites
+in `app`, `extension-api`, `extensions/git`, `extensions/ai` `build.gradle.kts`). Each rule's
+predicate is pinned as fixture Kotlin in `detekt-rules/src/test/resources/cases/` — what counts
+and what does not is tested, not argued:
+
+| Rule | Predicate the census counts | Pinned at |
+|---|---|---|
+| `NoElse` | every `else` leaf — an `if`'s else keyword (each `else if` link its own) and a `when` entry's `else ->`, reported with the kind in the message | `ElseBranches.kt` |
+| `NestedControlFlowDepth` | `if`/`when`/`for`/`while`/`do`/`try` and lambdas each +1 inside a function body, per named declaration — a named `fun`/`class` is a boundary, not another level | `NestedControlFlow.kt` |
+| `OneDotPerExpression` | `.` and `?.` links in the outermost `KtQualifiedExpression`, reported at two or more; `::` is a reference not a traversal; a head resolving to a package or a class (`kotlin.collections.listOf`, `LocalFoo.current`) is qualification, exempt; a head typed as a `builderTypes` entry is a fluent builder, exempt. `RequiresAnalysisApi` | `DotChains.kt` |
+| `NoAbbreviatedNames` | a declared name (function, property, parameter, class, type parameter) whose camelCase/snake_case tokens contain a token of the `abbreviations` dictionary — token-level, so `count` does not match `cnt` but `cfg_document` matches `cfg` | `AbbreviatedNames.kt` |
+
+**How the measurement runs.** The ruleset stays inactive until `config/detekt/detekt.yml` carries
+a `jupydroid:` block, so the census appended one, ran detekt, harvested
+`*/build/reports/detekt/*.md` and reverted the file. Two findings about the machinery itself:
+
+- **`RequiresAnalysisApi` rules only run in `full` analysis.** The aggregate `detekt` task passes
+  `--analysis-mode light`; the per-compilation tasks the `dev.detekt` plugin registers —
+  `detektDebug`, `detektDebugUnitTest`, `detektDebugAndroidTest` on Android modules, `detektMain` /
+  `detektTest` on JVM ones — pass the compilation's `--classpath` and run `full`. Under `light`
+  `OneDotPerExpression` was skipped silently (the descriptor is dropped with "'<name>' requires
+  type resolution but it was run without it"): three rules counted, a fourth ruled zero by
+  absence. The census below is the `full` run.
+- **`androidTest` is outside the aggregate task's scope.** The light `detekt` read 1,196 kt files
+  on `:app`; the three per-compilation tasks read 675 + 521 + 278 = **1,474** — the difference is
+  `src/androidTest` to the file. The per-compilation run is also the complete one.
+
+**References — 0 of 7 enforce these rules.** A mature project's toolchain enforcing object
+calisthenics would have been the model; none does, so the census is measured against our own
+stated style (the `AUD-011` verdicts for "early returns" and "max 2 levels" stand as `convention`
+until T3 re-judges them):
+
+| Reference | Enforces any of the four? | Closest mechanism |
+|---|---|---|
+| `vscode` @ `3f3380c668d07649b953eb8278354b2f263ea6ff` | no | `naming-convention` limited to PascalCase classes; hygiene filters cover copyright, indentation, unicode |
+| `jupyterlab` @ `7f0e690680a763d3c3db5dc0231803b0ba0e1e12` | adjacent | `switch-exhaustiveness-check: error` — the constructive half of no-`else`: an exhaustive `when` needs no `else` arm |
+| `intellij-community` @ `406a27a8da071c59b052719fe6f1208c613e96b5` | no | `.editorconfig` formatting plus a fatal-errors-only Qodana profile; its own tree uses `else` pervasively |
+| `vscode-jupyter` @ `f01d80ca0aa0dfdfa1d2e10a08943e12b776d155` | no | prettier + `@typescript-eslint` defaults |
+| `termux-app` @ `3df69d1da197dd9bd71a3bafd902dffd720576b4` | no | `.editorconfig` plus Android lint defaults |
+| `jediterm` @ `377b76e682a5f86bcbb18a318386f530dbebf5c1` | no | `ij_any_else_on_new_line` places the `else`; it does not ban it |
+| `winlator` @ `fb66541b93a4eb3ee585a433b4c7b20544d58e40` | no | no workflows, no lint configuration |
+| the shipped rootfs | n/a | a Python artifact the gates watch, not a watcher (`AUD-011`'s verdict) |
+
+**The census.** 1,611 kt files across five modules and three source sets, `allowedDepth: 1`,
+`builderTypes` = `java.lang.StringBuilder`/`java.lang.StringBuffer`, and a 62-token candidate
+dictionary of word-shortenings (`args`, `btn`, `cfg`, `ctx`, `env`, `mgr`, `msg`, `num`, `op`,
+`param`, `spec`, `tmp`, … — standard acronyms like `ui`/`api`/`sdk` excluded). **12,382** findings:
+
+| Rule | app | extension-api | extensions/git | extensions/ai | detekt-rules | Total |
+|---|---|---|---|---|---|---|
+| `NoElse` | 781 | 2 | 3 | 36 | 0 | **822** — 629 `else` keywords, 193 `else ->` entries |
+| `NestedControlFlowDepth` | 2,172 | 6 | 14 | 142 | 0 | **2,334** — depth 2: 1,689; 3: 445; 4: 156; 5: 34; 6: 7; 7: 2; 8: 1 |
+| `OneDotPerExpression` | 8,424 | 13 | 26 | 375 | 22 | **8,860** — 2 links: 6,567; 3: 1,766; 4: 430; 5: 78; 6: 12; 7: 3; 8: 2; 11: 1; 13: 1 |
+| `NoAbbreviatedNames` | 354 | 0 | 0 | 12 | 0 | **366** — tokens: `spec` 99, `env` 66, `args` 55, `msg` 52, `params` 23, `seq`/`op` 10, `img` 9, `tmp` 8, eighteen more ≤5 |
+
+The shapes T3's open decisions now hang on: chains live in test code (`src/test` +
+`src/androidTest` carry 7,062 of 8,860 — fixtures, scripted fakes and assertion fluents, against
+1,798 in `src/main`); `else ->` entries are a quarter of rule 1's leaves and sit mostly in `when`
+over open subjects; nesting beyond depth 4 is 44 sites, not a tail; and `spec` is half the
+abbreviation count because `*_SPEC` constants name kernel/space specifications — a dictionary
+call, not a typo count.
+
+Produced, never stored (the activation block reverts afterward — `git status` must read clean on
+`config/detekt/detekt.yml`):
+
+```sh
+# append the jupydroid: block to config/detekt/detekt.yml (NoElse, NestedControlFlowDepth
+# allowedDepth 1, OneDotPerExpression builderTypes, NoAbbreviatedNames abbreviations), then:
+scripts/gradlew-jbr --stop                                   # only if the daemon cached a stale ruleset jar
+scripts/gradlew-jbr :app:detektDebug :app:detektDebugUnitTest :app:detektDebugAndroidTest \
+  :extension-api:detektDebug :extension-api:detektDebugUnitTest \
+  :extensions:git:detektDebug :extensions:git:detektDebugUnitTest \
+  :extensions:ai:detektDebug :extensions:ai:detektDebugUnitTest \
+  :detekt-rules:detektMain :detekt-rules:detektTest
+grep -hE "^### jupydroid," */build/reports/detekt/*.md extensions/*/build/reports/detekt/*.md
+grep -hoE "nests control flow [0-9]+ levels" <reports> | sort | uniq -c        # the depth histogram
+grep -hoE "chains [0-9]+ traversals" <reports> | sort -n | uniq -c             # the chain histogram
+grep -hoE "abbreviated token \`[a-z]+\`" <reports> | sort | uniq -c | sort -rn # the token census
+git checkout config/detekt/detekt.yml
+# per-rule tests: scripts/gradlew-jbr :detekt-rules:test
+# the fail-closed proof: the same run without the jupydroid: block reports zero jupydroid findings
 ```

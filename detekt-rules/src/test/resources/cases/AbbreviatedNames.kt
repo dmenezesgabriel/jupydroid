@@ -1,7 +1,8 @@
 package cases
 
-// NoAbbreviatedNames's predicate, pinned: a declaration's name is a finding when it matches the
-// rule's `abbreviations` dictionary, and the dictionary applies to every named declaration —
+// NoAbbreviatedNames's predicate, pinned: a declaration's name is a finding when any of its
+// camelCase or snake_case tokens is in the rule's `abbreviations` dictionary, and the dictionary
+// applies to every named declaration —
 // class, object, function, property and parameter, the catch parameter included. Two classes of
 // carve-out the dictionary never contains: single letters Kotlin makes idiomatic (`it`, `e`, `i`,
 // `j`, `k`, `x`, `y`, `z`) and names nobody could lengthen (`onCreate` stays `onCreate` — only
@@ -17,6 +18,10 @@ class Mgr {
     // ^ one finding: local properties count.
     return tmp
   }
+
+  fun calcTotal(num: Int): Int = num + 1
+  // ^ two findings: `calc` inside `calcTotal` — a name matches when any of its camelCase or
+  // snake_case tokens is in the dictionary, not only when the whole name is — plus `num`.
 
   val btn = "press"
   // ^ one finding: member properties count.

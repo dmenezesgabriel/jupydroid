@@ -16,7 +16,10 @@ class JupydroidRuleSetProvider : RuleSetProvider {
   override fun instance(): RuleSet = RuleSet(
     ruleSetId,
     mapOf(
+      RuleName("NestedControlFlowDepth") to ::NestedControlFlowDepth,
+      RuleName("NoAbbreviatedNames") to ::NoAbbreviatedNames,
       RuleName("NoElse") to ::NoElse,
+      RuleName("OneDotPerExpression") to ::OneDotPerExpression,
     ),
   )
 }

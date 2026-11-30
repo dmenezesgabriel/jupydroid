@@ -22,16 +22,16 @@ class NoElse(config: Config) :
     URI.create("https://github.com/dmenezesgabriel/jupydroid/blob/main/AGENTS.md"),
   ) {
   override fun visitIfExpression(expression: KtIfExpression) {
-    expression.elseKeyword?.let(::reportElse)
+    expression.elseKeyword?.let { reportElse(it, "`else` keyword") }
     super.visitIfExpression(expression)
   }
 
   override fun visitWhenEntry(entry: KtWhenEntry) {
-    if (entry.isElse) reportElse(entry)
+    if (entry.isElse) reportElse(entry, "`else ->` entry")
     super.visitWhenEntry(entry)
   }
 
-  private fun reportElse(element: PsiElement) {
-    report(Finding(Entity.from(element), "An `else` leaf is a second path a reader must hold."))
+  private fun reportElse(element: PsiElement, kind: String) {
+    report(Finding(Entity.from(element), "An $kind is a second path a reader must hold."))
   }
 }

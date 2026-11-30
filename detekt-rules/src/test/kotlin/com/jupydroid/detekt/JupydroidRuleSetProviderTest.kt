@@ -20,13 +20,20 @@ class JupydroidRuleSetProviderTest {
     assertTrue(providers.any { it is JupydroidRuleSetProvider })
   }
 
+  private val ruleNames = listOf(
+    "NestedControlFlowDepth",
+    "NoAbbreviatedNames",
+    "NoElse",
+    "OneDotPerExpression",
+  )
+
   @Test
   fun theRulesetServesItsRules() {
     val provider = JupydroidRuleSetProvider()
     val ruleSet = provider.instance()
 
     assertEquals("jupydroid", provider.ruleSetId.value)
-    assertEquals(RuleName("NoElse"), ruleSet.rules.keys.single())
+    assertEquals(ruleNames.map(::RuleName).toSet(), ruleSet.rules.keys)
   }
 
   @Test
@@ -34,6 +41,6 @@ class JupydroidRuleSetProviderTest {
     val rules = JupydroidRuleSetProvider().instance().rules.values.map { it(Config.empty) }
 
     rules.forEach { assertNotNull(it) }
-    assertEquals(listOf("NoElse"), rules.map { it.ruleName.value })
+    assertEquals(ruleNames.sorted(), rules.map { it.ruleName.value }.sorted())
   }
 }

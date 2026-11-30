@@ -187,7 +187,7 @@ verdicts stand until this census re-measures them per rule.
   fixture and its unit test is green; the module's own Kotlin passes the same gates it helps
   enforce. A mechanism that fails here falls back to the tree-sitter route before four rules are
   written on it.
-- [ ] **T2 — the census.** All four rules implemented with rule unit tests; the tree walked; the
+- [x] **T2 — the census.** All four rules implemented with rule unit tests; the tree walked; the
   per-rule findings produced — the command and its counts are the measurement. The
   `## Object calisthenics — AUD-015` section lands in `parity-ledger.md` with the produced commands,
   and the Areas row is added.

@@ -45,4 +45,8 @@ dependencies {
     testImplementation(libs.detekt.api)
     testImplementation(libs.detekt.test.utils)
     testImplementation(libs.junit)
+
+    // The module's own Kotlin passes the same gates it helps enforce: a project cannot depend on
+    // itself, so the built jar goes on the plugin classpath by path, built first.
+    detektPlugins(files(layout.buildDirectory.file("libs/detekt-rules.jar")).builtBy("jar"))
 }
