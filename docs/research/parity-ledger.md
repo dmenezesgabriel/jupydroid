@@ -64,7 +64,7 @@ Five, each obliging something different. The full definition is in
 | Code health | `AUD-011` | examined — below |
 | Security posture | `AUD-012` | examined — below |
 | Visual consistency and the theme matrix | `AUD-014` | examined — below, the tablet half's verdicts (two panes, then one pane: the tab surfaces, the launcher, the side panels, More's rail, the Spaces home and the dialogs), the high-contrast verdict, the phone half at one pane and the insets, gaps and unused space of the tablet at two panes, at one pane and in the dialogs, and of the phone, and the touch targets and names off the captured dumps, and 200% font scale on the tablet at two panes, at one pane and in the dialogs, and on the phone |
-| Object calisthenics | `AUD-015` | opened — the census measured, the verdicts are recorded below, and the detector is in the gates: the four rules active behind a generated baseline, the hook on the per-compilation tasks |
+| Object calisthenics | `AUD-015` | examined — below, the four-rule census and its verdicts, the detector adopted in the gates behind per-compilation baselines |
 
 ---
 
