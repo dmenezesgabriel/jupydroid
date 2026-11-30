@@ -31,6 +31,7 @@ data class WalkNode(val id: String, val loops: Int, val loopCalls: Int)
 class CallGraphWalk(private val session: CallGraphSession) {
   private val roots = EntryPointRoots(session)
   private val shape = WalkNodeShape()
+  private val targets = CallTargets(session)
 
   fun walk(entryPoint: EntryPoint): WalkResult {
     val root = roots.rootOf(entryPoint)
@@ -60,12 +61,16 @@ class CallGraphWalk(private val session: CallGraphSession) {
 
   private fun visitCall(call: KtCallExpression, callerId: String, state: WalkState) {
     val symbol = session.resolveCallee(call)
-    val target = WalkTarget.of(symbol)
-    if (target == null) {
+    val reached = targets.of(symbol)
+    if (reached.isEmpty()) {
       recordUnresolved(call, symbol, callerId, state)
       return
     }
     val site = callSiteOf(call)
+    reached.forEach { target -> cross(target, callerId, site, state) }
+  }
+
+  private fun cross(target: KtElement, callerId: String, site: CallSite, state: WalkState) {
     val calleeId = shape.nodeIdOf(target)
     state.edges += CallEdge(callerId, calleeId, site.path, site.line)
     visit(target, state)

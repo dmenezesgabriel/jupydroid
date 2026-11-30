@@ -22,6 +22,7 @@ internal class ContextWalk(private val session: CallGraphSession) {
   private val shape = WalkNodeShape()
   private val classifier = ContextClassifier(session)
   private val callbacks = CallbackContext()
+  private val targets = CallTargets(session)
 
   /** Every node the entries reach and the confinements it is reached under. */
   fun contexts(entries: List<EntryPoint>): Map<String, Set<Confinement>> {
@@ -60,10 +61,12 @@ internal class ContextWalk(private val session: CallGraphSession) {
     out: MutableMap<String, MutableSet<Confinement>>,
   ): Boolean {
     val symbol = session.resolveCallee(call)
-    val target = WalkTarget.of(symbol) ?: return false
+    val reached = targets.of(symbol)
+    if (reached.isEmpty()) return false
     val evidence = classifier.evidenceWithin(call)
     val merged = confinements.map { context -> merge(evidence, context) }
-    return walk(target, merged.toSet(), out)
+    val confinementsInBody = merged.toSet()
+    return reached.fold(false) { added, target -> walk(target, confinementsInBody, out) || added }
   }
 
   private fun intrinsicOf(entry: EntryPoint, root: KtElement, out: Map<String, Set<Confinement>>): Set<Confinement> {

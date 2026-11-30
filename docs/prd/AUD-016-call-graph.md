@@ -197,7 +197,7 @@ One TDD unit each (red → green → refactor), one conventional commit each.
   section lands in `parity-ledger.md` with the Areas row.
 - [x] **T3 — the race survey.** The shared mutable state census and its dispatcher/confinement
   analysis, per open decision 5; verdicts per site.
-- [ ] **T4a — the walk expands interface dispatch.** A call through one of our own interfaces stops
+- [x] **T4a — the walk expands interface dispatch.** A call through one of our own interfaces stops
   at the interface declaration, so the implementations' bodies are never walked and no context
   reaches them — 443 edges in the produced report target `domain/port`, and it is one of the three
   mechanisms behind the 140 `INHERITED_UNRESOLVED` sites. A fixture pins an interface with a default

@@ -10,6 +10,7 @@ import org.jetbrains.kotlin.analysis.api.standalone.StandaloneAnalysisAPISession
 import org.jetbrains.kotlin.analysis.api.standalone.StandaloneAnalysisAPISessionBuilder
 import org.jetbrains.kotlin.analysis.api.symbols.KaCallableSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbol
+import org.jetbrains.kotlin.analysis.api.symbols.symbol
 import org.jetbrains.kotlin.analysis.project.structure.builder.buildKtLibraryModule
 import org.jetbrains.kotlin.analysis.project.structure.builder.buildKtSourceModule
 import org.jetbrains.kotlin.idea.references.mainReference
@@ -17,6 +18,7 @@ import org.jetbrains.kotlin.platform.jvm.JvmPlatforms
 import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtNameReferenceExpression
+import org.jetbrains.kotlin.psi.KtNamedFunction
 import java.nio.file.Path
 
 /**
@@ -68,6 +70,22 @@ class CallGraphSession private constructor(private val session: StandaloneAnalys
     val memberCalls = calls.filterIsInstance<KaCallableMemberCall<*, *>>()
     val single = memberCalls.singleOrNull()
     single?.symbol
+  }
+
+  /**
+   * The declarations [function] overrides, transitively — an interface's member included when the
+   * override reaches it through another override. This is the front end half of the implementation
+   * index, which is how a call through one of our own interfaces reaches the code that actually runs.
+   *
+   * ```
+   * session.overriddenFunctionsOf(boldRenderer.render).map { it.name }   // ["render"]
+   * ```
+   */
+  fun overriddenFunctionsOf(function: KtNamedFunction): List<KtNamedFunction> = analyze(function) {
+    val callable = function.symbol
+    val overridden = callable.allOverriddenSymbols
+    val declarations = overridden.mapNotNull { symbol -> symbol.psi as? KtNamedFunction }
+    declarations.toList()
   }
 
   companion object {
