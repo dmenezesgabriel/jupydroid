@@ -19,6 +19,10 @@ The cost, measured on the committed tree with `/usr/bin/time -v`, two runs each:
 | `:call-graph:walk --args="--all"` | 1:09.86, 1:15.23 | 128 MB | 25.6 MB | byte-identical (`sha256 18f9fdb3…`) |
 | `:call-graph:walk --args="--races"` | 3:22.18, 3:16.95 | 128 MB | 389 KB | byte-identical (`sha256 d24c7993…`) |
 
+The table is the T4c read, before the two fixes the verdicts found; the fixes add one resolved edge,
+and [`docs/research/parity-ledger.md`](../research/parity-ledger.md) carries the final tree's
+34,332.
+
 The gate question is not only cost. The survey's only tree-level boolean is its `UNCONFINED` count,
 and that count is not a sound pass/fail: the first full read was `unconfined=0` while **17 real
 races existed**. They were `INHERITED_UNRESOLVED` — reached through an injected scope parameter with

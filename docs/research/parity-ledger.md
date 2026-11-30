@@ -4777,18 +4777,18 @@ from 30 confinement paths today, 7 before the expansion.
 |---|---|---|---|---|---|
 | `PLATFORM_CALLBACK` | 47 | 2,696 | 755 | 3,051 | 57.4 |
 | `UI_EVENT` | 32 | 1,197 | 484 | 656 | 37.4 |
-| `RUNTIME_BODY` | 263 | 11,210 | 5,593 | 7,677 | 42.6 |
+| `RUNTIME_BODY` | 263 | 11,211 | 5,591 | 7,679 | 42.6 |
 | `RECOMPOSITION` | 374 | 19,228 | 7,172 | 25,508 | 51.4 |
-| **total** | **716** | **34,331** | **14,004** | **36,892** | |
+| **total** | **716** | **34,332** | **14,002** | **36,894** | |
 
-`summary walked=716 edges=34331 leaves=14004 opaque=36892`. Distinct graph: **5,186 unique edges,
-3,364 unique nodes, 911 unique leaf names, 3,877 unique opaque sites**. Every one of the 716
+`summary walked=716 edges=34332 leaves=14002 opaque=36894`. Distinct graph: **5,186 unique edges,
+3,364 unique nodes, 911 unique leaf names, 3,878 unique opaque sites**. Every one of the 716
 entries rooted — zero walks found no declaration.
 
 - **The classpath is the wall the opaque share measures.** The session carries one library
   module, `kotlin-stdlib` (`CallGraphSession.over`): stdlib calls resolve to qualified leaf
   names, but Compose, coroutines and androidx calls resolve to *opaque* — `resolveToCall()`
-  returns nothing where the callee's jar is absent. 52% of call occurrences (3,877 unique
+  returns nothing where the callee's jar is absent. 52% of call occurrences (3,878 unique
   sites) are opaque, dominated by Compose DSL (`Text`, `remember`, `Column`, `padding`,
   `mutableStateOf`) — framework calls whose nodes were never ours to walk. The walk *through
   our declarations* is complete; a third-party classpath would only attach library nodes to it.
@@ -4844,14 +4844,14 @@ a dispatch back to the caller's own declaration.
 # the walk — the measurement itself; report lands under the gitignored module build/
 scripts/gradlew-jbr :call-graph:walk --args="--all"
 R=call-graph/build/reports/call-graph-walk.txt
-tail -1 "$R"                                                    # summary walked=716 edges=34331 leaves=14004 opaque=36892
+tail -1 "$R"                                                    # summary walked=716 edges=34332 leaves=14002 opaque=36894
 grep -c "^entry " "$R"                                          # 716
 grep -c "^entry PLATFORM_CALLBACK " "$R"                        # per-family counts (47/32/263/374)
 # unique resolved edges / nodes / leaf names / opaque sites
 grep "^  edge " "$R" | sort -u | wc -l                          # 5186
 grep "^  node " "$R" | sed -E 's/ loops=.*//' | sort -u | wc -l # 3364
 grep "^  leaf " "$R" | sort -u | wc -l                          # 911
-grep "^  opaque " "$R" | sed -E 's/.* at (.*)/\1/' | sort -u | wc -l   # 3877
+grep "^  opaque " "$R" | sed -E 's/.* at (.*)/\1/' | sort -u | wc -l   # 3878
 # the cost read: loop-owning nodes, their per-loop calls, recursion as self-edges
 grep "^  node " "$R" | grep -vE "loops=0 " | sed -E 's/^  node //' | sort -u | wc -l   # 97
 grep -oE "loops=[0-9]+" "$R" | sort | uniq -c                   # 0:21483 1:507 2:43
