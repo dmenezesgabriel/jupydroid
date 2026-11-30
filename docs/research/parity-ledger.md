@@ -64,7 +64,7 @@ Five, each obliging something different. The full definition is in
 | Code health | `AUD-011` | examined — below |
 | Security posture | `AUD-012` | examined — below |
 | Visual consistency and the theme matrix | `AUD-014` | examined — below, the tablet half's verdicts (two panes, then one pane: the tab surfaces, the launcher, the side panels, More's rail, the Spaces home and the dialogs), the high-contrast verdict, the phone half at one pane and the insets, gaps and unused space of the tablet at two panes, at one pane and in the dialogs, and of the phone, and the touch targets and names off the captured dumps, and 200% font scale on the tablet at two panes, at one pane and in the dialogs, and on the phone |
-| Object calisthenics | `AUD-015` | opened — the census measured, no verdicts yet |
+| Object calisthenics | `AUD-015` | opened — the census measured and the verdicts are recorded below; the detector is not yet in the gates |
 
 ---
 
@@ -4689,4 +4689,54 @@ grep -hoE "abbreviated token \`[a-z]+\`" <reports> | sort | uniq -c | sort -rn #
 git checkout config/detekt/detekt.yml
 # per-rule tests: scripts/gradlew-jbr :detekt-rules:test
 # the fail-closed proof: the same run without the jupydroid: block reports zero jupydroid findings
+```
+
+### The verdicts
+
+`T3`. **The reference verdict is `absent` for all four rules** — no reference toolchain holds a
+calisthenics rule on its own tree, and jupyterlab's `switch-exhaustiveness-check` is the adjacent
+mechanism for rule 1's `else ->` half only. 0 of 7 is the finding, not a reason to drop: adoption
+is the item's mandate, so the verdicts judge the *debt each adoption costs* and the classes the
+counts split into. A debt class's obligation is a `GAP-NNN` in `architecture.md` §11; the fix items
+that repair the debt are `T5`'s to name; the gate each adopted rule joins is `T4`'s.
+
+| Finding class | Measured | Verdict | Obligation |
+|---|---|---|---|
+| `else` keywords, expression position (`= if (c) a else b`, `return if`, lambda bodies, arguments) | ~460 of 629 | **absent** | `GAP-214` — Kotlin's ternary; repair restructures to `?:`, `takeIf` or a statement plus early return |
+| `else` keywords, statement position | ~169 of 629 | **absent** | `GAP-214` — guard clauses and early returns |
+| `else ->` on an enum/sealed subject | 16 of the 97 subject-`when` sites in `src/main` | **absent** | `GAP-214` — drop the arm and let the compiler prove exhaustiveness (jupyterlab's shape): `CellAction`, `CellOutput`, `CellKind`, `EscapeState`, `NotebookChordIntent`, `LauncherCommand`, `KernelChoice`, `CompiledQuery`, kotlinx's `JsonElement` |
+| `else ->` on an open subject or a subject-less `when {}` | 162 in `src/main`, 15 in test sources | **absent** | `GAP-214` — repair is a restructure: an exhaustive hierarchy or a guarded chain, not a keyword swap |
+| control flow past the stated two levels | 645 of 2,334 (266 in `src/main`) | **absent** | `GAP-215` — "max 2 levels of indentation" measured; depth 1 (proposed) vs 2 (stated) is `T4`'s `allowedDepth` call — 1,689 sit at depth 2 |
+| nesting tail, depth ≥5 | 26 in `src/main`, 24 lambda-driven | **absent** | `GAP-215` — Compose content blocks and `buildJsonObject` trees, sequenced apart from the control-flow repairs |
+| chain traversals, `src/main` | 1,798 of 8,860 | **absent** | `GAP-216` — real tell-don't-ask (`row.heading.key`, `uiState.value.notebookId`, `capped.matches.size`) beside the idioms the predicate also counts (`model[field]?.jsonPrimitive?.content`, `listFiles().orEmpty().asList()`) |
+| chain traversals, `src/test` + `src/androidTest` | 7,062 of 8,860 | **absent** | `GAP-216` — fixtures, scripted fakes and assertion fluents; the repair items sequence `src/main` first |
+| abbreviation tokens after exclusions | ~201 of 366 | **absent** | `GAP-217` — `args` 55, `msg` 52, `params` 23 and the ≤10 tail |
+| `spec` (99) and `env` (66) tokens | 165 of 366 | `adapted` | the domain's own vocabulary — `KernelSpec`, `kernelspec`, the shipped `jupydroid-env` tool, a kernelspec's `env` wire key — the enforced dictionary is pinned from this census at `T4`, not counted as debt |
+| the commit gate's detekt wiring | light-mode, `main`+`test` only | **absent** | `GAP-218` — `RequiresAnalysisApi` rules never fire and `src/androidTest` is unseen until the hook runs the per-compilation tasks (`detektDebug*`/`detektMain`/`detektTest`) |
+
+**No `undocumented`, no `defect`.** Every difference a verdict names has its reason in writing —
+the fixtures pin what each rule counts, and the domain-vocabulary call is recorded beside its
+row — and nothing measured behaves against its own intent: the light-mode hole is in the
+*wiring* (`absent`), not in `OneDotPerExpression`, whose `RequiresAnalysisApi` declaration is the
+honest answer a `light` run drops. Method, where a read was by hand (ADR-0067: a verdict with a
+stated method beats a number with none): the `else ->` subjects were classified by reading each
+site's enclosing `when` — 97 subject sites of the 178, 16 resolving to an enum/sealed/kotlinx-sealed type;
+the expression-vs-statement `else` split classifies the `if`'s own line (`= if (`, `return if`,
+`-> if`, `, if`, `{ if` are expression position) and is approximate; the depth≥5 tail was read
+site by site. The splits:
+
+```sh
+# per-rule, per-source-set counts off the reports the census left on disk
+# (the per-compilation names only — detekt.xml is the aggregate light run, partial by design)
+for f in app extension-api detekt-rules extensions/git extensions/ai; do
+  echo "== $f"; grep -hoE 'source="detekt.(NoElse|NestedControlFlowDepth|OneDotPerExpression|NoAbbreviatedNames)"' \
+    $f/build/reports/detekt/{debug,debugUnitTest,debugAndroidTest,main,test}.xml 2>/dev/null | sort | uniq -c
+done
+# `else ->` sites with their enclosing when's subject — the sealed/enum read starts there
+grep -oE 'source="detekt.NoElse"' app/build/reports/detekt/debug.xml | wc -l   # 684 in src/main
+grep -rnoE '\}\s*else\s+if' app/src/main extension-api/src/main extensions/*/src/main --include='*.kt'
+# the depth>=5 tail — 26 sites, 24 under ui/ or in DSL builders
+grep -hoE "nests control flow [5-9] levels" app/build/reports/detekt/debug.md | sort | uniq -c
+# the abbreviation token census — spec/env excluded as domain vocabulary
+grep -hoE "abbreviated token \`[a-z]+\`" */build/reports/detekt/*.md extensions/*/build/reports/detekt/*.md | sort | uniq -c | sort -rn
 ```

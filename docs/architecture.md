@@ -2252,6 +2252,60 @@ Space-side `python3 -c` connect with `JUPYDROID_SIGSYS_LOG` watched for a trappe
 lands on the guest's pty while its relay is alive, so every non-interactive command in the demo now runs with
 `< /dev/null` - typed mid-command, a line otherwise goes to the guest and never reaches the shell.
 
+### GAP-214 — 822 `else` leaves stand against the adopted no-`else` rule
+
+The AUD-015 census of the Kotlin tree: 629 `else` keywords — roughly 460 in expression position
+(`val x = if (c) a else b`, Kotlin's ternary, whose repair restructures to `?:`, `takeIf` or a
+statement plus early return) and roughly 169 in statement position (guard-convertible) — and 193
+`else ->` entries. Of the 178 `else ->` in `src/main`, 16 sit on enum/sealed subjects (`CellAction`,
+`CellOutput`, `CellKind`, `EscapeState`, `NotebookChordIntent`, `LauncherCommand`, `KernelChoice`,
+`CompiledQuery`, kotlinx's `JsonElement`), where dropping the arm lets the compiler prove
+exhaustiveness — jupyterlab's `switch-exhaustiveness-check` shape; the rest sit on open subjects or
+subject-less `when {}`, where the repair is a restructure, not a keyword swap. The repair items
+convert the leaves to guard clauses, exhaustive `when`s and early returns — the Working Agreement's
+"early returns over nested ifs" made enforceable.
+
+### GAP-215 — Control flow nests past the stated two levels in 645 functions
+
+The census ran `NestedControlFlowDepth` at `allowedDepth: 1` and counted 2,334 functions past one
+level — 1,689 at depth 2, 445 at 3, 156 at 4, 44 deeper. The Working Agreement's "max 2 levels of
+indentation" puts the debt at depth ≥3: 645 sites, 266 of them in `src/main`; detekt's own
+`NestedBlockDepth` is active but at depth 4 with block semantics (no lambdas counted), so the stated
+rule is ungated at its stated threshold. The deep tail is lambda-driven, not `if`-nesting — 24 of the
+26 depth ≥5 sites in `src/main` are Compose content blocks and `buildJsonObject` trees, the class the
+repair items sequence apart from the control-flow repairs. Adopted depth — 2 (stated) or 1 (the
+item's wording) — is the gate task's call; both numbers are produced.
+
+### GAP-216 — 8,860 expressions traverse past one link
+
+`OneDotPerExpression` counts every `.`/`?.` link past one on an outermost `KtQualifiedExpression`:
+1,798 findings in `src/main` and 7,062 in `src/test`/`src/androidTest` (fixtures, scripted fakes and
+assertion fluents). The `src/main` sites mix real tell-don't-ask violations — `row.heading.key`,
+`uiState.value.notebookId`, `capped.matches.size` — with idioms the predicate also counts, `?.`
+navigation (`model[field]?.jsonPrimitive?.content`) and collection pipelines
+(`listFiles().orEmpty().asList()`); package/type heads and a `builderTypes` list are exempt. The
+repair items split the Demeter repairs from the idiom conversions and sequence `src/main` first; the
+rule is unstated today — the item proposes it — so the gate gets a prose home when it joins.
+
+### GAP-217 — About 200 declared names carry abbreviation tokens
+
+The 62-token candidate dictionary matched 366 declarations. `spec` (99) and `env` (66) are the
+domain's own vocabulary — `KernelSpec`, `kernelspec`, the shipped `jupydroid-env` tool and a
+kernelspec's `env` wire key — not abbreviations; the enforced dictionary is pinned from the census
+when the rule joins the gate. The remaining ~201 sites carry `args` (55), `msg` (52), `params` (23),
+`seq`, `op`, `img`, `tmp`, `exec` and a ≤4 tail — the repair items rename them to the spelled forms.
+
+### GAP-218 — The commit gate's detekt runs light over `main`+`test` only
+
+The `detekt` pre-commit hook runs the aggregate tasks (`scripts/gradlew-jbr detekt
+:extension-api:detekt :extensions:git:detekt :extensions:ai:detekt :detekt-rules:detekt`), which pass
+`--analysis-mode light`: `RequiresAnalysisApi` rules are dropped silently — `OneDotPerExpression` read
+a false zero until the census ran the per-compilation tasks — and `src/androidTest` is outside the
+aggregate task's source sets (1,196 vs 1,474 kt files on `:app`). The per-compilation tasks
+(`detektDebug`, `detektDebugUnitTest`, `detektDebugAndroidTest` on Android modules; `detektMain`,
+`detektTest` on JVM ones) run `full` with the compilation's classpath. Until the hook names them, an
+activated rule 3 — and the androidTest half of all four — is a gate that cannot fire.
+
 ---
 
 ## 12. Glossary

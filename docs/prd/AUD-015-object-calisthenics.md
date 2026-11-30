@@ -191,14 +191,14 @@ verdicts stand until this census re-measures them per rule.
   per-rule findings produced — the command and its counts are the measurement. The
   `## Object calisthenics — AUD-015` section lands in `parity-ledger.md` with the produced commands,
   and the Areas row is added.
-- [ ] **T3 — the verdicts.** Per rule: the reference verdict, the our-state verdict and the
-  obligation — `absent` → `GAP-NNN` (next free ≈ `GAP-213`), `undocumented` → an ADR, `defect` → a
+- [x] **T3 — the verdicts.** Per rule: the reference verdict, the our-state verdict and the
+  obligation — `absent` → `GAP-NNN` (next free ≈ `GAP-214`), `undocumented` → an ADR, `defect` → a
   red-first fix in this slice. Splits per rule as the counts demand (the `AUD-014` precedent).
 - [ ] **T4 — the detector joins the gates.** The rules activated in `config/detekt/detekt.yml` —
   baseline or clean tree per open decision 3; the adopted rules stated per open decision 5;
   `androidTest` scope applied per open decision 4; the whole hook set green with `--all-files`.
 - [ ] **T5 — close.** The Areas row set to `examined`; the fix items named as a `JD-NNN` row (next
-  free ≈ `JD-103`) if the findings warrant repairs of their own; this PRD deleted per ADR-0001; the
+  free ≈ `JD-110`) if the findings warrant repairs of their own; this PRD deleted per ADR-0001; the
   backlog row edited and `← next` moved to `AUD-016`.
 
 ## Out of scope
