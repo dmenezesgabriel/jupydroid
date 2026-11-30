@@ -184,7 +184,7 @@ State: absent on all four. This item builds the measurement first; the repairs i
 
 One TDD unit each (red → green → refactor), one conventional commit each.
 
-- [ ] **T1 — the entry points pinned, the walk spiked.** The four families' predicates written as
+- [x] **T1 — the entry points pinned, the walk spiked.** The four families' predicates written as
   fixture Kotlin per open decision 1; the census produced over the real tree with tests (a fixture
   tree yields exactly the expected list; the real tree yields a stable count). The walk mechanism
   spiked end-to-end: a standalone AA session (or the `@RequiresAnalysisApi` route) resolving one

@@ -233,9 +233,10 @@ repos:
           :extensions:git:ktlintMainSourceSetCheck :extensions:git:ktlintTestSourceSetCheck
           :extensions:ai:ktlintMainSourceSetCheck :extensions:ai:ktlintTestSourceSetCheck
           :detekt-rules:ktlintMainSourceSetCheck :detekt-rules:ktlintTestSourceSetCheck
+          :call-graph:ktlintMainSourceSetCheck :call-graph:ktlintTestSourceSetCheck
         language: system
         pass_filenames: false
-        files: &gradle_inputs '^(app/|extension-api/|extensions/|detekt-rules/|gradle/|config/|tools/grammars/|(build|settings)\.gradle\.kts$|gradle\.properties$|(settings|buildscript)-gradle\.lockfile$|\.editorconfig$|gradlew(\.bat)?$|(LICENSE|NOTICE|THIRD_PARTY\.md|SOURCE_OFFER\.md)$|scripts/(gradlew-jbr|java-home\.sh)$|\.pre-commit-config\.yaml$)'
+        files: &gradle_inputs '^(app/|extension-api/|extensions/|detekt-rules/|call-graph/|gradle/|config/|tools/grammars/|(build|settings)\.gradle\.kts$|gradle\.properties$|(settings|buildscript)-gradle\.lockfile$|\.editorconfig$|gradlew(\.bat)?$|(LICENSE|NOTICE|THIRD_PARTY\.md|SOURCE_OFFER\.md)$|scripts/(gradlew-jbr|java-home\.sh)$|\.pre-commit-config\.yaml$)'
       # Per-compilation tasks only: the `detekt` aggregate and `*SourceSet` tasks run
       # --analysis-mode light, which drops RequiresAnalysisApi rules without a word, and no light
       # task reads src/androidTest - the aggregate is a strict subset of these (ADR-0016).
@@ -247,6 +248,7 @@ repos:
           :extensions:git:detektDebug :extensions:git:detektDebugUnitTest
           :extensions:ai:detektDebug :extensions:ai:detektDebugUnitTest
           :detekt-rules:detektMain :detekt-rules:detektTest
+          :call-graph:detektMain :call-graph:detektTest
         language: system
         pass_filenames: false
         files: *gradle_inputs
@@ -268,7 +270,7 @@ repos:
       # test file that cannot compile still passed the gate until it was named (ADR-0016).
       - id: unit-tests
         name: unit tests, and androidTest compiles
-        entry: scripts/gradlew-jbr :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :extension-api:testDebugUnitTest :extensions:git:testDebugUnitTest :extensions:ai:testDebugUnitTest :detekt-rules:test
+        entry: scripts/gradlew-jbr :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :extension-api:testDebugUnitTest :extensions:git:testDebugUnitTest :extensions:ai:testDebugUnitTest :detekt-rules:test :call-graph:test
         language: system
         pass_filenames: false
         files: *gradle_inputs

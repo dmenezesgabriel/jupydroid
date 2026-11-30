@@ -34,6 +34,9 @@ junit = "4.13.2"
 # build cache, on the build host only); 2.4.21 is the newest stable past it. The ref also
 # versions the compose-compiler and kotlin-serialization plugins, which release on KGP's train.
 kotlin = "2.4.21"
+# The compiler detekt's Analysis API distribution was built against (detekt-cli's own pin). The
+# call-graph walker runs the AA on it, so the front end and the compiler cannot skew.
+kotlinCompiler = "2.4.0"
 kotlinxSerialization = "1.11.0"
 antlr = "4.13.2"
 pmd = "7.29.0"
@@ -113,6 +116,11 @@ detekt-api = { module = "dev.detekt:detekt-api", version.ref = "detekt" }
 # Upstream's rule-test harness (`compileContentForTest`); detekt-test itself is unusable at
 # alpha.5 — it requires a `detekt-api-test-fixtures` capability upstream never publishes.
 detekt-test-utils = { module = "dev.detekt:detekt-test-utils", version.ref = "detekt" }
+# The call-graph walker's Kotlin front end: detekt's repackaged Analysis API (the `Ka*` surface and
+# its FIR implementation), its standalone session builder, and the compiler they run on.
+detekt-analysis-api = { module = "dev.detekt:detekt-kotlin-analysis-api", version.ref = "detekt" }
+detekt-analysis-api-standalone = { module = "dev.detekt:detekt-kotlin-analysis-api-standalone", version.ref = "detekt" }
+kotlin-compiler = { module = "org.jetbrains.kotlin:kotlin-compiler", version.ref = "kotlinCompiler" }
 # Markdown for the cells' prose. BSD-2-Clause, pure Java, and its AST is walked directly -
 # org.commonmark.renderer is a separate package we never touch, so no HTML and no WebView.
 commonmark = { module = "org.commonmark:commonmark", version.ref = "commonmark" }
