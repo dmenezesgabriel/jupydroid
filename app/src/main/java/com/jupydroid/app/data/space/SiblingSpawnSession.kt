@@ -10,6 +10,7 @@ import kotlinx.coroutines.launch
 import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * One client connection on the spawn socket, run to the guest's end: decode already done
@@ -37,9 +38,16 @@ class SiblingSpawnSession(private val spaceDir: File, private val launcher: Sibl
     closeInput: () -> Unit = { input.close() },
   ) = coroutineScope {
     val process = spawn(request, ptySlavePath, output) ?: return@coroutineScope
-    var inbound: Job? = null
-    val outbound = launch { pumpEventsOut(process, output, closeInput) { inbound?.cancel() } }
-    inbound = launch { pumpFramesIn(process, input) { outbound.cancel() } }
+    // The two pumps cancel each other from the IO pool, so the job is published rather than
+    // shared as a plain local (ADR-0185).
+    val inbound = AtomicReference<Job?>(null)
+    val outbound = launch {
+      pumpEventsOut(process, output, closeInput) {
+        val inboundJob = inbound.get()
+        inboundJob?.cancel()
+      }
+    }
+    inbound.set(launch { pumpFramesIn(process, input) { outbound.cancel() } })
   }
 
   /** The guest's events out as frames; its end closes the client's input so the peer pump can leave. */

@@ -224,13 +224,15 @@ One TDD unit each (red → green → refactor), one conventional commit each.
   it). Red first wherever a test can fail — the containers' lost update is the candidate; the
   `--races` re-run is the produced proof where it cannot, the shape T4b-3's own field took. The
   mechanism choice becomes an ADR with this unit.
-- [ ] **T4b-4b — the single-reference fields and the inbound job.** `NotebookCellRuns.interrupting`,
+- [x] **T4b-4b — the single-reference fields and the inbound job.** `NotebookCellRuns.interrupting`,
   `NotebookDebugger.stoppedSession`, `NotebookHistory.wrote`, `NotebookKernelSession.preferredKernel`
   and `.opened`, `NotebookPersistence.notebook` and `.gone`, and `SiblingSpawnSession.serve.inbound`
   confined or published: an `AtomicReference`/`AtomicBoolean` per site, its compound updates as
   `getAndSet`/`compareAndSet`/`updateAndGet` — the conditional-update primitive the row names. The
   produced proof is the `--races` re-run; a test that can fail comes first where the behaviour is
-  observable.
+  observable. A ninth site, `NotebookPersistence.stamp`, joined while reading the class: the survey
+  read it `DISPATCHER_CONFINED`, but a retained run's checkpoint calls `persist` from `kernelScope`
+  while `adopt` writes the stamp on main.
 - [ ] **T4c — the verdicts.** Per finding: the reference verdict, the our-state verdict and the
   obligation — `absent` → `GAP-NNN` (next free ≈ `GAP-219`), `undocumented` → an ADR, `defect` → a
   red-first fix in its own task above. The walker's gate status decided here (open decision in

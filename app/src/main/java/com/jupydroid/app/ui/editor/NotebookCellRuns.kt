@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Clock
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Running cells against the notebook's kernel: one of them, or all of them in order.
@@ -63,8 +64,13 @@ internal class NotebookCellRuns(
    */
   private val noteEdited: () -> Unit,
 ) {
-  /** Set while an interrupt is in flight, so the stop is reported as cancelled and not as error. */
-  private var interrupting: String? = null
+  /**
+   * Set while an interrupt is in flight, so the stop is reported as cancelled and not as error.
+   *
+   * Atomic because the press writes it on the screen's thread and the run's epilogue reads and
+   * clears it on [scope], a retained run outliving the screen that stopped it (ADR-0174, ADR-0185).
+   */
+  private val interrupting = AtomicReference<String?>(null)
 
   private val _inFlight = MutableStateFlow(0)
 
@@ -182,7 +188,7 @@ internal class NotebookCellRuns(
     // Remembered rather than applied now: the cell is still executing, and the kernel will
     // report a KeyboardInterrupt through the ordinary output path. This is what tells the stop
     // apart from the user's own code raising.
-    interrupting = running
+    interrupting.set(running)
     scope.launch {
       try {
         session.whileOpen { open -> kernelGateway.interrupt(open) }
@@ -239,8 +245,7 @@ internal class NotebookCellRuns(
     }
 
     val raised = uiState.value.outputs[cell.id].orEmpty().any { it is CellOutput.Error }
-    val cancelled = interrupting == cell.id
-    interrupting = null
+    val cancelled = interrupting.getAndSet(null) == cell.id
     uiState.update { state ->
       val at = clock.instant()
       if (cancelled) state.cancellingRun(cell.id, at) else state.finishedRun(cell.id, at, failed = raised)
@@ -294,7 +299,7 @@ internal class NotebookCellRuns(
         // `interrupting` is the kept ask, honored at the one point that sees both it and the
         // resolved session. The empty flow leaves the kernel idle - no interrupt POST is owed -
         // and lets the run's own epilogue report the cell CANCELLED.
-        if (interrupting == cell.id) return@reopeningIfStale emptyFlow()
+        if (interrupting.get() == cell.id) return@reopeningIfStale emptyFlow()
         val attached = debugger.startSession(open, cell)
         val watcher = if (attached) scope.launch { debugger.watchForStop(open, cell) } else null
         kernelGateway.execute(open, cell.id, cell.source).onCompletion { watcher?.cancel() }

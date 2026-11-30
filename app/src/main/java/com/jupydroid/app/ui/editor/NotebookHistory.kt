@@ -5,6 +5,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * The cell being edited, walking through what the kernel has run -
@@ -42,9 +43,11 @@ class NotebookHistory(
    *
    * A flag would be enough for the reference, whose editor reports synchronously. `CodeCellField`
    * reports on a 150 ms debounce, so the edit caused by a write can arrive after the *next* tap
-   * has been made; comparing the text is what stays true whenever it lands.
+   * has been made; comparing the text is what stays true whenever it lands. Atomic because [walk]
+   * writes it on the run's scope while [sourceReported] reads it on the screen's thread
+   * (ADR-0185).
    */
-  private var wrote: String? = null
+  private val wrote = AtomicReference<String?>(null)
 
   /**
    * One walk at a time, because a tap is not instant.
@@ -96,7 +99,7 @@ class NotebookHistory(
     cursor = null
     entries = emptyList()
     batch = FIRST_BATCH
-    wrote = null
+    wrote.set(null)
   }
 
   /**
@@ -106,7 +109,7 @@ class NotebookHistory(
    * would be the first one and the cursor could never leave the newest entry.
    */
   fun sourceReported(source: String) {
-    if (source == wrote) return
+    if (source == wrote.get()) return
     reset()
   }
 
@@ -123,7 +126,7 @@ class NotebookHistory(
         try {
           val at = openedCursor(placeholder) ?: return@withLock
           step(at)
-          wrote = at.current
+          wrote.set(at.current)
           into(at.current)
         } catch (unreachable: IllegalStateException) {
           reset()
