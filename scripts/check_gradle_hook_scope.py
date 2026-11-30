@@ -66,7 +66,6 @@ NOT_GRADLE_INPUTS: tuple[tuple[str, str], ...] = (
     ("commitlint.config.mjs", "the commit tooling"),
     ("commitlint.config.test.mjs", "the commit tooling's test"),
     ("npmrc.test.mjs", "the commit tooling's test"),
-    ("opencode.json", "opencode's settings for the loop's worker sessions"),
     ("package-lock.json", "the commit tooling's lock"),
     ("package.json", "the commit tooling"),
     ("prompt-execution.md", "the execution session's prompt"),
