@@ -232,12 +232,13 @@ repos:
           :extension-api:ktlintMainSourceSetCheck :extension-api:ktlintTestSourceSetCheck
           :extensions:git:ktlintMainSourceSetCheck :extensions:git:ktlintTestSourceSetCheck
           :extensions:ai:ktlintMainSourceSetCheck :extensions:ai:ktlintTestSourceSetCheck
+          :detekt-rules:ktlintMainSourceSetCheck :detekt-rules:ktlintTestSourceSetCheck
         language: system
         pass_filenames: false
-        files: &gradle_inputs '^(app/|extension-api/|extensions/|gradle/|config/|tools/grammars/|(build|settings)\.gradle\.kts$|gradle\.properties$|(settings|buildscript)-gradle\.lockfile$|\.editorconfig$|gradlew(\.bat)?$|(LICENSE|NOTICE|THIRD_PARTY\.md|SOURCE_OFFER\.md)$|scripts/(gradlew-jbr|java-home\.sh)$|\.pre-commit-config\.yaml$)'
+        files: &gradle_inputs '^(app/|extension-api/|extensions/|detekt-rules/|gradle/|config/|tools/grammars/|(build|settings)\.gradle\.kts$|gradle\.properties$|(settings|buildscript)-gradle\.lockfile$|\.editorconfig$|gradlew(\.bat)?$|(LICENSE|NOTICE|THIRD_PARTY\.md|SOURCE_OFFER\.md)$|scripts/(gradlew-jbr|java-home\.sh)$|\.pre-commit-config\.yaml$)'
       - id: detekt
         name: detekt static analysis
-        entry: scripts/gradlew-jbr detekt :extension-api:detekt :extensions:git:detekt :extensions:ai:detekt
+        entry: scripts/gradlew-jbr detekt :extension-api:detekt :extensions:git:detekt :extensions:ai:detekt :detekt-rules:detekt
         language: system
         pass_filenames: false
         files: *gradle_inputs
@@ -259,7 +260,7 @@ repos:
       # test file that cannot compile still passed the gate until it was named (ADR-0016).
       - id: unit-tests
         name: unit tests, and androidTest compiles
-        entry: scripts/gradlew-jbr :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :extension-api:testDebugUnitTest :extensions:git:testDebugUnitTest :extensions:ai:testDebugUnitTest
+        entry: scripts/gradlew-jbr :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :extension-api:testDebugUnitTest :extensions:git:testDebugUnitTest :extensions:ai:testDebugUnitTest :detekt-rules:test
         language: system
         pass_filenames: false
         files: *gradle_inputs

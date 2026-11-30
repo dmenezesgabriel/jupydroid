@@ -176,7 +176,7 @@ verdicts stand until this census re-measures them per rule.
 
 ## Tasks
 
-- [ ] **T1 — the predicates pinned, the mechanism spiked.** The four rules' measurable definitions
+- [x] **T1 — the predicates pinned, the mechanism spiked.** The four rules' measurable definitions
   written as fixture Kotlin per open decision 1. `:detekt-rules` stood up end-to-end — a plain JVM
   module, no Android plugin: `settings.gradle.kts` `include`, its `build.gradle.kts` (`detekt-api`,
   `detekt-test-utils` as the test dep), `META-INF/services` `RuleSetProvider` registration,

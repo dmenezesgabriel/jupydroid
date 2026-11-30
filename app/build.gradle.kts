@@ -156,6 +156,9 @@ dependencies {
     implementation(project(":extensions:git"))
     implementation(project(":extensions:ai"))
 
+    // The repository's own ruleset, loaded onto detekt's classpath via ServiceLoader.
+    detektPlugins(project(":detekt-rules"))
+
     val composeBom = platform(libs.androidx.compose.bom)
     implementation(composeBom)
     androidTestImplementation(composeBom)
@@ -443,7 +446,7 @@ androidComponents {
 
 // --- Duplication gate ----------------------------------------------------------------
 //
-// Fails on a copy of at least CPD_MINIMUM_TOKENS tokens anywhere in the four modules' Kotlin, tests
+// Fails on a copy of at least CPD_MINIMUM_TOKENS tokens anywhere in the modules' Kotlin, tests
 // included. 150 is where the tree measured zero in main and test sources; 100 finds the
 // NotebookSaveConflict/FileSaveConflict pair, which is real and not yet merged.
 val cpdMinimumTokens = 150
@@ -453,7 +456,7 @@ tasks.register<JavaExec>("cpd") {
     group = "verification"
     classpath = cpdTool
     mainClass = "net.sourceforge.pmd.cli.PmdCli"
-    val sourceDirs = listOf(".", "../extension-api", "../extensions/git", "../extensions/ai")
+    val sourceDirs = listOf(".", "../extension-api", "../extensions/git", "../extensions/ai", "../detekt-rules")
         .flatMap { module -> listOf("src/main", "src/test").map { "$module/$it" } }
         .map { layout.projectDirectory.dir(it).asFile }
         .filter { it.isDirectory }

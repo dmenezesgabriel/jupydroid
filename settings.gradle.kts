@@ -35,3 +35,6 @@ include(":app")
 include(":extension-api")
 include(":extensions:git")
 include(":extensions:ai")
+// The repository's own detekt ruleset. A plain JVM module, not Android: a ruleset jar runs on the
+// build host's JVM inside detekt's classpath, never on a device.
+include(":detekt-rules")
