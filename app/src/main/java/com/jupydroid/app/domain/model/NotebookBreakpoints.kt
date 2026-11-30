@@ -16,6 +16,11 @@ package com.jupydroid.app.domain.model
  *
  * Owned by `AppContainer`, moved by `NotebookDebugger`.
  *
+ * **Every method holds this instance's monitor.** The gutter toggles on main while a run's
+ * handshake reads and rewrites the same store from `kernelScope`
+ * (`NotebookDebugger.startSession`), so two threads reach both maps; one monitor keeps
+ * [toggle]'s move across the two maps a single step (ADR-0185).
+ *
  * ```
  * val breakpoints = NotebookBreakpoints()
  * breakpoints.toggle("cell-1", line = 3) // armed
@@ -34,14 +39,17 @@ class NotebookBreakpoints {
    */
   private val everArmedCells = mutableSetOf<String>()
 
+  @Synchronized
   fun forCell(cellId: String): List<Breakpoint> = byCell[cellId].orEmpty()
 
   /** Whether [cellId] has ever carried a breakpoint, even if none does now. */
+  @Synchronized
   fun everArmed(cellId: String): Boolean = cellId in everArmedCells
 
   /** Adds a breakpoint at [line] if none is there yet, or removes it if one already is. */
+  @Synchronized
   fun toggle(cellId: String, line: Int): List<Breakpoint> {
-    val current = forCell(cellId)
+    val current = byCell[cellId].orEmpty()
     val updated = if (current.any { it.line == line }) {
       current.filterNot { it.line == line }
     } else {
@@ -53,6 +61,7 @@ class NotebookBreakpoints {
   }
 
   /** Overwrites [cellId]'s whole list - what a `setBreakpoints` reply does, not an add/remove. */
+  @Synchronized
   fun replace(cellId: String, breakpoints: List<Breakpoint>) {
     byCell[cellId] = breakpoints
   }
@@ -62,8 +71,10 @@ class NotebookBreakpoints {
    * it carried before - `null` clears it back to an ordinary breakpoint. A no-op, [toggle]'s own
    * "nothing to touch" shape, when [line] carries no breakpoint at all.
    */
+  @Synchronized
   fun setCondition(cellId: String, line: Int, condition: String?): List<Breakpoint> {
-    val updated = forCell(cellId).map { if (it.line == line) it.copy(condition = condition) else it }
+    val current = byCell[cellId].orEmpty()
+    val updated = current.map { if (it.line == line) it.copy(condition = condition) else it }
     byCell[cellId] = updated
     return updated
   }

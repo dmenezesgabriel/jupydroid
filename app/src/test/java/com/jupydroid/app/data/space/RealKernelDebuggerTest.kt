@@ -11,6 +11,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -24,6 +25,8 @@ import kotlinx.serialization.json.put
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.concurrent.CountDownLatch
+import kotlin.concurrent.thread
 
 /** The real debugger owes the same contract as the fake, plus the protocol's own rules. */
 class RealKernelDebuggerTest : KernelDebuggerContract() {
@@ -297,7 +300,55 @@ class RealKernelDebuggerTest : KernelDebuggerContract() {
 
   private fun JsonObject.codeArgument(): String = get("code")!!.jsonPrimitive.content
 
+  /**
+   * `dumpCell` runs on the run's own `kernelScope`, and two sessions on one server call it from two
+   * IO workers - so the cache's two maps are written from two threads. A `HashMap` written that way
+   * loses entries, and a lost `codeId` costs a second `debugInfo`/`dumpCell` round trip per cell.
+   */
+  @Test
+  fun concurrentDumpCellsCacheEveryCode() {
+    lateinit var opener: ScriptedKernelSocketOpener
+    opener = ScriptedKernelSocketOpener(reply = { parent -> listOf(echoedDebugReply(opener, parent)) })
+    val debugger = RealKernelDebugger(KernelSockets(SerializedSocketOpener(opener), FakeKernelLifecycle()))
+    val start = CountDownLatch(1)
+    val workers = (0 until THREAD_COUNT).map { threadIndex -> thread { dumpMany(debugger, threadIndex, start) } }
+    start.countDown()
+    workers.forEach(Thread::join)
+    val sentByTheFirstPass = debugCommandsSent(opener).size
+
+    repeat(THREAD_COUNT * PER_THREAD) { index -> runBlocking { debugger.dumpCell(SESSION, "x = $index") } }
+
+    assertEquals("a cached code must cost no round trip", sentByTheFirstPass, debugCommandsSent(opener).size)
+  }
+
+  private fun dumpMany(debugger: RealKernelDebugger, threadIndex: Int, start: CountDownLatch) = runBlocking {
+    start.await()
+    repeat(PER_THREAD) { index -> debugger.dumpCell(SESSION, "x = ${threadIndex * PER_THREAD + index}") }
+  }
+
   /** Null for the `kernel_info_request` handshake frame every request's `askOnce` sends first. */
   private fun String.debugCommandOrNull(): String? =
     Json.parseToJsonElement(this).jsonObject["content"]!!.jsonObject["command"]?.jsonPrimitive?.content
+
+  private companion object {
+    const val THREAD_COUNT = 8
+    const val PER_THREAD = 25
+  }
+}
+
+/**
+ * [ScriptedKernelSocketOpener] records what was sent in plain lists, so it tolerates one send at a
+ * time; a concurrent ask needs that serialization without serializing the cache under test.
+ */
+private class SerializedSocketOpener(private val delegate: KernelSocketOpener) : KernelSocketOpener {
+  private val lock = Any()
+
+  override fun open(kernelId: String, sessionId: String, onEvent: (JupyterSocketEvent) -> Unit): JupyterSocket {
+    val socket = delegate.open(kernelId, sessionId, onEvent)
+    return object : JupyterSocket {
+      override fun send(frame: String): Boolean = synchronized(lock) { socket.send(frame) }
+
+      override fun close() = synchronized(lock) { socket.close() }
+    }
+  }
 }

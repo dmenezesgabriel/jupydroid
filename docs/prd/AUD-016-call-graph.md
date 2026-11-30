@@ -213,7 +213,7 @@ One TDD unit each (red → green → refactor), one conventional commit each.
 - [x] **T4b-3 — the remaining verdicts.** The `INHERITED_UNRESOLVED` production sites left after
   T4b-1 and the `UNCONFINED` site are hand-read and given per-site verdicts; the race table is
   updated.
-- [ ] **T4b-4a — the containers and the socket references they pair with.** The seven
+- [x] **T4b-4a — the containers and the socket references they pair with.** The seven
   non-thread-safe containers (`KernelSessionRegistry.tracked`,
   `NotebookBreakpoints.byCell`/`.everArmedCells`, `BaseSpaceKernelDebugger.attachedSessions`,
   `IssuedSessions.ids`, `CellDumpCache`'s two maps) and the two `trackedSockets` fields whose

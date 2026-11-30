@@ -19,6 +19,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import java.util.concurrent.ConcurrentHashMap
 
 /** A `debug_reply` reporting `success: false` - the DAP-level failure the reply itself names. */
 class DebugRequestFailedException(command: String, message: String?) :
@@ -218,14 +219,16 @@ private suspend inline fun tolerating(alreadyDonePhrase: String, block: () -> Un
  * `dumpCell` reply named for a `codeId` [CellCodeId] already predicted - so a cell whose text has
  * not changed needs neither request sent twice.
  *
- * Unsynchronized on purpose: a race on the very first `dumpCell`/`debugInfo` for a session costs
- * one extra, harmless round trip (the kernel's own `dumpCell` is idempotent for identical code),
- * not a wrong answer - not worth a second `Mutex` beside [RealKernelDebugger]'s own `seqLock`,
- * which guards something a race on *would* corrupt.
+ * **Concurrent maps, not a lock**: two sessions on one server call this from two IO workers, and
+ * the fetch it caches is itself a suspension, so no monitor could hold the read-modify-write.
+ * A race on the very first `dumpCell`/`debugInfo` for a session still costs one extra, harmless
+ * round trip (the kernel's own `dumpCell` is idempotent for identical code), not a wrong answer -
+ * `putIfAbsent` is what keeps that the only cost, where a plain `HashMap` written from two threads
+ * loses entries (ADR-0185).
  */
 private class CellDumpCache {
-  private val hashParamsBySession = mutableMapOf<String, DebugInfoHashParams>()
-  private val dumpedPathsBySession = mutableMapOf<String, MutableMap<String, String>>()
+  private val hashParamsBySession = ConcurrentHashMap<String, DebugInfoHashParams>()
+  private val dumpedPathsBySession = ConcurrentHashMap<String, ConcurrentHashMap<String, String>>()
 
   suspend fun sourcePathFor(
     session: KernelSession,
@@ -233,9 +236,13 @@ private class CellDumpCache {
     debugInfo: suspend () -> JsonObject,
     dumpCell: suspend () -> JsonObject,
   ): String {
-    val params = hashParamsBySession.getOrPut(session.id) { debugInfoHashParams(debugInfo()) }
+    val params = hashParamsBySession[session.id] ?: debugInfoHashParams(debugInfo()).let { fetched ->
+      hashParamsBySession.putIfAbsent(session.id, fetched) ?: fetched
+    }
     val codeId = CellCodeId.codeId(code, params.hashSeed, params.tmpFilePrefix, params.tmpFileSuffix)
-    return dumpedPathsBySession.getOrPut(session.id) { mutableMapOf() }
-      .getOrPut(codeId) { KernelDebugReplies.sourcePath(dumpCell()) }
+    val paths = dumpedPathsBySession.computeIfAbsent(session.id) { ConcurrentHashMap() }
+    return paths[codeId] ?: KernelDebugReplies.sourcePath(dumpCell()).let { dumped ->
+      paths.putIfAbsent(codeId, dumped) ?: dumped
+    }
   }
 }

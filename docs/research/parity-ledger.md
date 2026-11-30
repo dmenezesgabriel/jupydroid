@@ -65,7 +65,7 @@ Five, each obliging something different. The full definition is in
 | Security posture | `AUD-012` | examined — below |
 | Visual consistency and the theme matrix | `AUD-014` | examined — below, the tablet half's verdicts (two panes, then one pane: the tab surfaces, the launcher, the side panels, More's rail, the Spaces home and the dialogs), the high-contrast verdict, the phone half at one pane and the insets, gaps and unused space of the tablet at two panes, at one pane and in the dialogs, and of the phone, and the touch targets and names off the captured dumps, and 200% font scale on the tablet at two panes, at one pane and in the dialogs, and on the phone |
 | Object calisthenics | `AUD-015` | examined — below, the four-rule census and its verdicts, the detector adopted in the gates behind per-compilation baselines |
-| Call graph and the concurrency surface | `AUD-016` | opened — the walk expands interface dispatch, the race survey's one determinable race is repaired, and the 53 unresolved production sites are read by hand (17 cross-context), the verdicts follow |
+| Call graph and the concurrency surface | `AUD-016` | opened — the walk expands interface dispatch, the race survey's determinable races are repaired, and the 53 unresolved production sites are read by hand (17 cross-context; nine now confined, eight to come), the verdicts follow |
 
 ---
 
@@ -4873,14 +4873,14 @@ front end could not resolve, and a totals line.
 
 | Verdict | Sites | What it says |
 |---|---|---|
-| `CONFINED` | 107 | confined by construction — flows, channels, atomics, concurrent collections, Compose state |
-| `LOCKED` | 22 | every access path shares one lock |
+| `CONFINED` | 109 | confined by construction — flows, channels, atomics, concurrent collections, Compose state |
+| `LOCKED` | 29 | every access path shares one lock |
 | `DISPATCHER_CONFINED` | 253 | every path runs on one context — main 245, `Dispatchers.IO` 8 |
 | `UNCONFINED` | 0 | two contexts reach the site with no common lock |
-| `INHERITED_UNRESOLVED` | 87 | at least one path's context could not be determined |
+| `INHERITED_UNRESOLVED` | 78 | at least one path's context could not be determined |
 
-469 sites in the 743-file tree: 155 `VAR`, 139 `CAPTURED_LOCAL`, 68 `COLLECTION`, 63 `STATE_FLOW`,
-16 `COMPOSE_STATE`, 12 `SHARED_FLOW`, 9 `ATOMIC`, 5 `CONCURRENT`, 2 `CHANNEL`. Every verdict is a
+469 sites in the 743-file tree: 155 `VAR`, 139 `CAPTURED_LOCAL`, 66 `COLLECTION`, 63 `STATE_FLOW`,
+16 `COMPOSE_STATE`, 12 `SHARED_FLOW`, 9 `ATOMIC`, 7 `CONCURRENT`, 2 `CHANNEL`. Every verdict is a
 predicate pinned as fixture Kotlin under `call-graph/src/test/resources/confinement/` — one class
 per verdict, `RaceSurveyTest` asserts the table.
 
@@ -4895,18 +4895,21 @@ per verdict, `RaceSurveyTest` asserts the table.
   stale read is not reproducible deterministically, so the produced measurement is the proof
   (`JupyterServerLauncherSpaceTest`/`StopTest` and `JupyterSpaceServersExitTest` cover every
   modified line).
-- **22 `LOCKED`**: the six the first read found — `KernelSockets.sessionSockets`,
+- **29 `LOCKED`**: the six the first read found — `KernelSockets.sessionSockets`,
   `SessionSocket.greeted`, `PerRunningServer.current` and `.generation` (under `buildLock`),
   `SpaceServer.started`, `NotebookHistory.cursor` — plus seven the expansion reached:
   `FakeLanguageServerPort.changes`/`.closed`, `FakeServerLauncher.exited`,
   `JupyterServerLauncher.connection`, `LspFraming.readFrame.read`, `RunningServer.documents`,
-  `ServerPool.servers` — and `JupyterSpaceServers.servers`, a site used as its own monitor
-  (`synchronized(servers) { … }`). A lock acquisition is not an access of what it names: the
-  reference in `synchronized(site)`'s argument position is skipped before resolution
-  (`SelfGuarded` pins it), so the site's paths all carry `lock=servers` instead of splitting into
-  three `lock=servers` and three `lock=-`. A lock names its declaration's source text, so two
-  accesses under `mutex.withLock` compare equal and two under different locks do not —
-  `SplitWrites` pins that two locks are not mutual exclusion.
+  `ServerPool.servers` — `JupyterSpaceServers.servers`, a site used as its own monitor
+  (`synchronized(servers) { … }`) — and the seven containers the hand read found unconfined, each
+  now guarded by its collaborator's monitor: `KernelSessionRegistry.tracked`,
+  `NotebookBreakpoints.byCell`/`.everArmedCells`, `BaseSpaceKernelDebugger.attachedSessions` and
+  `.trackedSockets`, `IssuedSessions.ids` and `.trackedSockets` (ADR-0185). A lock acquisition is
+  not an access of what it names: the reference in `synchronized(site)`'s argument position is
+  skipped before resolution (`SelfGuarded` pins it), so the site's paths all carry `lock=servers`
+  instead of splitting into three `lock=servers` and three `lock=-`. A lock names its declaration's
+  source text, so two accesses under `mutex.withLock` compare equal and two under different locks do
+  not — `SplitWrites` pins that two locks are not mutual exclusion.
 - **A `@Synchronized` method holds its receiver's monitor.** `LockEvidence` reads
   `mutex.withLock` and `synchronized(gate)`, not the annotation; `MonitorEvidence` now names the
   containing class's monitor for every annotated function, so all seven `TranscriptFold` fields
@@ -4933,13 +4936,13 @@ per verdict, `RaceSurveyTest` asserts the table.
   `TarEntryWriter.current`/`.output`/`.written` and `SiblingProotTranslation.normalizeInRoot`'s
   `out`, plus four fakes written inside one `withContext(Dispatchers.IO)` block, so the verdict
   means "one dispatcher, not one thread" and the report prints which.
-- **The 87 unresolved are where a race could still hide, and the survey says so.** The interface
+- **The 78 unresolved are where a race could still hide, and the survey says so.** The interface
   wall is gone; two mechanisms remain: an injected scope parameter has no default to resolve
   (`applicationScope`, `watchScope`, `viewModelScope` — a `withContext(ioDispatcher)` does, and
   `Defaulted` pins that a parameter's default `Dispatchers.IO` is read), and a node no entry
-  reaches inherits nothing. 53 are production code and 34 are fakes. One unknown path makes the
+  reaches inherits nothing. 44 are production code and 34 are fakes. One unknown path makes the
   site `INHERITED_UNRESOLVED` — never a guess in the confined direction (`Mixed` pins it). The 53
-  are read below.
+  production sites the first hand read took are read below.
 - **`thread {}` and `Handler.post` bodies are not walk nodes** (the walk's own caveat): their
   callees charge to the enclosing declaration, but the survey reads the thread context from the
   call site, and two accesses in two `thread {}` bodies are two threads while two in one body are
@@ -4959,15 +4962,20 @@ resolved by hand to what the call site passes — `viewModelScope` is Main.immed
 callback is main — and a per-call local is traced to the one invocation that owns it. A site is
 `CONFINED` when one invocation or one coroutine owns it, `LOCKED` when one monitor serializes every
 access, `DISPATCHER_CONFINED` when every access really is on one thread, and `UNCONFINED` when two
-threads reach it with no common lock. The last is a measurement, not a harm: T4b-4 gives each one
-its confinement, and T4c assigns the reference and our-state verdicts.
+threads reach it with no common lock. The last is a measurement, not a harm: each one gets its
+confinement, and T4c assigns the reference and our-state verdicts.
 
-Seventeen of the 53 are `UNCONFINED`. Seven mutate a non-thread-safe container from two threads
-(`HashSet`, `HashMap`, `LinkedHashMap`); nine are plain cross-thread fields; one is a missed
+Seventeen of the 53 were `UNCONFINED`. Seven mutated a non-thread-safe container from two threads
+(`HashSet`, `HashMap`, `LinkedHashMap`); nine were plain cross-thread fields; one was a missed
 cancel the same `finally`'s `closeInput` already covers. The common shape is the editor's kernel
 pipeline — `applicationScope`, a `Dispatchers.IO` pool — and the screen's main thread reading the
 same collaborators, which is why the survey could not see it: the scope is an injected parameter
 with no default to resolve.
+
+The seven container sites and the two socket references they pair with are confined now — a monitor
+where the invariant spans fields, a `ConcurrentHashMap` where the critical section spans a
+suspension (ADR-0185) — and the re-run reads them `LOCKED`/`CONFINED`; the eight single-reference
+fields remain `UNCONFINED` by hand until their own unit lands.
 
 | Site | `file:line` | Produced | Hand | Why |
 |---|---|---|---|---|
@@ -5007,16 +5015,16 @@ with no default to resolve.
 | `CatalogInstallsViewModel.probeJobs` | `ui/spaces/CatalogInstallsViewModel.kt:120` | `INHERITED_UNRESOLVED` | `DISPATCHER_CONFINED` | the same |
 | `CatalogInstallsViewModel.installJobs` | `ui/spaces/CatalogInstallsViewModel.kt:121` | `INHERITED_UNRESOLVED` | `DISPATCHER_CONFINED` | the same |
 | `RealKernelDebugger.seqBySession` | `data/space/RealKernelDebugger.kt:44` | `INHERITED_UNRESOLVED` | `LOCKED` | the one counted reference hands the map to `nextSeq`, whose every access is inside `seqLock.withLock` |
-| `BaseSpaceKernelDebugger.attachedSessions` | `data/space/BaseSpaceKernelDebugger.kt:33` | `INHERITED_UNRESOLVED` | `UNCONFINED` | `attach`/`reset` on `kernelScope` (IO) vs `step`/`variables`/`evaluate` from the screen (main); a `HashSet` with no lock |
-| `BaseSpaceKernelDebugger.trackedSockets` | `data/space/BaseSpaceKernelDebugger.kt:34` | `INHERITED_UNRESOLVED` | `UNCONFINED` | the same two contexts |
-| `IssuedSessions.ids` | `data/space/BaseSpaceKernelGateway.kt:115` | `INHERITED_UNRESOLVED` | `UNCONFINED` | `connect`/`shutdown` on main vs `execute`'s `currentGateway` on `kernelScope` (IO); a `HashSet` |
-| `IssuedSessions.trackedSockets` | `data/space/BaseSpaceKernelGateway.kt:120` | `INHERITED_UNRESOLVED` | `UNCONFINED` | the same two contexts |
-| `CellDumpCache.hashParamsBySession` | `data/space/RealKernelDebugger.kt:227` | `INHERITED_UNRESOLVED` | `UNCONFINED` | two sessions on one server call `dumpCell` from two IO workers; a `HashMap.getOrPut` |
-| `CellDumpCache.dumpedPathsBySession` | `data/space/RealKernelDebugger.kt:228` | `INHERITED_UNRESOLVED` | `UNCONFINED` | the same |
+| `BaseSpaceKernelDebugger.attachedSessions` | `data/space/BaseSpaceKernelDebugger.kt:40` | `LOCKED` | `LOCKED` | `attach`/`reset` on `kernelScope` (IO) vs `step`/`variables`/`evaluate` from the screen (main); the `HashSet` and the sockets it belongs to now move under one monitor (ADR-0185) |
+| `BaseSpaceKernelDebugger.trackedSockets` | `data/space/BaseSpaceKernelDebugger.kt:41` | `LOCKED` | `LOCKED` | the same two contexts, and the same monitor as the set it is reset with |
+| `IssuedSessions.ids` | `data/space/BaseSpaceKernelGateway.kt:121` | `LOCKED` | `LOCKED` | `connect`/`shutdown` on main vs `execute`'s `currentGateway` on `kernelScope` (IO); the `HashSet` and the sockets it is cleared with now move under one monitor (ADR-0185) |
+| `IssuedSessions.trackedSockets` | `data/space/BaseSpaceKernelGateway.kt:126` | `LOCKED` | `LOCKED` | the same two contexts, and the same monitor |
+| `CellDumpCache.hashParamsBySession` | `data/space/RealKernelDebugger.kt:230` | `CONFINED` | `CONFINED` | two sessions on one server call `dumpCell` from two IO workers; a `ConcurrentHashMap` now, because the fetch it caches suspends and no monitor can hold it (ADR-0185) |
+| `CellDumpCache.dumpedPathsBySession` | `data/space/RealKernelDebugger.kt:231` | `CONFINED` | `CONFINED` | the same, outer and inner map alike |
 | `SiblingSpawnSession.serve.inbound` | `data/space/SiblingSpawnSession.kt:40` | `INHERITED_UNRESOLVED` | `UNCONFINED` | the serve coroutine assigns, the outbound pump reads, both on the IO pool; a missed cancel only — `closeInput` in the same `finally` ends the peer |
-| `KernelSessionRegistry.tracked` | `domain/model/KernelSessionRegistry.kt:33` | `INHERITED_UNRESOLVED` | `UNCONFINED` | `connect`/`shutdown` on main vs `currentGateway`'s `endAll` on `kernelScope` (IO); a `LinkedHashMap` |
-| `NotebookBreakpoints.byCell` | `domain/model/NotebookBreakpoints.kt:26` | `INHERITED_UNRESOLVED` | `UNCONFINED` | `toggle` on main vs `startSession` on `kernelScope` (IO); a `HashMap` |
-| `NotebookBreakpoints.everArmedCells` | `domain/model/NotebookBreakpoints.kt:35` | `INHERITED_UNRESOLVED` | `UNCONFINED` | the same; a `HashSet` |
+| `KernelSessionRegistry.tracked` | `domain/model/KernelSessionRegistry.kt:39` | `LOCKED` | `LOCKED` | `connect`/`shutdown` on main vs `currentGateway`'s `endAll` on `kernelScope` (IO); the `LinkedHashMap` stays, under its own monitor, because `running()` lists in the server's creation order (ADR-0185) |
+| `NotebookBreakpoints.byCell` | `domain/model/NotebookBreakpoints.kt:31` | `LOCKED` | `LOCKED` | `toggle` on main vs `startSession` on `kernelScope` (IO); the `HashMap` and the ever-armed set now move under one monitor (ADR-0185) |
+| `NotebookBreakpoints.everArmedCells` | `domain/model/NotebookBreakpoints.kt:40` | `LOCKED` | `LOCKED` | the same, and the same monitor as the map it is updated with |
 | `NotebookCellRuns.interrupting` | `ui/editor/NotebookCellRuns.kt:67` | `INHERITED_UNRESOLVED` | `UNCONFINED` | `stopRunningCell` on main vs the run's epilogue on `kernelScope` (IO) |
 | `NotebookDebugger.stoppedSession` | `ui/editor/NotebookDebugger.kt:115` | `INHERITED_UNRESOLVED` | `UNCONFINED` | `watchForStop`/`step` on `kernelScope` (IO) vs `variables`/`evaluate`/`expand` from the screen (main) |
 | `NotebookHistory.wrote` | `ui/editor/NotebookHistory.kt:47` | `INHERITED_UNRESOLVED` | `UNCONFINED` | the editor's `walk` on `kernelScope` (IO) vs `sourceReported` on main |
@@ -5029,18 +5037,21 @@ with no default to resolve.
 # the race survey — the measurement itself; report lands under the gitignored module build/
 scripts/gradlew-jbr :call-graph:walk --args="--races"
 R=call-graph/build/reports/call-graph-races.txt
-tail -1 "$R"   # summary sites=469 confined=107 locked=22 dispatcher_confined=253 unconfined=0 inherited_unresolved=87 unresolved=1031
+tail -1 "$R"   # summary sites=469 confined=109 locked=29 dispatcher_confined=253 unconfined=0 inherited_unresolved=78 unresolved=1031
 grep -c "^site " "$R"                                    # 469
 grep "^site " "$R" | awk '{print $2}' | sort | uniq -c   # the nine kinds, 155 VAR … 2 CHANNEL
-grep "^site .*verdict=LOCKED" "$R"                       # the twenty-two lock-guarded sites
-grep "^site .*verdict=UNCONFINED" "$R"                   # none: the one race is repaired
+grep "^site .*verdict=LOCKED" "$R"                       # the twenty-nine lock-guarded sites
+grep "^site .*verdict=UNCONFINED" "$R"                   # none: the determinable races are repaired
 grep "^site ATOMIC JupyterServerLauncher.process" "$R"   # the repaired field reads CONFINED
+grep "^site .*BaseSpaceKernelDebugger.attachedSessions" "$R"   # LOCKED, as its sockets' partner
+grep "^site CONCURRENT CellDumpCache" "$R"               # CONFINED, both maps
 grep -c "dispatcher=DISPATCHER:Dispatchers.IO" "$R"      # 70 paths on the IO pool
-grep -c "^  path dispatcher=inherits " "$R"              # 427 paths with no context of their own
+grep -c "^  path dispatcher=inherits " "$R"              # 431 paths with no context of their own
 grep -c "^unresolved " "$R"                              # 1031
 grep "^unresolved " "$R" | awk '{print $2}' | sort | uniq -c | sort -rn | head   # what could not resolve
 ```
 
 The verdicts (T4c) follow; T4a is the walk's expansion, T4b-1 the survey's lock-operand defect,
-T4b-2 the publish-after-lock defect, and T4b-3 the 53 above — its seventeen `UNCONFINED` sites are
-T4b-4's.
+T4b-2 the publish-after-lock defect, T4b-3 the 53 above, and T4b-4 the seventeen `UNCONFINED` sites
+— the containers now confined by their collaborators' monitors or a concurrent map, the
+single-reference fields still to come.
