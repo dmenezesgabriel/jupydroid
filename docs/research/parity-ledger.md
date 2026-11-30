@@ -65,6 +65,7 @@ Five, each obliging something different. The full definition is in
 | Security posture | `AUD-012` | examined — below |
 | Visual consistency and the theme matrix | `AUD-014` | examined — below, the tablet half's verdicts (two panes, then one pane: the tab surfaces, the launcher, the side panels, More's rail, the Spaces home and the dialogs), the high-contrast verdict, the phone half at one pane and the insets, gaps and unused space of the tablet at two panes, at one pane and in the dialogs, and of the phone, and the touch targets and names off the captured dumps, and 200% font scale on the tablet at two panes, at one pane and in the dialogs, and on the phone |
 | Object calisthenics | `AUD-015` | examined — below, the four-rule census and its verdicts, the detector adopted in the gates behind per-compilation baselines |
+| Call graph and the concurrency surface | `AUD-016` | opened — the walk measured, the race survey and the verdicts follow |
 
 ---
 
@@ -4743,3 +4744,105 @@ grep -hoE "nests control flow [5-9] levels" app/build/reports/detekt/debug.md | 
 # the abbreviation token census — spec/env excluded as domain vocabulary
 grep -hoE "abbreviated token \`[a-z]+\`" */build/reports/detekt/*.md extensions/*/build/reports/detekt/*.md | sort | uniq -c | sort -rn
 ```
+
+## Call graph — `AUD-016`
+
+**The surface is our own runtime call graph: every place control enters our code walked to its
+leaves, and the cost and concurrency facts read off the walk.** There is no reference surface —
+0 of 7 ship a call-graph walker (the references own the *repair* vocabulary: vscode's
+`async.ts` primitives, intellij's `MergingUpdateQueue`/`Alarm`/`EdtInvocationManager`) — so the
+walk is our machinery, built the AUD-015 way: `:call-graph`, a plain JVM module whose
+`StandaloneAnalysisAPISession` resolves every `KtCallExpression` to the declaration it names
+(ADR-0184). What the census counts and what the walk treats as a node are pinned as fixture
+Kotlin under `call-graph/src/test/resources/` — tested, not argued.
+
+**The measurement, produced.** `scripts/gradlew-jbr :call-graph:walk --args="--all"` walks every
+entry point in the 743-file main tree and writes
+`call-graph/build/reports/call-graph-walk.txt` (gitignored — produced, never stored). One entry
+block each: a header line, one `node` line per callable visited, the resolved `edge`s crossed,
+the `leaf`s reached (callees resolved but not ours — `kotlin/collections/map`), and each `opaque`
+call named with its site — compiler-generated lambdas, `::` references and third-party calls are
+recorded, never silently dropped (the item's deviation).
+
+| Entry-point family | Entries | Resolved edges | Leaves | Opaque | Edges/entry |
+|---|---|---|---|---|---|
+| `PLATFORM_CALLBACK` | 47 | 2,064 | 593 | 2,500 | 43.9 |
+| `UI_EVENT` | 32 | 676 | 200 | 85 | 21.1 |
+| `RUNTIME_BODY` | 263 | 3,789 | 2,337 | 1,157 | 14.4 |
+| `RECOMPOSITION` | 374 | 16,363 | 6,339 | 22,875 | 43.8 |
+| **total** | **716** | **22,892** | **9,469** | **26,617** | |
+
+`summary walked=716 edges=22892 leaves=9469 opaque=26617`. Distinct graph: **3,368 unique edges,
+2,451 unique nodes, 774 unique leaf names, 2,924 unique opaque sites**. Every one of the 716
+entries rooted — zero walks found no declaration.
+
+- **The classpath is the wall the opaque share measures.** The session carries one library
+  module, `kotlin-stdlib` (`CallGraphSession.over`): stdlib calls resolve to qualified leaf
+  names, but Compose, coroutines and androidx calls resolve to *opaque* — `resolveToCall()`
+  returns nothing where the callee's jar is absent. 54% of call occurrences (2,924 unique
+  sites) are opaque, dominated by Compose DSL (`Text`, `remember`, `Column`, `padding`,
+  `mutableStateOf`) — framework calls whose nodes were never ours to walk. The walk *through
+  our declarations* is complete; a third-party classpath would only attach library nodes to it.
+- **194 entries own no resolved edge** (87 runtime bodies, 81 composables, 15 platform
+  callbacks, 11 UI events) — every one still visited its node; their bodies call framework
+  APIs the classpath cannot see or own no calls at all.
+- **One root reaches most of the graph.** `MainActivity.onCreate` crosses 1,941 edges — 58%
+  of all unique edges — with `MainActivity.AppWindow` (1,926) and `MainNavigation` (1,925)
+  at the same order: the composition tree is the graph's backbone, and the composition root
+  sees nearly all of it.
+
+### The cost read
+
+Per open decision 4: the machine walks, the reader reads the cost — loops, recursion and
+per-element work on each reachable path, and whether it runs per event, per frame or per
+message. The report's `node` lines carry `loops=` and `loopCalls=`; self-edges are recursion.
+
+- **68 unique nodes own loops** (312 of 14,569 node-visits own exactly one; 43 own two). The
+  unbounded ones are the runtime's pumps: `SiblingProotLauncher.pump` and
+  `SiblingSpawnSession.pumpFramesIn` (per pipe frame), `ApiActivityHeartbeat.beat` (per
+  interval), `IdleServerStopper`'s lambda (per tick), `DiagnosticTaps.awaitTapRelease` (per
+  gesture). The bounded ones are per-element work where the tree shape says it should be:
+  `terminal/` (grid reflow, SGR/OSC parsing, selection), `syntax/` bracket pairing, `richtext/`
+  inline/layout walks.
+- **The heaviest per-element nodes** are `ChatReading.readings` (11 calls inside its loop),
+  `DiagnosticSquiggles.drawWave` (8), `SiblingProotTranslation.scanArgv` and
+  `GridReflow.writeCharacters` (7 each), `TerminalRow.copyInterval` (6).
+- **Six recursive sites** survive as self-edges: `RichBlock.plainText` and `RichBlock.images`
+  (tree walk over nested blocks), `RichInlineStyles.appendInlines`, `TerminalEmulator.processByte`
+  (tail-style per byte), `DebuggerPanel.VariableRow` (composable recursing over child variables),
+  `NotebookHistory.fetchLongerTail`. Each is structural recursion over a bounded tree except
+  `processByte`, which recurses per input byte — the terminal's cost is linear in bytes fed,
+  driven by the pseudoterminal.
+- **By family, cost accrues where the taxonomy predicts.** Recomposition entries carry the
+  largest walks (43.8 resolved edges each) because Compose re-runs the body on state change —
+  per-frame cost is whatever a screen's walk touches; `EditorScreen` alone reaches 1,214 edges
+  and `EditorCell` 511. Runtime bodies are the per-message paths (14.4 edges each): `collect`
+  at `TerminalPaneViewModel.attach` and `repeatOnLifecycle` at `KeepTheShellAttached` share the
+  terminal pipeline's 515-edge subtree. UI events are the cheapest (21.1) — a tap does bounded
+  work before handing to a runtime body. Platform callbacks sit at 43.9 only because
+  `onCreate` composes the app.
+
+```sh
+# the walk — the measurement itself; report lands under the gitignored module build/
+scripts/gradlew-jbr :call-graph:walk --args="--all"
+R=call-graph/build/reports/call-graph-walk.txt
+tail -1 "$R"                                                    # summary walked=716 edges=22892 leaves=9469 opaque=26617
+grep -c "^entry " "$R"                                          # 716
+grep -c "^entry PLATFORM_CALLBACK " "$R"                        # per-family counts (47/32/263/374)
+# unique resolved edges / nodes / leaf names / opaque sites
+grep "^  edge " "$R" | sort -u | wc -l                          # 3368
+grep "^  node " "$R" | sed -E 's/ loops=.*//' | sort -u | wc -l # 2451
+grep "^  leaf " "$R" | sort -u | wc -l                          # 774
+grep "^  opaque " "$R" | sed -E 's/.* at (.*)/\1/' | sort -u | wc -l   # 2924
+# the cost read: loop-owning nodes, their per-loop calls, recursion as self-edges
+grep "^  node " "$R" | grep -vE "loops=0 " | sed -E 's/^  node //' | sort -u | wc -l   # 68
+grep -oE "loops=[0-9]+" "$R" | sort | uniq -c                   # 0:14214 1:312 2:43
+grep "^  edge " "$R" | awk '{l=$0; sub(/^  edge /,"",l); split(l,p," -> "); if(p[1]==p[2]) print}' | sort -u   # 6 self-edges
+# per-family aggregates — edges=0 entries and the biggest walks
+grep -c "^entry .* edges=0 " "$R"                             # 194
+grep "^entry " "$R" | awk -F'edges=' '{n=$2+0; print n, $0}' | sort -rn | head -12
+# a single entry's reachable leaf set, per the row's definition
+grep -A600 "^entry PLATFORM_CALLBACK MainActivity.onCreate" "$R" | grep "^  leaf " | sort -u
+```
+
+The race survey (T3) and the verdicts (T4) follow; the Areas row opens rather than examines.

@@ -192,7 +192,7 @@ One TDD unit each (red → green → refactor), one conventional commit each.
   real entry point. A mechanism that fails here falls back to the census-plus-ledger walk with every
   opaque edge recorded, before four measurements are written on it. The mechanism choice becomes an
   ADR; any new module/root is classified in `check_gradle_hook_scope.py`.
-- [ ] **T2 — the walk.** Every entry point walked; the per-entry-point reachable leaf set and the
+- [x] **T2 — the walk.** Every entry point walked; the per-entry-point reachable leaf set and the
   cost read land in the ledger as a produced command and its output. The `## Call graph — AUD-016`
   section lands in `parity-ledger.md` with the Areas row.
 - [ ] **T3 — the race survey.** The shared mutable state census and its dispatcher/confinement

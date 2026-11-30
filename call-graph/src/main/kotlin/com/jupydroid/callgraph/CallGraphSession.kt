@@ -38,12 +38,18 @@ class CallGraphSession private constructor(private val session: StandaloneAnalys
   /** Every Kotlin file the session parsed, one per source root file. */
   val ktFiles: List<KtFile> = kotlinFilesOf(session)
 
+  // A call site resolves to the same symbol for the session's whole life, and one session drives
+  // every entry point's walk — so each `KtCallExpression` is resolved at most once.
+  private val resolutions = mutableMapOf<KtCallExpression, KaCallableSymbol?>()
+
   /**
    * The declaration a call resolves to, or `null` when the call cannot be resolved statically — a
    * compiler-generated lambda, an unresolved external type, an overload the front end rejects.
    * Callers record the null as an opaque edge; it is never silently dropped.
    */
-  fun resolveCallee(call: KtCallExpression): KaCallableSymbol? = analyze(call) {
+  fun resolveCallee(call: KtCallExpression): KaCallableSymbol? = resolutions.getOrPut(call) { resolveOnce(call) }
+
+  private fun resolveOnce(call: KtCallExpression): KaCallableSymbol? = analyze(call) {
     val resolved = call.resolveToCall() ?: return@analyze null
     val calls = resolved.calls
     val memberCalls = calls.filterIsInstance<KaCallableMemberCall<*, *>>()
