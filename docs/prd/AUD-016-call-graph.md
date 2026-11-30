@@ -210,9 +210,18 @@ One TDD unit each (red → green → refactor), one conventional commit each.
   race numbers replaced with the produced ones.
 - [x] **T4b-2 — the publish-after-lock defect.** `DiskRecentDocumentsRepository` publishes its
   flow after the file lock is released, so two concurrent records can lose one — a red-first fix.
-- [ ] **T4b-3 — the remaining verdicts.** The `INHERITED_UNRESOLVED` production sites left after
+- [x] **T4b-3 — the remaining verdicts.** The `INHERITED_UNRESOLVED` production sites left after
   T4b-1 and the `UNCONFINED` site are hand-read and given per-site verdicts; the race table is
   updated.
+- [ ] **T4b-4 — the seventeen confirmed races.** Every `UNCONFINED` site the hand read found gets
+  a confinement, one mechanism per class rather than a patch per site: the seven non-thread-safe
+  containers (`KernelSessionRegistry.tracked`, `NotebookBreakpoints.byCell`/`.everArmedCells`,
+  `BaseSpaceKernelDebugger.attachedSessions`, `IssuedSessions.ids`, `CellDumpCache`'s two maps)
+  made safe or moved onto one dispatcher, and the nine cross-thread fields plus
+  `SiblingSpawnSession.serve.inbound` confined or published. Red first wherever a test can fail —
+  the containers' lost update is the candidate; the `--races` re-run is the produced proof where
+  it cannot, the shape T4b-3's own field took. Split this task in the PRD before writing code if
+  the chosen mechanism does not fit one unit.
 - [ ] **T4c — the verdicts.** Per finding: the reference verdict, the our-state verdict and the
   obligation — `absent` → `GAP-NNN` (next free ≈ `GAP-219`), `undocumented` → an ADR, `defect` → a
   red-first fix in its own task above. The walker's gate status decided here (open decision in
