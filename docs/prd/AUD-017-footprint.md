@@ -197,7 +197,7 @@ One TDD unit each (red → green → refactor), one conventional commit each.
   `scripts/footprint-dev36-driver.sh`. Five cold launches on `SM-X216B` (installed release) and on
   `dev36` (debug), screenshots and UI dumps at each settle, the stage split from the captured
   logcat. Findings become rows for T6; a defect is fixed red-first.
-- [ ] **T2 — the notebook path.** J2: a fixture notebook with outputs, scrolled and edited; PSS,
+- [x] **T2 — the notebook path.** J2: a fixture notebook with outputs, scrolled and edited; PSS,
   `dumpsys gfxinfo` frame statistics and CPU on the tablet; the image/base64 and output-render
   paths read for duplicate work. A cell run is tablet only.
 - [ ] **T3 — the long session.** J3: ten tabs, repeated open/close, rotation and background/foreground;
