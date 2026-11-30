@@ -9,11 +9,14 @@ import org.jetbrains.kotlin.analysis.api.resolution.symbol
 import org.jetbrains.kotlin.analysis.api.standalone.StandaloneAnalysisAPISession
 import org.jetbrains.kotlin.analysis.api.standalone.StandaloneAnalysisAPISessionBuilder
 import org.jetbrains.kotlin.analysis.api.symbols.KaCallableSymbol
+import org.jetbrains.kotlin.analysis.api.symbols.KaSymbol
 import org.jetbrains.kotlin.analysis.project.structure.builder.buildKtLibraryModule
 import org.jetbrains.kotlin.analysis.project.structure.builder.buildKtSourceModule
+import org.jetbrains.kotlin.idea.references.mainReference
 import org.jetbrains.kotlin.platform.jvm.JvmPlatforms
 import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtFile
+import org.jetbrains.kotlin.psi.KtNameReferenceExpression
 import java.nio.file.Path
 
 /**
@@ -48,6 +51,16 @@ class CallGraphSession private constructor(private val session: StandaloneAnalys
    * Callers record the null as an opaque edge; it is never silently dropped.
    */
   fun resolveCallee(call: KtCallExpression): KaCallableSymbol? = resolutions.getOrPut(call) { resolveOnce(call) }
+
+  /**
+   * The declaration a name reference resolves to, or `null` when it cannot be resolved — the
+   * accessor side of the survey, where a `counter` in `counter += 1` must land on *the*
+   * `counter` property, not a same-named one.
+   */
+  fun resolveReference(reference: KtNameReferenceExpression): KaSymbol? = analyze(reference) {
+    val mainReference = reference.mainReference
+    mainReference.resolveToSymbol()
+  }
 
   private fun resolveOnce(call: KtCallExpression): KaCallableSymbol? = analyze(call) {
     val resolved = call.resolveToCall() ?: return@analyze null

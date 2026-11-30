@@ -3,10 +3,14 @@ package com.jupydroid.callgraph
 import com.intellij.psi.PsiElement
 import com.intellij.psi.util.PsiTreeUtil
 import org.jetbrains.kotlin.lexer.KtTokens
+import org.jetbrains.kotlin.psi.KtAnnotated
 import org.jetbrains.kotlin.psi.KtAnnotationEntry
 import org.jetbrains.kotlin.psi.KtClass
+import org.jetbrains.kotlin.psi.KtClassOrObject
 import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtNamedFunction
+import org.jetbrains.kotlin.psi.KtParameter
+import org.jetbrains.kotlin.psi.KtProperty
 import org.jetbrains.kotlin.psi.KtSuperTypeListEntry
 import org.jetbrains.kotlin.psi.psiUtil.collectDescendantsOfType
 
@@ -23,8 +27,8 @@ internal object SourceShape {
     return withoutArguments.substringAfterLast('.')
   }
 
-  fun hasAnnotation(function: KtNamedFunction, shortName: String): Boolean {
-    val annotations = function.annotationEntries
+  fun hasAnnotation(declaration: KtAnnotated, shortName: String): Boolean {
+    val annotations = declaration.annotationEntries
     return annotations.any { entry -> annotationName(entry) == shortName }
   }
 
@@ -83,5 +87,20 @@ internal object SourceLocations {
   fun enclosingFunctionName(element: PsiElement): String {
     val function = PsiTreeUtil.getParentOfType(element, KtNamedFunction::class.java) ?: return "<top level>"
     return declarationName(function)
+  }
+
+  /** A property's site name: `Holder.counter`, `spawn.collected` for a local, `global` at top level. */
+  fun siteName(property: KtProperty): String {
+    if (property.isLocal) return enclosingFunctionName(property) + "." + property.name
+    return memberName(property, property.name)
+  }
+
+  /** A constructor property's site name: `WithParam.sized`. */
+  fun siteName(parameter: KtParameter): String = memberName(parameter, parameter.name)
+
+  private fun memberName(element: PsiElement, name: String?): String {
+    val owner = PsiTreeUtil.getParentOfType(element, KtClassOrObject::class.java)
+    val ownerName = owner?.name ?: return name ?: "<unnamed>"
+    return "$ownerName.$name"
   }
 }
