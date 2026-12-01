@@ -2319,6 +2319,89 @@ default-ruleset findings the light mode had always dropped** (`LongParameterList
 each module's generated `detekt-baseline-<compilation>.xml`: the ratchet holds the gate green while
 only violations written after adoption fail.
 
+### GAP-219 — A start leaves the last sessions' files in `run/` on the installed release
+
+`SpaceDirs.clearRuntime()` empties `run/` and `JupyterServerLauncher.start` calls it before a server
+is built (`app/src/main/java/com/jupydroid/app/data/space/SpaceDirs.kt`,
+`JupyterServerLauncher.kt`), and the installed 0.8.0 APK's own `classes2.dex` contains that call.
+The tablet's installed release contradicts it: across five server starts `run/` held **340
+`kernel-*-ipc-*` entries that never fell to a session's own set** (340/340/340/340/345), the count
+grew by five on the force-stopped cycle, and only the graceful Stop's kernel cleanup removed its
+own five. The kernel IPC sockets are
+zero-byte, so `du` stays at 132–136 KiB while the entry count is what grows. The repair starts by
+proving which start path the shipped build takes — a debuggable arm64 build or an instrumented
+assertion in the launcher — then making a start leave only the new session's files; a second fix of
+the same code before the cause is established would be a guess.
+
+### GAP-220 — The notebook renders every output on every recomposition, and some twice
+
+Every recomposition calls `EditorScreen.kt`'s `tableOfContentsHeadings`, which walks every cell and
+calls `render()` on every output (`CellHeadings.kt`'s `outputHeadingsOf`), so base64 image payloads
+are decoded and discarded even for cells off screen. `CellOutputsView.kt` draws the whole list at
+`:81` and the drawn prefix again at `:89` under the output cap; `SearchHit.kt:88` and
+`CellHeadings.kt:95` render a third and a fourth time; `OutputImage` remembers the bitmap decode,
+not the base64 one. The measured cost is a keystroke whose price does not depend on the cell being
+edited — 270 ms in the image cell and 310 ms in the text cell — and 3,390 ms of CPU (69.5% of a
+core) to scroll. The repair is one render per output, cached by content and mime, and the headings
+read from that render rather than producing another.
+
+### GAP-221 — The notebook has no windowing, so off-screen outputs cost what on-screen ones do
+
+The whole document is composed: scrolling the fixture costs 125,038 kB PSS and 69.5% of a core,
+and the per-keystroke walk above is the same off screen as on. JupyterLab's notebook has a
+`windowingMode` (`packages/notebook/src/widget.ts`: `full`/`defer`/`contentVisibility`/`none`, with
+placeholders for off-screen cells) and VS Code a virtual scrolling engine, so the vocabulary is the
+references' and the home is the notebook's `LazyColumn`. The repair composes an off-screen cell's
+placeholder, not its output, and composes the output when it enters the viewport.
+
+### GAP-222 — A long session keeps its memory, binders and shells after its tabs close
+
+Ten terminal tabs open from a 105,529 kB workspace, cost about 1 MB each, and closing all ten
+leaves **+5,507 / +5,136 / +8,953 kB against the workspace baseline across three cycles**, with
+local binders up from 27–29 to 60–72. The Running panel still lists the shells after every tab is
+closed: the close is a detach, not a shutdown, and nothing disposes the per-tab state. Intellij's
+`Disposer` and vscode-jupyter's controller lifetimes are the references' shape; the repair ends the
+tab's shell and disposes its state, and the binder count returns to the baseline.
+
+### GAP-223 — The shipped APK is 74.5% assets and 24.4% unminified dex, and carries three non-arm64 ABIs
+
+The installed 0.8.0 base APK is 222,349,289 bytes: assets 139 entries / 165.6 MB stored (the base
+rootfs 104.1 MB and the gnu 61.2 MB), dex 54.2 MB across four files with `isMinifyEnabled = false`,
+and `lib/x86`, `lib/x86_64` and `lib/armeabi-v7a` two entries each (685 KB) beside `lib/arm64-v8a`
+even though the runtime is arm64-only (ADR-0003). The built debug APK is 244.5 MB and the unsigned
+release 159.3 MB; the release's own assets carry `space-tools`' test files. The repair keeps every
+feature — arm64 only, minified, one rootfs delivery — and is measured by the built sizes and an
+install that still runs ([`JD-117` in the backlog](backlog.md)).
+
+### GAP-224 — The rootfs and the APK ship development materials
+
+The base rootfs extracts to 490 MB and the gnu to 281 MB, with debugpy's Windows PDBs and C sources
+and nbdime's source map inside; the APK's assets carry `space-tools`' `docker_test.py`,
+`jupydroid_proot_test.py` and `ruff.toml`. The installed image's two blobs also differ from the
+working tree's (the installed reading is the shipped one; a rebuild ships the tree's). The repair
+strips what no runtime needs at image build and at packaging, and re-measures the tarballs and the
+APK's assets group; every feature stays.
+
+### GAP-225 — The Space's scratch and workspace are unbounded and unsurfaced
+
+A Space's tree is 3,222.0 MB over 22 top-level paths: the app's own dirs 1,677.8 MB
+(`/home/jupydroid` 1,510.2, `/tmp` 163.4, `/pkgs` 3.0, `/server-logs` 1.1, `/run` 0.1) and the
+extracted image 1,544.1 MB. `SpaceDirs.clearRuntime` clears `run/`, not `tmp/`, and across five
+cycles `/tmp` grew 159,859 → 159,876 KiB; the workspace grew by the notebook save. Nothing on
+screen says how big a Space is (`GAP-147`), and `dumpsys diskstats` reported 2,129.6 MB app data,
+1,092.3 MB below the tree on a tablet up 21 days, so the platform's figure is not a live reading.
+The repair bounds or clears the scratch and shows the Space's own size on the lifecycle surface
+([`JD-118` in the backlog](backlog.md)).
+
+### GAP-226 — Stop ends the server, kernel and terminal but not the language server
+
+Every one of three measured cycles' Stop left the pylsp pair (~49.7 MB) running; a 60 s
+backgrounded Space did not end it either, against the idle stopper's stated grace, and only a
+force-stop ended it because its pipes closed. `Stop` is the Space's own control and has no
+language-server half. VS Code's Jupyter extension ties a language server to its notebook/controller
+lifetime; the repair does the same, so Stop leaves no Space process and the process count is the
+measurement ([`JD-119` in the backlog](backlog.md)).
+
 ---
 
 ## 12. Glossary

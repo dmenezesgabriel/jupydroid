@@ -66,6 +66,7 @@ Five, each obliging something different. The full definition is in
 | Visual consistency and the theme matrix | `AUD-014` | examined — below, the tablet half's verdicts (two panes, then one pane: the tab surfaces, the launcher, the side panels, More's rail, the Spaces home and the dialogs), the high-contrast verdict, the phone half at one pane and the insets, gaps and unused space of the tablet at two panes, at one pane and in the dialogs, and of the phone, and the touch targets and names off the captured dumps, and 200% font scale on the tablet at two panes, at one pane and in the dialogs, and on the phone |
 | Object calisthenics | `AUD-015` | examined — below, the four-rule census and its verdicts, the detector adopted in the gates behind per-compilation baselines |
 | Call graph and the concurrency surface | `AUD-016` | examined — below, the resolved walk (716 entries, 34,332 edges, every entry rooted), the cost read, the race survey (469 sites, 0 determinable `UNCONFINED`), the two defects fixed and the gate decision (ADR-0186) |
+| Memory, CPU and storage (the app's footprint) | `AUD-017` | examined — below, the five journeys on both install devices, the cold path, the notebook, the long session, the payload and the Space's tree, the runtime's boot, import and directory growth; seven gaps, one defect and six fix items |
 
 ---
 
@@ -5123,4 +5124,171 @@ scripts/gradlew-jbr :call-graph:walk --args="--races"
 grep "^site CONCURRENT FakeErrorLog.held" call-graph/build/reports/call-graph-races.txt
 scripts/gradlew-jbr :app:testDebugUnitTest --tests 'com.jupydroid.app.data.space.SiblingLaunchCodecTest' \
   --tests 'com.jupydroid.app.data.space.LspFramingTest' --tests 'com.jupydroid.app.data.fake.FakeErrorLogTest'
+```
+
+## Footprint — `AUD-017`
+
+**What the app holds on the two install devices while every feature stays, read on five pinned
+journeys.** This area is not a reference command surface: no reference ships a footprint harness
+for its whole client. **2 of 7 measure a footprint of their own** — VS Code's startup CPU
+profile (`vscode@3f3380c6 src/vs/platform/environment/node/argv.ts`, `prof-startup`) and
+Winlator's storage dialog (`winlator@fb66541b app/app/src/main/java/com/winlator/contentdialog/StorageInfoDialog.java`)
+— and **7 of 7 own at least one technique a repair can adopt**. What the audit built is therefore
+ours, in the `read_*` shape ADR-0067 fixed: the platform's own counters, parsed by one tested
+reader per fact.
+
+| Concern | What the references own | Ours |
+|---|---|---|
+| notebook off-screen cost | jupyterlab's `windowingMode` (`jupyterlab@7f0e6906 packages/notebook/src/widget.ts`); vscode's virtual list (`src/vs/base/browser/ui/list/listView.ts`) | the whole notebook is composed |
+| output rendering | jupyterlab's output area (`packages/outputarea/src/widget.ts`), jupyterlab's `LruCache` (`packages/coreutils/src/lru.ts`) | every recomposition walks and renders every output |
+| retention | intellij's `Disposer` (`platform/util/src/com/intellij/openapi/util/Disposer.java`); vscode-jupyter's controller lifetimes (`src/notebooks/controllers/liveKernelSwitcher.ts`) | nothing counted objects across a cycle until this audit did |
+| small collections | intellij's `CollectionFactory.createSmallMemoryFootprintMap/Set` | not adopted |
+| terminal transcript | termux's preallocated ring (`termux-app@3df69d1 terminal-emulator/src/main/java/com/termux/terminal/TerminalBuffer.java`) | a 1,000-row cap over a 50,000-row store |
+| storage by path | Winlator's off-thread `StorageInfoDialog` walk | scripts only; no surface (`GAP-147`) |
+| runtime files | the shipped rootfs's `jupyter_server` prunes a dead `jpserver-<pid>.json` only | `SpaceDirs.clearRuntime()` at a start |
+
+### The measurements, produced
+
+Five journeys, each from a cold start with the app force-stopped and the previous run's process
+gone. J2's cell run and J5 are the tablet's alone: `dev36` has no arm64 rootfs, so
+`FakeKernelGateway` echoes a cell's source ([ADR-0003](../adr/0003-musl-not-glibc-and-arm64-only-at-runtime.md)).
+
+```sh
+# J1 cold path, five launches; the device is the one ANDROID_SERIAL names
+ANDROID_SERIAL=<serial> scripts/footprint-cold-path-driver.sh <label> 5
+devjob scripts/footprint-dev36-driver.sh <label> 5
+python3 scripts/read_am_start.py <run>/am-start.txt
+python3 scripts/read_app_memory.py <run>/meminfo.txt
+python3 scripts/read_app_storage.py <run>/diskstats.txt
+python3 scripts/footprint_cold_path_report.py <driver-output>
+
+# J2 notebook: open, scroll, edit, run one cell, idle; three cycles
+ANDROID_SERIAL=<serial> scripts/footprint-notebook-driver.sh <label> 3
+devjob scripts/footprint-dev36-notebook-driver.sh <label> 3
+python3 scripts/read_gfxinfo.py <state>/gfxinfo.txt
+python3 scripts/read_app_cpu.py <state>
+python3 scripts/footprint_notebook_report.py <driver-output>
+
+# J3 long session: ten tabs, a 22,000-line transcript, rotation, background, ten closes
+ANDROID_SERIAL=<serial> scripts/footprint-long-session-driver.sh <label> 3
+devjob scripts/footprint-dev36-long-session-driver.sh <label> 3
+python3 scripts/read_ui_labels.py <state>/ui.xml "Tab: "
+python3 scripts/footprint_long_session_report.py <driver-output>
+
+# J4 payload and the Space's own tree
+scripts/footprint-artifacts-driver.sh <label>
+ANDROID_SERIAL=<serial> scripts/footprint-space-size-driver.sh <label>
+python3 scripts/read_apk_payload.py <apk>
+python3 scripts/read_rootfs_payload.py <rootfs.tzst>
+python3 scripts/read_space_dirs.py <out>/space-dirs.txt --diskstats <out>/diskstats.txt
+
+# J5 runtime boot, idle, import and directory growth (tablet only)
+ANDROID_SERIAL=<serial> scripts/footprint-runtime-driver.sh <label> 3
+ANDROID_SERIAL=<serial> scripts/footprint-runtime-growth-driver.sh <label> 3
+python3 scripts/footprint_runtime_report.py <out>
+python3 scripts/read_runtime_growth.py <out>
+python3 scripts/read_import_profile.py <out>/cycle-3/importtime-3.txt jupyter_server.serverapp
+```
+
+### The readings
+
+**J1, cold path.** The tablet's installed release starts in a median **388 ms** (`am start -W`
+TotalTime 544/388/410/281/273) at **85,950 kB PSS** / 129,892–130,052 kB RSS, 1 Activity, 9 Views,
+5–6 AppContexts, 0 WebViews; the app's data is **2,129.6 MB** beside a 222.3 MB APK. `dev36`'s
+debug build starts in a median **2,143 ms** (5,254 on the first launch, the image warm-up) at
+121,399 kB PSS / 213,260–228,444 kB RSS, 8 Views, with a 244.5 MB APK and no storage arrays in its
+`dumpsys diskstats`. The captured logcat holds only the system's "activity displayed" mark: the
+Space server starts on Run, not on launch, so the cold path is the app's own start.
+
+**J2, notebook.** On the tablet, opening the fixture is **104,806 kB PSS** at 2.70% janky (p99
+85 ms) and 2,620 ms CPU; scrolling is the heavy state at **125,038 kB**, 411 frames, 2.92% janky
+(p50/p90/p99 8/9/31 ms) and **3,390 ms CPU, 69.5% of a core**; a keystroke in the image cell costs
+270 ms and in the text cell 310 ms, the same and both past 16.7 ms; one cell run is 760 ms; idle
+drops to 10 ms. The duplicate work is structural: every recomposition calls
+`EditorScreen.kt`'s `tableOfContentsHeadings`, which walks every cell and calls `render()` on every
+output (`CellHeadings.kt`'s `outputHeadingsOf`) — base64 image payloads are decoded and thrown
+away even off screen; `CellOutputsView.kt` draws the whole list at `:81` and the drawn prefix again
+at `:89` under the output cap; `SearchHit.kt:88` and `CellHeadings.kt:95` render a third and a
+fourth time; `OutputImage` remembers the bitmap decode, not the base64 one.
+
+**J3, long session.** The tablet's workspace is 105,529 kB PSS; ten tabs add about **1 MB each**
+(115,994 kB), and a 22,000-line transcript does not grow the process past the 2,000-line reading
+(121,685 vs 114,857), so the 1,000-row transcript cap holds. Rotation, background and return leave
+the tabs alive. Closing all ten returns only part: **111,210 / 112,631 / 114,482 kB across cycles,
++5,507 / +5,136 / +8,953 kB against the workspace baseline, with local binders 27–29 → 60–72**,
+and the Running panel still lists the shells after every tab is closed — a closed tab is a detach,
+not a shutdown. `dev36` reads the same residue (+7,207 / +8,874 / +9,208 kB).
+
+**J4, payload and the Space's tree.** The installed 0.8.0 base APK is **222,349,289 bytes**: assets
+139 entries / **165.6 MB stored (74.5%)**, dex 4 / **54.2 MB (24.4%)**, `lib/arm64-v8a` 4 entries,
+and, though the runtime is arm64-only (ADR-0003), `lib/x86`, `lib/x86_64` and `lib/armeabi-v7a` two
+each (685 KB stored). The two rootfs blobs are 104.1 MB and 61.2 MB; the built debug APK is 244.5 MB
+and the unsigned release 159.3 MB. The release is **unminified** (`isMinifyEnabled = false`), and
+its assets carry `space-tools`' `docker_test.py`, `jupydroid_proot_test.py` and `ruff.toml`; the
+base rootfs extracts to 490 MB and the gnu to 281 MB, with debugpy's Windows PDBs and C sources and
+nbdime's source map inside. The installed image's blobs differ from the working tree's
+(`apk-sha256.txt`). A Space's tree is **3,222.0 MB** over 22 paths: the app's own dirs 1,677.8 MB
+(`/home/jupydroid` 1,510.2, `/tmp` 163.4, `/pkgs` 3.0, `/server-logs` 1.1, `/run` 0.1) and the
+extracted image 1,544.1 MB (`/usr` 1,233.7, `/opt` 306.1); `dumpsys diskstats` reports 2,129.6 MB
+app data, 1,092.3 MB below the tree, and the before/after captures are identical on a tablet up 21
+days, so the platform's figure lags rather than describing the tree.
+
+**J5, runtime.** The server listens **3,180 ms** (median) after it starts and the pre-started spare
+kernel is ready 4,848 ms after that; the session then binds in 8 ms and its socket handshakes in
+54 ms. At idle the server holds 119,203 kB PSS / 121,968 kB RSS at 1.149% of a core, the language
+server 49,715 / 52,440 at 0%, the kernel 45,745 / 45,752 at 0.032%, a terminal 2,695 / 2,936 at 0%.
+Stopping the Space ends the server, kernel and terminal but **not the language server** in 3/3
+cycles (~49.7 MB); a force-stop ends it in 1 s. The server's own import is **2.230 / 2.131 /
+1.994 s over 702 modules**, headed by `jupyter_server` 0.200 s, `anyio` 0.130 s, `nbformat` and
+`jupyter_client` 0.089 s each; `jupyter_ai_acp_client` adds 0.015 s over 6 modules once the server
+is loaded. Across five cycles (three graceful, one force-stopped, one recovery) `/run` stays
+132–136 KiB while its **entry count grows 346 → 351 (340 → 345 `kernel-*-ipc-*`)**; `/server-logs`
+stays under its 1 MiB cap (1,036–1,088); `/pkgs` 2,946 and `/pkgs-gnu` 18 are flat; `/tmp` grows
+159,859 → 159,876 KiB and `/home/jupydroid` 1,474,858 → 1,474,878 KiB.
+
+### The verdicts
+
+**T5.** The reference verdict for the *harness* is `adapted`: VS Code and Winlator measure a slice
+of their own footprint, and ours is the platform's counters in the `read_*` shape, with the
+references' vocabulary as the repair menu. The concerns themselves divide into seven absences, one
+defect, and the rest `present` or `adapted` with the reason in the code.
+
+| Finding | Reference verdict | Ours | Obligation |
+|---|---|---|---|
+| cold-start time and stages | `present` in vscode (`prof-startup`); `absent` in the others | `adapted` — `am start -W` TotalTime plus the app's stage log, both reported | none |
+| app-process memory and object counts | `n/a` — our machinery (intellij owns disposal, not a reading) | `present` — `read_app_memory.py`; 85,950 kB PSS at the home | none |
+| storage by path | `present` in winlator (dialog); `absent` in the others | `adapted` on the measurement; `absent` as a surface — `GAP-147` | `GAP-147` already names it |
+| APK and rootfs payload | `n/a` — no reference ships this artifact | `absent` — 74.5% assets, 54.2% unminified dex, three non-arm64 ABIs, sources and tests inside | `GAP-223`, `GAP-224`; `JD-117` |
+| notebook off-screen cost | `present` in jupyterlab (`windowingMode`) and vscode (virtual list) | `absent` — the whole notebook is composed | `GAP-221`; `JD-115` |
+| output rendered once | `present` in jupyterlab/vscode | `absent` — every recomposition re-renders every output, twice in one view, twice more in search/headings | `GAP-220`; `JD-115` |
+| retention across a long session | `present` in intellij (`Disposer`) and vscode-jupyter (controller lifetimes) | `absent` — +5.1–9.0 MB and 2.3× the binders after ten closes; shells outlive their tabs | `GAP-222`; `JD-116` |
+| terminal transcript | `present` in termux (preallocated ring) | `adapted` — the 1,000-row cap holds at 22,000 rows; 50,000-row store | none |
+| runtime files at a start | `absent` — the shipped rootfs prunes only a dead `jpserver-<pid>.json` | `defect` — the code clears `run/`, the shipped 0.8.0 never reset its 340 kernel IPC entries across five starts (340/340/340/340/345) | `GAP-219`; `JD-114` |
+| language-server lifetime | `present` in vscode-jupyter (controller disposal) | `absent` — Stop has no language-server half; the idle grace does not end it | `GAP-226`; `JD-119` |
+| Space scratch and workspace | `n/a` — our own tree | `absent` — `/tmp` 163.4 MB and growing, the workspace 1.51 GB | `GAP-225`; `JD-118` |
+| whole-file reads; main-thread state reads | `present` in termux (chunked streams); `n/a` for the second | `recorded`, unmeasured here — `GAP-049`, `GAP-190`, `GAP-070` | none new |
+
+**No `undocumented` verdict and no ADR is owed**: every difference is a gap, the one defect, or a
+decision already written in the code (ADR-0080's pre-started spare, ADR-0166's two interpreters,
+`SpaceDirs.kt`'s clear). Six new absences (the storage surface is the existing `GAP-147`) become
+`GAP-220`–`GAP-226`, the payload's size and its shipped materials counting apart, and the defect
+becomes `GAP-219`; the six fix items are `JD-114`–`JD-119`. The `run/` verdict is the one that needs care: the
+shipped APK's `JupyterServerLauncherKt$prepareWritableDirs` does invoke `SpaceDirs.clearRuntime()`
+(disassembled from `installed-base.apk`), yet the directory never fell to a session's own set: 340
+kernel IPC entries at cycle 1 and 345 at the recovery, so the reading contradicts the intent. The
+tree's clear already exists, so the fix item's first step is to prove which start path the shipped
+build takes and to make a start empty the directory on the tablet; a second fix of the same code
+would be a guess.
+
+```sh
+# the shipped binary's clear: the call exists in the installed APK
+unzip -p <installed-base.apk> classes2.dex > /tmp/classes2.dex
+$ANDROID_HOME/build-tools/36.0.0/dexdump -d /tmp/classes2.dex | grep -A2 'clearRuntime'   # the invoke
+# the entry count that contradicts it: five starts, each cycle's cell.txt
+grep -E 'RUNTIME-FILES |RUNTIME-KIND kernel-ipc' <out>/cycle-*/cell.txt
+# the two J3 proofs: the after-close series and the surviving shells' labels
+python3 scripts/footprint_long_session_report.py <long-session-out>
+# the payload: the installed APK's groups
+python3 scripts/read_apk_payload.py <installed-base.apk>
+python3 scripts/read_rootfs_payload.py <rootfs-arm64-v8a.tzst>
 ```
