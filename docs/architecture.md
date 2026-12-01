@@ -2402,6 +2402,25 @@ language-server half. VS Code's Jupyter extension ties a language server to its 
 lifetime; the repair does the same, so Stop leaves no Space process and the process count is the
 measurement ([`JD-119` in the backlog](backlog.md)).
 
+### GAP-227 — A notebook opens with none of its diagnostics drawn
+
+On `SM-X216B`, opening a three-cell notebook and running only its warm-up cell draws no gutter
+mark and announces no `diagnostic on line 1: …` description for either cell that was not run,
+while a cell that has just been run draws its own mark in the same frame (`%pip install numpy`
+carries a red one, the `Real Kernel` fixture's import line a yellow one). The server is not the
+missing half: `pylsp --version` answers `pylsp v1.15.0` in the Space's terminal, `pyflakes 3.2.0`
+and `pycodestyle 2.12.1` import there, and `virtual-document` completes across cells in the same
+session. **Reproduced on `HEAD` as well as on a working tree four commits later**, so it predates
+the editor-rendering slice, whose changes only choose a span for a mark that already exists.
+`.maestro/diagnostics.yaml` is the reproduction: its first assertion is the one that fails.
+
+The Space's script scratch is why the language-server *device tests* read red on the same device
+without the feature being broken: `LanguageServerDeviceTest.nothingWasRefusedWhilePylspRan` scans
+the cumulative `tmp/sigsys.log` for any line outside `{syscall=235, syscall=425}`, and a
+`syscall=439` (`faccessat2`) line an earlier guest wrote there is answered `ENOSYS` by the patched
+proot rather than killed. `pylsp --version` appends nothing to it (31 lines before and after), and
+`/tmp` is never cleared ([`GAP-225`](#gap-225--the-spaces-scratch-and-workspace-are-unbounded-and-unsurfaced)).
+
 ---
 
 ## 12. Glossary

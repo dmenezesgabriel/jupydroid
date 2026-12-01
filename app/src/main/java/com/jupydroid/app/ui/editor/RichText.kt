@@ -110,10 +110,11 @@ private fun BlockQuoteText(block: RichBlock.BlockQuote, codeBlockActions: @Compo
 @Composable
 private fun ListBlockText(block: RichBlock.ListBlock, codeBlockActions: @Composable (code: String) -> Unit) {
   Column(verticalArrangement = Arrangement.spacedBy(BLOCK_GAP)) {
-    block.items.forEachIndexed { index, item ->
+    val items = block.items
+    items.forEachIndexed { index, item ->
       Row {
         Text(
-          text = if (block.ordered) "${block.startFrom + index}." else "•",
+          text = "${block.startFrom + index}.".takeIf { block.ordered } ?: "•",
           style = richTextProseStyle(),
           modifier = Modifier.width(MARKER_WIDTH),
         )
@@ -134,12 +135,10 @@ private fun ListBlockText(block: RichBlock.ListBlock, codeBlockActions: @Composa
  * stay identical to `packages/rendermime/style/base.css`. One `when` is that, kept honest.
  */
 @Composable
-internal fun headingStyle(level: Int): TextStyle = when (level) {
-  HEADING_1 -> MaterialTheme.typography.headlineSmall
-  HEADING_2 -> MaterialTheme.typography.titleLarge
-  HEADING_3 -> MaterialTheme.typography.titleMedium
-  else -> MaterialTheme.typography.titleSmall
-}
+internal fun headingStyle(level: Int): TextStyle = MaterialTheme.typography.headlineSmall.takeIf { level == HEADING_1 }
+  ?: MaterialTheme.typography.titleLarge.takeIf { level == HEADING_2 }
+  ?: MaterialTheme.typography.titleMedium.takeIf { level == HEADING_3 }
+  ?: MaterialTheme.typography.titleSmall
 
 private const val HEADING_1 = 1
 private const val HEADING_2 = 2

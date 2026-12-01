@@ -44,24 +44,23 @@ import com.jupydroid.extension.api.glyphBesideText
  */
 
 /**
- * The glyph an LSP severity number draws with - VS Code's codicon vocabulary rendered in
- * Material's Outlined set: `error` is the circle-x, `warning` the triangle, `info` the
- * circle-i and a hint the `lightbulb` quick-fix wears. Unknown numbers read as the default,
- * error - [severityColour]'s own fallback.
+ * The glyph a severity draws with - VS Code's codicon vocabulary rendered in Material's Outlined
+ * set: `error` is the circle-x, `warning` the triangle, `info` the circle-i and a hint the
+ * `lightbulb` quick-fix wears.
  */
-internal fun severityIcon(severity: Int): ImageVector = when (severity) {
-  SEVERITY_WARNING -> Icons.Outlined.Warning
-  SEVERITY_INFORMATION -> Icons.Outlined.Info
-  SEVERITY_HINT -> Icons.Outlined.Lightbulb
-  else -> Icons.Outlined.Cancel
+internal fun severityIcon(severity: Int): ImageVector = when (DiagnosticSeverity.of(severity)) {
+  DiagnosticSeverity.ERROR -> Icons.Outlined.Cancel
+  DiagnosticSeverity.WARNING -> Icons.Outlined.Warning
+  DiagnosticSeverity.INFORMATION -> Icons.Outlined.Info
+  DiagnosticSeverity.HINT -> Icons.Outlined.Lightbulb
 }
 
-/** The palette colour an LSP severity number draws with; unknown numbers read as the default, error. */
-internal fun severityColour(severity: Int, palette: EditorPalette): Color = when (severity) {
-  SEVERITY_WARNING -> palette.diagnosticWarning
-  SEVERITY_INFORMATION -> palette.diagnosticInformation
-  SEVERITY_HINT -> palette.diagnosticHint
-  else -> palette.diagnosticError
+/** The palette colour a severity draws with. */
+internal fun severityColour(severity: Int, palette: EditorPalette): Color = when (DiagnosticSeverity.of(severity)) {
+  DiagnosticSeverity.ERROR -> palette.diagnosticError
+  DiagnosticSeverity.WARNING -> palette.diagnosticWarning
+  DiagnosticSeverity.INFORMATION -> palette.diagnosticInformation
+  DiagnosticSeverity.HINT -> palette.diagnosticHint
 }
 
 /**
@@ -69,8 +68,10 @@ internal fun severityColour(severity: Int, palette: EditorPalette): Color = when
  * diagnostics for TalkBack and for the flow that proves them. CodeMirror announces lint-gutter
  * entries the same way.
  */
-internal fun Modifier.diagnosticSemantics(diagnostics: List<CellDiagnostic>): Modifier =
-  if (diagnostics.isEmpty()) this else semantics { contentDescription = diagnosticSummary(diagnostics) }
+internal fun Modifier.diagnosticSemantics(diagnostics: List<CellDiagnostic>): Modifier {
+  if (diagnostics.isEmpty()) return this
+  return semantics { contentDescription = diagnosticSummary(diagnostics) }
+}
 
 /** Who raised a diagnostic and its rule - `pyflakes · E305`, or null when neither came. */
 internal fun attributionOf(diagnostic: CellDiagnostic): String? =
@@ -86,7 +87,8 @@ internal fun diagnosticLineRect(layout: TextLayoutResult, starts: List<Int>, lin
   val index = line - 1
   if (index !in starts.indices) return null
   val top = layout.getLineTop(layout.getLineForOffset(starts[index]))
-  val lastOffset = if (index + 1 < starts.size) starts[index + 1] - 1 else layout.layoutInput.text.length
+  val next = starts.getOrNull(index + 1)
+  val lastOffset = next?.minus(1) ?: layout.layoutInput.text.length
   val bottom = layout.getLineBottom(layout.getLineForOffset(lastOffset.coerceAtLeast(starts[index])))
   return IntRect(-gutterPx, top.toInt(), 0, bottom.toInt())
 }
@@ -147,7 +149,7 @@ private fun DiagnosticDetailRow(diagnostic: CellDiagnostic) {
     )
     Column(Modifier.padding(start = Spacing.sm)) {
       Text(
-        text = "${severityName(diagnostic.severity)}: ${diagnostic.message}",
+        text = "${DiagnosticSeverity.of(diagnostic.severity).label}: ${diagnostic.message}",
         style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
         color = MaterialTheme.colorScheme.onSurface,
       )

@@ -429,27 +429,18 @@
     <ID>NoElse:CellActions.kt:else</ID>
     <ID>NoElse:CellCompletions.kt:else</ID>
     <ID>NoElse:CellCustomActions.kt:else</ID>
-    <ID>NoElse:CellDiagnostic.kt:else -&gt; "error"</ID>
-    <ID>NoElse:CellEditorBox.kt:else</ID>
     <ID>NoElse:CellExecution.kt:CellExecution$else</ID>
     <ID>NoElse:CellExecutions.kt:else</ID>
-    <ID>NoElse:CellFrameFocus.kt:else</ID>
-    <ID>NoElse:CellInputPrompt.kt:else</ID>
     <ID>NoElse:CellInspectItems.kt:else</ID>
-    <ID>NoElse:CellOutputsView.kt:else</ID>
-    <ID>NoElse:CellOutputsView.kt:else -&gt; OutputColumn(drawn, search, { outputLineWindowOf(it) }, onShowMore, modifier = Modifier.fillMaxWidth())</ID>
     <ID>NoElse:CellReveal.kt:else</ID>
     <ID>NoElse:CellReveal.kt:else -&gt; it</ID>
     <ID>NoElse:CellRunRange.kt:else</ID>
     <ID>NoElse:CellSignatureHelp.kt:else</ID>
-    <ID>NoElse:CellStripe.kt:else</ID>
-    <ID>NoElse:CellStripe.kt:else -&gt; Color.Transparent</ID>
     <ID>NoElse:CharacterPlacement.kt:CharacterPlacement$else</ID>
     <ID>NoElse:CharacterWidth.kt:CharacterWidth$else</ID>
     <ID>NoElse:CharacterWidth.kt:CharacterWidth$else -&gt; 1</ID>
     <ID>NoElse:CharacterWidth.kt:CharacterWidth$else -&gt; return true</ID>
     <ID>NoElse:ChoiceSegments.kt:else</ID>
-    <ID>NoElse:CodeCellField.kt:else</ID>
     <ID>NoElse:ColorCommands.kt:ColorCommands$else</ID>
     <ID>NoElse:ColorCommands.kt:ColorCommands$else -&gt; return false</ID>
     <ID>NoElse:CompletionPopupPosition.kt:CompletionPopupPosition$else -&gt; above</ID>
@@ -460,18 +451,12 @@
     <ID>NoElse:DebuggerPanel.kt:else</ID>
     <ID>NoElse:DeviceControlString.kt:DeviceControlString$else -&gt; Unit</ID>
     <ID>NoElse:DeviceControlString.kt:DeviceControlString$else -&gt; collectOrOverflow(codePoint)</ID>
-    <ID>NoElse:DiagnosticMarks.kt:else</ID>
-    <ID>NoElse:DiagnosticMarks.kt:else -&gt; Icons.Outlined.Cancel</ID>
-    <ID>NoElse:DiagnosticMarks.kt:else -&gt; palette.diagnosticError</ID>
-    <ID>NoElse:DiagnosticSpanRect.kt:else</ID>
-    <ID>NoElse:DiagnosticSquiggles.kt:else</ID>
     <ID>NoElse:DiagnosticsSection.kt:else</ID>
     <ID>NoElse:DiagnosticsViewModel.kt:DiagnosticsViewModel$else</ID>
     <ID>NoElse:DocumentOpeners.kt:else</ID>
     <ID>NoElse:EditorBottomBar.kt:else</ID>
     <ID>NoElse:EditorBottomBar.kt:else -&gt; EditorBottomBar.KERNEL</ID>
     <ID>NoElse:EditorBottomBars.kt:else</ID>
-    <ID>NoElse:EditorCell.kt:else</ID>
     <ID>NoElse:EditorCellActions.kt:else</ID>
     <ID>NoElse:EditorContent.kt:else</ID>
     <ID>NoElse:EditorContent.kt:else -&gt; { // Computed once for the whole list rather than per cell: `selectedCellIds` walks the cells // to find both ends, and asking it inside the item lambda would make drawing the notebook // quadratic in its length. val marked = state.selectedCellIds.toSet() // Walks the whole notebook, so it is computed once for the list rather than per item - // asking inside the item lambda would make drawing a notebook quadratic in its length. val onScreen = state.cellsOnScreen // Numbered once for the whole notebook rather than per cell, for the reason the two above // are: the numbers are the *document's* - one running counter over every heading - so asking // inside the item lambda would be both wrong and quadratic. Keyed by cell, so a heading a // code cell printed is counted but leaves no prefix for a markdown cell to draw. val headingPrefixes = tocHeadings.map { it.cellId }.zip(tocHeadings.tocPrefixes(tocNumbering)).toMap() // The `.jp-Cell:focus` selector as a flag: whether the head cell's frame itself owns focus, // rather than one of its descendants - a `⋮` focused inside it also surfaces chord events // here, and upstream's `Enter` binding means the frame alone (`tracker.json:447`). var frameOwnsFocus by remember { mutableStateOf(false) } // `focusActiveCell`'s precondition as the one function: `requestFocus` throws on a requester // nothing has attached, so the ask stands down on a head the list has not composed. val requestHeadFocus = { if (listState.composesCell(state.selectedCellId)) headFocus.requestFocus() } // The remembered halves of the key dispatch - see [NotebookKeyState]. val keyState = remember { NotebookKeyState() } // `focusActiveCell` (`packages/notebook/src/actions.tsx:2585`): the head moves and focus // follows it, so command mode's keys always have their owner. `selecting` is also a key, // so the frame takes focus back the moment marking ends. The scroll half rides with it, // `handleState`'s `scrollToItem` on every active-cell change: a run's advance can land the // head on a cell the list has not composed, where the bare ask would find no frame to aim // at - and unlike a keyed move, no `headMovesByKey` count re-asks it afterwards. LaunchedEffect(state.selectedCellId, state.mode, state.selecting) { if (state.commandFocusMayMove()) { state.scrollKeyMovedHead(onScreen, listState) { requestHeadFocus() } } } // `handleState`'s scroll half (`actions.tsx`'s `NotebookActions.handleState` → // `scrollToItem(…, 'auto', …)`): a *key* moved the head, so it is scrolled in if not // already fully on screen - 'auto' is a minimal align, which is the same `isFullyVisible` // guard the search scroll keeps. The refocus then asks *after* the scroll resolves: the // far jumps (`Shift End`, a heading leap) land on a cell the list had not composed when // the focus-following effect above ran, which left every later key landing nowhere. LaunchedEffect(state.headMovesByKey) { state.scrollKeyMovedHead(onScreen, listState) { requestHeadFocus() } } // **Beside the notebook, never instead of it** - see [EditorUiState.saveFailure]. A failure to // save is a state that goes on being true, so it is a banner over the document rather than // the snackbar an export's outcome gets, and there is nothing to remember having shown. Column(modifier = modifier.fillMaxSize()) { state.saveFailure?.let { SaveFailureBanner(it) } LazyColumn( state = listState, // `testTagsAsResourceId` on the list, as the launcher and terminal surfaces set it: // the head frame's tag rides the accessibility dump a flow or a `uiautomator` capture // reads, which is how the focus owner is named from outside the app. modifier = Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }.onPreviewKeyEvent { event -&gt; // The row's selector as the site answers it: the mode, `.jp-Cell:focus` as // `frameOwnsFocus`, and the head cell's kind for `.jp-MarkdownCell:focus` - the head // frame is the only focusable cell in command mode, so its kind is the focused // cell's kind whenever `frameOwnsFocus` holds. val context = NotebookKeyContext( state.mode, frameOwnsFocus, state.cells.firstOrNull { it.id == state.selectedCellId }?.kind, ) dispatchNotebookKey(event, context, keyState, requestHeadFocus, onNotebookChord) }, ) { // contentType as well as key: a code cell and a markdown cell compose to very different // trees, and telling the list so lets it reuse each kind against its own pool instead of // rebuilding whenever the two alternate. itemsIndexed(onScreen, key = { _, cell -&gt; cell.id }, contentType = { _, cell -&gt; cell.kind }) { at, cell -&gt; EditorCell( cell = cell, outputs = state.outputs[cell.id].orEmpty(), inputRequest = state.inputRequests[cell.id], executionCount = state.executionCounts[cell.id], sourceRevision = state.sourceRevisions[cell.id] ?: 0, execution = state.executionOf(cell.id), canPaste = state.clipboard.isNotEmpty(), selected = state.selectedCellId == cell.id, // Null unless a run is being marked, which is what keeps the tick and the `⋮` from // ever being on screen together. The position is 1-based and is the screen reader's, // not the eye's - see [CellMark]. mark = if (state.selecting) CellMark(cell.id in marked, position = at + 1) else null, markedCount = marked.size, // The reference's rule, read literally: the tint is on the cell node and the active // cell only joins it once the run holds more than one - `jp-mod-multiSelected` is // added at `count &gt; 1` (`packages/notebook/src/widget.ts:2763-2765`). tinted = marked.size &gt; 1 &amp;&amp; cell.id in marked, mode = state.mode, onRun = { onRunCell(cell) }, onStop = onStopCell, onAnswerInput = { answer -&gt; onAnswerInput(cell.id, answer) }, onSourceEdited = { source -&gt; onEditCell(cell.id, source) }, completionsAt = completionsAt, hoverAt = hoverAt, signatureHelpAt = signatureHelpAt, // The asks can only answer while a session stands - `cellActionItems`'s own rule // about promising nothing that cannot come back. inspectionOffered = state.kernelConnected, onCellAction = { action, editor -&gt; onCellAction(cell.id, action, editor) }, onFocusChanged = { focused -&gt; onCellFocusChanged(cell.id, focused) }, onToggleSelected = { onToggleSelected(cell.id) }, // Rendered unless somebody opened this one - see [MarkdownEditing]. Read from the state // rather than remembered in the cell, because a run has to be able to close the editor. markdownRendered = state.isMarkdownRendered(cell.id), // Only the cell a tap asked for - a command that unrenders leaves the caret alone. markdownTakesCaret = state.markdownTakingCaret == cell.id, onMarkdownEditRequested = { onMarkdownEditRequested(cell.id) }, // Only ever non-zero on a collapsed heading, which is the reference's own condition for // drawing the row at all (`packages/cells/src/widget.ts:2424-2427`). hiddenBelow = if (cell.headingCollapsed) state.headingSectionOf(cell.id).size else 0, // One flag for the whole notebook and all three cell types, which is what the command // is: `toggleAllLineNumbers` writes code, markdown and raw together. lineNumbersShown = lineNumbersShown, codeFontSizeSp = codeFontSizeSp, wrapEnabled = wrapEnabled, completionEnabled = completionEnabled, breakpoints = state.breakpointsByCellId[cell.id].orEmpty(), // The language server's own marks - see [EditorUiState.diagnosticsByCellId]. diagnostics = state.diagnosticsByCellId[cell.id].orEmpty(), onGutterTap = { line -&gt; onToggleBreakpoint(cell.id, line) }, onGutterLongPress = { line -&gt; conditionPrompt = cell.id to line }, stoppedLine = state.stoppedLineOf(cell.id), headingPrefix = headingPrefixes[cell.id].orEmpty(), // Per cell rather than sliced once for the list, unlike the numbers above: a cell's // matches depend only on that cell - see [searchHighlightOf]. search = state.searchHighlightOf(cell.id), outputSearch = state.outputSearchHighlightsOf(cell.id), autoClosingBrackets = autoClosingBrackets, indentUnit = indentUnit, cellInput = cellInput, // A pending jump names exactly one cell, so the state's landing is filtered to it // before it is handed down - every other cell's field sees null and does nothing. caretLanding = state.caretLanding?.takeIf { it.cellId == cell.id }, onCaretLanded = onCaretLanded, // The chord's caret ask names exactly one cell, filtered the way `caretLanding` is. takesCaret = state.cellTakingCaret == cell.id, onCaretTaken = onCaretTaken, modifier = Modifier // `tabIndex="0"` on the active cell alone (`widget.ts:2734-2750`): only the head's // frame is a focus target, so the keyboard's focus walk reaches one surface. .then( if (cell.id == state.selectedCellId) { Modifier.headCellFrame( headFocus, onFocus = { self -&gt; frameOwnsFocus = self }, // `_evtFocusIn`: focus entering the cell selects it into command mode. onEnter = { onCellFrameFocused(cell.id) }, ) } else { Modifier }, ) // `_evtMouseDown` (`widget.ts:3565-3600`): a press the children did not take lands // on the cell, which is the same activate the focus report makes - except the // tap on the already-head's chrome asks the focus directly, there being no // selection change left to follow. .cellChromeTap(enabled = !state.selecting, cellId = cell.id) { if (cell.id == state.selectedCellId) requestHeadFocus() else onCellFrameFocused(cell.id) }, ) } item(key = ADD_CELL_FOOTER_KEY, contentType = ADD_CELL_FOOTER_KEY) { AddCellFooter(onAdd = onAddCell) } } } }</ID>
@@ -497,8 +482,6 @@
     <ID>NoElse:EscapeParser.kt:EscapeParser$else -&gt; edits.apply(codePoint, parameters)</ID>
     <ID>NoElse:EscapeParser.kt:EscapeParser$else -&gt; { if (codePoint == SECONDARY_ATTRIBUTES) reporting.replySecondaryAttributes() EscapeState.Ground }</ID>
     <ID>NoElse:EscapeParser.kt:EscapeParser$else -&gt; { switches.applyPrivate(codePoint, parameters) EscapeState.Ground }</ID>
-    <ID>NoElse:ExecutionLabel.kt:else</ID>
-    <ID>NoElse:ExecutionLabel.kt:else -&gt; "[ ]:"</ID>
     <ID>NoElse:ExplorerScreen.kt:else</ID>
     <ID>NoElse:ExplorerViewModel.kt:ExplorerViewModel$else</ID>
     <ID>NoElse:FileEditorScreen.kt:else</ID>
@@ -512,8 +495,6 @@
     <ID>NoElse:GridReflow.kt:GridReflow$else</ID>
     <ID>NoElse:GridSelection.kt:GridSelection$else</ID>
     <ID>NoElse:GutterPress.kt:else</ID>
-    <ID>NoElse:HiddenCellsRow.kt:else</ID>
-    <ID>NoElse:HighlightTransformation.kt:HighlightTransformation$else</ID>
     <ID>NoElse:InterpreterRow.kt:else</ID>
     <ID>NoElse:KernelIndicator.kt:else</ID>
     <ID>NoElse:KernelPickerDialog.kt:else</ID>
@@ -524,7 +505,6 @@
     <ID>NoElse:LicencesScreen.kt:else</ID>
     <ID>NoElse:LicencesViewModel.kt:LicencesViewModel$else</ID>
     <ID>NoElse:LineDrawingCharset.kt:LineDrawingCharset$else</ID>
-    <ID>NoElse:LineNumbers.kt:else</ID>
     <ID>NoElse:MainActivity.kt:MainActivity$else</ID>
     <ID>NoElse:MainAreaCloseGate.kt:else</ID>
     <ID>NoElse:MainAreaTab.kt:else</ID>
@@ -553,11 +533,6 @@
     <ID>NoElse:OperatingSystemCommand.kt:OperatingSystemCommand$else</ID>
     <ID>NoElse:OperatingSystemCommand.kt:OperatingSystemCommand$else -&gt; EscapeState.Ground</ID>
     <ID>NoElse:OperatingSystemCommand.kt:OperatingSystemCommand$else -&gt; Unit</ID>
-    <ID>NoElse:OutputArrival.kt:else</ID>
-    <ID>NoElse:OutputArrival.kt:else -&gt; withOutput(event.cellId, output)</ID>
-    <ID>NoElse:OutputLineWindow.kt:else</ID>
-    <ID>NoElse:OutputTextColours.kt:else</ID>
-    <ID>NoElse:OutputTextColours.kt:else -&gt; OutputTextFrame.RULED</ID>
     <ID>NoElse:PackedText.kt:else</ID>
     <ID>NoElse:PartBorder.kt:else</ID>
     <ID>NoElse:PathCrumbs.kt:else</ID>
@@ -568,13 +543,8 @@
     <ID>NoElse:RectangularAreas.kt:RectangularAreas$else -&gt; Unit</ID>
     <ID>NoElse:RectangularAttributes.kt:RectangularAttributes$else</ID>
     <ID>NoElse:RelativeTime.kt:else -&gt; updatedAt.atZone(zone).format(dayFormatter)</ID>
-    <ID>NoElse:RemoteImageResolver.kt:RemoteImageResolver$else</ID>
     <ID>NoElse:RenameSymbolDialog.kt:else</ID>
-    <ID>NoElse:RenderedOutput.kt:else -&gt; colouredText(payload, isError = false)</ID>
     <ID>NoElse:ReplaceAllMessages.kt:else</ID>
-    <ID>NoElse:RichTable.kt:else</ID>
-    <ID>NoElse:RichText.kt:else</ID>
-    <ID>NoElse:RichText.kt:else -&gt; MaterialTheme.typography.titleSmall</ID>
     <ID>NoElse:RowRing.kt:RowRing$else</ID>
     <ID>NoElse:RowRing.kt:RowRing$else -&gt; shift</ID>
     <ID>NoElse:RowText.kt:RowText$else</ID>
@@ -762,7 +732,7 @@
     <ID>OneDotPerExpression:CellCompletions.kt:state.text.length</ID>
     <ID>OneDotPerExpression:CellCompletions.kt:state.text.toString()</ID>
     <ID>OneDotPerExpression:CellDiagnostic.kt:diagnostic.source?.let { "$at ($it)" }</ID>
-    <ID>OneDotPerExpression:CellEditorBox.kt:this .background(palette.cellBackground, shape) .border(BORDER_WIDTH, if (editing) palette.stripeSelected else palette.cellEditorBorder, shape) .padding(Spacing.sm)</ID>
+    <ID>OneDotPerExpression:CellEditorBox.kt:this .background(palette.cellBackground, shape) .border(BORDER_WIDTH, border, shape) .padding(Spacing.sm)</ID>
     <ID>OneDotPerExpression:CellEdits.kt:cells.filter { it.id in clearing &amp;&amp; it.kind == CellKind.CODE }.map { it.id }.toSet()</ID>
     <ID>OneDotPerExpression:CellEdits.kt:cells.indices.filter { cells[it].id in wanted }</ID>
     <ID>OneDotPerExpression:CellEdits.kt:cells.map { it.id }.toSet()</ID>
@@ -953,8 +923,7 @@
     <ID>OneDotPerExpression:DiagnosticSpanRect.kt:layout.layoutInput.text.toString()</ID>
     <ID>OneDotPerExpression:DiagnosticSpanRect.kt:layout.rowsOf(span).map { DiagnosticSpanRect(diagnostic.line, it) }</ID>
     <ID>OneDotPerExpression:DiagnosticSquiggles.kt:layout.layoutInput.text.toString()</ID>
-    <ID>OneDotPerExpression:DiagnosticSquiggles.kt:layout.rowsOf(span).forEach { row -&gt; if (severity == SEVERITY_HINT) { drawHintDots(row.left, row.bottom, color) } else { drawWave(row.left, row.right, row.bottom, color) } }</ID>
-    <ID>OneDotPerExpression:DiagnosticSquiggles.kt:text.indexOf('\n', offset).let { if (it &lt; 0) text.length else it }</ID>
+    <ID>OneDotPerExpression:DiagnosticSquiggles.kt:layout.rowsOf(span).forEach { row -&gt; when (DiagnosticSeverity.of(severity)) { DiagnosticSeverity.HINT -&gt; drawHintDots(row.left, row.bottom, color) DiagnosticSeverity.ERROR, DiagnosticSeverity.WARNING, DiagnosticSeverity.INFORMATION -&gt; drawWave(row.left, row.right, row.bottom, color) } }</ID>
     <ID>OneDotPerExpression:DiagnosticTaps.kt:awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?.takeIf { (it.position - down.position).getDistance() &lt;= viewConfiguration.touchSlop }</ID>
     <ID>OneDotPerExpression:DiagnosticTaps.kt:spans.firstOrNull { widenedTo(it.rect, minWidthPx).contains(point) }?.line</ID>
     <ID>OneDotPerExpression:DiagnosticsSection.kt:loaded.summary.entryCount</ID>
@@ -1861,11 +1830,9 @@
     <ID>OneDotPerExpression:RichTable.kt:cell.inlines.toAnnotatedString(richInlineStyles())</ID>
     <ID>OneDotPerExpression:RichTable.kt:row.mapIndexed { column, cell -&gt; cell.maxIntrinsicHeight(columnWidths[column]) }.max()</ID>
     <ID>OneDotPerExpression:RichTable.kt:table.rows.firstOrNull()?.size</ID>
-    <ID>OneDotPerExpression:RichTable.kt:table.rows.forEachIndexed { row, cells -&gt; // Under `thead`, not under every `th`: a pandas index cell is a header cell in a body // row, and ruling each one draws a line across the middle of the table. val underlined = cells.isHeaderRow() cells.forEach { CellText(it, if (row in striped) stripe else Color.Transparent, rule, underlined) } }</ID>
     <ID>OneDotPerExpression:RichTable.kt:table.rows.stripedRows()</ID>
     <ID>OneDotPerExpression:RichText.kt:block.children.forEach { RichBlockText(it, codeBlockActions) }</ID>
     <ID>OneDotPerExpression:RichText.kt:block.code.trimEnd('\n')</ID>
-    <ID>OneDotPerExpression:RichText.kt:block.items.forEachIndexed { index, item -&gt; Row { Text( text = if (block.ordered) "${block.startFrom + index}." else "•", style = richTextProseStyle(), modifier = Modifier.width(MARKER_WIDTH), ) Column(verticalArrangement = Arrangement.spacedBy(BLOCK_GAP)) { item.forEach { RichBlockText(it, codeBlockActions) } } } }</ID>
     <ID>OneDotPerExpression:RowLinks.kt:rowAt(row).links.at(column)</ID>
     <ID>OneDotPerExpression:RowRing.kt:RowRing$(screenRows - 1 downTo 1).takeWhile { cursorRow &lt; it }.count { row -&gt; val line = lines[externalToInternalRow(row)] line == null || line.isBlank() }</ID>
     <ID>OneDotPerExpression:RunningPanelViewModel.kt:RunningPanelViewModel$_uiState.value.sessions</ID>

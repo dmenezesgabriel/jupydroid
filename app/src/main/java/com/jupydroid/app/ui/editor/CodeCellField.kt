@@ -215,32 +215,33 @@ fun CodeCellField(
         // Wrapping off reaches the gutter through GutterOverlay below rather than through this
         // chain - its own finding that a gutter scrolled inside the same
         // modifiers as the field it decorates scrolls away with it.
-        modifier = if (wrapEnabled) {
+        modifier = when (wrapEnabled) {
           // The squiggle sits after `lineNumbers`: its own trailing `.padding(start = gutter)` makes
           // this `drawBehind` the innermost one, so its draw scope starts at the code's left edge -
           // the `TextLayoutResult` coordinates `drawSquiggleSpan` resolves, one-to-one.
-          fieldModifier
-            .lineNumbers(
-              state.text,
-              layout,
-              numberStyle,
-              gutter,
-              breakpoints,
-              diagnostics,
-              onGutterTap,
-              onGutterLongPress,
-              stoppedLine,
-            )
-            .diagnosticSquiggles(diagnostics, layout)
-            .diagnosticTaps(diagnostics, layout) { detailLine = it }
-            .symbolFlash(symbolFlash, layout)
-        } else {
-          fieldModifier
-            .horizontalScroll(scroll)
-            .padding(start = gutter)
-            .diagnosticSquiggles(diagnostics, layout)
-            .diagnosticTaps(diagnostics, layout) { detailLine = it }
-            .symbolFlash(symbolFlash, layout)
+          true ->
+            fieldModifier
+              .lineNumbers(
+                state.text,
+                layout,
+                numberStyle,
+                gutter,
+                breakpoints,
+                diagnostics,
+                onGutterTap,
+                onGutterLongPress,
+                stoppedLine,
+              )
+              .diagnosticSquiggles(diagnostics, layout)
+              .diagnosticTaps(diagnostics, layout) { detailLine = it }
+              .symbolFlash(symbolFlash, layout)
+          false ->
+            fieldModifier
+              .horizontalScroll(scroll)
+              .padding(start = gutter)
+              .diagnosticSquiggles(diagnostics, layout)
+              .diagnosticTaps(diagnostics, layout) { detailLine = it }
+              .symbolFlash(symbolFlash, layout)
         },
         onTextLayout = { getResult -> layout = getResult()?.also(onLayoutMeasured) },
         textStyle = codeStyle,

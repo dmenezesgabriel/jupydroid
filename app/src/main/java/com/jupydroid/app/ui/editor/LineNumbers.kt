@@ -185,7 +185,8 @@ private fun DrawScope.drawStoppedLineBackground(
 ) {
   val index = line - 1
   if (index !in starts.indices) return
-  val lastOffset = if (index + 1 < starts.size) starts[index + 1] - 1 else layout.layoutInput.text.length
+  val next = starts.getOrNull(index + 1)
+  val lastOffset = next?.minus(1) ?: layout.layoutInput.text.length
   val top = layout.getLineTop(layout.getLineForOffset(starts[index]))
   val bottom = layout.getLineBottom(layout.getLineForOffset(lastOffset.coerceAtLeast(starts[index])))
   drawRect(color = palette.debugStoppedLine, topLeft = Offset(0f, top), size = Size(width, bottom - top))
@@ -199,7 +200,10 @@ private fun DrawScope.drawStoppedLineBackground(
  */
 private fun DrawScope.drawBreakpointMark(breakpoint: Breakpoint, metrics: GutterMetrics, top: Float, rowHeight: Float) {
   val palette = metrics.palette
-  val color = if (breakpoint.verified) palette.breakpointVerified else palette.breakpointUnverified
+  val color = when (breakpoint.verified) {
+    true -> palette.breakpointVerified
+    false -> palette.breakpointUnverified
+  }
   val radius = minOf(metrics.breakpointColumnPx.toFloat(), rowHeight) / DOT_SHRINK
   drawCircle(color = color, radius = radius, center = Offset(metrics.breakpointColumnPx / 2f, top + rowHeight / 2f))
   if (breakpoint.condition != null) {

@@ -138,8 +138,20 @@ One TDD unit each (red → green → refactor), one conventional commit each. Ea
   `CellHeadingCursor`, `CellFolds`, `CellSplit`, `CellUndo`, `MarkdownEditing`, `PythonTypingRules`.
 - [x] T9 — `app/ui/editor` search, find, TOC, virtual document, and the heading fold control
   (`HeadingCollapser`).
-- [ ] T10 — `app/ui/editor` rendering, output, diagnostics, and the cell renderer (`EditorCell`).
-- [ ] T11 — `app/ui/editor` execution, kernel, actions, keymap remainder.
+- [x] T10 — `app/ui/editor` rendering, output, diagnostics, and the cell renderer (`EditorCell`).
+- [ ] T11 — `app/ui/editor` cell actions and their menus: `CellActionItems`, `CellActionPresentation`,
+  `CellActions`, `CellCustomActions`, `CellInspectItems`, `EditorCellActions`, `NotebookActionsMenu`,
+  `NotebookAsks`, `SelectionTopBar`.
+- [ ] T11b — `app/ui/editor` execution, kernel and debugger: `CellExecution`, `CellExecutions`,
+  `CellRunRange`, `NotebookCellRuns`, `DebuggerPanel`, `KernelIndicator`, `KernelStatus`,
+  `KernelPickerDialog`, `NotebookKernel`, `NotebookKernelPicker`, `EditorBottomBar`, `EditorBottomBars`.
+- [ ] T11c — `app/ui/editor` completions, signature help, keymap, export, rename and save conflict:
+  `CellCompletions`, `CellSignatureHelp`, `CompletionQuery`, `CompletionPopupPosition`,
+  `NotebookCompletion`, `SignatureHelpQuery`, `NotebookKeymap`, `EditorNotebookKeys`, `NotebookExport`,
+  `NotebookRename`, `NotebookSaveConflict`, `RenameSymbolDialog`, `SymbolRow`, `GutterPress`,
+  `SheetStatusBarFollowsTheme`, `NotebookCollapsibleRegion`.
+- [ ] T11d — `app/ui/editor` screen wiring and reveal: `EditorContent`, `EditorScreen`, `EditorTopBars`,
+  `EditorModalBacks`, `EditorUiState`, `EditorViewModel`, `CellReveal`.
 - [ ] T12 — `app/ui` shell, launcher, file editor, root `ui` files.
 - [ ] T13 — `app/ui` terminal and settings.
 - [ ] T14 — `app/ui` spaces, explorer, environments, console.

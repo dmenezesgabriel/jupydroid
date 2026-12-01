@@ -41,8 +41,8 @@ fun RenderedOutput.Text.coloured(palette: TerminalPalette): AnnotatedString {
 internal fun CellStyle.outputSpanStyle(palette: TerminalPalette): SpanStyle {
   val inverse = effect and CellStyle.INVERSE != 0
   return SpanStyle(
-    color = outputColor(if (inverse) backColor else foreColor, palette),
-    background = outputColor(if (inverse) foreColor else backColor, palette),
+    color = outputColor(backColor.takeIf { inverse } ?: foreColor, palette),
+    background = outputColor(foreColor.takeIf { inverse } ?: backColor, palette),
     fontWeight = FontWeight.Bold.takeIf { effect and CellStyle.BOLD != 0 },
     fontStyle = FontStyle.Italic.takeIf { effect and CellStyle.ITALIC != 0 },
     textDecoration = textDecorationFor(effect),
@@ -50,7 +50,7 @@ internal fun CellStyle.outputSpanStyle(palette: TerminalPalette): SpanStyle {
 }
 
 private fun outputColor(indexOrArgb: Int, palette: TerminalPalette): Color =
-  if (indexOrArgb in TERMINAL_OWN_COLORS) Color.Unspecified else Color(resolvedColor(indexOrArgb, palette::at))
+  Color.Unspecified.takeIf { indexOrArgb in TERMINAL_OWN_COLORS } ?: Color(resolvedColor(indexOrArgb, palette::at))
 
 /** The three entries a terminal names for itself; in an output they mean "the output's own". */
 private val TERMINAL_OWN_COLORS = CellStyle.COLOR_INDEX_FOREGROUND..CellStyle.COLOR_INDEX_CURSOR
@@ -80,8 +80,6 @@ enum class OutputTextFrame {
  * RenderedOutput.Text("ValueError: bad", isError = true).frame()   // TINTED
  * ```
  */
-fun RenderedOutput.Text.frame(): OutputTextFrame = when {
-  !isError -> OutputTextFrame.PLAIN
-  runs.isEmpty() -> OutputTextFrame.TINTED
-  else -> OutputTextFrame.RULED
-}
+fun RenderedOutput.Text.frame(): OutputTextFrame = OutputTextFrame.PLAIN.takeIf { !isError }
+  ?: OutputTextFrame.TINTED.takeIf { runs.isEmpty() }
+  ?: OutputTextFrame.RULED

@@ -178,13 +178,16 @@ internal fun EditorCell(
   // The whole cell carries its actions for a screen reader, not only the `⋮` that opens them.
   CellFrame(
     stripe = stripe,
-    tint = if (tinted) editorPalette.cellMultiSelected else Color.Unspecified,
+    tint = when (tinted) {
+      true -> editorPalette.cellMultiSelected
+      false -> Color.Unspecified
+    },
     modifier = modifier.cellCustomActions(
       cell = cell,
       canPaste = canPaste,
       selecting = mark != null,
       // What *this* cell's menu will act on: the whole run when it is in it, itself when not.
-      count = if (mark?.checked == true) markedCount else 1,
+      count = markedCount.takeIf { mark?.checked == true } ?: 1,
       inspection = inspectionOffered,
       onAction = act,
     ),
@@ -217,71 +220,71 @@ internal fun EditorCell(
           description = COLLAPSED_SOURCE,
           onExpand = { act(CellAction.ToggleSourceHidden) },
         )
-      } else {
-        when (cell.kind) {
-          CellKind.CODE -> CodeCellField(
-            state = field,
-            onSourceEdited = onSourceEdited,
-            completionsAt = { code, cursorOffset -> completionsAt(cell.id, code, cursorOffset) },
-            hoverAt = { code, cursorOffset -> hoverAt(cell.id, code, cursorOffset) },
-            signatureHelpAt = { code, cursorOffset -> signatureHelpAt(cell.id, code, cursorOffset) },
-            symbolAsk = symbolAsk,
-            input = cellInput,
-            lineNumbersShown = lineNumbersShown,
-            codeFontSizeSp = codeFontSizeSp,
-            wrapEnabled = wrapEnabled,
-            completionEnabled = completionEnabled,
-            breakpoints = breakpoints,
-            diagnostics = diagnostics,
-            onGutterTap = onGutterTap,
-            onGutterLongPress = onGutterLongPress,
-            stoppedLine = stoppedLine,
-            search = search,
-            autoClosingBrackets = autoClosingBrackets,
-            indentUnit = indentUnit,
-            caretLanding = caretLanding,
-            onCaretLanded = onCaretLanded,
-            takesCaret = takesCaret,
-            onCaretTaken = onCaretTaken,
-            fieldName = CODE_CELL_NAME,
-            modifier = Modifier.fillMaxWidth().cellEditorBox(editing),
-          )
+        return@Box
+      }
+      when (cell.kind) {
+        CellKind.CODE -> CodeCellField(
+          state = field,
+          onSourceEdited = onSourceEdited,
+          completionsAt = { code, cursorOffset -> completionsAt(cell.id, code, cursorOffset) },
+          hoverAt = { code, cursorOffset -> hoverAt(cell.id, code, cursorOffset) },
+          signatureHelpAt = { code, cursorOffset -> signatureHelpAt(cell.id, code, cursorOffset) },
+          symbolAsk = symbolAsk,
+          input = cellInput,
+          lineNumbersShown = lineNumbersShown,
+          codeFontSizeSp = codeFontSizeSp,
+          wrapEnabled = wrapEnabled,
+          completionEnabled = completionEnabled,
+          breakpoints = breakpoints,
+          diagnostics = diagnostics,
+          onGutterTap = onGutterTap,
+          onGutterLongPress = onGutterLongPress,
+          stoppedLine = stoppedLine,
+          search = search,
+          autoClosingBrackets = autoClosingBrackets,
+          indentUnit = indentUnit,
+          caretLanding = caretLanding,
+          onCaretLanded = onCaretLanded,
+          takesCaret = takesCaret,
+          onCaretTaken = onCaretTaken,
+          fieldName = CODE_CELL_NAME,
+          modifier = Modifier.fillMaxWidth().cellEditorBox(editing),
+        )
 
-          CellKind.MARKDOWN -> CellAttachmentImagesResolved(cell.preserved) {
-            MarkdownCell(
-              state = field,
-              source = cell.source,
-              rendered = markdownRendered,
-              // Null on anything that is not a heading, which is the reference's `level > 0` guard.
-              fold = cell.headingLevel?.let { HeadingFold(it, cell.headingCollapsed) },
-              onToggleHeadingCollapse = { act(CellAction.ToggleHeadingCollapse) },
-              headingPrefix = headingPrefix,
-              editing = editing,
-              onEditRequested = onMarkdownEditRequested,
-              onSourceEdited = onSourceEdited,
-              input = cellInput,
-              takesCaret = markdownTakesCaret,
-              lineNumbersShown = lineNumbersShown,
-              codeFontSizeSp = codeFontSizeSp,
-              search = search,
-              modifier = Modifier.fillMaxWidth(),
-            )
-          }
-
-          // The code cell's panel rather than the markdown editor's: the reference gives a raw
-          // cell no styling of its own, so it draws in the same input area a code cell does.
-          CellKind.RAW -> RawCellField(
+        CellKind.MARKDOWN -> CellAttachmentImagesResolved(cell.preserved) {
+          MarkdownCell(
             state = field,
+            source = cell.source,
+            rendered = markdownRendered,
+            // Null on anything that is not a heading, which is the reference's `level > 0` guard.
+            fold = cell.headingLevel?.let { HeadingFold(it, cell.headingCollapsed) },
+            onToggleHeadingCollapse = { act(CellAction.ToggleHeadingCollapse) },
+            headingPrefix = headingPrefix,
+            editing = editing,
+            onEditRequested = onMarkdownEditRequested,
             onSourceEdited = onSourceEdited,
             input = cellInput,
+            takesCaret = markdownTakesCaret,
             lineNumbersShown = lineNumbersShown,
             codeFontSizeSp = codeFontSizeSp,
             search = search,
-            takesCaret = takesCaret,
-            onCaretTaken = onCaretTaken,
-            modifier = Modifier.fillMaxWidth().cellEditorBox(editing),
+            modifier = Modifier.fillMaxWidth(),
           )
         }
+
+        // The code cell's panel rather than the markdown editor's: the reference gives a raw
+        // cell no styling of its own, so it draws in the same input area a code cell does.
+        CellKind.RAW -> RawCellField(
+          state = field,
+          onSourceEdited = onSourceEdited,
+          input = cellInput,
+          lineNumbersShown = lineNumbersShown,
+          codeFontSizeSp = codeFontSizeSp,
+          search = search,
+          takesCaret = takesCaret,
+          onCaretTaken = onCaretTaken,
+          modifier = Modifier.fillMaxWidth().cellEditorBox(editing),
+        )
       }
     }
     CellOutputs(

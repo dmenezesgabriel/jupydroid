@@ -67,4 +67,4 @@ internal fun HiddenItemsRow(label: String, onExpand: () -> Unit, modifier: Modif
 }
 
 /** `trans._n('%1 cell hidden', '%1 cells hidden', …)` in this app's sentence case. */
-internal fun hiddenCellsLabel(count: Int): String = if (count == 1) "1 cell hidden" else "$count cells hidden"
+internal fun hiddenCellsLabel(count: Int): String = "1 cell hidden".takeIf { count == 1 } ?: "$count cells hidden"
