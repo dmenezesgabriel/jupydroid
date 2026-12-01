@@ -133,9 +133,12 @@ One TDD unit each (red → green → refactor), one conventional commit each. Ea
 - [x] T5 — `app/syntax`, `glob`, `html`, `markdown`, `richtext`, `theme`, `import`.
 - [x] T6 — `app/data/space`.
 - [x] T7 — `app/data` remainder (disk, fake, http, crash, asset, packagemanager).
-- [ ] T8 — `app/ui/editor` cell model and editing.
-- [ ] T9 — `app/ui/editor` search, find, TOC, virtual document.
-- [ ] T10 — `app/ui/editor` rendering, output, diagnostics.
+- [x] T8 — `app/ui/editor` cell model and editing: `CellEdits`, `NotebookCellEdits`, `CellOperation`,
+  `CellSelection`, `CellRangeSelection`, `NotebookCellSelection`, `CellRestructure`, `CellHeadings`,
+  `CellHeadingCursor`, `CellFolds`, `CellSplit`, `CellUndo`, `MarkdownEditing`, `PythonTypingRules`.
+- [ ] T9 — `app/ui/editor` search, find, TOC, virtual document, and the heading fold control
+  (`HeadingCollapser`).
+- [ ] T10 — `app/ui/editor` rendering, output, diagnostics, and the cell renderer (`EditorCell`).
 - [ ] T11 — `app/ui/editor` execution, kernel, actions, keymap remainder.
 - [ ] T12 — `app/ui` shell, launcher, file editor, root `ui` files.
 - [ ] T13 — `app/ui` terminal and settings.

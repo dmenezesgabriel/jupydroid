@@ -47,50 +47,47 @@ internal fun EditorUiState.applyingFrom(
   editor: CellEditorText = CellEditorText.NONE,
 ): EditorUiState {
   if (cells.none { it.id == cellId }) return this
-  val on = if (cellId in selectedCellIds) this else withSelectionCollapsed().withCellSelected(cellId)
-  return on.applying(action, editor)
+  return withHeadOn(cellId).applying(action, editor)
 }
 
 internal fun EditorUiState.applying(
   action: CellAction,
   /** Only [CellAction.Split] reads it; see [CellEditorText] for why it cannot come from the state. */
   editor: CellEditorText = CellEditorText.NONE,
-): EditorUiState = when {
+): EditorUiState {
   // Nothing is selected, so there is nothing a cell-scoped action could mean.
-  selectedCellId == null -> this
-  // Marking a run is the one menu item that is not an edit: it changes what the *next* action will
-  // mean, and touches no cell. Answered here rather than in [transformed] so it never reaches the
-  // undo machinery at all - `recording` would have declined it anyway, on the same rule that
-  // covers `Copy`, but "not a document change" is a fact about the action rather than something
-  // to rediscover from a diff each time.
-  action == CellAction.StartSelecting -> withSelectionStartedAt(selectedCellId)
-  // Neither is this one, and it never gets this far: the surface that raised it opens the picker
-  // and dispatches the [CellAction.ChangeToHeading] the user then chose. Answered here rather than
-  // left to `transformed` so a row that reaches the ViewModel by some route cannot record an
-  // undo entry for having been tapped.
-  action == CellAction.ChooseHeadingLevel -> this
-  // The hover ask is surface-answered too: [EditorCell] turns it into a popup beside the caret
-  // it asked about, so an action arriving here by any other route has nothing to change - the
-  // picker's own guard above, kept for exactly this reachability.
-  action == CellAction.SymbolInfo -> this
-  // The definition, format and rename asks reach the language server through
-  // [EditorViewModel.cellAction], which never dispatches them here - the same guard for the
-  // same reachability reason. [CellAction.RenameSymbol] is the surface-answered row, and
-  // [CellAction.RenameTo] the ask it resolves into; neither is an edit of its own.
-  action == CellAction.GoToDefinition || action == CellAction.FormatCell -> this
-  action == CellAction.RenameSymbol || action is CellAction.RenameTo -> this
-  else -> operated(action, head = selectedCellId, editor = editor)
+  if (selectedCellId == null) return this
+  return startedOrOperated(action, selectedCellId, editor)
+}
+
+/**
+ * Marking a run is the one menu item that is not an edit: it changes what the *next* action will
+ * mean, and touches no cell, so it is answered before the undo machinery. Every other action goes
+ * through [operated], where one that edits nothing - the hover, picker, definition, format and
+ * rename asks - is declined an entry by [recording] and keeps the run through [keepsTheRun].
+ */
+private fun EditorUiState.startedOrOperated(action: CellAction, head: String, editor: CellEditorText): EditorUiState {
+  if (action == CellAction.StartSelecting) return withSelectionStartedAt(head)
+  return operated(action, head, editor)
 }
 
 private fun EditorUiState.operated(action: CellAction, head: String, editor: CellEditorText): EditorUiState {
-  // The document is brought up to the editor's text *before* the entry is recorded, so the entry
-  // holds what the user can see rather than a copy up to one debounce old. Not an entry of its
-  // own - typing is the other undo, and it has never had one.
-  val current = if (action == CellAction.Split) withSource(head, editor.source) else this
-  return current.transformed(action, operandOf(action), head, editor)
-    .recording(before = current)
-    .withHeadLanded(before = current, action = action)
-    .let { if (action.keepsTheRun) it else it.withSelectionCollapsed() }
+  val current = broughtUpToEditor(action, head, editor)
+  val transformed = current.transformed(action, operandOf(action), head, editor)
+  val recorded = transformed.recording(before = current)
+  val landed = recorded.withHeadLanded(before = current, action = action)
+  if (action.keepsTheRun) return landed
+  return landed.withSelectionCollapsed()
+}
+
+/**
+ * The document is brought up to the editor's text *before* the entry is recorded, so the entry
+ * holds what the user can see rather than a copy up to one debounce old. Not an entry of its
+ * own - typing is the other undo, and it has never had one.
+ */
+private fun EditorUiState.broughtUpToEditor(action: CellAction, head: String, editor: CellEditorText): EditorUiState {
+  if (action != CellAction.Split) return this
+  return withSource(head, editor.source)
 }
 
 /**
@@ -154,14 +151,15 @@ private val CellAction.landsNewCell: Boolean
  */
 internal fun EditorUiState.operandOf(action: CellAction): List<String> {
   val marked = selectedCellIds
-  val collapsed = when {
-    action.takesWholeSections -> cells.filter { it.headingCollapsed }.map { it.id }.toSet()
-    else -> emptySet()
-  }
+  val folded = cells.filter { action.takesWholeSections && it.headingCollapsed }
+  val collapsedIds = folded.map { it.id }
+  val collapsed = collapsedIds.toSet()
   if (collapsed.none { it in marked }) return marked
-  return marked
-    .flatMapTo(LinkedHashSet()) { id -> if (id in collapsed) listOf(id) + headingSectionOf(id) else listOf(id) }
-    .toList()
+  val withSections = marked.flatMapTo(LinkedHashSet()) { id ->
+    if (id !in collapsed) return@flatMapTo listOf(id)
+    listOf(id) + headingSectionOf(id)
+  }
+  return withSections.toList()
 }
 
 /**
@@ -245,9 +243,10 @@ private fun EditorUiState.transformed(
   // `withCellSplit` free of id generation like every other transform in the file.
   CellAction.Split -> withCellSplit(head, editor.caret, newIds = List(2) { newCellId() })
   is CellAction.Move -> withCellsMoved(cellIds, action.move)
-  // All seven are answered by `applying` before they get here, none being a change this
-  // transform can make. Kept as branches so the `when` stays exhaustive: a nineteenth action
-  // has to decide, not inherit.
+  // None is a change this transform can make: the surface answers the hover, picker, definition,
+  // format and rename asks itself, and `recording` declines their entry when one reaches here by
+  // another route. Listed so the `when` stays exhaustive: a nineteenth action has to decide, not
+  // inherit.
   CellAction.StartSelecting, CellAction.ChooseHeadingLevel, CellAction.SymbolInfo,
   CellAction.GoToDefinition, CellAction.FormatCell, CellAction.RenameSymbol, is CellAction.RenameTo,
   -> this

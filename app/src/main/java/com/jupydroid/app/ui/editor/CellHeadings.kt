@@ -34,7 +34,10 @@ import com.jupydroid.app.richtext.plainText
  * says the same thing without inviting a comparison that would silently be true.
  */
 val Cell.headingLevel: Int?
-  get() = if (kind == CellKind.MARKDOWN) MarkdownDocument.headingLevel(source) else null
+  get() = when (kind) {
+    CellKind.MARKDOWN -> MarkdownDocument.headingLevel(source)
+    CellKind.CODE, CellKind.RAW -> null
+  }
 
 /**
  * One entry in the table of contents: the cell it maps to, the heading's level and its text.
@@ -75,7 +78,7 @@ fun EditorUiState.tableOfContentsHeadings(includeOutput: Boolean = true): List<T
     CellKind.MARKDOWN -> listOfNotNull(
       MarkdownDocument.heading(cell.source)?.let { TocHeading(cell.id, it.level, it.inlines.plainText()) },
     )
-    CellKind.CODE -> if (includeOutput) outputHeadingsOf(cell.id) else emptyList()
+    CellKind.CODE -> outputHeadingsOf(cell.id, includeOutput)
     // `runCell` never reaches a raw cell and nothing renders one, so it has neither half.
     CellKind.RAW -> emptyList()
   }
@@ -90,14 +93,16 @@ fun EditorUiState.tableOfContentsHeadings(includeOutput: Boolean = true): List<T
  * app actually draws: an entry then always points at something that is on screen, and an output
  * that falls back to plain text has no heading to offer.
  */
-internal fun EditorUiState.outputHeadingsOf(cellId: String): List<TocHeading> =
-  outputs[cellId].orEmpty().flatMapIndexed { at, output ->
+internal fun EditorUiState.outputHeadingsOf(cellId: String, includeOutput: Boolean = true): List<TocHeading> {
+  if (!includeOutput) return emptyList()
+  return outputs[cellId].orEmpty().flatMapIndexed { at, output ->
     (output.render() as? RenderedOutput.Document)?.blocks.orEmpty()
       .filterIsInstance<RichBlock.Heading>()
       .mapIndexed { n, heading ->
         TocHeading(cellId, heading.level, heading.inlines.plainText(), key = "$cellId#$at.$n")
       }
   }
+}
 
 /**
  * The cells [cellId] owns: everything after it up to the next heading of **equal or higher** level.
@@ -152,7 +157,10 @@ fun EditorUiState.withHeadingCollapsed(cellId: String, collapsed: Boolean): Edit
   // already in the asked-for state are the same no-op, and naming them apart said nothing extra.
   if (cells.none { it.id == cellId && it.headingLevel != null && it.headingCollapsed != collapsed }) return this
   return copy(
-    cells = cells.map { if (it.id == cellId) it.copy(headingCollapsed = collapsed) else it },
+    cells = cells.map { cell ->
+      if (cell.id != cellId) return@map cell
+      cell.copy(headingCollapsed = collapsed)
+    },
     dirty = true,
   ).withMarkedRunOutOfHiding(cellId)
 }
@@ -166,8 +174,10 @@ fun EditorUiState.withHeadingCollapsed(cellId: String, collapsed: Boolean): Edit
  * number came from. It is what `addCells` adds to a paste index (`:1590-1612`) so a pasted cell
  * lands *after* a hidden section rather than inside one.
  */
-internal fun EditorUiState.hiddenSectionSize(cellId: String): Int =
-  if (cells.any { it.id == cellId && it.headingCollapsed }) headingSectionOf(cellId).size else 0
+internal fun EditorUiState.hiddenSectionSize(cellId: String): Int {
+  if (cells.none { it.id == cellId && it.headingCollapsed }) return 0
+  return headingSectionOf(cellId).size
+}
 
 /**
  * `notebook:insert-heading-{above,below}` - a new heading beside the section the head is in.
@@ -189,7 +199,10 @@ fun EditorUiState.withHeadingInserted(reach: SectionReach, newId: String): Edito
   val head = cells.indexOfFirst { it.id == selectedCellId }
   if (head < 0) return this
   val level = sectionLevelAt(head)
-  val at = if (reach == SectionReach.ABOVE) head else endOfSectionAt(head, level)
+  val at = when (reach) {
+    SectionReach.ABOVE -> head
+    SectionReach.BELOW -> endOfSectionAt(head, level)
+  }
   val heading = Cell(newId, CellKind.MARKDOWN, "#".repeat(level) + " ")
   return copy(
     cells = cells.toMutableList().apply { add(at, heading) },
@@ -215,7 +228,8 @@ internal fun EditorUiState.sectionLevelAt(at: Int): Int = cells[at].headingLevel
 /** `findLowerEqualLevelHeadingBelow`, or the end of the notebook when there is no sibling. */
 private fun EditorUiState.endOfSectionAt(at: Int, level: Int): Int {
   val below = cells.drop(at + 1).indexOfFirst { (it.headingLevel ?: NOT_A_BOUNDARY) <= level }
-  return if (below < 0) cells.size else at + 1 + below
+  if (below < 0) return cells.size
+  return at + 1 + below
 }
 
 /**
@@ -231,7 +245,10 @@ private fun EditorUiState.endOfSectionAt(at: Int, level: Int): Int {
 fun EditorUiState.withAllHeadingsCollapsed(): EditorUiState {
   if (cells.none { it.headingLevel != null && !it.headingCollapsed }) return this
   return copy(
-    cells = cells.map { if (it.headingLevel != null) it.copy(headingCollapsed = true) else it },
+    cells = cells.map { cell ->
+      if (cell.headingLevel == null) return@map cell
+      cell.copy(headingCollapsed = true)
+    },
     selectedCellId = cells.first().id,
     anchorCellId = null,
     dirty = true,
@@ -251,7 +268,10 @@ fun EditorUiState.withAllHeadingsExpanded(): EditorUiState {
   val collapsed = cells.filter { it.headingCollapsed && it.headingLevel != null }.map { it.id }.toSet()
   if (collapsed.isEmpty()) return this
   return copy(
-    cells = cells.map { if (it.id in collapsed) it.copy(headingCollapsed = false) else it },
+    cells = cells.map { cell ->
+      if (cell.id !in collapsed) return@map cell
+      cell.copy(headingCollapsed = false)
+    },
     dirty = true,
   )
 }

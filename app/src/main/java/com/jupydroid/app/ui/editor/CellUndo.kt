@@ -75,8 +75,10 @@ internal fun EditorUiState.adoptingRewrites(before: EditorUiState): EditorUiStat
   copy(sourceRevisions = sourceRevisions.bumping(sourcesRewrittenFrom(before)))
 
 /** Tells each named field that its text was changed under it - see [EditorUiState.sourceRevisions]. */
-private fun Map<String, Int>.bumping(ids: Set<String>): Map<String, Int> =
-  if (ids.isEmpty()) this else this + ids.associateWith { (this[it] ?: 0) + 1 }
+private fun Map<String, Int>.bumping(ids: Set<String>): Map<String, Int> {
+  if (ids.isEmpty()) return this
+  return this + ids.associateWith { (this[it] ?: 0) + 1 }
+}
 
 /** Takes back the last cell operation. A no-op with nothing recorded, as `NotebookActions.undo` is. */
 fun EditorUiState.undoneCellOperation(): EditorUiState {

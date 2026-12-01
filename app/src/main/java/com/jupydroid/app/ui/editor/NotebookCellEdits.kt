@@ -81,7 +81,10 @@ class NotebookCellEdits(
    */
   fun setAllHeadingsCollapsed(collapsed: Boolean) {
     uiState.update {
-      val folded = if (collapsed) it.withAllHeadingsCollapsed() else it.withAllHeadingsExpanded()
+      val folded = when (collapsed) {
+        true -> it.withAllHeadingsCollapsed()
+        false -> it.withAllHeadingsExpanded()
+      }
       folded.recording(before = it)
     }
     save.schedule()
@@ -202,7 +205,7 @@ class NotebookCellEdits(
     val before = uiState.value
     val cell = before.cells.firstOrNull { it.id == cellId } ?: return
     if (cell.source != expectedSource || cell.source == source) return
-    val on = if (cellId in before.selectedCellIds) before else before.withSelectionCollapsed().withCellSelected(cellId)
+    val on = before.withHeadOn(cellId)
     uiState.value = on.withSource(cellId, source).recording(before = before).withSearchRecomputed()
     save.schedule()
   }
@@ -247,7 +250,7 @@ fun NotebookCellEdits.cellsRenamed(cellId: String, sources: Map<String, String>,
   val moved = sources.keys.any { id -> before.cells.firstOrNull { it.id == id }?.source != askedSources[id] }
   val identical = before.cells.none { cell -> cell.id in sources && cell.source != sources[cell.id] }
   if (moved || identical) return
-  val on = if (cellId in before.selectedCellIds) before else before.withSelectionCollapsed().withCellSelected(cellId)
+  val on = before.withHeadOn(cellId)
   uiState.value = on.withSources(sources).recording(before = before).withSearchRecomputed()
   save.schedule()
 }

@@ -431,32 +431,20 @@
     <ID>NoElse:CellCustomActions.kt:else</ID>
     <ID>NoElse:CellDiagnostic.kt:else -&gt; "error"</ID>
     <ID>NoElse:CellEditorBox.kt:else</ID>
-    <ID>NoElse:CellEdits.kt:else</ID>
     <ID>NoElse:CellExecution.kt:CellExecution$else</ID>
     <ID>NoElse:CellExecutions.kt:else</ID>
-    <ID>NoElse:CellFolds.kt:else</ID>
     <ID>NoElse:CellFrameFocus.kt:else</ID>
-    <ID>NoElse:CellHeadingCursor.kt:else</ID>
-    <ID>NoElse:CellHeadings.kt:else</ID>
     <ID>NoElse:CellInputPrompt.kt:else</ID>
     <ID>NoElse:CellInspectItems.kt:else</ID>
-    <ID>NoElse:CellOperation.kt:else</ID>
-    <ID>NoElse:CellOperation.kt:else -&gt; emptySet()</ID>
-    <ID>NoElse:CellOperation.kt:else -&gt; operated(action, head = selectedCellId, editor = editor)</ID>
     <ID>NoElse:CellOutputsView.kt:else</ID>
     <ID>NoElse:CellOutputsView.kt:else -&gt; OutputColumn(drawn, search, { outputLineWindowOf(it) }, onShowMore, modifier = Modifier.fillMaxWidth())</ID>
-    <ID>NoElse:CellRangeSelection.kt:else</ID>
-    <ID>NoElse:CellRestructure.kt:else</ID>
     <ID>NoElse:CellReveal.kt:else</ID>
     <ID>NoElse:CellReveal.kt:else -&gt; it</ID>
     <ID>NoElse:CellRunRange.kt:else</ID>
     <ID>NoElse:CellSearchHighlight.kt:else</ID>
-    <ID>NoElse:CellSelection.kt:else</ID>
     <ID>NoElse:CellSignatureHelp.kt:else</ID>
-    <ID>NoElse:CellSplit.kt:else</ID>
     <ID>NoElse:CellStripe.kt:else</ID>
     <ID>NoElse:CellStripe.kt:else -&gt; Color.Transparent</ID>
-    <ID>NoElse:CellUndo.kt:else</ID>
     <ID>NoElse:CharacterPlacement.kt:CharacterPlacement$else</ID>
     <ID>NoElse:CharacterWidth.kt:CharacterWidth$else</ID>
     <ID>NoElse:CharacterWidth.kt:CharacterWidth$else -&gt; 1</ID>
@@ -548,17 +536,13 @@
     <ID>NoElse:MainAreaTabStrip.kt:else -&gt; "Back to " + ( beneath.documentIn(openDocuments)?.path?.substringAfterLast('/') ?: liveTabTitles[beneath] ?: beneath.mainAreaTabTitle(liveDocumentPaths) )</ID>
     <ID>NoElse:MainAreaTabs.kt:else -&gt; error( "mainAreaTabTitle: $this is not a main-area key " + "(Editor|FileEditor|ContributedDocument|Terminal|Console|Launcher|Settings|Licences)", )</ID>
     <ID>NoElse:MainAreaTabs.kt:else -&gt; null</ID>
-    <ID>NoElse:MarkdownEditing.kt:else</ID>
     <ID>NoElse:MatchPreview.kt:else</ID>
     <ID>NoElse:ModeSwitching.kt:ModeSwitching$else</ID>
     <ID>NoElse:ModeSwitching.kt:ModeSwitching$else -&gt; Unit</ID>
     <ID>NoElse:Navigation.kt:else</ID>
     <ID>NoElse:NotebookActionsMenu.kt:else -&gt; state.offered.forEach { format -&gt; FocusRingDropdownMenuItem(text = { Text(format.label) }, onClick = { onPick(format.id) }) }</ID>
     <ID>NoElse:NotebookAsks.kt:NotebookAsks$else</ID>
-    <ID>NoElse:NotebookCellEdits.kt:NotebookCellEdits$else</ID>
-    <ID>NoElse:NotebookCellEdits.kt:else</ID>
     <ID>NoElse:NotebookCellRuns.kt:NotebookCellRuns$else</ID>
-    <ID>NoElse:NotebookCellSelection.kt:NotebookCellSelection$else</ID>
     <ID>NoElse:NotebookCollapsibleRegion.kt:else -&gt; (scrolledPx / stripPx).coerceIn(0f, 1f)</ID>
     <ID>NoElse:NotebookCompletion.kt:else</ID>
     <ID>NoElse:NotebookExport.kt:NotebookExport$else -&gt; "Could not export: ${failure.message ?: failure::class.simpleName}"</ID>
@@ -585,7 +569,6 @@
     <ID>NoElse:PackedText.kt:else</ID>
     <ID>NoElse:PartBorder.kt:else</ID>
     <ID>NoElse:PathCrumbs.kt:else</ID>
-    <ID>NoElse:PythonTypingRules.kt:PythonTypingRules$else</ID>
     <ID>NoElse:RecentsSection.kt:else</ID>
     <ID>NoElse:RecentsSection.kt:else -&gt; recents + HEADING_AND_DIVIDER</ID>
     <ID>NoElse:RecentsViewModel.kt:RecentsViewModel$else</ID>
