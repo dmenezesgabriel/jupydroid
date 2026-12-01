@@ -42,8 +42,8 @@ fun EditorViewModel.cellAction(cellId: String, action: CellAction, editor: CellE
  * screen can say "No definition found" the way VS Code's `MessageController` does.
  */
 private suspend fun EditorViewModel.goToDefinition(cellId: String, editor: CellEditorText) {
-  val target = kernel.asks.definitionAt(cellId, editor.source, editor.caret.end)
-  if (target != null) edits.landOnDefinition(target) else edits.definitionMissed()
+  val target = kernel.asks.definitionAt(cellId, editor.source, editor.caret.end) ?: return edits.definitionMissed()
+  edits.landOnDefinition(target)
 }
 
 /**

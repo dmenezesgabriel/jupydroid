@@ -139,7 +139,7 @@ One TDD unit each (red → green → refactor), one conventional commit each. Ea
 - [x] T9 — `app/ui/editor` search, find, TOC, virtual document, and the heading fold control
   (`HeadingCollapser`).
 - [x] T10 — `app/ui/editor` rendering, output, diagnostics, and the cell renderer (`EditorCell`).
-- [ ] T11 — `app/ui/editor` cell actions and their menus: `CellActionItems`, `CellActionPresentation`,
+- [x] T11 — `app/ui/editor` cell actions and their menus: `CellActionItems`, `CellActionPresentation`,
   `CellActions`, `CellCustomActions`, `CellInspectItems`, `EditorCellActions`, `NotebookActionsMenu`,
   `NotebookAsks`, `SelectionTopBar`.
 - [ ] T11b — `app/ui/editor` execution, kernel and debugger: `CellExecution`, `CellExecutions`,

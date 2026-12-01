@@ -126,10 +126,11 @@ fun SelectionTopBar(
         CellActionSurface(
           expanded = menuOpen && !pickingLevel,
           items = reachItems(onExtend) +
-            cellActionItems(headCell, canPaste, selecting = true, count = selectedCount)
-              .map { (label, action) ->
-                label to { if (action == CellAction.ChooseHeadingLevel) pickingLevel = true else onCellAction(action) }
-              },
+            cellActionRows(
+              items = cellActionItems(headCell, canPaste, selecting = true, count = selectedCount),
+              openHeadingPicker = { pickingLevel = true },
+              onAction = onCellAction,
+            ),
           onDismiss = { if (!pickingLevel) menuOpen = false },
         )
         HeadingLevelSurface(
@@ -167,7 +168,10 @@ private fun reachItems(onExtend: (SelectionReach) -> Unit): List<Pair<String, ()
  * (`packages/notebook-extension/src/index.ts:4287-4292`). The singular spells "cell" out and the
  * plural does not, so the count is what the eye lands on once there is more than one.
  */
-internal fun selectionCountLabel(count: Int): String = if (count == 1) "1 cell selected" else "$count selected"
+internal fun selectionCountLabel(count: Int): String {
+  if (count == 1) return "1 cell selected"
+  return "$count selected"
+}
 
 /** Distinct from the cell header's "Cell actions" on purpose: the two act on different things. */
 internal const val SELECTED_CELL_ACTIONS = "Selected cell actions"

@@ -49,9 +49,11 @@ fun CellActions(
   var pickingLevel by remember { mutableStateOf(false) }
   CellActionSurface(
     expanded = expanded && !pickingLevel,
-    items = cellActionItems(cell, canPaste, selecting = false, inspection = inspection).map { (label, action) ->
-      label to { if (action == CellAction.ChooseHeadingLevel) pickingLevel = true else onAction(action) }
-    },
+    items = cellActionRows(
+      items = cellActionItems(cell, canPaste, selecting = false, inspection = inspection),
+      openHeadingPicker = { pickingLevel = true },
+      onAction = onAction,
+    ),
     // **The picker taking over is not a dismissal**, and forgetting that cost a red flow:
     // [CellActionSurface] dismisses after *every* choice, so the row that opens the second step
     // opened it and closed it in the same frame - the whole menu simply went away.
@@ -95,6 +97,31 @@ internal fun HeadingLevelSurface(
   onDismiss = onDismiss,
   presentation = presentation,
 )
+
+/**
+ * The list as a surface takes it: one row per label, every row acting on the cell except the heading
+ * row, which asks for the second step ([HeadingLevelSurface]).
+ *
+ * Shared by [CellActions] and [SelectionTopBar]'s overflow, which both show [cellActionItems] and
+ * each used to spell the rule out. It matters: [CellActionSurface] dismisses after *every* choice,
+ * so a row that opened the picker and acted in the same frame closed it again before it appeared.
+ */
+internal fun cellActionRows(
+  items: List<Pair<String, CellAction>>,
+  openHeadingPicker: () -> Unit,
+  onAction: (CellAction) -> Unit,
+): List<Pair<String, () -> Unit>> =
+  items.map { (label, action) -> label to cellActionRow(action, openHeadingPicker, onAction) }
+
+/** [cellActionRows]'s per-row half: the one row that asks again is the heading one. */
+private fun cellActionRow(
+  action: CellAction,
+  openHeadingPicker: () -> Unit,
+  onAction: (CellAction) -> Unit,
+): () -> Unit {
+  if (action == CellAction.ChooseHeadingLevel) return openHeadingPicker
+  return { onAction(action) }
+}
 
 /**
  * The surface itself, over any list of labelled things to do.

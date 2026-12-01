@@ -25,16 +25,19 @@ enum class CellActionPresentation {
  * runtime as the user drags the divider.
  */
 internal fun cellActionPresentationFor(widthDp: Int): CellActionPresentation =
-  if (widthDp >= MEDIUM_WIDTH_DP) CellActionPresentation.MENU else CellActionPresentation.SHEET
+  presentationFor(atLeastMedium = widthDp >= MEDIUM_WIDTH_DP)
 
 /** What the current window says, for callers that have no reason to care how it is measured. */
 @Composable
-internal fun currentCellActionPresentation(): CellActionPresentation =
-  if (currentWindowAdaptiveInfoV2().windowSizeClass.isWidthAtLeastBreakpoint(MEDIUM_WIDTH_DP)) {
-    CellActionPresentation.MENU
-  } else {
-    CellActionPresentation.SHEET
-  }
+internal fun currentCellActionPresentation(): CellActionPresentation = presentationFor(
+  atLeastMedium = currentWindowAdaptiveInfoV2().windowSizeClass.isWidthAtLeastBreakpoint(MEDIUM_WIDTH_DP),
+)
+
+/** The one mapping both entry points share, so one window class cannot be read two ways. */
+private fun presentationFor(atLeastMedium: Boolean): CellActionPresentation = when (atLeastMedium) {
+  true -> CellActionPresentation.MENU
+  false -> CellActionPresentation.SHEET
+}
 
 /** `WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND`, restated so the pure rule needs no android. */
 private const val MEDIUM_WIDTH_DP = WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND

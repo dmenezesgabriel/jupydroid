@@ -2421,6 +2421,26 @@ the cumulative `tmp/sigsys.log` for any line outside `{syscall=235, syscall=425}
 proot rather than killed. `pylsp --version` appends nothing to it (31 lines before and after), and
 `/tmp` is never cleared ([`GAP-225`](#gap-225--the-spaces-scratch-and-workspace-are-unbounded-and-unsurfaced)).
 
+### GAP-228 — `cell-selection` cannot pass on the tablet at either width
+
+`.maestro/cell-selection.yaml` describes a notebook bar whose *"Back to files"* arrow both exists
+while a run is being marked and comes back when the run collapses. Neither holds on `SM-X216B`, in
+either orientation, and both failures reproduce on `HEAD` (built from `c0421e377`) as well as on a
+working tree carrying the cell-menu slice:
+
+| Window | Window class | The assertion that fails | What the frame shows |
+|---|---|---|---|
+| 1920×1200, 1280dp, two panes | expanded | `assertVisible: "Back to files"`, after *Extend to top* collapses the run | the notebook bar is back, with `Code ▾`, the kernel and the overflow — and no arrow anywhere, because the arrow lives on the tab strip and the tab strip is only drawn below two panes |
+| 1200×1920, 800dp, one pane | medium | `assertNotVisible: "Back to files"`, while `1 cell selected` is up | the tab strip keeps its leading ← `Back` and its tab above the selection bar, so the arrow stays while the run is marked |
+
+The rule the arrow follows is `MainAreaTabStrip`'s own and is asserted by
+`.maestro/back-at-one-pane.yaml`: below 840dp the document is the window, so the tab strip carries
+the way back. The selection flow's two assertions predate that placement and describe a bar
+shape no width has today. A driver reproduces it in either orientation — `scripts/cell-selection-driver.sh`
+after `settings put system user_rotation 1` (landscape) or `0` (portrait) — and its
+`step-0NN-assertCondition-Back_to_files.png` is the frame above. The flow is otherwise green up to
+its failing assertion in both runs, so nothing in the selection model is implicated.
+
 ---
 
 ## 12. Glossary
