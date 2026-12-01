@@ -17,7 +17,7 @@ package com.jupydroid.app.domain.model
 fun List<CellOutput>.withDisplayReplaced(display: CellOutput.DisplayData): List<CellOutput> {
   val shows = { output: CellOutput -> output is CellOutput.DisplayData && output.displayId == display.displayId }
   if (none(shows)) return this
-  return map { if (shows(it)) display else it }
+  return map { output -> display.takeIf { shows(output) } ?: output }
 }
 
 /**

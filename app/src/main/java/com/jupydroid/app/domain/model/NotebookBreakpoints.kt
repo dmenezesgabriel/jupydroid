@@ -49,15 +49,16 @@ class NotebookBreakpoints {
   /** Adds a breakpoint at [line] if none is there yet, or removes it if one already is. */
   @Synchronized
   fun toggle(cellId: String, line: Int): List<Breakpoint> {
-    val current = byCell[cellId].orEmpty()
-    val updated = if (current.any { it.line == line }) {
-      current.filterNot { it.line == line }
-    } else {
-      everArmedCells += cellId
-      current + Breakpoint(line = line)
-    }
+    val updated = toggledWithin(byCell[cellId].orEmpty(), cellId, line)
     byCell[cellId] = updated
     return updated
+  }
+
+  /** [toggle]'s two arms: drop an armed line, or arm it and remember the cell. */
+  private fun toggledWithin(current: List<Breakpoint>, cellId: String, line: Int): List<Breakpoint> {
+    if (current.any { it.line == line }) return current.filterNot { it.line == line }
+    everArmedCells += cellId
+    return current + Breakpoint(line = line)
   }
 
   /** Overwrites [cellId]'s whole list - what a `setBreakpoints` reply does, not an add/remove. */
@@ -74,7 +75,10 @@ class NotebookBreakpoints {
   @Synchronized
   fun setCondition(cellId: String, line: Int, condition: String?): List<Breakpoint> {
     val current = byCell[cellId].orEmpty()
-    val updated = current.map { if (it.line == line) it.copy(condition = condition) else it }
+    val updated = current.map { breakpoint ->
+      val conditioned = breakpoint.copy(condition = condition)
+      conditioned.takeIf { breakpoint.line == line } ?: breakpoint
+    }
     byCell[cellId] = updated
     return updated
   }

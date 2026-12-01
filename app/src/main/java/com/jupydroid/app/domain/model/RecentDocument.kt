@@ -88,5 +88,7 @@ fun List<RecentDocument>.inRecentsOrder(): List<RecentDocument> = sortedBy { it.
  * recents.shownWhileBrowsing(uiState.path)
  * ```
  */
-fun List<RecentDocument>.shownWhileBrowsing(directory: String): List<RecentDocument> =
-  if (directory.isEmpty()) inRecentsOrder() else emptyList()
+fun List<RecentDocument>.shownWhileBrowsing(directory: String): List<RecentDocument> {
+  val shown = inRecentsOrder().takeIf { directory.isEmpty() }
+  return shown.orEmpty()
+}

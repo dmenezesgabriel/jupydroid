@@ -129,7 +129,7 @@ One TDD unit each (red → green → refactor), one conventional commit each. Ea
 - [x] T3 — Sealed/enum `when` arms whose `else ->` is provable by the compiler: `CellAction`,
   `CellOutput`, `CellKind`, `EscapeState`, `NotebookChordIntent`, `LauncherCommand`, `KernelChoice`,
   `CompiledQuery`, kotlinx `JsonElement`.
-- [ ] T4 — `app/domain`.
+- [x] T4 — `app/domain`.
 - [ ] T5 — `app/syntax`, `glob`, `html`, `markdown`, `richtext`, `theme`, `import`.
 - [ ] T6 — `app/data/space`.
 - [ ] T7 — `app/data` remainder (disk, fake, http, crash, asset, packagemanager).

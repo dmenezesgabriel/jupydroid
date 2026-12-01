@@ -424,8 +424,6 @@
     <ID>NoElse:BracketPair.kt:else</ID>
     <ID>NoElse:BracketPair.kt:else -&gt; null</ID>
     <ID>NoElse:ByteSizeText.kt:else -&gt; oneDecimal(bytes / (BYTES_PER_STEP * BYTES_PER_STEP), "MB")</ID>
-    <ID>NoElse:CatalogEntryProbe.kt:else</ID>
-    <ID>NoElse:CatalogEntryProbe.kt:else -&gt; verdictFor(lines, rc)</ID>
     <ID>NoElse:CatalogInstallsSection.kt:else</ID>
     <ID>NoElse:CatalogInstallsSection.kt:else -&gt; "$INSTALLED_LABEL · $version - not a version ${entry.consumerName} accepts"</ID>
     <ID>NoElse:CatalogInstallsViewModel.kt:CatalogInstallsViewModel$else</ID>
@@ -491,7 +489,6 @@
     <ID>NoElse:DiskRecentDocumentsFile.kt:else</ID>
     <ID>NoElse:DiskWorkspaceSearcher.kt:DiskWorkspaceSearcher$else</ID>
     <ID>NoElse:DiskWorkspaceSearcher.kt:else</ID>
-    <ID>NoElse:DisplayUpdate.kt:else</ID>
     <ID>NoElse:DocumentOpeners.kt:else</ID>
     <ID>NoElse:EditorBottomBar.kt:else</ID>
     <ID>NoElse:EditorBottomBar.kt:else -&gt; EditorBottomBar.KERNEL</ID>
@@ -560,7 +557,6 @@
     <ID>NoElse:IPythonSyntax.kt:IPythonSyntax$else -&gt; PlainText</ID>
     <ID>NoElse:IPythonSyntax.kt:IPythonSyntax$else -&gt; pythonWithLineMagics(source)</ID>
     <ID>NoElse:IPythonSyntax.kt:IPythonSyntax.LineMagicScan$else</ID>
-    <ID>NoElse:IndentUnit.kt:IndentUnit$else</ID>
     <ID>NoElse:InterpreterRow.kt:else</ID>
     <ID>NoElse:JsonRpcChannel.kt:JsonRpcChannel$else -&gt; _notifications.tryEmit(msg)</ID>
     <ID>NoElse:JsonSyntax.kt:JsonSyntax$else -&gt; spans.addLiteralOrSkip(source, at)</ID>
@@ -568,15 +564,10 @@
     <ID>NoElse:JupyterSpaceServers.kt:JupyterSpaceServers$else</ID>
     <ID>NoElse:KernelDebugEvents.kt:KernelDebugEvents$else -&gt; null</ID>
     <ID>NoElse:KernelIndicator.kt:else</ID>
-    <ID>NoElse:KernelInputRequest.kt:KernelInputRequest$else</ID>
     <ID>NoElse:KernelLifecycle.kt:OkHttpKernelLifecycle$else -&gt; throw KernelLifecycleException( "DELETE ${sessionPath(serverSessionId)} failed: HTTP ${response.code} $body; expected $SESSION_DELETED", )</ID>
-    <ID>NoElse:KernelName.kt:else</ID>
     <ID>NoElse:KernelOutputContent.kt:else -&gt; null</ID>
     <ID>NoElse:KernelOutputContent.kt:else -&gt; return null</ID>
-    <ID>NoElse:KernelPicker.kt:else</ID>
-    <ID>NoElse:KernelPicker.kt:else -&gt; choice.name == preferredName</ID>
     <ID>NoElse:KernelPickerDialog.kt:else</ID>
-    <ID>NoElse:KernelSessionModel.kt:SessionType.Companion$else</ID>
     <ID>NoElse:KernelSockets.kt:SessionSocket$else</ID>
     <ID>NoElse:KernelSockets.kt:SessionSocket$else -&gt; { recoverOnce() true }</ID>
     <ID>NoElse:KernelStatus.kt:else</ID>
@@ -609,27 +600,21 @@
     <ID>NoElse:MarkdownSyntax.kt:MarkdownSyntax$else -&gt; null</ID>
     <ID>NoElse:MarkdownTable.kt:else</ID>
     <ID>NoElse:MatchPreview.kt:else</ID>
-    <ID>NoElse:MatchedFile.kt:else</ID>
     <ID>NoElse:MimeBundleLines.kt:else</ID>
     <ID>NoElse:ModeSwitching.kt:ModeSwitching$else</ID>
     <ID>NoElse:ModeSwitching.kt:ModeSwitching$else -&gt; Unit</ID>
     <ID>NoElse:Navigation.kt:else</ID>
     <ID>NoElse:NotebookActionsMenu.kt:else -&gt; state.offered.forEach { format -&gt; FocusRingDropdownMenuItem(text = { Text(format.label) }, onClick = { onPick(format.id) }) }</ID>
     <ID>NoElse:NotebookAsks.kt:NotebookAsks$else</ID>
-    <ID>NoElse:NotebookBreakpoints.kt:NotebookBreakpoints$else</ID>
     <ID>NoElse:NotebookCellEdits.kt:NotebookCellEdits$else</ID>
     <ID>NoElse:NotebookCellEdits.kt:else</ID>
     <ID>NoElse:NotebookCellRuns.kt:NotebookCellRuns$else</ID>
     <ID>NoElse:NotebookCellSelection.kt:NotebookCellSelection$else</ID>
     <ID>NoElse:NotebookCollapsibleRegion.kt:else -&gt; (scrolledPx / stripPx).coerceIn(0f, 1f)</ID>
     <ID>NoElse:NotebookCompletion.kt:else</ID>
-    <ID>NoElse:NotebookDefaults.kt:else</ID>
     <ID>NoElse:NotebookExport.kt:NotebookExport$else -&gt; "Could not export: ${failure.message ?: failure::class.simpleName}"</ID>
     <ID>NoElse:NotebookExport.kt:else</ID>
-    <ID>NoElse:NotebookExporter.kt:NotebookExportException$else</ID>
     <ID>NoElse:NotebookFile.kt:else -&gt; throw IllegalArgumentException( "unknown cell_type '$cellType' in cell id '${id.ifBlank { "&lt;missing&gt;" }}'; " + "expected 'code', 'markdown' or 'raw'", )</ID>
-    <ID>NoElse:NotebookFileName.kt:else</ID>
-    <ID>NoElse:NotebookFileName.kt:else -&gt; null</ID>
     <ID>NoElse:NotebookKernel.kt:NotebookKernel$else</ID>
     <ID>NoElse:NotebookKernelPicker.kt:NotebookKernelPicker$else</ID>
     <ID>NoElse:NotebookKeymap.kt:NotebookChord$else</ID>
@@ -655,9 +640,6 @@
     <ID>NoElse:OutputTextColours.kt:else</ID>
     <ID>NoElse:OutputTextColours.kt:else -&gt; OutputTextFrame.RULED</ID>
     <ID>NoElse:PackageManagerAppIconRepository.kt:PackageManagerAppIconRepository$else</ID>
-    <ID>NoElse:PackageReleases.kt:else</ID>
-    <ID>NoElse:PackageReleases.kt:else -&gt; " Latest release $latestVersion ships ${forMachine.joinToString(", ")} instead${muslClause(forMachine)}."</ID>
-    <ID>NoElse:PackageReleases.kt:else -&gt; "$packageName ships no ${target.platform} wheel for Python ${target.pythonVersion} in any release, and " + "this Space's pip installs wheels only, so pip cannot install it here.${latestReleaseSentence(target)}"</ID>
     <ID>NoElse:PackedText.kt:else</ID>
     <ID>NoElse:PartBorder.kt:else</ID>
     <ID>NoElse:PathCrumbs.kt:else</ID>
@@ -672,7 +654,6 @@
     <ID>NoElse:PythonSyntax.kt:PythonSyntax$else -&gt; null</ID>
     <ID>NoElse:PythonTypingRules.kt:PythonTypingRules$else</ID>
     <ID>NoElse:RealTerminalGateway.kt:RealTerminalGateway$else</ID>
-    <ID>NoElse:RecentDocument.kt:else</ID>
     <ID>NoElse:RecentsSection.kt:else</ID>
     <ID>NoElse:RecentsSection.kt:else -&gt; recents + HEADING_AND_DIVIDER</ID>
     <ID>NoElse:RecentsViewModel.kt:RecentsViewModel$else</ID>
@@ -706,10 +687,6 @@
     <ID>NoElse:SearchHit.kt:else -&gt; (current + 1) % total</ID>
     <ID>NoElse:SearchHit.kt:else -&gt; (current - 1 + total) % total</ID>
     <ID>NoElse:SearchOptionToggles.kt:else</ID>
-    <ID>NoElse:SearchQuery.kt:else</ID>
-    <ID>NoElse:SearchReplace.kt:else</ID>
-    <ID>NoElse:SearchReplace.kt:else -&gt; replaceText</ID>
-    <ID>NoElse:SearchReplace.kt:else -&gt; this</ID>
     <ID>NoElse:SearchReplaceReport.kt:else</ID>
     <ID>NoElse:SearchReplaceRow.kt:else</ID>
     <ID>NoElse:SearchResults.kt:else</ID>
@@ -740,8 +717,6 @@
     <ID>NoElse:SidePanelBar.kt:else</ID>
     <ID>NoElse:SignatureHelpQuery.kt:else</ID>
     <ID>NoElse:SocketProotLauncherService.kt:SocketProotLauncherService$else</ID>
-    <ID>NoElse:Space.kt:else</ID>
-    <ID>NoElse:SpaceConfig.kt:else</ID>
     <ID>NoElse:SpaceDefaultKernelField.kt:else -&gt; choices.firstOrNull { it.name == selected }?.displayName ?: missingKernelLabel(selected)</ID>
     <ID>NoElse:SpaceDefaultShellField.kt:else -&gt; choices.firstOrNull { it.id == selected }?.name ?: missingShellLabel(catalogNameOf(selected))</ID>
     <ID>NoElse:SpaceDirs.kt:SpaceDirs$else</ID>
@@ -751,14 +726,9 @@
     <ID>NoElse:SpaceSettingsDialog.kt:else -&gt; Result.failure(IllegalArgumentException("thread cap '$trimmed'; expected $THREAD_CAP_RANGE or blank"))</ID>
     <ID>NoElse:SpaceStartupScript.kt:else</ID>
     <ID>NoElse:SpaceVariableRow.kt:else</ID>
-    <ID>NoElse:SpaceVariables.kt:else</ID>
-    <ID>NoElse:SpaceVariables.kt:else -&gt; null</ID>
     <ID>NoElse:SpacesHome.kt:else</ID>
     <ID>NoElse:SpacesHomeScreen.kt:else</ID>
     <ID>NoElse:SpareBindingKernelLifecycle.kt:SpareBindingKernelLifecycle$else</ID>
-    <ID>NoElse:StreamFold.kt:else -&gt; control</ID>
-    <ID>NoElse:StreamFold.kt:else -&gt; this + CellOutput.Stream(output.name, "", cursor = 0).overwrittenBy(output.text)</ID>
-    <ID>NoElse:StreamFold.kt:else -&gt; { // `replace` clamps its end to the length, as `slice` does in JupyterLab's `processText`. replace(cursor, cursor + token.length, token) cursor + token.length }</ID>
     <ID>NoElse:SymbolRow.kt:else</ID>
     <ID>NoElse:SyntaxForFile.kt:else -&gt; PlainText</ID>
     <ID>NoElse:TableOfContentsPanel.kt:else</ID>
@@ -810,7 +780,6 @@
     <ID>NoElse:Utf8Decoder.kt:Utf8Decoder$else</ID>
     <ID>NoElse:Utf8Decoder.kt:Utf8Decoder$else -&gt; 0</ID>
     <ID>NoElse:Utf8Decoder.kt:Utf8Decoder$else -&gt; Utf8Result.Decoded(codePoint)</ID>
-    <ID>NoElse:WorkspaceEntry.kt:else</ID>
     <ID>NoElse:WorkspaceListing.kt:else</ID>
     <ID>NoElse:WorkspaceReplace.kt:WorkspaceReplace$else</ID>
     <ID>NoElse:WorkspaceReplaceAll.kt:else</ID>
