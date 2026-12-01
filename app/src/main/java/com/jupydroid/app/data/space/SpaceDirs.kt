@@ -1,6 +1,8 @@
 package com.jupydroid.app.data.space
 
+import com.jupydroid.app.data.disk.deleteTreeUnlinkingLinks
 import java.io.File
+import java.nio.file.Files
 
 /** The musl interpreter's user base: `pkgs` on disk, `/pkgs` inside the root. */
 const val SPACE_PKGS_DIR = "pkgs"
@@ -87,19 +89,29 @@ class SpaceDirs(val spaceDir: File) {
    * Empties [runtime] and keeps the directory, so a server starts beside only its own files.
    *
    * A killed server removes nothing: its `jpserver-<pid>-open.html`, `jpserver-mcp-<pid>.json` and
-   * kernels' connection files stayed, one set per start (ADR-0128). Nothing in it outlives a start -
-   * the server log was archived by the launcher's rotation before this clear (ADR-0167), and
-   * `startup.log` is truncated by the redirect that opens it - so what is cleared is only what a
-   * dead process left. Where the directory was never provisioned there is nothing to clear.
+   * kernels' `kernel-<uuid>-ipc-<n>` sockets stayed, one set per start (ADR-0128). Nothing in it
+   * outlives a start - the server log was archived by the launcher's rotation before this clear
+   * (ADR-0167), and `startup.log` is truncated by the redirect that opens it - so what is cleared
+   * is only what a dead process left. Where the directory was never provisioned there is nothing
+   * to clear.
+   *
+   * Every entry is removed with [deleteTreeUnlinkingLinks] (`Files.delete`), never
+   * `File.deleteRecursively()`: that fold answers `delete() || !exists()`, and on Android both are
+   * false for a non-regular entry, so it reports a removal it did not make. A killed server's
+   * sockets and a FIFO survived every start while the fold returned success
+   * (`SpaceRunClearDeviceTest`). The directory is read back afterwards, so a clear that could not
+   * empty it fails the start instead of leaving a dead token beside the new one.
    *
    * ```
    * dirs.clearRuntime() // before the server's process is built
    * ```
    */
   fun clearRuntime() {
-    val leftovers = runtime.listFiles() ?: return
-    leftovers.forEach { leftover ->
-      check(leftover.deleteRecursively()) { "could not delete '$leftover' from '$runtime': expected it removed" }
+    if (!runtime.isDirectory) return
+    Files.newDirectoryStream(runtime.toPath()).use { entries -> entries.forEach { deleteTreeUnlinkingLinks(it) } }
+    val leftover = Files.newDirectoryStream(runtime.toPath()).use { entries -> entries.firstOrNull() }
+    check(leftover == null) {
+      "could not empty '$runtime': '$leftover' is still there after deleting every entry; expected an empty directory"
     }
   }
 

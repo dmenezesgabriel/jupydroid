@@ -98,7 +98,7 @@ here needs a new ADR beyond it.
 
 ## Tasks
 
-- [ ] T1 — A start empties `run/` of every entry type: a red instrumented test on the device (a Unix
+- [x] T1 — A start empties `run/` of every entry type: a red instrumented test on the device (a Unix
   socket, a FIFO, a nested directory and a regular file survive today), the `Files`-based clear, a JVM
   test for the socket and the symlink, ADR-0128's amendment, then five starts on the tablet and the
   scripted freshness check.

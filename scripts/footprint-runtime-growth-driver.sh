@@ -208,6 +208,8 @@ run_cycle() { # run_cycle <n> - one runtime, its directories read, then the Spac
   launch_app
   ensure_spaces_home || fail "the Spaces home never came back after launch"
   capture_state "$dir/01-spaces-home"
+  # The moment this start is asked for: every entry a start leaves in run/ must be stamped after it.
+  echo "START-EPOCH $(adb_shell date +%s | tr -d '\r')" >"$dir/START-EPOCH"
   open_notebook "$ROW" || fail "$ROW never opened after base started"
   capture_state "$dir/03-notebook"
   run_growth_cell "$dir" || fail "the growth cell never printed this run's blocks"

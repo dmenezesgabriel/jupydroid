@@ -49,6 +49,13 @@ class MakeFootprintGrowthNotebookTest(unittest.TestCase):
         self.assertIn('print(f"RUN-AT {int(time.time())}")', source)
         self.assertIn("import time", source)
 
+    def test_the_cell_stamps_the_oldest_and_newest_entry_in_run(self) -> None:
+        source = "".join(notebook()["cells"][0]["source"])
+
+        self.assertIn("RUNTIME-OLDEST", source)
+        self.assertIn("RUNTIME-NEWEST", source)
+        self.assertIn("os.lstat", source)
+
     def test_the_fixture_bytes_are_canonical_and_parse_back(self) -> None:
         written = notebook_bytes()
 
