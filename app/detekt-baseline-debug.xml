@@ -421,8 +421,6 @@
     <ID>NoElse:ActivityManagerProcessExits.kt:else -&gt; ProcessExitReason.UNKNOWN</ID>
     <ID>NoElse:AppIconRow.kt:else</ID>
     <ID>NoElse:BaseSpaceInstaller.kt:BaseSpaceInstaller$else</ID>
-    <ID>NoElse:BracketPair.kt:else</ID>
-    <ID>NoElse:BracketPair.kt:else -&gt; null</ID>
     <ID>NoElse:ByteSizeText.kt:else -&gt; oneDecimal(bytes / (BYTES_PER_STEP * BYTES_PER_STEP), "MB")</ID>
     <ID>NoElse:CatalogInstallsSection.kt:else</ID>
     <ID>NoElse:CatalogInstallsSection.kt:else -&gt; "$INSTALLED_LABEL · $version - not a version ${entry.consumerName} accepts"</ID>
@@ -531,7 +529,6 @@
     <ID>NoElse:FileEditorScreen.kt:else</ID>
     <ID>NoElse:FileSaveConflict.kt:else</ID>
     <ID>NoElse:FindTopBar.kt:else</ID>
-    <ID>NoElse:FocusRingIndication.kt:FocusRingNode$else -&gt; return</ID>
     <ID>NoElse:GlyphStyle.kt:else</ID>
     <ID>NoElse:GlyphStyle.kt:else -&gt; null</ID>
     <ID>NoElse:GradleLibraryLicences.kt:else -&gt; name ?: url</ID>
@@ -544,23 +541,10 @@
     <ID>NoElse:GuestPreloadPolicy.kt:GuestPreloadPolicy$else -&gt; null</ID>
     <ID>NoElse:GutterPress.kt:else</ID>
     <ID>NoElse:HeadingCollapser.kt:else</ID>
-    <ID>NoElse:HeadingNumbering.kt:else</ID>
     <ID>NoElse:HiddenCellsRow.kt:else</ID>
     <ID>NoElse:HighlightTransformation.kt:HighlightTransformation$else</ID>
-    <ID>NoElse:HtmlDocument.kt:HtmlDocument$else</ID>
-    <ID>NoElse:HtmlDocument.kt:HtmlDocument$else -&gt; null</ID>
-    <ID>NoElse:HtmlInlines.kt:else</ID>
-    <ID>NoElse:HtmlInlines.kt:else -&gt; childInlines()</ID>
-    <ID>NoElse:HtmlInlines.kt:else -&gt; emptyList()</ID>
-    <ID>NoElse:HtmlTable.kt:else</ID>
-    <ID>NoElse:IPythonSyntax.kt:IPythonSyntax$else -&gt; ""</ID>
-    <ID>NoElse:IPythonSyntax.kt:IPythonSyntax$else -&gt; PlainText</ID>
-    <ID>NoElse:IPythonSyntax.kt:IPythonSyntax$else -&gt; pythonWithLineMagics(source)</ID>
-    <ID>NoElse:IPythonSyntax.kt:IPythonSyntax.LineMagicScan$else</ID>
     <ID>NoElse:InterpreterRow.kt:else</ID>
     <ID>NoElse:JsonRpcChannel.kt:JsonRpcChannel$else -&gt; _notifications.tryEmit(msg)</ID>
-    <ID>NoElse:JsonSyntax.kt:JsonSyntax$else -&gt; spans.addLiteralOrSkip(source, at)</ID>
-    <ID>NoElse:JsonSyntax.kt:else</ID>
     <ID>NoElse:JupyterSpaceServers.kt:JupyterSpaceServers$else</ID>
     <ID>NoElse:KernelDebugEvents.kt:KernelDebugEvents$else -&gt; null</ID>
     <ID>NoElse:KernelIndicator.kt:else</ID>
@@ -593,12 +577,7 @@
     <ID>NoElse:MainAreaTabStrip.kt:else -&gt; "Back to " + ( beneath.documentIn(openDocuments)?.path?.substringAfterLast('/') ?: liveTabTitles[beneath] ?: beneath.mainAreaTabTitle(liveDocumentPaths) )</ID>
     <ID>NoElse:MainAreaTabs.kt:else -&gt; error( "mainAreaTabTitle: $this is not a main-area key " + "(Editor|FileEditor|ContributedDocument|Terminal|Console|Launcher|Settings|Licences)", )</ID>
     <ID>NoElse:MainAreaTabs.kt:else -&gt; null</ID>
-    <ID>NoElse:MarkdownDocument.kt:MarkdownDocument$else</ID>
-    <ID>NoElse:MarkdownDocument.kt:MarkdownDocument$else -&gt; null</ID>
     <ID>NoElse:MarkdownEditing.kt:else</ID>
-    <ID>NoElse:MarkdownSyntax.kt:MarkdownSyntax$else</ID>
-    <ID>NoElse:MarkdownSyntax.kt:MarkdownSyntax$else -&gt; null</ID>
-    <ID>NoElse:MarkdownTable.kt:else</ID>
     <ID>NoElse:MatchPreview.kt:else</ID>
     <ID>NoElse:MimeBundleLines.kt:else</ID>
     <ID>NoElse:ModeSwitching.kt:ModeSwitching$else</ID>
@@ -643,15 +622,7 @@
     <ID>NoElse:PackedText.kt:else</ID>
     <ID>NoElse:PartBorder.kt:else</ID>
     <ID>NoElse:PathCrumbs.kt:else</ID>
-    <ID>NoElse:PathGlob.kt:else</ID>
-    <ID>NoElse:PathGlob.kt:else -&gt; "(?:$PATH|$NO_PATH+$PATH${if (isLast) "|$PATH$NO_PATH+" else ""})*?"</ID>
-    <ID>NoElse:PathGlob.kt:else -&gt; escapedForRegex(char)</ID>
-    <ID>NoElse:PathGlob.kt:else -&gt; source.append(escapedForRegex(segment[at])).let { at + 1 }</ID>
-    <ID>NoElse:PathGlob.kt:else -&gt; source.append(segmentRegex(segment)).append(tailSeparator(segments, at))</ID>
-    <ID>NoElse:PlainTextLink.kt:else</ID>
     <ID>NoElse:PyPiWheelIndex.kt:PyPiWheelIndex$else</ID>
-    <ID>NoElse:PythonSyntax.kt:PythonSyntax$else</ID>
-    <ID>NoElse:PythonSyntax.kt:PythonSyntax$else -&gt; null</ID>
     <ID>NoElse:PythonTypingRules.kt:PythonTypingRules$else</ID>
     <ID>NoElse:RealTerminalGateway.kt:RealTerminalGateway$else</ID>
     <ID>NoElse:RecentsSection.kt:else</ID>
@@ -665,8 +636,6 @@
     <ID>NoElse:RenameSymbolDialog.kt:else</ID>
     <ID>NoElse:RenderedOutput.kt:else -&gt; colouredText(payload, isError = false)</ID>
     <ID>NoElse:ReplaceAllMessages.kt:else</ID>
-    <ID>NoElse:RichLinkDestination.kt:else -&gt; return null</ID>
-    <ID>NoElse:RichLinkDestination.kt:else -&gt; segments += segment</ID>
     <ID>NoElse:RichTable.kt:else</ID>
     <ID>NoElse:RichText.kt:else</ID>
     <ID>NoElse:RichText.kt:else -&gt; MaterialTheme.typography.titleSmall</ID>
@@ -681,7 +650,6 @@
     <ID>NoElse:ScreenEditing.kt:ScreenEditing$else -&gt; return false</ID>
     <ID>NoElse:ScrollMargins.kt:ScrollMargins$else</ID>
     <ID>NoElse:ScrollMargins.kt:ScrollMargins$else -&gt; Unit</ID>
-    <ID>NoElse:SearchGlobs.kt:else</ID>
     <ID>NoElse:SearchHit.kt:else</ID>
     <ID>NoElse:SearchHit.kt:else -&gt; "${current + 1}/$total"</ID>
     <ID>NoElse:SearchHit.kt:else -&gt; (current + 1) % total</ID>
@@ -698,13 +666,8 @@
     <ID>NoElse:SelectiveErasing.kt:SelectiveErasing$else -&gt; return</ID>
     <ID>NoElse:ServerLogRotation.kt:else</ID>
     <ID>NoElse:SgrText.kt:SgrReader$else</ID>
-    <ID>NoElse:SharedNotebook.kt:else</ID>
     <ID>NoElse:SheetStatusBarFollowsTheme.kt:else</ID>
     <ID>NoElse:ShellSidePane.kt:else</ID>
-    <ID>NoElse:ShellSyntax.kt:ShellScan$else</ID>
-    <ID>NoElse:ShellSyntax.kt:ShellScan$else -&gt; at++</ID>
-    <ID>NoElse:ShellSyntax.kt:ShellScan$else -&gt; return</ID>
-    <ID>NoElse:ShellSyntax.kt:ShellScan$else -&gt; skipWhile(at) { it.isLetterOrDigit() || it == '_' }</ID>
     <ID>NoElse:SiblingLaunchCodec.kt:SiblingLaunchCodec$else</ID>
     <ID>NoElse:SiblingLaunchCodec.kt:SiblingLaunchCodec$else -&gt; throw MalformedSpawnRequest("frame type $type is not a frame the service speaks")</ID>
     <ID>NoElse:SiblingProotTranslation.kt:SiblingProotTranslation$else</ID>
@@ -730,7 +693,6 @@
     <ID>NoElse:SpacesHomeScreen.kt:else</ID>
     <ID>NoElse:SpareBindingKernelLifecycle.kt:SpareBindingKernelLifecycle$else</ID>
     <ID>NoElse:SymbolRow.kt:else</ID>
-    <ID>NoElse:SyntaxForFile.kt:else -&gt; PlainText</ID>
     <ID>NoElse:TableOfContentsPanel.kt:else</ID>
     <ID>NoElse:TableOfContentsSidePanel.kt:else</ID>
     <ID>NoElse:TarEntryWriter.kt:TarEntryWriter$else -&gt; false</ID>
@@ -772,7 +734,6 @@
     <ID>NoElse:TerminalTextSelection.kt:TerminalTextSelection$else</ID>
     <ID>NoElse:TerminalTextSelection.kt:TerminalTextSelection$else -&gt; row != endRow || column &lt;= endColumn</ID>
     <ID>NoElse:TerminalTextSelection.kt:TerminalTextSelector$else</ID>
-    <ID>NoElse:Theme.kt:else</ID>
     <ID>NoElse:TocFolds.kt:TocFolds$else</ID>
     <ID>NoElse:TocNumbering.kt:else</ID>
     <ID>NoElse:TocNumbering.kt:else -&gt; ""</ID>

@@ -24,14 +24,15 @@ package com.jupydroid.app.glob
  * globsFrom("*.py, reports")   // matches notes.py at any depth, and everything under any reports/
  * ```
  */
-fun globsFrom(box: String): List<PathGlob> = splitGlobAware(box, ',')
-  .map { it.trim().trimEnd('/') }
+fun globsFrom(box: String): List<PathGlob> {
+  val trimmed = splitGlobAware(box, ',').map { it.trim().trimEnd('/') }
   // Before the expansion rather than only before the trim: a box holding just "/" trims to
   // nothing, and an empty pattern expands into one that matches the workspace root.
-  .filter { it.isNotEmpty() }
-  .map { if (it.startsWith(".")) "*$it" else it }
-  .flatMap { atAnyDepth(it) }
-  .map { PathGlob(it) }
+  val kept = trimmed.filter { it.isNotEmpty() }
+  val prefixed = kept.map { it.takeUnless { pattern -> pattern.startsWith(".") } ?: "*$it" }
+  val expanded = prefixed.flatMap { atAnyDepth(it) }
+  return expanded.map { PathGlob(it) }
+}
 
 /** `files.exclude`'s registered default (`files.contribution.ts:156-158`), verbatim. */
 private val FILES_EXCLUDE_DEFAULT = listOf(

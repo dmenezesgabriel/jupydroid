@@ -130,7 +130,7 @@ One TDD unit each (red → green → refactor), one conventional commit each. Ea
   `CellOutput`, `CellKind`, `EscapeState`, `NotebookChordIntent`, `LauncherCommand`, `KernelChoice`,
   `CompiledQuery`, kotlinx `JsonElement`.
 - [x] T4 — `app/domain`.
-- [ ] T5 — `app/syntax`, `glob`, `html`, `markdown`, `richtext`, `theme`, `import`.
+- [x] T5 — `app/syntax`, `glob`, `html`, `markdown`, `richtext`, `theme`, `import`.
 - [ ] T6 — `app/data/space`.
 - [ ] T7 — `app/data` remainder (disk, fake, http, crash, asset, packagemanager).
 - [ ] T8 — `app/ui/editor` cell model and editing.

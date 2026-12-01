@@ -75,11 +75,9 @@ fun String.workspaceLinkPath(directory: String): String? {
  * ```
  */
 fun String.spaceWorkspaceLinkPath(): String? {
-  val underHome = when {
-    startsWith("~/") -> drop(1)
-    startsWith("$SPACE_WORKSPACE_PATH/") -> drop(SPACE_WORKSPACE_PATH.length)
-    else -> return null
-  }
+  val workspace = drop(SPACE_WORKSPACE_PATH.length).takeIf { startsWith("$SPACE_WORKSPACE_PATH/") }
+  val home = drop(1).takeIf { startsWith("~/") }
+  val underHome = workspace ?: home ?: return null
   return underHome.resolvedAgainst("")
 }
 
@@ -122,11 +120,10 @@ internal fun String.percentDecoded(): String? =
 private fun String.resolvedAgainst(directory: String): String? {
   val segments = directory.split('/').filter { it.isNotEmpty() }.toMutableList()
   for (segment in split('/')) {
-    when (segment) {
-      "", "." -> Unit
-      ".." -> segments.removeLastOrNull() ?: return null
-      else -> segments += segment
-    }
+    val climb = segment == ".."
+    val blank = segment.isEmpty() || segment == "."
+    if (climb && segments.removeLastOrNull() == null) return null
+    if (!climb && !blank) segments += segment
   }
   return segments.joinToString("/")
 }
