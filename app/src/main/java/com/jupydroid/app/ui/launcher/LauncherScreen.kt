@@ -314,5 +314,6 @@ private fun otherIcon(command: LauncherCommand): ImageVector = when (command) {
   LauncherCommand.NEW_TEXT_FILE -> Icons.AutoMirrored.Filled.InsertDriveFile
   LauncherCommand.NEW_MARKDOWN_FILE -> Icons.AutoMirrored.Filled.Article
   LauncherCommand.NEW_PYTHON_FILE -> Icons.Filled.Code
-  else -> Icons.AutoMirrored.Filled.InsertDriveFile
+  LauncherCommand.NEW_NOTEBOOK, LauncherCommand.NEW_CONSOLE ->
+    Icons.AutoMirrored.Filled.InsertDriveFile
 }

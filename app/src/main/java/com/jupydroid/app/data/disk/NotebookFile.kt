@@ -76,15 +76,14 @@ object MultiLineSourceSerializer : KSerializer<String> {
     encoder.encodeString(value)
   }
 
-  override fun deserialize(decoder: Decoder): String =
-    when (val element = JsonElement.serializer().deserialize(decoder)) {
-      is JsonPrimitive -> element.content
-      is JsonArray -> element.joinToString("") { it.jsonPrimitive.content }
-      else ->
-        throw IllegalArgumentException(
-          "expected source as string or array of strings, got ${element::class.simpleName}",
-        )
-    }
+  override fun deserialize(decoder: Decoder): String {
+    val element = JsonElement.serializer().deserialize(decoder)
+    if (element is JsonPrimitive) return element.content
+    if (element is JsonArray) return element.joinToString("") { it.jsonPrimitive.content }
+    throw IllegalArgumentException(
+      "expected source as string or array of strings, got ${element::class.simpleName}",
+    )
+  }
 }
 
 /**

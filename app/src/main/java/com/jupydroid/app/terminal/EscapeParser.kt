@@ -309,14 +309,18 @@ class EscapeParser(
     EscapeState.OperatingSystemCommandEscape -> strings.afterEscape(codePoint)
     EscapeState.DeviceControlString -> deviceControl.collect(codePoint)
     EscapeState.ApplicationProgramCommandEscape ->
-      if (codePoint == APC_TERMINATOR) EscapeState.Ground else EscapeState.ApplicationProgramCommand
-    else -> if (codePoint ==
-      APC_ESCAPE
-    ) {
-      EscapeState.ApplicationProgramCommandEscape
-    } else {
-      EscapeState.ApplicationProgramCommand
-    }
+      EscapeState.Ground.takeIf { codePoint == APC_TERMINATOR } ?: EscapeState.ApplicationProgramCommand
+    EscapeState.ApplicationProgramCommand ->
+      EscapeState.ApplicationProgramCommandEscape.takeIf { codePoint == APC_ESCAPE }
+        ?: EscapeState.ApplicationProgramCommand
+    // The remaining states do not collect; they never reach here, and answering with the state
+    // itself keeps this dispatch total without an `else` arm.
+    EscapeState.Ground, EscapeState.Escape, EscapeState.EscapePound, EscapeState.DesignateG0,
+    EscapeState.DesignateG1, EscapeState.ControlSequence, EscapeState.PrivateParameter,
+    EscapeState.SecondaryAttributes, EscapeState.ModeQuery, EscapeState.UnsupportedParameterByte,
+    EscapeState.ColumnEdit, EscapeState.ProtectionAttribute, EscapeState.RectangularArea,
+    EscapeState.AttributeChangeExtent, EscapeState.UnsupportedIntermediateByte,
+    -> state
   }
 
   /**

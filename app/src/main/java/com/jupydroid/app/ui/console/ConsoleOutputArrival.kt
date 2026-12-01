@@ -18,7 +18,8 @@ import com.jupydroid.app.domain.model.withOutputFolded
 internal fun List<ConsoleEntry>.afterOutput(id: String, output: CellOutput): List<ConsoleEntry> = when (output) {
   is CellOutput.ClearOutput -> withEntry(id) { it.cleared(output.wait) }
   is CellOutput.DisplayUpdate -> withDisplayRedrawn(output.display)
-  else -> withOutputAdded(id, output)
+  is CellOutput.Stream, is CellOutput.Error, is CellOutput.DisplayData, is CellOutput.ExecuteResult ->
+    withOutputAdded(id, output)
 }
 
 private fun ConsoleEntry.cleared(wait: Boolean): ConsoleEntry =

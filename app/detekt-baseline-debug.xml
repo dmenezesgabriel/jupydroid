@@ -474,7 +474,6 @@
     <ID>NoElse:CompletionPopupPosition.kt:CompletionPopupPosition$else -&gt; above</ID>
     <ID>NoElse:CompletionQuery.kt:else</ID>
     <ID>NoElse:ConsoleOutputArrival.kt:else</ID>
-    <ID>NoElse:ConsoleOutputArrival.kt:else -&gt; withOutputAdded(id, output)</ID>
     <ID>NoElse:ConsoleViewModel.kt:else -&gt; ExecutionStatus.STOPPED_OK</ID>
     <ID>NoElse:CursorAddressing.kt:CursorAddressing$else -&gt; return false</ID>
     <ID>NoElse:DebuggerPanel.kt:else</ID>
@@ -493,21 +492,16 @@
     <ID>NoElse:DiskWorkspaceSearcher.kt:DiskWorkspaceSearcher$else</ID>
     <ID>NoElse:DiskWorkspaceSearcher.kt:else</ID>
     <ID>NoElse:DisplayUpdate.kt:else</ID>
-    <ID>NoElse:DisplayUpdate.kt:else -&gt; null</ID>
     <ID>NoElse:DocumentOpeners.kt:else</ID>
     <ID>NoElse:EditorBottomBar.kt:else</ID>
     <ID>NoElse:EditorBottomBar.kt:else -&gt; EditorBottomBar.KERNEL</ID>
     <ID>NoElse:EditorBottomBars.kt:else</ID>
     <ID>NoElse:EditorCell.kt:else</ID>
-    <ID>NoElse:EditorCell.kt:else -&gt; onCellAction(action, readText())</ID>
     <ID>NoElse:EditorCellActions.kt:else</ID>
-    <ID>NoElse:EditorCellActions.kt:else -&gt; edits.applyTo(cellId, action, editor)</ID>
     <ID>NoElse:EditorContent.kt:else</ID>
     <ID>NoElse:EditorContent.kt:else -&gt; { // Computed once for the whole list rather than per cell: `selectedCellIds` walks the cells // to find both ends, and asking it inside the item lambda would make drawing the notebook // quadratic in its length. val marked = state.selectedCellIds.toSet() // Walks the whole notebook, so it is computed once for the list rather than per item - // asking inside the item lambda would make drawing a notebook quadratic in its length. val onScreen = state.cellsOnScreen // Numbered once for the whole notebook rather than per cell, for the reason the two above // are: the numbers are the *document's* - one running counter over every heading - so asking // inside the item lambda would be both wrong and quadratic. Keyed by cell, so a heading a // code cell printed is counted but leaves no prefix for a markdown cell to draw. val headingPrefixes = tocHeadings.map { it.cellId }.zip(tocHeadings.tocPrefixes(tocNumbering)).toMap() // The `.jp-Cell:focus` selector as a flag: whether the head cell's frame itself owns focus, // rather than one of its descendants - a `⋮` focused inside it also surfaces chord events // here, and upstream's `Enter` binding means the frame alone (`tracker.json:447`). var frameOwnsFocus by remember { mutableStateOf(false) } // `focusActiveCell`'s precondition as the one function: `requestFocus` throws on a requester // nothing has attached, so the ask stands down on a head the list has not composed. val requestHeadFocus = { if (listState.composesCell(state.selectedCellId)) headFocus.requestFocus() } // The remembered halves of the key dispatch - see [NotebookKeyState]. val keyState = remember { NotebookKeyState() } // `focusActiveCell` (`packages/notebook/src/actions.tsx:2585`): the head moves and focus // follows it, so command mode's keys always have their owner. `selecting` is also a key, // so the frame takes focus back the moment marking ends. The scroll half rides with it, // `handleState`'s `scrollToItem` on every active-cell change: a run's advance can land the // head on a cell the list has not composed, where the bare ask would find no frame to aim // at - and unlike a keyed move, no `headMovesByKey` count re-asks it afterwards. LaunchedEffect(state.selectedCellId, state.mode, state.selecting) { if (state.commandFocusMayMove()) { state.scrollKeyMovedHead(onScreen, listState) { requestHeadFocus() } } } // `handleState`'s scroll half (`actions.tsx`'s `NotebookActions.handleState` → // `scrollToItem(…, 'auto', …)`): a *key* moved the head, so it is scrolled in if not // already fully on screen - 'auto' is a minimal align, which is the same `isFullyVisible` // guard the search scroll keeps. The refocus then asks *after* the scroll resolves: the // far jumps (`Shift End`, a heading leap) land on a cell the list had not composed when // the focus-following effect above ran, which left every later key landing nowhere. LaunchedEffect(state.headMovesByKey) { state.scrollKeyMovedHead(onScreen, listState) { requestHeadFocus() } } // **Beside the notebook, never instead of it** - see [EditorUiState.saveFailure]. A failure to // save is a state that goes on being true, so it is a banner over the document rather than // the snackbar an export's outcome gets, and there is nothing to remember having shown. Column(modifier = modifier.fillMaxSize()) { state.saveFailure?.let { SaveFailureBanner(it) } LazyColumn( state = listState, // `testTagsAsResourceId` on the list, as the launcher and terminal surfaces set it: // the head frame's tag rides the accessibility dump a flow or a `uiautomator` capture // reads, which is how the focus owner is named from outside the app. modifier = Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }.onPreviewKeyEvent { event -&gt; // The row's selector as the site answers it: the mode, `.jp-Cell:focus` as // `frameOwnsFocus`, and the head cell's kind for `.jp-MarkdownCell:focus` - the head // frame is the only focusable cell in command mode, so its kind is the focused // cell's kind whenever `frameOwnsFocus` holds. val context = NotebookKeyContext( state.mode, frameOwnsFocus, state.cells.firstOrNull { it.id == state.selectedCellId }?.kind, ) dispatchNotebookKey(event, context, keyState, requestHeadFocus, onNotebookChord) }, ) { // contentType as well as key: a code cell and a markdown cell compose to very different // trees, and telling the list so lets it reuse each kind against its own pool instead of // rebuilding whenever the two alternate. itemsIndexed(onScreen, key = { _, cell -&gt; cell.id }, contentType = { _, cell -&gt; cell.kind }) { at, cell -&gt; EditorCell( cell = cell, outputs = state.outputs[cell.id].orEmpty(), inputRequest = state.inputRequests[cell.id], executionCount = state.executionCounts[cell.id], sourceRevision = state.sourceRevisions[cell.id] ?: 0, execution = state.executionOf(cell.id), canPaste = state.clipboard.isNotEmpty(), selected = state.selectedCellId == cell.id, // Null unless a run is being marked, which is what keeps the tick and the `⋮` from // ever being on screen together. The position is 1-based and is the screen reader's, // not the eye's - see [CellMark]. mark = if (state.selecting) CellMark(cell.id in marked, position = at + 1) else null, markedCount = marked.size, // The reference's rule, read literally: the tint is on the cell node and the active // cell only joins it once the run holds more than one - `jp-mod-multiSelected` is // added at `count &gt; 1` (`packages/notebook/src/widget.ts:2763-2765`). tinted = marked.size &gt; 1 &amp;&amp; cell.id in marked, mode = state.mode, onRun = { onRunCell(cell) }, onStop = onStopCell, onAnswerInput = { answer -&gt; onAnswerInput(cell.id, answer) }, onSourceEdited = { source -&gt; onEditCell(cell.id, source) }, completionsAt = completionsAt, hoverAt = hoverAt, signatureHelpAt = signatureHelpAt, // The asks can only answer while a session stands - `cellActionItems`'s own rule // about promising nothing that cannot come back. inspectionOffered = state.kernelConnected, onCellAction = { action, editor -&gt; onCellAction(cell.id, action, editor) }, onFocusChanged = { focused -&gt; onCellFocusChanged(cell.id, focused) }, onToggleSelected = { onToggleSelected(cell.id) }, // Rendered unless somebody opened this one - see [MarkdownEditing]. Read from the state // rather than remembered in the cell, because a run has to be able to close the editor. markdownRendered = state.isMarkdownRendered(cell.id), // Only the cell a tap asked for - a command that unrenders leaves the caret alone. markdownTakesCaret = state.markdownTakingCaret == cell.id, onMarkdownEditRequested = { onMarkdownEditRequested(cell.id) }, // Only ever non-zero on a collapsed heading, which is the reference's own condition for // drawing the row at all (`packages/cells/src/widget.ts:2424-2427`). hiddenBelow = if (cell.headingCollapsed) state.headingSectionOf(cell.id).size else 0, // One flag for the whole notebook and all three cell types, which is what the command // is: `toggleAllLineNumbers` writes code, markdown and raw together. lineNumbersShown = lineNumbersShown, codeFontSizeSp = codeFontSizeSp, wrapEnabled = wrapEnabled, completionEnabled = completionEnabled, breakpoints = state.breakpointsByCellId[cell.id].orEmpty(), // The language server's own marks - see [EditorUiState.diagnosticsByCellId]. diagnostics = state.diagnosticsByCellId[cell.id].orEmpty(), onGutterTap = { line -&gt; onToggleBreakpoint(cell.id, line) }, onGutterLongPress = { line -&gt; conditionPrompt = cell.id to line }, stoppedLine = state.stoppedLineOf(cell.id), headingPrefix = headingPrefixes[cell.id].orEmpty(), // Per cell rather than sliced once for the list, unlike the numbers above: a cell's // matches depend only on that cell - see [searchHighlightOf]. search = state.searchHighlightOf(cell.id), outputSearch = state.outputSearchHighlightsOf(cell.id), autoClosingBrackets = autoClosingBrackets, indentUnit = indentUnit, cellInput = cellInput, // A pending jump names exactly one cell, so the state's landing is filtered to it // before it is handed down - every other cell's field sees null and does nothing. caretLanding = state.caretLanding?.takeIf { it.cellId == cell.id }, onCaretLanded = onCaretLanded, // The chord's caret ask names exactly one cell, filtered the way `caretLanding` is. takesCaret = state.cellTakingCaret == cell.id, onCaretTaken = onCaretTaken, modifier = Modifier // `tabIndex="0"` on the active cell alone (`widget.ts:2734-2750`): only the head's // frame is a focus target, so the keyboard's focus walk reaches one surface. .then( if (cell.id == state.selectedCellId) { Modifier.headCellFrame( headFocus, onFocus = { self -&gt; frameOwnsFocus = self }, // `_evtFocusIn`: focus entering the cell selects it into command mode. onEnter = { onCellFrameFocused(cell.id) }, ) } else { Modifier }, ) // `_evtMouseDown` (`widget.ts:3565-3600`): a press the children did not take lands // on the cell, which is the same activate the focus report makes - except the // tap on the already-head's chrome asks the focus directly, there being no // selection change left to follow. .cellChromeTap(enabled = !state.selecting, cellId = cell.id) { if (cell.id == state.selectedCellId) requestHeadFocus() else onCellFrameFocused(cell.id) }, ) } item(key = ADD_CELL_FOOTER_KEY, contentType = ADD_CELL_FOOTER_KEY) { AddCellFooter(onAdd = onAddCell) } } } }</ID>
     <ID>NoElse:EditorModalBacks.kt:else</ID>
     <ID>NoElse:EditorNotebookKeys.kt:else</ID>
-    <ID>NoElse:EditorNotebookKeys.kt:else -&gt; Unit</ID>
-    <ID>NoElse:EditorNotebookKeys.kt:else -&gt; notebookEditKey(intent, input)</ID>
     <ID>NoElse:EditorScreen.kt:else</ID>
     <ID>NoElse:EditorTopBars.kt:else</ID>
     <ID>NoElse:EditorUiState.kt:else</ID>
@@ -526,7 +520,6 @@
     <ID>NoElse:EscapeParser.kt:EscapeParser$else -&gt; Unit</ID>
     <ID>NoElse:EscapeParser.kt:EscapeParser$else -&gt; applyFinalByte(codePoint)</ID>
     <ID>NoElse:EscapeParser.kt:EscapeParser$else -&gt; edits.apply(codePoint, parameters)</ID>
-    <ID>NoElse:EscapeParser.kt:EscapeParser$else -&gt; if (codePoint == APC_ESCAPE ) { EscapeState.ApplicationProgramCommandEscape } else { EscapeState.ApplicationProgramCommand }</ID>
     <ID>NoElse:EscapeParser.kt:EscapeParser$else -&gt; { if (codePoint == SECONDARY_ATTRIBUTES) reporting.replySecondaryAttributes() EscapeState.Ground }</ID>
     <ID>NoElse:EscapeParser.kt:EscapeParser$else -&gt; { switches.applyPrivate(codePoint, parameters) EscapeState.Ground }</ID>
     <ID>NoElse:ExecutionLabel.kt:else</ID>
@@ -589,7 +582,6 @@
     <ID>NoElse:KernelStatus.kt:else</ID>
     <ID>NoElse:KernelStatus.kt:else -&gt; KernelStatus.NO_KERNEL</ID>
     <ID>NoElse:LauncherScreen.kt:else</ID>
-    <ID>NoElse:LauncherScreen.kt:else -&gt; Icons.AutoMirrored.Filled.InsertDriveFile</ID>
     <ID>NoElse:LauncherViewModel.kt:LauncherViewModel$else</ID>
     <ID>NoElse:LicencesScreen.kt:else</ID>
     <ID>NoElse:LicencesViewModel.kt:LicencesViewModel$else</ID>
@@ -600,9 +592,6 @@
     <ID>NoElse:LspDefinition.kt:LspDefinition$else -&gt; return emptyList()</ID>
     <ID>NoElse:LspMarkup.kt:LspMarkup$else</ID>
     <ID>NoElse:LspMarkup.kt:LspMarkup$else -&gt; LanguageMarkup(LanguageMarkupKind.MARKDOWN, markedCode(contents["language"], value))</ID>
-    <ID>NoElse:LspMarkup.kt:LspMarkup$else -&gt; element?.jsonPrimitive?.contentOrNull ?.takeIf(String::isNotBlank) ?.let { LanguageMarkup(LanguageMarkupKind.MARKDOWN, it) }</ID>
-    <ID>NoElse:LspMarkup.kt:LspMarkup$else -&gt; item?.jsonPrimitive?.contentOrNull?.takeIf(String::isNotBlank)</ID>
-    <ID>NoElse:LspMarkup.kt:LspMarkup$else -&gt; markedString(contents)?.let { LanguageMarkup(LanguageMarkupKind.MARKDOWN, it) }</ID>
     <ID>NoElse:LspRename.kt:LspRename$else -&gt; LanguageWorkspaceEdit(editsByUri(edit["changes"]))</ID>
     <ID>NoElse:LspWire.kt:else</ID>
     <ID>NoElse:MainActivity.kt:MainActivity$else</ID>
@@ -638,7 +627,6 @@
     <ID>NoElse:NotebookExport.kt:NotebookExport$else -&gt; "Could not export: ${failure.message ?: failure::class.simpleName}"</ID>
     <ID>NoElse:NotebookExport.kt:else</ID>
     <ID>NoElse:NotebookExporter.kt:NotebookExportException$else</ID>
-    <ID>NoElse:NotebookFile.kt:MultiLineSourceSerializer$else -&gt; throw IllegalArgumentException( "expected source as string or array of strings, got ${element::class.simpleName}", )</ID>
     <ID>NoElse:NotebookFile.kt:else -&gt; throw IllegalArgumentException( "unknown cell_type '$cellType' in cell id '${id.ifBlank { "&lt;missing&gt;" }}'; " + "expected 'code', 'markdown' or 'raw'", )</ID>
     <ID>NoElse:NotebookFileName.kt:else</ID>
     <ID>NoElse:NotebookFileName.kt:else -&gt; null</ID>
@@ -654,7 +642,6 @@
     <ID>NoElse:NotebookReplace.kt:else</ID>
     <ID>NoElse:NotebookSaveConflict.kt:else</ID>
     <ID>NoElse:NotebookSearch.kt:else</ID>
-    <ID>NoElse:NotebookSearch.kt:else -&gt; search.copy( query = query, hits = hits, current = hits.firstHitFrom(this), currentStepped = false, parseError = null, )</ID>
     <ID>NoElse:NotebookVirtualDocument.kt:NotebookVirtualDocument$else</ID>
     <ID>NoElse:NotebookVirtualDocument.kt:NotebookVirtualDocument$else -&gt; cellOffset(block, line, position.character)</ID>
     <ID>NoElse:NotebookVirtualDocument.kt:else</ID>
@@ -697,7 +684,6 @@
     <ID>NoElse:RenameSymbolDialog.kt:else</ID>
     <ID>NoElse:RenderedOutput.kt:else -&gt; colouredText(payload, isError = false)</ID>
     <ID>NoElse:ReplaceAllMessages.kt:else</ID>
-    <ID>NoElse:RichBlock.kt:else -&gt; emptyList()</ID>
     <ID>NoElse:RichLinkDestination.kt:else -&gt; return null</ID>
     <ID>NoElse:RichLinkDestination.kt:else -&gt; segments += segment</ID>
     <ID>NoElse:RichTable.kt:else</ID>

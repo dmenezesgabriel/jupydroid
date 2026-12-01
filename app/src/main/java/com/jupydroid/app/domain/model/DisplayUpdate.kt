@@ -33,5 +33,5 @@ fun List<CellOutput>.withDisplayReplaced(display: CellOutput.DisplayData): List<
 fun CellOutput.redrawnDisplay(): CellOutput.DisplayData? = when (this) {
   is CellOutput.DisplayUpdate -> display
   is CellOutput.DisplayData -> takeIf { displayId != null }
-  else -> null
+  is CellOutput.Stream, is CellOutput.Error, is CellOutput.ExecuteResult, is CellOutput.ClearOutput -> null
 }

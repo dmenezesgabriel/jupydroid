@@ -126,7 +126,7 @@ One TDD unit each (red → green → refactor), one conventional commit each. Ea
 - [x] T1 — Write this PRD and [ADR-0187](../adr/0187-an-else-is-removed-by-making-the-branch-the-only-path.md); the census recipe is the ledger's.
 - [x] T2 — `scripts/read_no_else_census.py` + test: counts per module, source set and kind, and
   reports the `NoElse:` ids left in the baselines.
-- [ ] T3 — Sealed/enum `when` arms whose `else ->` is provable by the compiler: `CellAction`,
+- [x] T3 — Sealed/enum `when` arms whose `else ->` is provable by the compiler: `CellAction`,
   `CellOutput`, `CellKind`, `EscapeState`, `NotebookChordIntent`, `LauncherCommand`, `KernelChoice`,
   `CompiledQuery`, kotlinx `JsonElement`.
 - [ ] T4 — `app/domain`.

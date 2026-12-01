@@ -349,7 +349,13 @@ private fun cellAct(
     // The menu answers this row itself (`pickingLevel` in [CellActions]); the accessibility
     // context menu's copy of the row only reaches here, and it asks for the same second step.
     CellAction.ChooseHeadingLevel -> onChooseLevel()
-    else -> onCellAction(action, readText())
+    is CellAction.Insert, is CellAction.InsertAbove, is CellAction.ChangeKind, is CellAction.ChangeToHeading,
+    is CellAction.InsertHeading, is CellAction.Merge, CellAction.Split, CellAction.StartSelecting,
+    CellAction.GoToDefinition, CellAction.FormatCell, is CellAction.RenameTo, CellAction.Copy, CellAction.Cut,
+    CellAction.Paste, is CellAction.Move, CellAction.Duplicate, CellAction.Delete, CellAction.ClearOutputs,
+    CellAction.ToggleSourceHidden, CellAction.ToggleOutputsHidden, CellAction.ToggleHeadingCollapse,
+    CellAction.ToggleOutputsScrolled,
+    -> onCellAction(action, readText())
   }
 }
 

@@ -104,7 +104,7 @@ fun EditorUiState.withSearchQuery(query: SearchQuery): EditorUiState {
       // highlighting what the last good pattern found (`searchmodel.ts:339-369`). VS Code's
       // workspace panel reads the same way (`searchView.ts:1612-1614`).
       is CompiledQuery.Invalid -> search.copy(query = query, parseError = compiled.message)
-      else -> search.copy(
+      is CompiledQuery.Matching, CompiledQuery.Empty -> search.copy(
         query = query,
         hits = hits,
         current = hits.firstHitFrom(this),
