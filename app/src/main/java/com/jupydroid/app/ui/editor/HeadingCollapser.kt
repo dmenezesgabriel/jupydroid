@@ -77,11 +77,17 @@ internal fun HeadingCollapser(fold: HeadingFold, onToggle: () -> Unit, modifier:
     FocusRingIconButton(
       onClick = onToggle,
       modifier = Modifier.semantics {
-        contentDescription = if (fold.collapsed) EXPAND_HEADING else COLLAPSE_HEADING
+        contentDescription = when (fold.collapsed) {
+          true -> EXPAND_HEADING
+          false -> COLLAPSE_HEADING
+        }
       },
     ) {
       Icon(
-        imageVector = if (fold.collapsed) Icons.Filled.ChevronRight else Icons.Filled.ExpandMore,
+        imageVector = when (fold.collapsed) {
+          true -> Icons.Filled.ChevronRight
+          false -> Icons.Filled.ExpandMore
+        },
         contentDescription = null,
         tint = MaterialTheme.colorScheme.primary,
       )

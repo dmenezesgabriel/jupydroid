@@ -441,7 +441,6 @@
     <ID>NoElse:CellReveal.kt:else</ID>
     <ID>NoElse:CellReveal.kt:else -&gt; it</ID>
     <ID>NoElse:CellRunRange.kt:else</ID>
-    <ID>NoElse:CellSearchHighlight.kt:else</ID>
     <ID>NoElse:CellSignatureHelp.kt:else</ID>
     <ID>NoElse:CellStripe.kt:else</ID>
     <ID>NoElse:CellStripe.kt:else -&gt; Color.Transparent</ID>
@@ -504,7 +503,6 @@
     <ID>NoElse:ExplorerViewModel.kt:ExplorerViewModel$else</ID>
     <ID>NoElse:FileEditorScreen.kt:else</ID>
     <ID>NoElse:FileSaveConflict.kt:else</ID>
-    <ID>NoElse:FindTopBar.kt:else</ID>
     <ID>NoElse:GlyphStyle.kt:else</ID>
     <ID>NoElse:GlyphStyle.kt:else -&gt; null</ID>
     <ID>NoElse:GraphicRendition.kt:RenditionWalk$else</ID>
@@ -514,7 +512,6 @@
     <ID>NoElse:GridReflow.kt:GridReflow$else</ID>
     <ID>NoElse:GridSelection.kt:GridSelection$else</ID>
     <ID>NoElse:GutterPress.kt:else</ID>
-    <ID>NoElse:HeadingCollapser.kt:else</ID>
     <ID>NoElse:HiddenCellsRow.kt:else</ID>
     <ID>NoElse:HighlightTransformation.kt:HighlightTransformation$else</ID>
     <ID>NoElse:InterpreterRow.kt:else</ID>
@@ -552,12 +549,7 @@
     <ID>NoElse:NotebookKeymap.kt:NotebookChord$else</ID>
     <ID>NoElse:NotebookKeymap.kt:else</ID>
     <ID>NoElse:NotebookRename.kt:NotebookRename$else -&gt; synced.cellSourcesAfterEdits(edits) ?.let { RenameAnswer.Renamed(it, live.associate { cell -&gt; cell.id to cell.source }) } ?: RenameAnswer.Refused(NOT_APPLIED)</ID>
-    <ID>NoElse:NotebookReplace.kt:else</ID>
     <ID>NoElse:NotebookSaveConflict.kt:else</ID>
-    <ID>NoElse:NotebookSearch.kt:else</ID>
-    <ID>NoElse:NotebookVirtualDocument.kt:NotebookVirtualDocument$else</ID>
-    <ID>NoElse:NotebookVirtualDocument.kt:NotebookVirtualDocument$else -&gt; cellOffset(block, line, position.character)</ID>
-    <ID>NoElse:NotebookVirtualDocument.kt:else</ID>
     <ID>NoElse:OperatingSystemCommand.kt:OperatingSystemCommand$else</ID>
     <ID>NoElse:OperatingSystemCommand.kt:OperatingSystemCommand$else -&gt; EscapeState.Ground</ID>
     <ID>NoElse:OperatingSystemCommand.kt:OperatingSystemCommand$else -&gt; Unit</ID>
@@ -594,10 +586,6 @@
     <ID>NoElse:ScreenEditing.kt:ScreenEditing$else -&gt; return false</ID>
     <ID>NoElse:ScrollMargins.kt:ScrollMargins$else</ID>
     <ID>NoElse:ScrollMargins.kt:ScrollMargins$else -&gt; Unit</ID>
-    <ID>NoElse:SearchHit.kt:else</ID>
-    <ID>NoElse:SearchHit.kt:else -&gt; "${current + 1}/$total"</ID>
-    <ID>NoElse:SearchHit.kt:else -&gt; (current + 1) % total</ID>
-    <ID>NoElse:SearchHit.kt:else -&gt; (current - 1 + total) % total</ID>
     <ID>NoElse:SearchOptionToggles.kt:else</ID>
     <ID>NoElse:SearchReplaceReport.kt:else</ID>
     <ID>NoElse:SearchReplaceRow.kt:else</ID>
@@ -622,7 +610,6 @@
     <ID>NoElse:SpacesHome.kt:else</ID>
     <ID>NoElse:SpacesHomeScreen.kt:else</ID>
     <ID>NoElse:SymbolRow.kt:else</ID>
-    <ID>NoElse:TableOfContentsPanel.kt:else</ID>
     <ID>NoElse:TableOfContentsSidePanel.kt:else</ID>
     <ID>NoElse:Terminal.kt:else</ID>
     <ID>NoElse:TerminalCanvas.kt:else</ID>
@@ -658,9 +645,6 @@
     <ID>NoElse:TerminalTextSelection.kt:TerminalTextSelection$else</ID>
     <ID>NoElse:TerminalTextSelection.kt:TerminalTextSelection$else -&gt; row != endRow || column &lt;= endColumn</ID>
     <ID>NoElse:TerminalTextSelection.kt:TerminalTextSelector$else</ID>
-    <ID>NoElse:TocFolds.kt:TocFolds$else</ID>
-    <ID>NoElse:TocNumbering.kt:else</ID>
-    <ID>NoElse:TocNumbering.kt:else -&gt; ""</ID>
     <ID>NoElse:Twistie.kt:else</ID>
     <ID>NoElse:Utf8Decoder.kt:Utf8Decoder$else</ID>
     <ID>NoElse:Utf8Decoder.kt:Utf8Decoder$else -&gt; 0</ID>

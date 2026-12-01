@@ -50,14 +50,15 @@ fun EditorUiState.searchHits(
 ): List<SearchHit> {
   // `setIsActive(!filters.selection || isSelectedOrActive(cell))` (`:369-374`): the filter narrows
   // which cells are *searched*, and every cell is still walked so the order cannot change.
-  val marked = if (onlySelected) selectedCellIds.toSet() else null
+  val marked = when (onlySelected) {
+    true -> selectedCellIds.toSet()
+    false -> null
+  }
   return cells.flatMap { cell ->
-    if (marked != null && cell.id !in marked) {
-      emptyList()
-    } else {
-      regex.findAll(cell.source).map { SearchHit(cell.id, it.range) }.toList() +
-        if (includeOutputs) outputHitsOf(cell.id, regex) else emptyList()
-    }
+    if (marked != null && cell.id !in marked) return@flatMap emptyList()
+    val sources = regex.findAll(cell.source).map { SearchHit(cell.id, it.range) }.toList()
+    if (!includeOutputs) return@flatMap sources
+    sources + outputHitsOf(cell.id, regex)
   }
 }
 
@@ -142,17 +143,19 @@ fun List<SearchHit>.firstHitAtOrAfter(state: EditorUiState, cellId: String, offs
  * From nowhere it takes the first, because `_currentProviderIndex` is seeded before the walk
  * begins (`:646-648`).
  */
-fun nextHit(current: Int?, total: Int): Int? = when {
-  total == 0 -> null
-  current == null -> 0
-  else -> (current + 1) % total
+fun nextHit(current: Int?, total: Int): Int? {
+  if (total == 0) return null
+  // From nowhere the step starts just before the first hit, so it lands on it.
+  val standing = current ?: (total - 1)
+  return (standing + 1) % total
 }
 
 /** `highlightPrevious()` - the same step the other way, and from nowhere it takes the last. */
-fun previousHit(current: Int?, total: Int): Int? = when {
-  total == 0 -> null
-  current == null -> total - 1
-  else -> (current - 1 + total) % total
+fun previousHit(current: Int?, total: Int): Int? {
+  if (total == 0) return null
+  // From nowhere the step starts just after the last hit, so it lands on it.
+  val standing = current ?: 0
+  return (standing - 1 + total) % total
 }
 
 /**
@@ -161,8 +164,7 @@ fun previousHit(current: Int?, total: Int): Int? = when {
  * `searchview.tsx:345-351` exactly: `-/-` with nothing found, and otherwise the **one-based**
  * position over the total, with a `-` for a position that is not on any match yet.
  */
-fun searchCounterText(current: Int?, total: Int): String = when {
-  total == 0 -> "-/-"
-  current == null -> "-/$total"
-  else -> "${current + 1}/$total"
+fun searchCounterText(current: Int?, total: Int): String {
+  if (total == 0) return "-/-"
+  return current?.let { "${it + 1}/$total" } ?: "-/$total"
 }

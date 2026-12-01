@@ -61,6 +61,11 @@ fun List<TocHeading>.tocPrefixes(numbering: TocNumbering): List<String> {
 }
 
 private fun MutableList<Int>.prefixFor(level: Int, previousLevel: Int, numberingH1: Boolean): String {
+  advanceCounterTo(level, previousLevel)
+  return numberingText(numberingH1)
+}
+
+private fun MutableList<Int>.advanceCounterTo(level: Int, previousLevel: Int) {
   if (level > previousLevel) {
     // The reference zeroes the levels between the last heading and this one in a loop of its own
     // (`for (let l = previousLevel; l < level - 1; l++) levels[l] = 0`). That loop is redundant
@@ -73,17 +78,22 @@ private fun MutableList<Int>.prefixFor(level: Int, previousLevel: Int, numbering
     // its default is 1 - so both arms are the same number here and only one is written. The
     // distinction comes back if the setting ever does.
     setLevel(level - 1, 1)
-  } else {
-    setLevel(level - 1, getOrElse(level - 1) { 0 } + 1)
-    // Coming back up closes every level below this one.
-    if (level < previousLevel) while (size > level) removeAt(size - 1)
+    return
   }
-  return when {
-    numberingH1 -> joinToString(".") + ". "
-    size > 1 -> drop(1).joinToString(".") + ". "
-    // Nothing is open above this one, so with the top level unnumbered there is nothing to say.
-    else -> ""
+  setLevel(level - 1, getOrElse(level - 1) { 0 } + 1)
+  // Coming back up closes every level below this one.
+  if (level < previousLevel) while (size > level) removeAt(size - 1)
+}
+
+/** The prefix a counter open to `size` levels prints, its top level dropped when it is unnumbered. */
+private fun List<Int>.numberingText(numberingH1: Boolean): String {
+  val numbered = when (numberingH1) {
+    true -> this
+    false -> drop(1)
   }
+  // Nothing is open above this one, so with the top level unnumbered there is nothing to say.
+  if (numbered.isEmpty()) return ""
+  return numbered.joinToString(".") + ". "
 }
 
 /** JavaScript grows an array on assignment past its end; this is that, with the gap filled by 0. */

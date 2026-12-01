@@ -245,15 +245,15 @@ private fun SearchOptionsMenu(
       Icon(Icons.Filled.MoreVert, contentDescription = null)
     }
     DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-      SearchOptionRow(if (query.caseSensitive) IGNORE_CASE else MATCH_CASE) {
+      SearchOptionRow(on = query.caseSensitive, onLabel = IGNORE_CASE, offLabel = MATCH_CASE) {
         open = false
         onQueryChanged(query.copy(caseSensitive = !query.caseSensitive))
       }
-      SearchOptionRow(if (query.wholeWords) MATCH_ANYWHERE else MATCH_WHOLE_WORD) {
+      SearchOptionRow(on = query.wholeWords, onLabel = MATCH_ANYWHERE, offLabel = MATCH_WHOLE_WORD) {
         open = false
         onQueryChanged(query.copy(wholeWords = !query.wholeWords))
       }
-      SearchOptionRow(if (query.useRegex) SEARCH_PLAIN_TEXT else USE_REGULAR_EXPRESSION) {
+      SearchOptionRow(on = query.useRegex, onLabel = SEARCH_PLAIN_TEXT, offLabel = USE_REGULAR_EXPRESSION) {
         open = false
         onQueryChanged(query.copy(useRegex = !query.useRegex))
       }
@@ -261,7 +261,7 @@ private fun SearchOptionsMenu(
       // declares it `supportReplace: false` and says so in the filter's own text, *"not available
       // when replace options are shown"* (`packages/notebook/src/searchprovider.ts:233-236`).
       if (!search.replaceShown) {
-        SearchOptionRow(if (search.searchOutputs) SEARCH_SOURCE_ONLY else SEARCH_CELL_OUTPUTS) {
+        SearchOptionRow(on = search.searchOutputs, onLabel = SEARCH_SOURCE_ONLY, offLabel = SEARCH_CELL_OUTPUTS) {
           open = false
           onToggleSearchOutputs()
         }
@@ -269,12 +269,16 @@ private fun SearchOptionsMenu(
       // The `selection` filter, offered only while there *is* a marked run - this app's rule for a
       // control whose two states would look identical, and the reference's own count in its label.
       if (markedCells > 0) {
-        SearchOptionRow(if (search.searchSelection) SEARCH_WHOLE_NOTEBOOK else searchInSelection(markedCells)) {
+        SearchOptionRow(
+          on = search.searchSelection,
+          onLabel = SEARCH_WHOLE_NOTEBOOK,
+          offLabel = searchInSelection(markedCells),
+        ) {
           open = false
           onToggleSearchInSelection()
         }
       }
-      SearchOptionRow(if (search.replaceShown) HIDE_REPLACE else SHOW_REPLACE) {
+      SearchOptionRow(on = search.replaceShown, onLabel = HIDE_REPLACE, offLabel = SHOW_REPLACE) {
         open = false
         onToggleReplaceShown()
       }
@@ -282,7 +286,7 @@ private fun SearchOptionsMenu(
       // whose two states look identical - and the reference's own placement, since it lives inside
       // the replace row there (`searchview.tsx:245-255`).
       if (search.replaceShown) {
-        SearchOptionRow(if (search.preserveCase) REPLACE_VERBATIM else PRESERVE_CASE) {
+        SearchOptionRow(on = search.preserveCase, onLabel = REPLACE_VERBATIM, offLabel = PRESERVE_CASE) {
           open = false
           onTogglePreserveCase()
         }
@@ -291,8 +295,17 @@ private fun SearchOptionsMenu(
   }
 }
 
+/**
+ * One flip row: the option's state and the two labels a tap can put on it. The label names what a
+ * tap *will* make the option, never what it is - a check mark would be a state Android's
+ * accessibility tree keeps on a node that carries no label (see [SearchOptionsMenu]).
+ */
 @Composable
-private fun SearchOptionRow(label: String, onPick: () -> Unit) {
+private fun SearchOptionRow(on: Boolean, onLabel: String, offLabel: String, onPick: () -> Unit) {
+  val label = when (on) {
+    true -> onLabel
+    false -> offLabel
+  }
   FocusRingDropdownMenuItem(text = { Text(label) }, onClick = onPick)
 }
 
@@ -434,8 +447,10 @@ internal const val SEARCH_SOURCE_ONLY = "Search cell source only"
  * The `selection` filter - the reference pluralises its own label off the count,
  * *"Search in %1 Selected Cell(s)"* (`searchprovider.ts:246-256`), and so does this.
  */
-internal fun searchInSelection(cells: Int) =
-  if (cells == 1) "Search in 1 selected cell" else "Search in $cells selected cells"
+internal fun searchInSelection(cells: Int): String {
+  if (cells == 1) return "Search in 1 selected cell"
+  return "Search in $cells selected cells"
+}
 
 /** The same filter from the other side - see [searchInSelection]. */
 internal const val SEARCH_WHOLE_NOTEBOOK = "Search the whole notebook"
