@@ -5263,7 +5263,7 @@ defect, and the rest `present` or `adapted` with the reason in the code.
 | output rendered once | `present` in jupyterlab/vscode | `absent` — every recomposition re-renders every output, twice in one view, twice more in search/headings | `GAP-220`; `JD-115` |
 | retention across a long session | `present` in intellij (`Disposer`) and vscode-jupyter (controller lifetimes) | `absent` — +5.1–9.0 MB and 2.3× the binders after ten closes; shells outlive their tabs | `GAP-222`; `JD-116` |
 | terminal transcript | `present` in termux (preallocated ring) | `adapted` — the 1,000-row cap holds at 22,000 rows; 50,000-row store | none |
-| runtime files at a start | `absent` — the shipped rootfs prunes only a dead `jpserver-<pid>.json` | `defect` — the code clears `run/`, the shipped 0.8.0 never reset its 340 kernel IPC entries across five starts (340/340/340/340/345) | `GAP-219`; `JD-114` |
+| runtime files at a start | `absent` — the shipped rootfs prunes only a dead `jpserver-<pid>.json` | `present` — a start empties every entry type with `Files.delete`; five tablet starts left 11 entries each, none older than its start, where the shipped 0.8.0 held 340/340/340/340/345 kernel IPC entries | none |
 | language-server lifetime | `present` in vscode-jupyter (controller disposal) | `absent` — Stop has no language-server half; the idle grace does not end it | `GAP-226`; `JD-119` |
 | Space scratch and workspace | `n/a` — our own tree | `absent` — `/tmp` 163.4 MB and growing, the workspace 1.51 GB | `GAP-225`; `JD-118` |
 | whole-file reads; main-thread state reads | `present` in termux (chunked streams); `n/a` for the second | `recorded`, unmeasured here — `GAP-049`, `GAP-190`, `GAP-070` | none new |
