@@ -132,7 +132,7 @@ One TDD unit each (red → green → refactor), one conventional commit each. Ea
 - [x] T4 — `app/domain`.
 - [x] T5 — `app/syntax`, `glob`, `html`, `markdown`, `richtext`, `theme`, `import`.
 - [x] T6 — `app/data/space`.
-- [ ] T7 — `app/data` remainder (disk, fake, http, crash, asset, packagemanager).
+- [x] T7 — `app/data` remainder (disk, fake, http, crash, asset, packagemanager).
 - [ ] T8 — `app/ui/editor` cell model and editing.
 - [ ] T9 — `app/ui/editor` search, find, TOC, virtual document.
 - [ ] T10 — `app/ui/editor` rendering, output, diagnostics.

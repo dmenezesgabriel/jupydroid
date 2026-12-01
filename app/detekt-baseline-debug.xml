@@ -418,7 +418,6 @@
     <ID>NoAbbreviatedNames:StdioLanguageServer.kt:StdioLanguageServer.PositionRequests$params</ID>
     <ID>NoElse:ActiveTabReload.kt:else</ID>
     <ID>NoElse:ActiveTabSave.kt:else</ID>
-    <ID>NoElse:ActivityManagerProcessExits.kt:else -&gt; ProcessExitReason.UNKNOWN</ID>
     <ID>NoElse:AppIconRow.kt:else</ID>
     <ID>NoElse:ByteSizeText.kt:else -&gt; oneDecimal(bytes / (BYTES_PER_STEP * BYTES_PER_STEP), "MB")</ID>
     <ID>NoElse:CatalogInstallsSection.kt:else</ID>
@@ -481,11 +480,6 @@
     <ID>NoElse:DiagnosticSquiggles.kt:else</ID>
     <ID>NoElse:DiagnosticsSection.kt:else</ID>
     <ID>NoElse:DiagnosticsViewModel.kt:DiagnosticsViewModel$else</ID>
-    <ID>NoElse:DiskDocumentCheckpoints.kt:DiskDocumentCheckpoints$else</ID>
-    <ID>NoElse:DiskKernelSpecs.kt:DiskKernelSpecs$else</ID>
-    <ID>NoElse:DiskRecentDocumentsFile.kt:else</ID>
-    <ID>NoElse:DiskWorkspaceSearcher.kt:DiskWorkspaceSearcher$else</ID>
-    <ID>NoElse:DiskWorkspaceSearcher.kt:else</ID>
     <ID>NoElse:DocumentOpeners.kt:else</ID>
     <ID>NoElse:EditorBottomBar.kt:else</ID>
     <ID>NoElse:EditorBottomBar.kt:else -&gt; EditorBottomBar.KERNEL</ID>
@@ -520,17 +514,11 @@
     <ID>NoElse:ExecutionLabel.kt:else -&gt; "[ ]:"</ID>
     <ID>NoElse:ExplorerScreen.kt:else</ID>
     <ID>NoElse:ExplorerViewModel.kt:ExplorerViewModel$else</ID>
-    <ID>NoElse:FakeKernelGateway.kt:FakeKernelGateway$else</ID>
-    <ID>NoElse:FakeKernelGateway.kt:FakeKernelGateway$else -&gt; "fake-kernel-$serial"</ID>
-    <ID>NoElse:FakeSpaceEnvironments.kt:FakeSpaceEnvironments$else</ID>
-    <ID>NoElse:FakeSpaceKernelRegistration.kt:FakeSpaceKernelRegistration$else</ID>
-    <ID>NoElse:FakeSpaceRepository.kt:FakeSpaceRepository$else</ID>
     <ID>NoElse:FileEditorScreen.kt:else</ID>
     <ID>NoElse:FileSaveConflict.kt:else</ID>
     <ID>NoElse:FindTopBar.kt:else</ID>
     <ID>NoElse:GlyphStyle.kt:else</ID>
     <ID>NoElse:GlyphStyle.kt:else -&gt; null</ID>
-    <ID>NoElse:GradleLibraryLicences.kt:else -&gt; name ?: url</ID>
     <ID>NoElse:GraphicRendition.kt:RenditionWalk$else</ID>
     <ID>NoElse:GraphicRendition.kt:RenditionWalk$else -&gt; Unit</ID>
     <ID>NoElse:GraphicRendition.kt:RenditionWalk$else -&gt; effect</ID>
@@ -562,7 +550,6 @@
     <ID>NoElse:MainAreaTabs.kt:else -&gt; null</ID>
     <ID>NoElse:MarkdownEditing.kt:else</ID>
     <ID>NoElse:MatchPreview.kt:else</ID>
-    <ID>NoElse:MimeBundleLines.kt:else</ID>
     <ID>NoElse:ModeSwitching.kt:ModeSwitching$else</ID>
     <ID>NoElse:ModeSwitching.kt:ModeSwitching$else -&gt; Unit</ID>
     <ID>NoElse:Navigation.kt:else</ID>
@@ -576,15 +563,10 @@
     <ID>NoElse:NotebookCompletion.kt:else</ID>
     <ID>NoElse:NotebookExport.kt:NotebookExport$else -&gt; "Could not export: ${failure.message ?: failure::class.simpleName}"</ID>
     <ID>NoElse:NotebookExport.kt:else</ID>
-    <ID>NoElse:NotebookFile.kt:else -&gt; throw IllegalArgumentException( "unknown cell_type '$cellType' in cell id '${id.ifBlank { "&lt;missing&gt;" }}'; " + "expected 'code', 'markdown' or 'raw'", )</ID>
     <ID>NoElse:NotebookKernel.kt:NotebookKernel$else</ID>
     <ID>NoElse:NotebookKernelPicker.kt:NotebookKernelPicker$else</ID>
     <ID>NoElse:NotebookKeymap.kt:NotebookChord$else</ID>
     <ID>NoElse:NotebookKeymap.kt:else</ID>
-    <ID>NoElse:NotebookOutputReader.kt:else -&gt; ""</ID>
-    <ID>NoElse:NotebookOutputReader.kt:else -&gt; null</ID>
-    <ID>NoElse:NotebookOutputReader.kt:else -&gt; return null</ID>
-    <ID>NoElse:NotebookOutputWriter.kt:else</ID>
     <ID>NoElse:NotebookRename.kt:NotebookRename$else -&gt; synced.cellSourcesAfterEdits(edits) ?.let { RenameAnswer.Renamed(it, live.associate { cell -&gt; cell.id to cell.source }) } ?: RenameAnswer.Refused(NOT_APPLIED)</ID>
     <ID>NoElse:NotebookReplace.kt:else</ID>
     <ID>NoElse:NotebookSaveConflict.kt:else</ID>
@@ -592,7 +574,6 @@
     <ID>NoElse:NotebookVirtualDocument.kt:NotebookVirtualDocument$else</ID>
     <ID>NoElse:NotebookVirtualDocument.kt:NotebookVirtualDocument$else -&gt; cellOffset(block, line, position.character)</ID>
     <ID>NoElse:NotebookVirtualDocument.kt:else</ID>
-    <ID>NoElse:OkHttpRemoteImageReader.kt:OkHttpRemoteImageReader$else</ID>
     <ID>NoElse:OperatingSystemCommand.kt:OperatingSystemCommand$else</ID>
     <ID>NoElse:OperatingSystemCommand.kt:OperatingSystemCommand$else -&gt; EscapeState.Ground</ID>
     <ID>NoElse:OperatingSystemCommand.kt:OperatingSystemCommand$else -&gt; Unit</ID>
@@ -601,11 +582,9 @@
     <ID>NoElse:OutputLineWindow.kt:else</ID>
     <ID>NoElse:OutputTextColours.kt:else</ID>
     <ID>NoElse:OutputTextColours.kt:else -&gt; OutputTextFrame.RULED</ID>
-    <ID>NoElse:PackageManagerAppIconRepository.kt:PackageManagerAppIconRepository$else</ID>
     <ID>NoElse:PackedText.kt:else</ID>
     <ID>NoElse:PartBorder.kt:else</ID>
     <ID>NoElse:PathCrumbs.kt:else</ID>
-    <ID>NoElse:PyPiWheelIndex.kt:PyPiWheelIndex$else</ID>
     <ID>NoElse:PythonTypingRules.kt:PythonTypingRules$else</ID>
     <ID>NoElse:RecentsSection.kt:else</ID>
     <ID>NoElse:RecentsSection.kt:else -&gt; recents + HEADING_AND_DIVIDER</ID>
@@ -703,10 +682,8 @@
     <ID>NoElse:Utf8Decoder.kt:Utf8Decoder$else</ID>
     <ID>NoElse:Utf8Decoder.kt:Utf8Decoder$else -&gt; 0</ID>
     <ID>NoElse:Utf8Decoder.kt:Utf8Decoder$else -&gt; Utf8Result.Decoded(codePoint)</ID>
-    <ID>NoElse:WorkspaceListing.kt:else</ID>
     <ID>NoElse:WorkspaceReplace.kt:WorkspaceReplace$else</ID>
     <ID>NoElse:WorkspaceReplaceAll.kt:else</ID>
-    <ID>NoElse:WorkspaceRoot.kt:WorkspaceRoot$else</ID>
     <ID>NoNameShadowing:ContributedDocument.kt:{ ContributedDocumentPane(it, document.path, host) }</ID>
     <ID>NoNameShadowing:ContributedDocument.kt:{ it.id == document.contributionId }</ID>
     <ID>NoNameShadowing:Navigation.kt:{ backStack.openRunningSession(it, orderedTabs, openDocument) }</ID>

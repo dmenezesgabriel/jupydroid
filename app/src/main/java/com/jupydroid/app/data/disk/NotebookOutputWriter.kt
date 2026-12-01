@@ -3,7 +3,6 @@ package com.jupydroid.app.data.disk
 import com.jupydroid.app.domain.model.CellOutput
 import com.jupydroid.app.domain.model.MimeBundle
 import com.jupydroid.app.domain.model.StreamName
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -24,7 +23,7 @@ fun CellOutput.toFileOutput(): JsonElement = when (this) {
 private fun CellOutput.Stream.toStreamJson() = buildJsonObject {
   put("output_type", "stream")
   put("name", name.fileName())
-  put("text", text.toJsonLines())
+  put("text", text.splitIntoJsonLines())
 }
 
 private fun StreamName.fileName(): String = when (this) {
@@ -52,20 +51,6 @@ private fun CellOutput.Error.toErrorJson() = buildJsonObject {
   put("ename", name)
   put("evalue", value)
   put("traceback", buildJsonArray { traceback.forEach { add(JsonPrimitive(it)) } })
-}
-
-/**
- * Splits into lines that keep their newlines, the way Jupyter writes them - so `"42\n"`
- * becomes `["42\n"]` and not `["42\n", ""]`. Joining the result returns the original
- * exactly, which is what makes a round trip lossless.
- */
-private fun String.toJsonLines(): JsonArray = buildJsonArray {
-  val split = split("\n")
-  split
-    .mapIndexed { index, line -> if (index == split.lastIndex) line else "$line\n" }
-    // Whatever is left empty is the artefact of a final newline, not a line of its own.
-    .filter { it.isNotEmpty() }
-    .forEach { add(JsonPrimitive(it)) }
 }
 
 private fun MimeBundle.toJsonData(): JsonObject = splitIntoLines()

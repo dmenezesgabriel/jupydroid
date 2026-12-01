@@ -58,6 +58,6 @@ class PackageManagerAppIconRepository(context: Context) : AppIconRepository {
   /** Which alias the platform currently resolves as the app's launcher entry; anything unexpected wears blue. */
   private fun seedIcon(): AppIcon {
     val launchable = packageManager.getLaunchIntentForPackage(packageName)?.component
-    return if (launchable == blackAlias) AppIcon.BLACK_ORBIT else AppIcon.BLUE_ORBIT
+    return AppIcon.BLACK_ORBIT.takeIf { launchable == blackAlias } ?: AppIcon.BLUE_ORBIT
   }
 }

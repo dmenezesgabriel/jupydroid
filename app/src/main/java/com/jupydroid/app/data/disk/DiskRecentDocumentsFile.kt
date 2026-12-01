@@ -86,4 +86,4 @@ private fun StoredRecent.spaceId(): String = space ?: BASE_SPACE.id
 private fun RecentDocument.stored(spaceId: String) = StoredRecent(path, kind == WorkspaceEntryKind.DIRECTORY, spaceId)
 
 private fun StoredRecent.toDomain() =
-  RecentDocument(path, if (directory) WorkspaceEntryKind.DIRECTORY else WorkspaceEntryKind.FILE)
+  RecentDocument(path, WorkspaceEntryKind.DIRECTORY.takeIf { directory } ?: WorkspaceEntryKind.FILE)

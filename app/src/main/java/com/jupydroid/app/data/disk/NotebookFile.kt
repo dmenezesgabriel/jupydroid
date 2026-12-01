@@ -142,13 +142,14 @@ fun CellFile.toDomain(preserved: JsonObject? = null): Cell = Cell(
  * to carry the offending value: a notebook holding a fourth type is a file this app cannot open,
  * and "unknown cell_type" without the value leaves nothing to act on.
  */
-private fun CellFile.cellKind(): CellKind = when (cellType) {
-  "code" -> CellKind.CODE
-  "markdown" -> CellKind.MARKDOWN
-  "raw" -> CellKind.RAW
-  else ->
-    throw IllegalArgumentException(
-      "unknown cell_type '$cellType' in cell id '${id.ifBlank { "<missing>" }}'; " +
-        "expected 'code', 'markdown' or 'raw'",
-    )
-}
+private fun CellFile.cellKind(): CellKind = CELL_KINDS[cellType] ?: throw IllegalArgumentException(
+  "unknown cell_type '$cellType' in cell id '${id.ifBlank { "<missing>" }}'; " +
+    "expected 'code', 'markdown' or 'raw'",
+)
+
+/** nbformat 4's three cell types; a fourth is a file this app cannot open. */
+private val CELL_KINDS: Map<String, CellKind> = mapOf(
+  "code" to CellKind.CODE,
+  "markdown" to CellKind.MARKDOWN,
+  "raw" to CellKind.RAW,
+)
