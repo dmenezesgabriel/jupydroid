@@ -94,6 +94,13 @@ ANDROID_SERIAL=<serial> scripts/footprint-runtime-driver.sh <label> 3
 python3 scripts/read_space_processes.py <out>/cycle-1/idle
 python3 scripts/footprint_runtime_report.py <out>
 python3 scripts/make_footprint_runtime_notebook.py
+
+# J5's import cost and directory growth, three graceful cycles, a killed server and a recovery one
+ANDROID_SERIAL=<serial> scripts/footprint-runtime-growth-driver.sh <label> 3
+python3 scripts/read_runtime_growth.py <out>
+python3 scripts/read_import_profile.py <out>/cycle-3/importtime-3.txt jupyter_server.serverapp
+python3 scripts/read_cell_run.py <out>/cycle-3/cell.txt
+python3 scripts/make_footprint_growth_notebook.py
 ```
 
 The evidence itself — screenshots, UI dumps, logcat, `dumpsys` captures, the driver's summary —
@@ -169,6 +176,29 @@ finds become `GAP-NNN` rows and `JD-NNN` items with their own sessions and demos
   from `dumpsys meminfo <pid>` and its CPU from `/proc/<pid>/stat`, and the interpreter's import
   from a notebook cell carried out through the server's contents API. The probe's readings of the
   same quantities stand where a debuggable arm64 install exists.
+- **The growth cell prints the server's port and token, and the host fetches through them.**
+  `run-as` is refused on the installed release, so the only process that can read
+  `run/jpserver-<pid>.json` is one inside the Space: a cell prints its `port` and `token`, the host
+  forwards the port and transfers the profiles through `/api/contents`. The token is minted per
+  launch; the evidence is scrubbed with `scripts/scrub_device_secrets.py` after the run.
+- **The profile runs the server's interpreter, not the kernel's.** The default kernel is the gnu
+  payload (`app/src/main/java/com/jupydroid/app/data/space/SpaceKernelSpec.kt`), so its
+  `sys.executable` has no `jupyter_server`; the server is musl's `/usr/bin/python3`
+  (`app/src/main/java/com/jupydroid/app/data/space/SpaceRuntime.kt`). The cell runs that path with
+  the server's environment (`PYTHONUSERBASE=/pkgs`, the kernel's glibc preload removed), which is
+  what the runtime's own import pays.
+- **The cell stamps its run time, and the driver requires it.** The app saves an executed cell's
+  output into the notebook, so the next cycle opens holding the previous cycle's numbers. The cell
+  prints `RUN-AT <epoch>` first, and the driver accepts an output only when that epoch is at or
+  after the moment it pressed Ctrl+Enter; a saved output can therefore never stand for the new run.
+- **`/run` is counted by kind, not listed.** The Space's `run/` holds hundreds of kernel IPC
+  socket files, and the app draws a text output whole only up to 30 lines. The cell prints the
+  total and the counts of kernel IPC sockets, server files and other files, so the block fits and a
+  cut one still fails the reader's count check.
+- **A killed server is a force-stop.** The installed release is not rootable, so no targeted
+  `kill -9` is available; the kill cycle ends with `am force-stop`, and the recovery cycle's
+  reading is what the next start leaves in `run/`. A process that survives is recorded, never
+  cleared by resetting the device.
 - **The shipped rootfs is the installed APK's.** J4 extracts `assets/spaces/*/*.tzst` from the
   pulled installed release and records their sha256 beside the working-tree assets; the installed
   0.8.0 blobs differ from the rebuilt tree. The installed blobs are the shipped reading; the built
@@ -247,7 +277,7 @@ One TDD unit each (red → green → refactor), one conventional commit each.
   never cleared by resetting the device. `read_space_processes.py` and
   `footprint_runtime_report.py` with fixture tests; `scripts/footprint-runtime-driver.sh`;
   screenshots and UI dumps at each state. Findings become rows for T6; a defect is fixed red-first.
-- [ ] **T5b — the import cost and the runtime directories' growth.** J5's second half: the Space's
+- [x] **T5b — the import cost and the runtime directories' growth.** J5's second half: the Space's
   interpreter profiled with `-X importtime` and read by the existing `read_import_profile.py`
   after a contents-API transfer; `run/` and `pkgs` read by a `du`-printing cell across cycles,
   including a killed server, and compared for growth. Findings become rows for T6.

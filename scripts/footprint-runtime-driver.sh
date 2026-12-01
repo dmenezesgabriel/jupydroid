@@ -83,60 +83,14 @@ adb_shell wm density | tr -d '\r' >"$OUT/wm-density.txt"
 . "$ROOT/scripts/footprint-space.sh"
 # shellcheck source=scripts/footprint-notebook.sh
 . "$ROOT/scripts/footprint-notebook.sh"
+# shellcheck source=scripts/footprint-runtime.sh
+. "$ROOT/scripts/footprint-runtime.sh"
 
 # --- device reads -----------------------------------------------------------------------------
 
 capture_state() { # capture_state <path-without-extension> - the frame and the tree at one moment
   "${ADB_DEVICE[@]}" exec-out screencap -p >"$1.png"
   dump_ui "$1.xml" || true
-}
-
-hide_keyboard() { # hide_keyboard - BACK hides an IME; with none shown it would leave the tab
-  local waited=0
-  while adb_shell dumpsys input_method | grep -q "mInputShown=true"; do
-    adb_shell input keyevent 4 > /dev/null 2>&1 || true
-    sleep 1
-    waited=$((waited + 1))
-    [ "$waited" -lt 5 ] || return 1
-  done
-  return 0
-}
-
-space_processes() { # space_processes - every process whose arguments name a Space's part
-  adb_shell ps -A -o PID,ARGS | tr -d '\r' | grep -E 'jupyter_server|jupydroid_kernel|pylsp|libproot\.so|zsh|bash' || true
-}
-
-require_clean_processes() { # require_clean_processes <when>
-  local left
-  left="$(space_processes)"
-  if [ -n "$left" ]; then
-    printf '%s\n' "$left" >"$OUT/leftover-processes.txt"
-    fail "a Space process survived $1; expected none, got: $(printf '%s' "$left" | head -3)"
-  fi
-  echo "no Space process remains $1"
-}
-
-settle_after_stop() { # settle_after_stop - the Stop's leftovers, ended by closing their app pipes
-  local left waited=0
-  left="$(space_processes)"
-  if [ -z "$left" ]; then
-    echo "no Space process remains Stop"
-    return 0
-  fi
-  printf '%s\n' "$left" >"$OUT/leftover-processes-after-stop.txt"
-  echo "Stop left $(printf '%s' "$left" | head -2); force-stopping the app to close their pipes" >&2
-  adb_shell am force-stop "$APP"
-  while [ "$waited" -lt 20 ]; do
-    sleep 1
-    waited=$((waited + 1))
-    left="$(space_processes)"
-    [ -n "$left" ] || break
-  done
-  printf '%s\n' "$left" >"$OUT/leftover-processes-after-force-stop.txt"
-  if [ -n "$left" ]; then
-    fail "a Space process survived Stop and a force-stop; expected the app's pipes to end it"
-  fi
-  echo "the Stop's leftovers stopped ${waited}s after the app was force-stopped"
 }
 
 # --- the idle window --------------------------------------------------------------------------
@@ -241,38 +195,6 @@ require_running_parts() { # require_running_parts - the runtime the reading is a
   grep -q -- '-m jupydroid_kernel' <<<"$processes" || fail "no jupydroid_kernel after the probe cell; expected one"
 }
 
-stop_base() {
-  local center
-  hide_keyboard || true
-  if center="$(center_of "More" --on-screen)"; then
-    tap_center "$center"
-    sleep 1
-  fi
-  tap_label "Spaces" --on-screen || return 1
-  # The list's own heading reads "Spaces" too; the base row is what the leave landed on.
-  wait_center "Open Base (base)" 30 > /dev/null || return 1
-  if center="$(center_of "Stop Base (base)" --enabled)"; then
-    tap_center "$center"
-    wait_center "Run Base (base)" 90 > /dev/null || return 1
-  fi
-  sleep 2
-}
-
-ensure_spaces_home() { # ensure_spaces_home - the home, whichever surface the launch restored
-  for _ in 1 2 3 4; do
-    if center_of "Run Base (base)" --on-screen > /dev/null; then
-      return 0
-    fi
-    if center_of "Stop Base (base)" --on-screen > /dev/null; then
-      return 0
-    fi
-    hide_keyboard || true
-    tap_label "Spaces" --on-screen || true
-    sleep 1
-  done
-  return 1
-}
-
 run_cycle() { # run_cycle <n> - one cold runtime, weighed and then stopped
   local number="$1" dir="$OUT/cycle-$1"
   mkdir -p "$dir/idle"
@@ -324,7 +246,9 @@ prepare_import() { # prepare_import - the VIEW door into the open Space, then th
 remove_fixture_copies() { # remove_fixture_copies - every Footprint Runtime row an earlier import left
   local rows name
   dump_ui "$WORK/ui.xml" || fail "no dump to look for earlier $ROW copies in"
-  rows="$(grep -oE 'text="Footprint Runtime[0-9]*\.ipynb"' "$WORK/ui.xml" | sed 's/^text="//; s/"$//' | sort -u)"
+  # A notebook list with no match is the normal first run, not a failure: `grep` exits 1 there and
+  # `set -e` would abort the driver before its import. The scan's empty result is what says so.
+  rows="$(grep -oE 'text="Footprint Runtime[0-9]*\.ipynb"' "$WORK/ui.xml" | sed 's/^text="//; s/"$//' | sort -u || true)"
   while read -r name; do
     [ -n "$name" ] || continue
     echo "removing the previous $name" >&2
