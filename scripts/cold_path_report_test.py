@@ -37,6 +37,20 @@ class ParseLogcatTest(unittest.TestCase):
         self.assertEqual(marks["space.installing"], 48_706_247)  # 13:31:46.247
         self.assertEqual(marks["server.listening"], 48_730_622)
 
+    def test_the_device_threadtime_tag_without_a_pid_is_read(self) -> None:
+        # `adb logcat -d`'s default format: the pid is its own column and the tag ends in a colon.
+        threadtime = (
+            "11-30 12:49:56.347 31166 31186 I JupydroidSpace: "
+            '{"stage":"starting jupyter_server for Space base"}\n'
+            "11-30 12:50:10.158 31166 31186 I JupydroidSpace: "
+            '{"stage":"jupyter_server listening on http://127.0.0.1:46281/"}\n'
+        )
+
+        marks = report.marks_of(threadtime)
+
+        self.assertEqual(46_196_347, marks["server.starting"])
+        self.assertEqual(46_210_158, marks["server.listening"])
+
     def test_process_start_is_the_earliest_known_mark(self) -> None:
         marks = report.marks_of(LOGCAT)
         self.assertEqual(marks["process.started"], 48_692_566)  # 13:31:32.566

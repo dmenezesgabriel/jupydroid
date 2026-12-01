@@ -88,6 +88,12 @@ python3 scripts/footprint_cold_path_report.py <driver-output-directory>
 
 # the existing stage timeline, on a logcat the driver captured
 python3 scripts/cold_path_report.py <run>/logcat.txt
+
+# J5's boot and idle, three cycles on the tablet; then each reading's own parser
+ANDROID_SERIAL=<serial> scripts/footprint-runtime-driver.sh <label> 3
+python3 scripts/read_space_processes.py <out>/cycle-1/idle
+python3 scripts/footprint_runtime_report.py <out>
+python3 scripts/make_footprint_runtime_notebook.py
 ```
 
 The evidence itself — screenshots, UI dumps, logcat, `dumpsys` captures, the driver's summary —
@@ -156,6 +162,13 @@ finds become `GAP-NNN` rows and `JD-NNN` items with their own sessions and demos
   keystore exists locally; a debug install would delete them. The debug build is measured on
   `dev36`, where the app has no Spaces to lose. Heap-internal claims that need a debuggable process
   are reproduced on `dev36`, not on the tablet.
+- **The runtime is weighed through the platform's counters, not the instrumented probe.**
+  `ProcessFootprint` and `ServerBootProbeDeviceTest` read `/proc` and the server's log from inside
+  the app's process, which needs a debuggable target; the installed release is not, and its key is
+  absent. J5 therefore reads the boot from the app's own stage log, each Space process's PSS/RSS
+  from `dumpsys meminfo <pid>` and its CPU from `/proc/<pid>/stat`, and the interpreter's import
+  from a notebook cell carried out through the server's contents API. The probe's readings of the
+  same quantities stand where a debuggable arm64 install exists.
 - **The shipped rootfs is the installed APK's.** J4 extracts `assets/spaces/*/*.tzst` from the
   pulled installed release and records their sha256 beside the working-tree assets; the installed
   0.8.0 blobs differ from the rebuilt tree. The installed blobs are the shipped reading; the built
@@ -226,9 +239,18 @@ One TDD unit each (red → green → refactor), one conventional commit each.
   debuggable and its terminal's rows are drawn rather than composed. `read_space_dirs.py` and the
   notebook fixture with tests; `scripts/footprint-space-size-driver.sh` on the tablet; the app
   data/cache split beside the Space's directories. Findings become rows for T6.
-- [ ] **T5 — the Space runtime.** J5: server and kernel boot time, idle PSS/CPU, import cost,
-  `run/` and `pkgs` growth, using the existing `ProcessFootprint`, boot probe and
-  `read_import_profile.py`.
+- [x] **T5a — the runtime boot and idle footprint.** J5's first half: the server's start and the
+  kernel's spawn and handshake, read from the app's stage log; the PSS, RSS and idle CPU of the
+  server, its kernel(s), the language server and a terminal, three cycles on the tablet with
+  13 s of settle and a 30 s idle window each. Every cycle ends with the Space's own Stop and a
+  force-stop, which closes the language server's pipes; a process that survives is recorded,
+  never cleared by resetting the device. `read_space_processes.py` and
+  `footprint_runtime_report.py` with fixture tests; `scripts/footprint-runtime-driver.sh`;
+  screenshots and UI dumps at each state. Findings become rows for T6; a defect is fixed red-first.
+- [ ] **T5b — the import cost and the runtime directories' growth.** J5's second half: the Space's
+  interpreter profiled with `-X importtime` and read by the existing `read_import_profile.py`
+  after a contents-API transfer; `run/` and `pkgs` read by a `du`-printing cell across cycles,
+  including a killed server, and compared for growth. Findings become rows for T6.
 - [ ] **T6 — the verdicts and the close.** Per finding: the reference verdict, our-state verdict and
   the obligation — `absent` → `GAP-NNN` (next free ≈ `GAP-219`), `undocumented` → an ADR,
   `defect` → a red-first fix in this slice. The ledger's `## Footprint — AUD-017` section and
