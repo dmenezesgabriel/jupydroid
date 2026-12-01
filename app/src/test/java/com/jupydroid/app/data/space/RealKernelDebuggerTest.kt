@@ -232,6 +232,30 @@ class RealKernelDebuggerTest : KernelDebuggerContract() {
     assertEquals(listOf(DebugEvent.Stopped(threadId = 3)), collected)
   }
 
+  /** Phone scope models `stopped` and `continued`; every other DAP event is dropped, not surfaced. */
+  @Test
+  fun events_dropsADebugEventThisAppDoesNotModel() = runTest {
+    val stoppedBody = buildJsonObject { put("threadId", 5) }
+    val opener = ScriptedKernelSocketOpener(
+      reply = { parent ->
+        listOf(
+          KernelFrames.debugReply(parent, "attach"),
+          KernelFrames.debugEvent("module"),
+          KernelFrames.debugEvent("stopped", stoppedBody),
+        )
+      },
+    )
+    val debugger = RealKernelDebugger(KernelSockets(opener, FakeKernelLifecycle()))
+    val collected = mutableListOf<DebugEvent>()
+    val collecting = launch { collected += debugger.events(SESSION).take(1).toList() }
+    advanceUntilIdle()
+
+    debugger.attach(SESSION)
+    collecting.join()
+
+    assertEquals(listOf(DebugEvent.Stopped(threadId = 5)), collected)
+  }
+
   @Test
   fun events_deliversAScriptedContinuedEvent() = runTest {
     val opener = ScriptedKernelSocketOpener(

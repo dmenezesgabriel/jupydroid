@@ -106,16 +106,20 @@ object SiblingLaunchCodec {
       throw MalformedSpawnRequest("frame length $size is not within 0..$MAX_FRAME_BYTES bytes")
     }
     val payload = ByteArray(size).also { data.readFully(it) }
-    return when (type) {
-      TYPE_STDIN -> SiblingFrame.Stdin(payload)
-      TYPE_STDIN_EOF -> SiblingFrame.StdinEof
-      TYPE_SIGNAL -> SiblingFrame.Signal(intOf(payload))
-      TYPE_STDOUT -> SiblingFrame.Stdout(payload)
-      TYPE_STDERR -> SiblingFrame.Stderr(payload)
-      TYPE_EXITED -> SiblingFrame.Exited(intOf(payload))
-      else -> throw MalformedSpawnRequest("frame type $type is not a frame the service speaks")
-    }
+    val reader = FRAME_READERS[type]
+      ?: throw MalformedSpawnRequest("frame type $type is not a frame the service speaks")
+    return reader(payload)
   }
+
+  /** One reader per frame byte this codec speaks; a byte with no row is refused above. */
+  private val FRAME_READERS: Map<Int, (ByteArray) -> SiblingFrame> = mapOf(
+    TYPE_STDIN to { payload -> SiblingFrame.Stdin(payload) },
+    TYPE_STDIN_EOF to { _ -> SiblingFrame.StdinEof },
+    TYPE_SIGNAL to { payload -> SiblingFrame.Signal(intOf(payload)) },
+    TYPE_STDOUT to { payload -> SiblingFrame.Stdout(payload) },
+    TYPE_STDERR to { payload -> SiblingFrame.Stderr(payload) },
+    TYPE_EXITED to { payload -> SiblingFrame.Exited(intOf(payload)) },
+  )
 
   private fun request(text: String): SiblingSpawnRequest {
     val json = runCatching { Json.parseToJsonElement(text) }.getOrNull() as? JsonObject
@@ -132,8 +136,10 @@ object SiblingLaunchCodec {
   }
 
   /** Whichever field failed the request check - argv wins, since it is checked first. */
-  private fun missingField(argv: List<String?>?): String =
-    if (argv == null || argv.any { it == null }) "'argv' array" else "'cwd' string"
+  private fun missingField(argv: List<String?>?): String {
+    if (argv == null || argv.any { it == null }) return "'argv' array"
+    return "'cwd' string"
+  }
 
   private fun InputStream.readLengthPrefixed(): ByteArray? {
     val data = DataInputStream(this)

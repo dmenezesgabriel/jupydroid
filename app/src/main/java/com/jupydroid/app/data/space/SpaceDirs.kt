@@ -115,5 +115,5 @@ class SpaceDirs(val spaceDir: File) {
     }
   }
 
-  private fun shapeOf(path: File): String = if (path.exists()) "a file" else "nothing (mkdirs failed)"
+  private fun shapeOf(path: File): String = "a file".takeIf { path.exists() } ?: "nothing (mkdirs failed)"
 }

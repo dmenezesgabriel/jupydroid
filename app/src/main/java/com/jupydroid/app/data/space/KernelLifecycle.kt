@@ -250,16 +250,19 @@ class OkHttpKernelLifecycle(
    */
   private fun requireSessionGone(response: Response, serverSessionId: String) {
     val body = response.body.string()
-    when (response.code) {
-      SESSION_DELETED -> Unit
-      SESSION_ALREADY_GONE -> log.reached(KernelLog.SESSION_ALREADY_GONE, mapOf("sessionId" to serverSessionId))
-      KERNEL_DELETED_BEFORE_SESSION -> throw KernelLifecycleException(
+    if (response.code == SESSION_DELETED) return
+    if (response.code == SESSION_ALREADY_GONE) {
+      log.reached(KernelLog.SESSION_ALREADY_GONE, mapOf("sessionId" to serverSessionId))
+      return
+    }
+    if (response.code == KERNEL_DELETED_BEFORE_SESSION) {
+      throw KernelLifecycleException(
         "session '$serverSessionId' outlived its kernel: HTTP ${response.code} $body; expected $SESSION_DELETED",
       )
-      else -> throw KernelLifecycleException(
-        "DELETE ${sessionPath(serverSessionId)} failed: HTTP ${response.code} $body; expected $SESSION_DELETED",
-      )
     }
+    throw KernelLifecycleException(
+      "DELETE ${sessionPath(serverSessionId)} failed: HTTP ${response.code} $body; expected $SESSION_DELETED",
+    )
   }
 
   private companion object {

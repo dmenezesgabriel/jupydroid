@@ -73,7 +73,8 @@ class SiblingSpawnSession(private val spaceDir: File, private val launcher: Sibl
           is SiblingFrame.Stdin -> process.write(frame.bytes)
           SiblingFrame.StdinEof -> process.closeStdin()
           is SiblingFrame.Signal -> process.signal(frame.signo)
-          else -> Unit // Stdout/Stderr/Exited never travel client→service
+          // Stdout/Stderr/Exited never travel client→service. Listed, so a new kind is a compile error.
+          is SiblingFrame.Stdout, is SiblingFrame.Stderr, is SiblingFrame.Exited -> Unit
         }
       }
     } catch (_: Exception) {

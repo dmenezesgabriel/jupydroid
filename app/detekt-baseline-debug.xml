@@ -420,7 +420,6 @@
     <ID>NoElse:ActiveTabSave.kt:else</ID>
     <ID>NoElse:ActivityManagerProcessExits.kt:else -&gt; ProcessExitReason.UNKNOWN</ID>
     <ID>NoElse:AppIconRow.kt:else</ID>
-    <ID>NoElse:BaseSpaceInstaller.kt:BaseSpaceInstaller$else</ID>
     <ID>NoElse:ByteSizeText.kt:else -&gt; oneDecimal(bytes / (BYTES_PER_STEP * BYTES_PER_STEP), "MB")</ID>
     <ID>NoElse:CatalogInstallsSection.kt:else</ID>
     <ID>NoElse:CatalogInstallsSection.kt:else -&gt; "$INSTALLED_LABEL · $version - not a version ${entry.consumerName} accepts"</ID>
@@ -538,22 +537,13 @@
     <ID>NoElse:GraphicRendition.kt:RenditionWalk$else -&gt; effect = effectAfter(code)</ID>
     <ID>NoElse:GridReflow.kt:GridReflow$else</ID>
     <ID>NoElse:GridSelection.kt:GridSelection$else</ID>
-    <ID>NoElse:GuestPreloadPolicy.kt:GuestPreloadPolicy$else -&gt; null</ID>
     <ID>NoElse:GutterPress.kt:else</ID>
     <ID>NoElse:HeadingCollapser.kt:else</ID>
     <ID>NoElse:HiddenCellsRow.kt:else</ID>
     <ID>NoElse:HighlightTransformation.kt:HighlightTransformation$else</ID>
     <ID>NoElse:InterpreterRow.kt:else</ID>
-    <ID>NoElse:JsonRpcChannel.kt:JsonRpcChannel$else -&gt; _notifications.tryEmit(msg)</ID>
-    <ID>NoElse:JupyterSpaceServers.kt:JupyterSpaceServers$else</ID>
-    <ID>NoElse:KernelDebugEvents.kt:KernelDebugEvents$else -&gt; null</ID>
     <ID>NoElse:KernelIndicator.kt:else</ID>
-    <ID>NoElse:KernelLifecycle.kt:OkHttpKernelLifecycle$else -&gt; throw KernelLifecycleException( "DELETE ${sessionPath(serverSessionId)} failed: HTTP ${response.code} $body; expected $SESSION_DELETED", )</ID>
-    <ID>NoElse:KernelOutputContent.kt:else -&gt; null</ID>
-    <ID>NoElse:KernelOutputContent.kt:else -&gt; return null</ID>
     <ID>NoElse:KernelPickerDialog.kt:else</ID>
-    <ID>NoElse:KernelSockets.kt:SessionSocket$else</ID>
-    <ID>NoElse:KernelSockets.kt:SessionSocket$else -&gt; { recoverOnce() true }</ID>
     <ID>NoElse:KernelStatus.kt:else</ID>
     <ID>NoElse:KernelStatus.kt:else -&gt; KernelStatus.NO_KERNEL</ID>
     <ID>NoElse:LauncherScreen.kt:else</ID>
@@ -562,13 +552,6 @@
     <ID>NoElse:LicencesViewModel.kt:LicencesViewModel$else</ID>
     <ID>NoElse:LineDrawingCharset.kt:LineDrawingCharset$else</ID>
     <ID>NoElse:LineNumbers.kt:else</ID>
-    <ID>NoElse:LspCompletion.kt:LspCompletion$else -&gt; null</ID>
-    <ID>NoElse:LspDefinition.kt:LspDefinition$else</ID>
-    <ID>NoElse:LspDefinition.kt:LspDefinition$else -&gt; return emptyList()</ID>
-    <ID>NoElse:LspMarkup.kt:LspMarkup$else</ID>
-    <ID>NoElse:LspMarkup.kt:LspMarkup$else -&gt; LanguageMarkup(LanguageMarkupKind.MARKDOWN, markedCode(contents["language"], value))</ID>
-    <ID>NoElse:LspRename.kt:LspRename$else -&gt; LanguageWorkspaceEdit(editsByUri(edit["changes"]))</ID>
-    <ID>NoElse:LspWire.kt:else</ID>
     <ID>NoElse:MainActivity.kt:MainActivity$else</ID>
     <ID>NoElse:MainAreaCloseGate.kt:else</ID>
     <ID>NoElse:MainAreaTab.kt:else</ID>
@@ -624,7 +607,6 @@
     <ID>NoElse:PathCrumbs.kt:else</ID>
     <ID>NoElse:PyPiWheelIndex.kt:PyPiWheelIndex$else</ID>
     <ID>NoElse:PythonTypingRules.kt:PythonTypingRules$else</ID>
-    <ID>NoElse:RealTerminalGateway.kt:RealTerminalGateway$else</ID>
     <ID>NoElse:RecentsSection.kt:else</ID>
     <ID>NoElse:RecentsSection.kt:else -&gt; recents + HEADING_AND_DIVIDER</ID>
     <ID>NoElse:RecentsViewModel.kt:RecentsViewModel$else</ID>
@@ -664,39 +646,22 @@
     <ID>NoElse:SelectiveErasing.kt:SelectiveErasing$else</ID>
     <ID>NoElse:SelectiveErasing.kt:SelectiveErasing$else -&gt; Unit</ID>
     <ID>NoElse:SelectiveErasing.kt:SelectiveErasing$else -&gt; return</ID>
-    <ID>NoElse:ServerLogRotation.kt:else</ID>
     <ID>NoElse:SgrText.kt:SgrReader$else</ID>
     <ID>NoElse:SheetStatusBarFollowsTheme.kt:else</ID>
     <ID>NoElse:ShellSidePane.kt:else</ID>
-    <ID>NoElse:SiblingLaunchCodec.kt:SiblingLaunchCodec$else</ID>
-    <ID>NoElse:SiblingLaunchCodec.kt:SiblingLaunchCodec$else -&gt; throw MalformedSpawnRequest("frame type $type is not a frame the service speaks")</ID>
-    <ID>NoElse:SiblingProotTranslation.kt:SiblingProotTranslation$else</ID>
-    <ID>NoElse:SiblingProotTranslation.kt:SiblingProotTranslation$else -&gt; out.addLast(seg)</ID>
-    <ID>NoElse:SiblingProotTranslation.kt:SiblingProotTranslation$else -&gt; throw option.refusal()</ID>
-    <ID>NoElse:SiblingProotTranslation.kt:SiblingProotTranslation.ArgvOption$else</ID>
-    <ID>NoElse:SiblingProotTranslation.kt:SiblingProotTranslation.ArgvOption$else -&gt; SiblingProotRefusal("'$raw' is not an option the sibling spawn honours")</ID>
-    <ID>NoElse:SiblingSpawnSession.kt:SiblingSpawnSession$else -&gt; Unit</ID>
     <ID>NoElse:SidePanel.kt:else</ID>
     <ID>NoElse:SidePanelBar.kt:else</ID>
     <ID>NoElse:SignatureHelpQuery.kt:else</ID>
-    <ID>NoElse:SocketProotLauncherService.kt:SocketProotLauncherService$else</ID>
     <ID>NoElse:SpaceDefaultKernelField.kt:else -&gt; choices.firstOrNull { it.name == selected }?.displayName ?: missingKernelLabel(selected)</ID>
     <ID>NoElse:SpaceDefaultShellField.kt:else -&gt; choices.firstOrNull { it.id == selected }?.name ?: missingShellLabel(catalogNameOf(selected))</ID>
-    <ID>NoElse:SpaceDirs.kt:SpaceDirs$else</ID>
     <ID>NoElse:SpaceEnvironmentsSection.kt:else -&gt; environments.forEach { EnvironmentRow(it, onRegister) }</ID>
-    <ID>NoElse:SpaceKernelSpec.kt:SpaceKernelSpec$else</ID>
-    <ID>NoElse:SpaceRuntime.kt:SpaceRuntime$else</ID>
     <ID>NoElse:SpaceSettingsDialog.kt:else -&gt; Result.failure(IllegalArgumentException("thread cap '$trimmed'; expected $THREAD_CAP_RANGE or blank"))</ID>
-    <ID>NoElse:SpaceStartupScript.kt:else</ID>
     <ID>NoElse:SpaceVariableRow.kt:else</ID>
     <ID>NoElse:SpacesHome.kt:else</ID>
     <ID>NoElse:SpacesHomeScreen.kt:else</ID>
-    <ID>NoElse:SpareBindingKernelLifecycle.kt:SpareBindingKernelLifecycle$else</ID>
     <ID>NoElse:SymbolRow.kt:else</ID>
     <ID>NoElse:TableOfContentsPanel.kt:else</ID>
     <ID>NoElse:TableOfContentsSidePanel.kt:else</ID>
-    <ID>NoElse:TarEntryWriter.kt:TarEntryWriter$else -&gt; false</ID>
-    <ID>NoElse:TarZstdExtractor.kt:TarZstdExtractor$else</ID>
     <ID>NoElse:Terminal.kt:else</ID>
     <ID>NoElse:TerminalCanvas.kt:else</ID>
     <ID>NoElse:TerminalColors.kt:TerminalColors.Companion$else</ID>
@@ -708,8 +673,6 @@
     <ID>NoElse:TerminalEmulator.kt:TerminalEmulator.Companion$else</ID>
     <ID>NoElse:TerminalExtraKeysRow.kt:else</ID>
     <ID>NoElse:TerminalExtraKeysRow.kt:else -&gt; label</ID>
-    <ID>NoElse:TerminalFrame.kt:TerminalFrame$else</ID>
-    <ID>NoElse:TerminalFrame.kt:TerminalFrame$else -&gt; null</ID>
     <ID>NoElse:TerminalGrid.kt:GridCursor.Companion$else</ID>
     <ID>NoElse:TerminalGrid.kt:TerminalGrid$else</ID>
     <ID>NoElse:TerminalGrid.kt:TerminalGrid$else -&gt; style.effect and bits.inv()</ID>
@@ -717,7 +680,6 @@
     <ID>NoElse:TerminalKeyEncoding.kt:else -&gt; char.toString()</ID>
     <ID>NoElse:TerminalKeyEncoding.kt:else -&gt; null</ID>
     <ID>NoElse:TerminalKeyEncoding.kt:else -&gt; return null</ID>
-    <ID>NoElse:TerminalLifecycle.kt:OkHttpTerminalLifecycle$else -&gt; throw TerminalLifecycleException( "DELETE $TERMINALS/$name failed: HTTP ${response.code} $body; expected $TERMINAL_DELETED", )</ID>
     <ID>NoElse:TerminalLongPress.kt:else -&gt; null</ID>
     <ID>NoElse:TerminalModifierLatch.kt:TerminalModifierLatch$else</ID>
     <ID>NoElse:TerminalPaneScreen.kt:else</ID>

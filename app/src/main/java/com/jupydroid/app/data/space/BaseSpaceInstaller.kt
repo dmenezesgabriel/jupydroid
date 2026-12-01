@@ -44,7 +44,7 @@ class BaseSpaceInstaller(
 ) {
   suspend fun installIfNeeded(): InstalledSpace {
     val alreadyInstalled = isInstalled()
-    val written = if (alreadyInstalled) 0 else replaceImage()
+    val written = imageBytesFor(alreadyInstalled)
     sweepStaleScriptLinks()
     SpaceKernelSpec.install(baseDir, ioDispatcher)
     withContext(ioDispatcher) {
@@ -105,6 +105,12 @@ class BaseSpaceInstaller(
         .forEach { deleteTreeUnlinkingLinks(it.toPath()) }
     }
     return extractor.extract(archive, baseDir)
+  }
+
+  /** What a fresh extract wrote, or none when the Space already carries [bundledVersion]. */
+  private suspend fun imageBytesFor(alreadyInstalled: Boolean): Int {
+    if (alreadyInstalled) return 0
+    return replaceImage()
   }
 
   private suspend fun installedVersion(): Int? = withContext(ioDispatcher) {

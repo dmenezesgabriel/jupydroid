@@ -131,7 +131,7 @@ One TDD unit each (red → green → refactor), one conventional commit each. Ea
   `CompiledQuery`, kotlinx `JsonElement`.
 - [x] T4 — `app/domain`.
 - [x] T5 — `app/syntax`, `glob`, `html`, `markdown`, `richtext`, `theme`, `import`.
-- [ ] T6 — `app/data/space`.
+- [x] T6 — `app/data/space`.
 - [ ] T7 — `app/data` remainder (disk, fake, http, crash, asset, packagemanager).
 - [ ] T8 — `app/ui/editor` cell model and editing.
 - [ ] T9 — `app/ui/editor` search, find, TOC, virtual document.
