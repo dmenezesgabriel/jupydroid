@@ -2,6 +2,35 @@
 
 <!-- version list -->
 
+## v0.8.1 (2026-12-02)
+
+### Bug Fixes
+
+- **concurrency**: The shared containers are confined by their own invariants
+  ([`31ad55a`](https://github.com/dmenezesgabriel/jupydroid/commit/31ad55a530ac3b46013aabd0e8371c08f9667878))
+
+- **concurrency**: The single-reference sites are published atomically
+  ([`00f7b6c`](https://github.com/dmenezesgabriel/jupydroid/commit/00f7b6ce287f720c1d2e12ca51323e598b3f9b43))
+
+- **recents**: Two documents opened at once are both remembered
+  ([`44f2e11`](https://github.com/dmenezesgabriel/jupydroid/commit/44f2e11ac672125cb5de579065011d904e79f5e0))
+
+- **space**: A frame's announced length is bounded before allocation
+  ([`081a318`](https://github.com/dmenezesgabriel/jupydroid/commit/081a318ae77ee41843bba3b5be6870244cf622ab))
+
+- **space**: A start empties the run directory a killed server left
+  ([`a2dcdf6`](https://github.com/dmenezesgabriel/jupydroid/commit/a2dcdf6166c5b5390dd1ffb02d054e47f2d6e97a))
+
+- **space**: Installed Spaces take the rootfs that carries the fixed OpenSSL
+  ([`34fc2ed`](https://github.com/dmenezesgabriel/jupydroid/commit/34fc2edc40e684f3b635bf274a87ba087cb23dee))
+
+- **space**: The fallback error log keeps every concurrent append
+  ([`5f52b2b`](https://github.com/dmenezesgabriel/jupydroid/commit/5f52b2bbe0556ff71a93aa2d02eb45fedf4c0cde))
+
+- **space**: The server process is published atomically
+  ([`793152a`](https://github.com/dmenezesgabriel/jupydroid/commit/793152a86ba8fceb731490dc0951a105700ed671))
+
+
 ## v0.8.0 (2026-11-29)
 
 ### Bug Fixes
