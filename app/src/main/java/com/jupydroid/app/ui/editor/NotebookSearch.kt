@@ -71,10 +71,16 @@ data class SearchState(
  * (`packages/notebook/src/searchprovider.ts:287-291`), which on a touch device with nothing
  * selected is the empty string the reference also gets.
  */
-fun EditorUiState.withSearchOpened(): EditorUiState = if (search != null) this else copy(search = SearchState())
+fun EditorUiState.withSearchOpened(): EditorUiState {
+  if (search != null) return this
+  return copy(search = SearchState())
+}
 
 /** `documentsearch:end` - `endQuery()`, and the view goes with it. */
-fun EditorUiState.withSearchClosed(): EditorUiState = if (search == null) this else copy(search = null)
+fun EditorUiState.withSearchClosed(): EditorUiState {
+  if (search == null) return this
+  return copy(search = null)
+}
 
 /**
  * A new query typed into the box: find everything, and land beside the selected cell.
@@ -104,7 +110,7 @@ fun EditorUiState.withSearchQuery(query: SearchQuery): EditorUiState {
       // highlighting what the last good pattern found (`searchmodel.ts:339-369`). VS Code's
       // workspace panel reads the same way (`searchView.ts:1612-1614`).
       is CompiledQuery.Invalid -> search.copy(query = query, parseError = compiled.message)
-      else -> search.copy(
+      is CompiledQuery.Matching, CompiledQuery.Empty -> search.copy(
         query = query,
         hits = hits,
         current = hits.firstHitFrom(this),
@@ -133,8 +139,10 @@ fun EditorUiState.withSearchRecomputed(): EditorUiState = search?.let { withSear
  * (`packages/cells/src/searchprovider.ts:76-81`, `:298-316`). Only while the search reads
  * outputs at all: a recompute that cannot change the hit list is a wasted walk per event.
  */
-fun EditorUiState.withSearchedOutputsRecomputed(): EditorUiState =
-  if (search?.outputsSearched == true) withSearchRecomputed() else this
+fun EditorUiState.withSearchedOutputsRecomputed(): EditorUiState {
+  if (search?.outputsSearched != true) return this
+  return withSearchRecomputed()
+}
 
 /**
  * `highlightNext` / `highlightPrevious` - one match on, wrapping, and the new one revealed.
@@ -151,23 +159,26 @@ fun EditorUiState.withSearchedOutputsRecomputed(): EditorUiState =
  */
 fun EditorUiState.withSearchStepped(reverse: Boolean): EditorUiState {
   val searching = search ?: return this
-  val moved = searching.stepped(reverse)
-  val landed = moved?.let { searching.hits[it] }
-  return if (landed == null) {
-    copy(search = searching.copy(current = null))
-  } else {
-    withMatchRevealed(landed)
-      .copy(
-        search = searching.copy(current = moved, currentStepped = true),
-        selectedCellId = landed.cellId,
-        anchorCellId = null,
-      )
-  }
+  return searching.steppingTo(this, reverse)
+}
+
+/** The step itself - one match on, or the same state when there is nothing to step to. */
+private fun SearchState.steppingTo(state: EditorUiState, reverse: Boolean): EditorUiState {
+  val moved = stepped(reverse)
+  val landed = moved?.let { hits[it] } ?: return state.copy(search = copy(current = null))
+  val revealed = state.withMatchRevealed(landed)
+  return revealed.copy(
+    search = copy(current = moved, currentStepped = true),
+    selectedCellId = landed.cellId,
+    anchorCellId = null,
+  )
 }
 
 /** Which hit the step lands on, or null when there is nothing to step to. */
-private fun SearchState.stepped(reverse: Boolean): Int? =
-  if (reverse) previousHit(current, hits.size) else nextHit(current, hits.size)
+private fun SearchState.stepped(reverse: Boolean): Int? {
+  if (reverse) return previousHit(current, hits.size)
+  return nextHit(current, hits.size)
+}
 
 /** The `output` filter - see [SearchState.outputsSearched] for when it actually applies. */
 fun EditorUiState.withSearchOutputs(on: Boolean): EditorUiState =

@@ -41,4 +41,4 @@ private fun PipeCell.Alignment.asCellAlignment(): CellAlignment = when (this) {
  * draws is the HTML rendering default: a `<th>` centred, a `<td>` at the start
  * (https://html.spec.whatwg.org/multipage/rendering.html#tables-2).
  */
-private fun PipeCell.defaultAlignment(): CellAlignment = if (isHeader) CellAlignment.Center else CellAlignment.Start
+private fun PipeCell.defaultAlignment(): CellAlignment = CellAlignment.Center.takeIf { isHeader } ?: CellAlignment.Start

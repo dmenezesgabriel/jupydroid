@@ -39,40 +39,6 @@ internal fun Modifier.diagnosticSquiggles(diagnostics: List<CellDiagnostic>, lay
 }
 
 /**
- * What VS Code's `_createDecorationRange` makes of the raw range before it is decorated
- * (`markerDecorationsService.ts:190-224`): the drawable span as an [IntRange] into [text],
- * or null when nothing drawable survives.
- *
- * - a **hint** never spans lines: it renders `start + 2`, the three dots the `dotdotdot`
- *   SVG draws, clamped to its line's end (`model.validateRange` does that part);
- * - an **empty** range grows to the word it sits in (`model.getWordAtPosition`), unless it
- *   lands at or past the line's last non-whitespace character - "behind eol" - where VS
- *   Code keeps it and renders it one character wide;
- * - a **whole-line** marker - the range is its line's content, with or without the newline
- *   - loses its leading indent (VS Code's `startColumn == 1 && endColumn == MAX` trim);
- * - a range that crosses into the next line's content is none of these - no trimming.
- */
-internal fun normalizeDiagnosticRange(text: CharSequence, start: Int, end: Int, severity: Int): IntRange? {
-  var s = start.coerceIn(0, text.length)
-  var e = end.coerceIn(s, text.length)
-  if (severity == SEVERITY_HINT) {
-    e = minOf(s + HINT_SPAN, lineEnd(text, s))
-  } else if (s == e) {
-    val lastCode = lastNonWhitespaceOnLine(text, s)
-    if (lastCode != null && s <= lastCode) {
-      wordAround(text, s)?.let {
-        s = it.first
-        e = it.last + 1
-      }
-    }
-    if (s == e) e = minOf(s + 1, text.length)
-  } else if (s == lineStart(text, s) && e >= lineEnd(text, s) && e <= lineEnd(text, s) + 1) {
-    firstNonWhitespace(text, s, e)?.let { s = it }
-  }
-  return if (e > s) s until e else null
-}
-
-/**
  * One span's underline on [layout], per visual row it covers: the wave is CodeMirror's
  * `cm-lintRange` path (`m0 2.5 l2 -1.5 l1 0 l2 1.5 l1 0` in a 6x3 tile, stroke .7) rather
  * than a freehand zigzag - flats at top and bottom are what makes it read as a wave and
@@ -80,10 +46,10 @@ internal fun normalizeDiagnosticRange(text: CharSequence, start: Int, end: Int, 
  */
 private fun DrawScope.drawSquiggleSpan(layout: TextLayoutResult, span: IntRange, color: Color, severity: Int) {
   layout.rowsOf(span).forEach { row ->
-    if (severity == SEVERITY_HINT) {
-      drawHintDots(row.left, row.bottom, color)
-    } else {
-      drawWave(row.left, row.right, row.bottom, color)
+    when (DiagnosticSeverity.of(severity)) {
+      DiagnosticSeverity.HINT -> drawHintDots(row.left, row.bottom, color)
+      DiagnosticSeverity.ERROR, DiagnosticSeverity.WARNING, DiagnosticSeverity.INFORMATION ->
+        drawWave(row.left, row.right, row.bottom, color)
     }
   }
 }
@@ -114,34 +80,6 @@ private fun DrawScope.drawHintDots(x0: Float, lineBottom: Float, color: Color) {
     drawCircle(color, radius = radius, center = Offset(cx, lineBottom - radius))
   }
 }
-
-private fun lineStart(text: CharSequence, offset: Int): Int = text.lastIndexOf('\n', offset - 1) + 1
-
-private fun lineEnd(text: CharSequence, offset: Int): Int =
-  text.indexOf('\n', offset).let { if (it < 0) text.length else it }
-
-private fun firstNonWhitespace(text: CharSequence, start: Int, end: Int): Int? =
-  (start until end).firstOrNull { !text[it].isWhitespace() }
-
-private fun lastNonWhitespaceOnLine(text: CharSequence, offset: Int): Int? {
-  val end = lineEnd(text, offset)
-  return (end - 1 downTo lineStart(text, offset)).firstOrNull { !text[it].isWhitespace() }
-}
-
-/** The identifier span containing [offset] - VS Code's `getWordAtPosition` for Python. */
-private fun wordAround(text: CharSequence, offset: Int): IntRange? {
-  if (offset >= text.length || !text[offset].isPythonWordChar()) return null
-  var first = offset
-  var last = offset
-  while (first > 0 && text[first - 1].isPythonWordChar()) first--
-  while (last + 1 < text.length && text[last + 1].isPythonWordChar()) last++
-  return first..last
-}
-
-private fun Char.isPythonWordChar(): Boolean = isLetterOrDigit() || this == '_'
-
-/** `start + 2` - VS Code's room for the hint's three dots. */
-private const val HINT_SPAN = 2
 
 /**
  * The wave tile's stops and rows, measured from the `cm-lintRange`/`squiggly` 6x3 SVG:

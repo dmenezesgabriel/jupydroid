@@ -36,7 +36,8 @@ fun String.plainTextWebLinks(): List<PlainTextLink> = WEB_LINK_PATTERN.findAll(t
   .map { PlainTextLink(it.range.first, it.range.last + 1, it.value.asWebLinkDestination()) }
   .toList()
 
-private fun String.asWebLinkDestination(): String = if (startsWith("www.", ignoreCase = true)) "https://$this" else this
+private fun String.asWebLinkDestination(): String =
+  takeUnless { startsWith("www.", ignoreCase = true) } ?: "https://$this"
 
 /**
  * JupyterLab's `posixPathRegex` and `lineColumnRegex` (jupyterlab@7f0e690

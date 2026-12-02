@@ -25,6 +25,15 @@ internal sealed interface TarStep {
 }
 
 /**
+ * An entry whose bytes are its own content, as opposed to a directory or a link. `isFile` alone is
+ * "not a directory" (`TarArchiveEntry.isFile`, commons-compress 1.27.1): it answers true for a
+ * FIFO and for a character or block device too, and a Space needs none of those - under proot they
+ * cannot be created usefully, and a docker export of the rootfs carries none.
+ */
+internal val TarArchiveEntry.isRegularFile: Boolean
+  get() = isFile && !isFIFO && !isCharacterDevice && !isBlockDevice && !isLink && !isSymbolicLink
+
+/**
  * Applies [TarStep]s to the tree under [root], one entry at a time and in the order the archive
  * lists them - which is what lets a hard link be materialised by copying a file the archive wrote
  * before it (ADR-0012). Single use: one instance per extract.
@@ -69,14 +78,28 @@ internal class TarEntryWriter(private val root: File) {
 
   private fun begin(header: TarArchiveEntry) {
     val destination = resolveInside(root, header.name)
-    val begun = when {
-      header.isDirectory -> destination.mkdirs()
-      header.isSymbolicLink -> destination.linkTo(header.linkName)
-      header.isLink -> destination.copyFrom(resolveInside(root, header.linkName))
-      header.isFile -> true.also { output = destination.openReplacing() }
-      else -> false // character/block devices and FIFOs: a docker export has none we need
+    val begun = when (kindOf(header)) {
+      EntryKind.DIRECTORY -> destination.mkdirs()
+      EntryKind.SYMLINK -> destination.linkTo(header.linkName)
+      EntryKind.HARDLINK -> destination.copyFrom(resolveInside(root, header.linkName))
+      EntryKind.FILE -> true.also { output = destination.openReplacing() }
+      null -> false
     }
     current = OpenEntry(header, destination, begun)
+  }
+
+  /** The first kind whose test holds; a FIFO or a device node is none of them and is skipped. */
+  private fun kindOf(header: TarArchiveEntry): EntryKind? {
+    val match = EntryKind.entries.firstOrNull { kind -> kind.matches(header) }
+    return match
+  }
+
+  /** One row per kind of entry an archive can hand the writer - a new kind is a row, not a branch. */
+  private enum class EntryKind(val matches: (TarArchiveEntry) -> Boolean) {
+    DIRECTORY({ header -> header.isDirectory }),
+    SYMLINK({ header -> header.isSymbolicLink }),
+    HARDLINK({ header -> header.isLink }),
+    FILE({ header -> header.isRegularFile }),
   }
 
   private fun outputFor(bytes: ByteArray): OutputStream = requireNotNull(output) {

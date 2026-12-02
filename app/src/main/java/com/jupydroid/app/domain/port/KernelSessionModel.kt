@@ -23,7 +23,10 @@ enum class SessionType {
   val wire get() = name.lowercase()
 
   companion object {
-    fun forPath(path: String): SessionType = if (path.endsWith(".ipynb")) NOTEBOOK else FILE
+    fun forPath(path: String): SessionType {
+      if (path.endsWith(".ipynb")) return NOTEBOOK
+      return FILE
+    }
   }
 }
 

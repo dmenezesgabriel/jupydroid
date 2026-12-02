@@ -60,10 +60,9 @@ fun kernelPickerGroups(
     ?: preference.name?.let(languages::get)
     ?: kernelId?.let { id -> running.firstOrNull { it.kernelId == id }?.kernelName?.let(languages::get) }
     ?: ""
-  val groups = if (language.isEmpty()) {
-    groupsWithoutLanguage(specs, running)
-  } else {
-    groupsForLanguage(specs, running, language, languages)
+  val groups = when (language.isEmpty()) {
+    true -> groupsWithoutLanguage(specs, running)
+    false -> groupsForLanguage(specs, running, language, languages)
   }
   return groups.markSelected(specs, preference, kernelId, kernelDisplayName)
 }
@@ -152,9 +151,12 @@ private fun List<KernelPickGroup>.markSelected(
 ): List<KernelPickGroup> {
   if (kernelId == null && kernelDisplayName == null && preference.name == null) return this
   return map { group ->
+    val options = group.options
     group.copy(
-      options = group.options.map { option ->
-        if (option.marked(specs, preference.name, kernelId, kernelDisplayName)) option.copy(selected = true) else option
+      options = options.map { option ->
+        val marked = option.marked(specs, preference.name, kernelId, kernelDisplayName)
+        val selected = option.copy(selected = true)
+        selected.takeIf { marked } ?: option
       },
     )
   }
@@ -168,9 +170,18 @@ private fun KernelPickOption.marked(
 ): Boolean = when (val choice = choice) {
   null -> false
   is KernelChoice.Running -> kernelId != null && choice.kernelId == kernelId
-  is KernelChoice.Spec -> when {
-    kernelId != null -> false
-    kernelDisplayName != null -> specs.named(choice.name)?.displayName == kernelDisplayName
-    else -> choice.name == preferredName
-  }
+  is KernelChoice.Spec -> choice.matches(preferredName, kernelId, kernelDisplayName, specs)
+}
+
+/** A spec row's three name checks, in the reference's order: id, display name, then stored name. */
+private fun KernelChoice.Spec.matches(
+  preferredName: String?,
+  kernelId: String?,
+  kernelDisplayName: String?,
+  specs: KernelSpecModels,
+): Boolean {
+  if (kernelId != null) return false
+  val named = specs.named(name)
+  val displayed = kernelDisplayName?.let { named?.displayName == it }
+  return displayed ?: (name == preferredName)
 }

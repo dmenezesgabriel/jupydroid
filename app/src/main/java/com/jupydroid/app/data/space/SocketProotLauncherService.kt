@@ -84,7 +84,7 @@ class SocketProotLauncherService(
       refuse(socket, e)
       return
     }
-    val ptyPath = if (request.pty) ptySlaveOf(socket) else null
+    val ptyPath = ptySlavePathOf(request, socket)
     if (request.pty && ptyPath == null) {
       refuse(socket, MalformedSpawnRequest("the request asked for a pty but no usable slave fd arrived"))
       return
@@ -104,6 +104,12 @@ class SocketProotLauncherService(
    * The pty slave the client passed: one byte carrying the fd, read back as its `/dev/pts/N`
    * name. A client that declared a pty but passes nothing usable gets a refusal, not a launch.
    */
+  /** The pty slave's path, read off the socket only when the request asked for a pty. */
+  private fun ptySlavePathOf(request: SiblingSpawnRequest, socket: LocalSocket): String? {
+    if (!request.pty) return null
+    return ptySlaveOf(socket)
+  }
+
   private fun ptySlaveOf(socket: LocalSocket): String? {
     socket.inputStream.read()
     val fd = socket.ancillaryFileDescriptors?.firstOrNull()

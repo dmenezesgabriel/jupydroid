@@ -90,17 +90,14 @@ fun EditorUiState.withSelectionExtendedTo(cellId: String): EditorUiState {
  */
 fun EditorUiState.withSelectionExtended(reach: SelectionReach): EditorUiState {
   val head = cells.indexOfFirst { it.id == selectedCellId }
-  // -1 for a notebook with no active cell, which `getOrNull` then turns into the same no-op an
-  // out-of-range reach gets - the reference bails on both (`actions.tsx:1314-1322`).
-  val target = if (head < 0) {
-    -1
-  } else {
-    when (reach) {
-      SelectionReach.ABOVE -> head - 1
-      SelectionReach.BELOW -> head + 1
-      SelectionReach.TOP -> 0
-      SelectionReach.BOTTOM -> cells.lastIndex
-    }
+  // A notebook with no active cell and an out-of-range reach are the same no-op - the reference
+  // bails on both (`actions.tsx:1314-1322`).
+  if (head < 0) return this
+  val target = when (reach) {
+    SelectionReach.ABOVE -> head - 1
+    SelectionReach.BELOW -> head + 1
+    SelectionReach.TOP -> 0
+    SelectionReach.BOTTOM -> cells.lastIndex
   }
   return cells.getOrNull(target)?.let { withSelectionExtendedTo(it.id) } ?: this
 }

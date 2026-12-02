@@ -31,7 +31,10 @@ class NotebookVirtualDocument(notebookId: String, cells: List<Cell>) {
   data class CellLine(val cellId: String, val line: Int)
 
   /** One code cell's claim on the document: where its first line sits and how many it owns. */
-  private data class Block(val cellId: String, val source: String, val virtualStart: Int, val lines: Int)
+  private data class Block(val cellId: String, val source: String, val virtualStart: Int, val lines: Int) {
+    /** Just past the block's own text - where a position below its last line clamps to. */
+    val endOffset: Int = source.length
+  }
 
   /**
    * The document `pylsp` sees - `python` is the language id the adapter's auto-open carries.
@@ -82,9 +85,12 @@ class NotebookVirtualDocument(notebookId: String, cells: List<Cell>) {
    * never apply.
    */
   fun cellOffsetOf(cellId: String, position: LanguagePosition): Int? {
-    val block = blocks.firstOrNull { it.cellId == cellId } ?: return null
-    val line = position.line - block.virtualStart
-    return if (line in 0 until block.lines) cellOffset(block, line, position.character) else null
+    val block = blocks.firstOrNull { it.cellId == cellId }
+    return block?.let { found ->
+      val line = position.line - found.virtualStart
+      if (line !in 0 until found.lines) return@let null
+      cellOffset(found, line, position.character)
+    }
   }
 
   /**
@@ -95,20 +101,23 @@ class NotebookVirtualDocument(notebookId: String, cells: List<Cell>) {
    * cell's own last offset rather than underlining another cell's text.
    */
   fun cellOffsetOfClamped(cellId: String, position: LanguagePosition): Int? {
-    val block = blocks.firstOrNull { it.cellId == cellId } ?: return null
-    return when (val line = position.line - block.virtualStart) {
-      in Int.MIN_VALUE until 0 -> 0
-      in block.lines..Int.MAX_VALUE -> block.source.length
-      else -> cellOffset(block, line, position.character)
+    val block = blocks.firstOrNull { it.cellId == cellId }
+    return block?.let { found ->
+      val line = position.line - found.virtualStart
+      if (line in 0 until found.lines) return@let cellOffset(found, line, position.character)
+      when (line < 0) {
+        true -> 0
+        false -> found.endOffset
+      }
     }
   }
 
   /** The code-unit offset `line`/`character` sits at inside [block]'s source, clamped at the line's end. */
   private fun cellOffset(block: Block, line: Int, character: Int): Int {
+    val source = block.source
     var offset = 0
-    repeat(line) { offset = block.source.indexOf('\n', offset) + 1 }
-    val lineEnd = block.source.indexOf('\n', offset).let { if (it < 0) block.source.length else it }
-    return (offset + character).coerceIn(offset, lineEnd)
+    repeat(line) { offset = source.indexOf('\n', offset) + 1 }
+    return (offset + character).coerceIn(offset, source.endOfLine(offset))
   }
 
   /**
@@ -190,7 +199,8 @@ class NotebookVirtualDocument(notebookId: String, cells: List<Cell>) {
   private fun String.withCellSliceChecked(span: TextSpan): String? {
     val prefix = text.take(span.start)
     val suffix = text.substring(span.end)
-    return if (startsWith(prefix) && endsWith(suffix)) substring(span.start, length - suffix.length) else null
+    if (!startsWith(prefix) || !endsWith(suffix)) return null
+    return substring(span.start, length - suffix.length)
   }
 
   /** Whose line [virtualLine] is - null on the separators and past the document's end. */
@@ -241,13 +251,25 @@ private fun String.withEditsApplied(edits: List<LanguageEdit>): String? {
  * `character` may equal the line's own length - an end-exclusive position is still a spot.
  */
 private fun String.virtualOffset(line: Int, character: Int): Int? {
-  val offset = if (line >= 0 && character >= 0) {
-    generateSequence(0) { start -> indexOf('\n', start).takeIf { it >= 0 }?.inc() }
-      .drop(line)
-      .firstOrNull()
-  } else {
-    null
-  } ?: return null
-  val lineEnd = indexOf('\n', offset).let { if (it < 0) length else it }
-  return if (character <= lineEnd - offset) offset + character else null
+  if (line < 0 || character < 0) return null
+  return lineStart(line)?.let { offsetOnLine(it, character) }
+}
+
+/** Where virtual [line] starts in this text, or null past its last line. */
+private fun String.lineStart(line: Int): Int? =
+  generateSequence(0) { start -> indexOf('\n', start).takeIf { it >= 0 }?.inc() }
+    .drop(line)
+    .firstOrNull()
+
+/** [character] counted from [start], or null when it runs past that line's own end. */
+private fun String.offsetOnLine(start: Int, character: Int): Int? {
+  if (character > endOfLine(start) - start) return null
+  return start + character
+}
+
+/** Where the line holding [offset] ends, or this text's end when no newline follows it. */
+private fun String.endOfLine(offset: Int): Int {
+  val end = indexOf('\n', offset)
+  if (end < 0) return length
+  return end
 }

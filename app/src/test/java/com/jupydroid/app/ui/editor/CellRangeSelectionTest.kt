@@ -2,6 +2,7 @@ package com.jupydroid.app.ui.editor
 
 import com.jupydroid.app.domain.model.Cell
 import com.jupydroid.app.domain.model.CellKind
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -217,6 +218,34 @@ class CellRangeSelectionTest {
     assertNull(clamped.anchorCellId)
     assertNull(clamped.selectedCellId)
     assertEquals(CellMode.COMMAND, clamped.mode)
+  }
+
+  /**
+   * A hardware extend counts on [EditorUiState.headMovesByKey] so the screen re-asks the frame's
+   * focus owner; a key that goes nowhere must not count, or the effect would refocus on a move
+   * that never happened.
+   */
+  @Test
+  fun aKeyExtendThatMovesCountsTheKey() {
+    val state = MutableStateFlow(stateOf("a", "b", "c").withCellSelected("a"))
+
+    NotebookCellSelection(state).extendMarkedByKey(SelectionReach.BELOW)
+
+    val after = state.value
+    assertEquals(listOf("a", "b"), after.selectedCellIds)
+    assertEquals(1, after.headMovesByKey)
+  }
+
+  @Test
+  fun aKeyExtendThatGoesNowhereCountsNothing() {
+    val state = MutableStateFlow(stateOf("a", "b").withCellSelected("b"))
+    val before = state.value
+
+    NotebookCellSelection(state).extendMarkedByKey(SelectionReach.BELOW)
+
+    val after = state.value
+    assertEquals(before, after)
+    assertEquals(0, after.headMovesByKey)
   }
 
   private fun stateOf(vararg ids: String) = EditorUiState(

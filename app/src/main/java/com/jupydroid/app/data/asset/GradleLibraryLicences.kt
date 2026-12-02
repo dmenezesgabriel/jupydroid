@@ -107,8 +107,6 @@ private fun Element.toCoordinates(): PomCoordinates = PomCoordinates(
 private fun Element.toLicenceLine(): String? {
   val name = childText("name")
   val url = childText("url")
-  return when {
-    name != null && url != null -> "$name ($url)"
-    else -> name ?: url
-  }
+  if (name != null && url != null) return "$name ($url)"
+  return name ?: url
 }

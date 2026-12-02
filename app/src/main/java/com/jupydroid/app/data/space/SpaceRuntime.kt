@@ -135,11 +135,11 @@ class SpaceRuntime(
    */
   private fun sigsysHandler(): Map<String, String> {
     val logPath = "${dirs.inRoot(dirs.tmp)}/$SIGSYS_LOG"
-    val log = if (inImage(SIGSYS_HANDLER)) mapOf("JUPYDROID_SIGSYS_LOG" to logPath) else emptyMap()
+    val sigsysLog = mapOf("JUPYDROID_SIGSYS_LOG" to logPath).takeIf { inImage(SIGSYS_HANDLER) }
     val preloads = PRELOADS.filter(::inImage)
     if (preloads.isEmpty()) return emptyMap()
     // Space-separated, which is what the musl loader splits `LD_PRELOAD` on - the same as glibc.
-    return mapOf("LD_PRELOAD" to preloads.joinToString(" ") { "/$it" }) + log
+    return mapOf("LD_PRELOAD" to preloads.joinToString(" ") { "/$it" }) + sigsysLog.orEmpty()
   }
 
   /**
@@ -155,7 +155,8 @@ class SpaceRuntime(
   private fun dnsResolverShim(): Map<String, String> {
     if (!inImage(GETADDRINFO_SHIM)) return emptyMap()
     val servers = dnsServers.current()
-    return if (servers.isEmpty()) emptyMap() else mapOf("JUPYDROID_NAMESERVERS" to servers.joinToString(","))
+    val nameservers = mapOf("JUPYDROID_NAMESERVERS" to servers.joinToString(",")).takeIf { servers.isNotEmpty() }
+    return nameservers.orEmpty()
   }
 
   /**

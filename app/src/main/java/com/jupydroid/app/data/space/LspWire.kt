@@ -185,5 +185,6 @@ internal fun textEditFrom(element: JsonElement): LanguageEdit? {
   val edit = element as? JsonObject
   val range = (edit?.get("range") as? JsonObject)?.let(LspWire::languageRange)
   val newText = edit?.get("newText")?.jsonPrimitive?.contentOrNull
-  return if (range != null && newText != null) LanguageEdit(range, newText) else null
+  if (range == null || newText == null) return null
+  return LanguageEdit(range, newText)
 }

@@ -1,0 +1,178 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>LongParameterList:ChatPanel.kt:@Composable fun ChatPanel</ID>
+    <ID>LongParameterList:ChatPanel.kt:@Composable private fun QuestionField</ID>
+    <ID>LongParameterList:ChatsPanel.kt:@Composable fun ChatsPanel</ID>
+    <ID>LongParameterList:FakeAgentChat.kt:FakeAgentChat</ID>
+    <ID>LongParameterList:OkHttpAgentChat.kt:OkHttpAgentChat</ID>
+    <ID>NestedControlFlowDepth:AgentControls.kt:AgentChoiceChip</ID>
+    <ID>NestedControlFlowDepth:AgentControls.kt:ChipRow</ID>
+    <ID>NestedControlFlowDepth:AgentControls.kt:ChoiceList</ID>
+    <ID>NestedControlFlowDepth:AgentControls.kt:ChoiceRows</ID>
+    <ID>NestedControlFlowDepth:AgentControls.kt:selectedAgent</ID>
+    <ID>NestedControlFlowDepth:ChatFrames.kt:ChatFrames$ask</ID>
+    <ID>NestedControlFlowDepth:ChatKeyRow.kt:ChatKeyRow</ID>
+    <ID>NestedControlFlowDepth:ChatList.kt:ChatList</ID>
+    <ID>NestedControlFlowDepth:ChatList.kt:ChatRow</ID>
+    <ID>NestedControlFlowDepth:ChatList.kt:ChatRows</ID>
+    <ID>NestedControlFlowDepth:ChatPanel.kt:ChatPanel</ID>
+    <ID>NestedControlFlowDepth:ChatPanel.kt:FollowTheNewest</ID>
+    <ID>NestedControlFlowDepth:ChatPanel.kt:MessageRow</ID>
+    <ID>NestedControlFlowDepth:ChatPanel.kt:Messages</ID>
+    <ID>NestedControlFlowDepth:ChatPanel.kt:QuestionField</ID>
+    <ID>NestedControlFlowDepth:ChatReading.kt:readings</ID>
+    <ID>NestedControlFlowDepth:ControlsChip.kt:ControlsChip</ID>
+    <ID>NestedControlFlowDepth:ControlsChip.kt:ControlsList</ID>
+    <ID>NestedControlFlowDepth:DiskQueuedQuestionsStore.kt:DiskQueuedQuestionsStore$rewrite</ID>
+    <ID>NestedControlFlowDepth:NotebookLabCommands.kt:NotebookLabCommands$notebookInfo</ID>
+    <ID>NestedControlFlowDepth:OkHttpAgentChat.kt:OkHttpAgentChat$opening</ID>
+    <ID>NestedControlFlowDepth:QueuedQuestions.kt:QueuedQuestions</ID>
+    <ID>NestedControlFlowDepth:SlashCommands.kt:SlashCommands</ID>
+    <ID>NestedControlFlowDepth:ToolCallRows.kt:PermissionButtons</ID>
+    <ID>NestedControlFlowDepth:ToolCallRows.kt:ToolCallRow</ID>
+    <ID>NoAbbreviatedNames:LabCommandFrames.kt:LabCommand$args</ID>
+    <ID>NoAbbreviatedNames:LabCommandFrames.kt:WireLabCommand$args</ID>
+    <ID>NoAbbreviatedNames:NotebookLabCommands.kt:NotebookLabCommands$args</ID>
+    <ID>NoElse:AgentControls.kt:else</ID>
+    <ID>NoElse:ChatFiles.kt:ChatFile.Companion$else</ID>
+    <ID>NoElse:ChatFrames.kt:ChatFrames$else -&gt; throw AgentChatException( "the chat sent a frame that is not jupyterlab-chat's: ${text.take(FRAME_EXCERPT)}", )</ID>
+    <ID>NoElse:ChatFrames.kt:WireToolCall$else -&gt; ToolCallStatus.Running</ID>
+    <ID>NoElse:ChatFrames.kt:WireToolCall$else -&gt; null</ID>
+    <ID>NoElse:ChatPanel.kt:else</ID>
+    <ID>NoElse:ChatTranscript.kt:ChatTranscript$else</ID>
+    <ID>NoElse:ChatTranscript.kt:ToolCall$else</ID>
+    <ID>NoElse:CodeBlockActions.kt:else</ID>
+    <ID>NoElse:DiskQueuedQuestionsStore.kt:DiskQueuedQuestionsStore$else</ID>
+    <ID>NoElse:FakeAgentChat.kt:FakeAgentChat$else</ID>
+    <ID>NoElse:FakeChatFiles.kt:FakeChatFiles$else</ID>
+    <ID>NoElse:FakeQueuedQuestionsStore.kt:FakeQueuedQuestionsStore$else</ID>
+    <ID>NoElse:NotebookLabCommands.kt:NotebookLabCommands$else</ID>
+    <ID>NoElse:NotebookLabCommands.kt:NotebookLabCommands$else -&gt; LabCommandOutcome.Failed("$name is not a command this app answers")</ID>
+    <ID>NoElse:NotebookLabCommands.kt:else -&gt; kept.addLast(segment)</ID>
+    <ID>NoElse:OkHttpAgentChat.kt:OkHttpAgentChat$else -&gt; AgentChatException( "the chat could not be opened: ${failure::class.java.simpleName}: ${failure.message}", )</ID>
+    <ID>NoElse:OkHttpAgentChat.kt:OkHttpAgentChat.TranscriptListener$else</ID>
+    <ID>NoElse:PersonaStateFrames.kt:WireCommandOption$else</ID>
+    <ID>NoElse:QuestionQueue.kt:QuestionQueue$else</ID>
+    <ID>NoElse:QueuedQuestions.kt:else</ID>
+    <ID>NoElse:SpaceServerAnswer.kt:else -&gt; failureOf("${failure::class.java.simpleName}: ${failure.message}")</ID>
+    <ID>NoElse:ToolCallRows.kt:else</ID>
+    <ID>NoNameShadowing:ChatPanel.kt:{ !it }</ID>
+    <ID>NoNameShadowing:FakeAgentChat.kt:FakeAgentChat${ it.id == persona }</ID>
+    <ID>OneDotPerExpression:AgentChoice.kt:AgentChoice$it.id.contains(wanted, ignoreCase = true)</ID>
+    <ID>OneDotPerExpression:AgentChoice.kt:AgentChoice$it.name.contains(wanted, ignoreCase = true)</ID>
+    <ID>OneDotPerExpression:AgentChoice.kt:AgentChoice$offered .filter { it.name.contains(wanted, ignoreCase = true) || it.id.contains(wanted, ignoreCase = true) } .sortedByDescending { it.id == inUse }</ID>
+    <ID>OneDotPerExpression:AgentChoice.kt:AgentChoice$offered.find { it.id == id }?.name</ID>
+    <ID>OneDotPerExpression:AgentCommand.kt:it.name.startsWith(question)</ID>
+    <ID>OneDotPerExpression:AgentControls.kt:LocalDensity.current.glyphBesideText(CHIP_ARROW, MaterialTheme.typography.labelLarge.fontSize)</ID>
+    <ID>OneDotPerExpression:AgentControls.kt:LocalWindowInfo.current.containerSize.height</ID>
+    <ID>OneDotPerExpression:AgentControls.kt:control.chip.tag</ID>
+    <ID>OneDotPerExpression:AgentControls.kt:control.choice.inUse(control.picked)</ID>
+    <ID>OneDotPerExpression:AgentControls.kt:control.choice.listing(control.picked, query)</ID>
+    <ID>OneDotPerExpression:AgentPersonas.kt:AgentPersonas.Companion$listed.singleOrNull()?.id</ID>
+    <ID>OneDotPerExpression:AgentPersonas.kt:AgentPersonas.Companion$messages.lastOrNull { it.fromMe &amp;&amp; it.askedOf != null }?.askedOf</ID>
+    <ID>OneDotPerExpression:AgentPick.kt:AgentPick$transcript.agents.inUse(agent)</ID>
+    <ID>OneDotPerExpression:ApiActivityHeartbeat.kt:ApiActivityHeartbeat$address.baseUrl.toHttpUrl().newBuilder().addPathSegments("api/me").build()</ID>
+    <ID>OneDotPerExpression:ApiActivityHeartbeat.kt:ApiActivityHeartbeat$client.newCall(touch).enqueue(LoggedTouch())</ID>
+    <ID>OneDotPerExpression:ChatControl.kt:it.chip.searchable</ID>
+    <ID>OneDotPerExpression:ChatControl.kt:it.choice.choosable</ID>
+    <ID>OneDotPerExpression:ChatControl.kt:transcript.agentSettings.map { setting -&gt; val selection = pick.selection val chip = ChoiceChip("chat-setting-${setting.id}", searchable = false) ChatControl(setting.name, setting, selection.settings[setting.id], chip) { onPick(pick.copy(selection = selection.copy(settings = selection.settings + (setting.id to it)))) } }</ID>
+    <ID>OneDotPerExpression:ChatFiles.kt:ChatFile$path.substringAfterLast('/').removeSuffix(CHAT_EXTENSION)</ID>
+    <ID>OneDotPerExpression:ChatFrames.kt:ChatFrames$selection.model?.let { model -&gt; put("model", modelSpec(model)) }</ID>
+    <ID>OneDotPerExpression:ChatFrames.kt:ChatFrames$selection.settings.isNotEmpty()</ID>
+    <ID>OneDotPerExpression:ChatFrames.kt:IncomingFrame$users.values.associate { it.username to it.shownName() }</ID>
+    <ID>OneDotPerExpression:ChatFrames.kt:IncomingFrame$users.values.filterNot { it.bot }.mapTo(mutableSetOf()) { it.username }</ID>
+    <ID>OneDotPerExpression:ChatFrames.kt:WireMessage$metadata.toolCalls.map(WireToolCall::toToolCall)</ID>
+    <ID>OneDotPerExpression:ChatList.kt:LocalDensity.current.glyphBesideText(ButtonDefaults.IconSize, labelSize)</ID>
+    <ID>OneDotPerExpression:ChatList.kt:LocalDensity.current.glyphBesideText(CHAT_ROW_ICON, MaterialTheme.typography.bodyLarge.fontSize)</ID>
+    <ID>OneDotPerExpression:ChatList.kt:failure.message.orEmpty()</ID>
+    <ID>OneDotPerExpression:ChatList.kt:files.list().byName()</ID>
+    <ID>OneDotPerExpression:ChatList.kt:modifier.fillMaxSize().testTag("chat-list")</ID>
+    <ID>OneDotPerExpression:ChatList.kt:shown.chats.isEmpty()</ID>
+    <ID>OneDotPerExpression:ChatList.kt:shown.notice?.let { Text(it, color = MaterialTheme.colorScheme.error) }</ID>
+    <ID>OneDotPerExpression:ChatPanel.kt:chat.readings().collect { reading = it }</ID>
+    <ID>OneDotPerExpression:ChatPanel.kt:failure.message.orEmpty()</ID>
+    <ID>OneDotPerExpression:ChatPanel.kt:it.typed.length</ID>
+    <ID>OneDotPerExpression:ChatPanel.kt:list.interactionSource.interactions .filter { it is DragInteraction.Stop || it is DragInteraction.Cancel } .collectLatest { // A frame first, so a fling the drag ends in has begun before its end is awaited. withFrameNanos {} snapshotFlow { list.isScrollInProgress }.first { !it } following = !list.canScrollForward }</ID>
+    <ID>OneDotPerExpression:ChatPanel.kt:list.layoutInfo.viewportSize.height</ID>
+    <ID>OneDotPerExpression:ChatPanel.kt:message.toolCalls.isNotEmpty()</ID>
+    <ID>OneDotPerExpression:ChatPanel.kt:modifier.fillMaxWidth().testTag("chat-messages")</ID>
+    <ID>OneDotPerExpression:ChatPanel.kt:open?.agentCommands.orEmpty()</ID>
+    <ID>OneDotPerExpression:ChatPanel.kt:pick.selection.listedIn(transcript.agentSettings)</ID>
+    <ID>OneDotPerExpression:ChatPanel.kt:question.text.isNotBlank()</ID>
+    <ID>OneDotPerExpression:ChatReading.kt:ending.message.orEmpty()</ID>
+    <ID>OneDotPerExpression:ChatSocketLog.kt:error?.message?.let { put("message", it) }</ID>
+    <ID>OneDotPerExpression:ChatSocketLog.kt:it::class.simpleName.orEmpty()</ID>
+    <ID>OneDotPerExpression:ChatTranscript.kt:ChatTranscript$it.body.isNotEmpty()</ID>
+    <ID>OneDotPerExpression:ChatTranscript.kt:ChatTranscript$it.toolCalls.isNotEmpty()</ID>
+    <ID>OneDotPerExpression:ChatTranscript.kt:ChatTranscript$message.sender?.let { senderNames[it] ?: it }</ID>
+    <ID>OneDotPerExpression:ChatTranscript.kt:ChatTranscript$messages.toMutableList().apply { set(index, message) }</ID>
+    <ID>OneDotPerExpression:ChatTranscript.kt:ToolCall$(permission as? ToolCallPermission.Resolved)?.chosen?.rejects</ID>
+    <ID>OneDotPerExpression:ControlsChip.kt:control.chip.searchable</ID>
+    <ID>OneDotPerExpression:ControlsChip.kt:controls.sortedBy { it.chip.searchable }.forEach { control -&gt; ControlSection(control, query, onQuery = { query = it }) { onPicked() control.onPick(it) } }</ID>
+    <ID>OneDotPerExpression:ControlsChip.kt:it.chip.searchable</ID>
+    <ID>OneDotPerExpression:DiskQueuedQuestionsStore.kt:DiskQueuedQuestionsStore$AtomicFile(file).readFully().decodeToString()</ID>
+    <ID>OneDotPerExpression:DiskQueuedQuestionsStore.kt:DiskQueuedQuestionsStore$all.remove(chat.path).orEmpty()</ID>
+    <ID>OneDotPerExpression:DiskQueuedQuestionsStore.kt:DiskQueuedQuestionsStore$file.parentFile?.mkdirs()</ID>
+    <ID>OneDotPerExpression:FakeAgentChat.kt:FakeAgentChat$holding.toolCalls.map { if (it.awaits(call)) it.copy(permission = ToolCallPermission.Resolved(option)) else it }</ID>
+    <ID>OneDotPerExpression:FakeAgentChat.kt:FakeAgentChat$message.toolCalls.any { it.awaits(call) }</ID>
+    <ID>OneDotPerExpression:FakeAgentChat.kt:FakeAgentChat$selection.model?.let { offeredModels = offeredModels.copy(current = it) }</ID>
+    <ID>OneDotPerExpression:FakeAgentChat.kt:FakeAgentChat$shown .onStart { collectors.incrementAndGet() } .onCompletion { collectors.decrementAndGet() }</ID>
+    <ID>OneDotPerExpression:FakeAgentChat.kt:FakeAgentChat$shown.value.agentPersonas.any { it.id == persona }</ID>
+    <ID>OneDotPerExpression:FakeAgentChat.kt:FakeAgentChat$shown.value.messages.find { message -&gt; message.toolCalls.any { it.awaits(call) } }</ID>
+    <ID>OneDotPerExpression:FakeAgentChat.kt:FakeAgentChat$shown.value.messages.size</ID>
+    <ID>OneDotPerExpression:FakeChatFiles.kt:FakeChatFiles$generateSequence(0) { it + 1 } .map { n -&gt; "untitled${if (n == 0) "" else n}${ChatFile.CHAT_EXTENSION}" } .first { it !in held }</ID>
+    <ID>OneDotPerExpression:FakeQueuedQuestionsStore.kt:FakeQueuedQuestionsStore$held.remove(chat.path).orEmpty()</ID>
+    <ID>OneDotPerExpression:LabCommandFrames.kt:LabCommandFrames$runCatching { lenient.decodeFromString&lt;WireLabCommand&gt;(text) } .getOrNull() ?.takeIf { it.schemaId == LAB_COMMAND } ?.let { LabCommand(it.name, it.args, it.requestId, it.clientId) }</ID>
+    <ID>OneDotPerExpression:NotebookLabCommands.kt:(get(key) as? JsonPrimitive)?.takeIf { it.isString }?.content</ID>
+    <ID>OneDotPerExpression:NotebookLabCommands.kt:NotebookLabCommands$active?.type?.wireName</ID>
+    <ID>OneDotPerExpression:NotebookLabCommands.kt:NotebookLabCommands$args.text("content").orEmpty()</ID>
+    <ID>OneDotPerExpression:NotebookLabCommands.kt:NotebookLabCommands$failure::class.java.simpleName</ID>
+    <ID>OneDotPerExpression:NotebookLabCommands.kt:cell.type.wireName</ID>
+    <ID>OneDotPerExpression:NotebookLabCommands.kt:path.split('/').fold(ArrayDeque&lt;String&gt;()) { kept, segment -&gt; when (segment) { "", "." -&gt; Unit ".." -&gt; kept.removeLastOrNull() else -&gt; kept.addLast(segment) } kept }.joinToString("/")</ID>
+    <ID>OneDotPerExpression:OkHttpAgentChat.kt:OkHttpAgentChat$base.newBuilder().addPathSegments("ai/acp/permissions").build()</ID>
+    <ID>OneDotPerExpression:OkHttpAgentChat.kt:OkHttpAgentChat$base.newBuilder().addPathSegments("api/ai/personas/cancel").addQueryParameter("chat_id", chatId)</ID>
+    <ID>OneDotPerExpression:OkHttpAgentChat.kt:OkHttpAgentChat$base.newBuilder().addPathSegments("api/events").build()</ID>
+    <ID>OneDotPerExpression:OkHttpAgentChat.kt:OkHttpAgentChat$baseUrl.toHttpUrl().newBuilder() .addPathSegments("api/chat/ws") .addPathSegment(chatPath) .build()</ID>
+    <ID>OneDotPerExpression:OkHttpAgentChat.kt:OkHttpAgentChat$chat.fold.selected(persona)</ID>
+    <ID>OneDotPerExpression:OkHttpAgentChat.kt:OkHttpAgentChat$client.callWithToken(server, ioDispatcher) { base -&gt; url(base.newBuilder().addPathSegments("api/events").build()).post(body.toRequestBody(JSON_MEDIA_TYPE)) }.code</ID>
+    <ID>OneDotPerExpression:OkHttpAgentChat.kt:OkHttpAgentChat$failure::class.java.simpleName</ID>
+    <ID>OneDotPerExpression:OkHttpAgentChat.kt:OkHttpAgentChat$opened.bus?.close(NORMAL_CLOSURE, null)</ID>
+    <ID>OneDotPerExpression:OkHttpAgentChat.kt:OkHttpAgentChat$opened.socket.close(NORMAL_CLOSURE, null)</ID>
+    <ID>OneDotPerExpression:OkHttpAgentChat.kt:OkHttpAgentChat.Companion$fields["http"]?.let { " (http $it)" }.orEmpty()</ID>
+    <ID>OneDotPerExpression:OkHttpAgentChat.kt:OkHttpAgentChat.Companion$fields["message"]?.let { ": $it" }.orEmpty()</ID>
+    <ID>OneDotPerExpression:OkHttpAgentChat.kt:OkHttpAgentChat.TranscriptListener$connection.messages.map { it.toChatMessage(humans) }</ID>
+    <ID>OneDotPerExpression:OkHttpAgentChat.kt:OkHttpAgentChat.TranscriptListener$frame.message.toChatMessage(humans)</ID>
+    <ID>OneDotPerExpression:OkHttpChatFiles.kt:OkHttpChatFiles$base.newBuilder().addPathSegments("api/contents").build()</ID>
+    <ID>OneDotPerExpression:OkHttpChatFiles.kt:OkHttpChatFiles$contents.newBuilder().addPathSegments(chat.path).build()</ID>
+    <ID>OneDotPerExpression:OkHttpChatFiles.kt:OkHttpChatFiles$contents.newBuilder().addQueryParameter("content", "1").build()</ID>
+    <ID>OneDotPerExpression:OkHttpChatFiles.kt:OkHttpChatFiles$lenient.decodeFromString&lt;ListedEntry&gt;(body).path</ID>
+    <ID>OneDotPerExpression:OkHttpChatFiles.kt:OkHttpChatFiles$lenient.decodeFromString&lt;RootListing&gt;(body).content.filter(ListedEntry::isChat).map { ChatFile(it.path) }</ID>
+    <ID>OneDotPerExpression:PersonaEventsSubscription.kt:PersonaEventsSubscription$address.baseUrl.toHttpUrl().newBuilder().addPathSegments("api/events/subscribe").build()</ID>
+    <ID>OneDotPerExpression:PersonaStateFrames.kt:PersonaStateFrames$list.personas.map { AgentPersona(it.id, it.name) }</ID>
+    <ID>OneDotPerExpression:PersonaStateFrames.kt:PersonaStateFrames$runCatching { lenient.decodeFromString&lt;WirePersonaList&gt;(text) } .getOrNull() ?.takeIf { it.schemaId == PERSONAS } ?.let { list -&gt; PersonaList(list.chatId, list.personas.map { AgentPersona(it.id, it.name) }) }</ID>
+    <ID>OneDotPerExpression:PersonaStateFrames.kt:PersonaStateFrames$runCatching { lenient.decodeFromString&lt;WirePersonaState&gt;(text) } .getOrNull() ?.takeIf { it.schemaId == PERSONA_STATE } ?.toPersonaState()</ID>
+    <ID>OneDotPerExpression:QuestionQueue.kt:QuestionQueue$pending.firstOrNull()?.takeUnless { transcript.agentWriting || awaitingReply || it == held }</ID>
+    <ID>OneDotPerExpression:QuestionQueue.kt:QuestionQueue$pending.toMutableList().apply { set(at, into.trim()) }</ID>
+    <ID>OneDotPerExpression:QueuedQuestions.kt:draft.text.isNotBlank()</ID>
+    <ID>OneDotPerExpression:QueuedQuestions.kt:modifier.border(1.dp, MaterialTheme.colorScheme.outline, shape).testTag("chat-queued-row")</ID>
+    <ID>OneDotPerExpression:SlashCommands.kt:LocalWindowInfo.current.containerSize.height</ID>
+    <ID>OneDotPerExpression:SlashCommands.kt:command.description?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }</ID>
+    <ID>OneDotPerExpression:SpaceServerAnswer.kt:address.baseUrl.toHttpUrl()</ID>
+    <ID>OneDotPerExpression:SpaceServerAnswer.kt:failure::class.java.simpleName</ID>
+    <ID>OneDotPerExpression:SpaceServerAnswer.kt:it.body.string()</ID>
+    <ID>OneDotPerExpression:SpaceServerAnswer.kt:newCall(request).execute().use { SpaceServerAnswer(it.code, it.body.string()) }</ID>
+    <ID>OneDotPerExpression:ToolCallRows.kt:(permission as? ToolCallPermission.Resolved)?.chosen?.name</ID>
+    <ID>OneDotPerExpression:ToolCallRows.kt:call.chosenName?.let { Text("- $it", color = muted, style = MaterialTheme.typography.bodyMedium) }</ID>
+    <ID>OneDotPerExpression:ToolCallRows.kt:call.shownStatus.mark</ID>
+    <ID>OneDotPerExpression:ToolCallRows.kt:call.shownStatus.markColor(muted)</ID>
+    <ID>OneDotPerExpression:TranscriptFold.kt:TranscriptFold$id?.let(personasByChat::get).orEmpty()</ID>
+    <ID>OneDotPerExpression:TranscriptFold.kt:TranscriptFold$key?.let(commandsByPersona::get).orEmpty()</ID>
+    <ID>OneDotPerExpression:TranscriptFold.kt:TranscriptFold$key?.let(settingsByPersona::get).orEmpty()</ID>
+    <ID>OneDotPerExpression:TranscriptFold.kt:TranscriptFold$state.commands?.let { commandsByPersona[key] = it }</ID>
+    <ID>OneDotPerExpression:TranscriptFold.kt:TranscriptFold$state.models?.let { modelsByPersona[key] = it }</ID>
+    <ID>OneDotPerExpression:TranscriptFold.kt:TranscriptFold$state.settings?.let { settingsByPersona[key] = it }</ID>
+    <ID>UseOrEmpty:OkHttpAgentChat.kt:OkHttpAgentChat$(outcome as? LabCommandOutcome.Failed)?.let { mapOf("error" to it.error) } ?: emptyMap()</ID>
+  </CurrentIssues>
+</SmellBaseline>

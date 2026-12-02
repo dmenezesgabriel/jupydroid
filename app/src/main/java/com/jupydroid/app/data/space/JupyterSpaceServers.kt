@@ -44,5 +44,11 @@ class JupyterSpaceServers(private val serverFor: (spaceId: String, reportRunning
 
   override suspend fun stopAll() = synchronized(servers) { servers.values.toList() }.forEach { it.stop() }
 
-  private fun report(spaceId: String, up: Boolean) = runningIds.update { if (up) it + spaceId else it - spaceId }
+  private fun report(spaceId: String, up: Boolean) = runningIds.update { ids -> ids.withMembership(spaceId, up) }
+
+  /** A Space joins `running` when it went up and leaves it when it went down. */
+  private fun Set<String>.withMembership(spaceId: String, up: Boolean): Set<String> {
+    if (up) return this + spaceId
+    return this - spaceId
+  }
 }

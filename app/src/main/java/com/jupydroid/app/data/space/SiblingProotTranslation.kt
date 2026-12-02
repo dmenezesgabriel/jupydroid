@@ -37,7 +37,7 @@ object SiblingProotTranslation {
     val root = scan.rootfs
     val command = scan.command
     if (root == null || command == null) {
-      throw SiblingProotRefusal("the request names no ${if (root == null) "--rootfs" else "command"}")
+      throw SiblingProotRefusal("the request names no ${missingName(root)}")
     }
     val hostRootfs = inSpace(root, request.cwd, spaceDir)
     if (!hostRootfs.isDirectory) throw SiblingProotRefusal("rootfs '$root' is not a directory in the Space")
@@ -53,6 +53,12 @@ object SiblingProotTranslation {
     )
   }
 
+  /** What a refusal names: with no rootfs the request is about that, and otherwise about its command. */
+  private fun missingName(root: String?): String {
+    if (root == null) return "--rootfs"
+    return "command"
+  }
+
   /** The argv walk: options first, the first bare word opening the guest command. */
   private class ArgvScan(val rootfs: String?, val prootArgs: List<String>, val command: List<String>?)
 
@@ -62,17 +68,20 @@ object SiblingProotTranslation {
     var i = 0
     while (i < request.argv.size && request.argv[i].startsWith("-")) {
       val option = ArgvOption(request.argv[i], request.argv.getOrNull(i + 1))
-      when (option.name) {
-        in ROOTFS_FLAGS -> rootfs = option.requiredValue("names no rootfs")
-        in BIND_FLAGS -> prootArgs += option.asBind(request.cwd, spaceDir)
-        in PASSTHROUGH -> prootArgs += option.forwarded()
-        else -> throw option.refusal()
+      when (OPTION_ROLES[option.name]) {
+        OptionRole.ROOTFS -> rootfs = option.requiredValue("names no rootfs")
+        OptionRole.BIND -> prootArgs += option.asBind(request.cwd, spaceDir)
+        OptionRole.PASSTHROUGH -> prootArgs += option.forwarded()
+        null -> throw option.refusal()
       }
       i += option.consumed
     }
     val command = request.argv.subList(i, request.argv.size).takeIf { it.isNotEmpty() }
     return ArgvScan(rootfs, prootArgs, command)
   }
+
+  /** Rules 1–3 as roles: an option's name picks one, and a name in none of them is refused. */
+  private enum class OptionRole { ROOTFS, BIND, PASSTHROUGH }
 
   /**
    * One option, whether `--flag=v` or `--flag v`; [next] is the would-be separate value. A
@@ -82,38 +91,59 @@ object SiblingProotTranslation {
   private class ArgvOption(arg: String, next: String?) {
     val raw = arg
     val name = arg.substringBefore("=")
-    private val inline = if ('=' in arg) arg.substringAfter("=") else null
+    private val inline = inlineValueOf(arg)
     private val separate = next.takeIf { inline == null && name in VALUE_FLAGS }
-    val consumed = if (separate == null) 1 else 2
+    val consumed = listOfNotNull(name, separate).size
     val value = inline ?: separate
 
     fun requiredValue(what: String): String = value ?: throw SiblingProotRefusal("'$raw' $what")
 
     /** The option as proot should see it: the `--flag=v` raw, or the `-f v` pair rebuilt. */
-    fun forwarded(): List<String> = if (inline != null) listOf(raw) else listOfNotNull(name, separate)
+    fun forwarded(): List<String> {
+      if (inline != null) return listOf(raw)
+      return listOfNotNull(name, separate)
+    }
 
     /** `--bind=<src[:dst]>` - the source per rule 1, the guest-side destination untouched. */
     fun asBind(cwd: String, spaceDir: File): List<String> {
       val spec = requiredValue("names no bind")
       val src = spec.substringBefore(":")
       val dst = spec.substringAfter(":", "")
-      val source = if (src in HOST_PASSTHROUGH) {
-        src
-      } else {
-        inSpace(src, cwd, spaceDir).also {
-          if (!it.exists()) throw SiblingProotRefusal("bind source '$src' does not exist in the Space")
-        }.path
-      }
-      val bind = source + if (dst.isEmpty()) "" else ":$dst"
-      return if (inline != null) listOf("$name=$bind") else listOf(name, bind)
+      val bind = bindSourceOf(src, cwd, spaceDir) + destinationSuffix(dst)
+      if (inline != null) return listOf("$name=$bind")
+      return listOf(name, bind)
     }
 
     /** Named rather than forwarded - see rule 3. `-p` gets its own message: its need is known. */
-    fun refusal(): SiblingProotRefusal = when (name) {
-      "-p", "--port-forward" ->
-        SiblingProotRefusal("'$raw' asks for port redirection, which a sibling proot has no namespace for")
-      else -> SiblingProotRefusal("'$raw' is not an option the sibling spawn honours")
+    fun refusal(): SiblingProotRefusal {
+      if (name in PORT_FORWARD_FLAGS) {
+        return SiblingProotRefusal("'$raw' asks for port redirection, which a sibling proot has no namespace for")
+      }
+      return SiblingProotRefusal("'$raw' is not an option the sibling spawn honours")
     }
+  }
+
+  /**
+   * A bind source per rule 1: a host-passthrough name goes as sent, and anything else must resolve
+   * inside the Space - a source that is not there is refused rather than handed to proot.
+   */
+  private fun bindSourceOf(path: String, cwd: String, spaceDir: File): String {
+    if (path in HOST_PASSTHROUGH) return path
+    val resolved = inSpace(path, cwd, spaceDir)
+    if (!resolved.exists()) throw SiblingProotRefusal("bind source '$path' does not exist in the Space")
+    return resolved.path
+  }
+
+  /** The `--flag=v` value, or null when the option was written as a `-f v` pair. */
+  private fun inlineValueOf(arg: String): String? {
+    if ('=' !in arg) return null
+    return arg.substringAfter("=")
+  }
+
+  /** The guest-side destination rides on the bind only when the spec named one. */
+  private fun destinationSuffix(destination: String): String {
+    val suffix = ":$destination".takeIf { destination.isNotEmpty() }
+    return suffix.orEmpty()
   }
 
   /**
@@ -122,7 +152,8 @@ object SiblingProotTranslation {
    * refusal - `..` is the only escape an in-root path has.
    */
   private fun inSpace(path: String, cwd: String, spaceDir: File): File {
-    val inRoot = if (path.startsWith("/")) path else "$cwd/$path"
+    val relative = path.takeIf { !it.startsWith("/") }
+    val inRoot = relative?.let { "$cwd/$it" } ?: path
     val host = File(spaceDir, normalizeInRoot(inRoot).removePrefix("/")).canonicalFile
     val inside = host == spaceDir.canonicalFile || host.path.startsWith(spaceDir.canonicalFile.path + File.separator)
     if (!inside) throw SiblingProotRefusal("'$path' resolves outside the Space")
@@ -132,15 +163,20 @@ object SiblingProotTranslation {
   /** `.`/`..` resolved lexically, `..` at the root clamping there - an in-root path cannot climb out of its root. */
   private fun normalizeInRoot(path: String): String {
     val out = ArrayDeque<String>()
-    path.split("/").forEach { seg ->
-      when (seg) {
-        "", "." -> Unit
-        ".." -> out.removeLastOrNull()
-        else -> out.addLast(seg)
+    val segments = path.split("/")
+    segments.forEach { seg ->
+      if (seg == "..") {
+        out.removeLastOrNull()
+        return@forEach
       }
+      if (seg.isEmpty() || seg == ".") return@forEach
+      out.addLast(seg)
     }
     return "/" + out.joinToString("/")
   }
+
+  /** `-p`'s need is known, and it is the one refusal with a message of its own. */
+  private val PORT_FORWARD_FLAGS = setOf("-p", "--port-forward")
 
   /** Bind sources handed to the real host - pd's baseline (`--bind=/dev` and friends). */
   private val HOST_PASSTHROUGH = setOf(
@@ -163,4 +199,9 @@ object SiblingProotTranslation {
 
   private val ROOTFS_FLAGS = setOf("-r", "--rootfs")
   private val BIND_FLAGS = setOf("-b", "--bind")
+
+  /** Every option name and the rule that governs it; declared after the sets it reads, which is when they exist. */
+  private val OPTION_ROLES: Map<String, OptionRole> = ROOTFS_FLAGS.associateWith { OptionRole.ROOTFS } +
+    BIND_FLAGS.associateWith { OptionRole.BIND } +
+    PASSTHROUGH.associateWith { OptionRole.PASSTHROUGH }
 }

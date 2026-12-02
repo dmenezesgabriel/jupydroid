@@ -12,6 +12,8 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.util.concurrent.CyclicBarrier
+import kotlin.concurrent.thread
 
 /**
  * The bookkeeping behind `KernelSessions.ended` - the registry is what knows this process minted
@@ -134,7 +136,36 @@ class KernelSessionRegistryTest {
     assertEquals(emptySet<String>(), registry.liveIds)
   }
 
+  /**
+   * The gateway registers on whichever context connects and `running()` reads the map from the
+   * panel's own - two threads can touch it at once, and a `LinkedHashMap` written from two threads
+   * loses entries. A session lost here is one the Running panel never lists and never ends.
+   */
+  @Test
+  fun concurrentRegistrationsKeepEverySession() {
+    val registry = KernelSessionRegistry()
+    val start = CyclicBarrier(THREAD_COUNT)
+    val workers = (0 until THREAD_COUNT).map { threadIndex -> thread { registerMany(registry, threadIndex, start) } }
+    workers.forEach(Thread::join)
+
+    val all = registry.all
+    val live = registry.liveIds
+    assertEquals(THREAD_COUNT * PER_THREAD, all.size)
+    assertEquals(THREAD_COUNT * PER_THREAD, live.size)
+  }
+
+  private fun registerMany(registry: KernelSessionRegistry, threadIndex: Int, start: CyclicBarrier) {
+    start.await()
+    repeat(PER_THREAD) { index ->
+      val serverSessionId = "ss$threadIndex-$index"
+      registry.register(SESSION.copy(id = "c$threadIndex-$index", serverSessionId = serverSessionId), "n.ipynb")
+    }
+  }
+
   private companion object {
+    const val THREAD_COUNT = 8
+    const val PER_THREAD = 100
+
     val SESSION = KernelSession(
       id = "c1",
       spaceId = "base",

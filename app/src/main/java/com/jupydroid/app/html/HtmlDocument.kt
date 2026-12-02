@@ -44,14 +44,15 @@ object HtmlDocument {
   private fun Element.blocks(): List<RichBlock> {
     val blocks = mutableListOf<RichBlock>()
     val loose = mutableListOf<RichInline>()
-    childNodes().filterNot { it.isIgnored() }.forEach { node ->
+    val children = childNodes().filterNot { it.isIgnored() }
+    children.forEach { node ->
       val nested = node.asBlocks()
       if (nested == null) {
         loose += node.asInlines()
-      } else {
-        blocks += loose.takeParagraph()
-        blocks += nested
+        return@forEach
       }
+      blocks += loose.takeParagraph()
+      blocks += nested
     }
     return blocks + loose.takeParagraph()
   }
@@ -59,20 +60,8 @@ object HtmlDocument {
   /** Null means "this is inline"; an empty list means a container that held nothing. */
   private fun Node.asBlocks(): List<RichBlock>? {
     val element = this as? Element ?: return null
-    return when (val tag = element.tagName()) {
-      "h1", "h2", "h3", "h4", "h5", "h6" ->
-        listOf(RichBlock.Heading(tag.last().digitToInt(), element.childInlines()))
-      "p" -> listOf(RichBlock.Paragraph(element.childInlines()))
-      "pre" -> listOf(RichBlock.CodeBlock(element.wholeText().trim('\n'), language = null))
-      "blockquote" -> listOf(RichBlock.BlockQuote(element.blocks()))
-      "ul" -> listOf(RichBlock.ListBlock(ordered = false, startFrom = 1, items = element.items()))
-      "ol" -> listOf(RichBlock.ListBlock(ordered = true, startFrom = element.startFrom(), items = element.items()))
-      "hr" -> listOf(RichBlock.ThematicBreak)
-      "table" -> element.asTable()
-      // A container has no shape of its own; its children flatten into the document.
-      in CONTAINER_TAGS -> element.blocks()
-      else -> null
-    }
+    val build = BLOCK_BUILDERS[element.tagName()]
+    return build?.invoke(element)
   }
 
   private fun Element.items(): List<List<RichBlock>> = children().filter { it.tagName() == "li" }.map { it.blocks() }
@@ -83,9 +72,30 @@ object HtmlDocument {
   private fun MutableList<RichInline>.takeParagraph(): List<RichBlock> {
     val run = trimEdges()
     clear()
-    return if (run.isEmpty()) emptyList() else listOf(RichBlock.Paragraph(run))
+    val paragraph = listOf(RichBlock.Paragraph(run)).takeIf { run.isNotEmpty() }
+    return paragraph.orEmpty()
   }
 
   private val CONTAINER_TAGS =
     setOf("div", "span", "section", "article", "figure", "figcaption", "main", "center", "details")
+
+  /**
+   * One builder per tag that becomes a block. A container has no shape of its own, so its own
+   * builder flattens its children into the document.
+   */
+  private val BLOCK_BUILDERS: Map<String, (Element) -> List<RichBlock>> = buildMap {
+    for (level in 1..6) {
+      this["h$level"] = { element -> listOf(RichBlock.Heading(level, element.childInlines())) }
+    }
+    this["p"] = { element -> listOf(RichBlock.Paragraph(element.childInlines())) }
+    this["pre"] = { element -> listOf(RichBlock.CodeBlock(element.wholeText().trim('\n'), language = null)) }
+    this["blockquote"] = { element -> listOf(RichBlock.BlockQuote(element.blocks())) }
+    this["ul"] = { element -> listOf(RichBlock.ListBlock(ordered = false, startFrom = 1, items = element.items())) }
+    this["ol"] = { element ->
+      listOf(RichBlock.ListBlock(ordered = true, startFrom = element.startFrom(), items = element.items()))
+    }
+    this["hr"] = { _ -> listOf(RichBlock.ThematicBreak) }
+    this["table"] = { element -> element.asTable() }
+    CONTAINER_TAGS.forEach { tag -> this[tag] = { element -> element.blocks() } }
+  }
 }

@@ -52,12 +52,13 @@ fun RichTable(table: RichBlock.Table, modifier: Modifier = Modifier) {
     // table, because every cell is measured to fill its slot exactly - so they tile into
     // full-width stripes with no second pass over the geometry.
     content = {
-      table.rows.forEachIndexed { row, cells ->
+      val rows = table.rows
+      rows.forEachIndexed { row, cells ->
         // Under `thead`, not under every `th`: a pandas index cell is a header cell in a body
         // row, and ruling each one draws a line across the middle of the table.
         val underlined = cells.isHeaderRow()
         cells.forEach {
-          CellText(it, if (row in striped) stripe else Color.Transparent, rule, underlined)
+          CellText(it, stripe.takeIf { row in striped } ?: Color.Transparent, rule, underlined)
         }
       }
     },
@@ -121,12 +122,12 @@ private fun Placeable.PlacementScope.placeGrid(grid: List<List<Placeable>>, rowH
  */
 @Composable
 private fun CellText(cell: TableCell, background: Color, rule: Color, underlined: Boolean) {
-  val underline = if (underlined) Modifier.drawBehind { drawHeaderRule(rule) } else Modifier
+  val underline = Modifier.drawBehind { drawHeaderRule(rule) }.takeIf { underlined } ?: Modifier
   Text(
     text = cell.inlines.toAnnotatedString(richInlineStyles()),
     style = MaterialTheme.typography.bodySmall,
     color = MaterialTheme.colorScheme.onSurface,
-    fontWeight = if (cell.isHeader) FontWeight.Bold else null,
+    fontWeight = FontWeight.Bold.takeIf { cell.isHeader },
     textAlign = cell.alignment.asTextAlign(),
     modifier = Modifier.background(background).then(underline).padding(CELL_PADDING),
   )

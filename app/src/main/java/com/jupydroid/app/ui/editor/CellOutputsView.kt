@@ -84,7 +84,7 @@ private fun RenderedOutputs(
   // Past the early return, so a re-run - which empties the outputs first - drops it, as it drops
   // `OutputText`'s own. Applied scrolled or not: the box bounds the height, not the drawing.
   var showAllOutputs by rememberSaveable { mutableStateOf(false) }
-  val drawnCount = if (showAllOutputs) null else drawnOutputCountOf(outputs)
+  val drawnCount = drawnOutputCountOf(outputs).takeIf { !showAllOutputs }
   // A prefix of the outputs renders to a prefix of `rendered`, so `search` keeps its indices.
   val drawn = drawnCount?.let { outputs.take(it).mapNotNull { output -> output.render() } } ?: rendered
   val onShowMore = drawnCount?.let { { showAllOutputs = true } }
@@ -94,11 +94,16 @@ private fun RenderedOutputs(
   val currentHitUndrawn = drawnCount != null && isCurrentHitUndrawn(search, drawn.size)
   LaunchedEffect(currentHitUndrawn) { if (currentHitUndrawn) showAllOutputs = true }
   Spacer(modifier = Modifier.height(Spacing.xs))
-  when {
-    // Collapsed beats scrolled: there is no height to bound when nothing is drawn.
-    hidden -> CollapsedCell(rendered.collapsedPreview(), COLLAPSED_OUTPUTS, onExpand)
-    scrolled -> ScrolledOutputs(drawn, search, onShowMore)
-    else -> OutputColumn(drawn, search, { outputLineWindowOf(it) }, onShowMore, modifier = Modifier.fillMaxWidth())
+  when (outputsShapeOf(hidden, scrolled)) {
+    OutputsShape.COLLAPSED -> CollapsedCell(rendered.collapsedPreview(), COLLAPSED_OUTPUTS, onExpand)
+    OutputsShape.SCROLLED -> ScrolledOutputs(drawn, search, onShowMore)
+    OutputsShape.WHOLE -> OutputColumn(
+      drawn,
+      search,
+      { outputLineWindowOf(it) },
+      onShowMore,
+      modifier = Modifier.fillMaxWidth(),
+    )
   }
 }
 
@@ -204,7 +209,7 @@ private fun OutputText(
   // Per output and saveable, as JupyterLab's "Show more outputs" is per output area and lasts the
   // widget's life: a re-run empties the outputs first, which drops this, so the next run is cut again.
   var showAll by rememberSaveable { mutableStateOf(false) }
-  val window = if (showAll) null else lineCut(output.text)
+  val window = lineCut(output.text).takeIf { !showAll }
   // The line cut gives way to a stepped-onto hit as the count cut does - see `RenderedOutputs`.
   // Only `current`: typing a query counts its hits and draws none, as `startQuery` scrolls to none.
   val current = search.current?.takeIf { search.currentStepped }

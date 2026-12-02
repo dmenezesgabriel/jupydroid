@@ -20,18 +20,22 @@ import kotlinx.serialization.json.jsonPrimitive
  */
 internal object LspDefinition {
   fun locationsFrom(result: JsonElement?): List<LanguageLocation> {
-    val elements = when (result) {
-      is JsonArray -> result
-      is JsonObject -> listOf(result)
-      else -> return emptyList()
-    }
+    val elements = locationElementsOf(result)
     return elements.mapNotNull(::locationFrom)
+  }
+
+  /** `Location`, `Location[]`, `LocationLink[]` or `null` (LSP 3.17) - anything else is nothing. */
+  private fun locationElementsOf(result: JsonElement?): List<JsonElement> {
+    val location = result as? JsonObject
+    if (result is JsonArray) return result
+    return listOfNotNull(location)
   }
 
   private fun locationFrom(element: JsonElement): LanguageLocation? {
     val location = element as? JsonObject
     val uri = location?.get("uri")?.jsonPrimitive?.contentOrNull
     val range = (location?.get("range") as? JsonObject)?.let(LspWire::languageRange)
-    return if (uri != null && range != null) LanguageLocation(uri, range) else null
+    if (uri == null || range == null) return null
+    return LanguageLocation(uri, range)
   }
 }

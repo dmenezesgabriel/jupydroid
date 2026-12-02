@@ -2,8 +2,10 @@ package com.jupydroid.app.ui.editor
 
 import com.jupydroid.app.domain.model.Cell
 import com.jupydroid.app.domain.model.CellKind
+import com.jupydroid.app.domain.model.CellOutput
 import com.jupydroid.app.domain.model.CompiledQuery
 import com.jupydroid.app.domain.model.SearchQuery
+import com.jupydroid.app.domain.model.StreamName
 import com.jupydroid.app.domain.model.compile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -66,6 +68,26 @@ class SearchHitTest {
   @Test
   fun aNotebookWithNoHitsHasNone() {
     assertEquals(emptyList<SearchHit>(), notebook(code("a", "dog")).searchHits(cat))
+  }
+
+  /**
+   * Both filters at once: only the marked cells are walked, and inside one of them the source
+   * comes before what it printed - the two conditions compose instead of either one winning.
+   */
+  @Test
+  fun theSelectionAndOutputFiltersCompose() {
+    val state = EditorUiState(
+      cells = listOf(code("a", "print('cat')"), code("b", "cat")),
+      selectedCellId = "a",
+      anchorCellId = "a",
+      loaded = true,
+      outputs = mapOf("a" to listOf(CellOutput.Stream(StreamName.STDOUT, "cat printed"))),
+    )
+
+    assertEquals(
+      listOf(SearchHit("a", 7..9), SearchHit("a", 0..2, outputAt = 0)),
+      state.searchHits(cat, includeOutputs = true, onlySelected = true),
+    )
   }
 
   /** `'-/-'` when there is nothing to count (`packages/documentsearch/src/searchview.tsx:345-351`). */

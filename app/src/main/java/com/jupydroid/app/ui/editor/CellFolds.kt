@@ -70,5 +70,11 @@ private fun EditorUiState.toCodeCellIds(cellIds: List<String>): List<String> =
 private fun EditorUiState.folding(cellIds: List<String>, fold: (Cell) -> Cell): EditorUiState {
   val folding = cellIds.toSet()
   if (cells.none { it.id in folding }) return this
-  return copy(cells = cells.map { if (it.id in folding) fold(it) else it }, dirty = true)
+  return copy(
+    cells = cells.map { cell ->
+      if (cell.id !in folding) return@map cell
+      fold(cell)
+    },
+    dirty = true,
+  )
 }

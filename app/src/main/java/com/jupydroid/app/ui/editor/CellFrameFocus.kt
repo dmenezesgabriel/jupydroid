@@ -113,15 +113,14 @@ internal fun Modifier.headCellFrame(
 @Composable
 internal fun Modifier.cellChromeTap(enabled: Boolean, cellId: String, onChromeTap: () -> Unit): Modifier {
   val tap by rememberUpdatedState(onChromeTap)
-  val tapped = if (enabled) {
-    pointerInput(Unit) {
+  val tapped = when (enabled) {
+    true -> pointerInput(Unit) {
       awaitEachGesture {
         awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
         tap()
       }
     }
-  } else {
-    this
+    false -> this
   }
   return semantics { cellFrameId = cellId }.then(tapped)
 }

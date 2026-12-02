@@ -176,13 +176,11 @@ class SessionSocket(
    * completion has an answer for that. [recoverOnce] either makes the socket usable or throws,
    * so there is no third outcome to report.
    */
-  private suspend fun greetOrRecover(mayRestartTheKernel: Boolean): Boolean = when {
-    greetKernel() -> true
-    !mayRestartTheKernel -> false
-    else -> {
-      recoverOnce()
-      true
-    }
+  private suspend fun greetOrRecover(mayRestartTheKernel: Boolean): Boolean {
+    val greeted = greetKernel()
+    if (greeted || !mayRestartTheKernel) return greeted
+    recoverOnce()
+    return true
   }
 
   /**
@@ -246,7 +244,7 @@ class SessionSocket(
         }
     }
     log.reached(
-      if (answered != null) KernelLog.GREET_ANSWERED else KernelLog.GREET_TIMED_OUT,
+      KernelLog.GREET_ANSWERED.takeIf { answered != null } ?: KernelLog.GREET_TIMED_OUT,
       mapOf("sessionId" to sessionId),
     )
     return answered != null

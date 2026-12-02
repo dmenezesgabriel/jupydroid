@@ -88,21 +88,23 @@ internal fun AnnotatedString.withSearchMatches(
  * a heading's number depends on every heading before it, where a cell's matches depend only on
  * that cell, so there is nothing to thread and nothing quadratic to avoid.
  */
-fun EditorUiState.searchHighlightOf(cellId: String, outputAt: Int? = null): CellSearchHighlight {
-  val searching = search ?: return CellSearchHighlight.NONE
-  val mine = searching.hits.filter { it.cellId == cellId && it.outputAt == outputAt }
-  return if (mine.isEmpty()) {
-    // Its own answer rather than an empty list, so a cell with no matches compares equal to every
-    // other cell with none and stays skippable through recomposition.
-    CellSearchHighlight.NONE
-  } else {
-    val current = searching.currentHit()?.takeIf { it.cellId == cellId && it.outputAt == outputAt }?.range
-    CellSearchHighlight(
-      matches = mine.map { it.range },
-      current = current,
-      currentStepped = current != null && searching.currentStepped,
-    )
-  }
+fun EditorUiState.searchHighlightOf(cellId: String, outputAt: Int? = null): CellSearchHighlight =
+  search?.highlightOf(cellId, outputAt) ?: CellSearchHighlight.NONE
+
+/**
+ * The one cell's highlight, or its own empty answer - not an empty list, so a cell with no
+ * matches compares equal to every other cell with none and stays skippable through recomposition.
+ */
+private fun SearchState.highlightOf(cellId: String, outputAt: Int?): CellSearchHighlight {
+  val mine = hits.filter { it.cellId == cellId && it.outputAt == outputAt }
+  if (mine.isEmpty()) return CellSearchHighlight.NONE
+  val standing = currentHit()?.takeIf { it.cellId == cellId && it.outputAt == outputAt }
+  val current = standing?.range
+  return CellSearchHighlight(
+    matches = mine.map { it.range },
+    current = current,
+    currentStepped = current != null && currentStepped,
+  )
 }
 
 /** The hit the arrows are on, or null when they are on none. */
@@ -117,9 +119,7 @@ val SearchState.currentHitCellId: String? get() = currentHit()?.cellId
  * Empty while nothing is searching outputs, which is the ordinary case - so a cell whose outputs
  * hold no matches hands the same empty list every other one does and stays skippable.
  */
-fun EditorUiState.outputSearchHighlightsOf(cellId: String): List<CellSearchHighlight> =
-  if (search?.outputsSearched != true) {
-    emptyList()
-  } else {
-    renderedOutputsOf(cellId).indices.map { searchHighlightOf(cellId, outputAt = it) }
-  }
+fun EditorUiState.outputSearchHighlightsOf(cellId: String): List<CellSearchHighlight> {
+  if (search?.outputsSearched != true) return emptyList()
+  return renderedOutputsOf(cellId).indices.map { searchHighlightOf(cellId, outputAt = it) }
+}

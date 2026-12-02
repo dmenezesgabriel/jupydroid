@@ -64,6 +64,9 @@ Five, each obliging something different. The full definition is in
 | Code health | `AUD-011` | examined — below |
 | Security posture | `AUD-012` | examined — below |
 | Visual consistency and the theme matrix | `AUD-014` | examined — below, the tablet half's verdicts (two panes, then one pane: the tab surfaces, the launcher, the side panels, More's rail, the Spaces home and the dialogs), the high-contrast verdict, the phone half at one pane and the insets, gaps and unused space of the tablet at two panes, at one pane and in the dialogs, and of the phone, and the touch targets and names off the captured dumps, and 200% font scale on the tablet at two panes, at one pane and in the dialogs, and on the phone |
+| Object calisthenics | `AUD-015` | examined — below, the four-rule census and its verdicts, the detector adopted in the gates behind per-compilation baselines |
+| Call graph and the concurrency surface | `AUD-016` | examined — below, the resolved walk (716 entries, 34,332 edges, every entry rooted), the cost read, the race survey (469 sites, 0 determinable `UNCONFINED`), the two defects fixed and the gate decision (ADR-0186) |
+| Memory, CPU and storage (the app's footprint) | `AUD-017` | examined — below, the five journeys on both install devices, the cold path, the notebook, the long session, the payload and the Space's tree, the runtime's boot, import and directory growth; seven gaps, one defect and six fix items |
 
 ---
 
@@ -4593,4 +4596,699 @@ adb shell settings put system font_scale 2.0                                    
 grep -rn 'Icon(' app/src/main --include='*.kt' | wc -l                           # 98 icon sites, none sized from the font
 grep -rnE 'Icon\(' -A4 app/src/main --include='*.kt' | grep -oE 'size\([A-Za-z_0-9.]+\)' | sort | uniq -c   # the 11 fixed sizes
 python3 scripts/read_font_scale_fit.py <dir>/scale-1.0/device-night-no/app-System <dir>/scale-2.0/device-night-no/app-System 240  # the dumps the ratios come off
+```
+
+## Object calisthenics — `AUD-015`
+
+**The surface is the Kotlin tree's own style against four rules — `else` leaves, control-flow
+nesting, chain traversals and abbreviated names — measured by a detekt ruleset written for the
+audit.** There is no reference command surface here either (the `AUD-011` shape): the rules
+restate or propose Working-Agreement prose, not a package's commands, so
+`read_ledger_partition.py` and `read_ledger_verdicts.py` have nothing to own and are unchanged.
+What the census produces is a count per rule, per module, per source set — T3 turns those counts
+into verdicts.
+
+**The detector is `:detekt-rules`** — a plain JVM module whose `JupydroidRuleSetProvider`
+registers four rules through detekt's ServiceLoader, wired into consumers by
+`detektPlugins(project(":detekt-rules"))` (`detekt-rules/` and the four `detektPlugins` call sites
+in `app`, `extension-api`, `extensions/git`, `extensions/ai` `build.gradle.kts`). Each rule's
+predicate is pinned as fixture Kotlin in `detekt-rules/src/test/resources/cases/` — what counts
+and what does not is tested, not argued:
+
+| Rule | Predicate the census counts | Pinned at |
+|---|---|---|
+| `NoElse` | every `else` leaf — an `if`'s else keyword (each `else if` link its own) and a `when` entry's `else ->`, reported with the kind in the message | `ElseBranches.kt` |
+| `NestedControlFlowDepth` | `if`/`when`/`for`/`while`/`do`/`try` and lambdas each +1 inside a function body, per named declaration — a named `fun`/`class` is a boundary, not another level | `NestedControlFlow.kt` |
+| `OneDotPerExpression` | `.` and `?.` links in the outermost `KtQualifiedExpression`, reported at two or more; `::` is a reference not a traversal; a head resolving to a package or a class (`kotlin.collections.listOf`, `LocalFoo.current`) is qualification, exempt; a head typed as a `builderTypes` entry is a fluent builder, exempt. `RequiresAnalysisApi` | `DotChains.kt` |
+| `NoAbbreviatedNames` | a declared name (function, property, parameter, class, type parameter) whose camelCase/snake_case tokens contain a token of the `abbreviations` dictionary — token-level, so `count` does not match `cnt` but `cfg_document` matches `cfg` | `AbbreviatedNames.kt` |
+
+**How the measurement runs.** The ruleset stays inactive until `config/detekt/detekt.yml` carries
+a `jupydroid:` block, so the census appended one, ran detekt, harvested
+`*/build/reports/detekt/*.md` and reverted the file. Two findings about the machinery itself:
+
+- **`RequiresAnalysisApi` rules only run in `full` analysis.** The aggregate `detekt` task passes
+  `--analysis-mode light`; the per-compilation tasks the `dev.detekt` plugin registers —
+  `detektDebug`, `detektDebugUnitTest`, `detektDebugAndroidTest` on Android modules, `detektMain` /
+  `detektTest` on JVM ones — pass the compilation's `--classpath` and run `full`. Under `light`
+  `OneDotPerExpression` was skipped silently (the descriptor is dropped with "'<name>' requires
+  type resolution but it was run without it"): three rules counted, a fourth ruled zero by
+  absence. The census below is the `full` run.
+- **`androidTest` is outside the aggregate task's scope.** The light `detekt` read 1,196 kt files
+  on `:app`; the three per-compilation tasks read 675 + 521 + 278 = **1,474** — the difference is
+  `src/androidTest` to the file. The per-compilation run is also the complete one.
+
+**References — 0 of 7 enforce these rules.** A mature project's toolchain enforcing object
+calisthenics would have been the model; none does, so the census is measured against our own
+stated style (the `AUD-011` verdicts for "early returns" and "max 2 levels" stand as `convention`
+until T3 re-judges them):
+
+| Reference | Enforces any of the four? | Closest mechanism |
+|---|---|---|
+| `vscode` @ `3f3380c668d07649b953eb8278354b2f263ea6ff` | no | `naming-convention` limited to PascalCase classes; hygiene filters cover copyright, indentation, unicode |
+| `jupyterlab` @ `7f0e690680a763d3c3db5dc0231803b0ba0e1e12` | adjacent | `switch-exhaustiveness-check: error` — the constructive half of no-`else`: an exhaustive `when` needs no `else` arm |
+| `intellij-community` @ `406a27a8da071c59b052719fe6f1208c613e96b5` | no | `.editorconfig` formatting plus a fatal-errors-only Qodana profile; its own tree uses `else` pervasively |
+| `vscode-jupyter` @ `f01d80ca0aa0dfdfa1d2e10a08943e12b776d155` | no | prettier + `@typescript-eslint` defaults |
+| `termux-app` @ `3df69d1da197dd9bd71a3bafd902dffd720576b4` | no | `.editorconfig` plus Android lint defaults |
+| `jediterm` @ `377b76e682a5f86bcbb18a318386f530dbebf5c1` | no | `ij_any_else_on_new_line` places the `else`; it does not ban it |
+| `winlator` @ `fb66541b93a4eb3ee585a433b4c7b20544d58e40` | no | no workflows, no lint configuration |
+| the shipped rootfs | n/a | a Python artifact the gates watch, not a watcher (`AUD-011`'s verdict) |
+
+**The census.** 1,611 kt files across five modules and three source sets, `allowedDepth: 1`,
+`builderTypes` = `java.lang.StringBuilder`/`java.lang.StringBuffer`, and a 62-token candidate
+dictionary of word-shortenings (`args`, `btn`, `cfg`, `ctx`, `env`, `mgr`, `msg`, `num`, `op`,
+`param`, `spec`, `tmp`, … — standard acronyms like `ui`/`api`/`sdk` excluded). **12,382** findings:
+
+| Rule | app | extension-api | extensions/git | extensions/ai | detekt-rules | Total |
+|---|---|---|---|---|---|---|
+| `NoElse` | 781 | 2 | 3 | 36 | 0 | **822** — 629 `else` keywords, 193 `else ->` entries |
+| `NestedControlFlowDepth` | 2,172 | 6 | 14 | 142 | 0 | **2,334** — depth 2: 1,689; 3: 445; 4: 156; 5: 34; 6: 7; 7: 2; 8: 1 |
+| `OneDotPerExpression` | 8,424 | 13 | 26 | 375 | 22 | **8,860** — 2 links: 6,567; 3: 1,766; 4: 430; 5: 78; 6: 12; 7: 3; 8: 2; 11: 1; 13: 1 |
+| `NoAbbreviatedNames` | 354 | 0 | 0 | 12 | 0 | **366** — tokens: `spec` 99, `env` 66, `args` 55, `msg` 52, `params` 23, `seq`/`op` 10, `img` 9, `tmp` 8, eighteen more ≤5 |
+
+The shapes T3's open decisions now hang on: chains live in test code (`src/test` +
+`src/androidTest` carry 7,062 of 8,860 — fixtures, scripted fakes and assertion fluents, against
+1,798 in `src/main`); `else ->` entries are a quarter of rule 1's leaves and sit mostly in `when`
+over open subjects; nesting beyond depth 4 is 44 sites, not a tail; and `spec` is half the
+abbreviation count because `*_SPEC` constants name kernel/space specifications — a dictionary
+call, not a typo count.
+
+Produced, never stored — at measurement time the activation block was appended for the run and
+reverted afterward (`git status` read clean on `config/detekt/detekt.yml`). The `jupydroid:` block
+is committed since the gate task landed, and each module's generated
+`detekt-baseline-<compilation>.xml` suppresses every finding below: the same run now reports green,
+and the census reproduces with the baseline files moved aside:
+
+```sh
+# append the jupydroid: block to config/detekt/detekt.yml (NoElse, NestedControlFlowDepth
+# allowedDepth 1, OneDotPerExpression builderTypes, NoAbbreviatedNames abbreviations), then:
+scripts/gradlew-jbr --stop                                   # only if the daemon cached a stale ruleset jar
+scripts/gradlew-jbr :app:detektDebug :app:detektDebugUnitTest :app:detektDebugAndroidTest \
+  :extension-api:detektDebug :extension-api:detektDebugUnitTest \
+  :extensions:git:detektDebug :extensions:git:detektDebugUnitTest \
+  :extensions:ai:detektDebug :extensions:ai:detektDebugUnitTest \
+  :detekt-rules:detektMain :detekt-rules:detektTest
+grep -hE "^### jupydroid," */build/reports/detekt/*.md extensions/*/build/reports/detekt/*.md
+grep -hoE "nests control flow [0-9]+ levels" <reports> | sort | uniq -c        # the depth histogram
+grep -hoE "chains [0-9]+ traversals" <reports> | sort -n | uniq -c             # the chain histogram
+grep -hoE "abbreviated token \`[a-z]+\`" <reports> | sort | uniq -c | sort -rn # the token census
+git checkout config/detekt/detekt.yml
+# per-rule tests: scripts/gradlew-jbr :detekt-rules:test
+# the fail-closed proof: the same run without the jupydroid: block reports zero jupydroid findings
+```
+
+### The verdicts
+
+`T3`. **The reference verdict is `absent` for all four rules** — no reference toolchain holds a
+calisthenics rule on its own tree, and jupyterlab's `switch-exhaustiveness-check` is the adjacent
+mechanism for rule 1's `else ->` half only. 0 of 7 is the finding, not a reason to drop: adoption
+is the item's mandate, so the verdicts judge the *debt each adoption costs* and the classes the
+counts split into. A debt class's obligation is a `GAP-NNN` in `architecture.md` §11; the fix items
+that repair the debt are `T5`'s to name; the gate each adopted rule joins is `T4`'s.
+
+| Finding class | Measured | Verdict | Obligation |
+|---|---|---|---|
+| `else` keywords, expression position (`= if (c) a else b`, `return if`, lambda bodies, arguments) | ~460 of 629 | **absent** | `GAP-214` — Kotlin's ternary; repair restructures to `?:`, `takeIf` or a statement plus early return |
+| `else` keywords, statement position | ~169 of 629 | **absent** | `GAP-214` — guard clauses and early returns |
+| `else ->` on an enum/sealed subject | 16 of the 97 subject-`when` sites in `src/main` | **absent** | `GAP-214` — drop the arm and let the compiler prove exhaustiveness (jupyterlab's shape): `CellAction`, `CellOutput`, `CellKind`, `EscapeState`, `NotebookChordIntent`, `LauncherCommand`, `KernelChoice`, `CompiledQuery`, kotlinx's `JsonElement` |
+| `else ->` on an open subject or a subject-less `when {}` | 162 in `src/main`, 15 in test sources | **absent** | `GAP-214` — repair is a restructure: an exhaustive hierarchy or a guarded chain, not a keyword swap |
+| control flow past the stated two levels | 645 of 2,334 (266 in `src/main`) | **absent** | `GAP-215` — "max 2 levels of indentation" measured; depth 1 (proposed) vs 2 (stated) is `T4`'s `allowedDepth` call — 1,689 sit at depth 2 |
+| nesting tail, depth ≥5 | 26 in `src/main`, 24 lambda-driven | **absent** | `GAP-215` — Compose content blocks and `buildJsonObject` trees, sequenced apart from the control-flow repairs |
+| chain traversals, `src/main` | 1,798 of 8,860 | **absent** | `GAP-216` — real tell-don't-ask (`row.heading.key`, `uiState.value.notebookId`, `capped.matches.size`) beside the idioms the predicate also counts (`model[field]?.jsonPrimitive?.content`, `listFiles().orEmpty().asList()`) |
+| chain traversals, `src/test` + `src/androidTest` | 7,062 of 8,860 | **absent** | `GAP-216` — fixtures, scripted fakes and assertion fluents; the repair items sequence `src/main` first |
+| abbreviation tokens after exclusions | ~201 of 366 | **absent** | `GAP-217` — `args` 55, `msg` 52, `params` 23 and the ≤10 tail |
+| `spec` (99) and `env` (66) tokens | 165 of 366 | `adapted` | the domain's own vocabulary — `KernelSpec`, `kernelspec`, the shipped `jupydroid-env` tool, a kernelspec's `env` wire key — the enforced dictionary is pinned from this census at `T4`, not counted as debt |
+| the commit gate's detekt wiring | light-mode, `main`+`test` only | **absent** | `GAP-218` — `RequiresAnalysisApi` rules never fire and `src/androidTest` is unseen until the hook runs the per-compilation tasks (`detektDebug*`/`detektMain`/`detektTest`) |
+
+**No `undocumented`, no `defect`.** Every difference a verdict names has its reason in writing —
+the fixtures pin what each rule counts, and the domain-vocabulary call is recorded beside its
+row — and nothing measured behaves against its own intent: the light-mode hole is in the
+*wiring* (`absent`), not in `OneDotPerExpression`, whose `RequiresAnalysisApi` declaration is the
+honest answer a `light` run drops. Method, where a read was by hand (ADR-0067: a verdict with a
+stated method beats a number with none): the `else ->` subjects were classified by reading each
+site's enclosing `when` — 97 subject sites of the 178, 16 resolving to an enum/sealed/kotlinx-sealed type;
+the expression-vs-statement `else` split classifies the `if`'s own line (`= if (`, `return if`,
+`-> if`, `, if`, `{ if` are expression position) and is approximate; the depth≥5 tail was read
+site by site. The splits:
+
+```sh
+# per-rule, per-source-set counts off the reports the census left on disk
+# (the per-compilation names only — detekt.xml is the aggregate light run, partial by design)
+for f in app extension-api detekt-rules extensions/git extensions/ai; do
+  echo "== $f"; grep -hoE 'source="detekt.(NoElse|NestedControlFlowDepth|OneDotPerExpression|NoAbbreviatedNames)"' \
+    $f/build/reports/detekt/{debug,debugUnitTest,debugAndroidTest,main,test}.xml 2>/dev/null | sort | uniq -c
+done
+# `else ->` sites with their enclosing when's subject — the sealed/enum read starts there
+grep -oE 'source="detekt.NoElse"' app/build/reports/detekt/debug.xml | wc -l   # 684 in src/main
+grep -rnoE '\}\s*else\s+if' app/src/main extension-api/src/main extensions/*/src/main --include='*.kt'
+# the depth>=5 tail — 26 sites, 24 under ui/ or in DSL builders
+grep -hoE "nests control flow [5-9] levels" app/build/reports/detekt/debug.md | sort | uniq -c
+# the abbreviation token census — spec/env excluded as domain vocabulary
+grep -hoE "abbreviated token \`[a-z]+\`" */build/reports/detekt/*.md extensions/*/build/reports/detekt/*.md | sort | uniq -c | sort -rn
+```
+
+## Call graph — `AUD-016`
+
+**The surface is our own runtime call graph: every place control enters our code walked to its
+leaves, and the cost and concurrency facts read off the walk.** There is no reference surface —
+0 of 7 ship a call-graph walker (the references own the *repair* vocabulary: vscode's
+`async.ts` primitives, intellij's `MergingUpdateQueue`/`Alarm`/`EdtInvocationManager`) — so the
+walk is our machinery, built the AUD-015 way: `:call-graph`, a plain JVM module whose
+`StandaloneAnalysisAPISession` resolves every `KtCallExpression` to the declaration it names
+(ADR-0184). What the census counts and what the walk treats as a node are pinned as fixture
+Kotlin under `call-graph/src/test/resources/` — tested, not argued.
+
+**The measurement, produced.** `scripts/gradlew-jbr :call-graph:walk --args="--all"` walks every
+entry point in the 743-file main tree and writes
+`call-graph/build/reports/call-graph-walk.txt` (gitignored — produced, never stored). One entry
+block each: a header line, one `node` line per callable visited, the resolved `edge`s crossed,
+the `leaf`s reached (callees resolved but not ours — `kotlin/collections/map`), and each `opaque`
+call named with its site — compiler-generated lambdas, `::` references and third-party calls are
+recorded, never silently dropped (the item's deviation).
+
+**A resolved call reaches the declaration and every implementation.** `CallTargets` maps a
+resolved symbol to its declaration and, when the declaration is overridable, to every override
+`ImplementationIndex` found — the index resolves each `override fun` in the tree to the
+declarations it overrides, once per session. The walk and the context pass both ask it, so a call
+through one of our own ports reaches the code that actually runs and a context reaches it too.
+The first read stopped at the interface declaration; with the expansion the graph grew by half
+(22,892 → 34,303 edges at that read; 34,332 today) and `JupyterServerLauncher.process` is reached
+from 55 confinement paths, 7 before the expansion.
+
+| Entry-point family | Entries | Resolved edges | Leaves | Opaque | Edges/entry |
+|---|---|---|---|---|---|
+| `PLATFORM_CALLBACK` | 47 | 2,696 | 755 | 3,051 | 57.4 |
+| `UI_EVENT` | 32 | 1,197 | 484 | 656 | 37.4 |
+| `RUNTIME_BODY` | 263 | 11,211 | 5,591 | 7,679 | 42.6 |
+| `RECOMPOSITION` | 374 | 19,228 | 7,172 | 25,508 | 51.4 |
+| **total** | **716** | **34,332** | **14,002** | **36,894** | |
+
+`summary walked=716 edges=34332 leaves=14002 opaque=36894`. Distinct graph: **5,186 unique edges,
+3,364 unique nodes, 911 unique leaf names, 3,878 unique opaque sites**. Every one of the 716
+entries rooted — zero walks found no declaration.
+
+- **The classpath is the wall the opaque share measures.** The session carries one library
+  module, `kotlin-stdlib` (`CallGraphSession.over`): stdlib calls resolve to qualified leaf
+  names, but Compose, coroutines and androidx calls resolve to *opaque* — `resolveToCall()`
+  returns nothing where the callee's jar is absent. 52% of call occurrences (3,878 unique
+  sites) are opaque, dominated by Compose DSL (`Text`, `remember`, `Column`, `padding`,
+  `mutableStateOf`) — framework calls whose nodes were never ours to walk. The walk *through
+  our declarations* is complete; a third-party classpath would only attach library nodes to it.
+- **194 entries own no resolved edge** (87 runtime bodies, 81 composables, 15 platform
+  callbacks, 11 UI events) — every one still visited its node; their bodies call framework
+  APIs the classpath cannot see or own no calls at all.
+- **One root reaches most of the graph.** `MainActivity.onCreate` crosses 2,440 edges (2,114
+  distinct) — 41% of the graph's 5,186 unique edges — with `MainActivity.AppWindow` (2,423) and
+  `MainNavigation` (2,422) at the same order: the composition tree is the graph's backbone, and
+  the composition root sees nearly all of it.
+
+### The cost read
+
+Per open decision 4: the machine walks, the reader reads the cost — loops, recursion and
+per-element work on each reachable path, and whether it runs per event, per frame or per
+message. The report's `node` lines carry `loops=` and `loopCalls=`; a self-edge is recursion or
+a dispatch back to the caller's own declaration.
+
+- **97 unique nodes own loops** (507 of 22,033 node-visits own exactly one; 43 own two). The
+  unbounded ones are the runtime's pumps: `SiblingProotLauncher.pump` and
+  `SiblingSpawnSession.pumpFramesIn` (per pipe frame), `ApiActivityHeartbeat.beat` (per
+  interval), `IdleServerStopper`'s lambda (per tick), `DiagnosticTaps.awaitTapRelease` (per
+  gesture). The bounded ones are per-element work where the tree shape says it should be:
+  `terminal/` (grid reflow, SGR/OSC parsing, selection), `syntax/` bracket pairing, `richtext/`
+  inline/layout walks.
+- **The heaviest per-element nodes** are `ChatReading.readings` (11 calls inside its loop),
+  `PathGlob.segmentRegex` (10), `TarZstdExtractor.decode` (9), `DiagnosticSquiggles.drawWave`
+  and `DiskWorkspaceSearcher.pathsUnder` (8 each), `TarZstdExtractor.sendInChunks`,
+  `DiskWorkspaceSearcher.emitMatchingFiles`, `GridReflow.writeCharacters`, `PathGlob.appendBracket`
+  and `SiblingProotTranslation.scanArgv` (7 each), `LspFraming.readHeader` and
+  `TerminalRow.copyInterval` (6).
+- **42 self-edges, and only eight are recursion.** `RichBlock.plainText` and `RichBlock.images`
+  (tree walk over nested blocks), `RichInlineStyles.appendInlines`, `MarkdownSyntax.collect` and
+  `DiskWorkspaceSearcher.pathsUnder` (tree walks now reached through their ports),
+  `TerminalEmulator.processByte` (re-parses one byte the UTF-8 decoder abandoned, depth one —
+  not a recursion over the input), `DebuggerPanel.VariableRow` (composable
+  recursing over child variables), `NotebookHistory.fetchLongerTail`. Each is structural recursion
+  over a bounded tree except `processByte`, whose cost is one extra decode per abandoned byte —
+  linear in bytes fed, driven by the pseudoterminal. **The other 34 are the expansion's own
+  shape**: a call through a port back to the caller's declaration — `BaseSpaceKernelGateway.execute`
+  calls `gatewayKnowing(...).execute(...)`, `BaseSpaceKernelSpecs.specs` calls
+  `whenStopped.specs(...)` — a delegate to another implementation, not recursion.
+- **By family, cost accrues where the taxonomy predicts.** Recomposition entries carry the
+  largest walks (51.4 resolved edges each) because Compose re-runs the body on state change —
+  per-frame cost is whatever a screen's walk touches; `EditorScreen` alone reaches 1,494 edges
+  and `EditorCell` 511. Runtime bodies are the per-message paths (42.6 edges each):
+  `repeatOnLifecycle at KeepTheShellAttached` (685), `TerminalPaneViewModel.attach` (684) and
+  `collect at TerminalPaneViewModel.attach` (540) share the terminal pipeline's subtree. UI
+  events are the cheapest (37.4) — a tap does bounded work before handing to a runtime body.
+  Platform callbacks sit at 57.4 only because `onCreate` composes the app.
+
+```sh
+# the walk — the measurement itself; report lands under the gitignored module build/
+scripts/gradlew-jbr :call-graph:walk --args="--all"
+R=call-graph/build/reports/call-graph-walk.txt
+tail -1 "$R"                                                    # summary walked=716 edges=34332 leaves=14002 opaque=36894
+grep -c "^entry " "$R"                                          # 716
+grep -c "^entry PLATFORM_CALLBACK " "$R"                        # per-family counts (47/32/263/374)
+# unique resolved edges / nodes / leaf names / opaque sites
+grep "^  edge " "$R" | sort -u | wc -l                          # 5186
+grep "^  node " "$R" | sed -E 's/ loops=.*//' | sort -u | wc -l # 3364
+grep "^  leaf " "$R" | sort -u | wc -l                          # 911
+grep "^  opaque " "$R" | sed -E 's/.* at (.*)/\1/' | sort -u | wc -l   # 3878
+# the cost read: loop-owning nodes, their per-loop calls, recursion as self-edges
+grep "^  node " "$R" | grep -vE "loops=0 " | sed -E 's/^  node //' | sort -u | wc -l   # 97
+grep -oE "loops=[0-9]+" "$R" | sort | uniq -c                   # 0:21483 1:507 2:43
+grep "^  edge " "$R" | awk '{l=$0; sub(/^  edge /,"",l); split(l,p," -> "); if(p[1]==p[2]) print}' | sort -u   # 42 self-edges
+# per-family aggregates — edges=0 entries and the biggest walks
+grep -c "^entry .* edges=0 " "$R"                             # 194
+grep "^entry " "$R" | awk -F'edges=' '{n=$2+0; print n, $0}' | sort -rn | head -12
+# a single entry's reachable leaf set, per the row's definition
+grep -A600 "^entry PLATFORM_CALLBACK MainActivity.onCreate" "$R" | grep "^  leaf " | sort -u
+```
+
+### The race survey — the concurrency read
+
+Per open decision 5: every shared mutable site, every access of it, and the context that access
+runs on, joined into one verdict per site. `scripts/gradlew-jbr :call-graph:walk --args="--races"`
+writes `call-graph/build/reports/call-graph-races.txt` (gitignored): a `site` line per site — kind,
+name, location, `accesses=`, `verdict=` — one `path` line per confinement path seen (`dispatcher=`
+the context the access runs on, `lock=` the locks held along it), every site-named reference the
+front end could not resolve, and a totals line.
+
+| Verdict | Sites | What it says |
+|---|---|---|
+| `CONFINED` | 119 | confined by construction — flows, channels, atomics, concurrent collections, Compose state |
+| `LOCKED` | 29 | every access path shares one lock |
+| `DISPATCHER_CONFINED` | 252 | every path runs on one context — main 244, `Dispatchers.IO` 8 |
+| `UNCONFINED` | 0 | two contexts reach the site with no common lock |
+| `INHERITED_UNRESOLVED` | 69 | at least one path's context could not be determined |
+
+469 sites in the 743-file tree: 147 `VAR`, 138 `CAPTURED_LOCAL`, 65 `COLLECTION`, 63 `STATE_FLOW`,
+16 `COMPOSE_STATE`, 12 `SHARED_FLOW`, 18 `ATOMIC`, 8 `CONCURRENT`, 2 `CHANNEL`. Every verdict is a
+predicate pinned as fixture Kotlin under `call-graph/src/test/resources/confinement/` — one class
+per verdict, `RaceSurveyTest` asserts the table.
+
+- **The one determinable race, repaired.** `JupyterServerLauncher.process` was written by
+  `start`/`stop` under `SpaceServer.startLock`, and `SpaceServer.watchForExit` launched a coroutine
+  on the injected `watchScope` (`applicationScope`, `Dispatchers.IO`) that read it (`awaitExit`,
+  `isRunning`) with no lock: no happens-before, so a stale read could tell `isRunning` a running
+  server was gone and report the Space stopped. The field is now an `AtomicReference<Process?>`,
+  which publishes every write to that coroutine and leaves the writers serialized by `startLock`;
+  no read-modify-write is introduced. The re-run reads `site ATOMIC JupyterServerLauncher.process
+  … verdict=CONFINED` and `unconfined=0`. The census could not find the old race's harm and a
+  stale read is not reproducible deterministically, so the produced measurement is the proof
+  (`JupyterServerLauncherSpaceTest`/`StopTest` and `JupyterSpaceServersExitTest` cover every
+  modified line).
+- **29 `LOCKED`**: the six the first read found — `KernelSockets.sessionSockets`,
+  `SessionSocket.greeted`, `PerRunningServer.current` and `.generation` (under `buildLock`),
+  `SpaceServer.started`, `NotebookHistory.cursor` — plus seven the expansion reached:
+  `FakeLanguageServerPort.changes`/`.closed`, `FakeServerLauncher.exited`,
+  `JupyterServerLauncher.connection`, `LspFraming.readFrame.read`, `RunningServer.documents`,
+  `ServerPool.servers` — `JupyterSpaceServers.servers`, a site used as its own monitor
+  (`synchronized(servers) { … }`) — and the seven containers the hand read found unconfined, each
+  now guarded by its collaborator's monitor: `KernelSessionRegistry.tracked`,
+  `NotebookBreakpoints.byCell`/`.everArmedCells`, `BaseSpaceKernelDebugger.attachedSessions` and
+  `.trackedSockets`, `IssuedSessions.ids` and `.trackedSockets` (ADR-0185). A lock acquisition is
+  not an access of what it names: the reference in `synchronized(site)`'s argument position is
+  skipped before resolution (`SelfGuarded` pins it), so the site's paths all carry `lock=servers`
+  instead of splitting into three `lock=servers` and three `lock=-`. A lock names its declaration's
+  source text, so two accesses under `mutex.withLock` compare equal and two under different locks do
+  not — `SplitWrites` pins that two locks are not mutual exclusion.
+- **A `@Synchronized` method holds its receiver's monitor.** `LockEvidence` reads
+  `mutex.withLock` and `synchronized(gate)`, not the annotation; `MonitorEvidence` now names the
+  containing class's monitor for every annotated function, so all seven `TranscriptFold` fields
+  (written in `@Synchronized` methods and read from `send()`, which every one of them calls) and
+  `InotifyWorkspaceWatcher.folders` read `LOCKED` — six of the seven fields were unresolved, the
+  seventh and the watcher were dispatcher-confined. The monitor's name is
+  the class's, not an instance's — the same source-text limit a `mutex` local carries.
+  `SynchronizedFold` pins that a helper called under the monitor inherits it. A lock is held only
+  where its body runs: a lambda a runtime invokes later does not inherit the locks held where it
+  was created, so the scan stops lock accumulation at a `launch`/`async`/`collect`/`LaunchedEffect`
+  body (`LaunchedUnderLock` pins that `synchronized(gate) { launch { x } }` is not a lock on `x`).
+- **One publish-after-lock defect, repaired.** `DiskRecentDocumentsRepository` read the list it
+  was about to extend inside `DiskRecentDocumentsFile`'s write lock, then published the result
+  after releasing it: two concurrent records both computed from the same list, so the second wrote
+  the first's entry away and the first published a flow missing the second's. The repository now
+  holds its own write lock across the read, the file update and the publish
+  (`DiskEditorSettingsRepository`'s shape), and `concurrentRecordsKeepBothEntries` pins the
+  interleaving. The site is `CONFINED` by construction - a `MutableStateFlow` - so the survey
+  could not have found it; it was read off the repository.
+- **`DISPATCHER_CONFINED` names its dispatcher because "one dispatcher" is not "one thread".**
+  The 244 main-confined sites are single-threaded — composition, UI events and platform callbacks
+  are one thread however they were reached (`SharedScreen` pins that a callback and a
+  recomposition are the same context). The 8 on `Dispatchers.IO` are a pool:
+  `TarEntryWriter.current`/`.output`/`.written` and `SiblingProotTranslation.normalizeInRoot`'s
+  `out`, plus four fakes written inside one `withContext(Dispatchers.IO)` block, so the verdict
+  means "one dispatcher, not one thread" and the report prints which.
+- **The 69 unresolved are where a race could still hide, and the survey says so.** The interface
+  wall is gone; two mechanisms remain: an injected scope parameter has no default to resolve
+  (`applicationScope`, `watchScope`, `viewModelScope` — a `withContext(ioDispatcher)` does, and
+  `Defaulted` pins that a parameter's default `Dispatchers.IO` is read), and a node no entry
+  reaches inherits nothing. 36 are production code and 33 are fakes; the 34th, `FakeErrorLog.held`,
+  was a real cross-context write and is fixed below. One unknown path makes the
+  site `INHERITED_UNRESOLVED` — never a guess in the confined direction (`Mixed` pins it). The 53
+  production sites the first hand read took are read below.
+- **`thread {}` and `Handler.post` bodies are not walk nodes** (the walk's own caveat): their
+  callees charge to the enclosing declaration, but the survey reads the thread context from the
+  call site, and two accesses in two `thread {}` bodies are two threads while two in one body are
+  one — `TwoThreads` and `OneThread` pin both.
+- **1,033 site-named references could not be resolved**: imports are
+  excluded because `import androidx.compose.foundation.layout.Box` names a declaration to bring in
+  and reads nothing (`CodeReference`). What remains are member references on receivers the
+  stdlib-only classpath cannot type (`Modifier.size`, `painter.color`, `ProcessBuilder.start`) and
+  a named argument whose name matches a site — `title = path` in `NotebookPersistence.movedTo`,
+  collected once the rewrite put it inside a lambda; 24 such `title` references exist — recorded,
+  never dropped, and never counted as an access either.
+
+#### The remaining verdicts — read by hand
+
+The 53 production `INHERITED_UNRESOLVED` sites, read one at a time: the declaration, every
+reference to it, and the context each reference really runs on. The survey's `inherits` path is
+resolved by hand to what the call site passes — `viewModelScope` is Main.immediate,
+`applicationScope`/`watchScope`/`kernelScope` are `Dispatchers.IO`, a composition, draw or UI
+callback is main — and a per-call local is traced to the one invocation that owns it. A site is
+`CONFINED` when one invocation or one coroutine owns it, `LOCKED` when one monitor serializes every
+access, `DISPATCHER_CONFINED` when every access really is on one thread, and `UNCONFINED` when two
+threads reach it with no common lock. The last is a measurement, not a harm: each one gets its
+confinement, and T4c assigns the reference and our-state verdicts.
+
+Seventeen of the 53 were `UNCONFINED`. Seven mutated a non-thread-safe container from two threads
+(`HashSet`, `HashMap`, `LinkedHashMap`); nine were plain cross-thread fields; one was a missed
+cancel the same `finally`'s `closeInput` already covers. The common shape is the editor's kernel
+pipeline — `applicationScope`, a `Dispatchers.IO` pool — and the screen's main thread reading the
+same collaborators, which is why the survey could not see it: the scope is an injected parameter
+with no default to resolve.
+
+The seven container sites and the two socket references they pair with are confined — a monitor
+where the invariant spans fields, a `ConcurrentHashMap` where the critical section spans a
+suspension (ADR-0185) — and the re-run reads them `LOCKED`/`CONFINED`. The nine single-reference
+sites are confined too, an `AtomicReference`/`AtomicBoolean` each: `NotebookCellRuns.interrupting`,
+`NotebookDebugger.stoppedSession`, `NotebookHistory.wrote`, `NotebookKernelSession.preferredKernel`
+and `.opened`, `NotebookPersistence.notebook`/`.gone`/`.stamp`, and the spawn session's inbound job.
+`stamp` is the one the hand read added to the eight: the survey read it `DISPATCHER_CONFINED`
+because only `persist`'s main-reached accesses resolved, but a retained run's checkpoint calls
+`persist` from `kernelScope` while `adopt` writes the stamp on main. The re-run reads all nine
+`ATOMIC … CONFINED`.
+
+| Site | `file:line` | Produced | Hand | Why |
+|---|---|---|---|---|
+| `withEditsApplied.lastEnd` | `domain/model/TextEdit.kt:43` | `INHERITED_UNRESOLVED` | `CONFINED` | a local `var` of a pure function; one call owns it |
+| `invertedAgainst.shift` | `domain/model/TextEdit.kt:128` | `INHERITED_UNRESOLVED` | `CONFINED` | the same, one call |
+| `blocks.blocks` | `html/HtmlDocument.kt:45` | `INHERITED_UNRESOLVED` | `CONFINED` | a local list of one `Element.blocks()` call; recursion gives each call its own |
+| `blocks.loose` | `html/HtmlDocument.kt:46` | `INHERITED_UNRESOLVED` | `CONFINED` | the same |
+| `RenditionWalk.foreColor` | `terminal/GraphicRendition.kt:36` | `INHERITED_UNRESOLVED` | `CONFINED` | a private walk object built per SGR sequence |
+| `RenditionWalk.backColor` | `terminal/GraphicRendition.kt:37` | `INHERITED_UNRESOLVED` | `CONFINED` | the same |
+| `RenditionWalk.effect` | `terminal/GraphicRendition.kt:38` | `INHERITED_UNRESOLVED` | `CONFINED` | the same |
+| `RenditionWalk.index` | `terminal/GraphicRendition.kt:39` | `INHERITED_UNRESOLVED` | `CONFINED` | the same |
+| `SgrReader.runs` | `terminal/SgrText.kt:42` | `INHERITED_UNRESOLVED` | `CONFINED` | a private reader built per parse |
+| `SgrReader.style` | `terminal/SgrText.kt:44` | `INHERITED_UNRESOLVED` | `CONFINED` | the same |
+| `SgrReader.runStart` | `terminal/SgrText.kt:45` | `INHERITED_UNRESOLVED` | `CONFINED` | the same |
+| `placeGrid.y` | `ui/editor/RichTable.kt:107` | `INHERITED_UNRESOLVED` | `CONFINED` | a local of one placement pass |
+| `placeGrid.x` | `ui/editor/RichTable.kt:109` | `INHERITED_UNRESOLVED` | `CONFINED` | the same |
+| `applyModifierLatches.current` | `ui/terminal/TerminalKeyEncoding.kt:130` | `INHERITED_UNRESOLVED` | `CONFINED` | a local of a pure function |
+| `watchGnuConsoleScripts.watches` | `data/space/AndroidBaseSpace.kt:108` | `INHERITED_UNRESOLVED` | `CONFINED` | a local map of the one watcher coroutine |
+| `watchSiblingProotSpawns.services` | `data/space/SocketProotLauncherService.kt:22` | `INHERITED_UNRESOLVED` | `CONFINED` | the same, one watcher coroutine |
+| `ExecutionCompletion.sawReply` | `data/space/ExecutionCompletion.kt:19` | `INHERITED_UNRESOLVED` | `CONFINED` | one execution, one collector |
+| `ExecutionCompletion.sawIdle` | `data/space/ExecutionCompletion.kt:20` | `INHERITED_UNRESOLVED` | `CONFINED` | the same |
+| `OpenDebugStack.expandVariable` | `OpenDebugStack.kt:38` | `INHERITED_UNRESOLVED` | `DISPATCHER_CONFINED` | `EditorScreen` publishes in composition, the panel's effects read: main |
+| `OpenDebugStack.selectFrameInDebugger` | `OpenDebugStack.kt:45` | `INHERITED_UNRESOLVED` | `DISPATCHER_CONFINED` | the same |
+| `OpenDebugStack.evaluateInDebugger` | `OpenDebugStack.kt:51` | `INHERITED_UNRESOLVED` | `DISPATCHER_CONFINED` | the same |
+| `AttachedTerminal.socket` | `data/space/RealTerminalGateway.kt:131` | `INHERITED_UNRESOLVED` | `DISPATCHER_CONFINED` | the attach flow is collected on `viewModelScope`; `connect`/`send`/`close` all main |
+| `EscapeParameters.openIndex` | `terminal/EscapeParameters.kt:28` | `INHERITED_UNRESOLVED` | `DISPATCHER_CONFINED` | the emulator's parser, fed from `TerminalPaneViewModel`'s `viewModelScope` |
+| `EscapeParameters.subParameterBits` | `terminal/EscapeParameters.kt:31` | `INHERITED_UNRESOLVED` | `DISPATCHER_CONFINED` | the same |
+| `ScreenModes.marked` | `terminal/ScreenModes.kt:59` | `INHERITED_UNRESOLVED` | `DISPATCHER_CONFINED` | the terminal screen, fed on main |
+| `FocusRingNode.focused` | `theme/FocusRingIndication.kt:53` | `INHERITED_UNRESOLVED` | `DISPATCHER_CONFINED` | the node's Compose scope and draw both on the UI dispatcher |
+| `ConsoleViewModel.interrupting` | `ui/console/ConsoleViewModel.kt:73` | `INHERITED_UNRESOLVED` | `DISPATCHER_CONFINED` | set and read only in `viewModelScope` (Main) |
+| `DocumentAutosave.pending` | `ui/editor/DocumentAutosave.kt:49` | `INHERITED_UNRESOLVED` | `DISPATCHER_CONFINED` | constructed with `viewModelScope` |
+| `DocumentAutosave.discarded` | `ui/editor/DocumentAutosave.kt:60` | `INHERITED_UNRESOLVED` | `DISPATCHER_CONFINED` | the same |
+| `FocusedCellInput.indentUnit` | `ui/editor/FocusedCellInput.kt:42` | `INHERITED_UNRESOLVED` | `DISPATCHER_CONFINED` | the screen sets it, `type` reads it: both main |
+| `NotebookExecution.watchJob` | `ui/editor/NotebookExecution.kt:66` | `INHERITED_UNRESOLVED` | `DISPATCHER_CONFINED` | `NotebookExecutions` sets and clears it on main |
+| `FileEditorViewModel.fileIsGone` | `ui/fileeditor/FileEditorViewModel.kt:137` | `INHERITED_UNRESOLVED` | `DISPATCHER_CONFINED` | the follow and the write both on `viewModelScope` |
+| `CatalogInstallsViewModel.spaceId` | `ui/spaces/CatalogInstallsViewModel.kt:119` | `INHERITED_UNRESOLVED` | `DISPATCHER_CONFINED` | `viewModelScope` only |
+| `CatalogInstallsViewModel.probeJobs` | `ui/spaces/CatalogInstallsViewModel.kt:120` | `INHERITED_UNRESOLVED` | `DISPATCHER_CONFINED` | the same |
+| `CatalogInstallsViewModel.installJobs` | `ui/spaces/CatalogInstallsViewModel.kt:121` | `INHERITED_UNRESOLVED` | `DISPATCHER_CONFINED` | the same |
+| `RealKernelDebugger.seqBySession` | `data/space/RealKernelDebugger.kt:44` | `INHERITED_UNRESOLVED` | `LOCKED` | the one counted reference hands the map to `nextSeq`, whose every access is inside `seqLock.withLock` |
+| `BaseSpaceKernelDebugger.attachedSessions` | `data/space/BaseSpaceKernelDebugger.kt:40` | `LOCKED` | `LOCKED` | `attach`/`reset` on `kernelScope` (IO) vs `step`/`variables`/`evaluate` from the screen (main); the `HashSet` and the sockets it belongs to now move under one monitor (ADR-0185) |
+| `BaseSpaceKernelDebugger.trackedSockets` | `data/space/BaseSpaceKernelDebugger.kt:41` | `LOCKED` | `LOCKED` | the same two contexts, and the same monitor as the set it is reset with |
+| `IssuedSessions.ids` | `data/space/BaseSpaceKernelGateway.kt:121` | `LOCKED` | `LOCKED` | `connect`/`shutdown` on main vs `execute`'s `currentGateway` on `kernelScope` (IO); the `HashSet` and the sockets it is cleared with now move under one monitor (ADR-0185) |
+| `IssuedSessions.trackedSockets` | `data/space/BaseSpaceKernelGateway.kt:126` | `LOCKED` | `LOCKED` | the same two contexts, and the same monitor |
+| `CellDumpCache.hashParamsBySession` | `data/space/RealKernelDebugger.kt:230` | `CONFINED` | `CONFINED` | two sessions on one server call `dumpCell` from two IO workers; a `ConcurrentHashMap` now, because the fetch it caches suspends and no monitor can hold it (ADR-0185) |
+| `CellDumpCache.dumpedPathsBySession` | `data/space/RealKernelDebugger.kt:231` | `CONFINED` | `CONFINED` | the same, outer and inner map alike |
+| `SiblingSpawnSession.serve.inbound` | `data/space/SiblingSpawnSession.kt:43` | `CONFINED` | `CONFINED` | the serve coroutine assigns, the outbound pump reads, both on the IO pool; an `AtomicReference<Job?>` publishes the job — the missed cancel it allowed was still only a missed cancel, `closeInput` in the same `finally` ending the peer |
+| `KernelSessionRegistry.tracked` | `domain/model/KernelSessionRegistry.kt:39` | `LOCKED` | `LOCKED` | `connect`/`shutdown` on main vs `currentGateway`'s `endAll` on `kernelScope` (IO); the `LinkedHashMap` stays, under its own monitor, because `running()` lists in the server's creation order (ADR-0185) |
+| `NotebookBreakpoints.byCell` | `domain/model/NotebookBreakpoints.kt:31` | `LOCKED` | `LOCKED` | `toggle` on main vs `startSession` on `kernelScope` (IO); the `HashMap` and the ever-armed set now move under one monitor (ADR-0185) |
+| `NotebookBreakpoints.everArmedCells` | `domain/model/NotebookBreakpoints.kt:40` | `LOCKED` | `LOCKED` | the same, and the same monitor as the map it is updated with |
+| `NotebookCellRuns.interrupting` | `ui/editor/NotebookCellRuns.kt:73` | `CONFINED` | `CONFINED` | `stopRunningCell` on main vs the run's epilogue on `kernelScope` (IO); an `AtomicReference<String?>`, the epilogue's read-and-clear a `getAndSet` |
+| `NotebookDebugger.stoppedSession` | `ui/editor/NotebookDebugger.kt:118` | `CONFINED` | `CONFINED` | `watchForStop` on `kernelScope` (IO) vs `variables`/`evaluate`/`expand`/`step` from the screen (main); an `AtomicReference` |
+| `NotebookHistory.wrote` | `ui/editor/NotebookHistory.kt:50` | `CONFINED` | `CONFINED` | the editor's `walk` on `kernelScope` (IO) vs `sourceReported` on main; an `AtomicReference` |
+| `NotebookKernelSession.preferredKernel` | `ui/editor/NotebookKernelSession.kt:104` | `CONFINED` | `CONFINED` | `rebindIfMatches`/`endIfMatches` on `kernelScope` (IO) vs the screen on main; an `AtomicReference`, the public `kernelPreference` a facade over it |
+| `NotebookKernelSession.openedSession` | `ui/editor/NotebookKernelSession.kt:123` | `CONFINED` | `CONFINED` | the same two contexts; an `AtomicReference` behind `opened`, `forget` a `getAndSet` and `endIfMatches`/`rebindIfMatches` `compareAndSet`s |
+| `NotebookPersistence.notebook` | `ui/editor/NotebookPersistence.kt:42` | `CONFINED` | `CONFINED` | a run's checkpoint on `kernelScope` (IO) vs `adopt`/`held` on main; an `AtomicReference`, `adoptWritten`'s compare-and-copy one `getAndUpdate` |
+| `NotebookPersistence.stamp` | `ui/editor/NotebookPersistence.kt:50` | `CONFINED` | `CONFINED` | the survey read it `DISPATCHER_CONFINED`; a retained run's checkpoint calls `persist` on `kernelScope` (IO) while `adopt` writes the stamp on main, so it is an `AtomicReference` too |
+| `NotebookPersistence.gone` | `ui/editor/NotebookPersistence.kt:53` | `CONFINED` | `CONFINED` | `markGone` on main, read by a run's `persist` on `kernelScope` (IO); an `AtomicBoolean` |
+
+```sh
+# the race survey — the measurement itself; report lands under the gitignored module build/
+scripts/gradlew-jbr :call-graph:walk --args="--races"
+R=call-graph/build/reports/call-graph-races.txt
+tail -1 "$R"   # summary sites=469 confined=119 locked=29 dispatcher_confined=252 unconfined=0 inherited_unresolved=69 unresolved=1033
+grep -c "^site " "$R"                                    # 469
+grep "^site " "$R" | awk '{print $2}' | sort | uniq -c   # the nine kinds, 147 VAR … 2 CHANNEL
+grep "^site .*verdict=LOCKED" "$R"                       # the twenty-nine lock-guarded sites
+grep "^site .*verdict=UNCONFINED" "$R"                   # none: the determinable races are repaired
+grep "^site ATOMIC JupyterServerLauncher.process" "$R"   # the repaired field reads CONFINED
+grep "^site CONCURRENT FakeErrorLog.held" "$R"           # CONFINED: the fake's cross-thread list, fixed
+grep "^site .*BaseSpaceKernelDebugger.attachedSessions" "$R"   # LOCKED, as its sockets' partner
+grep "^site CONCURRENT CellDumpCache" "$R"               # CONFINED, both maps
+grep "^site ATOMIC NotebookPersistence.stamp" "$R"       # CONFINED: the site the hand read added
+grep -c "dispatcher=DISPATCHER:Dispatchers.IO" "$R"      # 70 paths on the IO pool
+grep -c "^  path dispatcher=inherits " "$R"              # 417 paths with no context of their own
+grep -c "^unresolved " "$R"                              # 1033
+grep "^unresolved " "$R" | awk '{print $2}' | sort | uniq -c | sort -rn | head   # what could not resolve
+```
+
+### The verdicts
+
+`T4c`. **The reference verdict is `absent` for the walk, the cost read and the race survey** — 0 of
+7 ship a call-graph walker or a concurrency survey, and intellij's `EdtInvocationManager` is a
+confinement mechanism, not a survey — so the three measurements are our machinery, built here
+(ADR-0184, ADR-0185). **The repair vocabulary is the one thing the references own** — vscode's
+`async.ts` (`Throttler`, `Delayer`, `ThrottledDelayer`, `RunOnceScheduler`, `Sequencer`, `Barrier`,
+`Limiter`, `Queue`), vscode-jupyter's own `Throttler`/`Delayer`/`PromiseChain`, jupyterlab's `Poll`
+(backoff-capable) and `ActivityMonitor`, intellij's `MergingUpdateQueue`/`Alarm` — and ours has homes
+at the call sites: **2** `.debounce(`, **3** `.conflate(`, **1** `.flowOn(`, **1**
+`BufferOverflow.DROP_OLDEST`, the bounded `Channel(PIPELINE_STEPS)` and the atomics ADR-0185
+introduced; `.sample(`, `.buffer(` and `retryWhen` have no site. No shared `Throttler`-like module is
+`absent` debt: the count is small, the references disagree on where one lives, and no walked path
+demanded one (open decision 6).
+
+| Finding | Reference verdict | Ours | Obligation |
+|---|---|---|---|
+| The walk (a resolved call graph to the leaves) | absent — 0/7 ship one | present — `:call-graph`, ADR-0184; 716 entries, 34,332 edges, every entry rooted | none |
+| The cost read (loops, recursion, per-element work off the walk) | absent — 0/7 | present — the reader read the walk; 97 loop nodes, 8 recursion, 34 port-dispatch self-edges | none |
+| The race survey (a verdict per shared mutable site) | absent — 0/7 ship a survey; intellij owns confinement | present — ADR-0185; 469 sites, 0 determinable `UNCONFINED` | none |
+| The 36 production `INHERITED_UNRESOLVED` sites | n/a — our machinery | adapted — hand read, each with the context its call site passes (the table above); the method is stated | none |
+| The 34 fakes' `INHERITED_UNRESOLVED` sites | n/a — our machinery | adapted — test doubles; one was a real cross-context write and is fixed below; the rest are per-field one context, and the survey cannot see the unwalked test sources | none |
+| The regulation vocabulary | present in 4/7 (vscode, vscode-jupyter, jupyterlab, intellij) | adapted — debounce/conflate/flowOn/queue limit/conditional updates at their call sites; no shared home was demanded | none |
+| A frame body's announced length | n/a — our own wire codec | defect → fixed — both readers refuse before allocating (below) | none |
+
+**No `absent` and no `undocumented` in our state, and no unfixed `defect`.** Every difference a
+verdict names has its reason in a code comment or an ADR, and the two defects the verdicts found
+are fixed with their tests:
+
+- **`FakeErrorLog.held` was a real cross-thread container.** The uncaught-exception handler appends
+  from the thread that crashed while the Diagnostics screen reads on main, and the fallback's
+  `mutableListOf` lost entries: `concurrentAppendsAllLand` read 14,850 of 16,000 under eight
+  writers. It is a `CopyOnWriteArrayList` now, and the re-run reads
+  `site CONCURRENT FakeErrorLog.held … verdict=CONFINED`.
+- **Both frame readers trusted the length the peer announced.** `SiblingLaunchCodec.readFrame`
+  allocated `ByteArray(size)` before any refusal (the request header was already capped at 1 MiB),
+  and `LspFraming.readFrame` did the same with `Content-Length` while `readHeader` grew without a
+  bound. A garbage-talking peer could make the app allocate its way out of memory instead of
+  reading as one that walked away (`SiblingSpawnSession.pumpFramesIn`'s own contract). Each codec
+  now names its cap and refuses first: `aFrameLengthPastTheCapIsRefusedBeforeItIsAllocated`,
+  `aNegativeFrameLengthIsRefusedAsMalformed`,
+  `readFrame_refusesAContentLengthPastTheCapBeforeAllocatingIt`, `readFrame_refusesAHeaderPastTheCap`.
+
+The gate status is [ADR-0186](../adr/0186-the-call-graph-walk-stays-a-measurement-and-its-fixtures-are-the-gate.md):
+no tree-level gate. The walk and the survey stay measurements, because the first full read was
+`unconfined=0` while 17 races existed as `INHERITED_UNRESOLVED` — a gate on that boolean would have
+certified them absent. `:call-graph:test` is the gate that exists, and it holds the predicates.
+
+```sh
+# the regulation vocabulary — where each primitive lives today
+find app/src extension-api/src extensions -name '*.kt' -path '*/main/*' -print0 |
+  xargs -0 grep -rnoE '\.debounce\(|\.conflate\(|\.sample\(|\.flowOn\(|BufferOverflow|Channel<[^>]*>\('
+find app/src extension-api/src extensions -name '*.kt' -path '*/main/*' -print0 |
+  xargs -0 grep -rnoE '\.buffer\(|retryWhen'          # no site
+# the two fixes' proofs: the fake's verdict and the readers' tests
+scripts/gradlew-jbr :call-graph:walk --args="--races"
+grep "^site CONCURRENT FakeErrorLog.held" call-graph/build/reports/call-graph-races.txt
+scripts/gradlew-jbr :app:testDebugUnitTest --tests 'com.jupydroid.app.data.space.SiblingLaunchCodecTest' \
+  --tests 'com.jupydroid.app.data.space.LspFramingTest' --tests 'com.jupydroid.app.data.fake.FakeErrorLogTest'
+```
+
+## Footprint — `AUD-017`
+
+**What the app holds on the two install devices while every feature stays, read on five pinned
+journeys.** This area is not a reference command surface: no reference ships a footprint harness
+for its whole client. **2 of 7 measure a footprint of their own** — VS Code's startup CPU
+profile (`vscode@3f3380c6 src/vs/platform/environment/node/argv.ts`, `prof-startup`) and
+Winlator's storage dialog (`winlator@fb66541b app/app/src/main/java/com/winlator/contentdialog/StorageInfoDialog.java`)
+— and **7 of 7 own at least one technique a repair can adopt**. What the audit built is therefore
+ours, in the `read_*` shape ADR-0067 fixed: the platform's own counters, parsed by one tested
+reader per fact.
+
+| Concern | What the references own | Ours |
+|---|---|---|
+| notebook off-screen cost | jupyterlab's `windowingMode` (`jupyterlab@7f0e6906 packages/notebook/src/widget.ts`); vscode's virtual list (`src/vs/base/browser/ui/list/listView.ts`) | the whole notebook is composed |
+| output rendering | jupyterlab's output area (`packages/outputarea/src/widget.ts`), jupyterlab's `LruCache` (`packages/coreutils/src/lru.ts`) | every recomposition walks and renders every output |
+| retention | intellij's `Disposer` (`platform/util/src/com/intellij/openapi/util/Disposer.java`); vscode-jupyter's controller lifetimes (`src/notebooks/controllers/liveKernelSwitcher.ts`) | nothing counted objects across a cycle until this audit did |
+| small collections | intellij's `CollectionFactory.createSmallMemoryFootprintMap/Set` | not adopted |
+| terminal transcript | termux's preallocated ring (`termux-app@3df69d1 terminal-emulator/src/main/java/com/termux/terminal/TerminalBuffer.java`) | a 1,000-row cap over a 50,000-row store |
+| storage by path | Winlator's off-thread `StorageInfoDialog` walk | scripts only; no surface (`GAP-147`) |
+| runtime files | the shipped rootfs's `jupyter_server` prunes a dead `jpserver-<pid>.json` only | `SpaceDirs.clearRuntime()` at a start |
+
+### The measurements, produced
+
+Five journeys, each from a cold start with the app force-stopped and the previous run's process
+gone. J2's cell run and J5 are the tablet's alone: `dev36` has no arm64 rootfs, so
+`FakeKernelGateway` echoes a cell's source ([ADR-0003](../adr/0003-musl-not-glibc-and-arm64-only-at-runtime.md)).
+
+```sh
+# J1 cold path, five launches; the device is the one ANDROID_SERIAL names
+ANDROID_SERIAL=<serial> scripts/footprint-cold-path-driver.sh <label> 5
+devjob scripts/footprint-dev36-driver.sh <label> 5
+python3 scripts/read_am_start.py <run>/am-start.txt
+python3 scripts/read_app_memory.py <run>/meminfo.txt
+python3 scripts/read_app_storage.py <run>/diskstats.txt
+python3 scripts/footprint_cold_path_report.py <driver-output>
+
+# J2 notebook: open, scroll, edit, run one cell, idle; three cycles
+ANDROID_SERIAL=<serial> scripts/footprint-notebook-driver.sh <label> 3
+devjob scripts/footprint-dev36-notebook-driver.sh <label> 3
+python3 scripts/read_gfxinfo.py <state>/gfxinfo.txt
+python3 scripts/read_app_cpu.py <state>
+python3 scripts/footprint_notebook_report.py <driver-output>
+
+# J3 long session: ten tabs, a 22,000-line transcript, rotation, background, ten closes
+ANDROID_SERIAL=<serial> scripts/footprint-long-session-driver.sh <label> 3
+devjob scripts/footprint-dev36-long-session-driver.sh <label> 3
+python3 scripts/read_ui_labels.py <state>/ui.xml "Tab: "
+python3 scripts/footprint_long_session_report.py <driver-output>
+
+# J4 payload and the Space's own tree
+scripts/footprint-artifacts-driver.sh <label>
+ANDROID_SERIAL=<serial> scripts/footprint-space-size-driver.sh <label>
+python3 scripts/read_apk_payload.py <apk>
+python3 scripts/read_rootfs_payload.py <rootfs.tzst>
+python3 scripts/read_space_dirs.py <out>/space-dirs.txt --diskstats <out>/diskstats.txt
+
+# J5 runtime boot, idle, import and directory growth (tablet only)
+ANDROID_SERIAL=<serial> scripts/footprint-runtime-driver.sh <label> 3
+ANDROID_SERIAL=<serial> scripts/footprint-runtime-growth-driver.sh <label> 3
+python3 scripts/footprint_runtime_report.py <out>
+python3 scripts/read_runtime_growth.py <out>
+python3 scripts/read_import_profile.py <out>/cycle-3/importtime-3.txt jupyter_server.serverapp
+```
+
+### The readings
+
+**J1, cold path.** The tablet's installed release starts in a median **388 ms** (`am start -W`
+TotalTime 544/388/410/281/273) at **85,950 kB PSS** / 129,892–130,052 kB RSS, 1 Activity, 9 Views,
+5–6 AppContexts, 0 WebViews; the app's data is **2,129.6 MB** beside a 222.3 MB APK. `dev36`'s
+debug build starts in a median **2,143 ms** (5,254 on the first launch, the image warm-up) at
+121,399 kB PSS / 213,260–228,444 kB RSS, 8 Views, with a 244.5 MB APK and no storage arrays in its
+`dumpsys diskstats`. The captured logcat holds only the system's "activity displayed" mark: the
+Space server starts on Run, not on launch, so the cold path is the app's own start.
+
+**J2, notebook.** On the tablet, opening the fixture is **104,806 kB PSS** at 2.70% janky (p99
+85 ms) and 2,620 ms CPU; scrolling is the heavy state at **125,038 kB**, 411 frames, 2.92% janky
+(p50/p90/p99 8/9/31 ms) and **3,390 ms CPU, 69.5% of a core**; a keystroke in the image cell costs
+270 ms and in the text cell 310 ms, the same and both past 16.7 ms; one cell run is 760 ms; idle
+drops to 10 ms. The duplicate work is structural: every recomposition calls
+`EditorScreen.kt`'s `tableOfContentsHeadings`, which walks every cell and calls `render()` on every
+output (`CellHeadings.kt`'s `outputHeadingsOf`) — base64 image payloads are decoded and thrown
+away even off screen; `CellOutputsView.kt` draws the whole list at `:81` and the drawn prefix again
+at `:89` under the output cap; `SearchHit.kt:88` and `CellHeadings.kt:95` render a third and a
+fourth time; `OutputImage` remembers the bitmap decode, not the base64 one.
+
+**J3, long session.** The tablet's workspace is 105,529 kB PSS; ten tabs add about **1 MB each**
+(115,994 kB), and a 22,000-line transcript does not grow the process past the 2,000-line reading
+(121,685 vs 114,857), so the 1,000-row transcript cap holds. Rotation, background and return leave
+the tabs alive. Closing all ten returns only part: **111,210 / 112,631 / 114,482 kB across cycles,
++5,507 / +5,136 / +8,953 kB against the workspace baseline, with local binders 27–29 → 60–72**,
+and the Running panel still lists the shells after every tab is closed — a closed tab is a detach,
+not a shutdown. `dev36` reads the same residue (+7,207 / +8,874 / +9,208 kB).
+
+**J4, payload and the Space's tree.** The installed 0.8.0 base APK is **222,349,289 bytes**: assets
+139 entries / **165.6 MB stored (74.5%)**, dex 4 / **54.2 MB (24.4%)**, `lib/arm64-v8a` 4 entries,
+and, though the runtime is arm64-only (ADR-0003), `lib/x86`, `lib/x86_64` and `lib/armeabi-v7a` two
+each (685 KB stored). The two rootfs blobs are 104.1 MB and 61.2 MB; the built debug APK is 244.5 MB
+and the unsigned release 159.3 MB. The release is **unminified** (`isMinifyEnabled = false`), and
+its assets carry `space-tools`' `docker_test.py`, `jupydroid_proot_test.py` and `ruff.toml`; the
+base rootfs extracts to 490 MB and the gnu to 281 MB, with debugpy's Windows PDBs and C sources and
+nbdime's source map inside. The installed image's blobs differ from the working tree's
+(`apk-sha256.txt`). A Space's tree is **3,222.0 MB** over 22 paths: the app's own dirs 1,677.8 MB
+(`/home/jupydroid` 1,510.2, `/tmp` 163.4, `/pkgs` 3.0, `/server-logs` 1.1, `/run` 0.1) and the
+extracted image 1,544.1 MB (`/usr` 1,233.7, `/opt` 306.1); `dumpsys diskstats` reports 2,129.6 MB
+app data, 1,092.3 MB below the tree, and the before/after captures are identical on a tablet up 21
+days, so the platform's figure lags rather than describing the tree.
+
+**J5, runtime.** The server listens **3,180 ms** (median) after it starts and the pre-started spare
+kernel is ready 4,848 ms after that; the session then binds in 8 ms and its socket handshakes in
+54 ms. At idle the server holds 119,203 kB PSS / 121,968 kB RSS at 1.149% of a core, the language
+server 49,715 / 52,440 at 0%, the kernel 45,745 / 45,752 at 0.032%, a terminal 2,695 / 2,936 at 0%.
+Stopping the Space ends the server, kernel and terminal but **not the language server** in 3/3
+cycles (~49.7 MB); a force-stop ends it in 1 s. The server's own import is **2.230 / 2.131 /
+1.994 s over 702 modules**, headed by `jupyter_server` 0.200 s, `anyio` 0.130 s, `nbformat` and
+`jupyter_client` 0.089 s each; `jupyter_ai_acp_client` adds 0.015 s over 6 modules once the server
+is loaded. Across five cycles (three graceful, one force-stopped, one recovery) `/run` stays
+132–136 KiB while its **entry count grows 346 → 351 (340 → 345 `kernel-*-ipc-*`)**; `/server-logs`
+stays under its 1 MiB cap (1,036–1,088); `/pkgs` 2,946 and `/pkgs-gnu` 18 are flat; `/tmp` grows
+159,859 → 159,876 KiB and `/home/jupydroid` 1,474,858 → 1,474,878 KiB.
+
+### The verdicts
+
+**T5.** The reference verdict for the *harness* is `adapted`: VS Code and Winlator measure a slice
+of their own footprint, and ours is the platform's counters in the `read_*` shape, with the
+references' vocabulary as the repair menu. The concerns themselves divide into seven absences, one
+defect, and the rest `present` or `adapted` with the reason in the code.
+
+| Finding | Reference verdict | Ours | Obligation |
+|---|---|---|---|
+| cold-start time and stages | `present` in vscode (`prof-startup`); `absent` in the others | `adapted` — `am start -W` TotalTime plus the app's stage log, both reported | none |
+| app-process memory and object counts | `n/a` — our machinery (intellij owns disposal, not a reading) | `present` — `read_app_memory.py`; 85,950 kB PSS at the home | none |
+| storage by path | `present` in winlator (dialog); `absent` in the others | `adapted` on the measurement; `absent` as a surface — `GAP-147` | `GAP-147` already names it |
+| APK and rootfs payload | `n/a` — no reference ships this artifact | `absent` — 74.5% assets, 54.2% unminified dex, three non-arm64 ABIs, sources and tests inside | `GAP-223`, `GAP-224`; `JD-117` |
+| notebook off-screen cost | `present` in jupyterlab (`windowingMode`) and vscode (virtual list) | `absent` — the whole notebook is composed | `GAP-221`; `JD-115` |
+| output rendered once | `present` in jupyterlab/vscode | `absent` — every recomposition re-renders every output, twice in one view, twice more in search/headings | `GAP-220`; `JD-115` |
+| retention across a long session | `present` in intellij (`Disposer`) and vscode-jupyter (controller lifetimes) | `absent` — +5.1–9.0 MB and 2.3× the binders after ten closes; shells outlive their tabs | `GAP-222`; `JD-116` |
+| terminal transcript | `present` in termux (preallocated ring) | `adapted` — the 1,000-row cap holds at 22,000 rows; 50,000-row store | none |
+| runtime files at a start | `absent` — the shipped rootfs prunes only a dead `jpserver-<pid>.json` | `present` — a start empties every entry type with `Files.delete`; five tablet starts left 11 entries each, none older than its start, where the shipped 0.8.0 held 340/340/340/340/345 kernel IPC entries | none |
+| language-server lifetime | `present` in vscode-jupyter (controller disposal) | `absent` — Stop has no language-server half; the idle grace does not end it | `GAP-226`; `JD-119` |
+| Space scratch and workspace | `n/a` — our own tree | `absent` — `/tmp` 163.4 MB and growing, the workspace 1.51 GB | `GAP-225`; `JD-118` |
+| whole-file reads; main-thread state reads | `present` in termux (chunked streams); `n/a` for the second | `recorded`, unmeasured here — `GAP-049`, `GAP-190`, `GAP-070` | none new |
+
+**No `undocumented` verdict and no ADR is owed**: every difference is a gap, the one defect, or a
+decision already written in the code (ADR-0080's pre-started spare, ADR-0166's two interpreters,
+`SpaceDirs.kt`'s clear). Six new absences (the storage surface is the existing `GAP-147`) become
+`GAP-220`–`GAP-226`, the payload's size and its shipped materials counting apart, and the defect
+becomes `GAP-219`; the six fix items are `JD-114`–`JD-119`. The `run/` verdict is the one that needs care: the
+shipped APK's `JupyterServerLauncherKt$prepareWritableDirs` does invoke `SpaceDirs.clearRuntime()`
+(disassembled from `installed-base.apk`), yet the directory never fell to a session's own set: 340
+kernel IPC entries at cycle 1 and 345 at the recovery, so the reading contradicts the intent. The
+tree's clear already exists, so the fix item's first step is to prove which start path the shipped
+build takes and to make a start empty the directory on the tablet; a second fix of the same code
+would be a guess.
+
+```sh
+# the shipped binary's clear: the call exists in the installed APK
+unzip -p <installed-base.apk> classes2.dex > /tmp/classes2.dex
+$ANDROID_HOME/build-tools/36.0.0/dexdump -d /tmp/classes2.dex | grep -A2 'clearRuntime'   # the invoke
+# the entry count that contradicts it: five starts, each cycle's cell.txt
+grep -E 'RUNTIME-FILES |RUNTIME-KIND kernel-ipc' <out>/cycle-*/cell.txt
+# the two J3 proofs: the after-close series and the surviving shells' labels
+python3 scripts/footprint_long_session_report.py <long-session-out>
+# the payload: the installed APK's groups
+python3 scripts/read_apk_payload.py <installed-base.apk>
+python3 scripts/read_rootfs_payload.py <rootfs-arm64-v8a.tzst>
 ```

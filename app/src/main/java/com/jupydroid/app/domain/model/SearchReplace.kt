@@ -26,8 +26,10 @@ package com.jupydroid.app.domain.model
  * ```
  */
 fun replacementFor(matched: String, replaceText: String, query: SearchQuery, preserveCase: Boolean): String {
-  val substituted = if (query.useRegex) matched.substituted(replaceText, query) else replaceText
-  return if (preserveCase) substituted.inTheCaseOf(matched) else substituted
+  val regexReplacement = replaceText.takeIf { !query.useRegex } ?: matched.substituted(replaceText, query)
+  val substituted = regexReplacement.takeIf { query.useRegex } ?: replaceText
+  val cased = substituted.inTheCaseOf(matched)
+  return cased.takeIf { preserveCase } ?: substituted
 }
 
 /**
@@ -43,7 +45,7 @@ fun replacementFor(matched: String, replaceText: String, query: SearchQuery, pre
 private fun String.substituted(replaceText: String, query: SearchQuery): String =
   when (val compiled = query.compile()) {
     is CompiledQuery.Matching -> runCatching { compiled.regex.replace(this, replaceText) }.getOrDefault(replaceText)
-    else -> replaceText
+    CompiledQuery.Empty, is CompiledQuery.Invalid -> replaceText
   }
 
 /**
@@ -51,12 +53,13 @@ private fun String.substituted(replaceText: String, query: SearchQuery): String 
  * third arm is the one a guess gets wrong: sentence case lowercases the **rest** of the word
  * (`first.toUpperCase() + suffix.join('').toLowerCase()`), so `Cat` -> `dOG` gives `Dog`.
  */
-private fun String.inTheCaseOf(matched: String): String = when {
-  matched == matched.uppercase() -> uppercase()
-  matched == matched.lowercase() -> lowercase()
-  matched == matched.sentenceCase() -> sentenceCase()
-  else -> this
-}
+private fun String.inTheCaseOf(matched: String): String = uppercase().takeIf { matched == matched.uppercase() }
+  ?: lowercase().takeIf { matched == matched.lowercase() }
+  ?: sentenceCase().takeIf { matched == matched.sentenceCase() }
+  ?: this
 
 /** `toSentenceCase` - the first character up and everything after it down. */
-private fun String.sentenceCase(): String = if (isEmpty()) this else first().uppercase() + drop(1).lowercase()
+private fun String.sentenceCase(): String {
+  if (isEmpty()) return this
+  return first().uppercase() + drop(1).lowercase()
+}

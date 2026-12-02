@@ -49,14 +49,14 @@ object GuestPreloadPolicy {
   /** The rootfs's interpreter, read off its loader - the one marker package files cannot fake. */
   private fun libcOf(rootfs: File): GuestLibc? {
     val names = LOADER_DIRS.flatMap { File(rootfs, it).list()?.toList() ?: emptyList() }
-    return when {
-      names.any { it.startsWith(MUSL_LOADER) } -> GuestLibc.MUSL
-      names.any { it.startsWith(GNU_LOADER) } -> GuestLibc.GNU
-      else -> null
-    }
+    return GuestLibc.entries.firstOrNull { libc -> names.any { it.startsWith(libc.loaderPrefix) } }
   }
 
-  private enum class GuestLibc { MUSL, GNU }
+  /** One row per interpreter - a third libc is a row with its own loader, not another branch. */
+  private enum class GuestLibc(val loaderPrefix: String) {
+    MUSL(MUSL_LOADER),
+    GNU(GNU_LOADER),
+  }
 
   /** `LD_PRELOAD` is absent when no shim landed - a glibc guest with an empty preload still gets its row's env. */
   private fun preloadVarOf(shims: List<File>): Map<String, String> {

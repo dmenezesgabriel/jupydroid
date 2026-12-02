@@ -20,6 +20,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.File
 import java.security.SecureRandom
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
@@ -78,7 +79,12 @@ class JupyterServerLauncher(
   private val clock: () -> Long = System::currentTimeMillis,
   private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : ServerLauncher {
-  private var process: Process? = null
+  /**
+   * The process [start] last launched. Atomic because [SpaceServer.watchForExit] reads it from
+   * `applicationScope` without the start lock: the write must be published to that coroutine, or a
+   * stale read tells [isRunning] a running server is gone and reports the Space stopped.
+   */
+  private val process = AtomicReference<Process?>(null)
 
   /** What the running server reported, so [stop] knows where to ask it to stop. */
   private var connection: ServerConnection? = null
@@ -104,7 +110,7 @@ class JupyterServerLauncher(
       val rootDir = dirs.inRoot(dirs.workspace)
       jupyterServerProcess(runtime, dirs.runtime, rootDir, token, settings, defaultKernel, mcpPortFor()).start()
     }
-    process = started
+    process.set(started)
     val reported = awaitConnection(dirs.runtime) ?: failStart(started, dirs.runtime)
     return reported.also { connection = it }
   }
@@ -129,18 +135,22 @@ class JupyterServerLauncher(
    * the idle backstop that calls this runs on a scope with no handler to catch a throw.
    */
   override suspend fun stop() {
-    val running = process?.takeIf { it.isAlive }
+    val launched = process.get()
+    val running = launched?.takeIf { it.isAlive }
     connection?.takeIf { running != null }?.let { postShutdown(it) }
     if (running != null && !exitsWithinStopTimeout(running)) {
       val cause =
         IllegalStateException("$running still alive $stopTimeout after api/shutdown; expected exit")
       return log.failed(OUTLIVED_SHUTDOWN, cause)
     }
-    process = null
+    process.set(null)
     connection = null
   }
 
-  override fun isRunning(): Boolean = process?.isAlive == true
+  override fun isRunning(): Boolean {
+    val running = process.get()
+    return running?.isAlive == true
+  }
 
   /**
    * Blocks a thread in `waitFor()` rather than polling: Android's `Process` has no `onExit()`, and
@@ -148,7 +158,7 @@ class JupyterServerLauncher(
    * the thread.
    */
   override suspend fun awaitExit() {
-    val running = process ?: return
+    val running = process.get() ?: return
     runInterruptible(ioDispatcher) { running.waitFor() }
   }
 
@@ -156,7 +166,11 @@ class JupyterServerLauncher(
    * Why the server stopped, or null while it is alive. Values above 128 are
    * `128 + signal`, which is how a seccomp kill (SIGSYS, 159) shows up.
    */
-  fun exitCode(): Int? = process?.takeIf { !it.isAlive }?.exitValue()
+  fun exitCode(): Int? {
+    val running = process.get()
+    val ended = running?.takeIf { !it.isAlive }
+    return ended?.exitValue()
+  }
 
   /**
    * `POST api/shutdown` with the server's token. Its answer is not read, and a failure is not
@@ -179,7 +193,8 @@ class JupyterServerLauncher(
     while (true) {
       val runtimeFile = withContext(ioDispatcher) { JupyterRuntimeFile.read(runtimeDir) }
       if (runtimeFile != null) return@withTimeoutOrNull runtimeFile.toConnection()
-      if (process?.isAlive != true) return@withTimeoutOrNull null
+      val launched = process.get()
+      if (launched?.isAlive != true) return@withTimeoutOrNull null
       delay(POLL_INTERVAL)
     }
     @Suppress("UNREACHABLE_CODE")

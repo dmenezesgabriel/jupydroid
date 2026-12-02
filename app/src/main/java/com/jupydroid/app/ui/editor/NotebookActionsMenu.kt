@@ -222,20 +222,24 @@ internal fun NotebookActionsMenu(
 @Composable
 private fun ExportPicker(expanded: Boolean, state: ExportState, onDismiss: () -> Unit, onPick: (String) -> Unit) {
   DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
-    when {
-      state.loadingFormats -> FocusRingDropdownMenuItem(
+    if (state.loadingFormats) {
+      FocusRingDropdownMenuItem(
         text = { Text(LOADING_EXPORT_FORMATS) },
         enabled = false,
         onClick = {},
       )
-      state.offered.isEmpty() -> FocusRingDropdownMenuItem(
+      return@DropdownMenu
+    }
+    if (state.offered.isEmpty()) {
+      FocusRingDropdownMenuItem(
         text = { Text(NO_EXPORT_FORMATS) },
         enabled = false,
         onClick = {},
       )
-      else -> state.offered.forEach { format ->
-        FocusRingDropdownMenuItem(text = { Text(format.label) }, onClick = { onPick(format.id) })
-      }
+      return@DropdownMenu
+    }
+    state.offered.forEach { format ->
+      FocusRingDropdownMenuItem(text = { Text(format.label) }, onClick = { onPick(format.id) })
     }
   }
 }

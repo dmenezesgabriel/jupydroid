@@ -34,7 +34,12 @@ internal fun EditorViewModel.notebookKey(intent: NotebookChordIntent, input: Foc
     // `onNotebookChord` lambda; `enter-command-mode` is the frame-focus move the dispatch
     // site makes where the FocusRequester lives. Neither is a state transform.
     NotebookChordIntent.SaveDocumentAs, NotebookChordIntent.EnterCommandMode -> Unit
-    else -> notebookEditKey(intent, input)
+    is NotebookChordIntent.ApplyCellAction, NotebookChordIntent.UndoCellAction,
+    NotebookChordIntent.RedoCellAction, NotebookChordIntent.SelectAllCells,
+    is NotebookChordIntent.SetAllHeadingsCollapsed, NotebookChordIntent.ToggleAllCellLineNumbers,
+    NotebookChordIntent.SaveDocument, NotebookChordIntent.RecallPreviousHistoryEntry,
+    NotebookChordIntent.RecallNextHistoryEntry,
+    -> notebookEditKey(intent, input)
   }
 }
 
@@ -50,7 +55,13 @@ private fun EditorViewModel.notebookEditKey(intent: NotebookChordIntent, input: 
     NotebookChordIntent.SaveDocument -> viewModelScope.launch { edits.save.flush() }
     NotebookChordIntent.RecallPreviousHistoryEntry -> recallHistory(input, previous = true)
     NotebookChordIntent.RecallNextHistoryEntry -> recallHistory(input, previous = false)
-    else -> Unit
+    NotebookChordIntent.RunSelected, NotebookChordIntent.RunAndAdvance,
+    NotebookChordIntent.RunAndInsert, NotebookChordIntent.EnterEditMode,
+    NotebookChordIntent.EnterCommandMode, NotebookChordIntent.SelectAbove,
+    NotebookChordIntent.SelectBelow, NotebookChordIntent.SelectHeadingAboveOrCollapse,
+    NotebookChordIntent.SelectHeadingBelowOrExpand, is NotebookChordIntent.ExtendMarked,
+    NotebookChordIntent.SaveDocumentAs,
+    -> Unit
   }
 }
 

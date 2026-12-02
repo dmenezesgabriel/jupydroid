@@ -49,7 +49,8 @@ internal fun globRegexOf(pattern: String): String {
   if (pattern.isEmpty()) return ""
   val segments = splitGlobAware(pattern, '/')
   // *"Special case where we only have globstars"* - the whole thing is `.*`.
-  return if (segments.all { it == GLOBSTAR }) ".*" else segmentsRegex(segments)
+  val allGlobstars = segments.all { segment -> segment == GLOBSTAR }
+  return ".*".takeIf { allGlobstars } ?: segmentsRegex(segments)
 }
 
 /** The `/`-separated segments, joined - `parseRegExp`'s `forEach` over them (`glob.ts:126-247`). */
@@ -57,12 +58,14 @@ private fun segmentsRegex(segments: List<String>): String {
   val source = StringBuilder()
   segments.forEachIndexed { at, segment ->
     val afterAGlobstar = at > 0 && segments[at - 1] == GLOBSTAR
-    when {
-      // *"if we have more than one globstar after another, just ignore it"*.
-      segment == GLOBSTAR && afterAGlobstar -> Unit
-      segment == GLOBSTAR -> source.append(starsRegex(2, isLast = at == segments.lastIndex))
-      else -> source.append(segmentRegex(segment)).append(tailSeparator(segments, at))
+    val globstar = segment == GLOBSTAR
+    if (globstar && afterAGlobstar) return@forEachIndexed
+    if (globstar) {
+      source.append(starsRegex(2, isLast = at == segments.lastIndex))
+      return@forEachIndexed
     }
+    source.append(segmentRegex(segment))
+    source.append(tailSeparator(segments, at))
   }
   return source.toString()
 }
@@ -74,10 +77,14 @@ private fun segmentsRegex(segments: List<String>): String {
  * separator-crossing group, which gains a `/`-then-value alternative when nothing follows it -
  * that is what lets a trailing globstar match a file rather than only a directory.
  */
-private fun starsRegex(stars: Int, isLast: Boolean): String = when (stars) {
-  0 -> ""
-  1 -> "$NO_PATH*?"
-  else -> "(?:$PATH|$NO_PATH+$PATH${if (isLast) "|$PATH$NO_PATH+" else ""})*?"
+private fun starsRegex(stars: Int, isLast: Boolean): String {
+  val single = "$NO_PATH*?"
+  val lastAlternativeText = "|$PATH$NO_PATH+"
+  val lastAlternative = lastAlternativeText.takeIf { isLast }
+  val many = "(?:$PATH|$NO_PATH+$PATH${lastAlternative.orEmpty()})*?"
+  val manyStars = many.takeIf { stars > 1 }
+  val oneStar = single.takeIf { stars == 1 }
+  return manyStars ?: oneStar.orEmpty()
 }
 
 /**
@@ -90,7 +97,8 @@ private fun starsRegex(stars: Int, isLast: Boolean): String = when (stars) {
 private fun tailSeparator(segments: List<String>, at: Int): String {
   if (at >= segments.lastIndex) return ""
   val nextIsTheLastGlobstar = segments[at + 1] == GLOBSTAR && at + 2 >= segments.size
-  return if (nextIsTheLastGlobstar) "" else PATH
+  val separator = PATH.takeUnless { nextIsTheLastGlobstar }
+  return separator.orEmpty()
 }
 
 /** One `/`-free segment, character by character - the inner loop of `parseRegExp` (`:150-232`). */
@@ -98,15 +106,32 @@ private fun segmentRegex(segment: String): String {
   val source = StringBuilder()
   var at = 0
   while (at < segment.length) {
-    at = when (segment[at]) {
-      '{' -> appendBrace(segment, at, source)
-      '[' -> appendBracket(segment, at, source)
-      '?' -> source.append(NO_PATH).let { at + 1 }
-      '*' -> source.append(starsRegex(1, isLast = false)).let { at + 1 }
-      else -> source.append(escapedForRegex(segment[at])).let { at + 1 }
+    val char = segment[at]
+    val special = char == '{' || char == '[' || char == '?' || char == '*'
+    if (!special) {
+      source.append(escapedForRegex(char))
+      at++
+      continue
     }
+    at = appendSpecial(segment, at, source)
   }
   return source.toString()
+}
+
+/** One `{`, `[`, `?` or `*`, answered by the applier that owns it. */
+private fun appendSpecial(segment: String, at: Int, source: StringBuilder): Int {
+  val char = segment[at]
+  if (char == '{') return appendBrace(segment, at, source)
+  return appendBracketOrQuantifier(segment, at, source)
+}
+
+/** A bracket class, or the regex a `?`/`*` quantifier contributes. */
+private fun appendBracketOrQuantifier(segment: String, at: Int, source: StringBuilder): Int {
+  val char = segment[at]
+  if (char == '[') return appendBracket(segment, at, source)
+  val text = NO_PATH.takeIf { char == '?' } ?: starsRegex(1, isLast = false)
+  source.append(text)
+  return at + 1
 }
 
 /**
@@ -157,68 +182,16 @@ private fun appendBracket(segment: String, at: Int, source: StringBuilder): Int 
  * negation normalised to `^`, a separator **dropped** - *"glob split matching is not allowed
  * within character ranges"*, per `glob(7)` - and everything else escaped.
  */
-private fun bracketChar(char: Char, isFirst: Boolean): String = when {
-  char == '-' -> "-"
-  isFirst && (char == '^' || char == '!') -> "^"
-  char == '/' -> ""
-  else -> escapedForRegex(char)
+private fun bracketChar(char: Char, isFirst: Boolean): String {
+  val negated = "^".takeIf { isFirst && (char == '^' || char == '!') }
+  val separator = "".takeIf { char == '/' }
+  return "-".takeIf { char == '-' } ?: negated ?: separator ?: escapedForRegex(char)
 }
 
 /**
- * `splitGlobAware` (`glob.ts:66-108`) - split on [splitChar], except where it is enclosed.
- *
- * What makes it aware: the `,` in `*.{py,txt}` separates two choices and the `,` between two
- * patterns separates two patterns, and only the nesting tells them apart.
- *
- * ```
- * splitGlobAware("*.{py,txt}, notes.md", ',')   // ["*.{py,txt}", " notes.md"]
- * ```
+ * `escapeRegExpCharacters` (`src/vs/base/common/strings.ts:89-91`), as the set it denotes.
  */
-internal fun splitGlobAware(pattern: String, splitChar: Char): List<String> {
-  if (pattern.isEmpty()) return emptyList()
-  val segments = mutableListOf<String>()
-  val current = StringBuilder()
-  val nesting = GlobNesting()
-  for (char in pattern) {
-    if (char == splitChar && nesting.isSplittable) {
-      segments += current.toString()
-      current.clear()
-      continue
-    }
-    nesting.saw(char)
-    current.append(char)
-  }
-  // *"Tail"* - and an empty one is dropped, so a trailing separator adds no segment.
-  if (current.isNotEmpty()) segments += current.toString()
-  return segments
-}
-
-/**
- * The reference's `inBraces` and `inBrackets` as the one question they answer.
- *
- * **Two independent flags, not one enclosing character**, and that is deliberate: `{a],b}` leaves
- * `inBraces` set in the reference, so its `,` is still protected. Collapsing them into a single
- * "what am I inside" would unprotect it, which is a divergence on exactly the malformed input a
- * pattern is while it is being typed.
- */
-private class GlobNesting {
-  private var inBraces = false
-  private var inBrackets = false
-
-  val isSplittable: Boolean get() = !inBraces && !inBrackets
-
-  fun saw(char: Char) {
-    when (char) {
-      '{' -> inBraces = true
-      '}' -> inBraces = false
-      '[' -> inBrackets = true
-      ']' -> inBrackets = false
-    }
-  }
-}
-
-/** `escapeRegExpCharacters` (`src/vs/base/common/strings.ts:89-91`), as the set it denotes. */
-private fun escapedForRegex(char: Char): String = if (char in REGEX_SPECIALS) "\\$char" else "$char"
+private fun escapedForRegex(char: Char): String = "\\$char".takeIf { char in REGEX_SPECIALS } ?: "$char"
 
 private val REGEX_SPECIALS = "\\{}*+?|^$.[]()".toSet()
 

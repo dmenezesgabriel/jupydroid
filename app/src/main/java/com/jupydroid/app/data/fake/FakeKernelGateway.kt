@@ -46,7 +46,7 @@ class FakeKernelGateway(private val registry: KernelSessionRegistry = KernelSess
       spaceId = space.id,
       kernelId = when (kernel) {
         is KernelChoice.Running -> kernel.kernelId
-        else -> "fake-kernel-$serial"
+        is KernelChoice.Spec, null -> "fake-kernel-$serial"
       },
       kernelName = when (kernel) {
         is KernelChoice.Spec -> kernel.name
@@ -107,12 +107,9 @@ class FakeKernelGateway(private val registry: KernelSessionRegistry = KernelSess
   override suspend fun complete(session: KernelSession, code: String, cursorOffset: Int): CompletionResult {
     val start = identifierStartBefore(code, cursorOffset)
     val prefix = code.substring(start, cursorOffset)
+    val named = BUILTINS.filter { prefix.isNotEmpty() && it.startsWith(prefix) }
     return CompletionResult(
-      matches = if (prefix.isEmpty()) {
-        emptyList()
-      } else {
-        BUILTINS.filter { it.startsWith(prefix) }.map { CompletionMatch(it, it) }
-      },
+      matches = named.map { CompletionMatch(it, it) },
       replacedStart = start,
       replacedEnd = cursorOffset,
     )

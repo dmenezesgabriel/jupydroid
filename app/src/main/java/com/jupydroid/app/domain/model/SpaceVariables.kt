@@ -80,16 +80,14 @@ private val VARIABLE_NAME = Regex(VARIABLE_NAME_SHAPE)
  * variableNameRefusal("GREETING")   // null
  * ```
  */
-fun variableNameRefusal(name: String): String? = when {
-  name in DERIVED_VARIABLE_NAMES -> "'$name' is derived from the Space's directory and cannot be set"
-  name in THREAD_CAP_VARIABLE_NAMES -> "'$name' is set by the Space's thread cap and cannot be set"
-  !VARIABLE_NAME.matches(name) -> "variable name '$name'; expected $VARIABLE_NAME_SHAPE"
-  else -> null
-}
+fun variableNameRefusal(name: String): String? =
+  "'$name' is derived from the Space's directory and cannot be set".takeIf { name in DERIVED_VARIABLE_NAMES }
+    ?: "'$name' is set by the Space's thread cap and cannot be set".takeIf { name in THREAD_CAP_VARIABLE_NAMES }
+    ?: "variable name '$name'; expected $VARIABLE_NAME_SHAPE".takeIf { !VARIABLE_NAME.matches(name) }
 
 /**
  * Why [value] cannot be the value of [name], or null when it can. A NUL ends a C string, so no
  * process environment can carry one - `ProcessBuilder` throws on it at start.
  */
 fun variableValueRefusal(name: String, value: String): String? =
-  if ('\u0000' in value) "value of '$name' holds a NUL character; expected text without one" else null
+  "value of '$name' holds a NUL character; expected text without one".takeIf { '\u0000' in value }

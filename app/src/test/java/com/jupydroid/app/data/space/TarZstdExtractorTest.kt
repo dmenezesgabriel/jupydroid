@@ -86,6 +86,26 @@ class TarZstdExtractorTest {
     assertEquals("fresh loader", stale.readText())
   }
 
+  /**
+   * An entry kind the Space needs none of is skipped, not fatal: a docker export of a rootfs
+   * carries no character device, block device or FIFO, and one arriving must not stop the extract
+   * of the entries around it.
+   */
+  @Test
+  fun extract_skipsAnEntryKindTheSpaceNeedsNoneOf() = runTest {
+    val archive = tarZst {
+      fifo("dev/fifo")
+      file("usr/bin/hello", "#!/bin/sh\n")
+    }
+    val target = tempFolder.newFolder("rootfs")
+
+    val count = extractor.extract({ archive.inputStream() }, target)
+
+    assertFalse("a FIFO must not be created", File(target, "dev/fifo").exists())
+    assertEquals("#!/bin/sh\n", File(target, "usr/bin/hello").readText())
+    assertEquals(1, count)
+  }
+
   /** proot checks the executable bit where the kernel would, so the archive's own mode must survive. */
   @Test
   fun extract_keepsTheOwnerExecutableBitOfAnExecutableEntry() = runTest {
