@@ -93,7 +93,7 @@ internal fun KernelPickerDialog(
     },
     confirmButton = { FocusRingTextButton(onClick = { onPick(picked) }) { Text("Select") } },
     dismissButton = {
-      FocusRingTextButton(onClick = onDismiss) { Text(if (noKernel) kernelDisplayName else "Cancel") }
+      FocusRingTextButton(onClick = onDismiss) { Text(kernelDisplayName.takeIf { noKernel } ?: "Cancel") }
     },
   )
 }

@@ -2441,6 +2441,38 @@ after `settings put system user_rotation 1` (landscape) or `0` (portrait) — an
 `step-0NN-assertCondition-Back_to_files.png` is the frame above. The flow is otherwise green up to
 its failing assertion in both runs, so nothing in the selection model is implicated.
 
+### GAP-229 — The kernel indicator's *Starting* state is shorter than a screen poll
+
+`KernelStatus.STARTING` is derived from "a run has work and no session is open yet"
+(`app/src/main/java/com/jupydroid/app/ui/editor/KernelStatus.kt`), and on an installed Space that
+window is 18–54 ms, because the Space pre-warms a spare kernel and the first run binds it instead
+of spawning one. Logcat from `.maestro/kernel-indicator-states.yaml`'s own run:
+`kernel.session.requested` at 00:29:34.864 and `kernel.spare.bound`/`kernel.session.opened` at
+:34.882 (18 ms); after a *Shut Down Kernel* and a second run, requested :56.602 → opened :56.656
+(54 ms), with `kernel.socket.connected` 2.0 s later. No Maestro poll is that quick, so the flow's
+second assertion cannot pass on a device whose Space is already installed — it was written for the
+cold case, where the install, the server and the kernel all happen inside the window (its own
+comment calls it "the fourteen seconds"). The arms are pinned on the JVM by `KernelStatusTest`, and
+*No Kernel*, *Busy*, *Idle* and the picker's open are on screen in the same run. Two repairs are
+`JD-NNN`-sized: derive the state from the socket's connection rather than from the session object
+(the connect is 2 s, so *Busy* is currently claimed while nothing can execute), or run the
+assertion in a state where a kernel really is being spawned.
+
+### GAP-230 — The debugger flows arm a breakpoint left of the number column
+
+Every debugger flow arms a breakpoint with `point: "39%,30%"` — a point tap because the gutter
+draws on a canvas and carries no semantics node — and on `SM-X216B`'s 1920×1200 two-pane layout
+39% is 749 px, inside the explorer's file list: the number column sits at 45% and the code field
+starts at 46%. The tap arms nothing, the cell runs through to `42`, and the flow's own `[*]:`
+assertion refuses it. Measured on `debugger-frame-reselection`'s `step-018-assertCondition-[_]`
+frame (a finished cell, an empty gutter) and on the variables-panel driver's first run of
+`.maestro/debugger-stops-at-breakpoint.yaml`. With `45%` for the column and `30%` kept for the
+second line's row, the dot turns red and the kernel pauses at line 2;
+`.maestro/debugger-stops-at-breakpoint.yaml` carries that fix and the variables-panel driver is
+green through it (the panel shows `<module> — line 2` and `x: int = 41`), while
+`debugger-arms-and-runs`, `debugger-evaluate`, `debugger-frame-reselection`,
+`debugger-reattach-after-clear` and `conditional-breakpoint` still carry `39%`.
+
 ---
 
 ## 12. Glossary

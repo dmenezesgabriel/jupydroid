@@ -100,10 +100,7 @@ internal fun KernelIndicator(
       // `kernelName`'s accessible name is `kernelDisplayName` alone in the reference - "No
       // Kernel" is already the whole of what it has to say, so the status word is not
       // repeated after it.
-      .semantics {
-        contentDescription =
-          if (status == KernelStatus.NO_KERNEL) "No Kernel" else "Kernel $kernelName: ${status.label()}"
-      },
+      .semantics { contentDescription = kernelDescription(status, kernelName) },
   ) {
     KernelStatusGlyph(status, nameShown)
     if (nameShown) {
@@ -116,6 +113,17 @@ internal fun KernelIndicator(
 }
 
 /**
+ * What the control announces: the kernel's name and its state, or the no-kernel word alone, which
+ * already says the whole thing (`packages/apputils/src/sessioncontext.tsx:675-677`).
+ *
+ * A function rather than an inline `if` so [KernelIndicatorDescriptionTest] can pin both halves.
+ */
+internal fun kernelDescription(status: KernelStatus, kernelName: String): String {
+  if (status == KernelStatus.NO_KERNEL) return status.label()
+  return "Kernel $kernelName: ${status.label()}"
+}
+
+/**
  * The status mark, unnamed to a screen reader on purpose - the button above carries the whole
  * description, so naming the glyph again would give TalkBack two things to say about one control.
  * Same call [NotebookTitleStrip]'s pencil makes.
@@ -125,10 +133,9 @@ internal fun KernelIndicator(
  */
 @Composable
 private fun KernelStatusGlyph(status: KernelStatus, nameShown: Boolean) {
-  val size = if (nameShown) {
-    LocalDensity.current.glyphBesideText(STATUS_GLYPH_SIZE, MaterialTheme.typography.labelLarge.fontSize)
-  } else {
-    STATUS_GLYPH_SIZE
+  val size = when (nameShown) {
+    true -> LocalDensity.current.glyphBesideText(STATUS_GLYPH_SIZE, MaterialTheme.typography.labelLarge.fontSize)
+    false -> STATUS_GLYPH_SIZE
   }
   Icon(
     imageVector = status.glyph(),

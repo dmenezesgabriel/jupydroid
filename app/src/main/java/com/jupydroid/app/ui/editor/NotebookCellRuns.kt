@@ -97,11 +97,13 @@ internal class NotebookCellRuns(
    * long-running one shows what it has printed rather than nothing until it finishes.
    */
   fun runCell(cell: Cell) {
-    uiState.update {
-      if (cell.id in it.selectedCellIds) {
-        it.withCellSelected(cell.id)
-      } else {
-        it.withSelectionCollapsed().withCellSelected(cell.id)
+    uiState.update { state ->
+      when (cell.id in state.selectedCellIds) {
+        true -> state.withCellSelected(cell.id)
+        false -> {
+          val collapsed = state.withSelectionCollapsed()
+          collapsed.withCellSelected(cell.id)
+        }
       }
     }
     scope.launch { runCells(listOf(cell)) }
@@ -246,10 +248,7 @@ internal class NotebookCellRuns(
 
     val raised = uiState.value.outputs[cell.id].orEmpty().any { it is CellOutput.Error }
     val cancelled = interrupting.getAndSet(null) == cell.id
-    uiState.update { state ->
-      val at = clock.instant()
-      if (cancelled) state.cancellingRun(cell.id, at) else state.finishedRun(cell.id, at, failed = raised)
-    }
+    uiState.update { state -> state.endingRun(cell.id, clock.instant(), cancelled = cancelled, raised = raised) }
     checkpoint()
     explainMiss(cell)
     // A cancelled cell stops the queue too: the user asked for the run to stop, not for the
@@ -301,14 +300,20 @@ internal class NotebookCellRuns(
         // and lets the run's own epilogue report the cell CANCELLED.
         if (interrupting.get() == cell.id) return@reopeningIfStale emptyFlow()
         val attached = debugger.startSession(open, cell)
-        val watcher = if (attached) scope.launch { debugger.watchForStop(open, cell) } else null
+        // Only the arm taken may launch: `takeIf` would start the watcher of a cell with no
+        // session for it to watch.
+        val watcher = when (attached) {
+          true -> scope.launch { debugger.watchForStop(open, cell) }
+          false -> null
+        }
         kernelGateway.execute(open, cell.id, cell.source).onCompletion { watcher?.cancel() }
       },
     )
     // A kernel that cannot be picked is not a cell failure - it is the picker's cue, so it
     // passes the failure lane by rather than landing as an error output the cell never earned.
   }.catch { failure ->
-    if (failure is KernelPickRequiredException) throw failure else emit(kernelFailure(cell.id, failure))
+    if (failure is KernelPickRequiredException) throw failure
+    emit(kernelFailure(cell.id, failure))
   }
 }
 

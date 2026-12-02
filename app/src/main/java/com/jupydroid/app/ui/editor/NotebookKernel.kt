@@ -125,8 +125,12 @@ class NotebookKernel internal constructor(
       onConnectedChanged = { connected ->
         // `kernelDisplayName`'s no-kernel half: the spec the bound kernel resolved to goes
         // with it, so the indicator lands on "No Kernel" rather than naming one that is gone.
-        uiState.update {
-          it.copy(kernelConnected = connected, kernelDisplayName = if (connected) it.kernelDisplayName else "No Kernel")
+        uiState.update { state ->
+          val name = when (connected) {
+            true -> state.kernelDisplayName
+            false -> "No Kernel"
+          }
+          state.copy(kernelConnected = connected, kernelDisplayName = name)
         }
       },
       onBound = { bound ->
@@ -425,7 +429,10 @@ class NotebookKernel internal constructor(
     on.launch {
       // shutdown() closes the socket first itself (`RealKernelGateway`'s own ordering), so the
       // branch is one call either way.
-      if (currentBindings.shutdownOnClose()) kernelGateway.shutdown(open) else kernelGateway.disconnect(open)
+      when (currentBindings.shutdownOnClose()) {
+        true -> kernelGateway.shutdown(open)
+        false -> kernelGateway.disconnect(open)
+      }
     }
   }
 }

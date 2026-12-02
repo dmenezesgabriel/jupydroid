@@ -135,7 +135,7 @@ private fun DebuggerBottomBar(
         viewModel.debugger.clearStop()
         viewModel.kernel.restart()
       },
-      onToggleVariables = if (twoPane) null else onToggleVariables,
+      onToggleVariables = onToggleVariables.takeIf { !twoPane },
     )
   }
 }

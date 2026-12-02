@@ -29,11 +29,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.jupydroid.app.domain.model.DebugStack
 import com.jupydroid.app.domain.port.DebugVariable
@@ -131,7 +133,10 @@ internal fun DebugStackRows(
       Text(
         text = "${frame.name} — line ${frame.line}",
         style = MaterialTheme.typography.bodyMedium,
-        color = if (frame.id == selectedFrameId) MaterialTheme.colorScheme.primary else Color.Unspecified,
+        color = when (frame.id == selectedFrameId) {
+          true -> MaterialTheme.colorScheme.primary
+          false -> Color.Unspecified
+        },
         modifier = Modifier
           .fillMaxWidth()
           .clickable {
@@ -213,35 +218,56 @@ private fun VariableRow(variable: DebugVariable, depth: Int, onExpand: suspend (
     verticalAlignment = Alignment.CenterVertically,
     modifier = Modifier
       .fillMaxWidth()
-      .let { row ->
-        if (!expandable) {
-          row
-        } else {
-          row.clickable {
-            if (children != null) {
-              children = null
-            } else {
-              scope.launch { children = onExpand(variable.variablesReference) }
-            }
-          }
+      .expandableRow(expandable) {
+        if (children != null) {
+          children = null
+          return@expandableRow
         }
+        scope.launch { children = onExpand(variable.variablesReference) }
       }
       .padding(start = indent, end = Spacing.md, top = Spacing.xs, bottom = Spacing.xs),
   ) {
     // A fixed-width leading slot even for a leaf with nothing to disclose, so every variable's
     // text still lines up - TableOfContentsRows' own reason for TOC_DISCLOSURE_WIDTH.
-    if (expandable) {
-      Icon(
-        imageVector = if (children != null) Icons.Filled.ExpandMore else Icons.Filled.ChevronRight,
-        contentDescription = null,
-        modifier = Modifier.size(disclosure).testTag(DISCLOSURE_TAG),
-      )
-    } else {
-      Spacer(modifier = Modifier.size(disclosure))
-    }
+    DisclosureSlot(expandable = expandable, expanded = children != null, size = disclosure)
     Text(text = variableRowText(variable), style = codeTextStyle())
   }
   children?.forEach { child -> VariableRow(child, depth = depth + 1, onExpand = onExpand) }
+}
+
+/**
+ * Makes a variable's row toggle only when it has a disclosure to toggle; a leaf keeps the tap it
+ * never had, rather than one that answers nothing.
+ */
+private fun Modifier.expandableRow(expandable: Boolean, onClick: () -> Unit): Modifier {
+  if (!expandable) return this
+  return clickable(onClick = onClick)
+}
+
+/**
+ * The fixed-width leading slot every row draws: the disclosure arrow when the variable can expand,
+ * and an empty [Spacer] of the same size when it cannot, so the two lines' text still lines up.
+ */
+@Composable
+private fun DisclosureSlot(expandable: Boolean, expanded: Boolean, size: Dp) {
+  if (!expandable) {
+    Spacer(modifier = Modifier.size(size))
+    return
+  }
+  Icon(
+    imageVector = disclosureIcon(expanded),
+    contentDescription = null,
+    modifier = Modifier.size(size).testTag(DISCLOSURE_TAG),
+  )
+}
+
+/**
+ * Which arrow a variable's row draws: pointing down while its children are shown, right while they
+ * are not - [DebuggerDisclosureIconTest] pins the choice so a swap is a failing test.
+ */
+internal fun disclosureIcon(expanded: Boolean): ImageVector = when (expanded) {
+  true -> Icons.Filled.ExpandMore
+  false -> Icons.Filled.ChevronRight
 }
 
 private fun variableRowText(variable: DebugVariable): String =
