@@ -2473,6 +2473,21 @@ green through it (the panel shows `<module> — line 2` and `x: int = 41`), whil
 `debugger-arms-and-runs`, `debugger-evaluate`, `debugger-frame-reselection`,
 `debugger-reattach-after-clear` and `conditional-breakpoint` still carry `39%`.
 
+### GAP-231 — `kernel-history-setting` asserts a notebook-menu row the app does not have
+
+`accessKernelHistory` is a `SettingsToggleRow` on the Settings screen
+(`app/src/main/java/com/jupydroid/app/ui/settings/SettingsScreen.kt:144`), and no "Enable kernel
+history access" or "Disable kernel history access" string exists anywhere under `app/src/main` —
+`grep -rn "Enable kernel history access" app/src` answers nothing. `.maestro/kernel-history-setting.yaml`
+taps "Notebook actions" and then asserts that row, so it fails at its first assertion:
+`Assertion is false: "Enable kernel history access" is visible`, on the open notebook with the
+overflow menu drawn (measured while closing the editor's no-`else` slices). The repair is not a
+selector change: the flow's whole shape — the label flipping between Enable and Disable, and the
+same row read back after the app dies — rests on a menu row that never existed, so it needs
+rewriting against the Settings toggle and whatever state a flow can read there. The sibling
+`.maestro/access-kernel-history.yaml` had the same step and was repaired to turn the setting on
+from Settings, which is what made it green.
+
 ---
 
 ## 12. Glossary

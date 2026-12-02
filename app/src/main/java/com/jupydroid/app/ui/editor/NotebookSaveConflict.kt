@@ -101,15 +101,13 @@ class NotebookSaveConflict(
  * first, and a notebook whose outputs were refused the disk owes a write whatever led to it. Cancel
  * then leaves a document the close gate still asks about.
  */
-internal fun EditorUiState.reportingSave(failure: Throwable): EditorUiState =
-  if (failure is FileChangedOnDiskException) {
-    copy(
-      saveConflict = true,
-      dirty = true,
-    )
-  } else {
-    copy(saveFailure = failure.message)
-  }
+internal fun EditorUiState.reportingSave(failure: Throwable): EditorUiState {
+  if (failure !is FileChangedOnDiskException) return copy(saveFailure = failure.message)
+  return copy(
+    saveConflict = true,
+    dirty = true,
+  )
+}
 
 /**
  * This sitting, on [onDisk]'s cells: `Context.revert()` reinitialises the model from the file and

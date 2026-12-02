@@ -82,9 +82,11 @@ fun rememberCellSignatureHelp(
     // `onTypeHint` never sees it as typed: focusing a caret into `join(|` must not arm.
     var previous: String? = null
     var armed = false
-    snapshotFlow {
-      if (focused.value) state.text.toString() to state.selection.end else null
-    }.distinctUntilChanged().collectLatest { frame ->
+    val frames = snapshotFlow {
+      if (!focused.value) return@snapshotFlow null
+      state.text.toString() to state.selection.end
+    }.distinctUntilChanged()
+    frames.collectLatest { frame ->
       if (frame == null) {
         armed = false
         previous = null
@@ -128,7 +130,7 @@ internal fun typedCharBetween(before: String, after: String, caret: Int): Char? 
   if (after == before || caret !in 1..after.length) return null
   val prefix = before.commonPrefixWith(after).length
   val suffix = before.substring(prefix).commonSuffixWith(after.substring(prefix)).length
-  return if (caret in prefix + 1..after.length - suffix) after[caret - 1] else null
+  return after[caret - 1].takeIf { caret in prefix + 1..after.length - suffix }
 }
 
 /**

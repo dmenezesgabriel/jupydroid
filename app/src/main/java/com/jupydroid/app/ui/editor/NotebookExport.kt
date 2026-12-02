@@ -142,12 +142,18 @@ class NotebookExport(
    * The server's own sentence where there is one, since it is the only thing that says *why* -
    * *"Pandoc wasn't found."* is actionable and "export failed" is not.
    */
-  private fun refusal(failure: Throwable): ExportReport.Refused = ExportReport.Refused(
-    when (failure) {
-      is NotebookExportException -> failure.message.orEmpty()
-      else -> "Could not export: ${failure.message ?: failure::class.simpleName}"
-    },
-  )
+  private fun refusal(failure: Throwable): ExportReport.Refused {
+    val served = failure as? NotebookExportException
+    // The exception carries the sentence in its message; a failure that is not one has none.
+    val own = served?.message
+    return ExportReport.Refused(own ?: unexpected(failure))
+  }
+}
+
+/** The sentence for a failure the server never explained - a dead socket, not a refusal. */
+private fun unexpected(failure: Throwable): String {
+  val detail = failure.message ?: failure::class.simpleName
+  return "Could not export: $detail"
 }
 
 /**
@@ -157,6 +163,8 @@ class NotebookExport(
  * be: the explorer opens on the folder the document is in, and `cwd_for_path` gives the kernel the
  * same directory. The name is the **server's**, never derived here - see [ExportedDocument].
  */
-internal fun besideNotebook(notebookId: String, fileName: String): String =
-  notebookId.substringBeforeLast('/', missingDelimiterValue = "")
-    .let { folder -> if (folder.isEmpty()) fileName else "$folder/$fileName" }
+internal fun besideNotebook(notebookId: String, fileName: String): String {
+  val folder = notebookId.substringBeforeLast('/', missingDelimiterValue = "")
+  if (folder.isEmpty()) return fileName
+  return "$folder/$fileName"
+}

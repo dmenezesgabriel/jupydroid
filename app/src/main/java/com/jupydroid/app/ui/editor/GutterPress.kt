@@ -13,5 +13,11 @@ internal enum class GutterPress { TOGGLE_BREAKPOINT, EDIT_CONDITION }
  * (`breakpointEditorContribution.ts` at `vscode@3f3380c668d0`); a finding is read from its
  * squiggle, by [diagnosticTaps].
  */
-internal fun gutterPress(armed: Boolean, held: Boolean): GutterPress =
-  if (armed && held) GutterPress.EDIT_CONDITION else GutterPress.TOGGLE_BREAKPOINT
+internal fun gutterPress(armed: Boolean, held: Boolean): GutterPress = when (armed) {
+  true -> when (held) {
+    true -> GutterPress.EDIT_CONDITION
+    false -> GutterPress.TOGGLE_BREAKPOINT
+  }
+
+  false -> GutterPress.TOGGLE_BREAKPOINT
+}

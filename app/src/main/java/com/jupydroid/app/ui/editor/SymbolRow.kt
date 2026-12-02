@@ -131,7 +131,9 @@ internal fun SymbolRowWhileTyping(input: FocusedCellInput, shown: Boolean) {
 private fun SymbolKey(label: String, onClick: () -> Unit, describedAs: String? = null) {
   FocusRingTextButton(
     onClick = onClick,
-    modifier = if (describedAs == null) Modifier else Modifier.semantics { contentDescription = describedAs },
+    modifier = describedAs?.let { description ->
+      Modifier.semantics { contentDescription = description }
+    } ?: Modifier,
   ) {
     Text(text = label, style = symbolKeyStyle())
   }

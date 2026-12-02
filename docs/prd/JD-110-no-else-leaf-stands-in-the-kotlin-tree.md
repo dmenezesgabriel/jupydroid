@@ -145,7 +145,7 @@ One TDD unit each (red → green → refactor), one conventional commit each. Ea
 - [x] T11b — `app/ui/editor` execution, kernel and debugger: `CellExecution`, `CellExecutions`,
   `CellRunRange`, `NotebookCellRuns`, `DebuggerPanel`, `KernelIndicator`, `KernelStatus`,
   `KernelPickerDialog`, `NotebookKernel`, `NotebookKernelPicker`, `EditorBottomBar`, `EditorBottomBars`.
-- [ ] T11c — `app/ui/editor` completions, signature help, keymap, export, rename and save conflict:
+- [x] T11c — `app/ui/editor` completions, signature help, keymap, export, rename and save conflict:
   `CellCompletions`, `CellSignatureHelp`, `CompletionQuery`, `CompletionPopupPosition`,
   `NotebookCompletion`, `SignatureHelpQuery`, `NotebookKeymap`, `EditorNotebookKeys`, `NotebookExport`,
   `NotebookRename`, `NotebookSaveConflict`, `RenameSymbolDialog`, `SymbolRow`, `GutterPress`,

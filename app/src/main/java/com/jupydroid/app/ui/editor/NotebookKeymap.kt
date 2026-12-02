@@ -26,7 +26,10 @@ internal data class NotebookChord(
   val meta: Boolean = false,
 ) {
   /** Keyboards split Enter into two keycodes; the table keys on the key, not the pad that sent it. */
-  fun normalized(): NotebookChord = if (key == Key.NumPadEnter) copy(key = Key.Enter) else this
+  fun normalized(): NotebookChord {
+    if (key != Key.NumPadEnter) return this
+    return copy(key = Key.Enter)
+  }
 }
 
 /**
@@ -230,13 +233,19 @@ internal fun notebookChord(
   val rows = NOTEBOOK_BINDINGS.filter { it.mode == context.mode && context.selects(it.selector) }
   val bound = sequence?.let { seq -> rows.firstOrNull { it.keys == seq } }
     ?: rows.firstOrNull { it.keys == listOf(stroke) }
-  return bound?.let { NotebookChordResolution.Bound(it.intent) }
-    ?: if (rows.any { it.keys.size > 1 && it.keys.first() == stroke }) {
-      NotebookChordResolution.Pending
-    } else {
-      NotebookChordResolution.Unbound
-    }
+  return bound?.let { NotebookChordResolution.Bound(it.intent) } ?: resolutionOf(rows, stroke)
 }
+
+/**
+ * The stroke no row completes on its own: the first key of a longer one is a match in progress,
+ * and anything else is nobody's - `MatchResult.PENDING` and `MatchResult.NONE` in Lumino's
+ * `matchKeystroke`, which answers one of three things rather than a binding or nothing.
+ */
+private fun resolutionOf(rows: List<NotebookBinding>, stroke: NotebookChord): NotebookChordResolution =
+  when (rows.any { it.keys.size > 1 && it.keys.first() == stroke }) {
+    true -> NotebookChordResolution.Pending
+    false -> NotebookChordResolution.Unbound
+  }
 
 /**
  * What a Compose [KeyEvent] holds, modifier flags included.

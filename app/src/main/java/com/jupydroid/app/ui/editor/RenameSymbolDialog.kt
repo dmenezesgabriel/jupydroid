@@ -67,7 +67,7 @@ internal fun RenameSymbolDialog(currentName: String, onConfirm: (String) -> Unit
     },
     confirmButton = {
       FocusRingTextButton(
-        onClick = { if (name.text == currentName) onDismiss() else onConfirm(name.text) },
+        onClick = { submitRename(name.text, currentName, onConfirm, onDismiss) },
         enabled = name.text.isPythonIdentifier(),
       ) {
         Text("Rename")
@@ -99,6 +99,16 @@ internal fun identifierSpanAt(text: String, offset: Int): TextRange? {
 }
 
 /**
+ * The confirm button's rule: a name the user did not change is a dismiss, because there is
+ * nothing to ask a server to rename. Everything else is the confirm, which the field's own
+ * `isPythonIdentifier` gate has already cleared.
+ */
+private fun submitRename(name: String, currentName: String, onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
+  if (name == currentName) return onDismiss()
+  onConfirm(name)
+}
+
+/**
  * The rename row's tap: [onIdentifier] when the frozen caret sat in an identifier - the
  * dialog opens on [text] - and [onMiss] otherwise, which is the reference's
  * `resolveRenameLocation` null: no input widget, just the "No result." the ask machine's
@@ -110,7 +120,8 @@ internal fun renameSymbolTapped(
   onIdentifier: (CellEditorText) -> Unit,
   onMiss: (CellEditorText) -> Unit,
 ) {
-  if (identifierSpanAt(text.source, text.caret.end) != null) onIdentifier(text) else onMiss(text)
+  val tap = identifierSpanAt(text.source, text.caret.end)?.let { onIdentifier } ?: onMiss
+  tap(text)
 }
 
 /** `[A-Za-z_][A-Za-z0-9_]*` in [Char] halves - jedi's own alphabet for what it will rename. */

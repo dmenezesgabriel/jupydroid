@@ -76,16 +76,19 @@ fun rememberCellCompletions(
   val askKernel by rememberUpdatedState(completionsAt)
 
   LaunchedEffect(state) {
-    snapshotFlow { if (focused.value) queryFor(state) else null }
-      .distinctUntilChanged()
-      .collectLatest { query ->
-        completions.value = null
-        if (query == null) return@collectLatest
-        // The debounce, and cancelled by the next keystroke rather than racing it.
-        delay(SETTLE_MILLIS)
-        val result = askKernel(query.code, query.cursorOffset)
-        completions.value = if (result.matches.isEmpty()) null else CellCompletions(query, result)
-      }
+    val frames = snapshotFlow {
+      if (!focused.value) return@snapshotFlow null
+      queryFor(state)
+    }.distinctUntilChanged()
+    frames.collectLatest { query ->
+      completions.value = null
+      if (query == null) return@collectLatest
+      // The debounce, and cancelled by the next keystroke rather than racing it.
+      delay(SETTLE_MILLIS)
+      val result = askKernel(query.code, query.cursorOffset)
+      if (result.matches.isEmpty()) return@collectLatest
+      completions.value = CellCompletions(query, result)
+    }
   }
   return completions
 }

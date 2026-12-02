@@ -95,6 +95,10 @@ private fun EditorViewModel.toggleLineNumbers() {
 private fun EditorViewModel.recallHistory(input: FocusedCellInput, previous: Boolean) {
   if (!settings.value.accessKernelHistory) return
   val typed = input.focusedText ?: return
-  val recall = if (previous) kernel.history::recallPrevious else kernel.history::recallNext
+  val history = kernel.history
+  val recall = when (previous) {
+    true -> history::recallPrevious
+    false -> history::recallNext
+  }
   recall(typed, input::replaceAll)
 }
