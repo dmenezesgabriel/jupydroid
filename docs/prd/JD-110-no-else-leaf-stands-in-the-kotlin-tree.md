@@ -150,7 +150,7 @@ One TDD unit each (red → green → refactor), one conventional commit each. Ea
   `NotebookCompletion`, `SignatureHelpQuery`, `NotebookKeymap`, `EditorNotebookKeys`, `NotebookExport`,
   `NotebookRename`, `NotebookSaveConflict`, `RenameSymbolDialog`, `SymbolRow`, `GutterPress`,
   `SheetStatusBarFollowsTheme`, `NotebookCollapsibleRegion`.
-- [ ] T11d — `app/ui/editor` screen wiring and reveal: `EditorContent`, `EditorScreen`, `EditorTopBars`,
+- [x] T11d — `app/ui/editor` screen wiring and reveal: `EditorContent`, `EditorScreen`, `EditorTopBars`,
   `EditorModalBacks`, `EditorUiState`, `EditorViewModel`, `CellReveal`.
 - [ ] T12 — `app/ui` shell, launcher, file editor, root `ui` files.
 - [ ] T13 — `app/ui` terminal and settings.

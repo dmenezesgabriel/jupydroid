@@ -347,7 +347,7 @@ fun EditorScreen(
     // to the tab strip, so a notebook at the workspace root has nothing left to collapse.
     val crumbs = ancestorCrumbsFor(state.notebookId, ROOT_LABEL)
     val rowHeight = LocalMinimumInteractiveComponentSize.current
-    val collapsingRows = if (crumbs.isEmpty()) 0 else 1
+    val collapsingRows = minOf(crumbs.size, 1)
     val stripPx = with(LocalDensity.current) { (rowHeight * collapsingRows).toPx() }
     val collapsibleRegion by remember(listState, stripPx) {
       derivedStateOf {
@@ -375,7 +375,7 @@ fun EditorScreen(
         // draws its lower half behind the keyboard: measured at `viewport=0..987` on the tablet with
         // the IME up, which made a match the arrows had just been sent to report as visible while
         // being under the keys (two runs before this).
-        modifier = Modifier.fillMaxSize().then(if (state.search != null) Modifier.imePadding() else Modifier),
+        modifier = Modifier.fillMaxSize().then(Modifier.imePadding().takeIf { state.search != null } ?: Modifier),
         // **The page a document is drawn on, stated rather than inherited.** `Scaffold`'s default is
         // `colorScheme.background`, which this app maps onto `editor.background` - the right colour
         // by way of a role that could be re-mapped, and `ColorSchemeTest` asserts only that a role
@@ -461,10 +461,9 @@ fun EditorScreen(
                 if (intent.dropsCaret) focusManager.clearFocus()
                 // `docmanager:save-as` is the shell's dialog - the one intent the screen, not
                 // the ViewModel, answers, for `EnterCommandMode`'s dispatch-site reason.
-                if (intent == NotebookChordIntent.SaveDocumentAs) {
-                  onSaveAs()
-                } else {
-                  viewModel.notebookKey(intent, cellInput)
+                when (intent == NotebookChordIntent.SaveDocumentAs) {
+                  true -> onSaveAs()
+                  false -> viewModel.notebookKey(intent, cellInput)
                 }
               },
               onAddCell = { kind -> scope.launch { viewModel.edits.appendCellInView(kind, listState) } },

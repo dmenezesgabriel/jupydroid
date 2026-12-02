@@ -163,6 +163,45 @@ class CellModeTest {
   }
 
   /**
+   * Focus arriving in a cell's *editor* is the pair, and the order is load-bearing: selecting
+   * second would apply edit mode to whichever cell was the head before
+   * (`packages/notebook/src/widget.ts:3541-3562` sets `activeCellIndex` first and `setMode`
+   * second).
+   */
+  @Test
+  fun focusArrivingInACell_selectsItAndEditsIt() {
+    val editing = notebook.withFocusReported("c2", focused = true)
+
+    assertEquals("c2", editing.selectedCellId)
+    assertEquals(CellMode.EDIT, editing.mode)
+  }
+
+  @Test
+  fun focusLeavingTheHead_returnsToCommandModeKeepingTheSelection() {
+    val selected = notebook.withCellSelected("c1")
+    val editing = selected.withMode(CellMode.EDIT)
+
+    val back = editing.withFocusReported("c1", focused = false)
+
+    assertEquals(CellMode.COMMAND, back.mode)
+    assertEquals("c1", back.selectedCellId)
+  }
+
+  /**
+   * A report from a cell focus has already left is stale: the cell it went to has selected itself,
+   * and answering the old one would drop the notebook out of edit mode while the person is typing
+   * in the new one - which is what a cell scrolling out of a `LazyColumn` and being disposed
+   * reports (`EditorViewModel.cellFocusChanged`).
+   */
+  @Test
+  fun aStaleFocusLossFromAnotherCell_changesNothing() {
+    val selected = notebook.withCellSelected("c1")
+    val editing = selected.withMode(CellMode.EDIT)
+
+    assertEquals(editing, editing.withFocusReported("c2", focused = false))
+  }
+
+  /**
    * The dangling-selection case. JupyterLab clamps `activeCellIndex` to the bounds of the cell
    * list on every change; ours is an id, so it has to be dropped when the cell it names goes.
    * Left alone it would be a selection pointing at nothing, and every later action scoped to

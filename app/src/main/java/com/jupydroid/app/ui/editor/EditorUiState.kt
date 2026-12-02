@@ -390,8 +390,10 @@ fun EditorUiState.withInputAnswered(cellId: String, value: String): EditorUiStat
 /** [EditorUiState.stoppedAt]'s line for [cellId], or null when nothing is stopped there. */
 fun EditorUiState.stoppedLineOf(cellId: String): Int? = stoppedAt?.takeIf { it.cellId == cellId }?.line
 
-fun EditorUiState.withSource(cellId: String, source: String): EditorUiState =
-  copy(cells = cells.map { if (it.id == cellId) it.copy(source = source) else it }, dirty = true)
+fun EditorUiState.withSource(cellId: String, source: String): EditorUiState = copy(
+  cells = cells.map { cell -> cell.takeUnless { it.id == cellId } ?: cell.copy(source = source) },
+  dirty = true,
+)
 
 /**
  * Several cells' sources at once - a rename's whole-document answer ([NotebookCellEdits.cellsRenamed]),
