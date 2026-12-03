@@ -81,7 +81,17 @@ internal data class DocumentHandles(
  */
 internal data class WorkspaceChrome(
   val twoPane: Boolean,
-  val sidePanel: ShownPanel?,
+  /**
+   * Which side panel is showing, **read where the pane composes**.
+   *
+   * A `ShownPanel?` value here was the panel chosen when `NavDisplay` built the Explorer entry:
+   * the display keeps an entry's content, so a pick in the rail moved the selection and left the
+   * pane drawing Files (`SidePaneNavigationTest.theRailSwapsTheFileBrowserForTheTableOfContents`).
+   * The lambda closes over the state - every call reads it - which is what puts the read inside
+   * the pane's own composition. `chrome.sidePanel()` at a call site that is not composed per pick
+   * must not be hoisted into a `val`.
+   */
+  val sidePanel: () -> ShownPanel?,
   val onChoosePanel: (ShownPanel?) -> Unit,
   val closeTab: (NavKey) -> Unit,
   val leaveWorkspace: () -> Unit,
@@ -180,7 +190,7 @@ private fun ExplorerDestination(
   val openDocument = strip.openDocument
   val orderedTabs = strip.orderedTabs
   val twoPane = chrome.twoPane
-  val sidePanel = chrome.sidePanel
+  val sidePanel = chrome.sidePanel()
   val onePanePanel = sidePanel.showingAtOnePane()
   val showingPanel = onePanePanel.takeIf { !twoPane } ?: sidePanel
   val applicationScope = container.applicationScope

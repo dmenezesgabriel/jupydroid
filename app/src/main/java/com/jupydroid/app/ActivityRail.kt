@@ -17,7 +17,7 @@ internal fun ActivityRail(shell: WorkspaceShell, chrome: WorkspaceChrome) {
   val settings = chrome.openSettings
   val launcher = chrome.openLauncher
   val leave = chrome.leaveWorkspace
-  val sidePanel = chrome.sidePanel
+  val sidePanel = chrome.sidePanel()
   val choose = chrome.onChoosePanel
   // The seam between the bar and whatever it is showing, **drawn by the bar** - which is where
   // both references put it, and the reason it is no longer a `VerticalDivider` beside it: the

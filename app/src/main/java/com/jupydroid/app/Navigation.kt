@@ -222,7 +222,7 @@ fun MainNavigation(
   )
   val chrome = WorkspaceChrome(
     twoPane = twoPane,
-    sidePanel = sidePanel,
+    sidePanel = { sidePanel },
     onChoosePanel = { chosen -> sidePanel = chosen },
     closeTab = closeGate.closeTab,
     leaveWorkspace = closeGate.leaveWorkspace,
