@@ -165,7 +165,8 @@ private fun ExtraKey(label: String, onClick: () -> Unit) {
  */
 @Composable
 private fun ModifierExtraKey(label: String, latch: TerminalModifierLatch, onTap: () -> Unit, onLongPress: () -> Unit) {
-  val contentColor = if (latch.isActive) MaterialTheme.colorScheme.primary else LocalContentColor.current
+  val idleColor = LocalContentColor.current
+  val contentColor = MaterialTheme.colorScheme.primary.takeIf { latch.isActive } ?: idleColor
   val minimumTouchTarget = LocalMinimumInteractiveComponentSize.current
   Box(
     contentAlignment = Alignment.Center,
@@ -183,8 +184,7 @@ private fun ModifierExtraKey(label: String, latch: TerminalModifierLatch, onTap:
   }
 }
 
-private fun describedAs(label: String, latch: TerminalModifierLatch): String = when {
-  latch.isLocked -> "$label, locked"
-  latch.isActive -> "$label, active"
-  else -> label
+private fun describedAs(label: String, latch: TerminalModifierLatch): String {
+  if (latch.isLocked) return "$label, locked"
+  return "$label, active".takeIf { latch.isActive } ?: label
 }

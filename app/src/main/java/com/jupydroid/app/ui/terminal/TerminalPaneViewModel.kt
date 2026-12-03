@@ -287,7 +287,7 @@ class TerminalPaneViewModel(
     // rather than a member), and both need nothing outside this call's
     // own `deltaRows`/`cellHeightPx`.
     fun forwardArrowKeys(): Float {
-      val key = if (deltaRows < 0) Key.DirectionUp else Key.DirectionDown
+      val key = Key.DirectionUp.takeIf { deltaRows < 0 } ?: Key.DirectionDown
       val bytes =
         terminalKeystroke(key, ctrlPressed = false, keyCode = 0, emulator.isApplicationCursorKeys) ?: return 0f
       repeat(abs(deltaRows)) { sendToShell(bytes) }
@@ -303,11 +303,8 @@ class TerminalPaneViewModel(
       return (next - current) * cellHeightPx.toFloat()
     }
 
-    return when {
-      deltaRows == 0 -> 0f
-      emulator.screen.buffers.isAlternateLive -> forwardArrowKeys()
-      else -> moveTopRow()
-    }
+    if (emulator.screen.buffers.isAlternateLive) return forwardArrowKeys()
+    return moveTopRow()
   }
 
   private fun sendToShell(text: String) {

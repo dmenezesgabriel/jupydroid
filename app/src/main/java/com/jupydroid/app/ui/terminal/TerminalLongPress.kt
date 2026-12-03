@@ -46,17 +46,24 @@ private sealed interface PressEnd {
   class Tap(val lift: PointerInputChange) : PressEnd
 
   data object Travel : PressEnd
+
+  data object Waiting : PressEnd
 }
 
 private suspend fun AwaitPointerEventScope.awaitTapOrTravel(down: PointerInputChange): PressEnd {
   while (true) {
     val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id }
-    val end = when {
-      change == null -> PressEnd.Travel
-      change.changedToUpIgnoreConsumed() -> PressEnd.Tap(change)
-      (change.position - down.position).getDistance() > viewConfiguration.touchSlop -> PressEnd.Travel
-      else -> null
-    }
-    if (end != null) return end
+    if (change == null) return PressEnd.Travel
+    val end = pressEndOf(change, down, viewConfiguration.touchSlop)
+    if (end != PressEnd.Waiting) return end
+  }
+}
+
+/** The press's end once [change] proves one - a lift is a tap, a move past [touchSlop] is travel. */
+private fun pressEndOf(change: PointerInputChange, down: PointerInputChange, touchSlop: Float): PressEnd {
+  val travelled = (change.position - down.position).getDistance() > touchSlop
+  return when (change.changedToUpIgnoreConsumed()) {
+    true -> PressEnd.Tap(change)
+    false -> PressEnd.Travel.takeIf { travelled } ?: PressEnd.Waiting
   }
 }

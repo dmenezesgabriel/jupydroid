@@ -13,6 +13,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jupydroid.app.domain.model.ErrorLogSummary
+import com.jupydroid.app.ui.pluralOf
 import com.jupydroid.extension.api.FocusRingTextButton
 import com.jupydroid.extension.api.MarginedAlertDialog
 
@@ -45,7 +46,8 @@ internal fun DiagnosticsSection(viewModel: DiagnosticsViewModel) {
  * so a person is left pressing a row that does nothing; the dimming is what they see.
  */
 private fun Modifier.buttonRow(enabled: Boolean, onClick: () -> Unit): Modifier =
-  alpha(if (enabled) 1f else DISABLED_ROW_ALPHA).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+  alpha(1f.takeIf { enabled } ?: DISABLED_ROW_ALPHA)
+    .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
 
 @Composable
 private fun ClearLogsDialog(summary: ErrorLogSummary, onConfirm: () -> Unit, onDismiss: () -> Unit) {
@@ -75,7 +77,8 @@ private fun diagnosticsSupportingText(state: DiagnosticsUiState): String = when 
 private fun summaryInWords(summary: ErrorLogSummary): String =
   "${entriesText(summary.entryCount)} (${byteSizeText(summary.sizeBytes)})"
 
-private fun entriesText(count: Int): String = if (count == 1) "1 entry" else "$count entries"
+/** "2 entries" - one sentence for the row and for the clear log's confirmation, which both read it. */
+internal fun entriesText(count: Int): String = "$count ${pluralOf(count, "entry", plural = "entries")}"
 
 /** The section's title; the log is the app's own record of what went wrong on this device. */
 internal const val DIAGNOSTICS = "Diagnostics"

@@ -88,17 +88,14 @@ private fun AppIconChoice(icon: AppIcon, selected: Boolean, onClick: () -> Unit)
 @Composable
 private fun AppIconPreview(look: AppIconLook, selected: Boolean) {
   val shape = RoundedCornerShape(ICON_CORNER_RADIUS)
+  val ring = Modifier.border(SELECTED_RING_WIDTH, MaterialTheme.colorScheme.primary, shape)
   Box(
     modifier = Modifier
       .size(ICON_SIZE)
       .clip(shape)
       .background(colorResource(look.backgroundColor))
       .then(
-        if (selected) {
-          Modifier.border(SELECTED_RING_WIDTH, MaterialTheme.colorScheme.primary, shape)
-        } else {
-          Modifier
-        },
+        ring.takeIf { selected } ?: Modifier,
       ),
   ) {
     Image(

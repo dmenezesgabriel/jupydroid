@@ -38,9 +38,9 @@ fun TerminalSelectionToolbar(bounds: Rect?, onCopy: () -> Unit, onPaste: () -> U
   LaunchedEffect(toolbar, bounds) {
     if (bounds == null) {
       toolbar.hide()
-    } else {
-      toolbar.showMenu(bounds, onCopyRequested = { currentOnCopy() }, onPasteRequested = { currentOnPaste() })
+      return@LaunchedEffect
     }
+    toolbar.showMenu(bounds, onCopyRequested = { currentOnCopy() }, onPasteRequested = { currentOnPaste() })
   }
   DisposableEffect(toolbar) { onDispose { toolbar.hide() } }
 }

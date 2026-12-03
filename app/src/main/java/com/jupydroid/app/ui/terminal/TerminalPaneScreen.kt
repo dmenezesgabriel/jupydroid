@@ -224,7 +224,8 @@ fun TerminalPaneScreen(
                 val selecting = viewModel.selector.selection.value != null
                 viewModel.selector.clear()
                 val cell = cellAt(point)
-                tappedLink = if (selecting) null else viewModel.emulator.screen.grid.linkToOpenAt(cell.column, cell.row)
+                val link = viewModel.emulator.screen.grid.linkToOpenAt(cell.column, cell.row)
+                tappedLink = link.takeIf { !selecting }
                 tappedLink != null
               },
             )

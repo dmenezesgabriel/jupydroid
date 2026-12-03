@@ -209,7 +209,10 @@ private fun DrawScope.drawCursor(grid: TerminalGrid, row: Int, column: Int, rend
   val terminalRow = grid.rowAt(row)
   val glyphIndex = terminalRow.findStartOfColumn(column)
   val onSecondHalf = column > 0 && terminalRow.findStartOfColumn(column - 1) == glyphIndex
-  val glyphColumn = if (onSecondHalf) column - 1 else column
+  val glyphColumn = when (onSecondHalf) {
+    true -> column - 1
+    false -> column
+  }
   val glyphCells = CharacterWidth.at(terminalRow.text, glyphIndex)
   val topLeft = Offset(glyphColumn * renderer.cell.width, row * renderer.cell.height)
   val size = Size(glyphCells * renderer.cell.width, renderer.cell.height)

@@ -415,8 +415,6 @@
     <ID>NoAbbreviatedNames:SpaceRuntime.kt:SpaceRuntime$execProcessBuilder</ID>
     <ID>NoAbbreviatedNames:SpaceStartupScript.kt:startupScriptArgs</ID>
     <ID>NoAbbreviatedNames:StdioLanguageServer.kt:StdioLanguageServer.PositionRequests$params</ID>
-    <ID>NoElse:AppIconRow.kt:else</ID>
-    <ID>NoElse:ByteSizeText.kt:else -&gt; oneDecimal(bytes / (BYTES_PER_STEP * BYTES_PER_STEP), "MB")</ID>
     <ID>NoElse:CatalogInstallsSection.kt:else</ID>
     <ID>NoElse:CatalogInstallsSection.kt:else -&gt; "$INSTALLED_LABEL · $version - not a version ${entry.consumerName} accepts"</ID>
     <ID>NoElse:CatalogInstallsViewModel.kt:CatalogInstallsViewModel$else</ID>
@@ -427,7 +425,6 @@
     <ID>NoElse:CharacterWidth.kt:CharacterWidth$else</ID>
     <ID>NoElse:CharacterWidth.kt:CharacterWidth$else -&gt; 1</ID>
     <ID>NoElse:CharacterWidth.kt:CharacterWidth$else -&gt; return true</ID>
-    <ID>NoElse:ChoiceSegments.kt:else</ID>
     <ID>NoElse:ColorCommands.kt:ColorCommands$else</ID>
     <ID>NoElse:ColorCommands.kt:ColorCommands$else -&gt; return false</ID>
     <ID>NoElse:ConsoleOutputArrival.kt:else</ID>
@@ -436,8 +433,6 @@
     
     <ID>NoElse:DeviceControlString.kt:DeviceControlString$else -&gt; Unit</ID>
     <ID>NoElse:DeviceControlString.kt:DeviceControlString$else -&gt; collectOrOverflow(codePoint)</ID>
-    <ID>NoElse:DiagnosticsSection.kt:else</ID>
-    <ID>NoElse:DiagnosticsViewModel.kt:DiagnosticsViewModel$else</ID>
     <ID>NoElse:DocumentOpeners.kt:else</ID>
     
     
@@ -459,8 +454,6 @@
     <ID>NoElse:EscapeParser.kt:EscapeParser$else -&gt; { switches.applyPrivate(codePoint, parameters) EscapeState.Ground }</ID>
     <ID>NoElse:ExplorerScreen.kt:else</ID>
     <ID>NoElse:ExplorerViewModel.kt:ExplorerViewModel$else</ID>
-    <ID>NoElse:GlyphStyle.kt:else</ID>
-    <ID>NoElse:GlyphStyle.kt:else -&gt; null</ID>
     <ID>NoElse:GraphicRendition.kt:RenditionWalk$else</ID>
     <ID>NoElse:GraphicRendition.kt:RenditionWalk$else -&gt; Unit</ID>
     <ID>NoElse:GraphicRendition.kt:RenditionWalk$else -&gt; effect</ID>
@@ -472,8 +465,6 @@
     
     
     
-    <ID>NoElse:LicencesScreen.kt:else</ID>
-    <ID>NoElse:LicencesViewModel.kt:LicencesViewModel$else</ID>
     <ID>NoElse:LineDrawingCharset.kt:LineDrawingCharset$else</ID>
     <ID>NoElse:MainActivity.kt:MainActivity$else</ID>
     <ID>NoElse:MainAreaTabs.kt:else -&gt; error( "mainAreaTabTitle: $this is not a main-area key " + "(Editor|FileEditor|ContributedDocument|Terminal|Console|Launcher|Settings|Licences)", )</ID>
@@ -516,7 +507,6 @@
     <ID>NoElse:SpacesHome.kt:else</ID>
     <ID>NoElse:SpacesHomeScreen.kt:else</ID>
     <ID>NoElse:Terminal.kt:else</ID>
-    <ID>NoElse:TerminalCanvas.kt:else</ID>
     <ID>NoElse:TerminalColors.kt:TerminalColors.Companion$else</ID>
     <ID>NoElse:TerminalColors.kt:TerminalColors.Companion$else -&gt; return PARSE_FAILED</ID>
     <ID>NoElse:TerminalCursor.kt:TerminalCursor$else</ID>
@@ -524,31 +514,14 @@
     <ID>NoElse:TerminalEmulator.kt:TerminalEmulator$else -&gt; parser.start()</ID>
     <ID>NoElse:TerminalEmulator.kt:TerminalEmulator$else -&gt; return false</ID>
     <ID>NoElse:TerminalEmulator.kt:TerminalEmulator.Companion$else</ID>
-    <ID>NoElse:TerminalExtraKeysRow.kt:else</ID>
-    <ID>NoElse:TerminalExtraKeysRow.kt:else -&gt; label</ID>
     <ID>NoElse:TerminalGrid.kt:GridCursor.Companion$else</ID>
     <ID>NoElse:TerminalGrid.kt:TerminalGrid$else</ID>
     <ID>NoElse:TerminalGrid.kt:TerminalGrid$else -&gt; style.effect and bits.inv()</ID>
-    <ID>NoElse:TerminalKeyEncoding.kt:else</ID>
-    <ID>NoElse:TerminalKeyEncoding.kt:else -&gt; char.toString()</ID>
-    <ID>NoElse:TerminalKeyEncoding.kt:else -&gt; null</ID>
-    <ID>NoElse:TerminalKeyEncoding.kt:else -&gt; return null</ID>
-    <ID>NoElse:TerminalLongPress.kt:else -&gt; null</ID>
-    <ID>NoElse:TerminalModifierLatch.kt:TerminalModifierLatch$else</ID>
-    <ID>NoElse:TerminalPaneScreen.kt:else</ID>
-    <ID>NoElse:TerminalPaneViewModel.kt:TerminalPaneViewModel$else</ID>
-    <ID>NoElse:TerminalPaneViewModel.kt:TerminalPaneViewModel$else -&gt; moveTopRow()</ID>
     <ID>NoElse:TerminalReporting.kt:TerminalReporting$else</ID>
     <ID>NoElse:TerminalReporting.kt:TerminalReporting$else -&gt; DecMode.ofCode(mode)?.let { if (screen.modes.isSet(it)) SET else RESET } ?: UNRECOGNISED</ID>
     <ID>NoElse:TerminalReporting.kt:TerminalReporting$else -&gt; Unit</ID>
     <ID>NoElse:TerminalReporting.kt:TerminalReporting$else -&gt; return false</ID>
     <ID>NoElse:TerminalRow.kt:TerminalRow$else</ID>
-    <ID>NoElse:TerminalScrollDrag.kt:else</ID>
-    <ID>NoElse:TerminalSelectionHandles.kt:else</ID>
-    <ID>NoElse:TerminalSelectionToolbar.kt:else</ID>
-    <ID>NoElse:TerminalTextSelection.kt:TerminalTextSelection$else</ID>
-    <ID>NoElse:TerminalTextSelection.kt:TerminalTextSelection$else -&gt; row != endRow || column &lt;= endColumn</ID>
-    <ID>NoElse:TerminalTextSelection.kt:TerminalTextSelector$else</ID>
     <ID>NoElse:Utf8Decoder.kt:Utf8Decoder$else</ID>
     <ID>NoElse:Utf8Decoder.kt:Utf8Decoder$else -&gt; 0</ID>
     <ID>NoElse:Utf8Decoder.kt:Utf8Decoder$else -&gt; Utf8Result.Decoded(codePoint)</ID>

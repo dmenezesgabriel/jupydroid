@@ -81,11 +81,10 @@ private fun LicenceReader(document: LicenceDocument) {
   Column(
     modifier = Modifier.testTag(LICENCE_READER_TAG).verticalScroll(rememberScrollState()).padding(Spacing.lg),
   ) {
-    if (document.isMarkdown) {
+    when (document.isMarkdown) {
       // One parse per document, not per recomposition: THIRD_PARTY.md alone is hundreds of rows.
-      RichText(remember(document.text) { MarkdownDocument.parse(document.text) })
-    } else {
-      Text(document.text, style = codeTextStyle())
+      true -> RichText(remember(document.text) { MarkdownDocument.parse(document.text) })
+      false -> Text(document.text, style = codeTextStyle())
     }
   }
 }

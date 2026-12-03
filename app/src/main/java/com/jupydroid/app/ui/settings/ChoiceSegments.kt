@@ -69,16 +69,25 @@ internal fun <T> ChoiceSegments(options: List<T>, selected: T, label: (T) -> Str
 @Composable
 private fun ChoiceSegment(label: String, isSelected: Boolean, shape: Shape, onClick: () -> Unit) {
   val colors = SegmentedButtonDefaults.colors()
-  val container = if (isSelected) colors.activeContainerColor else colors.inactiveContainerColor
-  val content = if (isSelected) colors.activeContentColor else colors.inactiveContentColor
-  val border = if (isSelected) colors.activeBorderColor else colors.inactiveBorderColor
+  val container = when (isSelected) {
+    true -> colors.activeContainerColor
+    false -> colors.inactiveContainerColor
+  }
+  val content = when (isSelected) {
+    true -> colors.activeContentColor
+    false -> colors.inactiveContentColor
+  }
+  val border = when (isSelected) {
+    true -> colors.activeBorderColor
+    false -> colors.inactiveBorderColor
+  }
   val check = LocalDensity.current.glyphBesideText(
     SegmentedButtonDefaults.IconSize,
     MaterialTheme.typography.labelLarge.fontSize,
   )
   Row(
     modifier = Modifier
-      .zIndex(if (isSelected) 1f else 0f)
+      .zIndex(1f.takeIf { isSelected } ?: 0f)
       .selectable(selected = isSelected, role = Role.RadioButton, onClick = onClick)
       .sizeIn(minWidth = TOUCH_TARGET, minHeight = TOUCH_TARGET)
       .wrapContentHeight(Alignment.CenterVertically)

@@ -53,6 +53,13 @@ class TerminalSelectionEndTest {
     assertEquals(-1, TerminalSelectionEnd.END.cellUnder(Offset(60f, 60f), cell, grid, topRow = -3).row)
   }
 
+  /** Each end answers with its own half of a pair - the row it holds, the tag its handle carries. */
+  @Test
+  fun eachEndPicksItsOwnValue() {
+    assertEquals(1, TerminalSelectionEnd.START.pick(selection.startRow, selection.endRow))
+    assertEquals(5, TerminalSelectionEnd.END.pick(selection.startColumn, selection.endColumn))
+  }
+
   @Test
   fun aHandleDraggedOffTheGridLandsOnItsNearestCell() {
     assertEquals(TerminalCellPosition(0, 0), TerminalSelectionEnd.START.cellUnder(Offset(-50f, -50f), cell, grid, 0))

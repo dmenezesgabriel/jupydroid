@@ -56,7 +56,7 @@ fun TerminalSelectionHandles(
   onHeld: (Boolean) -> Unit,
 ) {
   for (end in TerminalSelectionEnd.entries) {
-    val row = if (end == TerminalSelectionEnd.START) selection.startRow else selection.endRow
+    val row = end.pick(selection.startRow, selection.endRow)
     if (row !in topRow until topRow + grid.height) continue
     SelectionHandle(end, end.anchorIn(selection, cell, topRow), origin, onHeld) { anchor ->
       onMoveEnd(end, end.cellUnder(anchor, cell, grid, topRow))
@@ -86,8 +86,8 @@ private fun SelectionHandle(
   val currentAnchor by rememberUpdatedState(anchor)
   val currentOnHeld by rememberUpdatedState(onHeld)
   val currentOnDragTo by rememberUpdatedState(onDragTo)
-  val left = origin.x + if (end == TerminalSelectionEnd.START) anchor.x - sizePx else anchor.x
-  val tag = if (end == TerminalSelectionEnd.START) TERMINAL_SELECTION_START_TAG else TERMINAL_SELECTION_END_TAG
+  val left = origin.x + end.pick(anchor.x - sizePx, anchor.x)
+  val tag = end.pick(TERMINAL_SELECTION_START_TAG, TERMINAL_SELECTION_END_TAG)
   Canvas(
     Modifier.offset { IntOffset(left.roundToInt(), (origin.y + anchor.y).roundToInt()) }
       .size(HANDLE_SIZE)
@@ -116,7 +116,7 @@ private fun SelectionHandle(
   ) {
     val radius = size.width / 2
     drawCircle(color, radius)
-    val corner = if (end == TerminalSelectionEnd.START) Offset(radius, 0f) else Offset.Zero
+    val corner = end.pick(Offset(radius, 0f), Offset.Zero)
     drawRect(color, topLeft = corner, size = Size(radius, radius))
   }
 }
