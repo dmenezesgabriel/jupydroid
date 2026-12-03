@@ -422,8 +422,6 @@
     
     
     
-    <ID>NoElse:GridReflow.kt:GridReflow$else</ID>
-    <ID>NoElse:GridSelection.kt:GridSelection$else</ID>
     
     
     
@@ -435,31 +433,10 @@
     
     
     
-    <ID>NoElse:PackedText.kt:else</ID>
-    <ID>NoElse:RectangularAreas.kt:RectangularAreas$else</ID>
-    <ID>NoElse:RectangularAreas.kt:RectangularAreas$else -&gt; Unit</ID>
-    <ID>NoElse:RowRing.kt:RowRing$else</ID>
-    <ID>NoElse:RowRing.kt:RowRing$else -&gt; shift</ID>
-    <ID>NoElse:RowText.kt:RowText$else</ID>
-    <ID>NoElse:ScreenBuffers.kt:ScreenBuffers$else</ID>
-    <ID>NoElse:ScreenEditing.kt:ScreenEditing$else -&gt; Unit</ID>
-    <ID>NoElse:ScreenEditing.kt:ScreenEditing$else -&gt; return false</ID>
-    <ID>NoElse:ScrollMargins.kt:ScrollMargins$else</ID>
-    <ID>NoElse:ScrollMargins.kt:ScrollMargins$else -&gt; Unit</ID>
-    <ID>NoElse:SelectiveErasing.kt:SelectiveErasing$else</ID>
-    <ID>NoElse:SelectiveErasing.kt:SelectiveErasing$else -&gt; Unit</ID>
-    <ID>NoElse:SelectiveErasing.kt:SelectiveErasing$else -&gt; return</ID>
     <ID>NoElse:ShellSidePane.kt:else</ID>
     <ID>NoElse:SidePanel.kt:else</ID>
     <ID>NoElse:SpacesHome.kt:else</ID>
     <ID>NoElse:Terminal.kt:else</ID>
-    <ID>NoElse:TerminalGrid.kt:GridCursor.Companion$else</ID>
-    <ID>NoElse:TerminalGrid.kt:TerminalGrid$else</ID>
-    <ID>NoElse:TerminalGrid.kt:TerminalGrid$else -&gt; style.effect and bits.inv()</ID>
-    <ID>NoElse:TerminalRow.kt:TerminalRow$else</ID>
-    <ID>NoElse:Utf8Decoder.kt:Utf8Decoder$else</ID>
-    <ID>NoElse:Utf8Decoder.kt:Utf8Decoder$else -&gt; 0</ID>
-    <ID>NoElse:Utf8Decoder.kt:Utf8Decoder$else -&gt; Utf8Result.Decoded(codePoint)</ID>
     <ID>NoNameShadowing:ContributedDocument.kt:{ ContributedDocumentPane(it, document.path, host) }</ID>
     <ID>NoNameShadowing:ContributedDocument.kt:{ it.id == document.contributionId }</ID>
     <ID>NoNameShadowing:Navigation.kt:{ backStack.openRunningSession(it, orderedTabs, openDocument) }</ID>

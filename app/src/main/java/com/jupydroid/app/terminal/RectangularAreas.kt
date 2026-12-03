@@ -38,17 +38,25 @@ class RectangularAreas(private val screen: TerminalScreen) {
   fun apply(finalByte: Int, parameters: EscapeParameters) {
     when (finalByte) {
       COPY -> copyArea(parameters)
-      FILL, ERASE, SELECTIVE_ERASE -> paintArea(finalByte, parameters)
-      else -> Unit
+      FILL -> fillArea(parameters)
+      ERASE -> eraseArea(parameters, selective = false)
+      SELECTIVE_ERASE -> eraseArea(parameters, selective = true)
     }
   }
 
-  /** DECFRA, DECERA and DECSERA, which differ only in what they write and what they spare. */
-  private fun paintArea(finalByte: Int, parameters: EscapeParameters) {
-    val fillFrom = if (finalByte == FILL) 1 else 0
-    val fillChar = if (finalByte == FILL) parameters.at(0, default = -1, treatZeroAsDefault = true) else ' '.code
+  /**
+   * DECFRA. It reads its fill character from the **first** parameter and its coordinates from the
+   * ones after it, and a character outside the stated range drops the whole sequence.
+   */
+  private fun fillArea(parameters: EscapeParameters) {
+    val fillChar = parameters.at(0, default = -1, treatZeroAsDefault = true)
     if (fillChar !in PRINTABLE && fillChar !in PRINTABLE_HIGH) return
-    paint(boundsFrom(parameters, fillFrom), fillChar, selective = finalByte == SELECTIVE_ERASE)
+    paint(boundsFrom(parameters, FROM_FILL), fillChar, selective = false)
+  }
+
+  /** DECERA and DECSERA, which start at the top row and blank to a space. */
+  private fun eraseArea(parameters: EscapeParameters, selective: Boolean) {
+    paint(boundsFrom(parameters, FROM_ERASE), ' '.code, selective)
   }
 
   /**
@@ -58,8 +66,9 @@ class RectangularAreas(private val screen: TerminalScreen) {
    */
   private fun copyArea(parameters: EscapeParameters) {
     val origin = screen.modes.isSet(DecMode.ORIGIN)
-    val top = if (origin) screen.cursor.topMargin else 0
-    val left = if (origin) screen.cursor.leftMargin else 0
+    val cursor = screen.cursor
+    val top = marginInForce(cursor.topMargin, origin, 0)
+    val left = marginInForce(cursor.leftMargin, origin, 0)
     val sourceTop = minOf(parameters.at(TOP, 1, treatZeroAsDefault = true) - 1 + top, screen.rows)
     val sourceLeft = minOf(parameters.at(LEFT, 1, treatZeroAsDefault = true) - 1 + left, screen.columns)
     val statedBottom = parameters.at(BOTTOM, screen.rows, treatZeroAsDefault = true) + top
@@ -70,23 +79,30 @@ class RectangularAreas(private val screen: TerminalScreen) {
     val toLeft = minOf(parameters.at(DESTINATION_LEFT, 1, treatZeroAsDefault = true) - 1 + left, screen.columns)
     val height = minOf(screen.rows - toTop, sourceBottom - sourceTop)
     val width = minOf(screen.columns - toLeft, sourceRight - sourceLeft)
-    screen.grid.blockCopy(sourceLeft, sourceTop, width, height, toLeft, toTop)
+    val grid = screen.grid
+    grid.blockCopy(sourceLeft, sourceTop, width, height, toLeft, toTop)
   }
 
   /** The reference's `min(max(value, floor), ceiling)`, which keeps an inverted rectangle empty. */
   private fun clampedTo(value: Int, floor: Int, ceiling: Int): Int = minOf(maxOf(value, floor), ceiling)
 
+  /** [margin] while origin mode is on, and [fallback] - the screen's own edge - while it is off. */
+  private fun marginInForce(margin: Int, origin: Boolean, fallback: Int): Int {
+    if (origin) return margin
+    return fallback
+  }
+
   /**
-   * The four coordinates, each clamped to the effective margin on its own axis. [from] is 1 for
-   * DECFRA, whose first parameter is the character rather than the top row.
+   * The four coordinates, each clamped to the effective margin on its own axis. [from] is
+   * [FROM_FILL] for DECFRA, whose first parameter is the character rather than the top row.
    */
   private fun boundsFrom(parameters: EscapeParameters, from: Int): Bounds {
     val origin = screen.modes.isSet(DecMode.ORIGIN)
     val cursor = screen.cursor
-    val top = if (origin) cursor.topMargin else 0
-    val left = if (origin) cursor.leftMargin else 0
-    val bottom = if (origin) cursor.bottomMargin else screen.rows
-    val right = if (origin) cursor.rightMargin else screen.columns
+    val top = marginInForce(cursor.topMargin, origin, 0)
+    val left = marginInForce(cursor.leftMargin, origin, 0)
+    val bottom = marginInForce(cursor.bottomMargin, origin, screen.rows)
+    val right = marginInForce(cursor.rightMargin, origin, screen.columns)
     return Bounds(
       minOf(parameters.at(from + TOP, 1, treatZeroAsDefault = true) + top, bottom + 1),
       minOf(parameters.at(from + LEFT, 1, treatZeroAsDefault = true) + left, right + 1),
@@ -101,11 +117,15 @@ class RectangularAreas(private val screen: TerminalScreen) {
    * upstream, where `erase` is true for everything but DECFRA.
    */
   private fun paint(bounds: Bounds, fillChar: Int, selective: Boolean) {
+    val grid = screen.grid
+    val styleInForce = screen.currentStyle
     for (row in bounds.top - 1 until bounds.bottom) {
       for (column in bounds.left - 1 until bounds.right) {
-        val found = screen.grid.styleAt(row, column)
+        val found = grid.styleAt(row, column)
         if (selective && found.effect and CellStyle.PROTECTED != 0) continue
-        screen.grid.setChar(column, row, fillChar, if (selective) found else screen.currentStyle)
+        var written = styleInForce
+        if (selective) written = found
+        grid.setChar(column, row, fillChar, written)
       }
     }
   }
@@ -125,6 +145,10 @@ class RectangularAreas(private val screen: TerminalScreen) {
     const val LEFT = 1
     const val BOTTOM = 2
     const val RIGHT = 3
+
+    /** The parameter each operation's coordinates start at - see [TOP]. */
+    const val FROM_ERASE = 0
+    const val FROM_FILL = 1
 
     /** DECCRA's destination corner. `4` and `7` are its two pages, which the reference discards. */
     const val DESTINATION_TOP = 5

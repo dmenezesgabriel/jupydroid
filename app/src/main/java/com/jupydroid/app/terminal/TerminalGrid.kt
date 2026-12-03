@@ -12,8 +12,10 @@ data class GridCursor(val row: Int, val column: Int) {
      * possibly-negative row for exactly this reason - clamping it alone, before a caller's column
      * is known, would leave that column untouched where the reference zeroes it too.
      */
-    fun clamped(row: Int, column: Int): GridCursor =
-      if (row < 0 || column < 0) GridCursor(0, 0) else GridCursor(row, column)
+    fun clamped(row: Int, column: Int): GridCursor {
+      if (row < 0 || column < 0) return GridCursor(0, 0)
+      return GridCursor(row, column)
+    }
   }
 }
 
@@ -107,8 +109,9 @@ class TerminalGrid(columns: Int, totalRows: Int, screenRows: Int) {
       "destination out of range: dx=$dx, dy=$dy, w=$w, h=$h, expected within $columns x $screenRows"
     }
     val copyingUp = sy > dy
-    for (offset in 0 until h) {
-      val row = if (copyingUp) offset else h - (offset + 1)
+    // Rows are copied bottom-up or top-down so that a move never reads what it has already written.
+    val rowsToCopy = (0 until h).takeIf { copyingUp } ?: (h - 1 downTo 0)
+    for (row in rowsToCopy) {
       ring.rowAt(dy + row).copyInterval(ring.rowAt(sy + row), sx, sx + w, dx)
     }
   }
@@ -180,8 +183,10 @@ class TerminalGrid(columns: Int, totalRows: Int, screenRows: Int) {
     // smallest change that makes the region defined and a no-op wherever the reference works.
     for (row in top until minOf(bottom, screenRows)) {
       val line = ring.rowAt(row)
-      val from = if (rectangular || row == top) left else leftMargin
-      val to = if (rectangular || row + 1 == bottom) right else rightMargin
+      var from = leftMargin
+      if (rectangular || row == top) from = left
+      var to = rightMargin
+      if (rectangular || row + 1 == bottom) to = right
       for (column in from until to) {
         line.styles.set(column, effectApplied(line.styles.at(column), bits, setOrClear, reverse))
       }
@@ -190,12 +195,11 @@ class TerminalGrid(columns: Int, totalRows: Int, screenRows: Int) {
 
   /** A reverse flips only the bits it is given; otherwise they are set or cleared outright. */
   private fun effectApplied(style: CellStyle, bits: Int, setOrClear: Boolean, reverse: Boolean): CellStyle {
-    val effect = when {
-      reverse -> (style.effect and bits.inv()) or (bits and style.effect.inv())
-      setOrClear -> style.effect or bits
-      else -> style.effect and bits.inv()
-    }
-    return CellStyle.encode(style.foreColor, style.backColor, effect)
+    val effect = style.effect
+    var changed = effect and bits.inv()
+    if (setOrClear) changed = effect or bits
+    if (reverse) changed = (effect and bits.inv()) or (bits and effect.inv())
+    return CellStyle.encode(style.foreColor, style.backColor, changed)
   }
 
   /** Forget the scrollback, keeping the screen. */

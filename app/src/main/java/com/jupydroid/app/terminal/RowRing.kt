@@ -46,8 +46,13 @@ internal class RowRing(val columns: Int, capacity: Int, screenRows: Int) {
     require(externalRow >= -activeTranscriptRows && externalRow <= screenRows) {
       "row out of range: externalRow=$externalRow, expected -$activeTranscriptRows..$screenRows"
     }
-    val internalRow = screenFirstRow + externalRow
-    return if (internalRow < 0) totalRows + internalRow else internalRow % totalRows
+    return wrapped(screenFirstRow + externalRow)
+  }
+
+  /** [index] as a slot: wrapped once past the ring's end, and once more when it is negative. */
+  private fun wrapped(index: Int): Int {
+    if (index < 0) return index + totalRows
+    return index % totalRows
   }
 
   /** The row at [externalRow], created blank if nothing has written to it yet. */
@@ -104,15 +109,14 @@ internal class RowRing(val columns: Int, capacity: Int, screenRows: Int) {
    * result meet). `GridCursor.clamped` is that shared tail.
    */
   fun resize(newScreenRows: Int, newTotalRows: Int, cursorRow: Int, style: CellStyle): Int {
-    var shift = screenRows - newScreenRows
-    shift =
-      when {
-        shift > 0 && shift < screenRows -> shrinkBelowCursor(shift, cursorRow)
-        shift < 0 -> growFromTranscript(shift, style)
-        else -> shift
-      }
-    val shifted = screenFirstRow + shift
-    screenFirstRow = if (shifted < 0) shifted + totalRows else shifted % totalRows
+    // The three answers `TerminalBuffer.resize` takes for the row this one shifts the screen by:
+    // a shrink that leaves rows below the cursor absorbs them, a grow pulls them back out of the
+    // transcript, and anything else shifts by exactly what was asked.
+    val wanted = screenRows - newScreenRows
+    var shift = wanted
+    if (wanted in 1 until screenRows) shift = shrinkBelowCursor(wanted, cursorRow)
+    if (wanted < 0) shift = growFromTranscript(wanted, style)
+    screenFirstRow = wrapped(screenFirstRow + shift)
     totalRows = newTotalRows
     activeTranscriptRows = minOf(maxOf(0, activeTranscriptRows + shift), newTotalRows - newScreenRows)
     screenRows = newScreenRows
@@ -140,13 +144,21 @@ internal class RowRing(val columns: Int, capacity: Int, screenRows: Int) {
 
   /** Forget the scrollback, keeping the screen. */
   fun clearTranscript() {
-    if (screenFirstRow < activeTranscriptRows) {
-      lines.fill(null, totalRows + screenFirstRow - activeTranscriptRows, totalRows)
-      lines.fill(null, 0, screenFirstRow)
-    } else {
-      lines.fill(null, screenFirstRow - activeTranscriptRows, screenFirstRow)
-    }
+    forEachTranscriptSlot { from, to -> lines.fill(null, from, to) }
     activeTranscriptRows = 0
+  }
+
+  /**
+   * Hand [clear] every slot range the transcript occupies, in order. There are two when it wraps
+   * past slot zero: the tail of the ring, then its head.
+   */
+  private fun forEachTranscriptSlot(clear: (from: Int, to: Int) -> Unit) {
+    if (screenFirstRow < activeTranscriptRows) {
+      clear(totalRows + screenFirstRow - activeTranscriptRows, totalRows)
+      clear(0, screenFirstRow)
+      return
+    }
+    clear(screenFirstRow - activeTranscriptRows, screenFirstRow)
   }
 
   /** Move [length] slots from [from] one slot down, wrapping the one they displace to the top. */

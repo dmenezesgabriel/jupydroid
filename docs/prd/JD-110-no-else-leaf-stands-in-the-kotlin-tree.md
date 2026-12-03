@@ -161,7 +161,7 @@ One TDD unit each (red → green → refactor), one conventional commit each. Ea
 - [x] T15b — `app/terminal` rendition and colours: `GraphicRendition`, `SgrText`, `ColorCommands`,
   `TerminalColors`, `CharacterWidth`, `CharacterPlacement`, `LineDrawingCharset`,
   `RectangularAttributes`, `TerminalCursor`.
-- [ ] T16 — `app/terminal` grid, rows, selection, encoding.
+- [x] T16 — `app/terminal` grid, rows, selection, encoding.
 - [ ] T17 — `app` root files, `extension-api`, `extensions/git`, `extensions/ai`.
 - [ ] T18 — `app/src/test`.
 - [ ] T19 — `app/src/androidTest` and `extensions/ai/src/test`.

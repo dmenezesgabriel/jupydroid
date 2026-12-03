@@ -11,8 +11,16 @@ package com.jupydroid.app.terminal
 /** The code point beginning at [index]; [charCountAt] says how far past it the next one starts. */
 internal fun codePointAt(chars: CharArray, index: Int): Int {
   val first = chars[index]
-  return if (first.isHighSurrogate()) Character.toCodePoint(first, chars[index + 1]) else first.code
+  if (first.isHighSurrogate()) return Character.toCodePoint(first, chars[index + 1])
+  return first.code
 }
 
 /** The java chars the code point at [index] occupies: two for a surrogate pair, otherwise one. */
-internal fun charCountAt(chars: CharArray, index: Int): Int = if (chars[index].isHighSurrogate()) 2 else 1
+internal fun charCountAt(chars: CharArray, index: Int): Int {
+  if (chars[index].isHighSurrogate()) return SURROGATE_PAIR_JAVA_CHARS
+  return ONE_JAVA_CHAR
+}
+
+/** A BMP code point is one java char; the two halves of a surrogate pair are two. */
+private const val ONE_JAVA_CHAR = 1
+private const val SURROGATE_PAIR_JAVA_CHARS = 2

@@ -26,7 +26,10 @@ class ScrollMargins(private val screen: TerminalScreen) {
   fun apply(finalByte: Int, parameters: EscapeParameters): Boolean {
     val isDecslrm = finalByte == HORIZONTAL_MARGINS && screen.modes.isSet(DecMode.LEFT_RIGHT_MARGIN)
     if (finalByte != SCROLL_REGION && !isDecslrm) return false
-    if (isDecslrm) setHorizontalMargins(parameters) else setScrollRegion(parameters)
+    when (finalByte) {
+      SCROLL_REGION -> setScrollRegion(parameters)
+      HORIZONTAL_MARGINS -> setHorizontalMargins(parameters)
+    }
     cursor.moveWithinMargins(0, 0, screen.modes.isSet(DecMode.ORIGIN))
     return true
   }
@@ -47,8 +50,6 @@ class ScrollMargins(private val screen: TerminalScreen) {
 
       DELETE_COLUMNS ->
         screen.grid.blockCopy(cursor.column + count, 0, afterCursor - count, screen.rows, cursor.column, 0)
-
-      else -> Unit
     }
   }
 
