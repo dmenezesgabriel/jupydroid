@@ -6,7 +6,6 @@ import com.jupydroid.app.domain.model.Space
 import com.jupydroid.app.domain.model.WorkspaceEntry
 import com.jupydroid.app.domain.model.WorkspaceEntryKind
 import com.jupydroid.app.domain.model.untitledNotebookIn
-import com.jupydroid.app.domain.port.FileNameTakenException
 import com.jupydroid.app.domain.port.KernelSpecs
 import com.jupydroid.app.domain.port.NotebookRepository
 import com.jupydroid.app.domain.port.WorkspaceFiles
@@ -90,7 +89,8 @@ class ExplorerViewModel(
    * selects to spend, so picking a row is the long press and the row's other acts ride it.
    */
   fun open(entry: WorkspaceEntry, onOpenFile: (WorkspaceEntry) -> Unit = {}) {
-    if (entry.kind == WorkspaceEntryKind.DIRECTORY) goTo(entry.path) else onOpenFile(entry)
+    if (entry.kind != WorkspaceEntryKind.DIRECTORY) return onOpenFile(entry)
+    goTo(entry.path)
   }
 
   /**
@@ -265,20 +265,12 @@ class ExplorerViewModel(
   private fun move(from: String, name: String, moving: suspend () -> String) {
     renamingPath = from
     viewModelScope.launch {
-      runCatching { moving() }
-        // `browsing`, the same reason [relistAfter] reads it: a rename that lands while a
-        // navigation is in flight re-lists where the user is going, not the directory still on
-        // screen - `aRenameFinishedMidNavigationRelistsWhereWeAreGoing`.
-        .onSuccess { goTo(browsing) }
-        .onFailure { failure ->
-          _uiState.update {
-            if (failure is FileNameTakenException) {
-              it.copy(nameTaken = name)
-            } else {
-              it.copy(error = failure.message)
-            }
-          }
-        }
+      val moved = runCatching { moving() }
+      // `browsing`, the same reason [relistAfter] reads it: a rename that lands while a
+      // navigation is in flight re-lists where the user is going, not the directory still on
+      // screen - `aRenameFinishedMidNavigationRelistsWhereWeAreGoing`.
+      moved.onSuccess { goTo(browsing) }
+      moved.onFailure { failure -> _uiState.update { it.afterFailedMove(failure, name) } }
     }
   }
 }

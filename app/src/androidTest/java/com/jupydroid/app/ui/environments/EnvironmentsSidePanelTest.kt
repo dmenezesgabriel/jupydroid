@@ -30,6 +30,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -90,6 +91,39 @@ class EnvironmentsSidePanelTest {
     compose.onNodeWithText("Workspace").assertExists()
     compose.onNodeWithText(registeredLabel("proj-a-.venv")).assertExists()
     compose.onNodeWithText(HAS_IPYKERNEL).assertExists()
+  }
+
+  /**
+   * An environment a kernel cannot start in says what to add and where to run it - the row's own
+   * words, so a person is never told only that Register is off.
+   */
+  @Test
+  fun anEnvironmentWithoutIpykernelSaysWhatToAdd() {
+    val bare = PythonEnvironment("envs/bare", hasIpykernel = false)
+    show(spaceEnvironments = FakeSpaceEnvironments(mapOf(BASE_SPACE.id to listOf(bare))))
+    compose.waitUntil(TIMEOUT_MILLIS) { viewModel.uiState.value.environments != null }
+
+    compose.onNodeWithText(NO_IPYKERNEL_NOTE, substring = true).assertExists()
+    compose.onNodeWithText(bare.ipykernelInstallCommand).assertExists()
+  }
+
+  /**
+   * Each of the Space's own pythons says, under its own path, which C library it runs against - so
+   * a pick between them is not a guess about which one a kernel would start on.
+   */
+  @Test
+  fun eachInterpreterNamesItsCLibrary() {
+    show()
+    compose.waitUntil(TIMEOUT_MILLIS) { viewModel.uiState.value.interpreters != null }
+
+    val muslTop = compose.onNodeWithText("/usr/bin/python3").fetchSemanticsNode().boundsInRoot.top
+    val muslFlavour = compose.onNodeWithText("musl interpreter").fetchSemanticsNode().boundsInRoot.top
+    val gnuTop = compose.onNodeWithText("/opt/gnu/python/bin/python3.12").fetchSemanticsNode().boundsInRoot.top
+
+    assertTrue(
+      "musl's flavour sits under its own path, not another row's",
+      muslFlavour > muslTop && muslFlavour < gnuTop,
+    )
   }
 
   /** Register is pressable exactly when a kernel could start in the environment - the row's own rule. */

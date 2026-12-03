@@ -157,9 +157,11 @@ class CatalogInstallsViewModel(
   fun dismiss() {
     cancelJobs()
     _uiState.update { state ->
+      val rows = state.rows
       state.copy(
-        rows = state.rows.map { row ->
-          if (row.install is CatalogInstallState.Running) row.copy(install = CatalogInstallState.Idle) else row
+        rows = rows.map { row ->
+          if (row.install !is CatalogInstallState.Running) return@map row
+          row.copy(install = CatalogInstallState.Idle)
         },
       )
     }
@@ -265,9 +267,11 @@ class CatalogInstallsViewModel(
 
   private fun updateRow(entryId: String, change: (CatalogRowState) -> CatalogRowState) {
     _uiState.update { state ->
+      val rows = state.rows
       state.copy(
-        rows = state.rows.map { row ->
-          if (row.entry.id == entryId) change(row) else row
+        rows = rows.map { row ->
+          if (row.entry.id != entryId) return@map row
+          change(row)
         },
       )
     }

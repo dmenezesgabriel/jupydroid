@@ -51,6 +51,19 @@ internal fun defaultShellPickDescription(displayName: String): String = "Make $d
 private fun catalogNameOf(id: String): String = TERMINAL_SHELL_CATALOG.firstOrNull { it.id == id }?.name ?: id
 
 /**
+ * What the shell control reads: [selected] by its catalog name while [choices] are unread, the
+ * probe's name once they are, and [missingShellLabel] for one they do not list.
+ *
+ * ```
+ * defaultShellFieldText(listOf(shell), selected = shell.id)   // shell.name
+ * ```
+ */
+internal fun defaultShellFieldText(choices: List<TerminalShell>?, selected: String): String {
+  if (choices == null) return catalogNameOf(selected)
+  return choices.firstOrNull { it.id == selected }?.name ?: missingShellLabel(catalogNameOf(selected))
+}
+
+/**
  * The Space's terminal shell, picked among [choices] - the catalog shells the live probe found on
  * its disk, null while the probe runs. The control shows [selected] by its catalog name while
  * [choices] are read, and as [missingShellLabel] once they are read and do not list it. A pick
@@ -67,10 +80,7 @@ private fun catalogNameOf(id: String): String = TERMINAL_SHELL_CATALOG.firstOrNu
 @Composable
 internal fun SpaceDefaultShellField(choices: List<TerminalShell>?, selected: String, onPick: (String) -> Unit) {
   var open by remember { mutableStateOf(false) }
-  val shown = when {
-    choices == null -> catalogNameOf(selected)
-    else -> choices.firstOrNull { it.id == selected }?.name ?: missingShellLabel(catalogNameOf(selected))
-  }
+  val shown = defaultShellFieldText(choices, selected)
   Column(Modifier.padding(top = Spacing.sm)) {
     Text("Terminal shell", style = MaterialTheme.typography.labelLarge)
     Box {

@@ -248,9 +248,10 @@ fun ExplorerScreen(
   }
 
   renaming?.let { entry ->
+    val folder = entry.kind == WorkspaceEntryKind.DIRECTORY
     RenameFileDialog(
       currentTitle = entry.name,
-      heading = if (entry.kind == WorkspaceEntryKind.DIRECTORY) "Rename folder" else "Rename file",
+      heading = "Rename folder".takeIf { folder } ?: "Rename file",
       onConfirm = { name ->
         renaming = null
         viewModel.rename(entry, name)
@@ -375,7 +376,10 @@ private fun EntryRow(
   // Stated, not inherited: this screen's `Scaffold` derives its content colour from
   // `sideBarBackground` by hex, which lands on `surfaceVariant` and so on the secondary text colour
   // (`ExplorerRowColourTest`).
-  val rowForeground = if (isOpen) chromePalette.listInactiveSelectionForeground else chromePalette.sideBarForeground
+  val rowForeground = when (isOpen) {
+    true -> chromePalette.listInactiveSelectionForeground
+    false -> chromePalette.sideBarForeground
+  }
   var menuOpen by remember { mutableStateOf(false) }
   // The same items the long press opens, in the local context menu TalkBack reads. A long press is
   // not reachable by a screen reader at all, which the cell actions already paid to learn.
@@ -404,7 +408,12 @@ private fun EntryRow(
       // `list.inactiveSelectionBackground`, stated by the side bar this row is drawn in rather
       // than borrowed from `secondaryContainer` - which also served the search toggles and two
       // contextual bars, and could not stay opaque for them and translucent here.
-      .background(if (isOpen) chromePalette.listInactiveSelectionBackground else Color.Transparent)
+      .background(
+        when (isOpen) {
+          true -> chromePalette.listInactiveSelectionBackground
+          false -> Color.Transparent
+        },
+      )
       // Long press for the row's own actions, which is the touch equivalent of the reference's
       // right-click context menu (`filebrowser-extension`) and of Winlator's per-row menu - and is
       // already what a notebook row on Home opens.
@@ -416,8 +425,11 @@ private fun EntryRow(
       // The reference gives every row a file-type icon from its icon registry; these are the
       // Material equivalents. AutoMirrored because the page-corner fold flips in a right-to-left
       // locale, the same way the breadcrumb's chevron does.
-      imageVector = if (directory) Icons.Filled.Folder else Icons.AutoMirrored.Filled.InsertDriveFile,
-      contentDescription = if (directory) "Folder" else "File",
+      imageVector = when (directory) {
+        true -> Icons.Filled.Folder
+        false -> Icons.AutoMirrored.Filled.InsertDriveFile
+      },
+      contentDescription = "Folder".takeIf { directory } ?: "File",
       tint = MaterialTheme.colorScheme.onSurfaceVariant,
       modifier = Modifier.size(glyph).testTag(ENTRY_ROW_ICON_TAG),
     )

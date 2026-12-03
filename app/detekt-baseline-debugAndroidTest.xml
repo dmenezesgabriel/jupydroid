@@ -1097,13 +1097,16 @@
     <ID>OneDotPerExpression:EnvironmentsSidePanelTest.kt:EnvironmentsSidePanelTest$compose.onNodeWithContentDescription(registerLabel("envs/bare")).assertIsNotEnabled()</ID>
     <ID>OneDotPerExpression:EnvironmentsSidePanelTest.kt:EnvironmentsSidePanelTest$compose.onNodeWithContentDescription(registerLabel("envs/stats")).assertDoesNotExist()</ID>
     <ID>OneDotPerExpression:EnvironmentsSidePanelTest.kt:EnvironmentsSidePanelTest$compose.onNodeWithContentDescription(registerLabel("envs/stats")).assertIsEnabled()</ID>
+    <ID>OneDotPerExpression:EnvironmentsSidePanelTest.kt:EnvironmentsSidePanelTest$compose.onNodeWithText("/usr/bin/python3").fetchSemanticsNode().boundsInRoot.top</ID>
     <ID>OneDotPerExpression:EnvironmentsSidePanelTest.kt:EnvironmentsSidePanelTest$compose.onNodeWithText("/usr/bin/python3").performScrollTo().assertIsDisplayed()</ID>
+    <ID>OneDotPerExpression:EnvironmentsSidePanelTest.kt:EnvironmentsSidePanelTest$compose.onNodeWithText("/opt/gnu/python/bin/python3.12").fetchSemanticsNode().boundsInRoot.top</ID>
     <ID>OneDotPerExpression:EnvironmentsSidePanelTest.kt:EnvironmentsSidePanelTest$compose.onNodeWithText("Create failed for proj-a (exit 4)").assertIsDisplayed()</ID>
     <ID>OneDotPerExpression:EnvironmentsSidePanelTest.kt:EnvironmentsSidePanelTest$compose.onNodeWithText("Creating environment for proj-a").assertDoesNotExist()</ID>
     <ID>OneDotPerExpression:EnvironmentsSidePanelTest.kt:EnvironmentsSidePanelTest$compose.onNodeWithText("Creating environment for proj-a").assertIsDisplayed()</ID>
     <ID>OneDotPerExpression:EnvironmentsSidePanelTest.kt:EnvironmentsSidePanelTest$compose.onNodeWithText("Creating virtual environment").assertIsDisplayed()</ID>
     <ID>OneDotPerExpression:EnvironmentsSidePanelTest.kt:EnvironmentsSidePanelTest$compose.onNodeWithText("Environments").assertIsDisplayed()</ID>
     <ID>OneDotPerExpression:EnvironmentsSidePanelTest.kt:EnvironmentsSidePanelTest$compose.onNodeWithText("Interpreters").assertExists()</ID>
+    <ID>OneDotPerExpression:EnvironmentsSidePanelTest.kt:EnvironmentsSidePanelTest$compose.onNodeWithText("musl interpreter").fetchSemanticsNode().boundsInRoot.top</ID>
     <ID>OneDotPerExpression:EnvironmentsSidePanelTest.kt:EnvironmentsSidePanelTest$compose.onNodeWithText("Register failed for /usr/bin/python3 (exit 2)").assertIsDisplayed()</ID>
     <ID>OneDotPerExpression:EnvironmentsSidePanelTest.kt:EnvironmentsSidePanelTest$compose.onNodeWithText("Workspace").assertExists()</ID>
     <ID>OneDotPerExpression:EnvironmentsSidePanelTest.kt:EnvironmentsSidePanelTest$compose.onNodeWithText("envs/stats").assertExists()</ID>
@@ -1115,11 +1118,13 @@
     <ID>OneDotPerExpression:EnvironmentsSidePanelTest.kt:EnvironmentsSidePanelTest$compose.onNodeWithText("proj-a/.venv").assertExists()</ID>
     <ID>OneDotPerExpression:EnvironmentsSidePanelTest.kt:EnvironmentsSidePanelTest$compose.onNodeWithText("proj-b").assertExists()</ID>
     <ID>OneDotPerExpression:EnvironmentsSidePanelTest.kt:EnvironmentsSidePanelTest$compose.onNodeWithText(HAS_IPYKERNEL).assertExists()</ID>
+    <ID>OneDotPerExpression:EnvironmentsSidePanelTest.kt:EnvironmentsSidePanelTest$compose.onNodeWithText(NO_IPYKERNEL_NOTE, substring = true).assertExists()</ID>
     <ID>OneDotPerExpression:EnvironmentsSidePanelTest.kt:EnvironmentsSidePanelTest$compose.onNodeWithText(NO_ENVIRONMENTS).assertIsDisplayed()</ID>
     <ID>OneDotPerExpression:EnvironmentsSidePanelTest.kt:EnvironmentsSidePanelTest$compose.onNodeWithText(goneLabel("stats")).assertExists()</ID>
     <ID>OneDotPerExpression:EnvironmentsSidePanelTest.kt:EnvironmentsSidePanelTest$compose.onNodeWithText(registeredLabel("proj-a-.venv")).assertExists()</ID>
     <ID>OneDotPerExpression:EnvironmentsSidePanelTest.kt:EnvironmentsSidePanelTest$compose.onNodeWithText(registeredLabel("stats")).assertExists()</ID>
     <ID>OneDotPerExpression:EnvironmentsSidePanelTest.kt:EnvironmentsSidePanelTest$compose.onNodeWithText(registeredLabel("usr-bin-python3")).assertExists()</ID>
+    <ID>OneDotPerExpression:EnvironmentsSidePanelTest.kt:EnvironmentsSidePanelTest$compose.onNodeWithText(bare.ipykernelInstallCommand).assertExists()</ID>
     <ID>OneDotPerExpression:EnvironmentsSidePanelTest.kt:EnvironmentsSidePanelTest$creation.creates.isNotEmpty()</ID>
     <ID>OneDotPerExpression:EnvironmentsSidePanelTest.kt:EnvironmentsSidePanelTest$creation.gate.complete(Unit)</ID>
     <ID>OneDotPerExpression:EnvironmentsSidePanelTest.kt:EnvironmentsSidePanelTest$registration.registers.isNotEmpty()</ID>

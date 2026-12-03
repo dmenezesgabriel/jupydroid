@@ -77,10 +77,10 @@ internal fun LazyListScope.recentsSection(
  * neighbour, which looks exactly like the defect the scroll exists to fix (audit A3). A
  * [collapsed] section emits no rows at all, so it counts as those two and nothing else.
  */
-internal fun itemsAboveTheListing(recents: Int, collapsed: Boolean): Int = when {
-  recents == 0 -> 0
-  collapsed -> HEADING_AND_DIVIDER
-  else -> recents + HEADING_AND_DIVIDER
+internal fun itemsAboveTheListing(recents: Int, collapsed: Boolean): Int {
+  if (recents == 0) return 0
+  val counted = recents.takeUnless { collapsed } ?: 0
+  return counted + HEADING_AND_DIVIDER
 }
 
 /**
@@ -112,17 +112,14 @@ private fun RecentsHeading(collapsed: Boolean, onToggle: () -> Unit, onClear: ()
       // walking a chevron and a label - and so a flow has one string to address the heading by.
       .semantics(mergeDescendants = true) {
         role = Role.Button
-        stateDescription = if (collapsed) COLLAPSED else EXPANDED
-        if (collapsed) {
-          expand {
-            onToggle()
-            true
-          }
-        } else {
-          collapse {
-            onToggle()
-            true
-          }
+        stateDescription = COLLAPSED.takeIf { collapsed } ?: EXPANDED
+        val toggle = {
+          onToggle()
+          true
+        }
+        when (collapsed) {
+          true -> expand { toggle() }
+          false -> collapse { toggle() }
         }
       }
       .clickable(onClick = onToggle)
@@ -171,8 +168,11 @@ private fun RecentRow(document: RecentDocument, onOpen: () -> Unit) {
     verticalAlignment = Alignment.CenterVertically,
   ) {
     Icon(
-      imageVector = if (directory) Icons.Filled.Folder else Icons.Filled.History,
-      contentDescription = if (directory) "Recent folder" else "Recent file",
+      imageVector = when (directory) {
+        true -> Icons.Filled.Folder
+        false -> Icons.Filled.History
+      },
+      contentDescription = "Recent folder".takeIf { directory } ?: "Recent file",
       tint = MaterialTheme.colorScheme.onSurfaceVariant,
       modifier = Modifier.size(glyph).testTag(RECENT_ROW_ICON_TAG),
     )

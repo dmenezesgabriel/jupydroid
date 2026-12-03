@@ -415,9 +415,6 @@
     <ID>NoAbbreviatedNames:SpaceRuntime.kt:SpaceRuntime$execProcessBuilder</ID>
     <ID>NoAbbreviatedNames:SpaceStartupScript.kt:startupScriptArgs</ID>
     <ID>NoAbbreviatedNames:StdioLanguageServer.kt:StdioLanguageServer.PositionRequests$params</ID>
-    <ID>NoElse:CatalogInstallsSection.kt:else</ID>
-    <ID>NoElse:CatalogInstallsSection.kt:else -&gt; "$INSTALLED_LABEL · $version - not a version ${entry.consumerName} accepts"</ID>
-    <ID>NoElse:CatalogInstallsViewModel.kt:CatalogInstallsViewModel$else</ID>
     
     
     
@@ -427,8 +424,6 @@
     <ID>NoElse:CharacterWidth.kt:CharacterWidth$else -&gt; return true</ID>
     <ID>NoElse:ColorCommands.kt:ColorCommands$else</ID>
     <ID>NoElse:ColorCommands.kt:ColorCommands$else -&gt; return false</ID>
-    <ID>NoElse:ConsoleOutputArrival.kt:else</ID>
-    <ID>NoElse:ConsoleViewModel.kt:else -&gt; ExecutionStatus.STOPPED_OK</ID>
     <ID>NoElse:CursorAddressing.kt:CursorAddressing$else -&gt; return false</ID>
     
     <ID>NoElse:DeviceControlString.kt:DeviceControlString$else -&gt; Unit</ID>
@@ -437,9 +432,6 @@
     
     
     
-    <ID>NoElse:EnvironmentRow.kt:else</ID>
-    <ID>NoElse:EnvironmentsSidePanel.kt:else</ID>
-    <ID>NoElse:EnvironmentsSidePanel.kt:else -&gt; EnvironmentGroups(environments, projects, state.create, viewModel)</ID>
     <ID>NoElse:EscapeDispatch.kt:EscapeDispatch$else</ID>
     <ID>NoElse:EscapeDispatch.kt:EscapeDispatch$else -&gt; Unit</ID>
     <ID>NoElse:EscapeDispatch.kt:EscapeDispatch$else -&gt; { applyCommand(codePoint) EscapeState.Ground }</ID>
@@ -452,15 +444,12 @@
     <ID>NoElse:EscapeParser.kt:EscapeParser$else -&gt; edits.apply(codePoint, parameters)</ID>
     <ID>NoElse:EscapeParser.kt:EscapeParser$else -&gt; { if (codePoint == SECONDARY_ATTRIBUTES) reporting.replySecondaryAttributes() EscapeState.Ground }</ID>
     <ID>NoElse:EscapeParser.kt:EscapeParser$else -&gt; { switches.applyPrivate(codePoint, parameters) EscapeState.Ground }</ID>
-    <ID>NoElse:ExplorerScreen.kt:else</ID>
-    <ID>NoElse:ExplorerViewModel.kt:ExplorerViewModel$else</ID>
     <ID>NoElse:GraphicRendition.kt:RenditionWalk$else</ID>
     <ID>NoElse:GraphicRendition.kt:RenditionWalk$else -&gt; Unit</ID>
     <ID>NoElse:GraphicRendition.kt:RenditionWalk$else -&gt; effect</ID>
     <ID>NoElse:GraphicRendition.kt:RenditionWalk$else -&gt; effect = effectAfter(code)</ID>
     <ID>NoElse:GridReflow.kt:GridReflow$else</ID>
     <ID>NoElse:GridSelection.kt:GridSelection$else</ID>
-    <ID>NoElse:InterpreterRow.kt:else</ID>
     
     
     
@@ -479,9 +468,6 @@
     <ID>NoElse:OperatingSystemCommand.kt:OperatingSystemCommand$else -&gt; EscapeState.Ground</ID>
     <ID>NoElse:OperatingSystemCommand.kt:OperatingSystemCommand$else -&gt; Unit</ID>
     <ID>NoElse:PackedText.kt:else</ID>
-    <ID>NoElse:RecentsSection.kt:else</ID>
-    <ID>NoElse:RecentsSection.kt:else -&gt; recents + HEADING_AND_DIVIDER</ID>
-    <ID>NoElse:RecentsViewModel.kt:RecentsViewModel$else</ID>
     <ID>NoElse:RectangularAreas.kt:RectangularAreas$else</ID>
     <ID>NoElse:RectangularAreas.kt:RectangularAreas$else -&gt; Unit</ID>
     <ID>NoElse:RectangularAttributes.kt:RectangularAttributes$else</ID>
@@ -499,13 +485,7 @@
     <ID>NoElse:SgrText.kt:SgrReader$else</ID>
     <ID>NoElse:ShellSidePane.kt:else</ID>
     <ID>NoElse:SidePanel.kt:else</ID>
-    <ID>NoElse:SpaceDefaultKernelField.kt:else -&gt; choices.firstOrNull { it.name == selected }?.displayName ?: missingKernelLabel(selected)</ID>
-    <ID>NoElse:SpaceDefaultShellField.kt:else -&gt; choices.firstOrNull { it.id == selected }?.name ?: missingShellLabel(catalogNameOf(selected))</ID>
-    <ID>NoElse:SpaceEnvironmentsSection.kt:else -&gt; environments.forEach { EnvironmentRow(it, onRegister) }</ID>
-    <ID>NoElse:SpaceSettingsDialog.kt:else -&gt; Result.failure(IllegalArgumentException("thread cap '$trimmed'; expected $THREAD_CAP_RANGE or blank"))</ID>
-    <ID>NoElse:SpaceVariableRow.kt:else</ID>
     <ID>NoElse:SpacesHome.kt:else</ID>
-    <ID>NoElse:SpacesHomeScreen.kt:else</ID>
     <ID>NoElse:Terminal.kt:else</ID>
     <ID>NoElse:TerminalColors.kt:TerminalColors.Companion$else</ID>
     <ID>NoElse:TerminalColors.kt:TerminalColors.Companion$else -&gt; return PARSE_FAILED</ID>
@@ -621,8 +601,6 @@
     <ID>OneDotPerExpression:CatalogInstallsViewModel.kt:CatalogInstallsViewModel$row.entry.id</ID>
     <ID>OneDotPerExpression:CatalogInstallsViewModel.kt:CatalogInstallsViewModel$spaceShell.run(spaceId, entry.probeScript(), CATALOG_PROBE_TIMEOUT) .filterIsInstance&lt;SpaceShellEvent.Output&gt;() .map { it.line } .toList()</ID>
     <ID>OneDotPerExpression:CatalogInstallsViewModel.kt:CatalogInstallsViewModel$spaceShell.run(spaceId, script, CATALOG_INSTALL_TIMEOUT).collect { event -&gt; when (event) { is SpaceShellEvent.Output -&gt; { lines += event.line updateRow(entryId) { it.copy(install = CatalogInstallState.Running(lines.toList())) } } is SpaceShellEvent.Finished -&gt; exitCode = event.exitCode } }</ID>
-    <ID>OneDotPerExpression:CatalogInstallsViewModel.kt:CatalogInstallsViewModel$state.rows.map { row -&gt; if (row.entry.id == entryId) change(row) else row }</ID>
-    <ID>OneDotPerExpression:CatalogInstallsViewModel.kt:CatalogInstallsViewModel$state.rows.map { row -&gt; if (row.install is CatalogInstallState.Running) row.copy(install = CatalogInstallState.Idle) else row }</ID>
     <ID>OneDotPerExpression:CellActionPresentation.kt:currentWindowAdaptiveInfoV2().windowSizeClass.isWidthAtLeastBreakpoint(MEDIUM_WIDTH_DP)</ID>
     <ID>OneDotPerExpression:CellCompletions.kt:completions.query.code</ID>
     <ID>OneDotPerExpression:CellCompletions.kt:completions.result.matches</ID>
@@ -1011,7 +989,6 @@
     <ID>OneDotPerExpression:ExplorerViewModel.kt:ExplorerViewModel$kernelSpecs.specs(space).defaultSpec</ID>
     <ID>OneDotPerExpression:ExplorerViewModel.kt:ExplorerViewModel$notebookRepository.createNotebook( untitledNotebookIn(directory), kernelSpecs.specs(space).defaultSpec, ).id</ID>
     <ID>OneDotPerExpression:ExplorerViewModel.kt:ExplorerViewModel$runCatching { changing() } // Named so the listing can bring it into view - the reference does the same by other // means: `_createNew` hands the result to `rename()`, which selects and scrolls to it. // Cleared by the next plain `goTo`, which builds a fresh state, so nothing has to // remember to put it down again. // `browsing`, like `refresh` reads it: a navigation can be in flight while the act // lands, and re-listing the path on screen would cancel it and stand the browser back // in the folder just left - `aDeleteFinishedMidNavigationRelistsWhereWeAreGoing`. .onSuccess { created -&gt; goTo(browsing, justCreated = created) } .onFailure { failure -&gt; _uiState.update { it.copy(error = failure.message) } }</ID>
-    <ID>OneDotPerExpression:ExplorerViewModel.kt:ExplorerViewModel$runCatching { moving() } // `browsing`, the same reason [relistAfter] reads it: a rename that lands while a // navigation is in flight re-lists where the user is going, not the directory still on // screen - `aRenameFinishedMidNavigationRelistsWhereWeAreGoing`. .onSuccess { goTo(browsing) } .onFailure { failure -&gt; _uiState.update { if (failure is FileNameTakenException) { it.copy(nameTaken = name) } else { it.copy(error = failure.message) } } }</ID>
     <ID>OneDotPerExpression:ExplorerViewModel.kt:ExplorerViewModel$runCatching { workspaceRepository.list(path) } .onSuccess { entries -&gt; // `nameTaken` is carried rather than rebuilt fresh: it is an unanswered question, not // stale state - the poll ticks while the dialog is up, and a landing listing must not // retract an ask nobody answered (`aPollDoesNotRetractTheOverwriteQuestion`). Nothing // else can drop it while it is up, because the dialog is modal. _uiState.value = listingOf(path, entries, rootLabel, justCreated, _uiState.value.nameTaken) } .onFailure { failure -&gt; // **A cancellation is not a failure to report, and `runCatching` cannot tell them // apart.** The `cancel()` above is this ViewModel's own doing - the newer navigation // winning - so the browser drew *"StandaloneCoroutine was cancelled"* in // `colorScheme.error` over a listing that was perfectly correct. Late, too, which is why // it was visible rather than transient: `DiskWorkspaceRepository.list` is a // `withContext(ioDispatcher)` (`:39`), which raises the cancellation when its block // *finishes* - by then the newer listing has written a clean state and this `copy` puts // the banner back on top of it. Found by looking at a frame the flow that captured it // had reported green. if (failure is CancellationException) throw failure _uiState.value = _uiState.value.copy(error = failure.message ?: "could not open '$path'") }</ID>
     <ID>OneDotPerExpression:ExportStatus.kt:modifier .fillMaxWidth() // Named for what is happening and for which format, because that is what a screen reader has // to say and what a flow has to wait for - an indeterminate bar carries no text of its own. .semantics { contentDescription = exportingLabel(format) }</ID>
     <ID>OneDotPerExpression:FakeAppIconRepository.kt:FakeAppIconRepository$this.icon.value</ID>

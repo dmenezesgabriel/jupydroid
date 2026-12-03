@@ -77,7 +77,7 @@ internal fun CatalogInstallsSection(
   Column(
     Modifier
       .padding(top = Spacing.sm)
-      .then(if (installing) Modifier.keepScreenOn() else Modifier)
+      .then(Modifier.keepScreenOn().takeIf { installing } ?: Modifier)
       .semantics { testTagsAsResourceId = true }
       .testTag(tag),
   ) {
@@ -110,17 +110,14 @@ private fun CatalogRowHeader(row: CatalogRowState, expanded: Boolean, onToggle: 
       .heightIn(min = MINIMUM_TAP_TARGET)
       .semantics(mergeDescendants = true) {
         role = Role.Button
-        stateDescription = if (expanded) EXPANDED else COLLAPSED
-        if (expanded) {
-          collapse {
-            onToggle()
-            true
-          }
-        } else {
-          expand {
-            onToggle()
-            true
-          }
+        stateDescription = EXPANDED.takeIf { expanded } ?: COLLAPSED
+        val toggle = {
+          onToggle()
+          true
+        }
+        when (expanded) {
+          true -> collapse { toggle() }
+          false -> expand { toggle() }
         }
       }
       .clickable(onClick = onToggle),
@@ -158,16 +155,17 @@ private fun presenceLabel(entry: CatalogEntry, presence: CatalogPresence): Strin
  * names whose check fails - [CatalogEntry.consumerName] - rather than repeating the version as
  * if all were well.
  */
-private fun incompatibleLabel(entry: CatalogEntry, version: CatalogVersion?): String = when (version) {
-  null -> "Installed, but ${entry.consumerName} cannot read its version"
-  else -> "$INSTALLED_LABEL · $version - not a version ${entry.consumerName} accepts"
+private fun incompatibleLabel(entry: CatalogEntry, version: CatalogVersion?): String {
+  val installed = version ?: return "Installed, but ${entry.consumerName} cannot read its version"
+  return "$INSTALLED_LABEL · $installed - not a version ${entry.consumerName} accepts"
 }
 
 @Composable
 private fun probeColor(probe: CatalogProbeState): Color {
   val unusable = probe is CatalogProbeState.Failed ||
     (probe is CatalogProbeState.Answered && probe.presence is CatalogPresence.Incompatible)
-  return if (unusable) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+  if (unusable) return MaterialTheme.colorScheme.error
+  return MaterialTheme.colorScheme.onSurfaceVariant
 }
 
 /**

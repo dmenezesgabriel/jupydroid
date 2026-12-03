@@ -113,7 +113,7 @@ fun EnvironmentsSidePanel(
         .padding(Spacing.md)
         .fillMaxWidth()
         .verticalScroll(rememberScrollState())
-        .then(if (acting) Modifier.keepScreenOn() else Modifier),
+        .then(Modifier.keepScreenOn().takeIf { acting } ?: Modifier),
     ) {
       if (acting) {
         Text(CREATE_KEEP_OPEN_HINT, style = MaterialTheme.typography.bodySmall)
@@ -138,13 +138,11 @@ fun EnvironmentsSidePanel(
 private fun EnvironmentsBody(state: EnvironmentsPanelState, viewModel: EnvironmentsPanelViewModel) {
   val environments = state.environments
   val projects = state.projects
-  when {
-    environments == null || projects == null ->
-      Text("Reading…", style = MaterialTheme.typography.bodySmall)
-    environments.isEmpty() && projects.isEmpty() ->
-      Text(NO_ENVIRONMENTS, style = MaterialTheme.typography.bodySmall)
-    else -> EnvironmentGroups(environments, projects, state.create, viewModel)
+  if (environments == null || projects == null) return Text("Reading…", style = MaterialTheme.typography.bodySmall)
+  if (environments.isEmpty() && projects.isEmpty()) {
+    return Text(NO_ENVIRONMENTS, style = MaterialTheme.typography.bodySmall)
   }
+  EnvironmentGroups(environments, projects, state.create, viewModel)
 }
 
 /**

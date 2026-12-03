@@ -154,7 +154,7 @@ One TDD unit each (red → green → refactor), one conventional commit each. Ea
   `EditorModalBacks`, `EditorUiState`, `EditorViewModel`, `CellReveal`.
 - [x] T12 — `app/ui` shell, launcher, file editor, root `ui` files.
 - [x] T13 — `app/ui` terminal and settings.
-- [ ] T14 — `app/ui` spaces, explorer, environments, console.
+- [x] T14 — `app/ui` spaces, explorer, environments, console.
 - [ ] T15 — `app/terminal` escape, rendition, OSC, dispatch, colours.
 - [ ] T16 — `app/terminal` grid, rows, selection, encoding.
 - [ ] T17 — `app` root files, `extension-api`, `extensions/git`, `extensions/ai`.

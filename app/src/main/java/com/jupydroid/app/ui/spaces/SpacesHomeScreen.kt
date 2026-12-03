@@ -368,9 +368,14 @@ private fun SpaceRowControls(space: SpaceConfig, isRunning: Boolean, actsEnabled
 /** The one of Run and Stop that applies; named with the id, as Open is, so same-named rows differ. */
 @Composable
 private fun RunOrStopButton(space: SpaceConfig, isRunning: Boolean, actsEnabled: Boolean, acts: SpaceRowActs) {
-  val label = if (isRunning) "Stop" else "Run"
+  val label = "Stop".takeIf { isRunning } ?: "Run"
   FocusRingTextButton(
-    onClick = { if (isRunning) acts.onStop(space) else acts.onRun(space) },
+    onClick = {
+      when (isRunning) {
+        true -> acts.onStop(space)
+        false -> acts.onRun(space)
+      }
+    },
     enabled = actsEnabled,
     modifier = Modifier.semantics { contentDescription = "$label ${space.name} (${space.id})" },
   ) {
@@ -401,9 +406,12 @@ private fun SpaceRowText(space: SpaceConfig, now: Instant, status: RowStatus, mo
     )
     // A line of its own rather than a third field on the id's: it is the one that changes.
     Text(
-      text = if (isRunning) RUNNING else STOPPED,
+      text = RUNNING.takeIf { isRunning } ?: STOPPED,
       style = MaterialTheme.typography.labelMedium,
-      color = if (isRunning) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+      color = when (isRunning) {
+        true -> MaterialTheme.colorScheme.primary
+        false -> MaterialTheme.colorScheme.onSurfaceVariant
+      },
     )
     // Said on the row, before any notebook records the kernel the server falls back to.
     status.defaultKernelNote?.let {

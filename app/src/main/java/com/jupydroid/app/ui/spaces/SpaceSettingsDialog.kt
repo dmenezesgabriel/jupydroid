@@ -150,11 +150,10 @@ fun SpaceSettingsDialog(
 internal fun threadCapOf(capText: String): Result<Int?> {
   val trimmed = capText.trim()
   val cap = trimmed.toIntOrNull()?.takeIf { it in THREAD_CAP_RANGE }
-  return when {
-    trimmed.isEmpty() -> Result.success(null)
-    cap != null -> Result.success(cap)
-    else -> Result.failure(IllegalArgumentException("thread cap '$trimmed'; expected $THREAD_CAP_RANGE or blank"))
+  if (trimmed.isNotEmpty() && cap == null) {
+    return Result.failure(IllegalArgumentException("thread cap '$trimmed'; expected $THREAD_CAP_RANGE or blank"))
   }
+  return Result.success(cap)
 }
 
 /** What one number field of the dialog is called, says under itself, and is tagged as. */

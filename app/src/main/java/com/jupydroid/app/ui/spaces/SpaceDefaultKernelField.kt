@@ -52,6 +52,19 @@ internal const val DEFAULT_KERNEL_CARET_TAG = "Default kernel caret"
 internal fun defaultKernelPickDescription(displayName: String): String = "Make $displayName the default kernel"
 
 /**
+ * What the default-kernel control reads: [selected] while [choices] are still unread, the spec's
+ * display name once they are, and [missingKernelLabel] for one they do not list.
+ *
+ * ```
+ * defaultKernelFieldText(listOf(spec), selected = spec.name)   // spec.displayName
+ * ```
+ */
+internal fun defaultKernelFieldText(choices: List<KernelSpec>?, selected: String): String {
+  if (choices == null) return selected
+  return choices.firstOrNull { it.name == selected }?.displayName ?: missingKernelLabel(selected)
+}
+
+/**
  * The Space's default kernel, picked among [choices] - the kernelspecs on its disk, null while they
  * are read. The control shows [selected] by its display name, by its bare name while [choices] are
  * read, and as [missingKernelLabel] once they are read and do not list it. A pick hands [onPick] the
@@ -68,10 +81,7 @@ internal fun defaultKernelPickDescription(displayName: String): String = "Make $
 @Composable
 internal fun SpaceDefaultKernelField(choices: List<KernelSpec>?, selected: String, onPick: (String) -> Unit) {
   var open by remember { mutableStateOf(false) }
-  val shown = when {
-    choices == null -> selected
-    else -> choices.firstOrNull { it.name == selected }?.displayName ?: missingKernelLabel(selected)
-  }
+  val shown = defaultKernelFieldText(choices, selected)
   Column(Modifier.padding(top = Spacing.sm)) {
     Text("Default kernel", style = MaterialTheme.typography.labelLarge)
     Box {
