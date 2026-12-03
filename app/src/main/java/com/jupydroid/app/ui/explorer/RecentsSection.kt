@@ -58,16 +58,19 @@ internal fun LazyListScope.recentsSection(
   item(key = RECENTS_HEADING_KEY, contentType = RECENTS_HEADING_KEY) {
     RecentsHeading(collapsed = collapsed, onToggle = onToggle, onClear = onClear)
   }
-  if (!collapsed) {
-    // Keys are namespaced: at the root a recent and a listing row can hold the same path, and two
-    // items sharing a key inside one LazyColumn is a crash rather than a cosmetic clash.
-    items(recents, key = { "recent:${it.path}" }, contentType = { RECENTS_ROW_TYPE }) { document ->
-      RecentRow(document = document, onOpen = { onOpen(document) })
-    }
-  }
+  if (!collapsed) recentsItems(recents, onOpen)
   // The divider is drawn either way: shut, the heading still has to be parted from the listing
   // under it - and [itemsAboveTheListing] counts it in both states for the same reason.
   item(key = RECENTS_DIVIDER_KEY, contentType = RECENTS_DIVIDER_KEY) { HorizontalDivider() }
+}
+
+/** One row per recent, each opening the document it names. */
+private fun LazyListScope.recentsItems(recents: List<RecentDocument>, onOpen: (RecentDocument) -> Unit) {
+  // Keys are namespaced: at the root a recent and a listing row can hold the same path, and two
+  // items sharing a key inside one LazyColumn is a crash rather than a cosmetic clash.
+  items(recents, key = { "recent:${it.path}" }, contentType = { RECENTS_ROW_TYPE }) { document ->
+    RecentRow(document = document, onOpen = { onOpen(document) })
+  }
 }
 
 /**

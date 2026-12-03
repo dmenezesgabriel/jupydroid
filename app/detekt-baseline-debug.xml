@@ -108,9 +108,6 @@
     <ID>NestedControlFlowDepth:CatalogInstallArea.kt:FailedInstall</ID>
     <ID>NestedControlFlowDepth:CatalogInstallsSection.kt:CatalogDetails</ID>
     <ID>NestedControlFlowDepth:CatalogInstallsSection.kt:CatalogRowHeader</ID>
-    <ID>NestedControlFlowDepth:CatalogInstallsViewModel.kt:CatalogInstallsViewModel$collectInstall</ID>
-    <ID>NestedControlFlowDepth:CatalogInstallsViewModel.kt:CatalogInstallsViewModel$dismiss</ID>
-    <ID>NestedControlFlowDepth:CatalogInstallsViewModel.kt:CatalogInstallsViewModel$updateRow</ID>
     <ID>NestedControlFlowDepth:CellActions.kt:CellActionMenu</ID>
     <ID>NestedControlFlowDepth:CellActions.kt:CellActionSheet</ID>
     <ID>NestedControlFlowDepth:CellActions.kt:CellActions</ID>
@@ -143,9 +140,6 @@
     <ID>NestedControlFlowDepth:ExplorerScreen.kt:EntryRow</ID>
     <ID>NestedControlFlowDepth:ExplorerScreen.kt:ExplorerScreen</ID>
     <ID>NestedControlFlowDepth:ExplorerScreen.kt:KeepTheListingFresh</ID>
-    <ID>NestedControlFlowDepth:ExplorerViewModel.kt:ExplorerViewModel$goTo</ID>
-    <ID>NestedControlFlowDepth:ExplorerViewModel.kt:ExplorerViewModel$move</ID>
-    <ID>NestedControlFlowDepth:ExplorerViewModel.kt:ExplorerViewModel$relistAfter</ID>
     <ID>NestedControlFlowDepth:FileChangedDialog.kt:FileChangedDialog</ID>
     <ID>NestedControlFlowDepth:FileEditorScreen.kt:FileEditorScreen</ID>
     <ID>NestedControlFlowDepth:FileEditorWrites.kt:FileEditorWrites$persist</ID>
@@ -181,12 +175,9 @@
     <ID>NestedControlFlowDepth:PathGlob.kt:segmentRegex</ID>
     <ID>NestedControlFlowDepth:RecentsActionsMenu.kt:RecentsActionsMenu</ID>
     <ID>NestedControlFlowDepth:RecentsSection.kt:RecentsHeading</ID>
-    <ID>NestedControlFlowDepth:RecentsSection.kt:recentsSection</ID>
     <ID>NestedControlFlowDepth:RenameSymbolDialog.kt:RenameSymbolDialog</ID>
     <ID>NestedControlFlowDepth:RichTable.kt:RichTable</ID>
     <ID>NestedControlFlowDepth:RichText.kt:ListBlockText</ID>
-    <ID>NestedControlFlowDepth:RunningPanelViewModel.kt:RunningPanelViewModel$shutdownAllSessions</ID>
-    <ID>NestedControlFlowDepth:RunningPanelViewModel.kt:RunningPanelViewModel$shutdownAllTerminals</ID>
     <ID>NestedControlFlowDepth:RunningSidePanel.kt:RunningRow</ID>
     <ID>NestedControlFlowDepth:RunningSidePanel.kt:RunningSection</ID>
     <ID>NestedControlFlowDepth:RunningSidePanel.kt:RunningSidePanel</ID>
@@ -198,7 +189,6 @@
     <ID>NestedControlFlowDepth:SearchReplaceReport.kt:SearchReplaceReport</ID>
     <ID>NestedControlFlowDepth:SearchReplaceRow.kt:SearchReplaceRow</ID>
     <ID>NestedControlFlowDepth:SearchResults.kt:FileMatchHeader</ID>
-    <ID>NestedControlFlowDepth:SearchResults.kt:searchResults</ID>
     <ID>NestedControlFlowDepth:SearchScopeBoxes.kt:SearchScopeBoxes</ID>
     <ID>NestedControlFlowDepth:SearchSidePanel.kt:SearchSidePanel</ID>
     <ID>NestedControlFlowDepth:SelectionTopBar.kt:SelectionTopBar</ID>
@@ -214,8 +204,6 @@
     <ID>NestedControlFlowDepth:SpaceVariablesEditor.kt:SpaceVariableRowFields</ID>
     <ID>NestedControlFlowDepth:SpaceVariablesEditor.kt:SpaceVariablesEditor</ID>
     <ID>NestedControlFlowDepth:SpacesHomeScreen.kt:SpacesHomeScreen</ID>
-    <ID>NestedControlFlowDepth:SpacesViewModel.kt:SpacesViewModel$create</ID>
-    <ID>NestedControlFlowDepth:SpacesViewModel.kt:SpacesViewModel$readSpaceSettings</ID>
     <ID>NestedControlFlowDepth:SymbolRow.kt:SymbolRow</ID>
     <ID>NestedControlFlowDepth:TabDelete.kt:rememberTabDelete</ID>
     <ID>NestedControlFlowDepth:TabDuplicate.kt:rememberTabDuplicate</ID>

@@ -61,17 +61,24 @@ fun LazyListScope.searchResults(
   onToggleFile: (String) -> Unit,
   onOpenMatch: (MatchedFile, MatchedLine) -> Unit,
 ) {
-  results.forEach { file ->
-    item(key = file.path) {
-      FileMatchHeader(file = file, folded = file.path in collapsed, onToggle = { onToggleFile(file.path) })
-    }
-    // `search.collapseResults` is `alwaysExpand` by default (`search.contribution.ts:215`), so a
-    // file arrives open and the header is what folds it.
-    if (file.path !in collapsed) {
-      items(items = file.matches, key = { "${file.path}:${it.line}:${it.range.first}" }) { match ->
-        MatchRow(match = match, onOpen = { onOpenMatch(file, match) })
-      }
-    }
+  results.forEach { file -> fileMatches(file, collapsed, onToggleFile, onOpenMatch) }
+}
+
+/** One file's header and, unless it is folded, its matches - the tree's two levels. */
+private fun LazyListScope.fileMatches(
+  file: MatchedFile,
+  collapsed: Set<String>,
+  onToggleFile: (String) -> Unit,
+  onOpenMatch: (MatchedFile, MatchedLine) -> Unit,
+) {
+  item(key = file.path) {
+    FileMatchHeader(file = file, folded = file.path in collapsed, onToggle = { onToggleFile(file.path) })
+  }
+  // `search.collapseResults` is `alwaysExpand` by default (`search.contribution.ts:215`), so a
+  // file arrives open and the header is what folds it.
+  if (file.path in collapsed) return
+  items(items = file.matches, key = { "${file.path}:${it.line}:${it.range.first}" }) { match ->
+    MatchRow(match = match, onOpen = { onOpenMatch(file, match) })
   }
 }
 

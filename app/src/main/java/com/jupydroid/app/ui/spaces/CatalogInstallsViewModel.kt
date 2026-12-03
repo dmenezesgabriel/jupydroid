@@ -38,7 +38,31 @@ internal val CATALOG_PROBE_TIMEOUT: Duration = 1.minutes
 internal val CATALOG_INSTALL_TIMEOUT: Duration = 5.minutes
 
 /** What a catalog's installs section draws: one row per entry of the catalog given at construction. */
-data class CatalogInstallsState(val rows: List<CatalogRowState>)
+data class CatalogInstallsState(val rows: List<CatalogRowState>) {
+  /** [entryId]'s row replaced by [change], every other row left as it was. */
+  fun withEntry(entryId: String, change: (CatalogRowState) -> CatalogRowState): CatalogInstallsState =
+    copy(rows = rows.map { row -> row.replacedIf(entryId, change) })
+
+  /** Every running install reads idle again - a dismiss ended the runs it cancelled. */
+  fun withRunningInstallsCleared(): CatalogInstallsState =
+    copy(rows = rows.map { row -> row.withRunningInstallCleared() })
+}
+
+/** [change] applied to the row [entryId] names, every other row returned as it stood. */
+private fun CatalogRowState.replacedIf(
+  entryId: String,
+  change: (CatalogRowState) -> CatalogRowState,
+): CatalogRowState {
+  if (!isFor(entryId)) return this
+  return change(this)
+}
+
+private fun CatalogRowState.isFor(entryId: String): Boolean = entry.id == entryId
+
+private fun CatalogRowState.withRunningInstallCleared(): CatalogRowState {
+  if (install !is CatalogInstallState.Running) return this
+  return copy(install = CatalogInstallState.Idle)
+}
 
 /** One entry's row: what the probe last answered, where its install stands, and its script's bytes. */
 data class CatalogRowState(
@@ -156,15 +180,7 @@ class CatalogInstallsViewModel(
    */
   fun dismiss() {
     cancelJobs()
-    _uiState.update { state ->
-      val rows = state.rows
-      state.copy(
-        rows = rows.map { row ->
-          if (row.install !is CatalogInstallState.Running) return@map row
-          row.copy(install = CatalogInstallState.Idle)
-        },
-      )
-    }
+    _uiState.update { it.withRunningInstallsCleared() }
   }
 
   /**
@@ -252,11 +268,12 @@ class CatalogInstallsViewModel(
   private suspend fun collectInstall(spaceId: String, entryId: String, script: String): Pair<Int, List<String>> {
     val lines = mutableListOf<String>()
     var exitCode: Int? = null
-    spaceShell.run(spaceId, script, CATALOG_INSTALL_TIMEOUT).collect { event ->
+    val events = spaceShell.run(spaceId, script, CATALOG_INSTALL_TIMEOUT)
+    events.collect { event ->
       when (event) {
         is SpaceShellEvent.Output -> {
           lines += event.line
-          updateRow(entryId) { it.copy(install = CatalogInstallState.Running(lines.toList())) }
+          _uiState.showInstallProgress(entryId, lines)
         }
         is SpaceShellEvent.Finished -> exitCode = event.exitCode
       }
@@ -266,15 +283,7 @@ class CatalogInstallsViewModel(
   }
 
   private fun updateRow(entryId: String, change: (CatalogRowState) -> CatalogRowState) {
-    _uiState.update { state ->
-      val rows = state.rows
-      state.copy(
-        rows = rows.map { row ->
-          if (row.entry.id != entryId) return@map row
-          change(row)
-        },
-      )
-    }
+    _uiState.update { it.withEntry(entryId, change) }
   }
 
   private fun cancelJobs() {
@@ -285,5 +294,12 @@ class CatalogInstallsViewModel(
     const val EXIT_OK = 0
     const val INSTALL_EXCERPT_CHARS = 2000
     const val PROBE_NO_ANSWER = "the probe did not answer; expected catalog-probe: markers then version-rc="
+  }
+}
+
+/** The row reads the output the run has printed so far, oldest first. */
+private fun MutableStateFlow<CatalogInstallsState>.showInstallProgress(entryId: String, lines: List<String>) {
+  update { state ->
+    state.withEntry(entryId) { row -> row.copy(install = CatalogInstallState.Running(lines.toList())) }
   }
 }

@@ -144,12 +144,18 @@ removes the last of them.
 - [x] T3 — `app` root files, `domain`, `syntax`, `glob`, `richtext`, `terminal`: 19 sites.
 - [x] T4 — `app/data` (space, disk, http, asset, intent): 46 sites.
 - [x] T5 — `app/ui/editor` plain control-flow sites: guard clauses and extracted arm/loop bodies.
-- [ ] T6 — `app/ui` shell, spaces and explorer: 50 sites.
+- [x] T6 — `app/ui` shell, spaces and explorer: the 12 sites that are not `@Composable` —
+  `ExplorerViewModel` (`goTo`, `move`, `relistAfter`), `CatalogInstallsViewModel` (`collectInstall`,
+  `dismiss`, `updateRow`), `SpacesViewModel` (`create`, `readSpaceSettings`),
+  `RunningPanelViewModel` (`shutdownAllSessions`, `shutdownAllTerminals`), `searchResults` and
+  `recentsSection`. The 38 `@Composable` content trees in these three packages are T9's.
 - [ ] T7 — `app/ui` terminal, settings, environments, launcher, console, fileeditor, dialogs: 32
   sites.
 - [ ] T8 — The Compose content-block tail `T5` deferred in `app/ui/editor`: each past-limit block
   becomes a named private composable.
-- [ ] T9 — The Compose content-block tail `T6`/`T7` deferred in the other `app/ui` packages.
+- [ ] T9 — The Compose content-block tail `T6`/`T7` deferred in the other `app/ui` packages: the 38
+  `@Composable` content trees of shell, spaces and explorer first, each past-limit block becoming
+  a named private composable.
 - [ ] T10 — `buildJsonObject` trees and the collection-lambda tails in `app/data` and `app/domain`.
 - [ ] T11 — Extension main sources: `extensions/ai` (25), `extension-api` (1), `extensions/git` (1).
 - [ ] T12a — `app/src/test` `data` (57).
