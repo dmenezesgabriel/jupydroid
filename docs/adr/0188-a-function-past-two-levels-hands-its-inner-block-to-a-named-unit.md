@@ -13,10 +13,11 @@ nested named `fun` or `class` starts a fresh count. The predicate is pinned in
 `NestedControlFlowDepthTest.theAllowedDepthIsConfigurable` pins that the threshold is the config's.
 
 The rule is active in `config/detekt/detekt.yml` at `allowedDepth: 2`, and eleven
-`detekt-baseline-<compilation>.xml` files suppress 648 findings: 238 in `:app`'s main sources, 104
-in its unit tests, 241 in its instrumented tests, and 65 across `:extension-api`, `:extensions:git`,
-`:extensions:ai` and `:detekt-rules`. A green detekt run therefore says nothing about whether a
-function is flat.
+`detekt-baseline-<compilation>.xml` files hold 644 `NestedControlFlowDepth:` ids: 238 in `:app`'s main
+sources, 104 in its unit tests, 241 in its instrumented tests, and 61 across `:extension-api`,
+`:extensions:git` and `:extensions:ai` (`:detekt-rules` holds none). Thirty-three of those ids name a
+function that no longer nests that deep, so the reports behind them count 611 findings. A green
+detekt run therefore says nothing about whether a function is flat.
 
 The debt is not one shape. Some sites are `if` nesting whose inner branch exits; some are a loop or
 a `when` arm holding a block; many are lambda-driven — a Compose content block inside another
