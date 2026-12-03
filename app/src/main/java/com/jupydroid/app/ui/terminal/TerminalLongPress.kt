@@ -34,11 +34,16 @@ internal suspend fun PointerInputScope.detectTerminalLongPress(
     if (endedEarly is PressEnd.Tap && onTap(down.position)) endedEarly.lift.consume()
     if (endedEarly != null) return@awaitEachGesture
     onLongPress(down.position)
-    do {
-      val event = awaitPointerEvent(PointerEventPass.Initial)
-      event.changes.forEach { it.consume() }
-    } while (event.changes.any { it.pressed })
+    consumeUntilTheFingerLifts()
   }
+}
+
+/** Takes the rest of a press already become a long press, so its lift is not also a tap. */
+private suspend fun AwaitPointerEventScope.consumeUntilTheFingerLifts() {
+  do {
+    val event = awaitPointerEvent(PointerEventPass.Initial)
+    event.changes.forEach { it.consume() }
+  } while (event.changes.any { it.pressed })
 }
 
 /** How a press ended before it became a long press: lifted where it went down, or moved away. */

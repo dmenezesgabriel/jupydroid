@@ -21,6 +21,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jupydroid.app.domain.model.LicenceDocument
 import com.jupydroid.app.markdown.MarkdownDocument
+import com.jupydroid.app.richtext.RichBlock
 import com.jupydroid.app.theme.Spacing
 import com.jupydroid.app.theme.editorPalette
 import com.jupydroid.app.ui.editor.RichText
@@ -54,37 +55,63 @@ fun LicencesScreen(viewModel: LicencesViewModel, modifier: Modifier = Modifier) 
     modifier = modifier.fillMaxSize().testTag(LICENCES_SCREEN_TAG),
     containerColor = editorPalette.editorBackground,
   ) { padding ->
-    Box(modifier = Modifier.padding(padding).fillMaxSize()) {
-      when (val shown = state) {
-        LicencesUiState.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
-        is LicencesUiState.Failed -> Text(shown.message, Modifier.padding(Spacing.lg))
-        is LicencesUiState.Listed -> shown.reading?.let { LicenceReader(it) } ?: LicenceList(shown.documents, onOpen)
-      }
+    LicencesBody(Modifier.padding(padding).fillMaxSize(), state, onOpen)
+  }
+}
+
+/** What the screen shows for the state it read: loading, a failure, the list, or one document. */
+@Composable
+private fun LicencesBody(modifier: Modifier, state: LicencesUiState, onOpen: (String) -> Unit) {
+  Box(modifier) {
+    when (state) {
+      LicencesUiState.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
+      is LicencesUiState.Failed -> Text(state.message, Modifier.padding(Spacing.lg))
+      is LicencesUiState.Listed -> ListedLicences(state, onOpen)
     }
   }
+}
+
+/** One document read, or the list to choose from - the list when nothing is being read. */
+@Composable
+private fun ListedLicences(listed: LicencesUiState.Listed, onOpen: (String) -> Unit) {
+  val reading = listed.reading
+  if (reading != null) return LicenceReader(reading)
+  LicenceList(listed.documents, onOpen)
 }
 
 @Composable
 private fun LicenceList(documents: List<LicenceDocument>, onOpen: (String) -> Unit) {
   Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-    documents.forEach { document ->
-      ListItem(
-        headlineContent = { Text(document.title) },
-        modifier = Modifier.testTag(licenceRowTag(document.title)).clickable { onOpen(document.title) },
-      )
-    }
+    documents.forEach { document -> LicenceRow(document, onOpen) }
   }
+}
+
+/** One document's row, tagged so a test and a Maestro flow can reach it by title. */
+@Composable
+private fun LicenceRow(document: LicenceDocument, onOpen: (String) -> Unit) {
+  ListItem(
+    headlineContent = { Text(document.title) },
+    modifier = Modifier.testTag(licenceRowTag(document.title)).clickable { onOpen(document.title) },
+  )
 }
 
 @Composable
 private fun LicenceReader(document: LicenceDocument) {
+  // One parse per document, not per recomposition: THIRD_PARTY.md alone is hundreds of rows.
+  val parsed = remember(document.text, document.isMarkdown) { document.parsedMarkdown() }
   Column(
     modifier = Modifier.testTag(LICENCE_READER_TAG).verticalScroll(rememberScrollState()).padding(Spacing.lg),
   ) {
-    when (document.isMarkdown) {
-      // One parse per document, not per recomposition: THIRD_PARTY.md alone is hundreds of rows.
-      true -> RichText(remember(document.text) { MarkdownDocument.parse(document.text) })
-      false -> Text(document.text, style = codeTextStyle())
+    if (parsed == null) {
+      Text(document.text, style = codeTextStyle())
+      return@Column
     }
+    RichText(parsed)
   }
+}
+
+/** This document parsed as markdown blocks, or null where it is shown as written. */
+private fun LicenceDocument.parsedMarkdown(): List<RichBlock>? {
+  if (!isMarkdown) return null
+  return MarkdownDocument.parse(text)
 }

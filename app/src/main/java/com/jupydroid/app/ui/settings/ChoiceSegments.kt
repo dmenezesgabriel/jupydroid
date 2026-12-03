@@ -57,17 +57,19 @@ internal fun <T> ChoiceSegments(options: List<T>, selected: T, label: (T) -> Str
   ) {
     options.forEachIndexed { index, option ->
       ChoiceSegment(
+        option = option,
         label = label(option),
         isSelected = option == selected,
         shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
-        onClick = { onSelect(option) },
+        onSelect = onSelect,
       )
     }
   }
 }
 
 @Composable
-private fun ChoiceSegment(label: String, isSelected: Boolean, shape: Shape, onClick: () -> Unit) {
+private fun <T> ChoiceSegment(option: T, label: String, isSelected: Boolean, shape: Shape, onSelect: (T) -> Unit) {
+  val onClick = { onSelect(option) }
   val colors = SegmentedButtonDefaults.colors()
   val container = when (isSelected) {
     true -> colors.activeContainerColor

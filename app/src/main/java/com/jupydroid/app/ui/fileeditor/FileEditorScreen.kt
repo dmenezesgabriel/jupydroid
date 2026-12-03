@@ -192,77 +192,120 @@ fun FileEditorScreen(
     // is *somewhere* on the ramp, never which position. VS Code separates a part's identity from
     // a surface's elevation, and this is the document's own id (ADR-0042).
     containerColor = editorPalette.editorBackground,
-    topBar = {
-      // **The trail is all this screen's top carries** - `BreadcrumbsControl`'s own spot under a
-      // tab title (`parts/editor/breadcrumbsControl.ts`), and the tab is what carries the name
-      // and the close now, so there is no action row above it at all. Ancestors only, and
-      // **absent** rather than blank at the root - both departures argued in
-      // [ancestorCrumbsFor]. The status-bar insets are already consumed by the tab strip above
-      // this pane (`MainAreaTabStrip`), so a crumbs-only Column needs none of its own.
-      Column(modifier = Modifier.background(TopAppBarDefaults.topAppBarColors().containerColor)) {
-        val crumbs = ancestorCrumbsFor(path, ROOT_LABEL)
-        if (crumbs.isNotEmpty()) {
-          Breadcrumb(crumbs = crumbs, onGoTo = onGoToFolder)
-        }
-      }
-    },
+    topBar = { FileEditorCrumbsBar(path, onGoToFolder) },
     // Published to the window, which draws it beneath every pane; the slot is the bottom bar so a
     // screen composed with no host draws the row where a bar goes (`KeyRowPublished`).
     bottomBar = { SymbolRowWhileTyping(fileInput, editorSettings.symbolRowShown) },
   ) { padding ->
     Column(modifier = Modifier.padding(padding).imePadding()) {
-      state.error?.let { FileEditorError(it) }
-      if (state.loaded) {
-        // The whole file scrolls, rather than the field: a `BasicTextField` given an unbounded
-        // height lays out every line, which is what keeps one gutter numbering the whole document
-        // instead of a window onto it.
-        // **The field's state is remembered against the text it was built from**, because landing on
-        // a match means editing that state and the file arrives after the first composition.
-        val source = rememberTextFieldState(state.text)
-        // **What tells the field its text was rewritten by something other than typing.**
-        // `rememberTextFieldState(initialText)` has no keys (foundation `TextFieldState.kt:657-661`),
-        // so a changed `state.text` alone leaves the field showing what it had - measured, and it is
-        // why `FileEditorUiState.revision` exists. The same function the notebook's cells use.
-        adoptRewrittenSource(source, state.text, state.revision)
-        val scroll = rememberScrollState()
-        // How the field laid the text out, which is the only thing that knows where a line ended up
-        // once wrapping has had its say - see `CodeCellField.onLayoutMeasured`.
-        var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
-        // `selection` handed to `openEditor` (`searchView.ts:2245-2256`), applied once the file is
-        // here **and** laid out: selecting is half of landing on a match and scrolling to it is the
-        // other, and only the layout can say where to scroll to. A match the file no longer holds
-        // does neither, rather than selecting the wrong characters (`MatchedLine.rangeIn`) - and
-        // either way the request is reported handled, so a later recomposition cannot drag the
-        // reader back to a match they have scrolled away from.
-        // Once per request, whatever the field does afterwards: `onLayoutMeasured` fires again on
-        // any re-measure, and without this the effect would re-run and report the same match handled
-        // twice - measured, at `expected:<1> but was:<2>`.
-        var landedOn by remember { mutableStateOf<MatchedLine?>(null) }
-        LaunchedEffect(reveal, state.text, layout) {
-          val measured = layout ?: return@LaunchedEffect
-          val landing = reveal?.takeIf { it != landedOn } ?: return@LaunchedEffect
-          landedOn = landing
-          landing.rangeIn(state.text)?.let { found ->
-            source.edit { selection = TextRange(found.first, found.last + 1) }
-            scroll.scrollTo(measured.topOf(found.first))
-          }
-          onRevealHandled()
-        }
-        CodeCellField(
-          state = source,
-          onSourceEdited = viewModel::edit,
-          highlighter = state.syntax,
-          typing = remember(state.name, editorSettings.autoClosingBrackets, editorSettings.indentUnit) {
-            typingRulesFor(state.name, editorSettings.autoClosingBrackets, editorSettings.indentUnit)
-          },
-          wrapEnabled = editorSettings.codeWrapEnabled,
-          input = fileInput,
-          onLayoutMeasured = { layout = it },
-          fieldName = FILE_EDITOR_NAME,
-          modifier = Modifier.fillMaxSize().verticalScroll(scroll),
-        )
-      }
+      FileEditorMessage(state.error)
+      FileEditorText(state, viewModel, fileInput, editorSettings, RevealRequest(reveal, onRevealHandled))
     }
+  }
+}
+
+/**
+ * **The trail is all this screen's top carries** - `BreadcrumbsControl`'s own spot under a tab
+ * title (`parts/editor/breadcrumbsControl.ts`), and the tab is what carries the name and the close
+ * now, so there is no action row above it at all. Ancestors only, and **absent** rather than blank
+ * at the root - both departures argued in [ancestorCrumbsFor]. The status-bar insets are already
+ * consumed by the tab strip above this pane (`MainAreaTabStrip`), so a crumbs-only Column needs
+ * none of its own.
+ */
+@Composable
+private fun FileEditorCrumbsBar(path: String, onGoToFolder: (String) -> Unit) {
+  Column(modifier = Modifier.background(TopAppBarDefaults.topAppBarColors().containerColor)) {
+    val crumbs = ancestorCrumbsFor(path, ROOT_LABEL)
+    if (crumbs.isEmpty()) return@Column
+    Breadcrumb(crumbs = crumbs, onGoTo = onGoToFolder)
+  }
+}
+
+/**
+ * The search result this screen was opened for, and the one-shot acknowledgement it owes -
+ * `IEditorOptions.selection`, and `onRevealHandled`'s own contract.
+ */
+private class RevealRequest(val match: MatchedLine?, val onHandled: () -> Unit)
+
+/** The save failure a document reports, when it has one. */
+@Composable
+private fun FileEditorMessage(error: String?) {
+  if (error == null) return
+  FileEditorError(error)
+}
+
+/**
+ * The loaded document's own field - the whole file in one scroll, so one gutter numbers all of it
+ * rather than a window onto a lazy list - and the effect that lands on a search result.
+ */
+@Composable
+private fun FileEditorText(
+  state: FileEditorUiState,
+  viewModel: FileEditorViewModel,
+  fileInput: FocusedCellInput,
+  editorSettings: EditorSettings,
+  reveal: RevealRequest,
+) {
+  if (!state.loaded) return
+  // **The field's state is remembered against the text it was built from**, because landing on
+  // a match means editing that state and the file arrives after the first composition.
+  val source = rememberTextFieldState(state.text)
+  // **What tells the field its text was rewritten by something other than typing.**
+  // `rememberTextFieldState(initialText)` has no keys (foundation `TextFieldState.kt:657-661`),
+  // so a changed `state.text` alone leaves the field showing what it had - measured, and it is
+  // why `FileEditorUiState.revision` exists. The same function the notebook's cells use.
+  adoptRewrittenSource(source, state.text, state.revision)
+  val scroll = rememberScrollState()
+  // How the field laid the text out, which is the only thing that knows where a line ended up
+  // once wrapping has had its say - see `CodeCellField.onLayoutMeasured`.
+  var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+  val onLanded: suspend (IntRange, TextLayoutResult) -> Unit = { found, measured ->
+    source.edit { selection = TextRange(found.first, found.last + 1) }
+    scroll.scrollTo(measured.topOf(found.first))
+  }
+  LandOnReveal(reveal.match, state.text, layout, onLanded, reveal.onHandled)
+  CodeCellField(
+    state = source,
+    onSourceEdited = viewModel::edit,
+    highlighter = state.syntax,
+    typing = remember(state.name, editorSettings.autoClosingBrackets, editorSettings.indentUnit) {
+      typingRulesFor(state.name, editorSettings.autoClosingBrackets, editorSettings.indentUnit)
+    },
+    wrapEnabled = editorSettings.codeWrapEnabled,
+    input = fileInput,
+    onLayoutMeasured = { layout = it },
+    fieldName = FILE_EDITOR_NAME,
+    modifier = Modifier.fillMaxSize().verticalScroll(scroll),
+  )
+}
+
+/**
+ * `selection` handed to `openEditor` (`searchView.ts:2245-2256`), applied once the file is here
+ * **and** laid out: selecting is half of landing on a match and scrolling to it is the other, and
+ * only the layout can say where to scroll to. A match the file no longer holds does neither, rather
+ * than selecting the wrong characters (`MatchedLine.rangeIn`) - and either way the request is
+ * reported handled, so a later recomposition cannot drag the reader back to a match they have
+ * scrolled away from.
+ */
+@Composable
+private fun LandOnReveal(
+  reveal: MatchedLine?,
+  text: String,
+  layout: TextLayoutResult?,
+  onLanded: suspend (IntRange, TextLayoutResult) -> Unit,
+  onHandled: () -> Unit,
+) {
+  // Once per request, whatever the field does afterwards: `onLayoutMeasured` fires again on
+  // any re-measure, and without this the effect would re-run and report the same match handled
+  // twice - measured, at `expected:<1> but was:<2>`.
+  val landedOn = remember { mutableStateOf<MatchedLine?>(null) }
+  LaunchedEffect(reveal, text, layout) {
+    val measured = layout ?: return@LaunchedEffect
+    val landing = reveal?.takeIf { it != landedOn.value } ?: return@LaunchedEffect
+    landedOn.value = landing
+    val found = landing.rangeIn(text)
+    found?.let { range -> onLanded(range, measured) }
+    onHandled()
   }
 }
 

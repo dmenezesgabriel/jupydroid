@@ -149,7 +149,7 @@ removes the last of them.
   `dismiss`, `updateRow`), `SpacesViewModel` (`create`, `readSpaceSettings`),
   `RunningPanelViewModel` (`shutdownAllSessions`, `shutdownAllTerminals`), `searchResults` and
   `recentsSection`. The 38 `@Composable` content trees in these three packages are T9's.
-- [ ] T7 — `app/ui` terminal, settings, environments, launcher, console, fileeditor, dialogs: 32
+- [x] T7 — `app/ui` terminal, settings, environments, launcher, console, fileeditor, dialogs: 32
   sites.
 - [ ] T8 — The Compose content-block tail `T5` deferred in `app/ui/editor`: each past-limit block
   becomes a named private composable.

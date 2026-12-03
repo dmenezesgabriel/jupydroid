@@ -1,10 +1,6 @@
 package com.jupydroid.app.ui.terminal
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicTextField
@@ -19,7 +15,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -27,22 +22,13 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -50,8 +36,6 @@ import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -66,10 +50,8 @@ import com.jupydroid.app.terminal.TerminalPalette
 import com.jupydroid.app.theme.LocalAnsiPalette
 import com.jupydroid.app.theme.editorPalette
 import com.jupydroid.app.ui.editor.codeSourceStyle
-import com.jupydroid.app.ui.editor.codeTextStyle
 import com.jupydroid.extension.api.KeyRowPublished
 import kotlinx.coroutines.flow.drop
-import kotlin.math.roundToInt
 
 /** So a Compose test - and a Maestro flow, through `testTagsAsResourceId` - can reach the field. */
 const val TERMINAL_INPUT_TAG = "terminal-input"
@@ -116,38 +98,17 @@ fun TerminalPaneScreen(
   // `term.onTitleChange` → `title.label` (`packages/terminal/src/widget.ts:486-488`): the OSC title
   // is a *tab* fact, reported up every time it lands rather than drawn on a panel row the tab took.
   LaunchedEffect(state.title) { onTitleChanged(state.title) }
-  // The one style [TerminalCanvas]'s glyphs and [terminalCellMetrics]'s own measurement share -
-  // resolved once here rather than inside `TerminalCanvas`, which no
-  // longer reads the setting itself.
-  val textStyle = codeTextStyle(fontSize = state.fontSizeSp.sp)
-  // the last cell size [TerminalCanvas] reported, so a drag's own
-  // pixel delta can be turned into rows, and a press into a cell, without waiting for a fresh
-  // `onGridSizeChanged` call - `terminalCellMetrics`'s own measurement never changes mid-gesture,
-  // only mid-recomposition.
-  var cellPx by remember { mutableStateOf(Size(1f, 1f)) }
-  val selection by viewModel.selector.selection.collectAsStateWithLifecycle()
   val copyToClipboard = rememberTerminalClipboardCopy()
   val pasteFromClipboard = rememberTerminalClipboardPaste(viewModel.emulator::paste)
   // OSC 52 copies only while this is composed, as `onCopyTextToClipboard` copies only while the
   // activity is visible (termux-app `3df69d1d`); one that lands meanwhile waits in the channel.
   LaunchedEffect(viewModel) { viewModel.clipboardCopies.collect(copyToClipboard) }
-  val haptics = LocalHapticFeedback.current
-  // Where the gesture `Box` sits in the root, which is where the floating toolbar is placed.
-  var gestureBox by remember { mutableStateOf<LayoutCoordinates?>(null) }
-  // The canvas sits `terminalMargin` in from the `Box` the gestures are read on.
-  val canvasInsetPx = with(LocalDensity.current) { terminalMargin.toPx() }
-  val cellAt = { point: Offset ->
-    val screen = viewModel.emulator.screen
-    terminalCellAt(point - Offset(canvasInsetPx, 0f), cellPx, IntSize(screen.columns, screen.rows), state.topRow)
-  }
-  // The printed address a tap asked to open, until the dialog naming it is answered.
-  var tappedLink by remember { mutableStateOf<String?>(null) }
-  // A handle under a finger, while which the floating toolbar is hidden, as `TextView`'s is.
-  var handleHeld by remember { mutableStateOf(false) }
-  val uriHandler = LocalUriHandler.current
   // Hoisted out of `TerminalInputField` so `TerminalExtraKeysRow`'s symbol keys can edit the same
   // buffer the soft keyboard does - the text diff then ships the character through `typeCharacters`.
   val inputState = remember { TextFieldState() }
+  val emulator = viewModel.emulator
+  val applicationCursorKeys: () -> Boolean = { emulator.isApplicationCursorKeys }
+  val onTypeText: (String) -> Unit = { text -> inputState.edit { typeTextAtCaret(text) } }
 
   Scaffold(
     modifier = modifier.fillMaxSize(),
@@ -172,124 +133,16 @@ fun TerminalPaneScreen(
       KeyRowPublished {
         TerminalExtraKeysRow(
           latches = state.latches,
-          applicationCursorKeys = { viewModel.emulator.isApplicationCursorKeys },
+          applicationCursorKeys = applicationCursorKeys,
           onTapModifier = viewModel::tapModifier,
           onLongPressModifier = viewModel::longPressModifier,
           onKey = viewModel::type,
-          onTypeText = { text -> inputState.edit { typeTextAtCaret(text) } },
+          onTypeText = onTypeText,
         )
       }
     },
   ) { padding ->
-    // A `Box`, not a `Column` with the field docked below it - 1. The two
-    // layers share the same bounds: `TerminalCanvas` draws every glyph and the block cursor, and
-    // `TerminalInputField` sits over the whole of it so a tap anywhere in the terminal is a tap on
-    // the one thing that receives input, the way Termux's `TerminalView` is both at once.
-    //
-    // `consumeWindowInsets(WindowInsets.ime)` - where no `WindowKeyRowHosted` is above this
-    // screen (which otherwise consumes the inset itself), `TerminalExtraKeysRow` is the bottom bar
-    // and carries its own `imePadding` (`EditorScreen.kt`'s own rule: the bar owns the
-    // keyboard's inset, the content beside it does not), so `padding` above already reflects the
-    // bar's ime-grown height. Without this, `TerminalCanvas`'s own `imePadding` read the same,
-    // still-unconsumed inset again and shrank an already-correct area a second time - the doubled
-    // window inset `ShellSidePane.kt`'s `panelInsets` already names for the navigation bar, found
-    // here for the ime by a device measurement rather than a re-reading of the source.
-    //
-    // `pointerInput(cellPx) { detectTerminalScrollDrag(...) }` sits on this `Box` - the
-    // ancestor of both `TerminalCanvas` and `TerminalInputField` - rather than `Modifier.scrollable`
-    // on either sibling, 3's own device-measured finding: a `Modifier.scrollable`
-    // on `TerminalCanvas` never once saw a real drag, because `TerminalInputField`'s own
-    // `BasicTextField` already consumes touch movement in `PointerEventPass.Main` - the pass every
-    // gesture detector in this codebase defaults to - before a sibling's or an ancestor's own
-    // Main-pass handler would ever run. `PointerEventPass.Initial` runs ancestor-to-descendant,
-    // ahead of the field's pass, so consuming a drag here is what actually pre-empts it.
-    Box(Modifier.padding(padding).fillMaxSize().consumeWindowInsets(WindowInsets.ime)) {
-      Box(
-        modifier = Modifier.fillMaxSize()
-          .pointerInput(cellPx) {
-            detectTerminalScrollDrag { delta -> viewModel.scrollBy(delta, cellPx.height.toInt()) }
-          }
-          .onGloballyPositioned { gestureBox = it }
-          .pointerInput(cellPx, state.topRow) {
-            detectTerminalLongPress(
-              onLongPress = { point ->
-                // `TerminalView.onLongPress` (termux-app `3df69d1d`) confirms the press the same way.
-                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                val cell = cellAt(point)
-                viewModel.selector.selectWordAt(cell.column, cell.row)
-              },
-              onTap = { point ->
-                // `TermuxTerminalViewClient.onSingleTapUp` (termux-app `3df69d1d`): a tap while
-                // selecting only ends the selection, and otherwise may follow a link.
-                val selecting = viewModel.selector.selection.value != null
-                viewModel.selector.clear()
-                val cell = cellAt(point)
-                val link = viewModel.emulator.screen.grid.linkToOpenAt(cell.column, cell.row)
-                tappedLink = link.takeIf { !selecting }
-                tappedLink != null
-              },
-            )
-          },
-      ) {
-        // Keyed on the redraw counter: `emulator.screen.grid` is mutated in place by
-        // `TerminalPaneViewModel`, which Compose cannot observe on its own - `redraw` is the `State`
-        // that stands in for it, exactly as `EditorUiState.sourceRevisions` stands in for a text
-        // field Compose does not own either.
-        key(state.redraw) {
-          TerminalCanvas(
-            emulator = viewModel.emulator,
-            onGridSizeChanged = { grid, cell ->
-              viewModel.resize(grid, cell.width.roundToInt(), cell.height.roundToInt())
-              cellPx = cell
-            },
-            modifier = Modifier.fillMaxSize().padding(horizontal = terminalMargin),
-            textStyle = textStyle,
-            topRow = state.topRow,
-            selection = selection,
-          )
-        }
-        val toolbarBounds = selection?.takeUnless { handleHeld }?.let { span ->
-          val local = span.boundsIn(cellPx, viewModel.emulator.screen.columns, state.topRow)
-          gestureBox?.rootRectOf(local.translate(canvasInsetPx, 0f))
-        }
-        TerminalSelectionToolbar(
-          toolbarBounds,
-          onCopy = { viewModel.selector.copyInto(copyToClipboard) },
-          onPaste = {
-            viewModel.selector.clear()
-            pasteFromClipboard()
-          },
-        )
-        TerminalInputField(
-          state = inputState,
-          onTypedText = viewModel::typeCharacters,
-          onEncodedKey = viewModel::type,
-          applicationCursorKeys = { viewModel.emulator.isApplicationCursorKeys },
-        )
-      }
-      tappedLink?.let { link ->
-        TerminalOpenLinkDialog(
-          link,
-          onOpen = {
-            tappedLink = null
-            uriHandler.openUri(link)
-          },
-          onDismiss = { tappedLink = null },
-        )
-      }
-      selection?.let { span ->
-        val screen = viewModel.emulator.screen
-        TerminalSelectionHandles(
-          selection = span,
-          cell = cellPx,
-          grid = IntSize(screen.columns, screen.rows),
-          topRow = state.topRow,
-          origin = Offset(canvasInsetPx, 0f),
-          onMoveEnd = viewModel.selector::moveEnd,
-          onHeld = { handleHeld = it },
-        )
-      }
-    }
+    TerminalPaneBody(padding, viewModel, state, inputState, applicationCursorKeys)
   }
 }
 
@@ -380,7 +233,7 @@ private val invisibleDecorator = TextFieldDecorator { }
  * line before it is sent, the way a shell's own canonical-mode editing expects to be driven.
  */
 @Composable
-private fun TerminalInputField(
+internal fun TerminalInputField(
   state: TextFieldState,
   onTypedText: (String) -> Unit,
   onEncodedKey: (String) -> Unit,

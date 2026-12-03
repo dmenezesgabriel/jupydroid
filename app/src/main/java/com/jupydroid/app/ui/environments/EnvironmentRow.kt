@@ -51,8 +51,7 @@ internal fun EnvironmentRow(environment: PythonEnvironment, onRegister: (String)
   Column(Modifier.padding(top = Spacing.xs)) {
     Text(environment.path, style = MaterialTheme.typography.bodyMedium)
     if (environment.isMissing) {
-      Text(goneLabel(environment.registeredAs.orEmpty()), style = MaterialTheme.typography.bodySmall)
-      SelectionContainer { Text(environment.kernelRemoveCommand, style = codeTextStyle()) }
+      MissingEnvironmentRow(environment)
       return@Column
     }
     IpykernelNote(environment)
@@ -68,6 +67,16 @@ internal fun EnvironmentRow(environment: PythonEnvironment, onRegister: (String)
       Text("Register as kernel")
     }
   }
+}
+
+/**
+ * A registered environment deleted since: its spec still names it, which the catalogue no longer
+ * offers - so the row says so with the command that removes the kernel instead of a Register.
+ */
+@Composable
+private fun MissingEnvironmentRow(environment: PythonEnvironment) {
+  Text(goneLabel(environment.registeredAs.orEmpty()), style = MaterialTheme.typography.bodySmall)
+  SelectionContainer { Text(environment.kernelRemoveCommand, style = codeTextStyle()) }
 }
 
 /**

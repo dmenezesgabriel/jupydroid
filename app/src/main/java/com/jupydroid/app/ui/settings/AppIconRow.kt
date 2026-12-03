@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -56,26 +57,28 @@ import com.jupydroid.app.theme.Spacing
 internal fun AppIconRow(selected: AppIcon, onSelect: (AppIcon) -> Unit) {
   ListItem(
     headlineContent = { Text(APP_ICON) },
-    supportingContent = {
-      Row(
-        modifier = Modifier.selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.xl),
-      ) {
-        AppIcon.entries.forEach { icon ->
-          AppIconChoice(icon, icon == selected) { onSelect(icon) }
-        }
-      }
-    },
+    supportingContent = { AppIconChoices(selected, onSelect) },
   )
+}
+
+/** The two previews side by side, each the radio its tap selects. */
+@Composable
+private fun AppIconChoices(selected: AppIcon, onSelect: (AppIcon) -> Unit) {
+  Row(
+    modifier = Modifier.selectableGroup(),
+    horizontalArrangement = Arrangement.spacedBy(Spacing.xl),
+  ) {
+    AppIcon.entries.forEach { icon -> AppIconChoice(icon, icon == selected, onSelect) }
+  }
 }
 
 /** One icon: its preview over its name, the whole column the radio a tap selects. */
 @Composable
-private fun AppIconChoice(icon: AppIcon, selected: Boolean, onClick: () -> Unit) {
+private fun AppIconChoice(icon: AppIcon, selected: Boolean, onSelect: (AppIcon) -> Unit) {
   val look = appIconLook(icon)
   Column(
     modifier = Modifier
-      .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+      .selectable(selected = selected, role = Role.RadioButton, onClick = { onSelect(icon) })
       .padding(Spacing.xs),
     horizontalAlignment = Alignment.CenterHorizontally,
   ) {
@@ -103,24 +106,28 @@ private fun AppIconPreview(look: AppIconLook, selected: Boolean) {
       contentDescription = null,
       modifier = Modifier.fillMaxSize(),
     )
-    if (selected) {
-      Box(
-        modifier = Modifier
-          .align(Alignment.TopEnd)
-          .padding(BADGE_INSET)
-          .size(BADGE_SIZE)
-          .clip(CircleShape)
-          .background(MaterialTheme.colorScheme.primary),
-        contentAlignment = Alignment.Center,
-      ) {
-        Icon(
-          Icons.Filled.Check,
-          contentDescription = null,
-          modifier = Modifier.size(BADGE_ICON_SIZE),
-          tint = MaterialTheme.colorScheme.onPrimary,
-        )
-      }
-    }
+    if (selected) SelectionBadge()
+  }
+}
+
+/** The check badge on the worn icon's corner - the second cue, so the choice never rides on colour alone. */
+@Composable
+private fun BoxScope.SelectionBadge() {
+  Box(
+    modifier = Modifier
+      .align(Alignment.TopEnd)
+      .padding(BADGE_INSET)
+      .size(BADGE_SIZE)
+      .clip(CircleShape)
+      .background(MaterialTheme.colorScheme.primary),
+    contentAlignment = Alignment.Center,
+  ) {
+    Icon(
+      Icons.Filled.Check,
+      contentDescription = null,
+      modifier = Modifier.size(BADGE_ICON_SIZE),
+      tint = MaterialTheme.colorScheme.onPrimary,
+    )
   }
 }
 

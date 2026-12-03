@@ -13,6 +13,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalDensity
@@ -100,17 +102,7 @@ private fun SelectionHandle(
         // leaves the slop out of the distance it reports, so the end trailed the finger by it.
         awaitEachGesture {
           val down = awaitFirstDown()
-          var dragged = currentAnchor
-          try {
-            drag(down.id) { change ->
-              dragged += change.positionChange()
-              change.consume()
-              currentOnHeld(true)
-              currentOnDragTo(dragged)
-            }
-          } finally {
-            currentOnHeld(false)
-          }
+          dragFromPress(down, currentAnchor, currentOnHeld, currentOnDragTo)
         }
       },
   ) {
@@ -118,6 +110,30 @@ private fun SelectionHandle(
     drawCircle(color, radius)
     val corner = end.pick(Offset(radius, 0f), Offset.Zero)
     drawRect(color, topLeft = corner, size = Size(radius, radius))
+  }
+}
+
+/**
+ * Drags one handle from [down] until the finger lifts, reporting where the anchor would be now -
+ * the anchor the press began at plus the travel, since the end follows the drag it reports.
+ * `onHeld` is told `false` on release and on cancellation alike, hence the `finally`.
+ */
+private suspend fun AwaitPointerEventScope.dragFromPress(
+  down: PointerInputChange,
+  anchor: Offset,
+  onHeld: (Boolean) -> Unit,
+  onDragTo: (Offset) -> Unit,
+) {
+  var dragged = anchor
+  try {
+    drag(down.id) { change ->
+      dragged += change.positionChange()
+      change.consume()
+      onHeld(true)
+      onDragTo(dragged)
+    }
+  } finally {
+    onHeld(false)
   }
 }
 

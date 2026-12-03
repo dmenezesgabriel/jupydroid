@@ -152,7 +152,8 @@ class TerminalPaneViewModel(
     }
     hasAttachedBefore = true
 
-    terminalGateway.attach(session).collect { event ->
+    // One event from the attached shell, dispatched by name - a `when` whose every arm is a unit.
+    fun absorb(event: TerminalEvent) {
       when (event) {
         TerminalEvent.Ready -> _uiState.update { it.copy(ready = true) }
         is TerminalEvent.Output -> {
@@ -169,6 +170,8 @@ class TerminalPaneViewModel(
         is TerminalEvent.Ended -> _uiState.update { it.copy(endedReason = event.reason) }
       }
     }
+    val events = terminalGateway.attach(session)
+    events.collect { event -> absorb(event) }
   }
 
   /**

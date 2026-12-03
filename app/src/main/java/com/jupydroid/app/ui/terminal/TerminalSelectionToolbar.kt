@@ -10,6 +10,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.Clipboard
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalTextToolbar
 import kotlinx.coroutines.launch
@@ -77,12 +78,14 @@ fun rememberTerminalClipboardCopy(): (String) -> Unit {
 fun rememberTerminalClipboardPaste(paste: (String) -> Unit): () -> Unit {
   val clipboard = LocalClipboard.current
   val scope = rememberCoroutineScope()
-  return {
-    scope.launch {
-      val text = clipboard.getClipEntry()?.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text
-      if (!text.isNullOrEmpty()) paste(text.toString())
-    }
-  }
+  return { scope.launch { pasteClipboardText(clipboard, paste) } }
+}
+
+/** Pastes the clipboard's text when it holds any - nothing, as `terminal:paste` pastes only `if (clipboardData)`. */
+private suspend fun pasteClipboardText(clipboard: Clipboard, paste: (String) -> Unit) {
+  val text = clipboard.getClipEntry()?.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text
+  if (text.isNullOrEmpty()) return
+  paste(text.toString())
 }
 
 /** [local] - a rectangle in these coordinates - in the root's, which is where the toolbar is placed. */
