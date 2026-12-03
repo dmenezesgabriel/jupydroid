@@ -14,19 +14,21 @@ area is clean and the number a commit body quotes; the gate is the detekt tasks 
 module keeps its own directory, because every module names its files the same way:
 
 ```sh
-modules=(app extension-api extensions/git extensions/ai detekt-rules)
-for module in "${modules[@]}"; do
-  mkdir -p "/tmp/opencode/baselines/$module"
-  mv "$module"/detekt-baseline-*.xml "/tmp/opencode/baselines/$module/"
+baselines=()
+for baseline in */detekt-baseline-*.xml extensions/*/detekt-baseline-*.xml; do
+  mkdir -p "/tmp/opencode/baselines/$(dirname "$baseline")"
+  mv "$baseline" "/tmp/opencode/baselines/$baseline"
+  baselines+=("$baseline")
 done
 devjob scripts/gradlew-jbr :app:detektDebug :app:detektDebugUnitTest \
   :app:detektDebugAndroidTest :extension-api:detektDebug :extension-api:detektDebugUnitTest \
   :extensions:git:detektDebug :extensions:git:detektDebugUnitTest \
   :extensions:ai:detektDebug :extensions:ai:detektDebugUnitTest \
-  :detekt-rules:detektMain :detekt-rules:detektTest --continue
+  :detekt-rules:detektMain :detekt-rules:detektTest \
+  :call-graph:detektMain :call-graph:detektTest --continue
 python3 scripts/read_no_else_census.py
-for module in "${modules[@]}"; do
-  mv "/tmp/opencode/baselines/$module"/*.xml "$module"/
+for baseline in "${baselines[@]}"; do
+  mv "/tmp/opencode/baselines/$baseline" "$baseline"
 done
 ```
 
@@ -40,14 +42,16 @@ from __future__ import annotations
 
 import argparse
 import dataclasses
+import sys
 import xml.etree.ElementTree as ElementTree
 from collections.abc import Iterable, Sequence
 from pathlib import Path
+from typing import TextIO
 
 REPO = Path(__file__).resolve().parent.parent
 
 #: The modules that load `:detekt-rules`, and the compilations the `detekt` hook names.
-MODULES = ("app", "extension-api", "extensions/git", "extensions/ai", "detekt-rules")
+MODULES = ("app", "extension-api", "extensions/git", "extensions/ai", "detekt-rules", "call-graph")
 COMPILATIONS = ("debug", "debugUnitTest", "debugAndroidTest", "main", "test")
 
 #: The message `NoElse.kt` writes for a `when` entry, against its "`else` keyword" for an `if`.
@@ -174,14 +178,33 @@ def render(findings: Sequence[Finding], ids: Sequence[str]) -> str:
     )
 
 
+def run(repo: Path, out: TextIO, errors: TextIO) -> int:
+    """Print the census for [repo]'s reports and baselines, refusing to read none.
+
+    A zero with nothing read is not a census: it is indistinguishable from an area that is clean,
+    so the directory a clean build leaves behind is an error rather than a `0`.
+
+    ```
+    run(Path("."), sys.stdout, sys.stderr)
+    # 0, and the census on stdout
+    ```
+    """
+    reports = default_reports(repo)
+    if not reports:
+        errors.write(f"no detekt report under {repo}/<module>/build/reports/detekt; run the gate first\n")
+        return 1
+    findings = unique(finding for report in reports for finding in findings_in(report))
+    out.write(render(findings, baseline_ids(default_baselines(repo))) + "\n")
+    out.write(f"reports read: {len(reports)}\n")
+    return 0
+
+
 def main() -> int:
     """Print the census for the reports and baselines on disk."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--repo", type=Path, default=REPO, help="repository root (default: this checkout)")
     arguments = parser.parse_args()
-    findings = unique(finding for report in default_reports(arguments.repo) for finding in findings_in(report))
-    print(render(findings, baseline_ids(default_baselines(arguments.repo))))
-    return 0
+    return run(arguments.repo, sys.stdout, sys.stderr)
 
 
 if __name__ == "__main__":

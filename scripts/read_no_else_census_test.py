@@ -3,17 +3,23 @@
 
 from __future__ import annotations
 
+import re
 import tempfile
 import unittest
+from io import StringIO
 from pathlib import Path
 
 from read_no_else_census import (
+    MODULES,
+    REPO,
     Finding,
     baseline_ids,
     counts_by_unit,
+    default_reports,
     findings_in,
     kind_counts,
     render,
+    run,
     unique,
 )
 
@@ -144,6 +150,53 @@ class BaselineIdsTest(unittest.TestCase):
         )
 
         self.assertEqual(baseline_ids([path]), ["NoElse:A.kt:else", "NoElse:B.kt:else -> 0"])
+
+
+class HookParityTest(unittest.TestCase):
+    """The module list is the commit gate's own, so a module the hook adds cannot go silently unread."""
+
+    def test_names_every_module_the_detekt_hook_analyses(self) -> None:
+        hook = (REPO / ".pre-commit-config.yaml").read_text(encoding="utf-8")
+        named = set(re.findall(r":([a-z][a-z-]+(?::[a-z][a-z-]+)?):detekt(?:Main|Test|Debug[A-Za-z]*)", hook))
+
+        self.assertEqual({module.replace(":", "/") for module in named}, set(MODULES))
+
+
+class DefaultReportsTest(unittest.TestCase):
+    def test_reads_every_report_the_gate_writes(self) -> None:
+        names = [
+            f"{module}/build/reports/detekt/{compilation}.xml"
+            for module in MODULES
+            for compilation in ("debug", "debugUnitTest", "debugAndroidTest", "main", "test")
+        ]
+        root = _tree({name: REPORT.format(file="A.kt", errors="") for name in names})
+
+        reports = default_reports(root)
+
+        self.assertEqual({report.relative_to(root).as_posix() for report in reports}, set(names))
+
+
+class RunTest(unittest.TestCase):
+    def test_refuses_a_census_with_no_report_to_read(self) -> None:
+        root = _tree({})
+        out, errors = StringIO(), StringIO()
+
+        status = run(root, out, errors)
+
+        self.assertEqual(status, 1)
+        self.assertEqual(out.getvalue(), "")
+        self.assertIn("no detekt report", errors.getvalue())
+
+    def test_prints_the_census_and_how_many_reports_it_read(self) -> None:
+        root = _tree({"app/build/reports/detekt/debug.xml": REPORT.format(file="A.kt", errors="")})
+        out, errors = StringIO(), StringIO()
+
+        status = run(root, out, errors)
+
+        self.assertEqual(status, 0)
+        self.assertEqual(errors.getvalue(), "")
+        self.assertIn("total: 0 leaves", out.getvalue())
+        self.assertIn("reports read: 1", out.getvalue())
 
 
 class RenderTest(unittest.TestCase):
