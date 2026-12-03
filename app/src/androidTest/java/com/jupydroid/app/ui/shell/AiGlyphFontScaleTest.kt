@@ -1,11 +1,9 @@
 package com.jupydroid.app.ui.shell
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.test.SemanticsMatcher
@@ -17,7 +15,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.isSpecified
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jupydroid.app.theme.JupydroidTheme
 import com.jupydroid.app.ui.AtFontScale
@@ -81,7 +78,7 @@ class AiGlyphFontScaleTest {
       JupydroidTheme {
         AtFontScale(fontScale) {
           scaled = LocalDensity.current
-          Box(if (width.isSpecified) Modifier.requiredWidth(width) else Modifier) {
+          Box(panelWidthModifier(width)) {
             ContributedSidePanel(panel.contribution(chat), UntitledChatPanel.HOST)
           }
         }

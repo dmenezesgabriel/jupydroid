@@ -75,15 +75,29 @@ internal class ChatLikeTheTabletsServer(
 
   @Volatile private var open: WebSocket? = null
 
-  override fun dispatch(request: RecordedRequest): MockResponse = when (request.target) {
-    "/api/me" -> {
-      touches += request.headers["Authorization"].orEmpty()
-      MockResponse.Builder().code(meStatus).body("{}").build()
-    }
-    "/ai/acp/permissions" -> decide(request)
-    "/api/events/subscribe" -> events?.subscribe() ?: notFound()
-    "/api/events" -> events?.emit(request) ?: notFound()
-    else -> if (request.url.encodedPath == "/api/ai/personas/cancel") cancel(request) else upgrade()
+  private val routes: Map<String, (RecordedRequest) -> MockResponse> = mapOf(
+    "/api/me" to ::me,
+    "/ai/acp/permissions" to ::decide,
+    "/api/events/subscribe" to { events?.subscribe() ?: notFound() },
+    "/api/events" to { request -> events?.emit(request) ?: notFound() },
+  )
+
+  override fun dispatch(request: RecordedRequest): MockResponse {
+    val route = routes[request.target] ?: return fallback(request)
+    return route(request)
+  }
+
+  private fun me(request: RecordedRequest): MockResponse {
+    touches += request.headers["Authorization"].orEmpty()
+    val builder = MockResponse.Builder()
+    builder.code(meStatus)
+    builder.body("{}")
+    return builder.build()
+  }
+
+  private fun fallback(request: RecordedRequest): MockResponse {
+    if (request.url.encodedPath == "/api/ai/personas/cancel") return cancel(request)
+    return upgrade()
   }
 
   private fun notFound(): MockResponse = MockResponse.Builder().code(NOT_FOUND).build()
@@ -126,7 +140,7 @@ internal class ChatLikeTheTabletsServer(
     override fun onOpen(webSocket: WebSocket, response: Response) {
       open = webSocket
       val messages = buildJsonArray {
-        held.forEach { add(wire(it, if (it.fromMe) EARLIER_ME else PERSONA)) }
+        held.forEach { message -> add(wire(message, EARLIER_ME.takeIf { message.fromMe } ?: PERSONA)) }
       }
       // The `.chat` file keeps the users who wrote in it (`ychat.py`); a persona that has not answered
       // yet registers once the socket is open, and `set_user` broadcasts it (`websocket_model.py`).

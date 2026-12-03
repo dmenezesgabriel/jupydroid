@@ -1,8 +1,6 @@
 package com.jupydroid.app.ui.shell
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.requiredWidth
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -10,7 +8,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.isSpecified
 import com.jupydroid.app.RecordingNotebookCells
 import com.jupydroid.app.RecordingWorkspaceFileOpener
 import com.jupydroid.app.theme.JupydroidTheme
@@ -38,7 +35,7 @@ class UntitledChatPanel(private val compose: ComposeContentTestRule, private val
   fun show(answering: AgentChat, kept: QueuedQuestionsStore = FakeQueuedQuestionsStore()) {
     compose.setContent {
       JupydroidTheme {
-        Box(if (width.isSpecified) Modifier.requiredWidth(width) else Modifier) {
+        Box(panelWidthModifier(width)) {
           ContributedSidePanel(contribution = contribution(answering, kept), host = HOST)
         }
       }

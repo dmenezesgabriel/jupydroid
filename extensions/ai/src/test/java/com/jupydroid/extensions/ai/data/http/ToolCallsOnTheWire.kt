@@ -49,7 +49,7 @@ private fun optionsOnTheWire(options: List<PermissionOption>) = buildJsonArray {
       buildJsonObject {
         put("option_id", option.id)
         put("name", option.name)
-        put("kind", JsonPrimitive(if (option.rejects) "reject_once" else "allow_once"))
+        put("kind", JsonPrimitive("reject_once".takeIf { option.rejects } ?: "allow_once"))
       },
     )
   }

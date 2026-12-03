@@ -158,14 +158,18 @@ class ProotRuntimeProbeDeviceTest {
     /**
      * The shipped command line, read inside the root, with the cull shortened so a test can watch it.
      */
-    fun serverArgs(): List<String> = jupyterServerArgs(IN_ROOT_HOME, TOKEN, DEFAULT_IDLE_SHUTDOWN_MINUTES).map {
-      // traitlets refuses a flag given twice, so the shipped value is replaced rather than overridden.
-      when (it.substringBefore("=")) {
-        "--MappingKernelManager.cull_idle_timeout" -> "--MappingKernelManager.cull_idle_timeout=$CULL_IDLE_SECONDS"
-        "--MappingKernelManager.cull_interval" -> "--MappingKernelManager.cull_interval=$CULL_INTERVAL_SECONDS"
-        else -> it
-      }
-    }
+    fun serverArgs(): List<String> =
+      jupyterServerArgs(IN_ROOT_HOME, TOKEN, DEFAULT_IDLE_SHUTDOWN_MINUTES).map(::withCullShortened)
+
+    // traitlets refuses a flag given twice, so the shipped value is replaced rather than overridden.
+    private fun withCullShortened(argument: String): String =
+      CULL_SHORTENINGS[argument.substringBefore("=")] ?: argument
+
+    /** One row per cull flag the shipped command line carries, with the value a test can watch. */
+    private val CULL_SHORTENINGS = mapOf(
+      "--MappingKernelManager.cull_idle_timeout" to "--MappingKernelManager.cull_idle_timeout=$CULL_IDLE_SECONDS",
+      "--MappingKernelManager.cull_interval" to "--MappingKernelManager.cull_interval=$CULL_INTERVAL_SECONDS",
+    )
 
     /** Every path is the in-root one: inside the translated root `/usr/bin/python3` is simply itself. */
     fun inRootEnvironment(): Map<String, String> = mapOf(

@@ -10,17 +10,24 @@ is clean. Moving those baselines aside and counting the report says it.
 **A measurement, not a gate.** Nothing in the build fails on its output. The census is the proof an
 area is clean and the number a commit body quotes; the gate is the detekt tasks themselves.
 
-**Run it with the baselines aside**, so the reports carry the findings the ratchet hides:
+**Run it with the baselines aside**, so the reports carry the findings the ratchet hides. Each
+module keeps its own directory, because every module names its files the same way:
 
 ```sh
-mv app/detekt-baseline-*.xml /tmp/opencode/baselines/     # every module, same shape
+modules=(app extension-api extensions/git extensions/ai detekt-rules)
+for module in "${modules[@]}"; do
+  mkdir -p "/tmp/opencode/baselines/$module"
+  mv "$module"/detekt-baseline-*.xml "/tmp/opencode/baselines/$module/"
+done
 devjob scripts/gradlew-jbr :app:detektDebug :app:detektDebugUnitTest \
   :app:detektDebugAndroidTest :extension-api:detektDebug :extension-api:detektDebugUnitTest \
   :extensions:git:detektDebug :extensions:git:detektDebugUnitTest \
   :extensions:ai:detektDebug :extensions:ai:detektDebugUnitTest \
-  :detekt-rules:detektMain :detekt-rules:detektTest
+  :detekt-rules:detektMain :detekt-rules:detektTest --continue
 python3 scripts/read_no_else_census.py
-mv /tmp/opencode/baselines/app-*.xml app/                  # restore what the census moved
+for module in "${modules[@]}"; do
+  mv "/tmp/opencode/baselines/$module"/*.xml "$module"/
+done
 ```
 
 The aggregate `detekt.xml` and `release.xml` reports are deliberately not read: they overlap the

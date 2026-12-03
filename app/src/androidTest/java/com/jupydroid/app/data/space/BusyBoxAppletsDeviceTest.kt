@@ -100,10 +100,11 @@ class BusyBoxAppletsDeviceTest {
   private fun assertSurvived(run: SpaceProcessRun) {
     // Java reports a signalled child as 128 + signal, so a seccomp kill is 159 - the same
     // encoding `JupyterServerLauncher.exitCode` documents.
+    val refused = " (SIGSYS: built with CONFIG_FEATURE_SUID?)"
+      .takeIf { run.exitCode == SIGSYS_EXIT }
+    val refusal = refused.orEmpty()
     assertEquals(
-      "${run.command} exited ${run.exitCode}" +
-        (if (run.exitCode == SIGSYS_EXIT) " (SIGSYS: built with CONFIG_FEATURE_SUID?)" else "") +
-        "; output: ${run.output.take(OUTPUT_EXCERPT)}",
+      "${run.command} exited ${run.exitCode}$refusal; output: ${run.output.take(OUTPUT_EXCERPT)}",
       0,
       run.exitCode,
     )

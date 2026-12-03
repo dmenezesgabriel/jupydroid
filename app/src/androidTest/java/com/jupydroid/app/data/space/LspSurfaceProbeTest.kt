@@ -11,8 +11,10 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
@@ -122,10 +124,14 @@ class LspSurfaceProbeTest {
 
   /** `completionItem/resolve` takes the item back whole - the `data` round trip is the point. */
   private suspend fun resolveOneCompletionItem(channel: JsonRpcChannel, result: JsonElement?) {
-    val item = when (result) {
-      is JsonArray -> result.firstOrNull()
-      is JsonObject -> (result["items"] as? JsonArray)?.firstOrNull()
-      else -> null
+    val element = result ?: return section("completionItem/resolve", "no item to resolve")
+    val item = when (element) {
+      is JsonArray -> element.firstOrNull()
+      is JsonObject -> {
+        val items = element["items"] as? JsonArray
+        items?.firstOrNull()
+      }
+      is JsonPrimitive, is JsonNull -> null
     } as? JsonObject ?: return section("completionItem/resolve", "no item to resolve")
     val reply = runCatching { channel.request("completionItem/resolve", item, 60.seconds) }
     section("completionItem/resolve", reply.map { it.toString().take(1600) }.getOrElse { "THREW: $it" })

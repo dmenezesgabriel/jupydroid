@@ -42,13 +42,6 @@
     <ID>NestedControlFlowDepth:ToolCallsOnTheWire.kt:toolCallsOnTheWire</ID>
     <ID>NoAbbreviatedNames:NotebookLabCommandsTest.kt:NotebookLabCommandsTest$args</ID>
     <ID>NoAbbreviatedNames:PersonaEventsLikeTheTablets.kt:PersonaEventsLikeTheTablets$args</ID>
-    <ID>NoElse:ChatLikeTheTabletsServer.kt:ChatLikeTheTabletsServer$else</ID>
-    <ID>NoElse:ChatLikeTheTabletsServer.kt:ChatLikeTheTabletsServer$else -&gt; if (request.url.encodedPath == "/api/ai/personas/cancel") cancel(request) else upgrade()</ID>
-    <ID>NoElse:ChatLikeTheTabletsServer.kt:ChatLikeTheTabletsServer.Speaker$else</ID>
-    <ID>NoElse:FakeContentsRoot.kt:FakeContentsRoot$else</ID>
-    <ID>NoElse:FakeContentsRoot.kt:FakeContentsRoot$else -&gt; MockResponse.Builder().code(HTTP_NOT_ALLOWED).build()</ID>
-    <ID>NoElse:OkHttpAgentChatTest.kt:OkHttpAgentChatTest$else</ID>
-    <ID>NoElse:ToolCallsOnTheWire.kt:else</ID>
     <ID>NoNameShadowing:ChatLikeTheTabletsServer.kt:ChatLikeTheTabletsServer.Speaker${ it.id == persona }</ID>
     <ID>OneDotPerExpression:AgentChatContract.kt:AgentChatContract$AWAITING.toolCalls.single().copy(permission = ToolCallPermission.Resolved(ALLOW_ONCE))</ID>
     <ID>OneDotPerExpression:AgentChatContract.kt:AgentChatContract$answered.messages.first().askedOf</ID>

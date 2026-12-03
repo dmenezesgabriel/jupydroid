@@ -93,8 +93,11 @@ class MainAreaTabStripTest {
     }
 
     /** `idBeside` - the name joined onto the folder, never treated as a path of its own. */
-    private fun movedTo(path: String, name: String): String =
-      path.substringBeforeLast('/', missingDelimiterValue = "").let { if (it.isEmpty()) name else "$it/$name" }
+    private fun movedTo(path: String, name: String): String {
+      val folder = path.substringBeforeLast('/', missingDelimiterValue = "")
+      if (folder.isEmpty()) return name
+      return "$folder/$name"
+    }
   }
 
   private var backStack = mutableStateListOf<NavKey>()

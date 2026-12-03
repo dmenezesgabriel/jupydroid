@@ -67,7 +67,7 @@ class AppWindowTest {
       scenario.onActivity { activity ->
         val night = activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
           Configuration.UI_MODE_NIGHT_YES
-        val expected = if (night) DarkEditorPalette else LightEditorPalette
+        val expected = DarkEditorPalette.takeIf { night } ?: LightEditorPalette
         val background = activity.window.decorView.background
         assertTrue("windowBackground must be a flat colour, was $background", background is ColorDrawable)
         assertEquals(

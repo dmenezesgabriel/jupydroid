@@ -145,7 +145,7 @@ class ContributedDocumentTabTest {
   private fun startApp(extension: Extension, twoPane: Boolean = true) {
     // Wide enough for the explorer beside the tab, so the row is still there to tap again; SM-X216B's
     // portrait where there is one pane.
-    val size = if (twoPane) DpSize(1280.dp, 800.dp) else DpSize(800.dp, 1280.dp)
+    val size = DpSize(1280.dp, 800.dp).takeIf { twoPane } ?: DpSize(800.dp, 1280.dp)
     compose.setContent {
       DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(size)) {
         JupydroidTheme {

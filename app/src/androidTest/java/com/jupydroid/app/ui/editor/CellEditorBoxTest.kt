@@ -76,10 +76,9 @@ class CellEditorBoxTest {
     var bordered by mutableStateOf(false)
     compose.setContent {
       JupydroidTheme(darkTheme = true) {
-        if (bordered) {
-          BoxedField(editing = true)
-        } else {
-          Box(
+        when (bordered) {
+          true -> BoxedField(editing = true)
+          false -> Box(
             Modifier
               .fillMaxWidth()
               .background(Color.Black, MaterialTheme.shapes.small)

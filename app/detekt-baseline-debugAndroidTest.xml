@@ -366,42 +366,6 @@
     <ID>NoAbbreviatedNames:SiblingProotServiceDeviceTest.kt:SiblingProotServiceDeviceTest$err</ID>
     <ID>NoAbbreviatedNames:SpaceTimingProbe.kt:SpaceTimingProbe$args</ID>
     <ID>NoAbbreviatedNames:StdioLanguageServerDeviceTest.kt:StdioLanguageServerDeviceTest$stopOnANeverStartedServerIsANoOp</ID>
-    <ID>NoElse:AiGlyphFontScaleTest.kt:AiGlyphFontScaleTest$else</ID>
-    <ID>NoElse:AppWindowTest.kt:AppWindowTest$else</ID>
-    <ID>NoElse:BusyBoxAppletsDeviceTest.kt:BusyBoxAppletsDeviceTest$else</ID>
-    <ID>NoElse:CellCustomActionsTest.kt:CellCustomActionsTest$else</ID>
-    <ID>NoElse:CellEditorBoxTest.kt:CellEditorBoxTest$else</ID>
-    <ID>NoElse:CellInputPromptTest.kt:CellInputPromptTest$else</ID>
-    <ID>NoElse:CellOutputsViewTest.kt:CellOutputsViewTest$else</ID>
-    <ID>NoElse:CellSourceTrackingTest.kt:CellSourceTrackingTest$else</ID>
-    <ID>NoElse:CellTypeControlTest.kt:CellTypeControlTest$else</ID>
-    <ID>NoElse:ContributedDocumentTabTest.kt:ContributedDocumentTabTest$else</ID>
-    <ID>NoElse:DiagnosticMarkTapTest.kt:DiagnosticMarkTapTest$else</ID>
-    <ID>NoElse:DiagnosticSquiggleDrawTest.kt:DiagnosticSquiggleDrawTest$else</ID>
-    <ID>NoElse:DiskErrorLogOnDeviceTest.kt:DiskErrorLogOnDeviceTest$else</ID>
-    <ID>NoElse:ExplorerScreenTest.kt:ExplorerScreenTest$else</ID>
-    <ID>NoElse:FileEditorRevealTest.kt:FileEditorRevealTest$else</ID>
-    <ID>NoElse:KernelPickerDialogTest.kt:KernelPickerDialogTest$else</ID>
-    <ID>NoElse:KernelRegisterDeviceTest.kt:KernelRegisterDeviceTest$else</ID>
-    <ID>NoElse:LauncherIconAliasesTest.kt:LauncherIconAliasesTest$else -&gt; manifestEnabled(alias)</ID>
-    <ID>NoElse:LspStdioSession.kt:LspStdioSession$else</ID>
-    <ID>NoElse:LspSurfaceProbeTest.kt:LspSurfaceProbeTest$else -&gt; null</ID>
-    <ID>NoElse:MainAreaTabStripTest.kt:MainAreaTabStripTest.RecordingFiles$else</ID>
-    <ID>NoElse:MustListDemoDeviceTest.kt:MustListDemoDeviceTest$else</ID>
-    <ID>NoElse:MustListDemoDeviceTest.kt:MustListDemoDeviceTest$else -&gt; ""</ID>
-    <ID>NoElse:ProotRuntimeProbeDeviceTest.kt:ProotRuntimeProbeDeviceTest.Companion$else -&gt; it</ID>
-    <ID>NoElse:PythonInterpreterDeviceTest.kt:PythonInterpreterDeviceTest$else</ID>
-    <ID>NoElse:ServerBootProbeDeviceTest.kt:ServerBootProbeDeviceTest.Companion$else</ID>
-    <ID>NoElse:SettableAgentChat.kt:else</ID>
-    <ID>NoElse:SheetStatusBarAppearanceTest.kt:SheetStatusBarAppearanceTest$else</ID>
-    <ID>NoElse:SidePaneNavigationTest.kt:SidePaneNavigationTest$else</ID>
-    <ID>NoElse:SignatureHelpPopupTest.kt:SignatureHelpPopupTest$else</ID>
-    <ID>NoElse:SpaceSettingsDialogHarnessesTest.kt:SpaceSettingsDialogHarnessesTest$else</ID>
-    <ID>NoElse:SymbolInfoPopupTest.kt:SymbolInfoPopupTest$else</ID>
-    <ID>NoElse:TabMiddlePressTest.kt:TabMiddlePressTest$else</ID>
-    <ID>NoElse:TerminalServiceTest.kt:TerminalsApi$else</ID>
-    <ID>NoElse:UntitledChatPanel.kt:UntitledChatPanel$else</ID>
-    <ID>NoElse:Windows.kt:else</ID>
     <ID>NoNameShadowing:LspStdioSession.kt:LspStdioSession${ Log.i(SPACE_LOG_TAG, "lsp frame: $it") }</ID>
     <ID>OneDotPerExpression:AddCellFooterTest.kt:AddCellFooterTest$compose.onNodeWithText("Code").assertIsDisplayed()</ID>
     <ID>OneDotPerExpression:AddCellFooterTest.kt:AddCellFooterTest$compose.onNodeWithText("Code").performClick()</ID>

@@ -88,7 +88,7 @@ class CellInputPromptTest {
   }
 
   private fun asked(password: Boolean) = KernelInputRequest(
-    prompt = if (password) "Secret?" else "Name?",
+    prompt = "Secret?".takeIf { password } ?: "Name?",
     password = password,
     requestHeader = "{}",
   )

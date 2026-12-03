@@ -54,7 +54,7 @@ class SheetStatusBarAppearanceTest {
     // `APPEARANCE_LIGHT_STATUS_BARS` means a light bar, and so dark icons.
     val wantsDarkIcons = !darkTheme
     assertEquals(
-      "status-bar icons under the sheet on the ${if (darkTheme) "dark" else "light"} theme: dark icons?",
+      "status-bar icons under the sheet on the ${"dark".takeIf { darkTheme } ?: "light"} theme: dark icons?",
       wantsDarkIcons,
       sheetWindowView().windowInsetsController!!.drawsDarkStatusBarIcons(),
     )

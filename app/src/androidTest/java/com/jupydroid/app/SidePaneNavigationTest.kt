@@ -417,7 +417,7 @@ class SidePaneNavigationTest {
    * run at the emulator's 320dp leaves the detail pane no width at all. `TwoPaneLayoutTest`
    * records what that cost.
    */
-  private fun windowFor(twoPane: Boolean) = if (twoPane) DpSize(1280.dp, 800.dp) else DpSize(360.dp, 800.dp)
+  private fun windowFor(twoPane: Boolean) = DpSize(1280.dp, 800.dp).takeIf { twoPane } ?: DpSize(360.dp, 800.dp)
 
   private fun waitForText(text: String) = compose.waitUntil(TIMEOUT_MILLIS) {
     compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()

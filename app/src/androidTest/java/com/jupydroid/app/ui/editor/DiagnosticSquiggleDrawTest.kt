@@ -158,7 +158,13 @@ class DiagnosticSquiggleDrawTest {
   private fun colourExtent(image: ImageBitmap, band: IntRange, colour: Color): Int {
     val pixels = image.toPixelMap()
     val xs = (textLeftPx() until image.width).filter { x -> band.any { y -> near(pixels[x, y], colour) } }
-    return if (xs.isEmpty()) 0 else xs.last() - xs.first()
+    return extentOf(xs)
+  }
+
+  /** How far apart the first and last ink are; no ink is a zero extent, not an empty range. */
+  private fun extentOf(positions: List<Int>): Int {
+    if (positions.isEmpty()) return 0
+    return positions.last() - positions.first()
   }
 
   /**
@@ -175,7 +181,7 @@ class DiagnosticSquiggleDrawTest {
         abs(a.red - b.red) + abs(a.green - b.green) + abs(a.blue - b.blue) > DIFF_EPS
       }
     }
-    return if (xs.isEmpty()) 0 else xs.last() - xs.first()
+    return extentOf(xs)
   }
 
   /**

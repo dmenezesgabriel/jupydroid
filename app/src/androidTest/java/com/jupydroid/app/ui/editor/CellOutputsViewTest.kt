@@ -289,7 +289,7 @@ class CellOutputsViewTest {
   /** One entry per rendered output, as `outputSearchHighlightsOf` hands them, the hit on output [at]. */
   private fun hitInOutput(at: Int, current: Boolean, stepped: Boolean = current): List<CellSearchHighlight> {
     val hit = CellSearchHighlight(matches = listOf(0..2), current = (0..2).takeIf { current }, currentStepped = stepped)
-    return List(RUNAWAY_OUTPUTS) { if (it == at) hit else CellSearchHighlight.NONE }
+    return List(RUNAWAY_OUTPUTS) { index -> hit.takeIf { index == at } ?: CellSearchHighlight.NONE }
   }
 
   /**

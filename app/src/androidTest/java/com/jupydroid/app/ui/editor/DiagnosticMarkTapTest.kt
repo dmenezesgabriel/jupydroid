@@ -2,7 +2,6 @@ package com.jupydroid.app.ui.editor
 
 import android.view.KeyEvent
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.ui.Modifier
@@ -219,7 +218,7 @@ class DiagnosticMarkTapTest {
           CodeCellField(
             state = state,
             onSourceEdited = {},
-            modifier = if (boxed) Modifier.fillMaxWidth().cellEditorBox(editing = true) else Modifier,
+            modifier = boxedFieldModifier(boxed),
             breakpoints = breakpoints,
             diagnostics = diagnostics,
             onGutterTap = onGutterTap,

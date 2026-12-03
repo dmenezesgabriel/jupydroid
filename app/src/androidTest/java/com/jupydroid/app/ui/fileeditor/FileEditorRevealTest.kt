@@ -37,7 +37,9 @@ class FileEditorRevealTest {
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
   /** Long enough that the match is nowhere near the top, which is what makes revealing it mean something. */
-  private val text = (1..60).joinToString("\n") { if (it == LINE_WITH_THE_MATCH) "print(cat)" else "line $it" }
+  private val text = (1..60).joinToString("\n") { line ->
+    "print(cat)".takeIf { line == LINE_WITH_THE_MATCH } ?: "line $line"
+  }
 
   private var handled = 0
 

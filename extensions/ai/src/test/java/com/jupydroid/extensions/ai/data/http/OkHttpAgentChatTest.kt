@@ -326,11 +326,9 @@ class OkHttpAgentChatTest : AgentChatContract() {
     serverRule.server.dispatcher = ChatLikeTheTabletsServer(writing = true)
     val chat = OkHttpAgentChat(
       server = {
-        if (++asked == 1) {
-          ServerAddress(serverRule.server.url("/").toString(), "secret-token")
-        } else {
-          throw IllegalStateException("the Space's server failed to come up")
-        }
+        asked += 1
+        if (asked > 1) throw IllegalStateException("the Space's server failed to come up")
+        ServerAddress(serverRule.server.url("/").toString(), "secret-token")
       },
     )
 

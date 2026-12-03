@@ -134,7 +134,7 @@ class KernelPickerDialogTest {
           groups = groups,
           notebookTitle = "Data.ipynb",
           noKernel = !bound,
-          kernelDisplayName = if (bound) "Python 3" else "No Kernel",
+          kernelDisplayName = "Python 3".takeIf { bound } ?: "No Kernel",
           onPick = onPick,
           onDismiss = onDismiss,
         )

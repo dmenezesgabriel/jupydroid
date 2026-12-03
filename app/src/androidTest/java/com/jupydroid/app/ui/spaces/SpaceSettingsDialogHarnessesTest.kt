@@ -220,9 +220,7 @@ class SpaceSettingsDialogHarnessesTest {
   fun theExpandedScriptIsWhatSpaceShellIsHanded() {
     val shell = FakeSpaceShell()
     val scripts = FakeInstallScripts()
-    shell.eventsFor = { run ->
-      if (run.script.contains("catalog-probe:")) absentProbeEvents() else cleanInstallEvents()
-    }
+    shell.eventsFor = { run -> catalogProbeEvents(run.script) }
     showScreen(shell, scripts)
     compose.onNodeWithContentDescription(settingsThesis).performClick()
     compose.waitUntil(TIMEOUT_MILLIS) {
@@ -240,6 +238,11 @@ class SpaceSettingsDialogHarnessesTest {
     assertEquals(thesis.id, installRun.spaceId)
     assertEquals(CATALOG_INSTALL_TIMEOUT, installRun.timeout)
     assertTrue(shownScript.isNotBlank())
+  }
+
+  private fun catalogProbeEvents(script: String): List<SpaceShellEvent> {
+    if (script.contains("catalog-probe:")) return absentProbeEvents()
+    return cleanInstallEvents()
   }
 
   private fun absentProbeEvents() = listOf(

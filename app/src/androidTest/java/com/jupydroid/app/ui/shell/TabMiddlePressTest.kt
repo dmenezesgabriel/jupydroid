@@ -64,8 +64,13 @@ class TabMiddlePressTest {
   }
 
   private fun pressMiddleOfFirstTab(longPress: Boolean) {
-    compose.tabInReach(FIRST_TAB_TITLE).performTouchInput {
-      if (longPress) longClick(center) else click(center)
+    val tab = compose.tabInReach(FIRST_TAB_TITLE)
+    tab.performTouchInput {
+      if (longPress) {
+        longClick(center)
+        return@performTouchInput
+      }
+      click(center)
     }
     compose.waitForIdle()
   }

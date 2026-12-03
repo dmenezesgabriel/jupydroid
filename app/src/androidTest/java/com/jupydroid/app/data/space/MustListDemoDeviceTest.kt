@@ -127,9 +127,11 @@ class MustListDemoDeviceTest {
       section.append(snippet).append('\n')
       // A limitation's signature can live in either cell - "No matching distribution" is pip's,
       // "JAVA_HOME is not set" is the snippet's - so it is matched against both.
-      val haystack = if (pkg.limitation == null) snippet else install + snippet
+      val installText = install.takeIf { pkg.limitation != null }
+      val haystack = installText.orEmpty() + snippet
       val expected = pkg.limitation ?: pkg.success
-      section.append(if (expected.containsMatchIn(haystack)) "PASS\n" else "FAIL: expected $expected\n")
+      val verdict = "PASS\n".takeIf { expected.containsMatchIn(haystack) } ?: "FAIL: expected $expected\n"
+      section.append(verdict)
     }
     section.toString()
   }
@@ -179,7 +181,9 @@ class MustListDemoDeviceTest {
       is CellOutput.Stream -> output.text
       is CellOutput.Error -> "${output.name}: ${output.value}\n"
       is CellOutput.DisplayData -> output.mimeBundle.keys.joinToString(",", "[display ", "]\n")
-      else -> ""
+      is CellOutput.ExecuteResult -> ""
+      is CellOutput.DisplayUpdate -> ""
+      is CellOutput.ClearOutput -> ""
     }
   }
 

@@ -6,6 +6,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.jupydroid.app.domain.model.BASE_SPACE
 import com.jupydroid.app.domain.model.DEFAULT_KERNEL_ID
 import com.jupydroid.app.domain.model.SpaceSettings
+import com.jupydroid.app.domain.port.ServerConnection
 import kotlinx.coroutines.runBlocking
 import org.junit.AfterClass
 import org.junit.Assert.assertTrue
@@ -149,13 +150,20 @@ class ServerBootProbeDeviceTest {
         "  counted: ${idle.last().third.joinToString(", ")}\n"
     }
 
+    /** A spare kernel as `SpaceServer` starts one, only when [withSpare]; otherwise nothing boots. */
+    private fun spareKernelId(connection: ServerConnection, withSpare: Boolean): String? {
+      if (!withSpare) return null
+      val lifecycle = OkHttpKernelLifecycle(connection)
+      return runBlocking { lifecycle.startBareKernel() }.kernelId
+    }
+
     /**
      * A server started afresh, and with [withSpare] a spare kernel as `SpaceServer` starts one,
      * then weighed [SETTLE_MS] later: its PSS, its CPU time over [IDLE_MS], and the programs counted.
      */
     fun idleServer(withSpare: Boolean): Triple<Long, Long, List<String>> {
       val connection = runBlocking { launcher.start(BASE_SPACE) }
-      val spare = if (withSpare) runBlocking { OkHttpKernelLifecycle(connection).startBareKernel() }.kernelId else null
+      val spare = spareKernelId(connection, withSpare)
       val footprint = ProcessFootprint { arguments ->
         "jupyter_server" in arguments || (spare != null && arguments.any { it.endsWith("kernel-$spare.json") })
       }

@@ -71,7 +71,7 @@ class CellTypeControlTest {
     // row that is still offered. That doubling *is* the assertion: a picker that hid the current
     // type would show it once, and its rows would move about as the focus changed.
     CellKind.entries.forEach { kind ->
-      val expected = if (kind == CellKind.CODE) 2 else 1
+      val expected = 2.takeIf { kind == CellKind.CODE } ?: 1
       val found = compose.onAllNodesWithText(cellTypeLabel(kind)).fetchSemanticsNodes().size
       assertEquals("${cellTypeLabel(kind)} appears $found times", expected, found)
     }

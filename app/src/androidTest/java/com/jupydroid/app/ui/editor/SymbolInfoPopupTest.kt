@@ -1,7 +1,6 @@
 package com.jupydroid.app.ui.editor
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -160,7 +159,7 @@ class SymbolInfoPopupTest {
           CodeCellField(
             state = field,
             onSourceEdited = {},
-            modifier = if (boxed) Modifier.fillMaxWidth().cellEditorBox(editing = true) else Modifier,
+            modifier = boxedFieldModifier(boxed),
             hoverAt = hoverAt,
             symbolAsk = symbolAsk.intValue,
           )

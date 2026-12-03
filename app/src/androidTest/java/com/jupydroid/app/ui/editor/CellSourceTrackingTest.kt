@@ -112,10 +112,9 @@ class CellSourceTrackingTest {
     compose.setContent {
       JupydroidTheme {
         adoptRewrittenSource(state, source, revision)
-        if (asMarkdown) {
-          MarkdownCellField(state = state, onSourceEdited = {})
-        } else {
-          CodeCellField(state = state, onSourceEdited = {})
+        when (asMarkdown) {
+          true -> MarkdownCellField(state = state, onSourceEdited = {})
+          false -> CodeCellField(state = state, onSourceEdited = {})
         }
       }
     }
