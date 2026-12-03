@@ -37,13 +37,16 @@ class PyPiWheelIndex(
     val request = runCatching {
       Request.Builder().url("$baseUrl/${normalizedPackageName(packageName)}/json").build()
     }.getOrNull() ?: return@withContext null
-    try {
-      val call = client.newCall(request)
-      val response = call.execute()
-      response.use { it.releasesOrNull() }
-    } catch (_: IOException) {
-      null
-    }
+    request.fetchReleases()
+  }
+
+  /** The releases the index answered with, or none when the call itself failed. */
+  private fun Request.fetchReleases(): PackageReleases? = try {
+    val call = client.newCall(this)
+    val response = call.execute()
+    response.use { it.releasesOrNull() }
+  } catch (_: IOException) {
+    null
   }
 }
 

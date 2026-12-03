@@ -45,22 +45,7 @@ internal object LspWire {
     put("initializationOptions", JsonNull)
     put("workspaceFolders", JsonNull)
     putJsonObject("clientInfo") { put("name", "jupydroid") }
-    putJsonObject("capabilities") {
-      putJsonObject("textDocument") {
-        putJsonObject("completion") {
-          // Tells the server which markup a `completionItem/resolve` may answer in - pylsp's
-          // docstring renderer emits markdown when the client names it. `snippetSupport` stays
-          // undeclared on purpose: with `include_params` on, declaring it would put literal
-          // `${1:}` placeholders into `insertText`, which nothing here tab-stops.
-          putJsonObject("completionItem") { put("documentationFormat", markupFormats()) }
-        }
-        // `hover.contentFormat` is the same declaration on the hover side - pylsp's
-        // `pylsp_hover` reads it to pick a markup kind (defaulting to markdown when absent),
-        // so it's named rather than left to the server's default.
-        putJsonObject("hover") { put("contentFormat", markupFormats()) }
-      }
-      putJsonObject("general") { putJsonArray("positionEncodings") { add("utf-16") } }
-    }
+    put("capabilities", capabilitiesJson())
   }
 
   /**
@@ -112,7 +97,7 @@ internal object LspWire {
       put("uri", uri)
       put("version", version)
     }
-    putJsonArray("contentChanges") { add(buildJsonObject { put("text", text) }) }
+    put("contentChanges", JsonArray(listOf(buildJsonObject { put("text", text) })))
   }
 
   fun didCloseParams(uri: String): JsonObject = buildJsonObject {
@@ -138,16 +123,7 @@ internal object LspWire {
   fun rangeFormattingParams(uri: String, range: LanguageRange, options: LanguageFormatOptions): JsonObject =
     buildJsonObject {
       putJsonObject("textDocument") { put("uri", uri) }
-      putJsonObject("range") {
-        putJsonObject("start") {
-          put("line", range.start.line)
-          put("character", range.start.character)
-        }
-        putJsonObject("end") {
-          put("line", range.end.line)
-          put("character", range.end.character)
-        }
-      }
+      put("range", rangeJson(range))
       putJsonObject("options") {
         put("tabSize", options.tabSize)
         put("insertSpaces", options.insertSpaces)
@@ -172,6 +148,49 @@ internal object LspWire {
     pos["line"]?.jsonPrimitive?.intOrNull?.let { line ->
       pos["character"]?.jsonPrimitive?.intOrNull?.let { LanguagePosition(line, it) }
     }
+}
+
+/**
+ * What this client declares it speaks, one level under `initialize`'s params.
+ * `completionItem.documentationFormat` tells the server which markup a `completionItem/resolve`
+ * may answer in - pylsp's docstring renderer emits markdown when the client names it.
+ * `snippetSupport` stays undeclared on purpose: with `include_params` on, declaring it would put
+ * literal `${1:}` placeholders into `insertText`, which nothing here tab-stops.
+ * `hover.contentFormat` is the same declaration on the hover side, which `pylsp_hover` reads to
+ * pick a markup kind (defaulting to markdown when absent). File-level the way
+ * [textEditFrom] is: detekt's `TooManyFunctions` caps the [LspWire] object.
+ */
+private fun capabilitiesJson(): JsonObject = buildJsonObject {
+  putJsonObject("textDocument") {
+    put("completion", completionCapabilities())
+    put("hover", hoverCapabilities())
+  }
+  put("general", generalCapabilities())
+}
+
+/** The position encodings this client reads, declared once beside the capabilities that name them. */
+private fun generalCapabilities(): JsonObject = buildJsonObject {
+  putJsonArray("positionEncodings") { add("utf-16") }
+}
+
+/** The resolve-side declaration alone, so the `completionItem` object sits one level deep. */
+private fun completionCapabilities(): JsonObject = buildJsonObject {
+  putJsonObject("completionItem") { put("documentationFormat", markupFormats()) }
+}
+
+private fun hoverCapabilities(): JsonObject = buildJsonObject {
+  put("contentFormat", markupFormats())
+}
+
+/** A `Range` - its start and end, each a `Position` - one level below the params that carry it. */
+private fun rangeJson(range: LanguageRange): JsonObject = buildJsonObject {
+  put("start", positionJson(range.start))
+  put("end", positionJson(range.end))
+}
+
+private fun positionJson(position: LanguagePosition): JsonObject = buildJsonObject {
+  put("line", position.line)
+  put("character", position.character)
 }
 
 /**

@@ -52,15 +52,27 @@ class ProotSpaceShell(
   override fun run(spaceId: String, script: String, timeout: Duration): Flow<SpaceShellEvent> = callbackFlow {
     val space = spaceWithId(spaceId)
     val settings = settingsFor(space)
-    val process = prepareMutex.withLock {
-      withContext(ioDispatcher) { installSpace(spaceId) }
-      startScript(space, settings, script, timeout)
-    }
+    val process = prepare(spaceId, space, settings, script, timeout)
     drain(process, spaceId)
-    awaitClose {
-      runCatching { process.inputStream.close() }
-      if (process.isAlive) process.destroyForcibly()
-    }
+    awaitClose { closeProcess(process) }
+  }
+
+  /** A run's process closed on cancel: the pipe first, then a process that would not go. */
+  private fun closeProcess(process: Process) {
+    runCatching { process.inputStream.close() }
+    if (process.isAlive) process.destroyForcibly()
+  }
+
+  /** The Space's writable state ensured, then the script started, one collection at a time. */
+  private suspend fun prepare(
+    spaceId: String,
+    space: Space,
+    settings: SpaceSettings,
+    script: String,
+    timeout: Duration,
+  ): Process = prepareMutex.withLock {
+    withContext(ioDispatcher) { installSpace(spaceId) }
+    startScript(space, settings, script, timeout)
   }
 
   /**
@@ -86,20 +98,23 @@ class ProotSpaceShell(
    * closed pipe on cancel is the stream's end, not an error.
    */
   private fun ProducerScope<SpaceShellEvent>.drain(process: Process, spaceId: String) {
-    thread(isDaemon = true, name = "space-shell-$spaceId") {
-      try {
-        process.inputStream.bufferedReader().forEachLine { line ->
-          trySendBlocking(SpaceShellEvent.Output(line))
-        }
-        // `trySendBlocking`, not `trySend`: a fast script can leave the channel's buffer full of
-        // unconsumed lines, and a dropped Finished would end the run with no terminal event.
-        trySendBlocking(SpaceShellEvent.Finished(process.waitFor()))
-        close()
-      } catch (e: IOException) {
-        // A broken pipe mid-run is the flow's error, not a clean end; on cancel the channel is
-        // already closed and this is a no-op.
-        close(e)
+    thread(isDaemon = true, name = "space-shell-$spaceId") { drainBlocking(process) }
+  }
+
+  /** The daemon thread's body: merged output lines, then the status, then the channel's end. */
+  private fun ProducerScope<SpaceShellEvent>.drainBlocking(process: Process) {
+    try {
+      process.inputStream.bufferedReader().forEachLine { line ->
+        trySendBlocking(SpaceShellEvent.Output(line))
       }
+      // `trySendBlocking`, not `trySend`: a fast script can leave the channel's buffer full of
+      // unconsumed lines, and a dropped Finished would end the run with no terminal event.
+      trySendBlocking(SpaceShellEvent.Finished(process.waitFor()))
+      close()
+    } catch (e: IOException) {
+      // A broken pipe mid-run is the flow's error, not a clean end; on cancel the channel is
+      // already closed and this is a no-op.
+      close(e)
     }
   }
 

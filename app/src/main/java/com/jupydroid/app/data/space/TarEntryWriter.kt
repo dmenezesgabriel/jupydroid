@@ -64,15 +64,25 @@ internal class TarEntryWriter(private val root: File) {
   }
 
   private suspend fun apply(step: TarStep, onProgress: suspend (Float) -> Unit) {
+    /** A finished entry's consumed fraction, when the archive could state one. */
+    suspend fun reportFinishedEntry(consumedFraction: Float?) {
+      if (!finish()) return
+      consumedFraction?.let { onProgress(it) }
+    }
+
+    /** A small file's whole body in one step: its header, its bytes, then the progress it earned. */
+    suspend fun applyWhole(whole: TarStep.Whole) {
+      begin(whole.entry)
+      val bytes = whole.bytes
+      bytes?.let { outputFor(it).write(it) }
+      reportFinishedEntry(whole.consumedFraction)
+    }
+
     when (step) {
-      is TarStep.Whole -> {
-        begin(step.entry)
-        step.bytes?.let { outputFor(it).write(it) }
-        if (finish()) step.consumedFraction?.let { onProgress(it) }
-      }
+      is TarStep.Whole -> applyWhole(step)
       is TarStep.Header -> begin(step.entry)
       is TarStep.Content -> outputFor(step.bytes).write(step.bytes)
-      is TarStep.End -> if (finish()) step.consumedFraction?.let { onProgress(it) }
+      is TarStep.End -> reportFinishedEntry(step.consumedFraction)
     }
   }
 

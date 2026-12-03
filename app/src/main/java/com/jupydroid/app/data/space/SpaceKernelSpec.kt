@@ -5,10 +5,11 @@ import com.jupydroid.app.domain.model.DEFAULT_KERNEL_DISPLAY_NAME
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.add
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 import java.io.File
 
@@ -158,10 +159,10 @@ object SpaceKernelSpec {
 
   private fun kernelSpecJson(launch: List<String>, displayName: String, env: Map<String, String>): String =
     buildJsonObject {
-      putJsonArray("argv") { (launch + listOf("-f", "{connection_file}", KERNEL_LOG_LEVEL)).forEach(::add) }
+      put("argv", JsonArray((launch + listOf("-f", "{connection_file}", KERNEL_LOG_LEVEL)).map { JsonPrimitive(it) }))
       put("display_name", displayName)
       put("language", "python")
-      putJsonObject("env") { env.forEach { (name, value) -> put(name, value) } }
+      put("env", JsonObject(env.mapValues { JsonPrimitive(it.value) }))
       putJsonObject("metadata") { put("debugger", true) }
     }.toString()
 }

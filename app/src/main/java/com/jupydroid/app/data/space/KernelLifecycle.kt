@@ -295,13 +295,20 @@ private class SessionRest(
       .get()
       .build()
 
-    client.newCall(request).execute().use { response ->
-      val body = response.body.string()
-      if (!response.isSuccessful) {
-        throw KernelLifecycleException("GET $path failed: HTTP ${response.code} $body")
-      }
-      body
-    }
+    readAnswer(request, "GET $path")
+  }
+
+  /** The body of a successful answer; anything else is the exception, carrying the server's own text. */
+  private fun readAnswer(request: Request, call: String): String {
+    val answer = client.newCall(request)
+    val response = answer.execute()
+    return response.use { it.bodyOrThrow(call) }
+  }
+
+  private fun Response.bodyOrThrow(call: String): String {
+    val body = body.string()
+    if (isSuccessful) return body
+    throw KernelLifecycleException("$call failed: HTTP $code $body")
   }
 
   suspend fun post(path: String, body: String = "{}"): String = withContext(ioDispatcher) {

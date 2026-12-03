@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
@@ -111,11 +112,9 @@ class RealKernelDebugger(private val sockets: KernelSockets) : KernelDebugger {
 
   /** `debug_event` has no `parent_header` - its own subscription onto the shared socket, not a reply. */
   override fun events(session: KernelSession): Flow<DebugEvent> = flow {
-    emitAll(
-      sockets.socketFor(session).events.mapNotNull { event ->
-        (event as? JupyterSocketEvent.Received)?.let { KernelDebugEvents.eventOf(it.frame) }
-      },
-    )
+    val socket = sockets.socketFor(session)
+    val received = socket.events
+    emitAll(received.mapNotNull(::debugEventOf))
   }
 
   private suspend fun sendDebugRequest(session: KernelSession, command: String, args: JsonObject): JsonObject {
@@ -126,6 +125,13 @@ class RealKernelDebugger(private val sockets: KernelSockets) : KernelDebugger {
     )
   }
 }
+
+/**
+ * The `debug_event` a received frame carries, if any. A named unit, so the cast and the
+ * `let` do not add two levels to [RealKernelDebugger.events]'s flow.
+ */
+private fun debugEventOf(event: JupyterSocketEvent): DebugEvent? =
+  (event as? JupyterSocketEvent.Received)?.let { KernelDebugEvents.eventOf(it.frame) }
 
 /**
  * JupyterLab's own `DebuggerSession._seq` (`session.ts:302`) - a plain per-session counter, ours to
@@ -165,20 +171,18 @@ private fun initializeArgs(session: KernelSession) = buildJsonObject {
  */
 private fun setBreakpointsArgs(codeId: String, breakpoints: List<BreakpointRequest>) = buildJsonObject {
   put("source", buildJsonObject { put("path", codeId) })
-  put(
-    "breakpoints",
-    buildJsonArray {
-      breakpoints.forEach { requested ->
-        add(
-          buildJsonObject {
-            put("line", requested.line)
-            requested.condition?.takeIf { it.isNotBlank() }?.let { put("condition", it) }
-          },
-        )
-      }
-    },
-  )
+  put("breakpoints", breakpointsJson(breakpoints))
   put("sourceModified", false)
+}
+
+private fun breakpointsJson(breakpoints: List<BreakpointRequest>): JsonArray =
+  buildJsonArray { breakpoints.forEach { add(breakpointJson(it)) } }
+
+private fun breakpointJson(requested: BreakpointRequest) = buildJsonObject {
+  put("line", requested.line)
+  val requestedCondition = requested.condition
+  val condition = requestedCondition?.takeIf { it.isNotBlank() }
+  if (condition != null) put("condition", condition)
 }
 
 /**

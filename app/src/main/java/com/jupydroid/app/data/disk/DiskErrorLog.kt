@@ -54,34 +54,41 @@ class DiskErrorLog(
 
   override suspend fun append(entry: ErrorLogEntry) = withContext(ioDispatcher) {
     val line = json.encodeToString(ErrorLogEntry.serializer(), entry.redacted()) + "\n"
-    writeMutex.withLock {
-      directory.mkdirs()
-      val file = File(directory, errorLogFileNameFor(entry.timestampMillis))
-      // A crash loop appends the same failure until it fills the disk; the day keeps its first entries.
-      if (file.length() >= caps.maxBytes) return@withLock
-      val opensTheDay = !file.exists()
-      appendSynced(file, line)
-      if (opensTheDay) pruneLocked()
-    }
+    writeMutex.withLock { appendLocked(entry, line) }
   }
 
   override suspend fun prune() = withContext(ioDispatcher) { writeMutex.withLock { pruneLocked() } }
 
   override suspend fun summary() = withContext(ioDispatcher) {
-    writeMutex.withLock {
-      val files = errorLogDayFiles(directory)
-      ErrorLogSummary(
-        entryCount = files.sumOf { file -> file.useLines { lines -> lines.count(String::isNotBlank) } },
-        sizeBytes = files.sumOf(File::length),
-      )
-    }
+    writeMutex.withLock { summarize(errorLogDayFiles(directory)) }
   }
 
   override suspend fun clear() = withContext(ioDispatcher) {
-    writeMutex.withLock {
-      errorLogDayFiles(directory).forEach { file ->
-        if (!file.delete()) throw IOException("could not delete the error log file ${file.path}")
-      }
+    writeMutex.withLock { deleteEveryDay(errorLogDayFiles(directory)) }
+  }
+
+  /**
+   * One entry written under [writeMutex]. A crash loop appends the same failure until it fills the
+   * disk, so the day keeps its first entries; the entry that opens a day is what prunes.
+   */
+  private fun appendLocked(entry: ErrorLogEntry, line: String) {
+    directory.mkdirs()
+    val file = File(directory, errorLogFileNameFor(entry.timestampMillis))
+    if (file.length() >= caps.maxBytes) return
+    val opensTheDay = !file.exists()
+    appendSynced(file, line)
+    if (opensTheDay) pruneLocked()
+  }
+
+  /** Every day's non-blank lines and bytes, counted while [writeMutex] holds the directory still. */
+  private fun summarize(files: List<File>): ErrorLogSummary = ErrorLogSummary(
+    entryCount = files.sumOf { file -> file.useLines { lines -> lines.count(String::isNotBlank) } },
+    sizeBytes = files.sumOf(File::length),
+  )
+
+  private fun deleteEveryDay(files: List<File>) {
+    files.forEach { file ->
+      if (!file.delete()) throw IOException("could not delete the error log file ${file.path}")
     }
   }
 

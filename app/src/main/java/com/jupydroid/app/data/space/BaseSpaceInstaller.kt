@@ -78,9 +78,10 @@ class BaseSpaceInstaller(
    */
   private suspend fun sweepStaleScriptLinks() = withContext(ioDispatcher) {
     File(baseDir, SHEBANG_EXEC_PATH).delete()
-    File(baseDir, CONSOLE_SCRIPT_DIR).listFiles().orEmpty().forEach { entry ->
-      if (entry.isUnresolvedOrExternalLink()) entry.delete()
-    }
+    val scriptDirectory = File(baseDir, CONSOLE_SCRIPT_DIR)
+    val entries = scriptDirectory.listFiles() ?: emptyArray()
+    val stale = entries.filter { it.isUnresolvedOrExternalLink() }
+    stale.forEach { it.delete() }
   }
 
   /** A symlink whose target is gone or points out of the Space - the two shapes the surgery left. */

@@ -101,12 +101,8 @@
     <ID>LongParameterList:TerminalSelectionHandles.kt:@Composable fun TerminalSelectionHandles</ID>
     <ID>LongParameterList:WorkspaceLinkUriHandler.kt:@Composable internal fun WorkspaceLinksFollowed</ID>
     <ID>NestedControlFlowDepth:ActiveTabSave.kt:ActiveTabSave</ID>
-    <ID>NestedControlFlowDepth:AndroidBaseSpace.kt:watchGnuConsoleScripts</ID>
     <ID>NestedControlFlowDepth:AppIconRow.kt:AppIconPreview</ID>
     <ID>NestedControlFlowDepth:AppIconRow.kt:AppIconRow</ID>
-    <ID>NestedControlFlowDepth:AssetInstallScripts.kt:AssetInstallScripts$installScript</ID>
-    <ID>NestedControlFlowDepth:BaseSpaceInstaller.kt:BaseSpaceInstaller$sweepStaleScriptLinks</ID>
-    <ID>NestedControlFlowDepth:BaseSpaceTerminalGateway.kt:BaseSpaceTerminalGateway$attach</ID>
     <ID>NestedControlFlowDepth:Breadcrumb.kt:Breadcrumb</ID>
     <ID>NestedControlFlowDepth:BreakpointConditionDialog.kt:BreakpointConditionDialog</ID>
     <ID>NestedControlFlowDepth:CatalogInstallArea.kt:FailedInstall</ID>
@@ -144,15 +140,7 @@
     <ID>NestedControlFlowDepth:DiagnosticSquiggles.kt:diagnosticSquiggles</ID>
     <ID>NestedControlFlowDepth:DiagnosticSquiggles.kt:normalizeDiagnosticRange</ID>
     <ID>NestedControlFlowDepth:DiagnosticTaps.kt:diagnosticTaps</ID>
-    <ID>NestedControlFlowDepth:DiskErrorLog.kt:DiskErrorLog$append</ID>
-    <ID>NestedControlFlowDepth:DiskErrorLog.kt:DiskErrorLog$clear</ID>
-    <ID>NestedControlFlowDepth:DiskErrorLog.kt:DiskErrorLog$summary</ID>
-    <ID>NestedControlFlowDepth:DiskRecentDocumentsFile.kt:DiskRecentDocumentsFile$update</ID>
     <ID>NestedControlFlowDepth:DiskRecentDocumentsRepository.kt:DiskRecentDocumentsRepository$revalidate</ID>
-    <ID>NestedControlFlowDepth:DiskSpaceRepository.kt:DiskSpaceRepository$create</ID>
-    <ID>NestedControlFlowDepth:DiskWorkspaceFiles.kt:DiskWorkspaceFiles$copy</ID>
-    <ID>NestedControlFlowDepth:DiskWorkspaceFiles.kt:DiskWorkspaceFiles$overwrite</ID>
-    <ID>NestedControlFlowDepth:DiskWorkspaceSearcher.kt:DiskWorkspaceSearcher$pathsUnder</ID>
     <ID>NestedControlFlowDepth:EditorBottomBars.kt:EditorBottomBars</ID>
     <ID>NestedControlFlowDepth:EditorCell.kt:EditorCell</ID>
     <ID>NestedControlFlowDepth:EditorCell.kt:cellAct</ID>
@@ -178,15 +166,7 @@
     <ID>NestedControlFlowDepth:HeadingAnchors.kt:headingsOnScreen</ID>
     <ID>NestedControlFlowDepth:HeadingCollapser.kt:HeadingCollapser</ID>
     <ID>NestedControlFlowDepth:HoverPopup.kt:HoverPopup</ID>
-    <ID>NestedControlFlowDepth:IdleServerStopper.kt:IdleServerStopper$onAppStopped</ID>
-    <ID>NestedControlFlowDepth:InotifyWorkspaceWatcher.kt:InotifyWorkspaceWatcher$writesTo</ID>
-    <ID>NestedControlFlowDepth:IntentErrorLogSharer.kt:IntentErrorLogSharer$writeBundle</ID>
-    <ID>NestedControlFlowDepth:JsonRpcChannel.kt:JsonRpcChannel$request</ID>
     <ID>NestedControlFlowDepth:JsonSyntax.kt:addString</ID>
-    <ID>NestedControlFlowDepth:JupyterServerLauncher.kt:JupyterServerLauncher$awaitConnection</ID>
-    <ID>NestedControlFlowDepth:JupyterSpaceServers.kt:JupyterSpaceServers$server</ID>
-    <ID>NestedControlFlowDepth:KernelHistoryEntries.kt:KernelHistoryEntries$of</ID>
-    <ID>NestedControlFlowDepth:KernelLifecycle.kt:SessionRest$get</ID>
     <ID>NestedControlFlowDepth:KernelMenu.kt:KernelMenu</ID>
     <ID>NestedControlFlowDepth:KernelPickerDialog.kt:KernelPickerDialog</ID>
     <ID>NestedControlFlowDepth:LandingOnAMatch.kt:LandingOnAMatch</ID>
@@ -201,9 +181,6 @@
     <ID>NestedControlFlowDepth:LineNumbers.kt:detectGutterTap</ID>
     <ID>NestedControlFlowDepth:LineNumbers.kt:gutterDrawing</ID>
     <ID>NestedControlFlowDepth:LineNumbers.kt:gutterGestures</ID>
-    <ID>NestedControlFlowDepth:LspWire.kt:LspWire$didChangeParams</ID>
-    <ID>NestedControlFlowDepth:LspWire.kt:LspWire$initializeParams</ID>
-    <ID>NestedControlFlowDepth:LspWire.kt:LspWire$rangeFormattingParams</ID>
     <ID>NestedControlFlowDepth:MainAreaCloseGate.kt:rememberMainAreaCloseGate</ID>
     <ID>NestedControlFlowDepth:MainAreaTab.kt:MainAreaTab</ID>
     <ID>NestedControlFlowDepth:MainAreaTabStrip.kt:MainAreaTabStrip</ID>
@@ -223,28 +200,15 @@
     <ID>NestedControlFlowDepth:NotebookDiagnostics.kt:NotebookDiagnostics$keepSynced</ID>
     <ID>NestedControlFlowDepth:NotebookExport.kt:NotebookExport$exportAs</ID>
     <ID>NestedControlFlowDepth:NotebookHistory.kt:NotebookHistory$walk</ID>
-    <ID>NestedControlFlowDepth:NotebookJsonWriter.kt:jupyterNamespace</ID>
-    <ID>NestedControlFlowDepth:NotebookJsonWriter.kt:metadataJson</ID>
-    <ID>NestedControlFlowDepth:NotebookJsonWriter.kt:toCellJson</ID>
     <ID>NestedControlFlowDepth:NotebookKernel.kt:NotebookKernel$restart</ID>
     <ID>NestedControlFlowDepth:NotebookKernelPicker.kt:NotebookKernelPicker$pick</ID>
-    <ID>NestedControlFlowDepth:NotebookOutputWriter.kt:toErrorJson</ID>
-    <ID>NestedControlFlowDepth:NotebookOutputWriter.kt:toJsonLines</ID>
     <ID>NestedControlFlowDepth:NotebookPersistence.kt:NotebookPersistence$persist</ID>
     <ID>NestedControlFlowDepth:NotebookRename.kt:NotebookRename$renameAnswerOn</ID>
     <ID>NestedControlFlowDepth:NotebookVirtualDocument.kt:NotebookVirtualDocument$cellSourceAfterEdits</ID>
     <ID>NestedControlFlowDepth:NotebookVirtualDocument.kt:virtualOffset</ID>
     <ID>NestedControlFlowDepth:NotebookVirtualDocument.kt:withEditsApplied</ID>
-    <ID>NestedControlFlowDepth:OkHttpRemoteImageReader.kt:OkHttpRemoteImageReader$imageBytes</ID>
     <ID>NestedControlFlowDepth:PackageReleases.kt:platformRefusal</ID>
     <ID>NestedControlFlowDepth:PathGlob.kt:segmentRegex</ID>
-    <ID>NestedControlFlowDepth:ProotSiblingLauncher.kt:ProotSiblingProcess$events</ID>
-    <ID>NestedControlFlowDepth:ProotSpaceShell.kt:ProotSpaceShell$drain</ID>
-    <ID>NestedControlFlowDepth:ProotSpaceShell.kt:ProotSpaceShell$run</ID>
-    <ID>NestedControlFlowDepth:PyPiWheelIndex.kt:PyPiWheelIndex$releasesOf</ID>
-    <ID>NestedControlFlowDepth:RealKernelDebugger.kt:RealKernelDebugger$events</ID>
-    <ID>NestedControlFlowDepth:RealKernelDebugger.kt:setBreakpointsArgs</ID>
-    <ID>NestedControlFlowDepth:RealTerminalGateway.kt:RealTerminalGateway$attach</ID>
     <ID>NestedControlFlowDepth:RecentsActionsMenu.kt:RecentsActionsMenu</ID>
     <ID>NestedControlFlowDepth:RecentsSection.kt:RecentsHeading</ID>
     <ID>NestedControlFlowDepth:RecentsSection.kt:recentsSection</ID>
@@ -272,36 +236,24 @@
     <ID>NestedControlFlowDepth:SelectionTopBar.kt:SelectionTopBar</ID>
     <ID>NestedControlFlowDepth:SettingsScreen.kt:SettingsScreen</ID>
     <ID>NestedControlFlowDepth:SettingsScreen.kt:SettingsStepperRow</ID>
-    <ID>NestedControlFlowDepth:SiblingLaunchCodec.kt:SiblingLaunchCodec$writeRequest</ID>
     <ID>NestedControlFlowDepth:SiblingProotTranslation.kt:SiblingProotTranslation.ArgvOption$asBind</ID>
-    <ID>NestedControlFlowDepth:SiblingSpawnSession.kt:SiblingSpawnSession$pumpFramesIn</ID>
-    <ID>NestedControlFlowDepth:SiblingSpawnSession.kt:SiblingSpawnSession$serve</ID>
     <ID>NestedControlFlowDepth:SidePanelBar.kt:SidePanelBar</ID>
     <ID>NestedControlFlowDepth:SidePanelRail.kt:SidePanelRail</ID>
-    <ID>NestedControlFlowDepth:SocketProotLauncherService.kt:SocketProotLauncherService$listenIn</ID>
-    <ID>NestedControlFlowDepth:SocketProotLauncherService.kt:SocketProotLauncherService$ptySlaveOf</ID>
-    <ID>NestedControlFlowDepth:SocketProotLauncherService.kt:watchSiblingProotSpawns</ID>
     <ID>NestedControlFlowDepth:SpaceDefaultKernelField.kt:SpaceDefaultKernelField</ID>
     <ID>NestedControlFlowDepth:SpaceDefaultShellField.kt:SpaceDefaultShellField</ID>
     <ID>NestedControlFlowDepth:SpaceEnvironmentsSection.kt:SpaceEnvironmentsSection</ID>
-    <ID>NestedControlFlowDepth:SpaceKernelSpec.kt:SpaceKernelSpec$kernelSpecJson</ID>
     <ID>NestedControlFlowDepth:SpaceSettingsDialog.kt:SpaceSettingsDialog</ID>
     <ID>NestedControlFlowDepth:SpaceVariablesEditor.kt:SpaceVariableRowFields</ID>
     <ID>NestedControlFlowDepth:SpaceVariablesEditor.kt:SpaceVariablesEditor</ID>
     <ID>NestedControlFlowDepth:SpacesHomeScreen.kt:SpacesHomeScreen</ID>
     <ID>NestedControlFlowDepth:SpacesViewModel.kt:SpacesViewModel$create</ID>
     <ID>NestedControlFlowDepth:SpacesViewModel.kt:SpacesViewModel$readSpaceSettings</ID>
-    <ID>NestedControlFlowDepth:StdioLanguageServer.kt:StdioLanguageServer.RunningServer$shutDown</ID>
-    <ID>NestedControlFlowDepth:StdioLanguageServer.kt:StdioLanguageServer.ServerPool$startServer</ID>
     <ID>NestedControlFlowDepth:SymbolRow.kt:SymbolRow</ID>
     <ID>NestedControlFlowDepth:TabDelete.kt:rememberTabDelete</ID>
     <ID>NestedControlFlowDepth:TabDuplicate.kt:rememberTabDuplicate</ID>
     <ID>NestedControlFlowDepth:TabRevertToCheckpoint.kt:rememberTabRevertToCheckpoint</ID>
     <ID>NestedControlFlowDepth:TabSaveAs.kt:rememberTabSaveAs</ID>
     <ID>NestedControlFlowDepth:TableOfContentsSidePanel.kt:TableOfContentsSidePanel</ID>
-    <ID>NestedControlFlowDepth:TarEntryWriter.kt:TarEntryWriter$apply</ID>
-    <ID>NestedControlFlowDepth:TarZstdExtractor.kt:TarZstdExtractor$decode</ID>
-    <ID>NestedControlFlowDepth:TarZstdExtractor.kt:TarZstdExtractor$extract</ID>
     <ID>NestedControlFlowDepth:TerminalActionsMenu.kt:TerminalActionsMenu</ID>
     <ID>NestedControlFlowDepth:TerminalCanvas.kt:TerminalCanvas</ID>
     <ID>NestedControlFlowDepth:TerminalExtraKeysRow.kt:TerminalExtraKeysRow</ID>

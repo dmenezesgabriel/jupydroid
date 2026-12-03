@@ -190,15 +190,17 @@ class JupyterServerLauncher(
   }
 
   private suspend fun awaitConnection(runtimeDir: File): ServerConnection? = withTimeoutOrNull(startTimeout) {
-    while (true) {
-      val runtimeFile = withContext(ioDispatcher) { JupyterRuntimeFile.read(runtimeDir) }
-      if (runtimeFile != null) return@withTimeoutOrNull runtimeFile.toConnection()
-      val launched = process.get()
-      if (launched?.isAlive != true) return@withTimeoutOrNull null
-      delay(POLL_INTERVAL)
+    /** Polls for the runtime file, or for the process dying first, until the timeout ends it. */
+    suspend fun poll(): ServerConnection? {
+      while (true) {
+        val runtimeFile = withContext(ioDispatcher) { JupyterRuntimeFile.read(runtimeDir) }
+        if (runtimeFile != null) return runtimeFile.toConnection()
+        val launched = process.get()
+        if (launched?.isAlive != true) return null
+        delay(POLL_INTERVAL)
+      }
     }
-    @Suppress("UNREACHABLE_CODE")
-    null
+    poll()
   }
 
   private suspend fun failStart(started: Process, runtimeDir: File): Nothing {

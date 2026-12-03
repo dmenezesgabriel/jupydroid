@@ -130,13 +130,17 @@ class DiskWorkspaceSearcher(
    * cap stops the walk with it.
    */
   private fun pathsUnder(directory: String, filter: SearchFilter): Sequence<String> = sequence {
-    for (entry in root.fileAt(directory).workspaceEntriesUnder(directory)) {
+    /** One entry's place in the walk: skipped, descended into, or yielded by the filter. */
+    suspend fun SequenceScope<String>.emitEntry(entry: WorkspaceEntry) {
       when {
         entry.isADirectoryLink() -> Unit
         entry.kind == WorkspaceEntryKind.DIRECTORY ->
           if (filter.descendsInto(entry.path)) yieldAll(pathsUnder(entry.path, filter))
         filter.searches(entry.path) -> yield(entry.path)
       }
+    }
+    for (entry in root.fileAt(directory).workspaceEntriesUnder(directory)) {
+      emitEntry(entry)
     }
   }
 

@@ -3,10 +3,10 @@ package com.jupydroid.app.data.disk
 import com.jupydroid.app.domain.model.CellOutput
 import com.jupydroid.app.domain.model.MimeBundle
 import com.jupydroid.app.domain.model.StreamName
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
@@ -50,7 +50,7 @@ private fun CellOutput.Error.toErrorJson() = buildJsonObject {
   put("output_type", "error")
   put("ename", name)
   put("evalue", value)
-  put("traceback", buildJsonArray { traceback.forEach { add(JsonPrimitive(it)) } })
+  put("traceback", JsonArray(traceback.map(::JsonPrimitive)))
 }
 
 private fun MimeBundle.toJsonData(): JsonObject = splitIntoLines()
