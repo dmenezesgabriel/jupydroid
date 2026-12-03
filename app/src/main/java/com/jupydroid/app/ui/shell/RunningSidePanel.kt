@@ -263,13 +263,8 @@ private fun RunningSection(
         .padding(Spacing.sm),
     ) {
       Icon(
-        imageVector = if (title in
-          collapsed
-        ) {
-          Icons.AutoMirrored.Filled.KeyboardArrowRight
-        } else {
-          Icons.Filled.KeyboardArrowDown
-        },
+        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight.takeIf { title in collapsed }
+          ?: Icons.Filled.KeyboardArrowDown,
         contentDescription = null,
         modifier = Modifier.size(caret).testTag(SECTION_CARET_TAG),
       )
@@ -394,21 +389,31 @@ private fun BulkConfirmationDialog(pending: PendingBulk, onConfirm: () -> Unit, 
 }
 
 /** `trans._n` over the row count - the reference counts its kernels; this section counts sessions. */
-private fun kernelShutdownAllText(count: Int): String = if (count == 1) {
-  "Are you sure you want to permanently shut down the running kernel session?"
-} else {
-  "Are you sure you want to permanently shut down the $count running kernel sessions?"
+private fun kernelShutdownAllText(count: Int): String {
+  val sessions = "the running kernel session".takeIf { count == 1 } ?: "$count running kernel sessions"
+  return "Are you sure you want to permanently shut down $sessions?"
 }
 
-/** `consoleIcon`/`notebookIcon`/`jupyterIcon` by session type, in the app's own glyph set. */
-private fun sessionIcon(session: KernelSessionModel): ImageVector = when (session.type) {
-  "notebook" -> Icons.AutoMirrored.Filled.MenuBook
-  "console" -> Icons.Filled.Code
-  else -> Icons.AutoMirrored.Filled.InsertDriveFile
-}
+/**
+ * `consoleIcon`/`notebookIcon`/`jupyterIcon` by session type, in the app's own glyph set.
+ *
+ * A table rather than a `when` because `Session.IModel.type` is a `String`: no compiler can prove
+ * the kinds exhaustive, and a kind the model does not define is drawn as the file it is.
+ */
+internal fun sessionIcon(session: KernelSessionModel): ImageVector = SESSION_ICONS[session.type] ?: FILE_SESSION_ICON
+
+/** One row per document kind `Session.IModel.type` names. */
+private val SESSION_ICONS: Map<String, ImageVector> = mapOf(
+  "notebook" to Icons.AutoMirrored.Filled.MenuBook,
+  "console" to Icons.Filled.Code,
+  "file" to Icons.AutoMirrored.Filled.InsertDriveFile,
+)
+
+private val FILE_SESSION_ICON = Icons.AutoMirrored.Filled.InsertDriveFile
 
 /** The fold a header tap flips - [title] is the section's own name, so the set is the fold. */
-private fun List<String>.toggled(title: String): List<String> = if (title in this) this - title else this + title
+private fun List<String>.toggled(title: String): List<String> =
+  (this - title).takeIf { title in this } ?: (this + title)
 
 /** A bulk ask waiting on its confirm - the dialog's three strings and the act it gates. */
 private class PendingBulk(val title: String, val body: String, val confirmLabel: String, val run: () -> Unit)

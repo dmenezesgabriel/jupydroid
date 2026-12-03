@@ -31,6 +31,7 @@ import com.jupydroid.app.theme.Spacing
 import com.jupydroid.app.ui.Twistie
 import com.jupydroid.app.ui.editor.codeTextStyle
 import com.jupydroid.app.ui.editor.searchMatchStyles
+import com.jupydroid.app.ui.pluralOf
 
 /**
  * What the walk found, grouped by the file it was found in - the reference's result tree, two
@@ -200,7 +201,7 @@ internal val MINIMUM_TAP_TARGET: Dp = 48.dp
  * otherwise be one string to a flow and to a screen reader alike.
  */
 internal fun fileMatchLabel(path: String, matches: Int): String =
-  "$path, " + if (matches == 1) "1 match found" else "$matches matches found"
+  "$path, $matches ${pluralOf(matches, "match", "matches")} found"
 
 internal const val SEARCH_TWISTIE_TAG = "Search file twistie"
 

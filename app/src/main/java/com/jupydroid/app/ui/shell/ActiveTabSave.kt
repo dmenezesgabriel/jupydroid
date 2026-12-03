@@ -66,7 +66,7 @@ internal fun ActiveTabSave(
     Icon(
       imageVector = Icons.Filled.Save,
       contentDescription = null,
-      tint = if (dirty) tint else tint.copy(alpha = DISABLED_ICON_ALPHA),
+      tint = tint.takeIf { dirty } ?: tint.copy(alpha = DISABLED_ICON_ALPHA),
       modifier = Modifier.size(TRAILING_ICON),
     )
   }

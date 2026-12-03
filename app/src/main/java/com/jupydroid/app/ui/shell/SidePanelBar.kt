@@ -161,8 +161,5 @@ const val NEW_TERMINAL = "New terminal"
  * bar reads.
  */
 internal fun itemArrangementAt(barWidth: Dp): ShortNavigationBarArrangement =
-  if (barWidth >= WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND.dp) {
-    ShortNavigationBarArrangement.Centered
-  } else {
-    ShortNavigationBarArrangement.EqualWeight
-  }
+  ShortNavigationBarArrangement.Centered.takeIf { barWidth >= WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND.dp }
+    ?: ShortNavigationBarArrangement.EqualWeight

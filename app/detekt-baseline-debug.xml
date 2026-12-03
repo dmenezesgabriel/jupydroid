@@ -415,8 +415,6 @@
     <ID>NoAbbreviatedNames:SpaceRuntime.kt:SpaceRuntime$execProcessBuilder</ID>
     <ID>NoAbbreviatedNames:SpaceStartupScript.kt:startupScriptArgs</ID>
     <ID>NoAbbreviatedNames:StdioLanguageServer.kt:StdioLanguageServer.PositionRequests$params</ID>
-    <ID>NoElse:ActiveTabReload.kt:else</ID>
-    <ID>NoElse:ActiveTabSave.kt:else</ID>
     <ID>NoElse:AppIconRow.kt:else</ID>
     <ID>NoElse:ByteSizeText.kt:else -&gt; oneDecimal(bytes / (BYTES_PER_STEP * BYTES_PER_STEP), "MB")</ID>
     <ID>NoElse:CatalogInstallsSection.kt:else</ID>
@@ -461,8 +459,6 @@
     <ID>NoElse:EscapeParser.kt:EscapeParser$else -&gt; { switches.applyPrivate(codePoint, parameters) EscapeState.Ground }</ID>
     <ID>NoElse:ExplorerScreen.kt:else</ID>
     <ID>NoElse:ExplorerViewModel.kt:ExplorerViewModel$else</ID>
-    <ID>NoElse:FileEditorScreen.kt:else</ID>
-    <ID>NoElse:FileSaveConflict.kt:else</ID>
     <ID>NoElse:GlyphStyle.kt:else</ID>
     <ID>NoElse:GlyphStyle.kt:else -&gt; null</ID>
     <ID>NoElse:GraphicRendition.kt:RenditionWalk$else</ID>
@@ -476,20 +472,12 @@
     
     
     
-    <ID>NoElse:LauncherScreen.kt:else</ID>
-    <ID>NoElse:LauncherViewModel.kt:LauncherViewModel$else</ID>
     <ID>NoElse:LicencesScreen.kt:else</ID>
     <ID>NoElse:LicencesViewModel.kt:LicencesViewModel$else</ID>
     <ID>NoElse:LineDrawingCharset.kt:LineDrawingCharset$else</ID>
     <ID>NoElse:MainActivity.kt:MainActivity$else</ID>
-    <ID>NoElse:MainAreaCloseGate.kt:else</ID>
-    <ID>NoElse:MainAreaTab.kt:else</ID>
-    <ID>NoElse:MainAreaTab.kt:else -&gt; Icons.AutoMirrored.Filled.InsertDriveFile</ID>
-    <ID>NoElse:MainAreaTabStrip.kt:else</ID>
-    <ID>NoElse:MainAreaTabStrip.kt:else -&gt; "Back to " + ( beneath.documentIn(openDocuments)?.path?.substringAfterLast('/') ?: liveTabTitles[beneath] ?: beneath.mainAreaTabTitle(liveDocumentPaths) )</ID>
     <ID>NoElse:MainAreaTabs.kt:else -&gt; error( "mainAreaTabTitle: $this is not a main-area key " + "(Editor|FileEditor|ContributedDocument|Terminal|Console|Launcher|Settings|Licences)", )</ID>
     <ID>NoElse:MainAreaTabs.kt:else -&gt; null</ID>
-    <ID>NoElse:MatchPreview.kt:else</ID>
     <ID>NoElse:ModeSwitching.kt:ModeSwitching$else</ID>
     <ID>NoElse:ModeSwitching.kt:ModeSwitching$else -&gt; Unit</ID>
     <ID>NoElse:Navigation.kt:else</ID>
@@ -500,40 +488,26 @@
     <ID>NoElse:OperatingSystemCommand.kt:OperatingSystemCommand$else -&gt; EscapeState.Ground</ID>
     <ID>NoElse:OperatingSystemCommand.kt:OperatingSystemCommand$else -&gt; Unit</ID>
     <ID>NoElse:PackedText.kt:else</ID>
-    <ID>NoElse:PartBorder.kt:else</ID>
-    <ID>NoElse:PathCrumbs.kt:else</ID>
     <ID>NoElse:RecentsSection.kt:else</ID>
     <ID>NoElse:RecentsSection.kt:else -&gt; recents + HEADING_AND_DIVIDER</ID>
     <ID>NoElse:RecentsViewModel.kt:RecentsViewModel$else</ID>
     <ID>NoElse:RectangularAreas.kt:RectangularAreas$else</ID>
     <ID>NoElse:RectangularAreas.kt:RectangularAreas$else -&gt; Unit</ID>
     <ID>NoElse:RectangularAttributes.kt:RectangularAttributes$else</ID>
-    <ID>NoElse:RelativeTime.kt:else -&gt; updatedAt.atZone(zone).format(dayFormatter)</ID>
-    <ID>NoElse:ReplaceAllMessages.kt:else</ID>
     <ID>NoElse:RowRing.kt:RowRing$else</ID>
     <ID>NoElse:RowRing.kt:RowRing$else -&gt; shift</ID>
     <ID>NoElse:RowText.kt:RowText$else</ID>
-    <ID>NoElse:RunningSidePanel.kt:else</ID>
-    <ID>NoElse:RunningSidePanel.kt:else -&gt; Icons.AutoMirrored.Filled.InsertDriveFile</ID>
-    <ID>NoElse:SaveBeforeCloseGate.kt:else</ID>
     <ID>NoElse:ScreenBuffers.kt:ScreenBuffers$else</ID>
     <ID>NoElse:ScreenEditing.kt:ScreenEditing$else -&gt; Unit</ID>
     <ID>NoElse:ScreenEditing.kt:ScreenEditing$else -&gt; return false</ID>
     <ID>NoElse:ScrollMargins.kt:ScrollMargins$else</ID>
     <ID>NoElse:ScrollMargins.kt:ScrollMargins$else -&gt; Unit</ID>
-    <ID>NoElse:SearchOptionToggles.kt:else</ID>
-    <ID>NoElse:SearchReplaceReport.kt:else</ID>
-    <ID>NoElse:SearchReplaceRow.kt:else</ID>
-    <ID>NoElse:SearchResults.kt:else</ID>
-    <ID>NoElse:SearchScopeBoxes.kt:else</ID>
-    <ID>NoElse:SearchSidePanel.kt:else</ID>
     <ID>NoElse:SelectiveErasing.kt:SelectiveErasing$else</ID>
     <ID>NoElse:SelectiveErasing.kt:SelectiveErasing$else -&gt; Unit</ID>
     <ID>NoElse:SelectiveErasing.kt:SelectiveErasing$else -&gt; return</ID>
     <ID>NoElse:SgrText.kt:SgrReader$else</ID>
     <ID>NoElse:ShellSidePane.kt:else</ID>
     <ID>NoElse:SidePanel.kt:else</ID>
-    <ID>NoElse:SidePanelBar.kt:else</ID>
     <ID>NoElse:SpaceDefaultKernelField.kt:else -&gt; choices.firstOrNull { it.name == selected }?.displayName ?: missingKernelLabel(selected)</ID>
     <ID>NoElse:SpaceDefaultShellField.kt:else -&gt; choices.firstOrNull { it.id == selected }?.name ?: missingShellLabel(catalogNameOf(selected))</ID>
     <ID>NoElse:SpaceEnvironmentsSection.kt:else -&gt; environments.forEach { EnvironmentRow(it, onRegister) }</ID>
@@ -541,7 +515,6 @@
     <ID>NoElse:SpaceVariableRow.kt:else</ID>
     <ID>NoElse:SpacesHome.kt:else</ID>
     <ID>NoElse:SpacesHomeScreen.kt:else</ID>
-    <ID>NoElse:TableOfContentsSidePanel.kt:else</ID>
     <ID>NoElse:Terminal.kt:else</ID>
     <ID>NoElse:TerminalCanvas.kt:else</ID>
     <ID>NoElse:TerminalColors.kt:TerminalColors.Companion$else</ID>
@@ -576,12 +549,9 @@
     <ID>NoElse:TerminalTextSelection.kt:TerminalTextSelection$else</ID>
     <ID>NoElse:TerminalTextSelection.kt:TerminalTextSelection$else -&gt; row != endRow || column &lt;= endColumn</ID>
     <ID>NoElse:TerminalTextSelection.kt:TerminalTextSelector$else</ID>
-    <ID>NoElse:Twistie.kt:else</ID>
     <ID>NoElse:Utf8Decoder.kt:Utf8Decoder$else</ID>
     <ID>NoElse:Utf8Decoder.kt:Utf8Decoder$else -&gt; 0</ID>
     <ID>NoElse:Utf8Decoder.kt:Utf8Decoder$else -&gt; Utf8Result.Decoded(codePoint)</ID>
-    <ID>NoElse:WorkspaceReplace.kt:WorkspaceReplace$else</ID>
-    <ID>NoElse:WorkspaceReplaceAll.kt:else</ID>
     <ID>NoNameShadowing:ContributedDocument.kt:{ ContributedDocumentPane(it, document.path, host) }</ID>
     <ID>NoNameShadowing:ContributedDocument.kt:{ it.id == document.contributionId }</ID>
     <ID>NoNameShadowing:Navigation.kt:{ backStack.openRunningSession(it, orderedTabs, openDocument) }</ID>
@@ -592,7 +562,6 @@
     <ID>NoNameShadowing:SpaceSettingsDialog.kt:{ it == null }</ID>
     <ID>OneDotPerExpression:ActionRowPlacement.kt:currentWindowAdaptiveInfoV2().windowSizeClass.isWidthAtLeastBreakpoint(MEDIUM_WIDTH_DP)</ID>
     <ID>OneDotPerExpression:ActiveTabReload.kt:document?.dirty?.value</ID>
-    <ID>OneDotPerExpression:ActiveTabReload.kt:modifier .size(width = TRAILING_SLOT_WIDTH, height = height) .semantics { contentDescription = "Reload tab: $title" } .clickable(enabled = document != null, role = Role.Button) { if (document?.dirty?.value == true) asking = true else document?.reloadFromDisk() }</ID>
     <ID>OneDotPerExpression:ActiveTabSave.kt:document?.dirty?.collectAsStateWithLifecycle()</ID>
     <ID>OneDotPerExpression:ActiveTabSave.kt:modifier .size(width = TRAILING_SLOT_WIDTH, height = height) .semantics { contentDescription = "Save tab: $title" } .clickable(enabled = dirty, role = Role.Button) { document?.let { it.saveNow { onSaved(it) } } }</ID>
     <ID>OneDotPerExpression:ActiveTerminals.kt:ActiveTerminals$liveBySpace.map { spaces -&gt; spaces.values.sumOf { it.size } }.distinctUntilChanged()</ID>
@@ -1416,7 +1385,6 @@
     <ID>OneDotPerExpression:MainAreaTabStrip.kt:active?.runningTabTitle(openDocuments, liveDocumentPaths, liveTabTitles).orEmpty()</ID>
     <ID>OneDotPerExpression:MainAreaTabStrip.kt:backStack.dropLast(1).lastOrNull()</ID>
     <ID>OneDotPerExpression:MainAreaTabStrip.kt:backStack.lastOrNull()?.takeIf { it in tabs }</ID>
-    <ID>OneDotPerExpression:MainAreaTabStrip.kt:beneath.documentIn(openDocuments)?.path?.substringAfterLast('/')</ID>
     <ID>OneDotPerExpression:MainAreaTabStrip.kt:documentContributions.sidePanelMoveOf(document)?.let { move -&gt; { backStack.moveToSidePanel(document, move, twoPane, onShowSidePanel, onCloseTab) } }</ID>
     <ID>OneDotPerExpression:MainAreaTabStrip.kt:key.documentIn(openDocuments)?.let { delete(key, it) }</ID>
     <ID>OneDotPerExpression:MainAreaTabStrip.kt:key.documentIn(openDocuments)?.let { saveAs(key, it) }</ID>
@@ -1831,7 +1799,6 @@
     <ID>OneDotPerExpression:SearchHit.kt:state.cells.withIndex().associate { (at, cell) -&gt; cell.id to at }</ID>
     <ID>OneDotPerExpression:SearchQuery.kt:text.map { if (it in ESCAPED) "\\$it" else "$it" }.joinToString("")</ID>
     <ID>OneDotPerExpression:SearchReplace.kt:compiled.regex.replace(this, replaceText)</ID>
-    <ID>OneDotPerExpression:SearchReplaceReport.kt:report.lines.forEach { line -&gt; PanelMessage( text = line, color = if (refused) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant, ) }</ID>
     <ID>OneDotPerExpression:SearchResults.kt:file.matches.size</ID>
     <ID>OneDotPerExpression:SearchResults.kt:file.path.parentDirectory()</ID>
     <ID>OneDotPerExpression:SearchResults.kt:it.range.first</ID>
@@ -2119,7 +2086,6 @@
     <ID>OneDotPerExpression:WorkspaceListing.kt:it.name.startsWith(".")</ID>
     <ID>OneDotPerExpression:WorkspaceReplace.kt:WorkspaceReplace$it.first.path</ID>
     <ID>OneDotPerExpression:WorkspaceReplace.kt:WorkspaceReplace$it.matches.size</ID>
-    <ID>OneDotPerExpression:WorkspaceReplace.kt:WorkspaceReplace$notebook.cells.mapIndexed { at, existing -&gt; if (at == cell) existing.copy(source = edits.rewritten()) else existing }</ID>
     <ID>OneDotPerExpression:WorkspaceReplace.kt:WorkspaceReplace$notebookRepository.readNotebook(path).cells.getOrNull(cell)?.source</ID>
     <ID>OneDotPerExpression:WorkspaceReplace.kt:WorkspaceReplace$planned.filter { it.second == null }.map { it.first.path }</ID>
     <ID>OneDotPerExpression:WorkspaceReplace.kt:WorkspaceReplace$resource.matches.editsAgainst(source, replaceText, query, preserveCase) ?.let { ResourceEdits(resource.path, resource.cell, source, it) }</ID>

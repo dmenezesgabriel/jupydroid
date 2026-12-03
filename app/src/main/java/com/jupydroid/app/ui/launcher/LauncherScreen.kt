@@ -55,13 +55,13 @@ import com.jupydroid.extension.api.MarginedAlertDialog
 import com.jupydroid.extension.api.focusRing
 
 /** `--jp-jupyter-icon-color` (theme variables.css:444) verbatim - the Notebook letter in dark. */
-private val NOTEBOOK_LETTER_DARK = Color(0xFFF37626)
+internal val NOTEBOOK_LETTER_DARK = Color(0xFFF37626)
 
 /**
  * The same Jupyter orange shifted dark enough to clear WCAG's 3:1 large-text floor on the light
  * card: `#F37626` measures 2.71:1 there, this measures 3.22:1. Dark keeps the verbatim brand.
  */
-private val NOTEBOOK_LETTER_LIGHT = Color(0xFFE2690B)
+internal val NOTEBOOK_LETTER_LIGHT = Color(0xFFE2690B)
 
 /** `base.css:158` - the letter a kernel-less Console card draws, copied from the console icon. */
 private val CONSOLE_LETTER_COLOR = Color(0xFF0288D1)
@@ -304,10 +304,12 @@ private const val DARK_SURFACE_MAX_LUMINANCE = 0.5f
 
 /** The Notebook letter's colour is theme-aware - see [NOTEBOOK_LETTER_LIGHT]'s note. */
 @Composable
-private fun notebookLetterColor(): Color {
-  val darkCard = editorPalette.cellBackground.luminance() < DARK_SURFACE_MAX_LUMINANCE
-  return if (darkCard) NOTEBOOK_LETTER_DARK else NOTEBOOK_LETTER_LIGHT
-}
+private fun notebookLetterColor(): Color =
+  notebookLetterFor(editorPalette.cellBackground.luminance() < DARK_SURFACE_MAX_LUMINANCE)
+
+/** Which orange the letter takes: the verbatim brand on a dark card, the shifted one on a light one. */
+internal fun notebookLetterFor(darkCard: Boolean): Color =
+  NOTEBOOK_LETTER_DARK.takeIf { darkCard } ?: NOTEBOOK_LETTER_LIGHT
 
 private fun otherIcon(command: LauncherCommand): ImageVector = when (command) {
   LauncherCommand.NEW_TERMINAL -> Icons.Filled.Terminal

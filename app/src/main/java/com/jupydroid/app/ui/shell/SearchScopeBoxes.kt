@@ -48,7 +48,7 @@ fun SearchScopeBoxes(scope: SearchScope, shown: Boolean, onToggle: () -> Unit, o
         onClick = onToggle,
         modifier = Modifier
           .padding(end = Spacing.md)
-          .semantics { contentDescription = if (shown) HIDE_SEARCH_DETAILS else SHOW_SEARCH_DETAILS },
+          .semantics { contentDescription = HIDE_SEARCH_DETAILS.takeIf { shown } ?: SHOW_SEARCH_DETAILS },
       ) {
         Icon(Icons.Filled.MoreHoriz, contentDescription = null)
       }

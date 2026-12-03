@@ -41,7 +41,7 @@ import androidx.compose.ui.unit.dp
 internal fun Modifier.trailingBorder(colour: Color): Modifier = drawWithContent {
   drawContent()
   val thickness = STROKE_THICKNESS.toPx()
-  val left = if (layoutDirection == LayoutDirection.Rtl) 0f else size.width - thickness
+  val left = (size.width - thickness).takeIf { layoutDirection == LayoutDirection.Ltr } ?: 0f
   drawRect(colour, topLeft = Offset(left, 0f), size = Size(thickness, size.height))
 }
 

@@ -45,10 +45,12 @@ fun SearchReplaceReport(report: ReplaceReport, onUndo: () -> Unit, modifier: Mod
   val refused = report.undoable == null
   Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
     Column(modifier = Modifier.weight(1f)) {
-      report.lines.forEach { line ->
+      val lines = report.lines
+      lines.forEach { line ->
         PanelMessage(
           text = line,
-          color = if (refused) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+          color = MaterialTheme.colorScheme.error.takeIf { refused }
+            ?: MaterialTheme.colorScheme.onSurfaceVariant,
         )
       }
     }

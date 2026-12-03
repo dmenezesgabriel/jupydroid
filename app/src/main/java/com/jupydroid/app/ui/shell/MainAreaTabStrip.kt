@@ -36,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
 import com.jupydroid.app.ContributedDocument
@@ -56,7 +57,6 @@ import com.jupydroid.app.domain.port.WorkspaceFiles
 import com.jupydroid.app.domain.port.WorkspaceRepository
 import com.jupydroid.app.launcherIsClosable
 import com.jupydroid.app.liveDocumentPath
-import com.jupydroid.app.mainAreaTabTitle
 import com.jupydroid.app.moveToSidePanel
 import com.jupydroid.app.runningTabTitle
 import com.jupydroid.app.sidePanelMoveOf
@@ -222,15 +222,16 @@ fun TabbedDocumentPane(
         // `context.rename` - the contents layer, so the document adopts through its own
         // `WorkspaceChange.Renamed` listener whichever kind it is, on screen or not.
         scope.launch {
-          runCatching { workspaceFiles.rename(pending.path, name) }
-            .onSuccess { moved -> openDocumentPaths[pending.key] = moved }
-            .onFailure {
-              if (it is FileNameTakenException) {
+          runCatching { workspaceFiles.rename(pending.path, name) }.fold(
+            onSuccess = { moved -> openDocumentPaths[pending.key] = moved },
+            onFailure = { failure ->
+              if (failure is FileNameTakenException) {
                 overwriting = TakenTabName(pending.key, pending.path, name)
-              } else {
-                refusal = it.message ?: "could not rename '${pending.path}' to '$name'"
+                return@fold
               }
-            }
+              refusal = failure.message ?: "could not rename '${pending.path}' to '$name'"
+            },
+          )
         }
       },
       onDismiss = { renaming = null },
@@ -312,7 +313,7 @@ private fun MainAreaTabStrip(
   ) {
     // `flex: 0 1 var(--jp-private-horizontal-tab-width)` - a 216px basis that shrinks to a fair
     // share and never grows. Below the floor the row overflows and the scroll takes over.
-    val share = if (tabs.isEmpty()) TAB_MAX_WIDTH else maxWidth / tabs.size
+    val share = tabShare(maxWidth, tabs.size)
     // The tab the strip reveals is the one on top of the stack, scrolled the minimum that shows it
     // whole, as VS Code does (vscode@3f3380c668d0
     // `src/vs/workbench/browser/parts/editor/multiEditorTabsControl.ts`, "Reveal the active one")
@@ -371,7 +372,7 @@ private fun MainAreaTabStrip(
               // `docmanager:rename` only exists for what has a path (`document-title` tabs).
               renameable = tab.documentOpening() != null,
               width = tabWidth,
-              modifier = if (active == tab) Modifier.bringIntoViewRequester(revealActive) else Modifier,
+              modifier = Modifier.bringIntoViewRequester(revealActive).takeIf { active == tab } ?: Modifier,
               canCloseOthers = tabs.size > 1,
               canCloseRight = toTheRight.isNotEmpty(),
               onActivate = { backStack.activateMainAreaTab(tab) },
@@ -434,15 +435,24 @@ private fun upDestinationLabel(
   openDocuments: OpenDocuments,
   liveDocumentPaths: Map<NavKey, String>,
   liveTabTitles: Map<NavKey, String>,
-): String = when (beneath) {
-  null -> "Back"
-  is Explorer -> "Back to files"
-  SpacesHome -> "Back to Spaces"
-  else -> "Back to " + (
-    beneath.documentIn(openDocuments)?.path?.substringAfterLast('/')
-      ?: liveTabTitles[beneath]
-      ?: beneath.mainAreaTabTitle(liveDocumentPaths)
-    )
+): String {
+  if (beneath == null) return "Back"
+  val fixed = fixedUpLabel(beneath)
+  // `runningTabTitle` is the strip's own resolution of a tab's label - the live document's name,
+  // then the terminal's OSC title, then the key's noun - so a document returns to what its tab says.
+  return fixed ?: "Back to " + beneath.runningTabTitle(openDocuments, liveDocumentPaths, liveTabTitles)
+}
+
+/** The entries the strip names itself; null for a key that names a document. */
+private fun fixedUpLabel(beneath: NavKey): String? {
+  if (beneath is Explorer) return "Back to files"
+  return "Back to Spaces".takeIf { beneath == SpacesHome }
+}
+
+/** [maxWidth] shared between [count] tabs, or the full width while the strip holds none. */
+private fun tabShare(maxWidth: Dp, count: Int): Dp {
+  if (count == 0) return TAB_MAX_WIDTH
+  return maxWidth / count
 }
 
 private const val TAB_STRIP = "Tab strip"

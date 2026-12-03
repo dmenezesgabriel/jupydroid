@@ -66,13 +66,18 @@ appId: com.jupydroid.app
 - tapOn:
     text: "^Files$"
 - tapOn: "notes.py"
+# The handle is the **tab**, not the one-pane Up arrow: "Back to files" is that arrow's label
+# (`upDestinationLabel`), drawn only while the window holds one pane (`MainAreaTabStrip`'s
+# `if (!twoPane)`) - so the two-pane window this flow needs has no such control.
 - extendedWaitUntil:
-    visible: "Back to files"
+    visible: "Tab: notes.py"
     timeout: 10000
 - assertVisible: "(?s).*feed_the_dog.*"
 - assertNotVisible: "(?s).*feed_the_cat.*"
 - takeScreenshot: 04-the-plain-file-was-rewritten
-- tapOn: "Back to files"
+- tapOn:
+    text: "Back to files"
+    optional: true
 # --- read back: the notebook, cell by cell through NotebookRepository ------------------------------
 - tapOn: "analysis.ipynb"
 - extendedWaitUntil:

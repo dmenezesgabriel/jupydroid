@@ -164,7 +164,7 @@ class LauncherViewModel(
   private suspend fun mintConsole(cwd: String, kernel: KernelSpec): LaunchedDocument.CreatedConsole {
     val ordinal = consoleOrdinal()
     val name = "console-$ordinal-${UUID.randomUUID()}"
-    val path = if (cwd.isEmpty()) name else "$cwd/$name"
+    val path = "$cwd/$name".takeIf { cwd.isNotEmpty() } ?: name
     val session = NotebookKernelSession(
       kernelGateway,
       space,

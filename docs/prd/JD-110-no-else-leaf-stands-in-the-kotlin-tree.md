@@ -152,7 +152,7 @@ One TDD unit each (red → green → refactor), one conventional commit each. Ea
   `SheetStatusBarFollowsTheme`, `NotebookCollapsibleRegion`.
 - [x] T11d — `app/ui/editor` screen wiring and reveal: `EditorContent`, `EditorScreen`, `EditorTopBars`,
   `EditorModalBacks`, `EditorUiState`, `EditorViewModel`, `CellReveal`.
-- [ ] T12 — `app/ui` shell, launcher, file editor, root `ui` files.
+- [x] T12 — `app/ui` shell, launcher, file editor, root `ui` files.
 - [ ] T13 — `app/ui` terminal and settings.
 - [ ] T14 — `app/ui` spaces, explorer, environments, console.
 - [ ] T15 — `app/terminal` escape, rendition, OSC, dispatch, colours.

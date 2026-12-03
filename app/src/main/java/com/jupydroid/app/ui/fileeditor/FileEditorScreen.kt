@@ -280,10 +280,9 @@ private fun typingRulesFor(
   fileName: String,
   autoClosingBrackets: Boolean,
   indentUnit: IndentUnit,
-): InputTransformation = if (isBracketed(fileName)) {
-  PythonTypingRules(autoClosingBrackets, indentUnit)
-} else {
-  InputTransformation { }
+): InputTransformation {
+  if (!isBracketed(fileName)) return InputTransformation { }
+  return PythonTypingRules(autoClosingBrackets, indentUnit)
 }
 
 /**

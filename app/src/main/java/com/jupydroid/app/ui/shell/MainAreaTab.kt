@@ -117,14 +117,24 @@ internal fun MainAreaTab(
       modifier = Modifier
         .fillMaxWidth()
         .height(ACTIVE_EDGE)
-        .background(if (active) chrome.tabActiveBorderTop else Color.Transparent),
+        .background(
+          when (active) {
+            true -> chrome.tabActiveBorderTop
+            false -> Color.Transparent
+          },
+        ),
     )
     Row(
       verticalAlignment = Alignment.CenterVertically,
       modifier = Modifier
         .fillMaxWidth()
         .height(TAB_HEIGHT)
-        .background(if (active) chrome.tabActiveBackground else chrome.tabInactiveBackground)
+        .background(
+          when (active) {
+            true -> chrome.tabActiveBackground
+            false -> chrome.tabInactiveBackground
+          },
+        )
         .trailingBorder(chrome.tabBorder)
         .semantics {
           contentDescription = "Tab: $title"
@@ -161,9 +171,8 @@ internal fun MainAreaTab(
             .semantics { contentDescription = "Close tab: $title" }
             .clickable(onClick = onClose),
         ) {
-          if (dirty) {
-            DirtyMarker()
-          } else {
+          if (dirty) DirtyMarker()
+          if (!dirty) {
             Icon(
               imageVector = Icons.Filled.Close,
               contentDescription = null,
@@ -254,17 +263,21 @@ internal fun MainAreaTab(
  * returns `widget.title.icon`, the strip's own property (`running-extension/src/opentabs.ts:110-112`).
  * A contributed document wears the glyph its contribution gave, found by the id its key carries.
  */
-internal fun tabIcon(key: NavKey, documentContributions: List<DocumentContribution>): ImageVector = when (key) {
-  is Editor -> Icons.AutoMirrored.Filled.MenuBook
-  is FileEditor -> Icons.AutoMirrored.Filled.InsertDriveFile
-  is Terminal -> Icons.Filled.Terminal
-  is Console -> Icons.Filled.Code
-  Launcher -> Icons.AutoMirrored.Filled.OpenInNew
-  Settings -> Icons.Filled.Settings
-  Licences -> Icons.Filled.Description
-  is ContributedDocument -> documentContributions.find { it.id == key.contributionId }?.icon
-    ?: Icons.AutoMirrored.Filled.InsertDriveFile
-  else -> Icons.AutoMirrored.Filled.InsertDriveFile
+internal fun tabIcon(key: NavKey, documentContributions: List<DocumentContribution>): ImageVector {
+  // Seeded with the file glyph because `NavKey` is navigation3's open interface: the keys the strip
+  // does not name - the Spaces home, the browser - and any key a later contribution adds wear it.
+  var icon = Icons.AutoMirrored.Filled.InsertDriveFile
+  when (key) {
+    is Editor -> icon = Icons.AutoMirrored.Filled.MenuBook
+    is FileEditor -> icon = Icons.AutoMirrored.Filled.InsertDriveFile
+    is Terminal -> icon = Icons.Filled.Terminal
+    is Console -> icon = Icons.Filled.Code
+    Launcher -> icon = Icons.AutoMirrored.Filled.OpenInNew
+    Settings -> icon = Icons.Filled.Settings
+    Licences -> icon = Icons.Filled.Description
+    is ContributedDocument -> icon = documentContributions.find { it.id == key.contributionId }?.icon ?: icon
+  }
+  return icon
 }
 
 /**

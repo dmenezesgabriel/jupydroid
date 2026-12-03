@@ -75,11 +75,10 @@ fun rememberMainAreaCloseGate(
   }
   val requestClose = { key: NavKey, onClosed: () -> Unit ->
     val document = key.documentIn(openDocuments)
-    if (document != null && document.dirty.value) {
-      if (closing.none { it.key == key }) {
-        closing += PendingTabClose(key, document, key.tabTitle(openDocuments, openDocumentPaths), onClosed)
-      }
-    } else {
+    if (document != null && document.dirty.value && closing.none { it.key == key }) {
+      closing += PendingTabClose(key, document, key.tabTitle(openDocuments, openDocumentPaths), onClosed)
+    }
+    if (document == null || !document.dirty.value) {
       backStack.closeMainAreaTab(key, tabs)
       onClosed()
     }

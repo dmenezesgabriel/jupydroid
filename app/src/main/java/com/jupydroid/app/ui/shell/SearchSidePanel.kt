@@ -35,6 +35,7 @@ import com.jupydroid.app.domain.model.SearchQuery
 import com.jupydroid.app.domain.port.WorkspaceSearcher
 import com.jupydroid.app.theme.Spacing
 import com.jupydroid.app.ui.editor.codeTextStyle
+import com.jupydroid.app.ui.pluralOf
 
 /**
  * `workbench.view.search` - the workspace searched, where the find bar searches one document.
@@ -126,15 +127,12 @@ fun SearchSidePanel(
       // One slot, and the report wins it: `replaceAll` calls `clearMessage()` before appending its
       // own (`searchView.ts:842-845`), so a report and *"No results found"* are never both drawn.
       val report = state.report
-      if (report != null) {
-        item { SearchReplaceReport(report, onUndo = viewModel.replaceAll::undo) }
-      } else {
-        settledMessages(state)
-      }
+      if (report != null) item { SearchReplaceReport(report, onUndo = viewModel.replaceAll::undo) }
+      if (report == null) settledMessages(state)
       searchResults(
         results = state.results,
         collapsed = collapsed,
-        onToggleFile = { path -> collapsed = if (path in collapsed) collapsed - path else collapsed + path },
+        onToggleFile = { path -> collapsed = (collapsed - path).takeIf { path in collapsed } ?: (collapsed + path) },
         onOpenMatch = onOpenMatch,
       )
     }
@@ -226,8 +224,8 @@ private fun SearchBox(query: SearchQuery, onTextChanged: (String) -> Unit, onOpt
  * files"* is not English and the reference does not print it.
  */
 internal fun resultCountMessage(results: Int, files: Int): String {
-  val result = if (results == 1) "result" else "results"
-  val file = if (files == 1) "file" else "files"
+  val result = pluralOf(results, "result")
+  val file = pluralOf(files, "file")
   return "$results $result in $files $file"
 }
 

@@ -115,11 +115,11 @@ private fun CollapseAllEntries(someExpanded: Boolean?, onToggleAllCollapsed: () 
   FocusRingIconButton(
     onClick = onToggleAllCollapsed,
     modifier = Modifier.semantics {
-      contentDescription = if (someExpanded) COLLAPSE_ALL_TOC_ENTRIES else EXPAND_ALL_TOC_ENTRIES
+      contentDescription = COLLAPSE_ALL_TOC_ENTRIES.takeIf { someExpanded } ?: EXPAND_ALL_TOC_ENTRIES
     },
   ) {
     Icon(
-      imageVector = if (someExpanded) Icons.Filled.UnfoldLess else Icons.Filled.UnfoldMore,
+      imageVector = Icons.Filled.UnfoldLess.takeIf { someExpanded } ?: Icons.Filled.UnfoldMore,
       contentDescription = null,
     )
   }

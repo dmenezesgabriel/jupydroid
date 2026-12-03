@@ -110,12 +110,12 @@ private fun ReplaceChevron(shown: Boolean, onToggleShown: () -> Unit) {
     onClick = onToggleShown,
     modifier = Modifier
       .padding(start = Spacing.xs)
-      .semantics { contentDescription = if (shown) HIDE_REPLACE else SHOW_REPLACE },
+      .semantics { contentDescription = HIDE_REPLACE.takeIf { shown } ?: SHOW_REPLACE },
   ) {
     // The shape says which way the row is, so the label says what a tap will *do*, which is this
     // app's rule for every toggle.
     Icon(
-      if (shown) Icons.Filled.ExpandMore else Icons.AutoMirrored.Filled.KeyboardArrowRight,
+      Icons.Filled.ExpandMore.takeIf { shown } ?: Icons.AutoMirrored.Filled.KeyboardArrowRight,
       contentDescription = null,
     )
   }
@@ -145,7 +145,7 @@ private fun RowScope.ReplaceBox(
       SearchOptionToggle(
         glyph = PRESERVE_CASE_GLYPH,
         on = preserveCase,
-        label = if (preserveCase) REPLACE_VERBATIM else PRESERVE_CASE,
+        label = REPLACE_VERBATIM.takeIf { preserveCase } ?: PRESERVE_CASE,
         onToggle = onTogglePreserveCase,
       )
     },
