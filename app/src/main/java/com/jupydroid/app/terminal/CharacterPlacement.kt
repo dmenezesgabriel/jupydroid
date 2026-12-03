@@ -60,7 +60,11 @@ class CharacterPlacement(private val screen: TerminalScreen) {
   private fun wrapToNextRow() {
     screen.grid.rowAt(cursor.row).lineWrap = true
     cursor.column = cursor.leftMargin
-    if (cursor.row + 1 < cursor.bottomMargin) cursor.row++ else screen.scrollUpOneLine()
+    if (cursor.row + 1 >= cursor.bottomMargin) {
+      screen.scrollUpOneLine()
+      return
+    }
+    cursor.row++
   }
 
   /** Under IRM, shift the rest of the row right by the width about to be written over it. */
@@ -78,7 +82,8 @@ class CharacterPlacement(private val screen: TerminalScreen) {
    */
   private fun columnToWrite(width: Int): Int {
     val combining = width <= 0 && cursor.column > 0 && !cursor.aboutToAutoWrap
-    return maxOf(0, cursor.column - if (combining) 1 else 0)
+    val offset = 1.takeIf { combining } ?: 0
+    return maxOf(0, cursor.column - offset)
   }
 
   private companion object {

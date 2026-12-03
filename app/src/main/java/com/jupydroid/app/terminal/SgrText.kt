@@ -48,8 +48,13 @@ private class SgrReader(private val raw: String) {
     var at = 0
     while (at < raw.length) {
       val final = finalByteOfSequenceAt(at)
-      if (final < 0) text.append(raw[at]) else apply(raw.substring(at + INTRODUCER_LENGTH, final), raw[final])
-      at = if (final < 0) at + 1 else final + 1
+      if (final < 0) {
+        text.append(raw[at])
+        at++
+        continue
+      }
+      apply(raw.substring(at + INTRODUCER_LENGTH, final), raw[final])
+      at = final + 1
     }
     closeRun()
     return SgrText(text.toString(), runs.toList())

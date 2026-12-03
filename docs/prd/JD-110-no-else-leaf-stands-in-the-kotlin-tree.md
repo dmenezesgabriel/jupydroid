@@ -158,7 +158,7 @@ One TDD unit each (red → green → refactor), one conventional commit each. Ea
 - [x] T15a — `app/terminal` escape, dispatch and OSC: `EscapeParser`, `EscapeParameters`,
   `EscapeDispatch`, `OperatingSystemCommand`, `DeviceControlString`, `ModeSwitching`,
   `TerminalReporting`, `TerminalEmulator`, `CursorAddressing`.
-- [ ] T15b — `app/terminal` rendition and colours: `GraphicRendition`, `SgrText`, `ColorCommands`,
+- [x] T15b — `app/terminal` rendition and colours: `GraphicRendition`, `SgrText`, `ColorCommands`,
   `TerminalColors`, `CharacterWidth`, `CharacterPlacement`, `LineDrawingCharset`,
   `RectangularAttributes`, `TerminalCursor`.
 - [ ] T16 — `app/terminal` grid, rows, selection, encoding.

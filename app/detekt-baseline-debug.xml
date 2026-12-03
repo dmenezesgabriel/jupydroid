@@ -418,28 +418,16 @@
     
     
     
-    <ID>NoElse:CharacterPlacement.kt:CharacterPlacement$else</ID>
-    <ID>NoElse:CharacterWidth.kt:CharacterWidth$else</ID>
-    <ID>NoElse:CharacterWidth.kt:CharacterWidth$else -&gt; 1</ID>
-    <ID>NoElse:CharacterWidth.kt:CharacterWidth$else -&gt; return true</ID>
-    <ID>NoElse:ColorCommands.kt:ColorCommands$else</ID>
-    <ID>NoElse:ColorCommands.kt:ColorCommands$else -&gt; return false</ID>
-    
     <ID>NoElse:DocumentOpeners.kt:else</ID>
     
     
     
-    <ID>NoElse:GraphicRendition.kt:RenditionWalk$else</ID>
-    <ID>NoElse:GraphicRendition.kt:RenditionWalk$else -&gt; Unit</ID>
-    <ID>NoElse:GraphicRendition.kt:RenditionWalk$else -&gt; effect</ID>
-    <ID>NoElse:GraphicRendition.kt:RenditionWalk$else -&gt; effect = effectAfter(code)</ID>
     <ID>NoElse:GridReflow.kt:GridReflow$else</ID>
     <ID>NoElse:GridSelection.kt:GridSelection$else</ID>
     
     
     
     
-    <ID>NoElse:LineDrawingCharset.kt:LineDrawingCharset$else</ID>
     <ID>NoElse:MainActivity.kt:MainActivity$else</ID>
     <ID>NoElse:MainAreaTabs.kt:else -&gt; error( "mainAreaTabTitle: $this is not a main-area key " + "(Editor|FileEditor|ContributedDocument|Terminal|Console|Launcher|Settings|Licences)", )</ID>
     <ID>NoElse:MainAreaTabs.kt:else -&gt; null</ID>
@@ -450,7 +438,6 @@
     <ID>NoElse:PackedText.kt:else</ID>
     <ID>NoElse:RectangularAreas.kt:RectangularAreas$else</ID>
     <ID>NoElse:RectangularAreas.kt:RectangularAreas$else -&gt; Unit</ID>
-    <ID>NoElse:RectangularAttributes.kt:RectangularAttributes$else</ID>
     <ID>NoElse:RowRing.kt:RowRing$else</ID>
     <ID>NoElse:RowRing.kt:RowRing$else -&gt; shift</ID>
     <ID>NoElse:RowText.kt:RowText$else</ID>
@@ -462,14 +449,10 @@
     <ID>NoElse:SelectiveErasing.kt:SelectiveErasing$else</ID>
     <ID>NoElse:SelectiveErasing.kt:SelectiveErasing$else -&gt; Unit</ID>
     <ID>NoElse:SelectiveErasing.kt:SelectiveErasing$else -&gt; return</ID>
-    <ID>NoElse:SgrText.kt:SgrReader$else</ID>
     <ID>NoElse:ShellSidePane.kt:else</ID>
     <ID>NoElse:SidePanel.kt:else</ID>
     <ID>NoElse:SpacesHome.kt:else</ID>
     <ID>NoElse:Terminal.kt:else</ID>
-    <ID>NoElse:TerminalColors.kt:TerminalColors.Companion$else</ID>
-    <ID>NoElse:TerminalColors.kt:TerminalColors.Companion$else -&gt; return PARSE_FAILED</ID>
-    <ID>NoElse:TerminalCursor.kt:TerminalCursor$else</ID>
     <ID>NoElse:TerminalGrid.kt:GridCursor.Companion$else</ID>
     <ID>NoElse:TerminalGrid.kt:TerminalGrid$else</ID>
     <ID>NoElse:TerminalGrid.kt:TerminalGrid$else -&gt; style.effect and bits.inv()</ID>
