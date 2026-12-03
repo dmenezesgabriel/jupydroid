@@ -27,20 +27,36 @@ fun rememberLaunchHandler(
   onConsoleReady: (NotebookKernelSession) -> Unit,
 ): (LaunchedDocument) -> Unit = remember(backStack, openDocument, onConsoleReady) {
   { launched ->
-    when (launched) {
-      is LaunchedDocument.CreatedNotebook -> openDocument(launched.path)
-      is LaunchedDocument.CreatedFile -> openDocument(launched.path)
-      is LaunchedDocument.OpenedTerminal -> backStack.openTerminal(launched.name)
-      is LaunchedDocument.CreatedConsole -> {
-        onConsoleReady(launched.session)
-        backStack.openStandaloneConsole(launched.path, launched.title)
-      }
-    }
+    launched.openIn(backStack, openDocument, onConsoleReady)
     // `add(item, 'main', {ref: launcherId})` -> `launcher.dispose()`
     // (`launcher-extension/src/index.ts:95-106`): what a launcher card opens takes the launcher's
     // place, so the launcher it came from goes - and only that one. A document opened from the
     // browser is not a launch and leaves the launcher tab alone.
     backStack.remove(Launcher)
+  }
+}
+
+/**
+ * What a launched card opens, as the destination it names - [rememberLaunchHandler]'s mapping,
+ * kept out of the lambda the card is handed so the [when] does not nest inside it.
+ *
+ * ```
+ * LaunchedDocument.OpenedTerminal("base-1").openIn(backStack, openDocument, onConsoleReady)
+ * ```
+ */
+internal fun LaunchedDocument.openIn(
+  backStack: MutableList<NavKey>,
+  openDocument: (String) -> Unit,
+  onConsoleReady: (NotebookKernelSession) -> Unit,
+) {
+  when (this) {
+    is LaunchedDocument.CreatedNotebook -> openDocument(path)
+    is LaunchedDocument.CreatedFile -> openDocument(path)
+    is LaunchedDocument.OpenedTerminal -> backStack.openTerminal(name)
+    is LaunchedDocument.CreatedConsole -> {
+      onConsoleReady(session)
+      backStack.openStandaloneConsole(path, title)
+    }
   }
 }
 

@@ -139,11 +139,9 @@ class IPythonSyntax : SyntaxHighlighter {
       var level = depth
       for (at in lineStart until lineEnd) {
         if (maskedCovers(at)) continue
-        when (source[at]) {
-          '(', '[', '{' -> level++
-          ')', ']', '}' -> level--
-          '=' -> if (level == 0 && isBareAssign(at)) return at
-        }
+        val character = source[at]
+        if (character == '=' && level == 0 && isBareAssign(at)) return at
+        level += BRACKET_DEPTH_STEPS[character] ?: 0
       }
       return null
     }
@@ -181,6 +179,16 @@ class IPythonSyntax : SyntaxHighlighter {
 
 /** Chars that may precede an `=` without making it an assignment - `+=`, `:=`, `==` and kin. */
 private const val ASSIGN_PREFIXES = "=<>!+-*/%&|^~:@"
+
+/** One character's effect on the bracket depth the assignment scan keeps - a table, not branches. */
+private val BRACKET_DEPTH_STEPS = mapOf(
+  '(' to 1,
+  '[' to 1,
+  '{' to 1,
+  ')' to -1,
+  ']' to -1,
+  '}' to -1,
+)
 
 /** The reference's `(\w+)` run: a magic's name is letters, digits and `_`. */
 private fun wordEnd(source: String, from: Int): Int {

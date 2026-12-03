@@ -141,7 +141,7 @@ removes the last of them.
 - [x] T2 — Extend the census reader and its tests: count `NestedControlFlowDepth` findings per module
   and source set, print the depth histogram, and report the ids the baselines still hold; refuse a
   zero with no report read.
-- [ ] T3 — `app` root files, `domain`, `syntax`, `glob`, `richtext`, `terminal`: 19 sites.
+- [x] T3 — `app` root files, `domain`, `syntax`, `glob`, `richtext`, `terminal`: 19 sites.
 - [ ] T4 — `app/data` (space, disk, http, asset, intent): 46 sites.
 - [ ] T5 — `app/ui/editor` plain control-flow sites: guard clauses and extracted arm/loop bodies.
 - [ ] T6 — `app/ui` shell, spaces and explorer: 50 sites.

@@ -107,8 +107,6 @@
     <ID>NestedControlFlowDepth:AssetInstallScripts.kt:AssetInstallScripts$installScript</ID>
     <ID>NestedControlFlowDepth:BaseSpaceInstaller.kt:BaseSpaceInstaller$sweepStaleScriptLinks</ID>
     <ID>NestedControlFlowDepth:BaseSpaceTerminalGateway.kt:BaseSpaceTerminalGateway$attach</ID>
-    <ID>NestedControlFlowDepth:BracketPair.kt:insideUnclosedParen</ID>
-    <ID>NestedControlFlowDepth:BracketPair.kt:partnerOf</ID>
     <ID>NestedControlFlowDepth:Breadcrumb.kt:Breadcrumb</ID>
     <ID>NestedControlFlowDepth:BreakpointConditionDialog.kt:BreakpointConditionDialog</ID>
     <ID>NestedControlFlowDepth:CatalogInstallArea.kt:FailedInstall</ID>
@@ -138,11 +136,9 @@
     <ID>NestedControlFlowDepth:ConsoleActionsMenu.kt:ConsoleActionsMenu</ID>
     <ID>NestedControlFlowDepth:ConsoleInputRow.kt:ConsoleInputRow</ID>
     <ID>NestedControlFlowDepth:ConsoleTranscriptView.kt:ConsoleTranscript</ID>
-    <ID>NestedControlFlowDepth:ContributedDocument.kt:contributedDocumentEntry</ID>
     <ID>NestedControlFlowDepth:DebuggerControlBar.kt:DebuggerControlBar</ID>
     <ID>NestedControlFlowDepth:DebuggerPanel.kt:DebugStackRows</ID>
     <ID>NestedControlFlowDepth:DebuggerPanel.kt:VariableRow</ID>
-    <ID>NestedControlFlowDepth:DeletedDocumentSessions.kt:DeletedDocumentSessions$watchIn</ID>
     <ID>NestedControlFlowDepth:DiagnosticMarks.kt:DiagnosticDetailPopup</ID>
     <ID>NestedControlFlowDepth:DiagnosticMarks.kt:DiagnosticDetailRow</ID>
     <ID>NestedControlFlowDepth:DiagnosticSquiggles.kt:diagnosticSquiggles</ID>
@@ -157,9 +153,6 @@
     <ID>NestedControlFlowDepth:DiskWorkspaceFiles.kt:DiskWorkspaceFiles$copy</ID>
     <ID>NestedControlFlowDepth:DiskWorkspaceFiles.kt:DiskWorkspaceFiles$overwrite</ID>
     <ID>NestedControlFlowDepth:DiskWorkspaceSearcher.kt:DiskWorkspaceSearcher$pathsUnder</ID>
-    <ID>NestedControlFlowDepth:DocumentOpeners.kt:ImportedNotebookEffect</ID>
-    <ID>NestedControlFlowDepth:DocumentOpeners.kt:rememberDocumentOpener</ID>
-    <ID>NestedControlFlowDepth:DocumentOpeners.kt:rememberNewTerminal</ID>
     <ID>NestedControlFlowDepth:EditorBottomBars.kt:EditorBottomBars</ID>
     <ID>NestedControlFlowDepth:EditorCell.kt:EditorCell</ID>
     <ID>NestedControlFlowDepth:EditorCell.kt:cellAct</ID>
@@ -185,8 +178,6 @@
     <ID>NestedControlFlowDepth:HeadingAnchors.kt:headingsOnScreen</ID>
     <ID>NestedControlFlowDepth:HeadingCollapser.kt:HeadingCollapser</ID>
     <ID>NestedControlFlowDepth:HoverPopup.kt:HoverPopup</ID>
-    <ID>NestedControlFlowDepth:IPythonSyntax.kt:IPythonSyntax.LineMagicScan$firstAssignAtTopLevel</ID>
-    <ID>NestedControlFlowDepth:IPythonSyntax.kt:IPythonSyntax.LineMagicScan$run</ID>
     <ID>NestedControlFlowDepth:IdleServerStopper.kt:IdleServerStopper$onAppStopped</ID>
     <ID>NestedControlFlowDepth:InotifyWorkspaceWatcher.kt:InotifyWorkspaceWatcher$writesTo</ID>
     <ID>NestedControlFlowDepth:IntentErrorLogSharer.kt:IntentErrorLogSharer$writeBundle</ID>
@@ -197,11 +188,9 @@
     <ID>NestedControlFlowDepth:KernelHistoryEntries.kt:KernelHistoryEntries$of</ID>
     <ID>NestedControlFlowDepth:KernelLifecycle.kt:SessionRest$get</ID>
     <ID>NestedControlFlowDepth:KernelMenu.kt:KernelMenu</ID>
-    <ID>NestedControlFlowDepth:KernelPicker.kt:markSelected</ID>
     <ID>NestedControlFlowDepth:KernelPickerDialog.kt:KernelPickerDialog</ID>
     <ID>NestedControlFlowDepth:LandingOnAMatch.kt:LandingOnAMatch</ID>
     <ID>NestedControlFlowDepth:LandingOnDefinition.kt:LandingOnDefinition</ID>
-    <ID>NestedControlFlowDepth:LauncherNavigation.kt:rememberLaunchHandler</ID>
     <ID>NestedControlFlowDepth:LauncherScreen.kt:LauncherCard</ID>
     <ID>NestedControlFlowDepth:LauncherScreen.kt:LauncherScreen</ID>
     <ID>NestedControlFlowDepth:LauncherScreen.kt:LauncherSection</ID>
@@ -215,7 +204,6 @@
     <ID>NestedControlFlowDepth:LspWire.kt:LspWire$didChangeParams</ID>
     <ID>NestedControlFlowDepth:LspWire.kt:LspWire$initializeParams</ID>
     <ID>NestedControlFlowDepth:LspWire.kt:LspWire$rangeFormattingParams</ID>
-    <ID>NestedControlFlowDepth:MainActivity.kt:MainActivity$onCreate</ID>
     <ID>NestedControlFlowDepth:MainAreaCloseGate.kt:rememberMainAreaCloseGate</ID>
     <ID>NestedControlFlowDepth:MainAreaTab.kt:MainAreaTab</ID>
     <ID>NestedControlFlowDepth:MainAreaTabStrip.kt:MainAreaTabStrip</ID>
@@ -224,7 +212,6 @@
     <ID>NestedControlFlowDepth:MimeBundleLines.kt:splitLines</ID>
     <ID>NestedControlFlowDepth:ModeSwitching.kt:ModeSwitching$applyPrivate</ID>
     <ID>NestedControlFlowDepth:MoreRail.kt:MoreRail</ID>
-    <ID>NestedControlFlowDepth:Navigation.kt:MainNavigation</ID>
     <ID>NestedControlFlowDepth:NotebookActionsMenu.kt:ExportPicker</ID>
     <ID>NestedControlFlowDepth:NotebookActionsMenu.kt:NotebookActionsMenu</ID>
     <ID>NestedControlFlowDepth:NotebookBar.kt:NotebookBar</ID>
@@ -261,13 +248,9 @@
     <ID>NestedControlFlowDepth:RecentsActionsMenu.kt:RecentsActionsMenu</ID>
     <ID>NestedControlFlowDepth:RecentsSection.kt:RecentsHeading</ID>
     <ID>NestedControlFlowDepth:RecentsSection.kt:recentsSection</ID>
-    <ID>NestedControlFlowDepth:RectangularAreas.kt:RectangularAreas$paint</ID>
     <ID>NestedControlFlowDepth:RenameSymbolDialog.kt:RenameSymbolDialog</ID>
-    <ID>NestedControlFlowDepth:RichInlineStyles.kt:appendInlines</ID>
     <ID>NestedControlFlowDepth:RichTable.kt:RichTable</ID>
     <ID>NestedControlFlowDepth:RichText.kt:ListBlockText</ID>
-    <ID>NestedControlFlowDepth:RowText.kt:RowText$findStartOfColumn</ID>
-    <ID>NestedControlFlowDepth:RowText.kt:RowText$startsWideCharacterAt</ID>
     <ID>NestedControlFlowDepth:RunningPanelViewModel.kt:RunningPanelViewModel$shutdownAllSessions</ID>
     <ID>NestedControlFlowDepth:RunningPanelViewModel.kt:RunningPanelViewModel$shutdownAllTerminals</ID>
     <ID>NestedControlFlowDepth:RunningSidePanel.kt:RunningRow</ID>
@@ -287,12 +270,8 @@
     <ID>NestedControlFlowDepth:SearchScopeBoxes.kt:SearchScopeBoxes</ID>
     <ID>NestedControlFlowDepth:SearchSidePanel.kt:SearchSidePanel</ID>
     <ID>NestedControlFlowDepth:SelectionTopBar.kt:SelectionTopBar</ID>
-    <ID>NestedControlFlowDepth:SelectiveErasing.kt:SelectiveErasing$eraseCells</ID>
     <ID>NestedControlFlowDepth:SettingsScreen.kt:SettingsScreen</ID>
     <ID>NestedControlFlowDepth:SettingsScreen.kt:SettingsStepperRow</ID>
-    <ID>NestedControlFlowDepth:ShellSidePane.kt:ShellSidePane</ID>
-    <ID>NestedControlFlowDepth:ShellSyntax.kt:ShellScan$doubleQuoted</ID>
-    <ID>NestedControlFlowDepth:ShellSyntax.kt:ShellScan$expansion</ID>
     <ID>NestedControlFlowDepth:SiblingLaunchCodec.kt:SiblingLaunchCodec$writeRequest</ID>
     <ID>NestedControlFlowDepth:SiblingProotTranslation.kt:SiblingProotTranslation.ArgvOption$asBind</ID>
     <ID>NestedControlFlowDepth:SiblingSpawnSession.kt:SiblingSpawnSession$pumpFramesIn</ID>
@@ -314,7 +293,6 @@
     <ID>NestedControlFlowDepth:SpacesViewModel.kt:SpacesViewModel$readSpaceSettings</ID>
     <ID>NestedControlFlowDepth:StdioLanguageServer.kt:StdioLanguageServer.RunningServer$shutDown</ID>
     <ID>NestedControlFlowDepth:StdioLanguageServer.kt:StdioLanguageServer.ServerPool$startServer</ID>
-    <ID>NestedControlFlowDepth:StreamFold.kt:streamTokensOf</ID>
     <ID>NestedControlFlowDepth:SymbolRow.kt:SymbolRow</ID>
     <ID>NestedControlFlowDepth:TabDelete.kt:rememberTabDelete</ID>
     <ID>NestedControlFlowDepth:TabDuplicate.kt:rememberTabDuplicate</ID>
@@ -324,7 +302,6 @@
     <ID>NestedControlFlowDepth:TarEntryWriter.kt:TarEntryWriter$apply</ID>
     <ID>NestedControlFlowDepth:TarZstdExtractor.kt:TarZstdExtractor$decode</ID>
     <ID>NestedControlFlowDepth:TarZstdExtractor.kt:TarZstdExtractor$extract</ID>
-    <ID>NestedControlFlowDepth:Terminal.kt:terminalEntry</ID>
     <ID>NestedControlFlowDepth:TerminalActionsMenu.kt:TerminalActionsMenu</ID>
     <ID>NestedControlFlowDepth:TerminalCanvas.kt:TerminalCanvas</ID>
     <ID>NestedControlFlowDepth:TerminalExtraKeysRow.kt:TerminalExtraKeysRow</ID>

@@ -88,8 +88,7 @@ private class ShellScan(private val source: String) {
     while (at < source.length && source[at] != '"') {
       val expansionHere = source[at] == '$' && at + 1 < source.length && source[at + 1].opensExpansion()
       if (!expansionHere) {
-        val step = 2.takeIf { source[at] == '\\' } ?: 1
-        at = minOf(at + step, source.length)
+        at = minOf(at + escapedStep(source[at]), source.length)
         continue
       }
       add(segment, at, SyntaxKind.STRING)
@@ -168,6 +167,9 @@ private val KEYWORDS = setOf(
   "if", "then", "do", "else", "elif", "while", "until", "for", "in", "esac", "fi", "fin", "fil",
   "done", "exit", "set", "unset", "export", "function", "case", "true", "false",
 )
+
+/** How far one character moves the scan inside a double-quoted string: a backslash skips its pair. */
+private fun escapedStep(character: Char): Int = 2.takeIf { character == '\\' } ?: 1
 
 /** The reference's `commonCommands`, verbatim. */
 private val COMMANDS = setOf(

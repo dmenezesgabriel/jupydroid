@@ -43,14 +43,25 @@ private val STREAM_CONTROLS = charArrayOf('\n', '\b', '\r')
 private fun streamTokensOf(chunk: String): Sequence<String> = sequence {
   var start = 0
   while (start < chunk.length) {
-    val control = chunk.indexOfAny(STREAM_CONTROLS, start)
-    val found = control >= 0 && control != start
-    val length = chunk.length
-    val textEnd = length.takeIf { control == -1 }
-    val end = control.takeIf { found } ?: textEnd ?: start + 1
-    yield(chunk.substring(start, end))
-    start = end
+    val token = tokenAt(chunk, start)
+    yield(token.text)
+    start = token.next
   }
+}
+
+/** One token of a chunk, and the index the token after it starts at. */
+private class StreamToken(val text: String, val next: Int)
+
+/**
+ * The token at [start]: the run of text up to the next control character, or the control
+ * character alone when one opens the run. The scan moves by tokens, so a chunk's text is copied
+ * once per token and never re-walked looking for where the last one ended.
+ */
+private fun tokenAt(chunk: String, start: Int): StreamToken {
+  val control = chunk.indexOfAny(STREAM_CONTROLS, start)
+  if (control < 0) return StreamToken(chunk.substring(start), chunk.length)
+  val next = control.takeIf { it > start } ?: start + 1
+  return StreamToken(chunk.substring(start, next), next)
 }
 
 /**

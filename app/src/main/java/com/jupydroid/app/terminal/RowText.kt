@@ -63,10 +63,9 @@ internal class RowText(private val columns: Int) {
       val codePoint = codePointAt(chars, charIndex)
       charIndex += charCountAt(chars, charIndex)
       val width = CharacterWidth.of(codePoint)
-      if (width > 0) {
-        if (currentColumn == column) return width == 2
-        currentColumn += width
-      }
+      if (width == 0) continue
+      if (currentColumn == column) return width == 2
+      currentColumn += width
     }
     return false
   }

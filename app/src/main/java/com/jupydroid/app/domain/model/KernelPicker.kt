@@ -154,23 +154,30 @@ private fun List<KernelPickGroup>.markSelected(
     val options = group.options
     group.copy(
       options = options.map { option ->
-        val marked = option.marked(specs, preference.name, kernelId, kernelDisplayName)
-        val selected = option.copy(selected = true)
-        selected.takeIf { marked } ?: option
+        option.selectedWhenMarked(specs, preference.name, kernelId, kernelDisplayName)
       },
     )
   }
 }
 
-private fun KernelPickOption.marked(
+/**
+ * [this] selected when it is the marked one, itself otherwise - the reference's marking pass
+ * (`:1805-1833`) as one cell: the session's own kernel id first, then the display name the bar
+ * already shows, then the persisted spec name.
+ */
+private fun KernelPickOption.selectedWhenMarked(
   specs: KernelSpecModels,
   preferredName: String?,
   kernelId: String?,
   kernelDisplayName: String?,
-): Boolean = when (val choice = choice) {
-  null -> false
-  is KernelChoice.Running -> kernelId != null && choice.kernelId == kernelId
-  is KernelChoice.Spec -> choice.matches(preferredName, kernelId, kernelDisplayName, specs)
+): KernelPickOption {
+  val matches = when (val choice = choice) {
+    null -> false
+    is KernelChoice.Running -> kernelId != null && choice.kernelId == kernelId
+    is KernelChoice.Spec -> choice.matches(preferredName, kernelId, kernelDisplayName, specs)
+  }
+  val selected = copy(selected = true)
+  return selected.takeIf { matches } ?: this
 }
 
 /** A spec row's three name checks, in the reference's order: id, display name, then stored name. */

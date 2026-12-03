@@ -74,10 +74,17 @@ class SelectiveErasing(private val screen: TerminalScreen) {
   private fun eraseCells(fromColumn: Int, fromRow: Int, toColumn: Int, toRow: Int) {
     for (row in fromRow until toRow) {
       for (column in fromColumn until toColumn) {
-        if (screen.grid.styleAt(row, column).effect and CellStyle.PROTECTED != 0) continue
-        screen.grid.setChar(column, row, ' '.code, screen.currentStyle)
+        eraseCell(row, column)
       }
     }
+  }
+
+  /** One cell of an erase: a protected cell keeps its character and its style. */
+  private fun eraseCell(row: Int, column: Int) {
+    val grid = screen.grid
+    val found = grid.styleAt(row, column)
+    if (found.effect and CellStyle.PROTECTED != 0) return
+    grid.setChar(column, row, ' '.code, screen.currentStyle)
   }
 
   private companion object {

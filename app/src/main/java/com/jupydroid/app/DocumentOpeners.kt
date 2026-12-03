@@ -1,6 +1,5 @@
 package com.jupydroid.app
 
-import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -19,7 +18,6 @@ import com.jupydroid.app.domain.port.TerminalGateway
 import com.jupydroid.app.domain.port.WorkspaceRepository
 import com.jupydroid.app.import.SharedNotebook
 import com.jupydroid.extension.api.DocumentContribution
-import kotlinx.coroutines.launch
 
 /**
  * `docmanager:open` on a path: the editor kind the suffix names, revealed rather than pushed a
@@ -103,12 +101,7 @@ internal fun rememberDocumentOpener(
   appContainer: AppContainer,
   openDocuments: OpenDocuments,
 ): (String) -> Unit = remember(backStack, appContainer, openDocuments) {
-  { path ->
-    backStack.openDocument(path, openDocuments, appContainer.documentContributions)
-    val ports = appContainer.portsOf(backStack.enteredSpaceId())
-    appContainer.applicationScope.launch { ports.recentDocuments.recordOpening(path) }
-    appContainer.applicationScope.launch { ports.documentCheckpoints.checkpointIfNone(path) }
-  }
+  { path -> openAndRecord(path, backStack, openDocuments, appContainer) }
 }
 
 /**
@@ -127,7 +120,7 @@ internal fun rememberDocumentOpener(
 internal fun rememberNewTerminal(backStack: MutableList<NavKey>, terminalGateway: TerminalGateway): (String) -> Unit {
   val scope = rememberCoroutineScope()
   return remember(backStack, terminalGateway, scope) {
-    { cwd -> scope.launch { backStack.openNewTerminal(terminalGateway, cwd) } }
+    { cwd -> openNewTerminalIn(scope, backStack, terminalGateway, cwd) }
   }
 }
 
@@ -176,15 +169,13 @@ internal fun ImportedNotebookEffect(
   val reportScope = rememberCoroutineScope()
   LaunchedEffect(sharedNotebook) {
     sharedNotebook?.let { shared ->
-      backStack.importNotebook(
+      backStack.importSharedNotebook(
         shared,
-        appContainer::portsOf,
-        appContainer.spaceServers,
-        appContainer.sharedDocumentReader,
-        { message -> reportScope.launch { importReports.showSnackbar(message, duration = SnackbarDuration.Long) } },
+        appContainer,
+        openDocument,
+        onImportConsumed,
+        importReports.showLater(reportScope),
       )
-        ?.let(openDocument)
-      onImportConsumed()
     }
   }
 }

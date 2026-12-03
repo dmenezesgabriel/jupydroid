@@ -38,12 +38,13 @@ internal fun EntryProviderScope<NavKey>.terminalEntry(
   tabbedPane: @Composable (@Composable (saveTabAs: (NavKey) -> Unit) -> Unit) -> Unit,
 ) {
   entry<Terminal>(metadata = ListDetailSceneStrategy.detailPane()) { terminal ->
+    // `term.onTitleChange` → `title.label` - the tab, so the strip's map is what hears it.
+    val onTitleChanged: (String?) -> Unit = { title -> liveTabTitles.titleChanged(terminal, title) }
     tabbedPane {
       TerminalPaneScreen(
         session = TerminalSession(terminal.name),
         terminalGateway = terminalGateway,
-        // `term.onTitleChange` → `title.label` - the tab, so the strip's map is what hears it.
-        onTitleChanged = { title -> liveTabTitles.titleChanged(terminal, title) },
+        onTitleChanged = onTitleChanged,
         terminalSettingsRepository = terminalSettings,
       )
     }

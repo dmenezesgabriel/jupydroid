@@ -35,7 +35,13 @@ class DeletedDocumentSessions(private val changes: Flow<WorkspaceChange>, privat
    * `Deleted` and its `Renamed`.
    */
   fun watchIn(scope: CoroutineScope): Job = scope.launch {
-    changes.filterIsInstance<WorkspaceChange.Deleted>().collect { launch { stopIfNeeded(it.path) } }
+    val deletions = changes.filterIsInstance<WorkspaceChange.Deleted>()
+    deletions.collect { deletion -> stopInBackground(deletion.path) }
+  }
+
+  /** One stop, on its own coroutine, so a held shutdown never blocks the next announcement. */
+  private fun CoroutineScope.stopInBackground(path: String) {
+    launch { stopIfNeeded(path) }
   }
 
   /**

@@ -121,11 +121,7 @@ class RectangularAreas(private val screen: TerminalScreen) {
     val styleInForce = screen.currentStyle
     for (row in bounds.top - 1 until bounds.bottom) {
       for (column in bounds.left - 1 until bounds.right) {
-        val found = grid.styleAt(row, column)
-        if (selective && found.effect and CellStyle.PROTECTED != 0) continue
-        var written = styleInForce
-        if (selective) written = found
-        grid.setChar(column, row, fillChar, written)
+        grid.paintCell(row, column, fillChar, selective, styleInForce)
       }
     }
   }
@@ -162,4 +158,12 @@ class RectangularAreas(private val screen: TerminalScreen) {
     val PRINTABLE = 32..126
     val PRINTABLE_HIGH = 160..255
   }
+}
+
+/** One cell of a rectangular fill, protected cells spared only when the erase is selective. */
+private fun TerminalGrid.paintCell(row: Int, column: Int, fillChar: Int, selective: Boolean, styleInForce: CellStyle) {
+  val found = styleAt(row, column)
+  if (selective && found.effect and CellStyle.PROTECTED != 0) return
+  val written = found.takeIf { selective } ?: styleInForce
+  setChar(column, row, fillChar, written)
 }
