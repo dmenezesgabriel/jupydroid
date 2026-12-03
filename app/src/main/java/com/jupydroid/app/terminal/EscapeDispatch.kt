@@ -33,6 +33,8 @@ class EscapeDispatch(
 ) {
   private val grid get() = screen.grid
   private val cursor get() = screen.cursor
+  private val modes get() = screen.modes
+  private val tabs get() = cursor.tabs
 
   /**
    * What DECBI and DECFI blank the column they open with: the current colours and **no effects**,
@@ -41,19 +43,25 @@ class EscapeDispatch(
   private val blankStyle: CellStyle
     get() = CellStyle.encode(screen.currentStyle.foreColor, screen.currentStyle.backColor, 0)
 
+  /**
+   * The bytes after `ESC` that open a state of their own, and where each goes. `]` and `P` empty
+   * their string's buffer on the way in, which is why their rows are calls rather than states.
+   */
+  private val introducers: Map<Int, () -> EscapeState> = mapOf(
+    POUND to { EscapeState.EscapePound },
+    LEFT_PARENTHESIS to { EscapeState.DesignateG0 },
+    RIGHT_PARENTHESIS to { EscapeState.DesignateG1 },
+    CONTROL_SEQUENCE_INTRODUCER to { EscapeState.ControlSequence },
+    OPERATING_SYSTEM_COMMAND to strings::startString,
+    DEVICE_CONTROL_STRING to deviceControl::startString,
+    APPLICATION_PROGRAM_COMMAND to { EscapeState.ApplicationProgramCommand },
+  )
+
   /** Where the sequence goes next. Everything that is not an introducer is applied and ends here. */
-  fun introduce(codePoint: Int): EscapeState = when (codePoint) {
-    POUND -> EscapeState.EscapePound
-    LEFT_PARENTHESIS -> EscapeState.DesignateG0
-    RIGHT_PARENTHESIS -> EscapeState.DesignateG1
-    CONTROL_SEQUENCE_INTRODUCER -> EscapeState.ControlSequence
-    OPERATING_SYSTEM_COMMAND -> strings.startString()
-    DEVICE_CONTROL_STRING -> deviceControl.startString()
-    APPLICATION_PROGRAM_COMMAND -> EscapeState.ApplicationProgramCommand
-    else -> {
-      applyCommand(codePoint)
-      EscapeState.Ground
-    }
+  fun introduce(codePoint: Int): EscapeState {
+    introducers[codePoint]?.let { return it() }
+    applyCommand(codePoint)
+    return EscapeState.Ground
   }
 
   /** `ESC ( C`: `0` designates the DEC Special Graphics set into G0, anything else ASCII. */
@@ -85,22 +93,23 @@ class EscapeDispatch(
    * those - the reference gives them arms of their own and both are empty, and it writes `'0'`
    * where SS3 is `'O'`, which no screen can tell apart from an unknown byte.
    */
+  private val commands: Map<Int, () -> Unit> = mapOf(
+    BACK_INDEX to ::backIndex,
+    SAVE_CURSOR to screen::saveCursor,
+    RESTORE_CURSOR to screen::restoreCursor,
+    FORWARD_INDEX to ::forwardIndex,
+    INDEX to screen::newLine,
+    NEXT_LINE to ::nextLine,
+    LOWER_LEFT to cursor::moveToLowerLeft,
+    TAB_SET to tabs::setAtCursor,
+    REVERSE_INDEX to ::reverseIndex,
+    RESET_TO_INITIAL_STATE to ::resetToInitialState,
+    APPLICATION_KEYPAD to { modes.set(DecMode.APPLICATION_KEYPAD, true) },
+    NUMERIC_KEYPAD to { modes.set(DecMode.APPLICATION_KEYPAD, false) },
+  )
+
   private fun applyCommand(codePoint: Int) {
-    when (codePoint) {
-      BACK_INDEX -> backIndex()
-      SAVE_CURSOR -> screen.saveCursor()
-      RESTORE_CURSOR -> screen.restoreCursor()
-      FORWARD_INDEX -> forwardIndex()
-      INDEX -> screen.newLine()
-      NEXT_LINE -> nextLine()
-      LOWER_LEFT -> cursor.moveToLowerLeft()
-      TAB_SET -> cursor.tabs.setAtCursor()
-      REVERSE_INDEX -> reverseIndex()
-      RESET_TO_INITIAL_STATE -> resetToInitialState()
-      APPLICATION_KEYPAD -> screen.modes.set(DecMode.APPLICATION_KEYPAD, true)
-      NUMERIC_KEYPAD -> screen.modes.set(DecMode.APPLICATION_KEYPAD, false)
-      else -> Unit
-    }
+    commands[codePoint]?.invoke()
   }
 
   /**
@@ -109,7 +118,8 @@ class EscapeDispatch(
    * `ScrollRegionTest.nextLineRespectsTheLeftMargin` is what makes the two differ.
    */
   private fun nextLine() {
-    cursor.moveToColumn(if (screen.modes.isSet(DecMode.ORIGIN)) cursor.leftMargin else 0)
+    val leftMargin = cursor.leftMargin
+    cursor.moveToColumn(leftMargin.takeIf { modes.isSet(DecMode.ORIGIN) } ?: 0)
     screen.newLine()
   }
 

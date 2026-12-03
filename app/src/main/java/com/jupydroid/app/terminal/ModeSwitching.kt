@@ -20,15 +20,21 @@ class ModeSwitching(private val screen: TerminalScreen) {
 
   /** `CSI ?` ended by [finalByte]. Anything but `h l s r` is swallowed with its parameters. */
   fun applyPrivate(finalByte: Int, parameters: EscapeParameters) {
+    val applyToEach = privateModeChanges[finalByte] ?: return
     val codes = (0 until maxOf(1, parameters.count)).map { parameters.at(it, 0, treatZeroAsDefault = false) }
-    when (finalByte) {
-      SET -> codes.forEach { setOrReset(it, on = true) }
-      RESET -> codes.forEach { setOrReset(it, on = false) }
-      MARK -> codes.forEach { code -> DecMode.ofCode(code)?.let(modes::mark) }
-      RECALL -> codes.forEach { code -> DecMode.ofCode(code)?.let { setOrReset(code, modes.recalled(it)) } }
-      else -> Unit
-    }
+    codes.forEach(applyToEach)
   }
+
+  /**
+   * What each of the four private-mode final bytes does to one mode number. A byte with no row is
+   * swallowed with its parameters.
+   */
+  private val privateModeChanges: Map<Int, (Int) -> Unit> = mapOf(
+    SET to { code -> setOrReset(code, on = true) },
+    RESET to { code -> setOrReset(code, on = false) },
+    MARK to { code -> DecMode.ofCode(code)?.let(modes::mark) },
+    RECALL to { code -> DecMode.ofCode(code)?.let { setOrReset(code, modes.recalled(it)) } },
+  )
 
   /** The ANSI modes, which carry no `?`. Only IRM has state here; the reference implements no other. */
   fun applyAnsi(finalByte: Int, parameters: EscapeParameters): Boolean {
@@ -45,15 +51,26 @@ class ModeSwitching(private val screen: TerminalScreen) {
    */
   private fun setOrReset(code: Int, on: Boolean) {
     DecMode.ofCode(code)?.let { modes.set(it, on) }
-    when (code) {
-      COLUMN_MODE -> resetToColumnMode()
-      ORIGIN_MODE -> if (on) screen.cursor.moveWithinMargins(0, 0, originMode = true)
-      LEFT_RIGHT_MARGIN_MODE -> if (!on) screen.cursor.resetHorizontalMargins()
-      SAVE_CURSOR -> if (on) screen.saveCursor() else screen.restoreCursor()
-      in ALTERNATE_SCREEN -> useAlternateScreen(on)
-      else -> Unit
-    }
+    if (code in ALTERNATE_SCREEN) return useAlternateScreen(on)
+    modeSideEffects[code]?.invoke(on)
   }
+
+  /**
+   * The side effects of a mode number, keyed by the number: DECCOLM, DECOM, DECLRMM's margins and
+   * `1048`'s cursor. The alternate screen is a range of numbers rather than one, so it is the
+   * guard above.
+   */
+  private val modeSideEffects: Map<Int, (Boolean) -> Unit> = mapOf(
+    COLUMN_MODE to { _ -> resetToColumnMode() },
+    ORIGIN_MODE to { on -> if (on) screen.cursor.moveWithinMargins(0, 0, originMode = true) },
+    LEFT_RIGHT_MARGIN_MODE to { on -> if (!on) screen.cursor.resetHorizontalMargins() },
+    SAVE_CURSOR to { on ->
+      when (on) {
+        true -> screen.saveCursor()
+        false -> screen.restoreCursor()
+      }
+    },
+  )
 
   /**
    * `CSI ? 47`/`1047`/`1049`, which the reference implements as **one arm**: entering saves the

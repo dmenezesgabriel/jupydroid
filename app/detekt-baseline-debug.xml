@@ -424,26 +424,11 @@
     <ID>NoElse:CharacterWidth.kt:CharacterWidth$else -&gt; return true</ID>
     <ID>NoElse:ColorCommands.kt:ColorCommands$else</ID>
     <ID>NoElse:ColorCommands.kt:ColorCommands$else -&gt; return false</ID>
-    <ID>NoElse:CursorAddressing.kt:CursorAddressing$else -&gt; return false</ID>
     
-    <ID>NoElse:DeviceControlString.kt:DeviceControlString$else -&gt; Unit</ID>
-    <ID>NoElse:DeviceControlString.kt:DeviceControlString$else -&gt; collectOrOverflow(codePoint)</ID>
     <ID>NoElse:DocumentOpeners.kt:else</ID>
     
     
     
-    <ID>NoElse:EscapeDispatch.kt:EscapeDispatch$else</ID>
-    <ID>NoElse:EscapeDispatch.kt:EscapeDispatch$else -&gt; Unit</ID>
-    <ID>NoElse:EscapeDispatch.kt:EscapeDispatch$else -&gt; { applyCommand(codePoint) EscapeState.Ground }</ID>
-    <ID>NoElse:EscapeParameters.kt:EscapeParameters$else</ID>
-    <ID>NoElse:EscapeParameters.kt:EscapeParameters$else -&gt; false</ID>
-    <ID>NoElse:EscapeParser.kt:EscapeParser$else</ID>
-    <ID>NoElse:EscapeParser.kt:EscapeParser$else -&gt; EscapeState.Ground</ID>
-    <ID>NoElse:EscapeParser.kt:EscapeParser$else -&gt; Unit</ID>
-    <ID>NoElse:EscapeParser.kt:EscapeParser$else -&gt; applyFinalByte(codePoint)</ID>
-    <ID>NoElse:EscapeParser.kt:EscapeParser$else -&gt; edits.apply(codePoint, parameters)</ID>
-    <ID>NoElse:EscapeParser.kt:EscapeParser$else -&gt; { if (codePoint == SECONDARY_ATTRIBUTES) reporting.replySecondaryAttributes() EscapeState.Ground }</ID>
-    <ID>NoElse:EscapeParser.kt:EscapeParser$else -&gt; { switches.applyPrivate(codePoint, parameters) EscapeState.Ground }</ID>
     <ID>NoElse:GraphicRendition.kt:RenditionWalk$else</ID>
     <ID>NoElse:GraphicRendition.kt:RenditionWalk$else -&gt; Unit</ID>
     <ID>NoElse:GraphicRendition.kt:RenditionWalk$else -&gt; effect</ID>
@@ -458,15 +443,10 @@
     <ID>NoElse:MainActivity.kt:MainActivity$else</ID>
     <ID>NoElse:MainAreaTabs.kt:else -&gt; error( "mainAreaTabTitle: $this is not a main-area key " + "(Editor|FileEditor|ContributedDocument|Terminal|Console|Launcher|Settings|Licences)", )</ID>
     <ID>NoElse:MainAreaTabs.kt:else -&gt; null</ID>
-    <ID>NoElse:ModeSwitching.kt:ModeSwitching$else</ID>
-    <ID>NoElse:ModeSwitching.kt:ModeSwitching$else -&gt; Unit</ID>
     <ID>NoElse:Navigation.kt:else</ID>
     
     
     
-    <ID>NoElse:OperatingSystemCommand.kt:OperatingSystemCommand$else</ID>
-    <ID>NoElse:OperatingSystemCommand.kt:OperatingSystemCommand$else -&gt; EscapeState.Ground</ID>
-    <ID>NoElse:OperatingSystemCommand.kt:OperatingSystemCommand$else -&gt; Unit</ID>
     <ID>NoElse:PackedText.kt:else</ID>
     <ID>NoElse:RectangularAreas.kt:RectangularAreas$else</ID>
     <ID>NoElse:RectangularAreas.kt:RectangularAreas$else -&gt; Unit</ID>
@@ -490,17 +470,9 @@
     <ID>NoElse:TerminalColors.kt:TerminalColors.Companion$else</ID>
     <ID>NoElse:TerminalColors.kt:TerminalColors.Companion$else -&gt; return PARSE_FAILED</ID>
     <ID>NoElse:TerminalCursor.kt:TerminalCursor$else</ID>
-    <ID>NoElse:TerminalEmulator.kt:TerminalEmulator$else</ID>
-    <ID>NoElse:TerminalEmulator.kt:TerminalEmulator$else -&gt; parser.start()</ID>
-    <ID>NoElse:TerminalEmulator.kt:TerminalEmulator$else -&gt; return false</ID>
-    <ID>NoElse:TerminalEmulator.kt:TerminalEmulator.Companion$else</ID>
     <ID>NoElse:TerminalGrid.kt:GridCursor.Companion$else</ID>
     <ID>NoElse:TerminalGrid.kt:TerminalGrid$else</ID>
     <ID>NoElse:TerminalGrid.kt:TerminalGrid$else -&gt; style.effect and bits.inv()</ID>
-    <ID>NoElse:TerminalReporting.kt:TerminalReporting$else</ID>
-    <ID>NoElse:TerminalReporting.kt:TerminalReporting$else -&gt; DecMode.ofCode(mode)?.let { if (screen.modes.isSet(it)) SET else RESET } ?: UNRECOGNISED</ID>
-    <ID>NoElse:TerminalReporting.kt:TerminalReporting$else -&gt; Unit</ID>
-    <ID>NoElse:TerminalReporting.kt:TerminalReporting$else -&gt; return false</ID>
     <ID>NoElse:TerminalRow.kt:TerminalRow$else</ID>
     <ID>NoElse:Utf8Decoder.kt:Utf8Decoder$else</ID>
     <ID>NoElse:Utf8Decoder.kt:Utf8Decoder$else -&gt; 0</ID>
