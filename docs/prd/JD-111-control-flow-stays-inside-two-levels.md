@@ -58,7 +58,7 @@ No reference has the rule, so the inventory is ours.
 | What counts and what does not, pinned as Kotlin | `detekt-rules/src/test/resources/cases/NestedControlFlow.kt` |
 | Activation and the adopted depth | `config/detekt/detekt.yml` (`jupydroid.NestedControlFlowDepth.allowedDepth: 2`) |
 | The ratchet, one per compilation | `app/detekt-baseline-{debug,debugUnitTest,debugAndroidTest}.xml`, `extension-api/…`, `extensions/{git,ai}/…`, `detekt-rules/…` |
-| The report reader a census builds on | `scripts/read_no_else_census.py` and `scripts/read_no_else_census_test.py` |
+| The report reader a census builds on | `scripts/read_calisthenics_census.py` and `scripts/read_calisthenics_census_test.py` |
 | The gate that runs it | the per-compilation detekt tasks named in `.pre-commit-config.yaml` |
 
 ## Trade-offs and what we adopt
@@ -83,12 +83,12 @@ per decision:
 |---|---|---|---|
 | The predicate | `NestedControlFlowDepth.kt` + `NestedControlFlow.kt` | none has one | present and complete |
 | The rule in the gate | active at `allowedDepth: 2`, per-compilation tasks | — | present and complete |
-| The debt | 648 findings suppressed by eleven baselines: `:app` main 238, test 104, androidTest 241; `:extensions:ai` main 25, test 31; `:extensions:git` main 1, test 2; `:extension-api` main 1, test 1; `:detekt-rules` main 1, test 3 | — | present and **suppressed by baselines** |
-| The census | the `NoElse` script reads the same reports, but only `NoElse` findings | — | a depth census is absent; this item adds it |
+| The debt | 611 findings, and eleven baselines holding 644 `NestedControlFlowDepth:` ids — 33 of them stale, naming a function that no longer nests that deep: `:app` main 211, test 100, androidTest 239; `:extensions:ai` main 25, test 31; `:extensions:git` main 1, test 2; `:extension-api` main 1, test 1; `:detekt-rules` and `:call-graph` none | — | present and **suppressed by baselines** |
+| The census | `scripts/read_calisthenics_census.py` reads the same reports for both rules and prints the depth histogram and each rule's baseline ids | — | present and complete |
 
-The `:app` main debt by area: `ui` 158 (editor 73, shell 25, spaces 15, explorer 11, terminal 10,
-settings 8, environments 4, launcher 4, console 3, fileeditor 2, dialogs and breadcrumb 3), `data`
-51, root files 9, `syntax` 7, `terminal` 6, `domain` 5, `glob` 1, `richtext` 1.
+The `:app` main debt by area: `ui` 146 (editor 64, shell 25, spaces 14, explorer 11, terminal 8,
+settings 8, environments 4, launcher 4, console 3, fileeditor 2, dialogs and breadcrumb 3), `data` 46,
+root files 9, `syntax` 3, `terminal` 3, `domain` 3, `richtext` 1.
 
 ## Deviations
 
@@ -109,9 +109,10 @@ All settled before the work began:
 - **Adopted depth** — 2, the config's value and the stated rule; depth 3+ is the debt.
 - **The repair shapes** —
   [ADR-0188](../adr/0188-a-function-past-two-levels-hands-its-inner-block-to-a-named-unit.md).
-- **Census tooling** — the tested reader behind `scripts/read_no_else_census.py` is extended to
-  count `NestedControlFlowDepth` findings and their depth histogram, and refuses to print a zero
-  from no report; every commit body quotes the same command.
+- **Census tooling** — `scripts/read_calisthenics_census.py` prints the `NoElse` leaves and the
+  `NestedControlFlowDepth` findings per module and source set, the depth histogram, and the ids each
+  rule still has in the baselines; it refuses to print a zero from no report. Every commit body quotes
+  the same command.
 - **Ordering** — `src/main` by area, the lambda-driven Compose and `buildJsonObject` tail apart,
   then `src/test` and `src/androidTest`, then the extension modules' test sources.
 - **Evidence** — one measurement plus one smoke flow; the Demo above closes the item.
@@ -131,32 +132,32 @@ All settled before the work began:
 ## Tasks
 
 One TDD unit each (red → green → refactor), one conventional commit each. Each task deletes only the
-`NestedControlFlowDepth:` ids of the files it fixed, so the ratchet tightens as the work lands.
+`NestedControlFlowDepth:` ids of the files it fixed, so the ratchet tightens as the work lands; an id
+whose function no longer nests sits in the baseline until a task visits its file, and the close
+removes the last of them.
 
 - [x] T1 — Write this PRD and
   [ADR-0188](../adr/0188-a-function-past-two-levels-hands-its-inner-block-to-a-named-unit.md).
-- [ ] T2 — Extend the census reader and its tests: count `NestedControlFlowDepth` findings per module
+- [x] T2 — Extend the census reader and its tests: count `NestedControlFlowDepth` findings per module
   and source set, print the depth histogram, and report the ids the baselines still hold; refuse a
   zero with no report read.
-- [ ] T3 — `app` root files, `domain`, `syntax`, `glob`, `richtext`, `terminal`: 29 sites.
-- [ ] T4 — `app/data` (space, disk, http, asset, intent): 51 sites.
+- [ ] T3 — `app` root files, `domain`, `syntax`, `glob`, `richtext`, `terminal`: 19 sites.
+- [ ] T4 — `app/data` (space, disk, http, asset, intent): 46 sites.
 - [ ] T5 — `app/ui/editor` plain control-flow sites: guard clauses and extracted arm/loop bodies.
-- [ ] T6 — `app/ui` shell, spaces and explorer: 51 sites.
-- [ ] T7 — `app/ui` terminal, settings, environments, launcher, console, fileeditor, dialogs: 33
+- [ ] T6 — `app/ui` shell, spaces and explorer: 50 sites.
+- [ ] T7 — `app/ui` terminal, settings, environments, launcher, console, fileeditor, dialogs: 32
   sites.
 - [ ] T8 — The Compose content-block tail `T5` deferred in `app/ui/editor`: each past-limit block
   becomes a named private composable.
 - [ ] T9 — The Compose content-block tail `T6`/`T7` deferred in the other `app/ui` packages.
 - [ ] T10 — `buildJsonObject` trees and the collection-lambda tails in `app/data` and `app/domain`.
-- [ ] T11 — Extension main sources: `extensions/ai` (25), `extension-api` (1), `extensions/git` (1),
-  `detekt-rules` (1).
-- [ ] T12a — `app/src/test` `data` (60).
-- [ ] T12b — `app/src/test` `ui`, `domain`, `terminal`, `architecture`, `di` (44).
-- [ ] T13 — `app/src/androidTest` `ui/editor` (74).
+- [ ] T11 — Extension main sources: `extensions/ai` (25), `extension-api` (1), `extensions/git` (1).
+- [ ] T12a — `app/src/test` `data` (57).
+- [ ] T12b — `app/src/test` `ui`, `domain`, `terminal`, `architecture`, `di` (43).
+- [ ] T13 — `app/src/androidTest` `ui/editor` (73).
 - [ ] T14 — `app/src/androidTest` shell, console, spaces, fileeditor, settings (80).
-- [ ] T15 — `app/src/androidTest` data/space, root, theme and the remaining screen tests (87).
-- [ ] T16 — Extension test sources: `extensions/ai` (31), `extension-api` (1), `extensions/git` (2),
-  `detekt-rules` (3).
+- [ ] T15 — `app/src/androidTest` data/space, root, theme and the remaining screen tests (86).
+- [ ] T16 — Extension test sources: `extensions/ai` (31), `extension-api` (1), `extensions/git` (2).
 - [ ] T17 — Close: no `NestedControlFlowDepth:` id remains in any baseline, the census is zero at
   `allowedDepth: 2` with the baselines aside, a throwaway depth-3 function fails the gate, and the
   Demo runs.
