@@ -164,8 +164,8 @@ One TDD unit each (red → green → refactor), one conventional commit each. Ea
 - [x] T16 — `app/terminal` grid, rows, selection, encoding.
 - [x] T17a — `app` root files, `extension-api`, `extensions/git`: 20 leaves in eleven files, each
   pinned by a JVM or instrumented test.
-- [x] T17b — `extensions/ai`: 28 leaves in seventeen files, from the domain stores through the chat
-  panel.
+- [x] T17b — `extensions/ai`: the 29 leaves the census reported, in seventeen files, from the domain
+  stores through the chat panel.
 - [ ] T18 — `app/src/test`.
 - [ ] T19 — `app/src/androidTest` and `extensions/ai/src/test`.
 - [ ] T20 — Close: no `NoElse:` id remains in any baseline, the census is zero, the Demo runs.
