@@ -77,7 +77,10 @@ private fun ChipRow(chips: @Composable () -> Unit, folded: @Composable () -> Uni
     // reader and a test.
     val whole = subcompose(ChipRowSlot.Measured) { Row(Modifier.clearAndSetSemantics {}) { chips() } }.single()
     val fits = whole.maxIntrinsicWidth(constraints.maxHeight) <= constraints.maxWidth
-    val shown = if (fits) subcompose(ChipRowSlot.Separate, chips) else subcompose(ChipRowSlot.Folded, folded)
+    val shown = when (fits) {
+      true -> subcompose(ChipRowSlot.Separate, chips)
+      false -> subcompose(ChipRowSlot.Folded, folded)
+    }
     val placeables = shown.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) }
     val height = placeables.maxOfOrNull { it.height } ?: 0
     layout(placeables.sumOf { it.width }, height) {

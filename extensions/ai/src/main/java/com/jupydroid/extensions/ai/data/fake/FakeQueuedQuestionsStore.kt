@@ -18,7 +18,10 @@ class FakeQueuedQuestionsStore : QueuedQuestionsStore {
   override suspend fun read(chat: ChatFile): List<String> = held[chat.path].orEmpty()
 
   override suspend fun write(chat: ChatFile, pending: List<String>) {
-    if (pending.isEmpty()) held.remove(chat.path) else held[chat.path] = pending.toList()
+    when (pending.isEmpty()) {
+      true -> held.remove(chat.path)
+      false -> held[chat.path] = pending.toList()
+    }
   }
 
   override suspend fun move(chat: ChatFile, to: ChatFile) {

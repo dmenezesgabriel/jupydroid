@@ -59,6 +59,12 @@ internal data class WireMetadata(
  * asks about, and once answered sets `resolved` and the option chosen, if any
  * (jupyter_ai_acp_client 0.3.3 `default_acp_client.py`).
  */
+/** ACP's `status` as jupyter-chat-components reads it; a word the table does not name is a running call. */
+private val TOOL_CALL_STATUSES: Map<String, ToolCallStatus> = mapOf(
+  "completed" to ToolCallStatus.Completed,
+  "failed" to ToolCallStatus.Failed,
+)
+
 @Serializable
 internal data class WireToolCall(
   @SerialName("tool_call_id") val id: String,
@@ -76,21 +82,18 @@ internal data class WireToolCall(
   fun toToolCall(): ToolCall = ToolCall(
     id = id,
     title = title,
-    status = when (status) {
-      "completed" -> ToolCallStatus.Completed
-      "failed" -> ToolCallStatus.Failed
-      else -> ToolCallStatus.Running
-    },
+    status = status?.let { TOOL_CALL_STATUSES[it] } ?: ToolCallStatus.Running,
     permission = permission(),
   )
 
   private fun permission(): ToolCallPermission? {
     val options = permissionOptions.map(WirePermissionOption::toPermissionOption)
-    return when (permissionStatus) {
-      "pending" -> sessionId?.let { ToolCallPermission.Pending(it, options) }
-      "resolved" -> ToolCallPermission.Resolved(options.find { it.id == selectedOptionId })
-      else -> null
+    var permission: ToolCallPermission? = null
+    when (permissionStatus) {
+      "pending" -> permission = sessionId?.let { ToolCallPermission.Pending(it, options) }
+      "resolved" -> permission = ToolCallPermission.Resolved(options.find { it.id == selectedOptionId })
     }
+    return permission
   }
 }
 
@@ -160,17 +163,18 @@ internal object ChatFrames {
   fun parse(text: String): ServerFrame {
     val frame = runCatching { lenient.decodeFromString<IncomingFrame>(text) }.getOrNull()
     val user = frame?.user
-    return when {
+    var read: ServerFrame? = null
+    when {
       frame?.action == "connection" && user != null && frame.id != null ->
-        ServerFrame.Connection(frame.id, frame.humans() + user.username, frame.messages, frame.names())
-      frame?.action == "message" && frame.message != null -> ServerFrame.Message(frame.message)
-      frame?.action == "users" -> ServerFrame.Users(frame.names())
-      frame?.action == "writing" && user?.bot == true -> ServerFrame.Writing(user.username, frame.state)
-      frame != null && frame.action !in TRANSCRIPT_ACTIONS -> ServerFrame.Other
-      else -> throw AgentChatException(
-        "the chat sent a frame that is not jupyterlab-chat's: ${text.take(FRAME_EXCERPT)}",
-      )
+        read = ServerFrame.Connection(frame.id, frame.humans() + user.username, frame.messages, frame.names())
+      frame?.action == "message" && frame.message != null -> read = ServerFrame.Message(frame.message)
+      frame?.action == "users" -> read = ServerFrame.Users(frame.names())
+      frame?.action == "writing" && user?.bot == true -> read = ServerFrame.Writing(user.username, frame.state)
+      frame != null && frame.action !in TRANSCRIPT_ACTIONS -> read = ServerFrame.Other
     }
+    return read ?: throw AgentChatException(
+      "the chat sent a frame that is not jupyterlab-chat's: ${text.take(FRAME_EXCERPT)}",
+    )
   }
 
   /**

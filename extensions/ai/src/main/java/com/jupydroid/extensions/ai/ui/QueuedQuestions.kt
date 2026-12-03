@@ -80,10 +80,9 @@ internal fun QueuedQuestions(
       color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     pending.forEachIndexed { at, question ->
-      if (at == editedAt) {
-        QueuedQuestionEdit(question, onSave)
-      } else {
-        QueuedQuestion(question, onEdit, onRemove)
+      when (at == editedAt) {
+        true -> QueuedQuestionEdit(question, onSave)
+        false -> QueuedQuestion(question, onEdit, onRemove)
       }
     }
   }

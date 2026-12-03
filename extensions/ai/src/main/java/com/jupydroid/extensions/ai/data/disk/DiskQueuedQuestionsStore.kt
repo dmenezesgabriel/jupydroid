@@ -72,7 +72,10 @@ class DiskQueuedQuestionsStore(
     }
 
   private fun MutableMap<String, List<String>>.hold(chat: ChatFile, pending: List<String>) {
-    if (pending.isEmpty()) remove(chat.path) else this[chat.path] = pending
+    when (pending.isEmpty()) {
+      true -> remove(chat.path)
+      false -> this[chat.path] = pending
+    }
   }
 
   /** [bytes] as the whole file, or the file as it was if the write fails. */

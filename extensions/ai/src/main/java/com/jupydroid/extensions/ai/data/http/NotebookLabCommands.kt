@@ -37,17 +37,23 @@ internal sealed interface LabCommandOutcome {
  */
 internal class NotebookLabCommands(private val notebook: NotebookCells) {
   /**
+   * One row per command this app answers, so a command is added by naming it here and a name absent
+   * from the table is refused by that name rather than by a catch-all arm.
+   */
+  private val commands: Map<String, (JsonObject) -> LabCommandOutcome> = mapOf(
+    GET_NOTEBOOK_INFO to { arguments -> LabCommandOutcome.Done(notebookInfo(arguments)) },
+    ADD_CELL to { arguments -> LabCommandOutcome.Done(addCell(arguments)) },
+  )
+
+  /**
    * [name] run with [args]; one this app does not answer fails by its name, as an unknown command
    * does. The notebook's own failures — `insert`'s `IllegalArgumentException` included — are a
    * Failed result the agent reads, not an exception that kills the chat's flow.
    */
   @Suppress("TooGenericExceptionCaught")
   fun answer(name: String, args: JsonObject): LabCommandOutcome = try {
-    when (name) {
-      GET_NOTEBOOK_INFO -> LabCommandOutcome.Done(notebookInfo(args))
-      ADD_CELL -> LabCommandOutcome.Done(addCell(args))
-      else -> LabCommandOutcome.Failed("$name is not a command this app answers")
-    }
+    val command = commands[name]
+    command?.invoke(args) ?: LabCommandOutcome.Failed("$name is not a command this app answers")
   } catch (refusal: LabCommandRefusal) {
     LabCommandOutcome.Failed(refusal.message)
   } catch (failure: Exception) {
@@ -106,7 +112,10 @@ internal class NotebookLabCommands(private val notebook: NotebookCells) {
     val cells = notebook.cells
     if (cells.isEmpty()) return 0
     val reference = referenceIndex(cells, referenceCellId)
-    return if (position == ABOVE) reference else reference + 1
+    return when (position == ABOVE) {
+      true -> reference
+      false -> reference + 1
+    }
   }
 
   /** `getCellTarget`: the cell [id] names, or the active cell when it names none. */
@@ -146,11 +155,14 @@ private fun JsonObject.text(key: String): String? = (get(key) as? JsonPrimitive)
  * [path] as JupyterLab's `PathExt.normalize` leaves it, `.` and `..` resolved and no leading slash
  * (jupyterlab@7f0e690 `packages/coreutils/src/path.ts`), so `./a.ipynb` is `a.ipynb`.
  */
-private fun normalized(path: String): String = path.split('/').fold(ArrayDeque<String>()) { kept, segment ->
-  when (segment) {
-    "", "." -> Unit
-    ".." -> kept.removeLastOrNull()
-    else -> kept.addLast(segment)
+private fun normalized(path: String): String {
+  val segments = path.split('/')
+  val kept = segments.fold(ArrayDeque<String>()) { folder, segment ->
+    val pops = segment == ".."
+    val pushes = !pops && segment.isNotEmpty() && segment != "."
+    if (pops) folder.removeLastOrNull()
+    if (pushes) folder.addLast(segment)
+    folder
   }
-  kept
-}.joinToString("/")
+  return kept.joinToString("/")
+}

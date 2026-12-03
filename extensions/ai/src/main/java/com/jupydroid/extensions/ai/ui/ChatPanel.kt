@@ -329,15 +329,16 @@ private fun MessageRow(
   onChoose: suspend (ToolCall, PermissionOption) -> Boolean,
 ) {
   if (message.toolCalls.isNotEmpty()) return ToolCallRows(message.toolCalls, onChoose)
+  val scheme = MaterialTheme.colorScheme
+  val mine = scheme.secondaryContainer
   Surface(
-    color = if (message.fromMe) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface,
+    color = mine.takeIf { message.fromMe } ?: scheme.surface,
     shape = MaterialTheme.shapes.medium,
     modifier = Modifier.fillMaxWidth(),
   ) {
-    if (message.fromMe) {
-      Text(message.body, modifier = Modifier.padding(8.dp))
-    } else {
-      markdown.Draw(message.body, Modifier.padding(8.dp)) { code -> CodeBlockActions(code, notebookCells) }
+    when (message.fromMe) {
+      true -> Text(message.body, modifier = Modifier.padding(8.dp))
+      false -> markdown.Draw(message.body, Modifier.padding(8.dp)) { code -> CodeBlockActions(code, notebookCells) }
     }
   }
 }

@@ -89,12 +89,10 @@ class OkHttpAgentChat(
     val opened = try {
       opening()
     } catch (failure: Exception) {
-      throw when (failure) {
-        is CancellationException -> failure
-        else -> AgentChatException(
-          "the chat could not be opened: ${failure::class.java.simpleName}: ${failure.message}",
-        )
-      }
+      if (failure is CancellationException) throw failure
+      throw AgentChatException(
+        "the chat could not be opened: ${failure::class.java.simpleName}: ${failure.message}",
+      )
     }
     // Scoped to this flow, so the server may stop itself again once the panel stops collecting.
     launch { heartbeat.beat(opened.address) }
@@ -265,7 +263,10 @@ class OkHttpAgentChat(
     }
 
     private fun writing(frame: ServerFrame.Writing) {
-      if (frame.writing) writers += frame.agent else writers -= frame.agent
+      when (frame.writing) {
+        true -> writers += frame.agent
+        false -> writers -= frame.agent
+      }
       fold.changed { it.copy(agentWriting = writers.isNotEmpty()) }
     }
   }

@@ -110,4 +110,4 @@ private val ToolCallStatus.mark: String
  */
 @Composable
 private fun ToolCallStatus.markColor(muted: Color): Color =
-  if (this == ToolCallStatus.Failed) MaterialTheme.colorScheme.error else muted
+  MaterialTheme.colorScheme.error.takeIf { this == ToolCallStatus.Failed } ?: muted
