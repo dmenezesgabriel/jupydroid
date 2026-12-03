@@ -226,10 +226,9 @@ class NotebookDefinitionTest {
    * `def compute_total` in cell-1, a call in cell-2, a markdown cell that owns no block,
    * and cell-4's own `def` - the notebook a jump crosses.
    */
-  private fun cells(vararg ids: String = emptyArray()) = if (ids.isNotEmpty()) {
-    ids.map { Cell(it, CellKind.CODE, "x = 1") }
-  } else {
-    listOf(
+  private fun cells(vararg ids: String = emptyArray()) = when (ids.isNotEmpty()) {
+    true -> ids.map { Cell(it, CellKind.CODE, "x = 1") }
+    false -> listOf(
       Cell("cell-1", CellKind.CODE, "def compute_total(items):\n    return sum(items)"),
       Cell("cell-2", CellKind.CODE, "total = compute_total([1, 2])"),
       Cell("cell-3", CellKind.MARKDOWN, "# notes"),

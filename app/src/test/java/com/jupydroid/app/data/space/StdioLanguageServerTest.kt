@@ -333,7 +333,10 @@ class StdioLanguageServerTest {
     val first = ScriptedLanguageServer().also(servers::add)
     var spawnSecond = false
     val languageServer = languageServer {
-      if (!spawnSecond) first else ScriptedLanguageServer().also(servers::add)
+      when (spawnSecond) {
+        false -> first
+        true -> ScriptedLanguageServer().also(servers::add)
+      }
     }
     languageServer.capabilities(BASE_SPACE)
     spawnSecond = true

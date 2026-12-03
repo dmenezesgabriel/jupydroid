@@ -66,9 +66,10 @@ class CellHeadingCursorTest {
   fun arrowLeftOnACollapsedHeading_jumpsToItsParentHeading() {
     // Collapsed as a fact on the cell, not through withHeadingCollapsed - which would set dirty
     // before the key was ever pressed and leave nothing to assert against.
+    val cells = notebook.cells
     val collapsed = notebook.copy(
       selectedCellId = "h2",
-      cells = notebook.cells.map { if (it.id == "h2") it.copy(headingCollapsed = true) else it },
+      cells = cells.withCellChanged("h2") { it.copy(headingCollapsed = true) },
     )
 
     val moved = collapsed.withHeadingAboveOrCollapsed()
@@ -136,9 +137,10 @@ class CellHeadingCursorTest {
    */
   @Test
   fun arrowRightOnACollapsedHeading_expandsIt() {
+    val cells = notebook.cells
     val collapsed = notebook.copy(
       selectedCellId = "h1",
-      cells = notebook.cells.map { if (it.id == "h1") it.copy(headingCollapsed = true) else it },
+      cells = cells.withCellChanged("h1") { it.copy(headingCollapsed = true) },
     )
 
     val moved = collapsed.withHeadingBelowOrExpanded()

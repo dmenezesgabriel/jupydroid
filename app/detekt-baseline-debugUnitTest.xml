@@ -183,47 +183,6 @@
     <ID>NoAbbreviatedNames:TarZstdExtractorTest.kt:TarZstdExtractorTest.&lt;no name provided&gt;$len</ID>
     <ID>NoAbbreviatedNames:TarZstdExtractorTest.kt:TarZstdExtractorTest.ReadToTheEndSource.&lt;no name provided&gt;$len</ID>
     <ID>NoAbbreviatedNames:TerminalPaneViewModelTest.kt:TerminalPaneViewModelTest$resizeIsANoOpWhenTheGridSizeIsUnchanged</ID>
-    <ID>NoElse:ArchitectureGuardTest.kt:ArchitectureGuardTest$else</ID>
-    <ID>NoElse:BaseSpaceKernelDebuggerTest.kt:BaseSpaceKernelDebuggerTest.RecordingServerLauncher$else</ID>
-    <ID>NoElse:BaseSpaceKernelGatewayTest.kt:BaseSpaceKernelGatewayTest.RecordingServerLauncher$else</ID>
-    <ID>NoElse:BaseSpaceTerminalGatewayTest.kt:BaseSpaceTerminalGatewayTest.RecordingServerLauncher$else</ID>
-    <ID>NoElse:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$else</ID>
-    <ID>NoElse:CatalogInstallsViewModelTest.kt:FirstThenDifferentScripts$else</ID>
-    <ID>NoElse:CatalogInstallsViewModelTest.kt:else</ID>
-    <ID>NoElse:CatalogInstallsViewModelTest.kt:else -&gt; absentProbeEvents()</ID>
-    <ID>NoElse:CatalogInstallsViewModelTest.kt:else -&gt; flow { emit(SpaceShellEvent.Output("done")) emit(SpaceShellEvent.Finished(0)) }</ID>
-    <ID>NoElse:CellBatchEditsTest.kt:CellBatchEditsTest$else</ID>
-    <ID>NoElse:CellEditsTest.kt:CellEditsTest$else</ID>
-    <ID>NoElse:CellHeadingCursorTest.kt:CellHeadingCursorTest$else</ID>
-    <ID>NoElse:CellModeTest.kt:CellModeTest$else</ID>
-    <ID>NoElse:DiskRecentDocumentsRepositoryTest.kt:DiskRecentDocumentsRepositoryTest$else</ID>
-    <ID>NoElse:DiskWorkspaceFilesTest.kt:DiskWorkspaceFilesTest$else</ID>
-    <ID>NoElse:DiskWorkspaceRepositoryTest.kt:DiskWorkspaceRepositoryTest$else</ID>
-    <ID>NoElse:EditorPaletteTest.kt:else</ID>
-    <ID>NoElse:EditorTestFixtures.kt:ThrowsIfUnattachedKernelDebugger$else</ID>
-    <ID>NoElse:EmulatorFixture.kt:EmulatorFixture$else</ID>
-    <ID>NoElse:ExplorerViewModelTest.kt:ExplorerViewModelTest$else</ID>
-    <ID>NoElse:JupydroidDockerFrontTest.kt:JupydroidDockerFrontTest$else -&gt; throw FileNotFoundException(path)</ID>
-    <ID>NoElse:NotebookDefinitionTest.kt:NotebookDefinitionTest$else</ID>
-    <ID>NoElse:NotebookHistoryCursorTest.kt:NotebookHistoryCursorTest$else</ID>
-    <ID>NoElse:NotebookKernelSpecTest.kt:NotebookKernelSpecTest$else -&gt; JsonPrimitive(value as String?)</ID>
-    <ID>NoElse:OkHttpRemoteImageReaderTest.kt:OkHttpRemoteImageReaderTest.ImageHost$else</ID>
-    <ID>NoElse:OutputLineWindowTest.kt:OutputLineWindowTest$else</ID>
-    <ID>NoElse:RealKernelDebuggerTest.kt:RealKernelDebuggerTest$else</ID>
-    <ID>NoElse:RealKernelDebuggerTest.kt:RealKernelDebuggerTest$else -&gt; buildJsonObject { }</ID>
-    <ID>NoElse:ResizeTest.kt:ResizeTest$else</ID>
-    <ID>NoElse:ScreenEditingTest.kt:ScreenEditingTest$else</ID>
-    <ID>NoElse:ScreenEditingTest.kt:ScreenEditingTest$else -&gt; row</ID>
-    <ID>NoElse:ScriptedKernelSocketOpener.kt:ScriptedKernelSocketOpener.ScriptedSocket$else</ID>
-    <ID>NoElse:ScriptedLanguageServer.kt:ScriptedLanguageServer$else</ID>
-    <ID>NoElse:ScriptedLanguageServer.kt:ScriptedLanguageServer$else -&gt; completionResult()</ID>
-    <ID>NoElse:ScriptedLanguageServer.kt:ScriptedLanguageServer$else -&gt; if (id != null) reply(id, JsonNull)</ID>
-    <ID>NoElse:ScrollRegionTest.kt:ScrollRegionTest$else</ID>
-    <ID>NoElse:SiblingLaunchCodecTest.kt:SiblingLaunchCodecTest$else -&gt; assertEquals(sent, got)</ID>
-    <ID>NoElse:SpaceServerTest.kt:SpaceServerTest.RecordingServerLauncher$else</ID>
-    <ID>NoElse:StdioLanguageServerTest.kt:StdioLanguageServerTest$else</ID>
-    <ID>NoElse:TerminalRowTest.kt:TerminalRowTest$else</ID>
-    <ID>NoElse:TerminalSelectionEndTest.kt:TerminalSelectionEndTest$else</ID>
     <ID>NoNameShadowing:DiskSpaceRepositoryTest.kt:DiskSpaceRepositoryTest${ it.id == "space-1" }</ID>
     <ID>NoNameShadowing:ProotSpaceShellTest.kt:ProotSpaceShellTest${ maxOf(it, now) }</ID>
     <ID>OneDotPerExpression:ActiveCellRunsTest.kt:ActiveCellRunsTest$ActiveCellRuns().inFlight.value</ID>

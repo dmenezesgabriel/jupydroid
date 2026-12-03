@@ -177,8 +177,8 @@ class ScrollRegionTest {
     for (row in 0 until size) {
       for (column in 0 until size) {
         val style = styleAt(fixture, row, column)
-        val expectedFore = if (column == 0) CellStyle.COLOR_INDEX_FOREGROUND else 2
-        val expectedBack = if (column == 0) CellStyle.COLOR_INDEX_BACKGROUND else 3
+        val expectedFore = CellStyle.COLOR_INDEX_FOREGROUND.takeIf { column == 0 } ?: 2
+        val expectedBack = CellStyle.COLOR_INDEX_BACKGROUND.takeIf { column == 0 } ?: 3
         assertEquals("foreground at $row,$column", expectedFore, style.foreColor)
         assertEquals("background at $row,$column", expectedBack, style.backColor)
       }

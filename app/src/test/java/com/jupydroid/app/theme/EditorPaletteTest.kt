@@ -318,5 +318,6 @@ private fun relativeLuminance(color: Color): Double =
 
 private fun linear(channel: Float): Double {
   val c = channel.toDouble()
-  return if (c <= 0.03928) c / 12.92 else Math.pow((c + 0.055) / 1.055, 2.4)
+  if (c <= 0.03928) return c / 12.92
+  return Math.pow((c + 0.055) / 1.055, 2.4)
 }

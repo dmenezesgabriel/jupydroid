@@ -73,8 +73,9 @@ class CellModeTest {
    */
   @Test
   fun editingACollapsedCellExpandsItsSource() {
+    val cells = notebook.cells
     val collapsed = notebook.copy(
-      cells = notebook.cells.map { if (it.id == "c1") it.copy(sourceHidden = true) else it },
+      cells = cells.withCellChanged("c1") { it.copy(sourceHidden = true) },
     )
 
     val editing = collapsed.withCellSelected("c1").withMode(CellMode.EDIT)
@@ -119,8 +120,9 @@ class CellModeTest {
    */
   @Test
   fun askingToEditACollapsedCell_expandsItsSource() {
+    val cells = notebook.cells
     val collapsed = notebook.copy(
-      cells = notebook.cells.map { if (it.id == "c1") it.copy(sourceHidden = true) else it },
+      cells = cells.withCellChanged("c1") { it.copy(sourceHidden = true) },
     )
 
     val asked = collapsed.withCellSelected("c1").withEditRequested()

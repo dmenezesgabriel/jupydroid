@@ -59,15 +59,15 @@ class JupydroidDockerFrontTest {
     )
   }
 
-  private fun assetBytes(path: String): ByteArray = when (path) {
-    "space-tools/docker.py" -> FRONT_SCRIPT
-    "space-tools/docker_pd.py" -> ENGINE_SCRIPT
-    else -> throw FileNotFoundException(path)
-  }.toByteArray()
+  private fun assetBytes(path: String): ByteArray = SCRIPTS[path]?.toByteArray() ?: throw FileNotFoundException(path)
 
   private companion object {
     const val FRONT_SCRIPT = "#!/usr/bin/env python3\n# the front\n"
     const val ENGINE_SCRIPT = "# docker_pd\n"
+    val SCRIPTS = mapOf(
+      "space-tools/docker.py" to FRONT_SCRIPT,
+      "space-tools/docker_pd.py" to ENGINE_SCRIPT,
+    )
 
     val HELPER_MODE = setOf(
       PosixFilePermission.OWNER_READ,

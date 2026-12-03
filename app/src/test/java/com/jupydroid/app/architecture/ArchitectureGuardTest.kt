@@ -179,10 +179,11 @@ class ArchitectureGuardTest {
     )
   }
 
-  private fun ktSourcesUnder(root: File): List<File> = if (root.exists()) {
-    root.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
-  } else {
-    emptyList()
+  private fun ktSourcesUnder(root: File): List<File> {
+    if (!root.exists()) return emptyList()
+    val walked = root.walkTopDown()
+    val kotlinSources = walked.filter { it.isFile && it.extension == "kt" }
+    return kotlinSources.toList()
   }
 
   private fun androidImports(sources: List<File>): List<String> = sources.flatMap { source ->
@@ -199,13 +200,11 @@ class ArchitectureGuardTest {
    * skipped.
    */
   private fun qualifiedRefs(sources: List<File>, prefixes: List<String>): List<String> = sources.flatMap { source ->
-    source.readLines().mapIndexedNotNull { index, raw ->
+    val lines = source.readLines()
+    lines.mapIndexedNotNull { index, raw ->
       val line = raw.trim()
-      if (isComment(line) || prefixes.none { line.contains(it) }) {
-        null
-      } else {
-        "${source.name}:${index + 1}: $line"
-      }
+      if (isComment(line) || prefixes.none { line.contains(it) }) return@mapIndexedNotNull null
+      "${source.name}:${index + 1}: $line"
     }
   }
 

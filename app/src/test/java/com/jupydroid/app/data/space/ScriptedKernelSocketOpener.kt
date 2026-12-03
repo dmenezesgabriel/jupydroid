@@ -123,15 +123,16 @@ class ScriptedKernelSocketOpener(
       if (ended) return false
       // A real server drops what arrives before its own `open()` has associated the session, so
       // the fake keeps it and answers nothing - which is what the stall looks like.
-      if (!opened) {
-        sentBeforeOpen += frame
-      } else {
-        val header = Json.parseToJsonElement(frame).jsonObject["header"]!!.jsonObject
-        val requestMsgId = header["msg_id"]!!.jsonPrimitive.content
-        val msgType = header["msg_type"]!!.jsonPrimitive.content
-        sentMsgTypes += msgType
-        sent += frame
-        answer(msgType, requestMsgId)
+      when (opened) {
+        false -> sentBeforeOpen += frame
+        true -> {
+          val header = Json.parseToJsonElement(frame).jsonObject["header"]!!.jsonObject
+          val requestMsgId = header["msg_id"]!!.jsonPrimitive.content
+          val msgType = header["msg_type"]!!.jsonPrimitive.content
+          sentMsgTypes += msgType
+          sent += frame
+          answer(msgType, requestMsgId)
+        }
       }
       return true
     }
@@ -147,9 +148,9 @@ class ScriptedKernelSocketOpener(
                 delay(kernelInfoReplyAfter)
                 emit(frame)
               }
-          } else {
-            emit(frame)
+            return
           }
+          emit(frame)
         }
         return
       }

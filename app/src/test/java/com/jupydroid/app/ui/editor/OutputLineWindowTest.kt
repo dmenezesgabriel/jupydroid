@@ -7,8 +7,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class OutputLineWindowTest {
-  private fun lines(count: Int, trailingNewline: Boolean = true): String =
-    (0 until count).joinToString("\n", postfix = if (trailingNewline) "\n" else "") { "line $it" }
+  private fun lines(count: Int, trailingNewline: Boolean = true): String {
+    val postfix = when (trailingNewline) {
+      true -> "\n"
+      false -> ""
+    }
+    return (0 until count).joinToString("\n", postfix = postfix) { "line $it" }
+  }
 
   @Test
   fun aTextWithinTheLimitIsDrawnWhole() {

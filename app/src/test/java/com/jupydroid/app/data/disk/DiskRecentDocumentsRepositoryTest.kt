@@ -73,7 +73,12 @@ class DiskRecentDocumentsRepositoryTest : RecentDocumentsRepositoryContract() {
   private fun givenIn(root: File, vararg paths: String) {
     paths.forEach { path ->
       val file = File(root, path)
-      if (path.endsWith("/")) file.mkdirs() else file.apply { parentFile?.mkdirs() }.writeText("x")
+      val directory = file.parentFile
+      directory?.mkdirs()
+      when (path.endsWith("/")) {
+        true -> file.mkdirs()
+        false -> file.writeText("x")
+      }
     }
   }
 

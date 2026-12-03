@@ -89,7 +89,7 @@ class ResizeTest {
     assertStyleEverywhere(fixture, rows - 2, cols, fore = 119) { 129 }
     fixture.enterString("$ESC[48;5;200m")
     fixture.resize(cols, rows)
-    assertStyleEverywhere(fixture, rows, cols, fore = 119) { r -> if (r >= 3) 200 else 129 }
+    assertStyleEverywhere(fixture, rows, cols, fore = 119) { r -> 200.takeIf { r >= 3 } ?: 129 }
   }
 
   /** `testHorizontalResize`. A column resize reflows every wrapped row, and the cursor follows its character. */

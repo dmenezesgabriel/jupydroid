@@ -101,7 +101,10 @@ internal class ScriptedLanguageServer(
     return 0
   }
   override fun waitFor(timeout: Long, unit: TimeUnit): Boolean = exits.await(timeout, unit)
-  override fun exitValue(): Int = if (exits.count == 0L) 0 else throw IllegalThreadStateException("still running")
+  override fun exitValue(): Int {
+    if (exits.count == 0L) return 0
+    throw IllegalThreadStateException("still running")
+  }
   override fun destroy() {
     runCatching { clientWrites.close() }
     runCatching { serverWrites.close() }
@@ -144,7 +147,7 @@ internal class ScriptedLanguageServer(
       method in DOCUMENT_ASK_METHODS -> onDocumentAsk(method, id, msg)
       method == "shutdown" -> reply(id, JsonNull)
       method == "exit" -> destroy()
-      else -> if (id != null) reply(id, JsonNull)
+      id != null -> reply(id, JsonNull)
     }
   }
 
@@ -156,15 +159,15 @@ internal class ScriptedLanguageServer(
 
   private fun onDocumentAsk(method: String, id: JsonElement?, msg: JsonObject) {
     emitNotification()
-    val result = when (method) {
-      "textDocument/hover" -> hoverResult
-      "textDocument/signatureHelp" -> signatureHelpResult
-      "textDocument/definition" -> definitionResult ?: defaultDefinition(uriOf(msg))
-      "textDocument/rangeFormatting" -> formattingResult
-      "textDocument/rename" -> renameResult ?: defaultRename(uriOf(msg), newNameOf(msg))
-      else -> completionResult()
+    var result: JsonElement? = null
+    when (method) {
+      "textDocument/hover" -> result = hoverResult
+      "textDocument/signatureHelp" -> result = signatureHelpResult
+      "textDocument/definition" -> result = definitionResult ?: defaultDefinition(uriOf(msg))
+      "textDocument/rangeFormatting" -> result = formattingResult
+      "textDocument/rename" -> result = renameResult ?: defaultRename(uriOf(msg), newNameOf(msg))
     }
-    reply(id, result)
+    reply(id, result ?: completionResult())
   }
 
   /** The uri a `TextDocumentPositionParams` names - where the canned `Location` should point. */

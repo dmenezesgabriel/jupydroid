@@ -287,10 +287,11 @@ class RealKernelDebuggerTest : KernelDebuggerContract() {
     return KernelFrames.debugReply(parent, command, body = echoedBody(command, args))
   }
 
-  private fun echoedBody(command: String, args: JsonObject): JsonObject = when (command) {
-    "dumpCell" -> buildJsonObject { put("sourcePath", "/fake/debug-cells/${args.codeArgument().hashCode()}.py") }
-    "setBreakpoints" -> buildJsonObject { put("breakpoints", echoedBreakpoints(args)) }
-    else -> buildJsonObject { }
+  private fun echoedBody(command: String, args: JsonObject): JsonObject = buildJsonObject {
+    when (command) {
+      "dumpCell" -> put("sourcePath", "/fake/debug-cells/${args.codeArgument().hashCode()}.py")
+      "setBreakpoints" -> put("breakpoints", echoedBreakpoints(args))
+    }
   }
 
   private fun echoedBreakpoints(args: JsonObject) = buildJsonArray {
@@ -315,10 +316,9 @@ class RealKernelDebuggerTest : KernelDebuggerContract() {
   ): String {
     val command = Json.parseToJsonElement(opener.sent.last()).jsonObject["content"]!!.jsonObject["command"]!!
       .jsonPrimitive.content
-    return if (command == failingCommand) {
-      KernelFrames.debugReply(parent, command, success = false, message = failureMessage)
-    } else {
-      KernelFrames.debugReply(parent, command)
+    return when (command == failingCommand) {
+      true -> KernelFrames.debugReply(parent, command, success = false, message = failureMessage)
+      false -> KernelFrames.debugReply(parent, command)
     }
   }
 

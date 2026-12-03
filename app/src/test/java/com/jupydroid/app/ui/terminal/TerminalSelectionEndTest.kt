@@ -32,7 +32,8 @@ class TerminalSelectionEndTest {
   fun aHandleDroppedOnItsOwnAnchorKeepsItsCell() {
     for (end in TerminalSelectionEnd.entries) {
       val anchor = end.anchorIn(selection, cell, topRow = 0)
-      val expected = if (end == TerminalSelectionEnd.START) TerminalCellPosition(3, 1) else TerminalCellPosition(5, 1)
+      val expected = TerminalCellPosition(3, 1).takeIf { end == TerminalSelectionEnd.START }
+        ?: TerminalCellPosition(5, 1)
       assertEquals(expected, end.cellUnder(anchor, cell, grid, topRow = 0))
     }
   }

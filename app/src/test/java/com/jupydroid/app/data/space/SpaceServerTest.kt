@@ -400,7 +400,11 @@ class SpaceServerTest {
       exit()
     }
 
-    override fun isRunning(): Boolean = !exited.isCompleted && startCount > if (diesAfterFirstStart) 1 else 0
+    override fun isRunning(): Boolean = !exited.isCompleted &&
+      startCount > when (diesAfterFirstStart) {
+        true -> 1
+        false -> 0
+      }
 
     override suspend fun awaitExit() = exited.await()
   }

@@ -180,13 +180,13 @@ class ScreenEditingTest {
     fixture.assertLinesAre("KLMNO", "     ", "     ", "PQRST", "UVWXY")
     for (row in 0 until 5) {
       val opened = row == 1 || row == 2
-      val back = when {
-        opened -> 99
-        row == 0 -> 2
-        else -> row
+      var back = row
+      when {
+        opened -> back = 99
+        row == 0 -> back = 2
       }
       for (column in 0 until 5) {
-        assertStyleAt(fixture, row, column, fore = if (opened) 98 else column, back = back)
+        assertStyleAt(fixture, row, column, fore = 98.takeIf { opened } ?: column, back = back)
       }
     }
   }
@@ -205,7 +205,7 @@ class ScreenEditingTest {
     fixture.enterString("$ESC[48;5;139m$ESC[2L")
     for (row in 0 until 3) {
       val opened = row == 0 || row == 1
-      for (column in 0 until 3) assertEquals(if (opened) 139 else 129, styleAt(fixture, row, column).backColor)
+      for (column in 0 until 3) assertEquals(139.takeIf { opened } ?: 129, styleAt(fixture, row, column).backColor)
     }
 
     val erased = terminal(3, 3).enterString("$ESC[48;5;129m$ESC[2X")

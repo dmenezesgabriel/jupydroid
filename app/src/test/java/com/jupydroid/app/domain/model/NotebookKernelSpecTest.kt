@@ -77,10 +77,7 @@ class NotebookKernelSpecTest {
 
   private fun specObject(vararg pairs: Pair<String, Any?>): JsonObject = JsonObject(
     pairs.associate { (key, value) ->
-      key to when (value) {
-        is JsonObject -> value
-        else -> JsonPrimitive(value as String?)
-      }
+      key to ((value as? JsonObject) ?: JsonPrimitive(value as String?))
     },
   )
 }
