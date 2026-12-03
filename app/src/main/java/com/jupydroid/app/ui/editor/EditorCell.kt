@@ -344,11 +344,7 @@ private fun cellAct(
 ): (CellAction) -> Unit = { action ->
   when (action) {
     CellAction.SymbolInfo -> onSymbolAsk()
-    CellAction.RenameSymbol -> renameSymbolTapped(
-      readText(),
-      onIdentifier = onRenameAsk,
-      onMiss = { onCellAction(action, it) },
-    )
+    CellAction.RenameSymbol -> renameAct(action, readText, onRenameAsk, onCellAction)
     // The menu answers this row itself (`pickingLevel` in [CellActions]); the accessibility
     // context menu's copy of the row only reaches here, and it asks for the same second step.
     CellAction.ChooseHeadingLevel -> onChooseLevel()
@@ -360,6 +356,20 @@ private fun cellAct(
     CellAction.ToggleOutputsScrolled,
     -> onCellAction(action, readText())
   }
+}
+
+/** The `RenameSymbol` arm: the identifier under the field's frozen caret, or the ask's own miss. */
+private fun renameAct(
+  action: CellAction,
+  readText: () -> CellEditorText,
+  onRenameAsk: (CellEditorText?) -> Unit,
+  onCellAction: (CellAction, CellEditorText) -> Unit,
+) {
+  renameSymbolTapped(
+    readText(),
+    onIdentifier = onRenameAsk,
+    onMiss = { onCellAction(action, it) },
+  )
 }
 
 /** What a screen reader calls a notebook code cell's text field. */

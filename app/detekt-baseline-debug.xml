@@ -115,17 +115,10 @@
     <ID>NestedControlFlowDepth:CellActions.kt:CellActionSheet</ID>
     <ID>NestedControlFlowDepth:CellActions.kt:CellActions</ID>
     <ID>NestedControlFlowDepth:CellCompletions.kt:CompletionPopup</ID>
-    <ID>NestedControlFlowDepth:CellCompletions.kt:rememberCellCompletions</ID>
-    <ID>NestedControlFlowDepth:CellCustomActions.kt:cellCustomActions</ID>
-    <ID>NestedControlFlowDepth:CellFrameFocus.kt:cellChromeTap</ID>
     <ID>NestedControlFlowDepth:CellHeader.kt:CellHeader</ID>
-    <ID>NestedControlFlowDepth:CellHeadings.kt:tableOfContentsHeadings</ID>
     <ID>NestedControlFlowDepth:CellOutputsView.kt:OutputColumn</ID>
     <ID>NestedControlFlowDepth:CellRestructure.kt:withClipboardPasted</ID>
-    <ID>NestedControlFlowDepth:CellRunRange.kt:cellsToRun</ID>
     <ID>NestedControlFlowDepth:CellSignatureHelp.kt:SignatureHelpPopup</ID>
-    <ID>NestedControlFlowDepth:CellSignatureHelp.kt:rememberCellSignatureHelp</ID>
-    <ID>NestedControlFlowDepth:CellSourceTracking.kt:reportCellEdits</ID>
     <ID>NestedControlFlowDepth:CellTypeControl.kt:CellTypePicker</ID>
     <ID>NestedControlFlowDepth:ChoiceSegments.kt:ChoiceSegments</ID>
     <ID>NestedControlFlowDepth:CodeCellField.kt:CodeCellField</ID>
@@ -137,13 +130,9 @@
     <ID>NestedControlFlowDepth:DebuggerPanel.kt:VariableRow</ID>
     <ID>NestedControlFlowDepth:DiagnosticMarks.kt:DiagnosticDetailPopup</ID>
     <ID>NestedControlFlowDepth:DiagnosticMarks.kt:DiagnosticDetailRow</ID>
-    <ID>NestedControlFlowDepth:DiagnosticSquiggles.kt:diagnosticSquiggles</ID>
-    <ID>NestedControlFlowDepth:DiagnosticSquiggles.kt:normalizeDiagnosticRange</ID>
-    <ID>NestedControlFlowDepth:DiagnosticTaps.kt:diagnosticTaps</ID>
     <ID>NestedControlFlowDepth:DiskRecentDocumentsRepository.kt:DiskRecentDocumentsRepository$revalidate</ID>
     <ID>NestedControlFlowDepth:EditorBottomBars.kt:EditorBottomBars</ID>
     <ID>NestedControlFlowDepth:EditorCell.kt:EditorCell</ID>
-    <ID>NestedControlFlowDepth:EditorCell.kt:cellAct</ID>
     <ID>NestedControlFlowDepth:EditorContent.kt:EditorContent</ID>
     <ID>NestedControlFlowDepth:EditorScreen.kt:EditorScreen</ID>
     <ID>NestedControlFlowDepth:EditorTopBar.kt:EditorTopBar</ID>
@@ -163,14 +152,11 @@
     <ID>NestedControlFlowDepth:FindTopBar.kt:FindTopBar</ID>
     <ID>NestedControlFlowDepth:FindTopBar.kt:ReplaceRow</ID>
     <ID>NestedControlFlowDepth:FindTopBar.kt:SearchOptionsMenu</ID>
-    <ID>NestedControlFlowDepth:HeadingAnchors.kt:headingsOnScreen</ID>
     <ID>NestedControlFlowDepth:HeadingCollapser.kt:HeadingCollapser</ID>
     <ID>NestedControlFlowDepth:HoverPopup.kt:HoverPopup</ID>
     <ID>NestedControlFlowDepth:JsonSyntax.kt:addString</ID>
     <ID>NestedControlFlowDepth:KernelMenu.kt:KernelMenu</ID>
     <ID>NestedControlFlowDepth:KernelPickerDialog.kt:KernelPickerDialog</ID>
-    <ID>NestedControlFlowDepth:LandingOnAMatch.kt:LandingOnAMatch</ID>
-    <ID>NestedControlFlowDepth:LandingOnDefinition.kt:LandingOnDefinition</ID>
     <ID>NestedControlFlowDepth:LauncherScreen.kt:LauncherCard</ID>
     <ID>NestedControlFlowDepth:LauncherScreen.kt:LauncherScreen</ID>
     <ID>NestedControlFlowDepth:LauncherScreen.kt:LauncherSection</ID>
@@ -178,9 +164,6 @@
     <ID>NestedControlFlowDepth:LicencesScreen.kt:LicenceList</ID>
     <ID>NestedControlFlowDepth:LicencesScreen.kt:LicenceReader</ID>
     <ID>NestedControlFlowDepth:LicencesScreen.kt:LicencesScreen</ID>
-    <ID>NestedControlFlowDepth:LineNumbers.kt:detectGutterTap</ID>
-    <ID>NestedControlFlowDepth:LineNumbers.kt:gutterDrawing</ID>
-    <ID>NestedControlFlowDepth:LineNumbers.kt:gutterGestures</ID>
     <ID>NestedControlFlowDepth:MainAreaCloseGate.kt:rememberMainAreaCloseGate</ID>
     <ID>NestedControlFlowDepth:MainAreaTab.kt:MainAreaTab</ID>
     <ID>NestedControlFlowDepth:MainAreaTabStrip.kt:MainAreaTabStrip</ID>
@@ -192,21 +175,8 @@
     <ID>NestedControlFlowDepth:NotebookActionsMenu.kt:ExportPicker</ID>
     <ID>NestedControlFlowDepth:NotebookActionsMenu.kt:NotebookActionsMenu</ID>
     <ID>NestedControlFlowDepth:NotebookBar.kt:NotebookBar</ID>
-    <ID>NestedControlFlowDepth:NotebookCellRuns.kt:NotebookCellRuns$eventsFor</ID>
-    <ID>NestedControlFlowDepth:NotebookCellRuns.kt:NotebookCellRuns$explainMiss</ID>
-    <ID>NestedControlFlowDepth:NotebookCellRuns.kt:NotebookCellRuns$run</ID>
-    <ID>NestedControlFlowDepth:NotebookCellRuns.kt:NotebookCellRuns$runCells</ID>
-    <ID>NestedControlFlowDepth:NotebookCellRuns.kt:NotebookCellRuns$stopRunningCell</ID>
-    <ID>NestedControlFlowDepth:NotebookDiagnostics.kt:NotebookDiagnostics$keepSynced</ID>
-    <ID>NestedControlFlowDepth:NotebookExport.kt:NotebookExport$exportAs</ID>
-    <ID>NestedControlFlowDepth:NotebookHistory.kt:NotebookHistory$walk</ID>
-    <ID>NestedControlFlowDepth:NotebookKernel.kt:NotebookKernel$restart</ID>
-    <ID>NestedControlFlowDepth:NotebookKernelPicker.kt:NotebookKernelPicker$pick</ID>
     <ID>NestedControlFlowDepth:NotebookPersistence.kt:NotebookPersistence$persist</ID>
     <ID>NestedControlFlowDepth:NotebookRename.kt:NotebookRename$renameAnswerOn</ID>
-    <ID>NestedControlFlowDepth:NotebookVirtualDocument.kt:NotebookVirtualDocument$cellSourceAfterEdits</ID>
-    <ID>NestedControlFlowDepth:NotebookVirtualDocument.kt:virtualOffset</ID>
-    <ID>NestedControlFlowDepth:NotebookVirtualDocument.kt:withEditsApplied</ID>
     <ID>NestedControlFlowDepth:PackageReleases.kt:platformRefusal</ID>
     <ID>NestedControlFlowDepth:PathGlob.kt:segmentRegex</ID>
     <ID>NestedControlFlowDepth:RecentsActionsMenu.kt:RecentsActionsMenu</ID>
@@ -224,8 +194,6 @@
     <ID>NestedControlFlowDepth:SaveBeforeCloseDialog.kt:SaveBeforeCloseDialog</ID>
     <ID>NestedControlFlowDepth:ScriptActArea.kt:FailedAct</ID>
     <ID>NestedControlFlowDepth:ScriptActRunner.kt:ScriptActRunner$collectAct</ID>
-    <ID>NestedControlFlowDepth:SearchHit.kt:outputHitsOf</ID>
-    <ID>NestedControlFlowDepth:SearchHit.kt:searchHits</ID>
     <ID>NestedControlFlowDepth:SearchQuery.kt:escapedUnlessRegex</ID>
     <ID>NestedControlFlowDepth:SearchReplaceReport.kt:SearchReplaceReport</ID>
     <ID>NestedControlFlowDepth:SearchReplaceRow.kt:SearchReplaceRow</ID>
@@ -266,7 +234,6 @@
     <ID>NestedControlFlowDepth:TerminalSelectionToolbar.kt:TerminalSelectionToolbar</ID>
     <ID>NestedControlFlowDepth:TerminalSelectionToolbar.kt:rememberTerminalClipboardPaste</ID>
     <ID>NestedControlFlowDepth:TocNumbering.kt:prefixFor</ID>
-    <ID>NestedControlFlowDepth:WorkspaceLinkUriHandler.kt:WorkspaceLinksFollowed</ID>
     <ID>NoAbbreviatedNames:BaseSpaceInstaller.kt:BaseSpaceInstaller.Companion$SHEBANG_EXEC_PATH</ID>
     <ID>NoAbbreviatedNames:BoundedSpaceShell.kt:boundedShellArgs</ID>
     <ID>NoAbbreviatedNames:CellCodeId.kt:CellCodeId$str</ID>

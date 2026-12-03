@@ -58,14 +58,20 @@ internal fun Modifier.cellCustomActions(
     inspection,
     onAction,
   ) {
-    contextActionItems(cell, canPaste, selecting, count, inspection).map { (label, action) ->
-      CustomAccessibilityAction(label) {
-        onAction(action)
-        true
-      }
-    }
+    contextActionItems(cell, canPaste, selecting, count, inspection)
+      .map { (label, action) -> accessibilityAction(label, action, onAction) }
   }
   return this.semantics { customActions = actions }
+}
+
+/** One menu row as the accessibility action TalkBack invokes. */
+private fun accessibilityAction(
+  label: String,
+  action: CellAction,
+  onAction: (CellAction) -> Unit,
+): CustomAccessibilityAction = CustomAccessibilityAction(label) {
+  onAction(action)
+  true
 }
 
 /**

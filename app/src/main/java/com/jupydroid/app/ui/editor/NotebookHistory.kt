@@ -119,18 +119,25 @@ class NotebookHistory(
    * A failure is silence rather than a crash, which is [NotebookAsks.completionsAt]'s rule: a
    * socket dying is worth reporting while a cell runs and worth ignoring while somebody types.
    */
-  @Suppress("SwallowedException") // a kernel that cannot say what it ran has nothing to offer, which is not an error
   private fun walk(placeholder: String, into: (String) -> Unit, step: suspend (NotebookHistoryCursor) -> Unit) {
-    scope.launch {
-      walking.withLock {
-        try {
-          val at = openedCursor(placeholder) ?: return@withLock
-          step(at)
-          wrote.set(at.current)
-          into(at.current)
-        } catch (unreachable: IllegalStateException) {
-          reset()
-        }
+    scope.launch { walkLocked(placeholder, into, step) }
+  }
+
+  /** The walk itself, serialized against every other one; an unreachable kernel only resets. */
+  @Suppress("SwallowedException") // a kernel that cannot say what it ran has nothing to offer, which is not an error
+  private suspend fun walkLocked(
+    placeholder: String,
+    into: (String) -> Unit,
+    step: suspend (NotebookHistoryCursor) -> Unit,
+  ) {
+    walking.withLock {
+      try {
+        val at = openedCursor(placeholder) ?: return@withLock
+        step(at)
+        wrote.set(at.current)
+        into(at.current)
+      } catch (unreachable: IllegalStateException) {
+        reset()
       }
     }
   }

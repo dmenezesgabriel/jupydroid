@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
+import com.jupydroid.app.theme.EditorPalette
 import com.jupydroid.app.theme.editorPalette
 
 /**
@@ -30,12 +31,23 @@ internal fun Modifier.diagnosticSquiggles(diagnostics: List<CellDiagnostic>, lay
   val palette = editorPalette
   return drawBehind {
     if (layout == null) return@drawBehind
-    val text = layout.layoutInput.text.toString()
-    diagnostics.forEach { diagnostic ->
-      normalizeDiagnosticRange(text, diagnostic.start, diagnostic.end, diagnostic.severity)
-        ?.let { drawSquiggleSpan(layout, it, severityColour(diagnostic.severity, palette), diagnostic.severity) }
-    }
+    val input = layout.layoutInput
+    val annotated = input.text
+    val text = annotated.toString()
+    diagnostics.forEach { drawDiagnostic(it, layout, text, palette) }
   }
+}
+
+/** One finding's span, when it normalizes to a range the layout holds. */
+private fun DrawScope.drawDiagnostic(
+  diagnostic: CellDiagnostic,
+  layout: TextLayoutResult,
+  text: String,
+  palette: EditorPalette,
+) {
+  val range = normalizeDiagnosticRange(text, diagnostic.start, diagnostic.end, diagnostic.severity) ?: return
+  val colour = severityColour(diagnostic.severity, palette)
+  drawSquiggleSpan(layout, range, colour, diagnostic.severity)
 }
 
 /**

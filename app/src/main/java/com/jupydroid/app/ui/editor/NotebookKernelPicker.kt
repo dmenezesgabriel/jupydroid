@@ -69,13 +69,16 @@ class NotebookKernelPicker(
       onShutdown()
       return
     }
-    scope.launch {
-      uiState.update { it.copy(kernelChanging = true) }
-      try {
-        session.changeKernel(choice)
-      } finally {
-        uiState.update { it.copy(kernelChanging = false) }
-      }
+    scope.launch { changeKernelTo(choice) }
+  }
+
+  /** The change itself, with the indicator held for the whole PATCH. */
+  private suspend fun changeKernelTo(choice: KernelChoice) {
+    uiState.update { it.copy(kernelChanging = true) }
+    try {
+      session.changeKernel(choice)
+    } finally {
+      uiState.update { it.copy(kernelChanging = false) }
     }
   }
 

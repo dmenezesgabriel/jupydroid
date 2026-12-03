@@ -87,11 +87,14 @@ internal fun reportCellEdits(state: TextFieldState, onSourceEdited: (String) -> 
   // keystrokes. Reported straight away on the way out instead.
   DisposableEffect(state) {
     val initial = state.text.toString()
-    onDispose {
-      val last = state.text.toString()
-      if (last != initial) report(last)
-    }
+    onDispose { reportChanged(state, initial, report) }
   }
+}
+
+/** A debounced edit is not lost when the field leaves: report it straight away instead. */
+private fun reportChanged(state: TextFieldState, initial: String, report: (String) -> Unit) {
+  val last = state.text.toString()
+  if (last != initial) report(last)
 }
 
 private const val EDIT_REPORT_MILLIS = 150L

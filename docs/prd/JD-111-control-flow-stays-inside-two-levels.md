@@ -143,7 +143,7 @@ removes the last of them.
   zero with no report read.
 - [x] T3 — `app` root files, `domain`, `syntax`, `glob`, `richtext`, `terminal`: 19 sites.
 - [x] T4 — `app/data` (space, disk, http, asset, intent): 46 sites.
-- [ ] T5 — `app/ui/editor` plain control-flow sites: guard clauses and extracted arm/loop bodies.
+- [x] T5 — `app/ui/editor` plain control-flow sites: guard clauses and extracted arm/loop bodies.
 - [ ] T6 — `app/ui` shell, spaces and explorer: 50 sites.
 - [ ] T7 — `app/ui` terminal, settings, environments, launcher, console, fileeditor, dialogs: 32
   sites.

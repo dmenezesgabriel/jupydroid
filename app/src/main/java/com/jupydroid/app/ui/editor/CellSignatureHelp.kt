@@ -21,6 +21,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -78,46 +79,68 @@ fun rememberCellSignatureHelp(
   val askServer by rememberUpdatedState(signatureHelpAt)
 
   LaunchedEffect(state) {
-    // null until a real change is seen - the first frame is the text that already was, and
-    // `onTypeHint` never sees it as typed: focusing a caret into `join(|` must not arm.
-    var previous: String? = null
-    var armed = false
-    val frames = snapshotFlow {
-      if (!focused.value) return@snapshotFlow null
-      state.text.toString() to state.selection.end
-    }.distinctUntilChanged()
-    frames.collectLatest { frame ->
-      if (frame == null) {
-        armed = false
-        previous = null
-        signatureHelp.value = null
-        return@collectLatest
-      }
-      val (code, caret) = frame
-      val typedChar = previous?.let { typedCharBetween(it, code, caret) }
-      val query = signatureHelpQueryAt(
-        code,
-        caret,
-        highlighter.spansOf(code),
-        armed,
-        typedChar,
-      )
-      previous = code
-      if (query == null) {
-        armed = false
-        signatureHelp.value = null
-        return@collectLatest
-      }
-      armed = true
-      // `parameterHintsModel.DEFAULT_DELAY` - the measured 120ms between keystroke and ask.
-      delay(ASK_DELAY_MILLIS)
-      val help = askServer(query.code, query.cursorOffset)
-      signatureHelp.value = help?.let { CellSignatureHelp(query, it) }
-      // `doTrigger`'s own rule: an empty reply cancels the hints - the next char must re-arm.
-      if (help == null) armed = false
-    }
+    collectSignatureHelp(state, focused, highlighter, askServer, signatureHelp)
   }
   return signatureHelp
+}
+
+/** The frame loop: a `(` or `,` arms the ask, a caret leaving the call clears it. */
+private suspend fun collectSignatureHelp(
+  state: TextFieldState,
+  focused: State<Boolean>,
+  highlighter: SyntaxHighlighter,
+  askServer: suspend (String, Int) -> LanguageSignatureHelp?,
+  signatureHelp: MutableState<CellSignatureHelp?>,
+) {
+  val frames = snapshotFlow {
+    if (!focused.value) return@snapshotFlow null
+    state.text.toString() to state.selection.end
+  }.distinctUntilChanged()
+  val answering = SignatureHelpAnswering(highlighter, askServer, signatureHelp)
+  frames.collectLatest { answering.handle(it) }
+}
+
+/** The armed/previous state one signature-help loop carries between frames. */
+private class SignatureHelpAnswering(
+  private val highlighter: SyntaxHighlighter,
+  private val askServer: suspend (String, Int) -> LanguageSignatureHelp?,
+  private val signatureHelp: MutableState<CellSignatureHelp?>,
+) {
+  // null until a real change is seen - the first frame is the text that already was, and
+  // `onTypeHint` never sees it as typed: focusing a caret into `join(|` must not arm.
+  private var previous: String? = null
+  private var armed = false
+
+  suspend fun handle(frame: Pair<String, Int>?) {
+    if (frame == null) return clear()
+    val (code, caret) = frame
+    val query = queryAt(code, caret)
+    previous = code
+    if (query == null) return clear()
+    armed = true
+    askFor(query)
+  }
+
+  private fun clear() {
+    armed = false
+    previous = null
+    signatureHelp.value = null
+  }
+
+  private fun queryAt(code: String, caret: Int): SignatureHelpQuery? {
+    val typedChar = previous?.let { typedCharBetween(it, code, caret) }
+    val spans = highlighter.spansOf(code)
+    return signatureHelpQueryAt(code, caret, spans, armed, typedChar)
+  }
+
+  private suspend fun askFor(query: SignatureHelpQuery) {
+    // `parameterHintsModel.DEFAULT_DELAY` - the measured 120ms between keystroke and ask.
+    delay(ASK_DELAY_MILLIS)
+    val help = askServer(query.code, query.cursorOffset)
+    signatureHelp.value = help?.let { CellSignatureHelp(query, it) }
+    // `doTrigger`'s own rule: an empty reply cancels the hints - the next char must re-arm.
+    if (help == null) armed = false
+  }
 }
 
 /**

@@ -18,6 +18,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -76,21 +77,31 @@ fun rememberCellCompletions(
   val askKernel by rememberUpdatedState(completionsAt)
 
   LaunchedEffect(state) {
-    val frames = snapshotFlow {
-      if (!focused.value) return@snapshotFlow null
-      queryFor(state)
-    }.distinctUntilChanged()
-    frames.collectLatest { query ->
-      completions.value = null
-      if (query == null) return@collectLatest
-      // The debounce, and cancelled by the next keystroke rather than racing it.
-      delay(SETTLE_MILLIS)
-      val result = askKernel(query.code, query.cursorOffset)
-      if (result.matches.isEmpty()) return@collectLatest
-      completions.value = CellCompletions(query, result)
-    }
+    collectCompletions(state, focused, askKernel, completions)
   }
   return completions
+}
+
+/** The settle-and-ask loop: every frame either clears the popup or replaces its matches. */
+private suspend fun collectCompletions(
+  state: TextFieldState,
+  focused: State<Boolean>,
+  askKernel: suspend (String, Int) -> CompletionResult,
+  completions: MutableState<CellCompletions?>,
+) {
+  val frames = snapshotFlow {
+    if (!focused.value) return@snapshotFlow null
+    queryFor(state)
+  }.distinctUntilChanged()
+  frames.collectLatest { query ->
+    completions.value = null
+    if (query == null) return@collectLatest
+    // The debounce, and cancelled by the next keystroke rather than racing it.
+    delay(SETTLE_MILLIS)
+    val result = askKernel(query.code, query.cursorOffset)
+    if (result.matches.isEmpty()) return@collectLatest
+    completions.value = CellCompletions(query, result)
+  }
 }
 
 private fun queryFor(state: TextFieldState): CompletionQuery? {

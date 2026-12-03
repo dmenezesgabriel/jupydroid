@@ -49,8 +49,14 @@ fun EditorUiState.cellsToRun(range: RunRange): List<Cell> {
     // `Private.runSelected` filters `isSelectedOrActive` (`actions.tsx:3009-3040`), which is what
     // [selectedCellIds] already is - so an unmarked notebook gives the head alone, exactly as
     // every cell command already behaves.
-    RunRange.MARKED -> selectedCellIds.toSet().let { marked -> cells.filter { it.id in marked } }
+    RunRange.MARKED -> markedSelection()
   }
+}
+
+/** The marked run's cells in document order - an unmarked notebook gives the head alone. */
+private fun EditorUiState.markedSelection(): List<Cell> {
+  val marked = selectedCellIds.toSet()
+  return cells.filter { it.id in marked }
 }
 
 /**

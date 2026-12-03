@@ -3,10 +3,8 @@ package com.jupydroid.app.ui.editor
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import com.jupydroid.app.domain.model.MatchedLine
 
 /**
@@ -43,17 +41,27 @@ internal fun LandingOnAMatch(
   listState: LazyListState,
   onHandled: () -> Unit,
 ) {
-  var landedOn by remember { mutableStateOf<MatchedLine?>(null) }
+  val landedOn = remember { mutableStateOf<MatchedLine?>(null) }
   LaunchedEffect(reveal, state.loaded) {
-    val landing = reveal?.takeIf { it != landedOn && state.loaded } ?: return@LaunchedEffect
-    landedOn = landing
-    edits.landOnMatch(landing)?.let { cellId ->
-      // Against the revealed document rather than the one on screen, exactly as `jumpToHeading`
-      // does: the transform has already run and this composition has not seen it, so the index has
-      // to be asked of what the notebook is about to be.
-      val index = state.withCellRevealed(cellId).cellsOnScreen.indexOfFirst { it.id == cellId }
-      if (index >= 0) listState.animateScrollToItem(index)
-    }
+    val landing = reveal?.takeIf { it != landedOn.value && state.loaded } ?: return@LaunchedEffect
+    landedOn.value = landing
+    scrollToLanding(landing, state, edits, listState)
     onHandled()
+  }
+}
+
+/** The scroll to the revealed cell: the landing changes the cells, so the index is re-derived. */
+private suspend fun scrollToLanding(
+  landing: MatchedLine,
+  state: EditorUiState,
+  edits: NotebookCellEdits,
+  listState: LazyListState,
+) {
+  edits.landOnMatch(landing)?.let { cellId ->
+    // Against the revealed document rather than the one on screen, exactly as `jumpToHeading`
+    // does: the transform has already run and this composition has not seen it, so the index has
+    // to be asked of what the notebook is about to be.
+    val index = state.withCellRevealed(cellId).cellsOnScreen.indexOfFirst { it.id == cellId }
+    if (index >= 0) listState.animateScrollToItem(index)
   }
 }

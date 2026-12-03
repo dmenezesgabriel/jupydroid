@@ -118,21 +118,24 @@ class NotebookExport(
   fun exportAs(format: String) {
     uiState.update { it.copy(export = it.export.copy(converting = format, report = null)) }
     scope.launch {
-      val written = runCatching {
-        if (!persist()) {
-          // The save's own reason is already on screen as saveFailure; the refusal's job is to
-          // say the conversion did not happen on the file that did.
-          throw NotebookExportException(format, "the notebook's latest edits never reached disk")
-        }
-        val exported = exporter.export(notebookId(), format)
-        val path = besideNotebook(notebookId(), exported.fileName)
-        workspace.writeBytes(path, exported.bytes)
-        ExportReport.Written(path, exported.mediaType)
-      }
+      val written = runCatching { convertAndWrite(format) }
       uiState.update {
         it.copy(export = it.export.copy(converting = null, report = written.getOrElse(::refusal)))
       }
     }
+  }
+
+  /** The export itself: save first, then convert, then write the result beside the notebook. */
+  private suspend fun convertAndWrite(format: String): ExportReport {
+    if (!persist()) {
+      // The save's own reason is already on screen as saveFailure; the refusal's job is to
+      // say the conversion did not happen on the file that did.
+      throw NotebookExportException(format, "the notebook's latest edits never reached disk")
+    }
+    val exported = exporter.export(notebookId(), format)
+    val path = besideNotebook(notebookId(), exported.fileName)
+    workspace.writeBytes(path, exported.bytes)
+    return ExportReport.Written(path, exported.mediaType)
   }
 
   /** The report was shown, so it goes - a snackbar is an event, not a state to sit in. */
