@@ -198,12 +198,12 @@ fun MainNavigation(
   // The two are held apart because the bar needs the **non-null** answer to mark its selection,
   // where `showingPanel` still has a collapsed state to carry for the two-pane case.
   val onePanePanel = sidePanel.showingAtOnePane()
-  val showingPanel = if (twoPane) sidePanel else onePanePanel
+  val showingPanel = onePanePanel.takeIf { !twoPane } ?: sidePanel
   // **A collapsed side area is a one-pane layout**, which is what `collapseLeft` does there:
   // the panel goes and the document area takes the width, while the activity bar stays
   // (`packages/application/src/shell.ts:2383-2394`). So the collapse is spelled here rather
   // than inside the pane, and the notebook actually gains the 360dp.
-  val directive = if (twoPane && showingPanel != null) measured else measured.forcedToOnePane()
+  val directive = measured.takeIf { twoPane && showingPanel != null } ?: measured.forcedToOnePane()
   val backSelectsFiles =
     !twoPane && onePanePanel != ShownPanel.Shell(SidePanel.FILES) && backStack.lastOrNull() is Explorer
 
@@ -274,9 +274,7 @@ fun MainNavigation(
         // so backing out of a one-pane Search selects Files rather than leaving for the Spaces home -
         // and only on the browser, since over a document Back belongs to the document. Both rules
         // live here rather than in a `BackHandler`, which loses the gesture to the display's own.
-        onBack = {
-          if (backSelectsFiles) sidePanel = ShownPanel.Shell(SidePanel.FILES) else backStack.popWorkspaceEntry(twoPane)
-        },
+        onBack = { goBack(backSelectsFiles, twoPane, backStack) { sidePanel = ShownPanel.Shell(SidePanel.FILES) } },
         // NavDisplay's default is the saveable-state decorator ALONE, so without this the
         // ViewModelStoreOwner inside an entry is the Activity: viewModel {} keys on the class name
         // and hands the second notebook the first one's ViewModel, id and all.

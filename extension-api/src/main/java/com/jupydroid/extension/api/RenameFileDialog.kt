@@ -121,7 +121,7 @@ public fun RenameFileDialog(
     confirmButton = {
       val renamed = title.text.trim()
       FocusRingTextButton(
-        onClick = { if (renamed == currentTitle) onDismiss() else onConfirm(renamed) },
+        onClick = { confirmRename(renamed, currentTitle, onConfirm, onDismiss) },
         enabled = isValidName(renamed),
       ) {
         Text(confirmLabel)
@@ -131,6 +131,15 @@ public fun RenameFileDialog(
       FocusRingTextButton(onClick = onDismiss) { Text("Cancel") }
     },
   )
+}
+
+/**
+ * Confirming a title that did not change closes the dialog, rather than handing the caller a rename
+ * that renames nothing; a changed one goes to [onConfirm] as typed, trimmed by the field.
+ */
+private fun confirmRename(renamed: String, currentTitle: String, onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
+  if (renamed == currentTitle) return onDismiss()
+  onConfirm(renamed)
 }
 
 /**
@@ -147,7 +156,8 @@ public fun RenameFileDialog(
  */
 public fun titleStemEnd(title: String): Int {
   val lastDot = title.lastIndexOf('.')
-  return if (lastDot <= 0) title.length else lastDot
+  if (lastDot > 0) return lastDot
+  return title.length
 }
 
 /** The reference's own wording: it names the rule instead of merely greying the button out. */

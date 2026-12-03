@@ -418,7 +418,6 @@
     
     
     
-    <ID>NoElse:DocumentOpeners.kt:else</ID>
     
     
     
@@ -426,17 +425,9 @@
     
     
     
-    <ID>NoElse:MainActivity.kt:MainActivity$else</ID>
-    <ID>NoElse:MainAreaTabs.kt:else -&gt; error( "mainAreaTabTitle: $this is not a main-area key " + "(Editor|FileEditor|ContributedDocument|Terminal|Console|Launcher|Settings|Licences)", )</ID>
-    <ID>NoElse:MainAreaTabs.kt:else -&gt; null</ID>
-    <ID>NoElse:Navigation.kt:else</ID>
     
     
     
-    <ID>NoElse:ShellSidePane.kt:else</ID>
-    <ID>NoElse:SidePanel.kt:else</ID>
-    <ID>NoElse:SpacesHome.kt:else</ID>
-    <ID>NoElse:Terminal.kt:else</ID>
     <ID>NoNameShadowing:ContributedDocument.kt:{ ContributedDocumentPane(it, document.path, host) }</ID>
     <ID>NoNameShadowing:ContributedDocument.kt:{ it.id == document.contributionId }</ID>
     <ID>NoNameShadowing:Navigation.kt:{ backStack.openRunningSession(it, orderedTabs, openDocument) }</ID>

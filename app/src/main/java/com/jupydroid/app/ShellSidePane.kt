@@ -125,7 +125,10 @@ fun ShellSidePane(
   // began at x662 with no column between them.
   // Only beside two panes, because at one pane
   // this pane *is* the window and its trailing edge is the screen's.
-  val separated = if (twoPane) Modifier.trailingBorder(chromePalette.sideBarBorder) else Modifier
+  val separated = when (twoPane) {
+    true -> Modifier.trailingBorder(chromePalette.sideBarBorder)
+    false -> Modifier
+  }
   Column(modifier = Modifier.fillMaxSize().then(separated)) {
     Box(modifier = Modifier.weight(1f).then(panelInsets(hasBar = !twoPane))) {
       // The side area draws **one** panel, which is the reference's own arrangement:
@@ -246,5 +249,7 @@ fun ShellSidePane(
  * new place. Consumed only where a bar is drawn: with none, the panel really is the window's foot.
  */
 @Composable
-private fun panelInsets(hasBar: Boolean): Modifier =
-  if (hasBar) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier
+private fun panelInsets(hasBar: Boolean): Modifier = when (hasBar) {
+  true -> Modifier.consumeWindowInsets(WindowInsets.navigationBars)
+  false -> Modifier
+}

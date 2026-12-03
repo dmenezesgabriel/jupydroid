@@ -3,9 +3,6 @@
   <ManuallySuppressedIssues/>
   <CurrentIssues>
     <ID>NestedControlFlowDepth:SourceControlPanel.kt:SourceControlPanel</ID>
-    <ID>NoElse:ChangedFile.kt:else -&gt; listOfNotNull( ChangeStage.Staged.takeIf { index != ' ' }, ChangeStage.Changed.takeIf { workTree != ' ' }, )</ID>
-    <ID>NoElse:SourceControlWording.kt:else</ID>
-    <ID>NoElse:SourceControlWording.kt:else -&gt; letterUnder(file, stage).toString()</ID>
     <ID>OneDotPerExpression:GitStatusAnswer.kt:GitStatusAnswer.Companion$answer.files.map(StatusFile::toChangedFile)</ID>
     <ID>OneDotPerExpression:GitStatusAnswer.kt:GitStatusAnswer.Companion$answer.message.orEmpty().trim()</ID>
     <ID>OneDotPerExpression:OkHttpGitStatusReader.kt:OkHttpGitStatusReader$baseUrl.toHttpUrl().newBuilder() .addPathSegment("git") .apply { path.trim('/').takeIf { it.isNotEmpty() }?.let(::addPathSegments) } .addPathSegment("status") .build()</ID>

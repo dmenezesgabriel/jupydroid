@@ -107,7 +107,7 @@ enum class SidePanel {
  * NavigationRailItem(onClick = { panel = panel.chosen(SidePanel.TABLE_OF_CONTENTS) }, …)
  * ```
  */
-internal fun <T : Any> T?.chosen(panel: T): T? = if (this == panel) null else panel
+internal fun <T : Any> T?.chosen(panel: T): T? = panel.takeIf { this != it }
 
 /**
  * The panels a **one-pane** window offers on its bottom bar, in the rail's own rank order.

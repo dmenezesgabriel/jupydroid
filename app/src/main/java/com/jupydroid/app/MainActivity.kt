@@ -98,8 +98,11 @@ class MainActivity : ComponentActivity() {
     return sharedNotebookFrom(uri.toString(), displayNameOf(uri))
   }
 
-  private fun displayNameOf(uri: Uri): String? = contentResolver
-    .query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
-    ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
-    ?: uri.lastPathSegment
+  private fun displayNameOf(uri: Uri): String? {
+    val row = contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+    return row?.use { cursor ->
+      if (!cursor.moveToFirst()) return@use null
+      cursor.getString(0)
+    } ?: uri.lastPathSegment
+  }
 }

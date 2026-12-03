@@ -48,16 +48,13 @@ internal fun MutableList<NavKey>.openDocument(
   openDocuments: OpenDocuments,
   documentContributions: List<DocumentContribution> = emptyList(),
 ) {
-  val contributed = documentContributions.claiming(path)
-  if (contributed != null) return openInMainArea(ContributedDocument(contributed.id, path))
-  val open = firstOrNull { it.livePathIn(openDocuments) == path }
+  val contribution = documentContributions.claiming(path)
+  val contributed = contribution?.let { ContributedDocument(it.id, path) }
+  val open = contributed ?: firstOrNull { it.livePathIn(openDocuments) == path }
   if (open != null) return openInMainArea(open)
   val opening = unusedOpeningOf(path)
-  if (path.endsWith(NOTEBOOK_SUFFIX, ignoreCase = true)) {
-    openNotebook(path, opening)
-  } else {
-    openFile(path, opening)
-  }
+  if (path.endsWith(NOTEBOOK_SUFFIX, ignoreCase = true)) return openNotebook(path, opening)
+  openFile(path, opening)
 }
 
 /** The lowest ordinal no tab on this stack opened [path] under - a new tab's [DocumentOpening]. */
@@ -225,7 +222,10 @@ internal suspend fun MutableList<NavKey>.importNotebook(
 /** What the user is told, with the limit in the unit a person counts a file in. */
 private fun SharedDocumentTooLarge.refusalMessage(fileName: String): String {
   val mebibyte = 1024 * 1024
-  val limit = if (limitBytes % mebibyte == 0) "${limitBytes / mebibyte} MiB" else "$limitBytes B"
+  val limit = when (limitBytes % mebibyte == 0) {
+    true -> "${limitBytes / mebibyte} MiB"
+    false -> "$limitBytes B"
+  }
   return "$fileName is over the $limit limit for an import"
 }
 
@@ -262,12 +262,11 @@ internal fun browseToFolder(
   bringBrowserForward: () -> Unit,
 ): (String) -> Unit = { folder ->
   onBrowse(folder)
-  if (twoPane) {
-    onShowFiles()
-  } else {
+  when (twoPane) {
+    true -> onShowFiles()
     // One pane, and the browser is only ever shown as the top entry: bring it forward rather
     // than popping the document - the entries beneath are still-open tabs, so Back
     // from the browser returns to the document exactly as activating a tab would.
-    bringBrowserForward()
+    false -> bringBrowserForward()
   }
 }
