@@ -2488,6 +2488,21 @@ rewriting against the Settings toggle and whatever state a flow can read there. 
 `.maestro/access-kernel-history.yaml` had the same step and was repaired to turn the setting on
 from Settings, which is what made it green.
 
+### GAP-232 — The signature card is composed but not displayed on `SM-X216B`
+
+`SignatureHelpPopupTest` fails 7 of its 9 cases on `SM-X216B` with *"Signature help … is not
+displayed"*; the two that pass are the ones asserting the card's absence, so every case that
+expects the card is red. `CompletionPopupAnchorTest` and `SymbolInfoPopupTest` are 8 of 8 green on
+the same device and the same build (`5f8de42fe`), and the field's popups are drawn through the same
+`Popup` anchor, so neither the popup pipeline nor the anchor is the missing half. The real app
+agrees: with the `base` Space's kernel up, a cell holding `os.path.join()` with the caret inside
+the parentheses draws no card in the frame. `dev36` has no reading — another repository's job held
+the host queue for the whole window (load 12–14, the emulator job `waiting`), so the emulator never
+booted. The last green run before the editor's Compose content blocks were flattened (`5f8de42fe`)
+was 198/199 with only `theCardsEdgeRestsOnItsCaret` red, so the six cases that fail now were green
+then. The repair builds the parent tree on an idle host, runs the class on both devices, and fixes
+the behavior red-first ([`JD-125` in the backlog](backlog.md)).
+
 ---
 
 ## 12. Glossary
