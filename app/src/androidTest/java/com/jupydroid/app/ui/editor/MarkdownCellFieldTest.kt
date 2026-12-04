@@ -15,7 +15,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.jupydroid.app.theme.JupydroidTheme
+import com.jupydroid.app.ui.setThemedContent
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -86,20 +86,18 @@ class MarkdownCellFieldTest {
    */
   @Test
   fun aMarkdownSourceLaysOutLikeARawCellsSource() {
-    compose.setContent {
-      JupydroidTheme {
-        Column(modifier = Modifier.width(FIELD_WIDTH)) {
-          MarkdownCellField(
-            state = rememberTextFieldState(THREE_LINES),
-            onSourceEdited = {},
-            modifier = Modifier.testTag(MARKDOWN_FIELD),
-          )
-          RawCellField(
-            state = rememberTextFieldState(THREE_LINES),
-            onSourceEdited = {},
-            modifier = Modifier.testTag(RAW_FIELD),
-          )
-        }
+    compose.setThemedContent {
+      Column(modifier = Modifier.width(FIELD_WIDTH)) {
+        MarkdownCellField(
+          state = rememberTextFieldState(THREE_LINES),
+          onSourceEdited = {},
+          modifier = Modifier.testTag(MARKDOWN_FIELD),
+        )
+        RawCellField(
+          state = rememberTextFieldState(THREE_LINES),
+          onSourceEdited = {},
+          modifier = Modifier.testTag(RAW_FIELD),
+        )
       }
     }
 

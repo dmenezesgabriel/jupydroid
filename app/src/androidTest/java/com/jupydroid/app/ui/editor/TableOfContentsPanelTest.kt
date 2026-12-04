@@ -6,7 +6,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.jupydroid.app.theme.JupydroidTheme
+import com.jupydroid.app.ui.setThemedContent
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -89,16 +89,14 @@ class TableOfContentsPanelTest {
     expanded: Boolean = true,
     presentation: CellActionPresentation = CellActionPresentation.SHEET,
   ) {
-    compose.setContent {
-      JupydroidTheme {
-        TableOfContentsPanel(
-          expanded = expanded,
-          headings = headings,
-          onHeadingSelected = { selected += it },
-          onDismiss = { dismissals++ },
-          presentation = presentation,
-        )
-      }
+    compose.setThemedContent {
+      TableOfContentsPanel(
+        expanded = expanded,
+        headings = headings,
+        onHeadingSelected = { selected += it },
+        onDismiss = { dismissals++ },
+        presentation = presentation,
+      )
     }
   }
 }

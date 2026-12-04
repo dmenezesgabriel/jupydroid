@@ -4,8 +4,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.test.DeviceConfigurationOverride
-import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -18,8 +16,9 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jupydroid.app.domain.model.CellKind
-import com.jupydroid.app.theme.JupydroidTheme
 import com.jupydroid.app.ui.assertIsAtLeastMinimumTouchTarget
+import com.jupydroid.app.ui.setThemedContent
+import com.jupydroid.app.ui.setThemedContentAt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -39,7 +38,7 @@ class CellTypeControlTest {
 
   @Test
   fun theControlNamesTheTypeItWasGiven() {
-    compose.setContent { JupydroidTheme { CellTypeControl(kind = CellKind.MARKDOWN, onPick = {}) } }
+    compose.setThemedContent { CellTypeControl(kind = CellKind.MARKDOWN, onPick = {}) }
 
     compose.onNodeWithText("Markdown").assertIsDisplayed()
   }
@@ -56,14 +55,14 @@ class CellTypeControlTest {
    */
   @Test
   fun itsNameCarriesTheTypeItIsShowing() {
-    compose.setContent { JupydroidTheme { CellTypeControl(kind = CellKind.RAW, onPick = {}) } }
+    compose.setThemedContent { CellTypeControl(kind = CellKind.RAW, onPick = {}) }
 
     compose.onNodeWithContentDescription("Cell type Raw").assertIsDisplayed()
   }
 
   @Test
   fun itOffersAllThreeTypes() {
-    compose.setContent { JupydroidTheme { CellTypeControl(kind = CellKind.CODE, onPick = {}) } }
+    compose.setThemedContent { CellTypeControl(kind = CellKind.CODE, onPick = {}) }
 
     compose.onNodeWithContentDescription(cellTypeDescription(CellKind.CODE)).performClick()
 
@@ -80,7 +79,7 @@ class CellTypeControlTest {
   @Test
   fun pickingATypeReportsIt() {
     var picked: CellKind? = null
-    compose.setContent { JupydroidTheme { CellTypeControl(kind = CellKind.CODE, onPick = { picked = it }) } }
+    compose.setThemedContent { CellTypeControl(kind = CellKind.CODE, onPick = { picked = it }) }
 
     compose.onNodeWithContentDescription(cellTypeDescription(CellKind.CODE)).performClick()
     compose.onNodeWithContentDescription(cellTypePickDescription(CellKind.RAW)).performClick()
@@ -100,7 +99,7 @@ class CellTypeControlTest {
    */
   @Test
   fun itReservesATouchTarget() {
-    compose.setContent { JupydroidTheme { CellTypeControl(kind = CellKind.MARKDOWN, onPick = {}) } }
+    compose.setThemedContent { CellTypeControl(kind = CellKind.MARKDOWN, onPick = {}) }
 
     compose.onNodeWithContentDescription(
       cellTypeDescription(WIDEST_LABEL),
@@ -127,25 +126,21 @@ class CellTypeControlTest {
    */
   @Test
   fun theWidestLabelFitsTheBarAtTheNarrowestWidthThatOffersIt() {
-    compose.setContent {
-      JupydroidTheme {
-        DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(NARROWEST_WITH_ROOM)) {
-          androidx.compose.foundation.layout.Column {
-            EditorTopBar(
-              canUndo = true,
-              canRedo = true,
-              onUndo = {},
-              onRedo = {},
-              activeCellKind = WIDEST_LABEL,
-              cellTypeOnBar = true,
-            )
-            Text(
-              text = cellTypeLabel(WIDEST_LABEL),
-              style = MaterialTheme.typography.labelLarge,
-              modifier = Modifier.testTag(UNCONSTRAINED_LABEL),
-            )
-          }
-        }
+    compose.setThemedContentAt(NARROWEST_WITH_ROOM) {
+      androidx.compose.foundation.layout.Column {
+        EditorTopBar(
+          canUndo = true,
+          canRedo = true,
+          onUndo = {},
+          onRedo = {},
+          activeCellKind = WIDEST_LABEL,
+          cellTypeOnBar = true,
+        )
+        Text(
+          text = cellTypeLabel(WIDEST_LABEL),
+          style = MaterialTheme.typography.labelLarge,
+          modifier = Modifier.testTag(UNCONSTRAINED_LABEL),
+        )
       }
     }
 
@@ -171,19 +166,15 @@ class CellTypeControlTest {
    */
   @Test
   fun itSitsClearOfTheActionsAtThatWidth() {
-    compose.setContent {
-      JupydroidTheme {
-        DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(NARROWEST_WITH_ROOM)) {
-          EditorTopBar(
-            canUndo = true,
-            canRedo = true,
-            onUndo = {},
-            onRedo = {},
-            activeCellKind = WIDEST_LABEL,
-            cellTypeOnBar = true,
-          )
-        }
-      }
+    compose.setThemedContentAt(NARROWEST_WITH_ROOM) {
+      EditorTopBar(
+        canUndo = true,
+        canRedo = true,
+        onUndo = {},
+        onRedo = {},
+        activeCellKind = WIDEST_LABEL,
+        cellTypeOnBar = true,
+      )
     }
 
     val control = compose.onNodeWithContentDescription(cellTypeDescription(WIDEST_LABEL)).getUnclippedBoundsInRoot()
@@ -199,19 +190,15 @@ class CellTypeControlTest {
    */
   @Test
   fun theBarLeavesItAloneWhereThereIsNoRoom() {
-    compose.setContent {
-      JupydroidTheme {
-        DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(COMPACT)) {
-          EditorTopBar(
-            canUndo = true,
-            canRedo = true,
-            onUndo = {},
-            onRedo = {},
-            activeCellKind = WIDEST_LABEL,
-            cellTypeOnBar = false,
-          )
-        }
-      }
+    compose.setThemedContentAt(COMPACT) {
+      EditorTopBar(
+        canUndo = true,
+        canRedo = true,
+        onUndo = {},
+        onRedo = {},
+        activeCellKind = WIDEST_LABEL,
+        cellTypeOnBar = false,
+      )
     }
 
     compose.onNodeWithContentDescription(cellTypeDescription(WIDEST_LABEL)).assertDoesNotExist()
@@ -260,18 +247,16 @@ class CellTypeControlTest {
   }
 
   private fun showTopBar(cellTypeOnBar: Boolean, onChangeCellKind: (CellKind) -> Unit = {}) {
-    compose.setContent {
-      JupydroidTheme {
-        EditorTopBar(
-          canUndo = true,
-          canRedo = true,
-          onUndo = {},
-          onRedo = {},
-          activeCellKind = WIDEST_LABEL,
-          onChangeCellKind = onChangeCellKind,
-          cellTypeOnBar = cellTypeOnBar,
-        )
-      }
+    compose.setThemedContent {
+      EditorTopBar(
+        canUndo = true,
+        canRedo = true,
+        onUndo = {},
+        onRedo = {},
+        activeCellKind = WIDEST_LABEL,
+        onChangeCellKind = onChangeCellKind,
+        cellTypeOnBar = cellTypeOnBar,
+      )
     }
   }
 

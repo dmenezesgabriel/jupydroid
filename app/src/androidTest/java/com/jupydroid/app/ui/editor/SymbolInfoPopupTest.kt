@@ -20,7 +20,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jupydroid.app.domain.port.LanguageHover
 import com.jupydroid.app.domain.port.LanguageMarkup
 import com.jupydroid.app.domain.port.LanguageMarkupKind
-import com.jupydroid.app.theme.JupydroidTheme
+import com.jupydroid.app.ui.setThemedContent
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -152,18 +152,16 @@ class SymbolInfoPopupTest {
     hoverAt: suspend (code: String, cursorOffset: Int) -> LanguageHover? = { _, _ -> HOVER },
   ): TextFieldState {
     lateinit var field: TextFieldState
-    compose.setContent {
-      JupydroidTheme {
-        Box(modifier = Modifier.width(FIELD_WIDTH).testTag(FIELD_TAG)) {
-          field = rememberTextFieldState(CODE)
-          CodeCellField(
-            state = field,
-            onSourceEdited = {},
-            modifier = boxedFieldModifier(boxed),
-            hoverAt = hoverAt,
-            symbolAsk = symbolAsk.intValue,
-          )
-        }
+    compose.setThemedContent {
+      Box(modifier = Modifier.width(FIELD_WIDTH).testTag(FIELD_TAG)) {
+        field = rememberTextFieldState(CODE)
+        CodeCellField(
+          state = field,
+          onSourceEdited = {},
+          modifier = boxedFieldModifier(boxed),
+          hoverAt = hoverAt,
+          symbolAsk = symbolAsk.intValue,
+        )
       }
     }
     return field

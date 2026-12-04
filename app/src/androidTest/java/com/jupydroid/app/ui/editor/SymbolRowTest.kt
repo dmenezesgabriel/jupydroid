@@ -15,8 +15,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.text.TextRange
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.jupydroid.app.theme.JupydroidTheme
 import com.jupydroid.app.ui.assertIsAtLeastMinimumTouchTarget
+import com.jupydroid.app.ui.setThemedContent
 import com.jupydroid.extension.api.SymbolRowKeys
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -108,18 +108,16 @@ class SymbolRowTest {
   @Test
   fun theRowTypesEveryCharacterInTheSet() {
     val field = TextFieldState("x")
-    compose.setContent {
-      JupydroidTheme {
-        val input = remember { FocusedCellInput() }
-        Column {
-          CodeCellField(
-            state = field,
-            onSourceEdited = { edits += it },
-            modifier = androidx.compose.ui.Modifier.testTag(FIELD),
-            input = input,
-          )
-          SymbolRow(input = input)
-        }
+    compose.setThemedContent {
+      val input = remember { FocusedCellInput() }
+      Column {
+        CodeCellField(
+          state = field,
+          onSourceEdited = { edits += it },
+          modifier = androidx.compose.ui.Modifier.testTag(FIELD),
+          input = input,
+        )
+        SymbolRow(input = input)
       }
     }
     compose.onNodeWithTag(FIELD).performClick()
@@ -148,18 +146,16 @@ class SymbolRowTest {
    */
   @Test
   fun aKeyTypesIntoAMarkdownCellToo() {
-    compose.setContent {
-      JupydroidTheme {
-        val input = remember { FocusedCellInput() }
-        Column {
-          MarkdownCellField(
-            state = rememberTextFieldState("x"),
-            onSourceEdited = { edits += it },
-            modifier = androidx.compose.ui.Modifier.testTag(FIELD),
-            input = input,
-          )
-          SymbolRow(input = input)
-        }
+    compose.setThemedContent {
+      val input = remember { FocusedCellInput() }
+      Column {
+        MarkdownCellField(
+          state = rememberTextFieldState("x"),
+          onSourceEdited = { edits += it },
+          modifier = androidx.compose.ui.Modifier.testTag(FIELD),
+          input = input,
+        )
+        SymbolRow(input = input)
       }
     }
 
@@ -239,23 +235,21 @@ class SymbolRowTest {
   }
 
   private fun showFieldAndRow(accessKernelHistory: Boolean = false) {
-    compose.setContent {
-      JupydroidTheme {
-        val input = remember { FocusedCellInput() }
-        Column {
-          CodeCellField(
-            state = rememberTextFieldState("x"),
-            onSourceEdited = { edits += it },
-            modifier = androidx.compose.ui.Modifier.testTag(FIELD),
-            input = input,
-          )
-          SymbolRow(
-            input = input,
-            accessKernelHistory = accessKernelHistory,
-            onRecallPreviousEntry = { recalled += "previous" },
-            onRecallNextEntry = { recalled += "next" },
-          )
-        }
+    compose.setThemedContent {
+      val input = remember { FocusedCellInput() }
+      Column {
+        CodeCellField(
+          state = rememberTextFieldState("x"),
+          onSourceEdited = { edits += it },
+          modifier = androidx.compose.ui.Modifier.testTag(FIELD),
+          input = input,
+        )
+        SymbolRow(
+          input = input,
+          accessKernelHistory = accessKernelHistory,
+          onRecallPreviousEntry = { recalled += "previous" },
+          onRecallNextEntry = { recalled += "next" },
+        )
       }
     }
   }

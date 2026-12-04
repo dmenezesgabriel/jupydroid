@@ -25,7 +25,7 @@ import com.jupydroid.app.data.fake.FakeWorkspaceRepository
 import com.jupydroid.app.html.HtmlDocument
 import com.jupydroid.app.markdown.MarkdownDocument
 import com.jupydroid.app.richtext.RichBlock
-import com.jupydroid.app.theme.JupydroidTheme
+import com.jupydroid.app.ui.setThemedContent
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -177,17 +177,15 @@ class RichTextImageTest {
   ) {
     val workspace = FakeWorkspaceRepository()
     runBlocking { workspace.writeBytes("reports/img/chart.png", png) }
-    compose.setContent {
-      JupydroidTheme {
-        // `requiredWidth`, not `width`: the column is the width a test names, and at the emulator's 320dp a
-        // `width(600.dp)` is measured down to the window's 320, so the wide-column cases would read the window
-        // (the same box in `CellOutputImageTest`).
-        // Scrolled, as the cell list is: under a bounded height `aspectRatio` sizes an image taller than
-        // the screen from the height instead, and its width is no longer the one asked for.
-        Box(modifier = Modifier.requiredWidth(WIDE_COLUMN).verticalScroll(rememberScrollState())) {
-          RemoteImagesResolved(FakeRemoteImageReader(mapOf(CHART_URL to png))) {
-            WorkspaceImagesResolved("reports/nb.ipynb", workspace) { around { RichText(blocks) } }
-          }
+    compose.setThemedContent {
+      // `requiredWidth`, not `width`: the column is the width a test names, and at the emulator's 320dp a
+      // `width(600.dp)` is measured down to the window's 320, so the wide-column cases would read the window
+      // (the same box in `CellOutputImageTest`).
+      // Scrolled, as the cell list is: under a bounded height `aspectRatio` sizes an image taller than
+      // the screen from the height instead, and its width is no longer the one asked for.
+      Box(modifier = Modifier.requiredWidth(WIDE_COLUMN).verticalScroll(rememberScrollState())) {
+        RemoteImagesResolved(FakeRemoteImageReader(mapOf(CHART_URL to png))) {
+          WorkspaceImagesResolved("reports/nb.ipynb", workspace) { around { RichText(blocks) } }
         }
       }
     }
@@ -197,11 +195,9 @@ class RichTextImageTest {
     val preserved = buildJsonObject {
       putJsonObject("attachments") { putJsonObject("chart.png") { put("image/png", png) } }
     }
-    compose.setContent {
-      JupydroidTheme {
-        Box(modifier = Modifier.width(column)) {
-          CellAttachmentImagesResolved(preserved) { RichText(MarkdownDocument.parse(source)) }
-        }
+    compose.setThemedContent {
+      Box(modifier = Modifier.width(column)) {
+        CellAttachmentImagesResolved(preserved) { RichText(MarkdownDocument.parse(source)) }
       }
     }
   }

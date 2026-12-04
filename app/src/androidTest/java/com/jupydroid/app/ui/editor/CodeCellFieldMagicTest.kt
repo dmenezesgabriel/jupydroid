@@ -12,7 +12,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jupydroid.app.theme.DarkEditorPalette
-import com.jupydroid.app.theme.JupydroidTheme
+import com.jupydroid.app.ui.setThemedContent
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -66,11 +66,9 @@ class CodeCellFieldMagicTest {
   }
 
   private fun showCell(source: String) {
-    compose.setContent {
-      JupydroidTheme(darkTheme = true) {
-        Box(Modifier.testTag(CELL_BOX)) {
-          CodeCellField(state = rememberTextFieldState(source), onSourceEdited = {})
-        }
+    compose.setThemedContent(darkTheme = true) {
+      Box(Modifier.testTag(CELL_BOX)) {
+        CodeCellField(state = rememberTextFieldState(source), onSourceEdited = {})
       }
     }
   }

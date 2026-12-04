@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.jupydroid.app.domain.model.Breakpoint
-import com.jupydroid.app.theme.JupydroidTheme
+import com.jupydroid.app.ui.setThemedContent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
@@ -206,25 +206,23 @@ class DiagnosticMarkTapTest {
     boxed: Boolean = false,
   ): TextFieldState {
     val state = TextFieldState(text)
-    compose.setContent {
-      JupydroidTheme {
-        // The tag sits on the *wrapper*, not the field: the field's own semantics bounds start
-        // where the code does - past the start padding the gutter occupies - while `detectGutterTap`'s
-        // `down.position.x` is measured from the element's own left edge, one gutter width earlier.
-        // Clicks dispatched on the field node therefore land one gutter width right of where they
-        // aimed and miss the gutter entirely; on the wrapper both spaces share one origin and an
-        // offset here is the offset the gesture sees (found live on the tablet).
-        Box(modifier = Modifier.width(width).testTag(FIELD_TAG)) {
-          CodeCellField(
-            state = state,
-            onSourceEdited = {},
-            modifier = boxedFieldModifier(boxed),
-            breakpoints = breakpoints,
-            diagnostics = diagnostics,
-            onGutterTap = onGutterTap,
-            onGutterLongPress = onGutterLongPress,
-          )
-        }
+    compose.setThemedContent {
+      // The tag sits on the *wrapper*, not the field: the field's own semantics bounds start
+      // where the code does - past the start padding the gutter occupies - while `detectGutterTap`'s
+      // `down.position.x` is measured from the element's own left edge, one gutter width earlier.
+      // Clicks dispatched on the field node therefore land one gutter width right of where they
+      // aimed and miss the gutter entirely; on the wrapper both spaces share one origin and an
+      // offset here is the offset the gesture sees (found live on the tablet).
+      Box(modifier = Modifier.width(width).testTag(FIELD_TAG)) {
+        CodeCellField(
+          state = state,
+          onSourceEdited = {},
+          modifier = boxedFieldModifier(boxed),
+          breakpoints = breakpoints,
+          diagnostics = diagnostics,
+          onGutterTap = onGutterTap,
+          onGutterLongPress = onGutterLongPress,
+        )
       }
     }
     return state

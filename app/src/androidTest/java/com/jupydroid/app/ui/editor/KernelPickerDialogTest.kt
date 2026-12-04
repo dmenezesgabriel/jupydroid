@@ -14,7 +14,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jupydroid.app.domain.model.KernelPickGroup
 import com.jupydroid.app.domain.model.KernelPickOption
 import com.jupydroid.app.domain.port.KernelChoice
-import com.jupydroid.app.theme.JupydroidTheme
+import com.jupydroid.app.ui.setThemedContent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -128,17 +128,15 @@ class KernelPickerDialogTest {
     onPick: (KernelChoice?) -> Unit = {},
     onDismiss: () -> Unit = {},
   ) {
-    compose.setContent {
-      JupydroidTheme {
-        KernelPickerDialog(
-          groups = groups,
-          notebookTitle = "Data.ipynb",
-          noKernel = !bound,
-          kernelDisplayName = "Python 3".takeIf { bound } ?: "No Kernel",
-          onPick = onPick,
-          onDismiss = onDismiss,
-        )
-      }
+    compose.setThemedContent {
+      KernelPickerDialog(
+        groups = groups,
+        notebookTitle = "Data.ipynb",
+        noKernel = !bound,
+        kernelDisplayName = "Python 3".takeIf { bound } ?: "No Kernel",
+        onPick = onPick,
+        onDismiss = onDismiss,
+      )
     }
   }
 

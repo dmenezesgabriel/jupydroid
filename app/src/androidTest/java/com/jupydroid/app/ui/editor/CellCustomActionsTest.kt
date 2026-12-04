@@ -9,7 +9,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jupydroid.app.domain.model.Cell
 import com.jupydroid.app.domain.model.CellKind
-import com.jupydroid.app.theme.JupydroidTheme
+import com.jupydroid.app.ui.setThemedContent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -100,14 +100,12 @@ class CellCustomActionsTest {
     compose.onNodeWithTag(CELL).fetchSemanticsNode().config[SemanticsActions.CustomActions]
 
   private fun showCell(cell: Cell) {
-    compose.setContent {
-      JupydroidTheme {
-        Column(
-          modifier = androidx.compose.ui.Modifier
-            .testTag(CELL)
-            .cellCustomActions(cell = cell, canPaste = false, selecting = false, count = 1, onAction = { taken += it }),
-        ) {}
-      }
+    compose.setThemedContent {
+      Column(
+        modifier = androidx.compose.ui.Modifier
+          .testTag(CELL)
+          .cellCustomActions(cell = cell, canPaste = false, selecting = false, count = 1, onAction = { taken += it }),
+      ) {}
     }
   }
 

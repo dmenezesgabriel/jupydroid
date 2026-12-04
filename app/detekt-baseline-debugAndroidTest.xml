@@ -114,31 +114,17 @@
     <ID>NestedControlFlowDepth:AppendedCellRevealTest.kt:AppendedCellRevealTest$showListScrolledToItsEnd</ID>
     <ID>NestedControlFlowDepth:BreakpointGutterTapTest.kt:BreakpointGutterTapTest$setContent</ID>
     <ID>NestedControlFlowDepth:ButtonGlyphFontScaleTest.kt:ButtonGlyphFontScaleTest$show</ID>
-    <ID>NestedControlFlowDepth:CellCustomActionsTest.kt:CellCustomActionsTest$aCellOffersTheSameActionsAsItsMenu</ID>
-    <ID>NestedControlFlowDepth:CellCustomActionsTest.kt:CellCustomActionsTest$showCell</ID>
     <ID>NestedControlFlowDepth:CellEditorBoxTest.kt:CellEditorBoxTest$drawingTheBorderDoesNotMoveTheContentInsideIt</ID>
     <ID>NestedControlFlowDepth:CellHeaderTest.kt:CellHeaderTest$aHeadingsHeaderCarriesNothingAProseHeaderDoesNot</ID>
     <ID>NestedControlFlowDepth:CellHeaderTest.kt:CellHeaderTest$aMarkedRunKeepsEveryPromptInLine</ID>
     <ID>NestedControlFlowDepth:CellHeaderTest.kt:CellHeaderTest$everyCodePromptInOneFrameStartsAtTheSameX</ID>
     <ID>NestedControlFlowDepth:CellHeaderTest.kt:CellHeaderTest$neitherMarkdownNorRawCarriesAPrompt</ID>
     <ID>NestedControlFlowDepth:CellHeaderTest.kt:CellHeaderTest$theMenuButtonStaysOnScreenAt320dp</ID>
-    <ID>NestedControlFlowDepth:CellInputPromptTest.kt:CellInputPromptTest$show</ID>
     <ID>NestedControlFlowDepth:CellOutputImageTest.kt:CellOutputImageTest$showImage</ID>
-    <ID>NestedControlFlowDepth:CellOutputsViewTest.kt:CellOutputsViewTest$aHiddenCellStaysCollapsedEvenWhenScrolled</ID>
     <ID>NestedControlFlowDepth:CellOutputsViewTest.kt:CellOutputsViewTest$aLongOutputDrawnWholeIsAsTallAsOneText</ID>
-    <ID>NestedControlFlowDepth:CellOutputsViewTest.kt:CellOutputsViewTest$aScrolledCellIsShorterThanTheSameOutputUnscrolled</ID>
     <ID>NestedControlFlowDepth:CellOutputsViewTest.kt:CellOutputsViewTest$oneOutputLineIsAsTallAsALineOfCode</ID>
     <ID>NestedControlFlowDepth:CellOutputsViewTest.kt:CellOutputsViewTest$showOutputs</ID>
-    <ID>NestedControlFlowDepth:CellSourceTrackingTest.kt:CellSourceTrackingTest$showField</ID>
     <ID>NestedControlFlowDepth:CellSourceTrackingTest.kt:CellSourceTrackingTest$theAdoptionOutlivesTheFieldDrawnOverIt</ID>
-    <ID>NestedControlFlowDepth:CellTypeControlTest.kt:CellTypeControlTest$itOffersAllThreeTypes</ID>
-    <ID>NestedControlFlowDepth:CellTypeControlTest.kt:CellTypeControlTest$itReservesATouchTarget</ID>
-    <ID>NestedControlFlowDepth:CellTypeControlTest.kt:CellTypeControlTest$itSitsClearOfTheActionsAtThatWidth</ID>
-    <ID>NestedControlFlowDepth:CellTypeControlTest.kt:CellTypeControlTest$itsNameCarriesTheTypeItIsShowing</ID>
-    <ID>NestedControlFlowDepth:CellTypeControlTest.kt:CellTypeControlTest$pickingATypeReportsIt</ID>
-    <ID>NestedControlFlowDepth:CellTypeControlTest.kt:CellTypeControlTest$showTopBar</ID>
-    <ID>NestedControlFlowDepth:CellTypeControlTest.kt:CellTypeControlTest$theBarLeavesItAloneWhereThereIsNoRoom</ID>
-    <ID>NestedControlFlowDepth:CellTypeControlTest.kt:CellTypeControlTest$theControlNamesTheTypeItWasGiven</ID>
     <ID>NestedControlFlowDepth:CellTypeControlTest.kt:CellTypeControlTest$theWidestLabelFitsTheBarAtTheNarrowestWidthThatOffersIt</ID>
     <ID>NestedControlFlowDepth:ChatListFontScaleTest.kt:ChatListFontScaleTest$showOnAPhoneAt</ID>
     <ID>NestedControlFlowDepth:ChatListSidePanelTest.kt:ChatListSidePanelTest$show</ID>
@@ -147,7 +133,6 @@
     <ID>NestedControlFlowDepth:CodeCellFieldFontSizeTest.kt:CodeCellFieldFontSizeTest$aLargerCodeFontSizeMeasuresAWiderLine</ID>
     <ID>NestedControlFlowDepth:CodeCellFieldMagicTest.kt:CodeCellFieldMagicTest$showCell</ID>
     <ID>NestedControlFlowDepth:CodeCellFieldNameTest.kt:CodeCellFieldNameTest$aCallerThatSaysNothingStillGetsAName</ID>
-    <ID>NestedControlFlowDepth:CodeCellFieldNameTest.kt:CodeCellFieldNameTest$aFieldIsNamedByWhatItsCallerSaysItEdits</ID>
     <ID>NestedControlFlowDepth:CodeCellFieldWrapTest.kt:CodeCellFieldWrapTest$wrapDisabledKeepsALongLineOnOneVisualRowWhileWrapEnabledBreaksIt</ID>
     <ID>NestedControlFlowDepth:CompletionPopupAnchorTest.kt:CompletionPopupAnchorTest$setContent</ID>
     <ID>NestedControlFlowDepth:ConsoleInputRowTest.kt:ConsoleInputRowTest$aKeyFromTheSymbolRowTypesIntoThePrompt</ID>
@@ -177,8 +162,6 @@
     <ID>NestedControlFlowDepth:ConsoleTranscriptViewTest.kt:ConsoleTranscriptViewTest$outputsRenderThroughTheReusedCellOutputsComposable</ID>
     <ID>NestedControlFlowDepth:ConsoleTranscriptViewTest.kt:ConsoleTranscriptViewTest$showEntry</ID>
     <ID>NestedControlFlowDepth:ContributedDocumentTabTest.kt:ContributedDocumentTabTest$startApp</ID>
-    <ID>NestedControlFlowDepth:DebuggerControlBarTest.kt:DebuggerControlBarTest$showBar</ID>
-    <ID>NestedControlFlowDepth:DefinitionLandingTest.kt:DefinitionLandingTest$showField</ID>
     <ID>NestedControlFlowDepth:DeletedTabTest.kt:DeletedTabTest$openTwoFiles</ID>
     <ID>NestedControlFlowDepth:DiagnosticGlyphFontScaleTest.kt:DiagnosticGlyphFontScaleTest$showPopup</ID>
     <ID>NestedControlFlowDepth:DiagnosticMarkTapTest.kt:DiagnosticMarkTapTest$setContent</ID>
@@ -191,8 +174,6 @@
     <ID>NestedControlFlowDepth:DocumentOutlineNavigationTest.kt:DocumentOutlineNavigationTest$startAppWithOneNotebook</ID>
     <ID>NestedControlFlowDepth:EditorCloseGateTest.kt:EditorCloseGateTest$EditorScreenUnderTest</ID>
     <ID>NestedControlFlowDepth:EditorGlyphFontScaleTest.kt:EditorGlyphFontScaleTest$show</ID>
-    <ID>NestedControlFlowDepth:EditorScreenKernelPickerTest.kt:EditorScreenKernelPickerTest$showNotebook</ID>
-    <ID>NestedControlFlowDepth:EditorTopBarTest.kt:EditorTopBarTest$showTopBar</ID>
     <ID>NestedControlFlowDepth:ExplorerNavigationTest.kt:ExplorerNavigationTest$startAppWithANotebookInAFolder</ID>
     <ID>NestedControlFlowDepth:ExplorerRowColourTest.kt:ExplorerRowColourTest$showDarkExplorer</ID>
     <ID>NestedControlFlowDepth:ExplorerScreenTest.kt:ExplorerScreenTest$given</ID>
@@ -213,10 +194,8 @@
     <ID>NestedControlFlowDepth:InotifyWorkspaceWatcherTest.kt:InotifyWorkspaceWatcherTest$aFileRenamedOverTheNameIsHeard</ID>
     <ID>NestedControlFlowDepth:InotifyWorkspaceWatcherTest.kt:InotifyWorkspaceWatcherTest$aFileStillWatchedIsHeardAfterItsNeighbourStops</ID>
     <ID>NestedControlFlowDepth:InotifyWorkspaceWatcherTest.kt:InotifyWorkspaceWatcherTest$twoFilesWatchedInOneFolderAreEachHeard</ID>
-    <ID>NestedControlFlowDepth:InsertBelowActiveCellCaretTest.kt:InsertBelowActiveCellCaretTest$showEditing</ID>
     <ID>NestedControlFlowDepth:KernelIndicatorTest.kt:KernelIndicatorTest$showTopBar</ID>
     <ID>NestedControlFlowDepth:KernelModelProbeDeviceTest.kt:KernelModelProbeDeviceTest$sessionKernelModelArm</ID>
-    <ID>NestedControlFlowDepth:KernelPickerDialogTest.kt:KernelPickerDialogTest$showDialog</ID>
     <ID>NestedControlFlowDepth:KeyboardRequestProbe.kt:inputTypeAskedBy</ID>
     <ID>NestedControlFlowDepth:LandingOnAMatchTest.kt:LandingOnAMatchTest$land</ID>
     <ID>NestedControlFlowDepth:LauncherAutoCreateTest.kt:LauncherAutoCreateTest$startApp</ID>
@@ -227,7 +206,6 @@
     <ID>NestedControlFlowDepth:LauncherScreenTest.kt:LauncherScreenTest$everyCardKeepsItsWholeLabelAtTwiceTheFontScale</ID>
     <ID>NestedControlFlowDepth:LeaveWorkspaceControlTest.kt:LeaveWorkspaceControlTest$strip</ID>
     <ID>NestedControlFlowDepth:LicencesScreenTest.kt:LicencesScreenTest$startScreen</ID>
-    <ID>NestedControlFlowDepth:LineNumberGutterTest.kt:LineNumberGutterTest$assertGutterIsReservedOnlyWhenShown</ID>
     <ID>NestedControlFlowDepth:ListGlyphFontScaleTest.kt:ListGlyphFontScaleTest$showExplorer</ID>
     <ID>NestedControlFlowDepth:ListGlyphFontScaleTest.kt:ListGlyphFontScaleTest$showSearchWithOneMatch</ID>
     <ID>NestedControlFlowDepth:LspSurfaceProbeTest.kt:LspSurfaceProbeTest$codeActionContext</ID>
@@ -247,11 +225,6 @@
     <ID>NestedControlFlowDepth:MoreRailFontScaleTest.kt:MoreRailFontScaleTest$showRow</ID>
     <ID>NestedControlFlowDepth:MultiDocumentNavigationTest.kt:MultiDocumentNavigationTest$startAppWithTwoNotebooks</ID>
     <ID>NestedControlFlowDepth:MustListDemoDeviceTest.kt:MustListDemoDeviceTest$runPackage</ID>
-    <ID>NestedControlFlowDepth:NotebookActionsMenuTest.kt:NotebookActionsMenuTest$showTopBar</ID>
-    <ID>NestedControlFlowDepth:NotebookBarOpenConsoleTest.kt:NotebookBarOpenConsoleTest$showBar</ID>
-    <ID>NestedControlFlowDepth:NotebookBarRangedRunsTest.kt:NotebookBarRangedRunsTest$showBar</ID>
-    <ID>NestedControlFlowDepth:NotebookBarShutdownTest.kt:NotebookBarShutdownTest$showBar</ID>
-    <ID>NestedControlFlowDepth:NotebookBarTest.kt:NotebookBarTest$showBar</ID>
     <ID>NestedControlFlowDepth:NotebookBreadcrumbTest.kt:NotebookBreadcrumbTest$showTopBar</ID>
     <ID>NestedControlFlowDepth:NotebookLetterKeyTest.kt:NotebookLetterKeyTest$ctrlShiftMinus_splitsAtTheFieldsCaret</ID>
     <ID>NestedControlFlowDepth:NotebookLetterKeyTest.kt:NotebookLetterKeyTest$ctrlShiftS_asksTheShellForSaveAs</ID>
@@ -266,9 +239,7 @@
     <ID>NestedControlFlowDepth:RenameFileDialogKeyboardTest.kt:RenameFileDialogKeyboardTest$showFolderRenameAt2x</ID>
     <ID>NestedControlFlowDepth:RenameFileDialogTest.kt:RenameFileDialogTest$showDialog</ID>
     <ID>NestedControlFlowDepth:RenameFileDialogTest.kt:RenameFileDialogTest$showNamingDialog</ID>
-    <ID>NestedControlFlowDepth:RenameSymbolDialogTest.kt:RenameSymbolDialogTest$showDialog</ID>
     <ID>NestedControlFlowDepth:RenamedTabBeneathTest.kt:RenamedTabBeneathTest$startApp</ID>
-    <ID>NestedControlFlowDepth:RichTextCodeBlockActionsTest.kt:RichTextCodeBlockActionsTest$everyCodeBlockIsHandedToItsActionsANestedOneToo</ID>
     <ID>NestedControlFlowDepth:RichTextImageTest.kt:RichTextImageTest$show</ID>
     <ID>NestedControlFlowDepth:RichTextImageTest.kt:RichTextImageTest$showBlocksFromWorkspace</ID>
     <ID>NestedControlFlowDepth:RunningPanelGlyphFontScaleTest.kt:RunningPanelGlyphFontScaleTest$showPanel</ID>
@@ -323,7 +294,6 @@
     <ID>NestedControlFlowDepth:TabSaveAsTest.kt:TabSaveAsTest$strip</ID>
     <ID>NestedControlFlowDepth:TabStripRecreationTest.kt:TabStripRecreationTest$showTheShell</ID>
     <ID>NestedControlFlowDepth:TabbedDocumentPaneInsetsTest.kt:TabbedDocumentPaneInsetsTest$mountUnderTheStrip</ID>
-    <ID>NestedControlFlowDepth:TableOfContentsPanelTest.kt:TableOfContentsPanelTest$show</ID>
     <ID>NestedControlFlowDepth:TerminalActionsMenuTest.kt:TerminalActionsMenuTest$showBar</ID>
     <ID>NestedControlFlowDepth:TerminalCanvasTest.kt:TerminalCanvasTest$aLargerTextStyleMeasuresAWiderCell</ID>
     <ID>NestedControlFlowDepth:TerminalCanvasTest.kt:TerminalCanvasTest$aNonZeroTopRowRendersTheScrolledBackRowInstead</ID>

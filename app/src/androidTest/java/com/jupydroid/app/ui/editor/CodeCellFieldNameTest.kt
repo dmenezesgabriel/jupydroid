@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jupydroid.app.theme.JupydroidTheme
+import com.jupydroid.app.ui.setThemedContent
 import com.jupydroid.app.ui.spaces.StartupScriptField
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -26,10 +27,8 @@ class CodeCellFieldNameTest {
 
   @Test
   fun aFieldIsNamedByWhatItsCallerSaysItEdits() {
-    compose.setContent {
-      JupydroidTheme {
-        CodeCellField(state = rememberTextFieldState(), onSourceEdited = {}, fieldName = "Console input")
-      }
+    compose.setThemedContent {
+      CodeCellField(state = rememberTextFieldState(), onSourceEdited = {}, fieldName = "Console input")
     }
 
     compose.onNodeWithContentDescription("Console input").performTextInput("1 + 1")

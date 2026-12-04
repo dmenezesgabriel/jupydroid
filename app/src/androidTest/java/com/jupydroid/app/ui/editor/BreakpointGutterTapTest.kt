@@ -16,7 +16,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jupydroid.app.domain.model.Breakpoint
-import com.jupydroid.app.theme.JupydroidTheme
+import com.jupydroid.app.ui.setThemedContent
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -135,18 +135,16 @@ class BreakpointGutterTapTest {
     onGutterTap: (Int) -> Unit = {},
     onGutterLongPress: (Int) -> Unit = {},
   ) {
-    compose.setContent {
-      JupydroidTheme {
-        Box(modifier = Modifier.width(FIELD_WIDTH)) {
-          CodeCellField(
-            state = rememberTextFieldState(text),
-            onSourceEdited = {},
-            breakpoints = breakpoints,
-            onGutterTap = onGutterTap,
-            onGutterLongPress = onGutterLongPress,
-            modifier = Modifier.testTag(FIELD_TAG),
-          )
-        }
+    compose.setThemedContent {
+      Box(modifier = Modifier.width(FIELD_WIDTH)) {
+        CodeCellField(
+          state = rememberTextFieldState(text),
+          onSourceEdited = {},
+          breakpoints = breakpoints,
+          onGutterTap = onGutterTap,
+          onGutterLongPress = onGutterLongPress,
+          modifier = Modifier.testTag(FIELD_TAG),
+        )
       }
     }
   }

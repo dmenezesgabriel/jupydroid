@@ -161,7 +161,15 @@ removes the last of them.
 - [x] T11 — Extension main sources: `extensions/ai` (25), `extension-api` (1), `extensions/git` (1).
 - [x] T12a — `app/src/test` `data` (57).
 - [x] T12b — `app/src/test` `ui`, `domain`, `terminal`, `architecture`, `di` (43).
-- [ ] T13 — `app/src/androidTest` `ui/editor` (73).
+- [x] T13a — `app/src/androidTest` `ui/editor`, the composition fixtures: one shared rule fixture
+  (`ui/ThemedContent.kt`: `setThemedContent`, `setThemedContent(darkTheme, …)` and
+  `setThemedContentAt(size, …)`) replaces the `setContent { JupydroidTheme { … } }` stack almost
+  every fixture repeats, and every site whose overrun is only that stack flattens to the allowed
+  depth. The wrapper is applied once because it is one environment, not 56 one-use private
+  composables each naming the same two lines.
+- [ ] T13b — `app/src/androidTest` `ui/editor`, the residue the fixture cannot flatten: the sites
+  whose nesting is a decision (`when`, `forEach`, `waitUntil`, nested key lambdas) or a tree a
+  wrapper cannot shorten, each a named private `@Composable` or helper.
 - [ ] T14 — `app/src/androidTest` shell, console, spaces, fileeditor, settings (80).
 - [ ] T15 — `app/src/androidTest` data/space, root, theme and the remaining screen tests (86).
 - [ ] T16 — Extension test sources: `extensions/ai` (31), `extension-api` (1), `extensions/git` (2).

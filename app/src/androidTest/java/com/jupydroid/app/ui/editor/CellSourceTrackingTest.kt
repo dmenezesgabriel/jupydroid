@@ -8,7 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.text.TextRange
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.jupydroid.app.theme.JupydroidTheme
+import com.jupydroid.app.ui.setThemedContent
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -109,13 +109,11 @@ class CellSourceTrackingTest {
   @Test
   fun theAdoptionOutlivesTheFieldDrawnOverIt() {
     var asMarkdown by mutableStateOf(false)
-    compose.setContent {
-      JupydroidTheme {
-        adoptRewrittenSource(state, source, revision)
-        when (asMarkdown) {
-          true -> MarkdownCellField(state = state, onSourceEdited = {})
-          false -> CodeCellField(state = state, onSourceEdited = {})
-        }
+    compose.setThemedContent {
+      adoptRewrittenSource(state, source, revision)
+      when (asMarkdown) {
+        true -> MarkdownCellField(state = state, onSourceEdited = {})
+        false -> CodeCellField(state = state, onSourceEdited = {})
       }
     }
 
@@ -130,11 +128,9 @@ class CellSourceTrackingTest {
   }
 
   private fun showField() {
-    compose.setContent {
-      JupydroidTheme {
-        adoptRewrittenSource(state, source, revision)
-        CodeCellField(state = state, onSourceEdited = {})
-      }
+    compose.setThemedContent {
+      adoptRewrittenSource(state, source, revision)
+      CodeCellField(state = state, onSourceEdited = {})
     }
   }
 }
