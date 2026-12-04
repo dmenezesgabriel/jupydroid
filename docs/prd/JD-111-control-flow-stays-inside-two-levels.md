@@ -156,7 +156,8 @@ removes the last of them.
 - [x] T9 — The Compose content-block tail `T6`/`T7` deferred in the other `app/ui` packages: the 38
   `@Composable` content trees of shell, spaces and explorer first, each past-limit block becoming
   a named private composable.
-- [ ] T10 — `buildJsonObject` trees and the collection-lambda tails in `app/data` and `app/domain`.
+- [x] T10 — `app/data` and `app/domain` (`buildJsonObject` trees and the collection-lambda tails):
+  measured clean by T4's and T3's slices, so the five stale ids naming those files left the baseline.
 - [ ] T11 — Extension main sources: `extensions/ai` (25), `extension-api` (1), `extensions/git` (1).
 - [ ] T12a — `app/src/test` `data` (57).
 - [ ] T12b — `app/src/test` `ui`, `domain`, `terminal`, `architecture`, `di` (43).

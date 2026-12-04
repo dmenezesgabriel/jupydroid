@@ -101,16 +101,11 @@
     <ID>LongParameterList:TerminalSelectionHandles.kt:@Composable fun TerminalSelectionHandles</ID>
     <ID>LongParameterList:WorkspaceLinkUriHandler.kt:@Composable internal fun WorkspaceLinksFollowed</ID>
     <ID>NestedControlFlowDepth:CellRestructure.kt:withClipboardPasted</ID>
-    <ID>NestedControlFlowDepth:DiskRecentDocumentsRepository.kt:DiskRecentDocumentsRepository$revalidate</ID>
     <ID>NestedControlFlowDepth:JsonSyntax.kt:addString</ID>
-    <ID>NestedControlFlowDepth:MimeBundleLines.kt:splitLines</ID>
     <ID>NestedControlFlowDepth:ModeSwitching.kt:ModeSwitching$applyPrivate</ID>
     <ID>NestedControlFlowDepth:NotebookPersistence.kt:NotebookPersistence$persist</ID>
     <ID>NestedControlFlowDepth:NotebookRename.kt:NotebookRename$renameAnswerOn</ID>
-    <ID>NestedControlFlowDepth:PackageReleases.kt:platformRefusal</ID>
     <ID>NestedControlFlowDepth:PathGlob.kt:segmentRegex</ID>
-    <ID>NestedControlFlowDepth:SearchQuery.kt:escapedUnlessRegex</ID>
-    <ID>NestedControlFlowDepth:SiblingProotTranslation.kt:SiblingProotTranslation.ArgvOption$asBind</ID>
     <ID>NestedControlFlowDepth:TerminalReporting.kt:TerminalReporting$replyModeState</ID>
     <ID>NestedControlFlowDepth:TerminalScrollDrag.kt:detectTerminalScrollDrag</ID>
     <ID>NestedControlFlowDepth:TocNumbering.kt:prefixFor</ID>
