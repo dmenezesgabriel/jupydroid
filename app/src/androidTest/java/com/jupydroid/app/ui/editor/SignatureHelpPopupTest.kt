@@ -184,14 +184,33 @@ class SignatureHelpPopupTest {
     // so the edge is polled until both nodes agree. (assertPopupEdgeOnAnchorLine still
     // demands an exact edge.)
     compose.runOnIdle { keyboard?.hide() }
-    lateinit var popup: Rect
-    lateinit var inner: Rect
-    compose.waitUntil(timeoutMillis = 5_000) {
-      popup = compose.onNodeWithContentDescription(SIGNATURE_HELP).fetchSemanticsNode().boundsOnScreen()
-      inner = compose.onNodeWithText("os.path.join", substring = true).fetchSemanticsNode().boundsOnScreen()
-      popupEdgeOnAnchorLine(popup, inner)
-    }
+    val (popup, inner) = cardEdgeOnItsLine()
     assertPopupEdgeOnAnchorLine(popup = popup, inner = inner)
+  }
+
+  /**
+   * The card's and the line's bounds once the card has settled on the caret's line.
+   *
+   * The poll exists because a `Popup` is a window of its own and repositions off the test clock.
+   * It returns its last read rather than throwing a timeout, so [assertPopupEdgeOnAnchorLine] -
+   * whose message names both edges, the anchor and the padding - is what reports the gap.
+   */
+  private fun cardEdgeOnItsLine(): Pair<Rect, Rect> {
+    val deadline = System.nanoTime() + EDGE_POLL_NANOS
+    var edge = readCardEdge()
+    while (!popupEdgeOnAnchorLine(edge.first, edge.second) && System.nanoTime() < deadline) {
+      Thread.sleep(EDGE_POLL_STEP_MILLIS)
+      edge = readCardEdge()
+    }
+    return edge
+  }
+
+  /** One frame's reading: the card's bounds on screen, and the text's. */
+  private fun readCardEdge(): Pair<Rect, Rect> {
+    compose.waitForIdle()
+    val popup = compose.onNodeWithContentDescription(SIGNATURE_HELP).fetchSemanticsNode().boundsOnScreen()
+    val inner = compose.onNodeWithText("os.path.join", substring = true).fetchSemanticsNode().boundsOnScreen()
+    return popup to inner
   }
 
   /** The card never takes the field's focus - typing keeps landing in the cell. */
@@ -266,6 +285,10 @@ class SignatureHelpPopupTest {
 
     /** Long enough that an ask would have landed - the debounce is a measured 120ms. */
     const val GRACE_MS = 600L
+
+    /** How long the card is given to settle on its line, and how coarsely it is re-read. */
+    const val EDGE_POLL_NANOS = 5_000_000_000L
+    const val EDGE_POLL_STEP_MILLIS = 50L
 
     val HELP = LanguageSignatureHelp(
       signatures = listOf(
