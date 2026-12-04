@@ -100,8 +100,14 @@ private suspend fun collectSignatureHelp(
   frames.collectLatest { answering.handle(it) }
 }
 
-/** The armed/previous state one signature-help loop carries between frames. */
-private class SignatureHelpAnswering(
+/**
+ * The armed/previous state one signature-help loop carries between frames.
+ *
+ * Internal rather than private so [SignatureHelpAnsweringTest] can read the ask it sends without a
+ * device: the ask is the port's observable half, and the regression that killed every typed trigger
+ * was invisible to every JVM test the file had.
+ */
+internal class SignatureHelpAnswering(
   private val highlighter: SyntaxHighlighter,
   private val askServer: suspend (String, Int) -> LanguageSignatureHelp?,
   private val signatureHelp: MutableState<CellSignatureHelp?>,
@@ -112,7 +118,7 @@ private class SignatureHelpAnswering(
   private var armed = false
 
   suspend fun handle(frame: Pair<String, Int>?) {
-    if (frame == null) return clear()
+    if (frame == null) return forget()
     val (code, caret) = frame
     val query = queryAt(code, caret)
     previous = code
@@ -121,9 +127,21 @@ private class SignatureHelpAnswering(
     askFor(query)
   }
 
+  /**
+   * Focus left the field: the card goes and the text is forgotten, because the frame that follows
+   * a refocus is the text that already was rather than a keystroke (`onTypeHint` never sees it).
+   */
+  private fun forget() {
+    previous = null
+    clear()
+  }
+
+  /**
+   * The card goes and the hints are no longer triggered; [previous] stays, because it is the text
+   * the *next* frame is diffed against - discarding it here makes every typed trigger invisible.
+   */
   private fun clear() {
     armed = false
-    previous = null
     signatureHelp.value = null
   }
 
