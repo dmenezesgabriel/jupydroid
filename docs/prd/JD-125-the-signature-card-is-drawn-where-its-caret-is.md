@@ -134,7 +134,7 @@ One TDD unit each (red → green → refactor), one conventional commit each.
 - [x] T2 — The state holder keeps the frame's text: a JVM test on the ask the server receives
   (no ask after a non-trigger frame, one ask on the typed `(`, one more while armed, none after a
   focus loss and a refocus), then `forget()`/`clear()`; the class on `dev36` green.
-- [ ] T3 — The card's edge on its caret's line at the tablet's density: the instrumented read
+- [x] T3 — The card's edge on its caret's line at the tablet's density: the instrumented read
   prints the numbers, the cause is fixed red-first, and the class is green on `dev36` at the
   tablet's size and density.
 - [ ] T4 — The demo on the tablet through `scripts/signature-help-driver.sh`, the class green on

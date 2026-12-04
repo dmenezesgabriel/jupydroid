@@ -2,10 +2,15 @@ package com.jupydroid.app.ui.editor
 
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -237,32 +242,59 @@ class SignatureHelpPopupTest {
       }
   }
 
+  /**
+   * The window contract the cells run under, which a bare activity does not carry: MainActivity
+   * calls enableEdgeToEdge() (app/src/main/java/com/jupydroid/app/MainActivity.kt) and declares
+   * adjustResize (app/src/main/AndroidManifest.xml), and the app then insets its content below the
+   * system bars. The framework places a Popup in the window's content frame, so content drawn
+   * *under* the status bar puts the popup's and the text's origins in different spaces - the card
+   * read 2px below the caret's line at density 1.5 on SM-X216B. Wear the same contract.
+   */
+  private fun wearTheAppsWindow() {
+    val activity = compose.activity
+    activity.runOnUiThread {
+      applyAdjustResize()
+      activity.enableEdgeToEdge()
+    }
+  }
+
   private fun setContent(
     boxed: Boolean = false,
     signatureHelpAt: suspend (code: String, cursorOffset: Int) -> LanguageSignatureHelp? = { _, _ -> HELP },
   ): TextFieldState {
-    // Production declares adjustResize on MainActivity (AndroidManifest.xml): the keyboard
-    // arrives as an inset the layout answers, not a shove of the window frame. The bare test
-    // activity defaults to unspecified, and on this emulator the framework shoves the frame -
-    // a Popup then keeps the window-space anchor it measured before the shove, an artifact of
-    // the fixture, not the app. Wear the same contract the cells run under.
-    compose.activity.runOnUiThread { applyAdjustResize() }
+    wearTheAppsWindow()
     lateinit var field: TextFieldState
     compose.setContent {
       keyboard = LocalSoftwareKeyboardController.current
       JupydroidTheme {
-        Box(modifier = Modifier.width(FIELD_WIDTH).testTag(FIELD_TAG)) {
-          field = rememberTextFieldState("")
-          CodeCellField(
-            state = field,
-            onSourceEdited = {},
-            modifier = boxedFieldModifier(boxed),
-            signatureHelpAt = signatureHelpAt,
-          )
-        }
+        signatureHelpField(boxed, signatureHelpAt) { field = it }
       }
     }
     return field
+  }
+
+  /** The cell under test, inset the way the notebook's content is. */
+  @Composable
+  private fun signatureHelpField(
+    boxed: Boolean,
+    signatureHelpAt: suspend (code: String, cursorOffset: Int) -> LanguageSignatureHelp?,
+    onField: (TextFieldState) -> Unit,
+  ) {
+    val field = rememberTextFieldState("")
+    onField(field)
+    Box(
+      modifier = Modifier
+        .windowInsetsPadding(WindowInsets.statusBars)
+        .width(FIELD_WIDTH)
+        .testTag(FIELD_TAG),
+    ) {
+      CodeCellField(
+        state = field,
+        onSourceEdited = {},
+        modifier = boxedFieldModifier(boxed),
+        signatureHelpAt = signatureHelpAt,
+      )
+    }
   }
 
   /** Seed the code and caret, then focus - the pipeline only asks for a focused field. */
