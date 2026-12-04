@@ -10,7 +10,7 @@ import org.jetbrains.kotlin.psi.KtNamedFunction
  * Every walkable declaration a resolved call reaches: the declaration itself and, when it is
  * overridable, every implementation of it. A call through one of our own interfaces resolves to the
  * interface's member, whose body is empty; without the overrides the walk would stop there and no
- * context would reach the code that actually runs (AUD-016's resolution semantics).
+ * context would reach the code that actually runs.
  *
  * ```
  * CallTargets(session).of(session.resolveCallee(call)).forEach { target -> visit(target) }

@@ -61,7 +61,18 @@ ADR_DIR = ROOT / "docs" / "adr"
 #: or a fixture added later is inside the gate the day it is written.
 #: Globs, so an extension module added under `extensions/` (ADR-0104) is read the day it arrives;
 #: `src` rather than the module, because a module's `build/` holds generated code, not our prose.
-SCANNED_TREES = ("app/src", "tools", "extension-api/src", "extensions/*/src", "scripts", ".maestro")
+#: The two tool modules are spelled out: they are `settings.gradle.kts` modules like any other, and
+#: while they were left out two comments cited a backlog id the gate bans.
+SCANNED_TREES = (
+    "app/src",
+    "tools",
+    "extension-api/src",
+    "extensions/*/src",
+    "detekt-rules/src",
+    "call-graph/src",
+    "scripts",
+    ".maestro",
+)
 
 #: The build and repo-root configuration files, which carry prose but live in no scanned tree.
 #: `.editorconfig` cited the retired decisions document for why ktlint had checked nothing, and
@@ -152,6 +163,10 @@ SCANNERS: dict[str, Callable[[str], str]] = {
     ".editorconfig": hash_comments,
     ".gitignore": hash_comments,
     ".xml": xml_comments,
+    # A `META-INF/services` file is one service name a line, and `#` starts a comment in it, the
+    # same way it does in a shell script. Its name holds dots, so `Path.suffix` is the interface's
+    # simple name - `.RuleSetProvider` - rather than empty.
+    ".RuleSetProvider": hash_comments,
 }
 
 #: A `.md` under a scanned tree is documentation, and documentation is allowed to name what the code
@@ -256,6 +271,54 @@ def known_adrs() -> set[str]:
     return {f.name[:4] for f in ADR_DIR.glob("[0-9][0-9][0-9][0-9]-*.md")} - {"0000"}
 
 
+def module_source_trees(settings: Path) -> list[str]:
+    """The `src` directory of every Gradle module `settings.gradle.kts` includes, repo-relative.
+
+    ```
+    module_source_trees(ROOT / "settings.gradle.kts")   # ["app/src", "extension-api/src", ...]
+    ```
+
+    Args:
+        settings: the repository's `settings.gradle.kts`.
+
+    Returns:
+        One `<module path>/src` per `include(":…")`, in file order.
+    """
+    includes = re.findall(r'include\("(:[^"]+)"\)', settings.read_text(encoding="utf-8"))
+    return [f"{name.strip(':').replace(':', '/')}/src" for name in includes]
+
+
+def unscanned_module_source_trees(
+    settings: Path = ROOT / "settings.gradle.kts",
+    trees: tuple[str, ...] = SCANNED_TREES,
+    root: Path = ROOT,
+) -> list[str]:
+    """Module source trees that no [SCANNED_TREES] glob reads.
+
+    A module added to `settings.gradle.kts` is not read just because it compiles, so this is what
+    makes a new one fail the gate instead of shipping its comments unchecked.
+
+    ```
+    unscanned_module_source_trees()   # [] when every module's sources are read
+    ```
+
+    Args:
+        settings: the repository's `settings.gradle.kts`.
+        trees: the globs the gate reads.
+        root: what the globs and the module paths are relative to.
+
+    Returns:
+        The repo-relative `src` trees no glob covers, in settings order.
+    """
+    covered = {path.resolve() for name in trees for path in root.glob(name)}
+    missing = []
+    for tree in module_source_trees(settings):
+        source = root / tree
+        if source.is_dir() and source.resolve() not in covered:
+            missing.append(tree)
+    return missing
+
+
 def is_binary(path: Path) -> bool:
     """Whether this file is binary by git's rule: a NUL byte in its first [FIRST_FEW_BYTES].
 
@@ -296,6 +359,10 @@ def main() -> int:
     args = ap.parse_args()
 
     adrs, failures = known_adrs(), 0
+
+    for tree in unscanned_module_source_trees():
+        print(f"{tree}: a Gradle module's sources no scanned tree reads - add it to SCANNED_TREES")
+        failures += 1
 
     for path in scanned_files(args.package):
         rel = path.relative_to(ROOT).as_posix()
