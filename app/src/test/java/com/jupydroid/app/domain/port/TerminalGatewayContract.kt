@@ -2,6 +2,7 @@ package com.jupydroid.app.domain.port
 
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.runningFold
@@ -147,7 +148,7 @@ abstract class TerminalGatewayContract {
    */
   private suspend fun TerminalGateway.whileAttached(session: TerminalSession, body: suspend () -> Unit) =
     coroutineScope {
-      val attached = launch { attach(session).collect { } }
+      val attached = launch { attach(session).collect() }
       try {
         body()
       } finally {
@@ -155,19 +156,24 @@ abstract class TerminalGatewayContract {
       }
     }
 
+  /**
+   * What [session] printed once [expected] appears in it, or null if it never does - the wait
+   * belongs here, so the collection and the send that starts it sit beside each other.
+   */
+  private suspend fun TerminalGateway.printedUntil(session: TerminalSession, expected: String): String? =
+    withTimeoutOrNull(OUTPUT_TIMEOUT) {
+      attach(session)
+        .filterIsInstance<TerminalEvent.Output>()
+        .runningFold("") { all, chunk -> all + chunk.text }
+        .first { expected in it }
+    }
+
   private suspend fun TerminalGateway.outputAfterTyping(
     session: TerminalSession,
     typed: String,
     expected: String,
   ): String? = coroutineScope {
-    val printed = async {
-      withTimeoutOrNull(OUTPUT_TIMEOUT) {
-        attach(session)
-          .filterIsInstance<TerminalEvent.Output>()
-          .runningFold("") { all, chunk -> all + chunk.text }
-          .first { expected in it }
-      }
-    }
+    val printed = async { printedUntil(session, expected) }
     send(session, typed)
     printed.await()
   }

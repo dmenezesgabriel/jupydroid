@@ -5,6 +5,7 @@ package com.jupydroid.app.domain.model
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -25,7 +26,7 @@ class ActiveCellRunsTest {
     val runs = ActiveCellRuns()
     val finish = CompletableDeferred<Unit>()
 
-    launch { runs.whileRunning { finish.await() } }
+    countsWhileRunning(runs) { finish.await() }
     advanceUntilIdle()
     assertEquals("still running", 1, runs.inFlight.value)
 
@@ -42,7 +43,7 @@ class ActiveCellRunsTest {
   fun aRunThatRaisesStillStopsCounting() = runTest {
     val runs = ActiveCellRuns()
 
-    val raised = runCatching { runs.whileRunning { throw IllegalStateException("boom") } }
+    val raised = runCatching { runs.whileRunning(raisingRun) }
 
     assertEquals("boom", raised.exceptionOrNull()?.message)
     assertEquals(0, runs.inFlight.value)
@@ -54,8 +55,8 @@ class ActiveCellRunsTest {
     val first = CompletableDeferred<Unit>()
     val second = CompletableDeferred<Unit>()
 
-    launch { runs.whileRunning { first.await() } }
-    launch { runs.whileRunning { second.await() } }
+    countsWhileRunning(runs) { first.await() }
+    countsWhileRunning(runs) { second.await() }
     advanceUntilIdle()
     assertEquals(2, runs.inFlight.value)
 
@@ -72,4 +73,10 @@ class ActiveCellRunsTest {
   fun aRunHandsBackWhateverItProduced() = runTest {
     assertEquals("42", ActiveCellRuns().whileRunning { "42" })
   }
+
+  /** Starts [block] as a run the counter sees, beside the test so the count can be read mid-run. */
+  private fun TestScope.countsWhileRunning(runs: ActiveCellRuns, block: suspend () -> Unit) =
+    launch { runs.whileRunning(block) }
+
+  private val raisingRun: suspend () -> Unit = { throw IllegalStateException("boom") }
 }

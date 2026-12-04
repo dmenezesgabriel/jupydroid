@@ -309,20 +309,22 @@ class NotebookKernelChangeTest {
       title = "Data",
       kernelId = name,
       cells = listOf(codeCell),
-      preserved = JsonObject(
-        mapOf(
-          "metadata" to buildJsonObject {
-            put(
-              "kernelspec",
-              buildJsonObject {
-                put("name", name)
-                put("display_name", name)
-              },
-            )
-            if (language != null) put("language_info", buildJsonObject { put("name", language) })
-          },
-        ),
-      ),
+      preserved = JsonObject(mapOf("metadata" to savedMetadata(name, language))),
     )
+
+    /** The `metadata` object a notebook saved against [name], with [language] when it answered one. */
+    private fun savedMetadata(name: String, language: String?): JsonObject = buildJsonObject {
+      put("kernelspec", savedKernelspec(name))
+      if (language != null) put("language_info", languageInfo(language))
+    }
+
+    /** `metadata.kernelspec` as the server writes it back when the kernel binds. */
+    private fun savedKernelspec(name: String): JsonObject = buildJsonObject {
+      put("name", name)
+      put("display_name", name)
+    }
+
+    /** `metadata.language_info`, which only a kernel that answered a language carries. */
+    private fun languageInfo(language: String): JsonObject = buildJsonObject { put("name", language) }
   }
 }

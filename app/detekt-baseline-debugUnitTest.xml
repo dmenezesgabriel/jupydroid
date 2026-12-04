@@ -27,50 +27,6 @@
     <ID>LongParameterList:PlainTextInputTest.kt:PlainTextInputTest$private fun selection: String</ID>
     <ID>LongParameterList:ScriptedLanguageServer.kt:ScriptedLanguageServer</ID>
     <ID>MapGetWithNotNullAssertionOperator:GuestPreloadPolicyTest.kt:GuestPreloadPolicyTest$preload.env["LD_PRELOAD"]!!</ID>
-    <ID>NestedControlFlowDepth:ActiveCellRunsTest.kt:ActiveCellRunsTest$aRunCountsForAsLongAsItLasts</ID>
-    <ID>NestedControlFlowDepth:ActiveCellRunsTest.kt:ActiveCellRunsTest$aRunThatRaisesStillStopsCounting</ID>
-    <ID>NestedControlFlowDepth:ActiveCellRunsTest.kt:ActiveCellRunsTest$runsCountIndependentlyOfEachOther</ID>
-    <ID>NestedControlFlowDepth:AppContainerTest.kt:AppContainerTest$deletingAFileInASpaceEndsThatSpacesSessionAtItsPath</ID>
-    <ID>NestedControlFlowDepth:ArchitectureGuardTest.kt:ArchitectureGuardTest$domainLayer_doesNotImportOtherLayers</ID>
-    <ID>NestedControlFlowDepth:ArchitectureGuardTest.kt:ArchitectureGuardTest$qualifiedRefs</ID>
-    <ID>NestedControlFlowDepth:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$aFailedInstallKeepsTheTailOfItsOutput</ID>
-    <ID>NestedControlFlowDepth:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$aProbeThatFindsAnInRangeVersionReadsInstalled</ID>
-    <ID>NestedControlFlowDepth:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$aShellCatalogProbesItsShells</ID>
-    <ID>NestedControlFlowDepth:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$anInstallRunsThePortsScriptBounded</ID>
-    <ID>NestedControlFlowDepth:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$anInstallRunsTheScriptBytesTheRowShows</ID>
-    <ID>NestedControlFlowDepth:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$anInstallTheShellRefusesIsReportedInThePortsWords</ID>
-    <ID>NestedControlFlowDepth:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$openProbesEveryCatalogHarnessInTheSpace</ID>
-    <ID>NestedControlFlowDepth:CatalogInstallsViewModelTest.kt:hangingInstallEvents</ID>
-    <ID>NestedControlFlowDepth:CatalogInstallsViewModelTest.kt:staleFirstProbe</ID>
-    <ID>NestedControlFlowDepth:CatalogInstallsViewModelTest.kt:streamingOrAbsent</ID>
-    <ID>NestedControlFlowDepth:CellStyleTest.kt:CellStyleTest$everyIndexedColourPairAndEffectRoundTrips</ID>
-    <ID>NestedControlFlowDepth:CellStyleTest.kt:CellStyleTest$twentyFourBitColoursRoundTripOnBothSides</ID>
-    <ID>NestedControlFlowDepth:DocumentAutosaveTest.kt:DocumentAutosaveTest$aFailedPollWaitsForTheNextEditRatherThanSpinning</ID>
-    <ID>NestedControlFlowDepth:DocumentAutosaveTest.kt:DocumentAutosaveTest$aFailedWriteIsRetriedByThePoll</ID>
-    <ID>NestedControlFlowDepth:EditorViewModelTest.kt:EditorViewModelTest$uiState_reportsErrorForMissingNotebook</ID>
-    <ID>NestedControlFlowDepth:EnteredSpaceKernelTest.kt:EnteredSpaceKernelTest$thePickerListsTheEnteredSpacesKernels</ID>
-    <ID>NestedControlFlowDepth:ExplorerViewModelTest.kt:ExplorerViewModelTest$given</ID>
-    <ID>NestedControlFlowDepth:KernelGatewayContract.kt:KernelGatewayContract$execute_tagsEveryEventWithTheCellItRanFor</ID>
-    <ID>NestedControlFlowDepth:LanguageServerPortContract.kt:LanguageServerPortContract$diagnostics_aServerPushArrivesOnTheFlow</ID>
-    <ID>NestedControlFlowDepth:LauncherViewModelTest.kt:LauncherViewModelTest$theThreeFileCardsCreateTheirOwnExtensionInTheBrowsedDirectory</ID>
-    <ID>NestedControlFlowDepth:NotebookCompletionTest.kt:NotebookCompletionTest$aCancelledAsk_staysCancelled</ID>
-    <ID>NestedControlFlowDepth:NotebookDefinitionTest.kt:NotebookDefinitionTest$aCancelledAsk_staysCancelled</ID>
-    <ID>NestedControlFlowDepth:NotebookFormatTest.kt:NotebookFormatTest$aCancelledAsk_staysCancelled</ID>
-    <ID>NestedControlFlowDepth:NotebookHoverTest.kt:NotebookHoverTest$aCancelledAsk_staysCancelled</ID>
-    <ID>NestedControlFlowDepth:NotebookKernelChangeTest.kt:NotebookKernelChangeTest.Companion$savedWithKernel</ID>
-    <ID>NestedControlFlowDepth:NotebookKernelSessionTest.kt:NotebookKernelSessionTest$reopeningIfStale_letsASecondRefusalThrough</ID>
-    <ID>NestedControlFlowDepth:NotebookRenameTest.kt:NotebookRenameTest$aCancelledAsk_staysCancelled</ID>
-    <ID>NestedControlFlowDepth:NotebookSignatureHelpTest.kt:NotebookSignatureHelpTest$aCancelledAsk_staysCancelled</ID>
-    <ID>NestedControlFlowDepth:ScreenEditingTest.kt:ScreenEditingTest$anEraseBlanksToTheColoursInForceRatherThanToTheDefaults</ID>
-    <ID>NestedControlFlowDepth:ScreenEditingTest.kt:ScreenEditingTest$insertingLinesPaintsTheRowsItOpensWithTheStyleInForce</ID>
-    <ID>NestedControlFlowDepth:ScrollRegionTest.kt:ScrollRegionTest$scrollingWithAMarginLeavesTheColumnOutsideItUncoloured</ID>
-    <ID>NestedControlFlowDepth:SpaceRepositoryContract.kt:SpaceRepositoryContract$aDerivedOrMalformedVariableIsRefusedByNameAndNothingIsWritten</ID>
-    <ID>NestedControlFlowDepth:SpaceRepositoryContract.kt:SpaceRepositoryContract$aThreadCapOutsideTheRangeIsRefusedAndNothingIsWritten</ID>
-    <ID>NestedControlFlowDepth:SpaceRepositoryContract.kt:SpaceRepositoryContract$anIdleShutdownOutsideTheRangeIsRefusedAndNothingIsWritten</ID>
-    <ID>NestedControlFlowDepth:SpaceRepositoryContract.kt:SpaceRepositoryContract$createReportsRisingProgressAndListsTheSpaceOnlyAtTheEnd</ID>
-    <ID>NestedControlFlowDepth:TerminalGatewayContract.kt:TerminalGatewayContract$outputAfterTyping</ID>
-    <ID>NestedControlFlowDepth:TerminalGatewayContract.kt:TerminalGatewayContract$whileAttached</ID>
-    <ID>NestedControlFlowDepth:WorkspaceFilesContract.kt:WorkspaceFilesContract$anInvalidNameIsRefused</ID>
     <ID>NoAbbreviatedNames:ActiveTerminalsTest.kt:ActiveTerminalsTest$endingANameNeverMintedIsANoOp</ID>
     <ID>NoAbbreviatedNames:BaseSpaceInstallerTest.kt:BaseSpaceInstallerTest$install_isANoOpWhenTheStampedVersionMatches</ID>
     <ID>NoAbbreviatedNames:CellCodeIdTest.kt:CellCodeIdTest$tmpFilePrefix</ID>

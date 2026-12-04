@@ -14,6 +14,7 @@ import com.jupydroid.app.domain.model.CellOutput
 import com.jupydroid.app.domain.model.StreamName
 import com.jupydroid.app.domain.port.SessionType
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -69,7 +70,8 @@ class EditorViewModelTest {
       applicationScope = this,
       activeCellRuns = ActiveCellRuns(),
     )
-    val collector = launch { viewModel.uiState.collect {} }
+    val uiState = viewModel.uiState
+    val collector = launch { uiState.collect() }
     advanceUntilIdle()
 
     assertTrue(viewModel.uiState.value.error?.contains("ghost") == true)

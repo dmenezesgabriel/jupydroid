@@ -160,7 +160,7 @@ removes the last of them.
   measured clean by T4's and T3's slices, so the five stale ids naming those files left the baseline.
 - [x] T11 — Extension main sources: `extensions/ai` (25), `extension-api` (1), `extensions/git` (1).
 - [x] T12a — `app/src/test` `data` (57).
-- [ ] T12b — `app/src/test` `ui`, `domain`, `terminal`, `architecture`, `di` (43).
+- [x] T12b — `app/src/test` `ui`, `domain`, `terminal`, `architecture`, `di` (43).
 - [ ] T13 — `app/src/androidTest` `ui/editor` (73).
 - [ ] T14 — `app/src/androidTest` shell, console, spaces, fileeditor, settings (80).
 - [ ] T15 — `app/src/androidTest` data/space, root, theme and the remaining screen tests (86).

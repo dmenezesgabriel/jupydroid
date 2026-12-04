@@ -73,7 +73,7 @@ abstract class SpaceRepositoryContract {
     val seen = mutableListOf<Pair<Float, List<String>>>()
 
     val created = repository.create("Thesis") { fraction ->
-      seen += fraction to repository.spaces().map { it.id }
+      seen += fraction to listedIdsOf(repository)
     }
 
     val fractions = seen.map { it.first }
@@ -170,17 +170,22 @@ abstract class SpaceRepositoryContract {
     val created = repository.create("Thesis")
 
     listOf(-1, MAX_IDLE_SHUTDOWN_MINUTES + 1).forEach { minutes ->
-      val refusal = runCatching {
-        repository.configure(created.id, SpaceSettings(idleShutdownMinutes = minutes))
-      }.exceptionOrNull()
-
-      assertTrue("expected IllegalArgumentException, was $refusal", refusal is IllegalArgumentException)
-      assertTrue(
-        "message must name $minutes, was '${refusal?.message}'",
-        refusal?.message?.contains("$minutes") == true,
-      )
+      assertIdleShutdownRefused(repository, created.id, minutes)
     }
     assertEquals(created, repository.spaces().single { it.id == created.id })
+  }
+
+  /** Asserts [minutes] is refused by name, and that the refusal is the contract's own type. */
+  private suspend fun assertIdleShutdownRefused(repository: SpaceRepository, id: String, minutes: Int) {
+    val refusal = runCatching {
+      repository.configure(id, SpaceSettings(idleShutdownMinutes = minutes))
+    }.exceptionOrNull()
+
+    assertTrue("expected IllegalArgumentException, was $refusal", refusal is IllegalArgumentException)
+    assertTrue(
+      "message must name $minutes, was '${refusal?.message}'",
+      refusal?.message?.contains("$minutes") == true,
+    )
   }
 
   @Test
@@ -259,12 +264,17 @@ abstract class SpaceRepositoryContract {
     val created = repository.create("Thesis")
 
     listOf(0, MAX_THREAD_CAP + 1).forEach { cap ->
-      val refusal = runCatching { repository.configure(created.id, SpaceSettings(threadCap = cap)) }.exceptionOrNull()
-
-      assertTrue("expected IllegalArgumentException, was $refusal", refusal is IllegalArgumentException)
-      assertTrue("message must name $cap, was '${refusal?.message}'", refusal?.message?.contains("$cap") == true)
+      assertThreadCapRefused(repository, created.id, cap)
     }
     assertEquals(created, repository.spaces().single { it.id == created.id })
+  }
+
+  /** Asserts [cap] is refused by value, and that the refusal is the contract's own type. */
+  private suspend fun assertThreadCapRefused(repository: SpaceRepository, id: String, cap: Int) {
+    val refusal = runCatching { repository.configure(id, SpaceSettings(threadCap = cap)) }.exceptionOrNull()
+
+    assertTrue("expected IllegalArgumentException, was $refusal", refusal is IllegalArgumentException)
+    assertTrue("message must name $cap, was '${refusal?.message}'", refusal?.message?.contains("$cap") == true)
   }
 
   /** The cap's names are the cap's: a variable cannot set one around it. */
@@ -309,14 +319,19 @@ abstract class SpaceRepositoryContract {
     val refused = mapOf("HOME" to "/tmp", "PATH" to "/bin", "1X" to "v", "A=B" to "v", "" to "v", "NUL" to "a\u0000b")
 
     refused.forEach { (name, value) ->
-      val refusal = runCatching {
-        repository.configure(created.id, SpaceSettings(environmentVariables = mapOf(name to value)))
-      }.exceptionOrNull()
-
-      assertTrue("expected IllegalArgumentException for '$name', was $refusal", refusal is IllegalArgumentException)
-      assertTrue("message must name '$name', was '${refusal?.message}'", refusal?.message?.contains("'$name'") == true)
+      assertVariableRefused(repository, created.id, name, value)
     }
     assertEquals(created, repository.spaces().single { it.id == created.id })
+  }
+
+  /** Asserts one variable of [refused] is refused **by name**, and that nothing was written. */
+  private suspend fun assertVariableRefused(repository: SpaceRepository, id: String, name: String, value: String) {
+    val refusal = runCatching {
+      repository.configure(id, SpaceSettings(environmentVariables = mapOf(name to value)))
+    }.exceptionOrNull()
+
+    assertTrue("expected IllegalArgumentException for '$name', was $refusal", refusal is IllegalArgumentException)
+    assertTrue("message must name '$name', was '${refusal?.message}'", refusal?.message?.contains("'$name'") == true)
   }
 
   @Test
@@ -368,4 +383,7 @@ abstract class SpaceRepositoryContract {
     assertEquals(BASE_SPACE.id, ids.first())
     assertEquals((1..10).map { SPACE_ID_PREFIX + it }, ids.drop(1))
   }
+
+  /** The ids [repository] lists right now - what a progress emission can see of the scan. */
+  private suspend fun listedIdsOf(repository: SpaceRepository): List<String> = repository.spaces().map { it.id }
 }

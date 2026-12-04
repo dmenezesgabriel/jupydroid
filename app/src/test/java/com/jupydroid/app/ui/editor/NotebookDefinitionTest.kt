@@ -13,7 +13,6 @@ import com.jupydroid.app.domain.port.LanguageRange
 import com.jupydroid.app.domain.port.LanguageServerPort
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -206,9 +205,7 @@ class NotebookDefinitionTest {
     session.open()
     server.failure = CancellationException("the ask was superseded")
 
-    assertThrows(CancellationException::class.java) {
-      kotlinx.coroutines.runBlocking { definition.at(cells(), "cell-1", "x = 1", 0) }
-    }
+    assertCancelsTheAsk { definition.at(cells(), "cell-1", "x = 1", 0) }
   }
 
   /** The field's live text is what is synced, never `uiState`'s up-to-a-debounce-old copy. */

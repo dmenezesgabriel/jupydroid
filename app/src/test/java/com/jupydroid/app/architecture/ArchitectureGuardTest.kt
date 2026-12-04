@@ -78,13 +78,7 @@ class ArchitectureGuardTest {
       "com.jupydroid.app.di",
     )
 
-    val offenders = sources.flatMap { source ->
-      source.readLines()
-        .map { it.trim() }
-        .filter { it.startsWith("import ") }
-        .filter { line -> forbidden.any { line.startsWith("import $it") } }
-        .map { "${source.name}: $it" }
-    }
+    val offenders = sources.mapNotNull { offendingImport(it, forbidden) }
     assertTrue("domain must not import other layers: $offenders", offenders.isEmpty())
   }
 
@@ -193,19 +187,39 @@ class ArchitectureGuardTest {
       .map { "${source.name}: $it" }
   }
 
+  /** The first import line of [source] naming one of [forbidden], as a report line, or null. */
+  private fun offendingImport(source: File, forbidden: List<String>): String? {
+    val import = importLines(source).firstOrNull { line -> forbidden.any { line.startsWith("import $it") } }
+    return import?.let { "${source.name}: $it" }
+  }
+
+  /** The `import` lines of [source], trimmed. */
+  private fun importLines(source: File): List<String> {
+    val lines = source.readLines()
+    val trimmed = lines.map { it.trim() }
+    return trimmed.filter { it.startsWith("import ") }
+  }
+
   /**
    * Every non-comment line naming one of [prefixes] — imports *and* inline qualified uses, so an
    * `import`-only scan cannot be dodged by spelling the class out. KDoc links such as
    * `[com.jupydroid.app.di.AppContainer]` are citations, not dependencies, so comment lines are
    * skipped.
    */
-  private fun qualifiedRefs(sources: List<File>, prefixes: List<String>): List<String> = sources.flatMap { source ->
+  private fun qualifiedRefs(sources: List<File>, prefixes: List<String>): List<String> =
+    sources.flatMap { qualifiedRefsIn(it, prefixes) }
+
+  private fun qualifiedRefsIn(source: File, prefixes: List<String>): List<String> {
     val lines = source.readLines()
-    lines.mapIndexedNotNull { index, raw ->
-      val line = raw.trim()
-      if (isComment(line) || prefixes.none { line.contains(it) }) return@mapIndexedNotNull null
-      "${source.name}:${index + 1}: $line"
-    }
+    return lines.mapIndexedNotNull { index, raw -> qualifiedReference(source, index, raw, prefixes) }
+  }
+
+  /** One line of [source] naming one of [prefixes], reported with where it sits, or null. */
+  private fun qualifiedReference(source: File, index: Int, raw: String, prefixes: List<String>): String? {
+    val line = raw.trim()
+    val namesAPrefix = prefixes.any { line.contains(it) }
+    if (isComment(line) || !namesAPrefix) return null
+    return "${source.name}:${index + 1}: $line"
   }
 
   private fun isComment(line: String): Boolean = line.startsWith("//") || line.startsWith("*") || line.startsWith("/*")
