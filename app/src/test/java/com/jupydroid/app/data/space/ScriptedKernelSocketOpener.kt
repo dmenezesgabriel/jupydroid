@@ -139,23 +139,24 @@ class ScriptedKernelSocketOpener(
 
     private fun answer(msgType: String, requestMsgId: String) {
       if (msgType == "kernel_info_request") {
-        kernelInfoAsks++
-        if (answerKernelInfo(kernelInfoAsks)) {
-          val frame = JupyterSocketEvent.Received(KernelFrames.kernelInfoReply(requestMsgId))
-          if (kernelInfoReplyAfter > Duration.ZERO) {
-            requireNotNull(replyScope) { "kernelInfoReplyAfter needs a replyScope" }
-              .launch {
-                delay(kernelInfoReplyAfter)
-                emit(frame)
-              }
-            return
-          }
-          emit(frame)
-        }
+        answerKernelInfoRequest(requestMsgId)
         return
       }
       reply(requestMsgId).forEach { emit(JupyterSocketEvent.Received(it)) }
       endAfter?.let(::emit)
+    }
+
+    /** Answers the nth `kernel_info_request`, or delays it onto [replyScope] when told to. */
+    private fun answerKernelInfoRequest(messageId: String) {
+      kernelInfoAsks++
+      if (!answerKernelInfo(kernelInfoAsks)) return
+      val frame = JupyterSocketEvent.Received(KernelFrames.kernelInfoReply(messageId))
+      if (kernelInfoReplyAfter <= Duration.ZERO) return emit(frame)
+      val scope = requireNotNull(replyScope) { "kernelInfoReplyAfter needs a replyScope" }
+      scope.launch {
+        delay(kernelInfoReplyAfter)
+        emit(frame)
+      }
     }
 
     override fun close() {

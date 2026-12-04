@@ -35,14 +35,20 @@ class JupyterSpaceServersExitTest {
   @Test
   fun aServerThatExitsOnItsOwnLeavesRunning() = runBlocking<Unit> {
     FakeJupyterServerScript.listening(root, port = 1)
+    val noInstall: suspend () -> Unit = {}
     val servers = JupyterSpaceServers { _, reportRunning ->
-      SpaceServer(SPACE, installSpace = {}, launcher(), watchScope, reportRunning)
+      SpaceServer(SPACE, installSpace = noInstall, launcher(), watchScope, reportRunning)
     }
     servers.run(SPACE.id)
     assertEquals(setOf(SPACE.id), servers.running.value)
 
     ProcessHandle.of(serverPid()).ifPresent { it.destroyForcibly() }
 
+    awaitNoRunningServer(servers)
+  }
+
+  /** Waits until the registry reports no running server, at the test's own timeout. */
+  private suspend fun awaitNoRunningServer(servers: JupyterSpaceServers) {
     withTimeout(EXIT_TIMEOUT) { servers.running.first { it.isEmpty() } }
   }
 

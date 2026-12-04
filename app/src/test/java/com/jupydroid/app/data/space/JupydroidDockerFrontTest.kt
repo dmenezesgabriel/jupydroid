@@ -8,6 +8,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.io.FileNotFoundException
+import java.io.InputStream
 import java.nio.file.Files
 import java.nio.file.attribute.PosixFilePermission
 
@@ -49,7 +50,7 @@ class JupydroidDockerFrontTest {
     val spaceDir = tempFolder.newFolder("space-1")
 
     val failure = runCatching {
-      JupydroidDockerFront.install(spaceDir, openAsset = { throw FileNotFoundException("gone") })
+      JupydroidDockerFront.install(spaceDir, openAsset = ::missingAsset)
     }.exceptionOrNull()
 
     assertTrue("expected IllegalStateException, was $failure", failure is IllegalStateException)
@@ -58,6 +59,9 @@ class JupydroidDockerFrontTest {
       failure?.message?.contains("space-tools/docker.py") == true,
     )
   }
+
+  /** The APK reading an asset it does not ship: an install must refuse it, naming the path. */
+  private fun missingAsset(path: String): InputStream = throw FileNotFoundException(path)
 
   private fun assetBytes(path: String): ByteArray = SCRIPTS[path]?.toByteArray() ?: throw FileNotFoundException(path)
 

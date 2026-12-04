@@ -15,9 +15,11 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -295,15 +297,19 @@ class RealKernelDebuggerTest : KernelDebuggerContract() {
   }
 
   private fun echoedBreakpoints(args: JsonObject) = buildJsonArray {
-    args["breakpoints"]?.jsonArray.orEmpty().forEach { requested ->
-      val line = requested.jsonObject["line"]!!.jsonPrimitive.content.toInt()
-      add(
-        buildJsonObject {
-          put("line", line)
-          put("verified", true)
-        },
-      )
-    }
+    breakpointsOf(args).forEach { add(breakpointJson(it.jsonObject)) }
+  }
+
+  private fun breakpointsOf(args: JsonObject): JsonArray {
+    val element = args["breakpoints"] ?: return JsonArray(emptyList())
+    return element.jsonArray
+  }
+
+  private fun breakpointJson(requested: JsonObject) = buildJsonObject {
+    val element = requested["line"]!!
+    val line = element.jsonPrimitive
+    put("line", line.int)
+    put("verified", true)
   }
 
   /** Succeeds every command except `attach`, which fails with [attachFailureMessage] instead. */

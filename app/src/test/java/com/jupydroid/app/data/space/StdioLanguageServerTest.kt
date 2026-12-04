@@ -13,18 +13,17 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.add
-import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
-import kotlinx.serialization.json.putJsonArray
-import kotlinx.serialization.json.putJsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -154,11 +153,7 @@ class StdioLanguageServerTest {
   @Test
   fun aNotificationBetweenRequestAndReply_corruptsNothing() = runBlocking {
     val server = ScriptedLanguageServer().also(servers::add)
-    server.notificationBeforeReply = buildJsonObject {
-      put("jsonrpc", "2.0")
-      put("method", "textDocument/publishDiagnostics")
-      put("params", buildJsonObject {})
-    }
+    server.notificationBeforeReply = notificationFrame("textDocument/publishDiagnostics")
     val languageServer = languageServer { server }
 
     val items = languageServer.completion(BASE_SPACE, URI, LanguagePosition(0, 3))
@@ -169,16 +164,11 @@ class StdioLanguageServerTest {
   @Test
   fun aServerToClientRequest_getsANullResultReply() = runBlocking {
     val server = ScriptedLanguageServer().also(servers::add)
-    server.serverRequestAfterInitialize = buildJsonObject {
-      put("jsonrpc", "2.0")
-      put("id", 1001)
-      put("method", "workspace/configuration")
-      put("params", buildJsonObject {})
-    }
+    server.serverRequestAfterInitialize = requestFrame(1001, "workspace/configuration")
     val languageServer = languageServer { server }
     languageServer.capabilities(BASE_SPACE)
 
-    waitUntil { server.snapshot().any { it["id"]?.jsonPrimitive?.intOrNull == 1001 && it["method"] == null } }
+    waitUntil { server.answered(1001) }
     val reply = server.snapshot().first { it["id"]?.jsonPrimitive?.intOrNull == 1001 }
     assertEquals("null", reply["result"].toString())
   }
@@ -260,12 +250,7 @@ class StdioLanguageServerTest {
 
     assertEquals(null, languageServer.hover(BASE_SPACE, URI, LanguagePosition(0, 0)))
 
-    server.hoverResult = buildJsonObject {
-      putJsonObject("contents") {
-        put("language", "python")
-        put("value", "")
-      }
-    }
+    server.hoverResult = markedStringHover("python", "")
     assertEquals(null, languageServer.hover(BASE_SPACE, URI, LanguagePosition(0, 0)))
   }
 
@@ -276,9 +261,7 @@ class StdioLanguageServerTest {
   @Test
   fun hoverProvider_absentOrFalse_sendsNoRequest() = runBlocking {
     val server = ScriptedLanguageServer().also(servers::add)
-    server.initializeResult = buildJsonObject {
-      putJsonObject("capabilities") { put("hoverProvider", false) }
-    }
+    server.initializeResult = initializeReply("hoverProvider" to JsonPrimitive(false))
     val languageServer = languageServer { server }
 
     assertEquals(null, languageServer.hover(BASE_SPACE, URI, LanguagePosition(0, 0)))
@@ -293,15 +276,10 @@ class StdioLanguageServerTest {
   @Test
   fun hover_legacyMarkedStringShapes_normalizeToOneMarkup() = runBlocking {
     val server = ScriptedLanguageServer().also(servers::add)
-    server.hoverResult = buildJsonObject {
-      putJsonArray("contents") {
-        add("A function.")
-        addJsonObject {
-          put("language", "python")
-          put("value", "def f(x)")
-        }
-      }
-    }
+    server.hoverResult = markedStringListHover(
+      JsonPrimitive("A function."),
+      markedString("python", "def f(x)"),
+    )
     val languageServer = languageServer { server }
 
     val hover = languageServer.hover(BASE_SPACE, URI, LanguagePosition(0, 0))
@@ -332,12 +310,7 @@ class StdioLanguageServerTest {
   fun aServerThatDied_respawnsOnNextUse() = runBlocking {
     val first = ScriptedLanguageServer().also(servers::add)
     var spawnSecond = false
-    val languageServer = languageServer {
-      when (spawnSecond) {
-        false -> first
-        true -> ScriptedLanguageServer().also(servers::add)
-      }
-    }
+    val languageServer = languageServer { spawnedServer(first, spawnSecond) }
     languageServer.capabilities(BASE_SPACE)
     spawnSecond = true
     first.destroy()
@@ -375,7 +348,11 @@ class StdioLanguageServerTest {
   fun eachServer_isSpawnedForTheSpaceItServes() = runBlocking {
     val other = Space(id = "other", name = "Other", kernels = emptyList())
     val spawnedFor = mutableListOf<String>()
-    val languageServer = languageServer { space -> ScriptedLanguageServer().also { spawnedFor += space.id } }
+    val languageServer = languageServer { space ->
+      val server = ScriptedLanguageServer()
+      spawnedFor += space.id
+      server
+    }
     languageServer.capabilities(BASE_SPACE)
     languageServer.capabilities(other)
 
@@ -404,9 +381,7 @@ class StdioLanguageServerTest {
 
     // `rememberCellCompletions` cancels the in-flight ask on the next keystroke - the server
     // hears `$/cancelRequest` rather than finishing work nobody waits for (`lsp.late_reply`).
-    val ask = launch(Dispatchers.IO) {
-      runCatching { languageServer.completion(BASE_SPACE, URI, LanguagePosition(0, 0)) }
-    }
+    val ask = launch(Dispatchers.IO) { askCompletion(languageServer) }
     waitUntil { server.sent("textDocument/completion").isNotEmpty() }
     ask.cancelAndJoin()
 
@@ -423,7 +398,7 @@ class StdioLanguageServerTest {
     val server = ScriptedLanguageServer().also(servers::add)
     val languageServer = languageServer { server }
     languageServer.openDocument(BASE_SPACE, URI, "python", "x = 1\n")
-    val received = async { languageServer.diagnostics.first { it.uri == URI } }
+    val received = async { firstDiagnosticFor(languageServer, URI) }
     yield()
 
     server.pushNotification(publishDiagnosticsNotification(URI))
@@ -446,15 +421,11 @@ class StdioLanguageServerTest {
     val languageServer = languageServer { server }
     languageServer.openDocument(BASE_SPACE, URI, "python", "x = 1\n")
     val seen = mutableListOf<PublishDiagnostics>()
-    val watch = launch { languageServer.diagnostics.collect { seen += it } }
+    val watch = launch { collectDiagnostics(languageServer, seen) }
     yield()
 
     server.pushNotification(
-      buildJsonObject {
-        put("jsonrpc", "2.0")
-        put("method", "window/logMessage")
-        put("params", buildJsonObject { put("message", "hello") })
-      },
+      notificationFrame("window/logMessage", JsonObject(mapOf("message" to JsonPrimitive("hello")))),
     )
 
     Thread.sleep(200)
@@ -491,6 +462,48 @@ class StdioLanguageServerTest {
       check(System.currentTimeMillis() < deadline) { "condition never arrived" }
       Thread.sleep(10)
     }
+  }
+
+  /** A `hover` reply in the legacy `{language, value}` MarkedString shape. */
+  private fun markedStringHover(language: String, value: String): JsonObject = buildJsonObject {
+    put("contents", markedString(language, value))
+  }
+
+  /** A `hover` reply whose `contents` are the legacy list of MarkedStrings. */
+  private fun markedStringListHover(vararg contents: JsonElement): JsonObject = buildJsonObject {
+    put("contents", JsonArray(contents.toList()))
+  }
+
+  private fun markedString(language: String, value: String): JsonObject = buildJsonObject {
+    put("language", language)
+    put("value", value)
+  }
+
+  /** Whether any frame the server sent so far answers request [id] with a result. */
+  private fun ScriptedLanguageServer.answered(id: Int): Boolean =
+    snapshot().any { it["id"]?.jsonPrimitive?.intOrNull == id && it["method"] == null }
+
+  /** The first spawn, then a live replacement once [second] is set - the respawn scenario. */
+  private fun spawnedServer(first: ScriptedLanguageServer, second: Boolean): ScriptedLanguageServer {
+    if (!second) return first
+    return ScriptedLanguageServer().also(servers::add)
+  }
+
+  /** A completion ask that hangs until its caller cancels it. */
+  private suspend fun askCompletion(languageServer: StdioLanguageServer) {
+    runCatching { languageServer.completion(BASE_SPACE, URI, LanguagePosition(0, 0)) }
+  }
+
+  /** The first diagnostic the server pushes for [uri], awaited by the test's own scope. */
+  private suspend fun firstDiagnosticFor(languageServer: StdioLanguageServer, uri: String): PublishDiagnostics {
+    val diagnostics = languageServer.diagnostics
+    return diagnostics.first { it.uri == uri }
+  }
+
+  /** Every diagnostic pushed while this runs - the test cancels it and asserts nothing came. */
+  private suspend fun collectDiagnostics(languageServer: StdioLanguageServer, seen: MutableList<PublishDiagnostics>) {
+    val diagnostics = languageServer.diagnostics
+    diagnostics.collect { seen += it }
   }
 
   private companion object {

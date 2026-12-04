@@ -3,7 +3,6 @@ package com.jupydroid.app.data.space
 import com.jupydroid.app.domain.port.TerminalEvent
 import com.jupydroid.app.domain.port.TerminalSession
 import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
@@ -87,17 +86,15 @@ class RealTerminalGatewayTest {
     val gateway = gateway(opener)
     val session = gateway.open()
 
-    coroutineScope {
-      val attached = launch { gateway.attach(session).collect { } }
-      val typed = launch { gateway.send(session, "ls\n") }
-      yield()
-      assertEquals("nothing may be written before setup, sent: ${opener.sent}", emptyList<String>(), opener.sent)
+    val attached = launch { drainAttached(gateway, session) }
+    val typed = launch { gateway.send(session, "ls\n") }
+    yield()
+    assertEquals("nothing may be written before setup, sent: ${opener.sent}", emptyList<String>(), opener.sent)
 
-      opener.finishSetup()
-      typed.join()
-      assertEquals(listOf("""["stdin","ls\n"]"""), opener.sent)
-      attached.cancel()
-    }
+    opener.finishSetup()
+    typed.join()
+    assertEquals(listOf("""["stdin","ls\n"]"""), opener.sent)
+    attached.cancel()
   }
 
   /** `on_pty_died` sends this and then closes; the shell is gone and the stream must say so. */
@@ -107,12 +104,10 @@ class RealTerminalGatewayTest {
     val gateway = gateway(opener)
     val session = gateway.open()
 
-    val events = coroutineScope {
-      val collected = async { gateway.attach(session).toList() }
-      yield()
-      opener.push(TerminalFrames.DISCONNECT)
-      collected.await()
-    }
+    val collected = async { gateway.attach(session).toList() }
+    yield()
+    opener.push(TerminalFrames.DISCONNECT)
+    val events = collected.await()
 
     assertEquals(listOf(TerminalEvent.Ready, TerminalEvent.Ended("the shell exited")), events)
   }
@@ -128,12 +123,10 @@ class RealTerminalGatewayTest {
     val opener = ScriptedTerminalSocketOpener(setUpImmediately = false)
     val gateway = gateway(opener)
 
-    val events = coroutineScope {
-      val collected = async { gateway.attach(TerminalSession("gone")).toList() }
-      yield()
-      opener.failHandshake("http 404")
-      collected.await()
-    }
+    val collected = async { gateway.attach(TerminalSession("gone")).toList() }
+    yield()
+    opener.failHandshake("http 404")
+    val events = collected.await()
 
     val ended = events.filterIsInstance<TerminalEvent.Ended>().single()
     assertTrue("expected the status in '${ended.reason}'", "404" in ended.reason)
@@ -152,13 +145,11 @@ class RealTerminalGatewayTest {
     val gateway = gateway(opener)
     val session = gateway.open()
 
-    val failure = coroutineScope {
-      val attached = launch { gateway.attach(session).collect { } }
-      val typed = async { runCatching { gateway.send(session, "ls\n") }.exceptionOrNull() }
-      yield()
-      opener.failHandshake("http 404")
-      typed.await().also { attached.cancel() }
-    }
+    val attached = launch { drainAttached(gateway, session) }
+    val typed = async { sendFailure(gateway, session) }
+    yield()
+    opener.failHandshake("http 404")
+    val failure = typed.await().also { attached.cancel() }
 
     assertTrue("expected the reason in '${failure?.message}'", failure?.message?.contains("404") == true)
   }
@@ -189,18 +180,25 @@ class RealTerminalGatewayTest {
     val gateway = gateway(opener, log)
     val session = gateway.open()
 
-    coroutineScope {
-      val attached = launch { gateway.attach(session).collect { } }
-      yield()
-      assertFalse(TerminalLog.READY in log.stages)
+    val attached = launch { drainAttached(gateway, session) }
+    yield()
+    assertFalse(TerminalLog.READY in log.stages)
 
-      opener.finishSetup()
-      yield()
-      assertTrue(TerminalLog.READY in log.stages)
-      assertEquals(session.name, log.fieldsOf(TerminalLog.READY)["terminal"])
-      attached.cancel()
-    }
+    opener.finishSetup()
+    yield()
+    assertTrue(TerminalLog.READY in log.stages)
+    assertEquals(session.name, log.fieldsOf(TerminalLog.READY)["terminal"])
+    attached.cancel()
   }
+
+  /** Attaches and discards the events, so the socket stays open until the caller cancels it. */
+  private suspend fun drainAttached(gateway: RealTerminalGateway, session: TerminalSession) {
+    gateway.attach(session).collect { }
+  }
+
+  /** The reason a write fails once the handshake is refused - null if it never failed. */
+  private suspend fun sendFailure(gateway: RealTerminalGateway, session: TerminalSession): Throwable? =
+    runCatching { gateway.send(session, "ls\n") }.exceptionOrNull()
 
   private fun gateway(opener: ScriptedTerminalSocketOpener, log: SpaceLifecycleLog = SpaceLifecycleLog.Silent) =
     RealTerminalGateway(opener, lifecycle, log)

@@ -224,11 +224,19 @@ class JupyterServerLauncherSpaceTest {
   fun start_clearsWhatAKilledServerLeftInRun() = runBlocking {
     val launcher = launcherWith { FakeJupyterServerScript.listening(it, port = 4321) }
     val stale = listOf("jpserver-9-open.html", "jpserver-mcp-9.json", "kernel-abc.json")
-      .map { File(spaceOneDir(), "run/$it").apply { parentFile!!.mkdirs() }.also { f -> f.writeText("stale") } }
+      .map { staleRunEntry(it) }
 
     launcher.start(spaceOne)
 
     assertEquals(emptyList<File>(), stale.filter(File::exists))
+  }
+
+  /** One file the previous run left in `run/`, the way a killed server leaves it. */
+  private fun staleRunEntry(name: String): File {
+    val file = File(spaceOneDir(), "run/$name")
+    file.parentFile!!.mkdirs()
+    file.writeText("stale")
+    return file
   }
 
   /**
