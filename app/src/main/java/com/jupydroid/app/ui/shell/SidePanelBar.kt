@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.window.core.layout.WindowSizeClass
 import com.jupydroid.app.ShownPanel
+import com.jupydroid.app.SidePanel
 import com.jupydroid.app.onePaneDestinations
 import com.jupydroid.app.theme.chromePalette
 import com.jupydroid.extension.api.SidePanelContribution
@@ -74,52 +75,19 @@ fun SidePanelBar(
 ) {
   val moreRail = rememberWideNavigationRailState()
   val scope = rememberCoroutineScope()
+  val openMore: () -> Unit = { scope.launch { moreRail.expand() } }
   // **The bar measures itself**, rather than being told a width or asking the window. At one pane
   // the pane *is* the window, so its own constraints are the width the rule is about - and a
   // constraint is what a test sets for this bar alone, where a `ForcedSize` would compact the
   // whole scene (`ActionRowPlacement` records what that cost).
   BoxWithConstraints(modifier = modifier) {
-    // The same `activityBar.background` the rail states, because it is the same bar moved -
-    // the reference gives its three `ActivityBarPosition`s one colour id, not three.
-    ShortNavigationBar(
-      arrangement = itemArrangementAt(maxWidth),
-      containerColor = chromePalette.activityBarBackground,
-    ) {
-      onePaneDestinations.forEach { panel ->
-        ShortNavigationBarItem(
-          selected = ShownPanel.Shell(panel) == selected,
-          onClick = { onChoose(ShownPanel.Shell(panel)) },
-          icon = { Icon(panel.icon, contentDescription = null) },
-          // **No label, which is the rail's rule and the reference's own.** VS Code's activity bar
-          // is icon-only in all three of its positions, and this app already had the rule for the
-          // rail: the name goes on the *item* so a screen reader and a Maestro flow address one
-          // string. Measured before it was chosen: `ExplorerScreen` titles itself "Files" and
-          // `SearchSidePanel` "Search", and a labelled item directly below either one would put
-          // that string on screen twice - `onNodeWithText` throws on two matches and `tapOn` picks
-          // one of them. That is the reason for departing from Material's "labels recommended".
-          label = null,
-          modifier = Modifier.semantics { contentDescription = panel.label },
-        )
-      }
-      // `launcher:create` as the tab strip's `+` - JupyterLab's own reach point for a launcher,
-      // after the panels the way the tab strip's add button sits after the last tab.
-      ShortNavigationBarItem(
-        selected = false,
-        onClick = onOpenLauncher,
-        icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-        label = null,
-        modifier = Modifier.semantics { contentDescription = NEW_LAUNCHER },
-      )
-      // More takes the fifth slot New terminal gave up (ADR-0109): every destination past five
-      // goes in the rail it opens, so the bar never grows a sixth item.
-      ShortNavigationBarItem(
-        selected = false,
-        onClick = { scope.launch { moreRail.expand() } },
-        icon = { Icon(Icons.Filled.Menu, contentDescription = null) },
-        label = null,
-        modifier = Modifier.semantics { contentDescription = MORE },
-      )
-    }
+    OnePaneBarItems(
+      selected = selected,
+      onChoose = onChoose,
+      onOpenLauncher = onOpenLauncher,
+      onOpenMore = openMore,
+      barWidth = maxWidth,
+    )
   }
   MoreRail(
     moreRail,
@@ -129,6 +97,68 @@ fun SidePanelBar(
     onNewTerminal = onNewTerminal,
     onOpenSettings = onOpenSettings,
     onLeaveWorkspace = onLeaveWorkspace,
+  )
+}
+
+/**
+ * The bar's own items: every [`onePaneDestinations`] panel, then the launcher's `+` and More.
+ *
+ * The same `activityBar.background` the rail states, because it is the same bar moved - the
+ * reference gives its three `ActivityBarPosition`s one colour id, not three.
+ */
+@Composable
+private fun OnePaneBarItems(
+  selected: ShownPanel,
+  onChoose: (ShownPanel) -> Unit,
+  onOpenLauncher: () -> Unit,
+  onOpenMore: () -> Unit,
+  barWidth: Dp,
+) {
+  ShortNavigationBar(
+    arrangement = itemArrangementAt(barWidth),
+    containerColor = chromePalette.activityBarBackground,
+  ) {
+    onePaneDestinations.forEach { panel ->
+      OnePaneBarItem(panel, selected, onChoose)
+    }
+    // `launcher:create` as the tab strip's `+` - JupyterLab's own reach point for a launcher,
+    // after the panels the way the tab strip's add button sits after the last tab.
+    ShortNavigationBarItem(
+      selected = false,
+      onClick = onOpenLauncher,
+      icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+      label = null,
+      modifier = Modifier.semantics { contentDescription = NEW_LAUNCHER },
+    )
+    // More takes the fifth slot New terminal gave up (ADR-0109): every destination past five
+    // goes in the rail it opens, so the bar never grows a sixth item.
+    ShortNavigationBarItem(
+      selected = false,
+      onClick = onOpenMore,
+      icon = { Icon(Icons.Filled.Menu, contentDescription = null) },
+      label = null,
+      modifier = Modifier.semantics { contentDescription = MORE },
+    )
+  }
+}
+
+/**
+ * One panel destination. **No label, which is the rail's rule and the reference's own.** VS Code's
+ * activity bar is icon-only in all three of its positions, and this app already had the rule for the
+ * rail: the name goes on the *item* so a screen reader and a Maestro flow address one string.
+ * Measured before it was chosen: `ExplorerScreen` titles itself "Files" and `SearchSidePanel`
+ * "Search", and a labelled item directly below either one would put that string on screen twice -
+ * `onNodeWithText` throws on two matches and `tapOn` picks one of them. That is the reason for
+ * departing from Material's "labels recommended".
+ */
+@Composable
+private fun OnePaneBarItem(panel: SidePanel, selected: ShownPanel, onChoose: (ShownPanel) -> Unit) {
+  ShortNavigationBarItem(
+    selected = ShownPanel.Shell(panel) == selected,
+    onClick = { onChoose(ShownPanel.Shell(panel)) },
+    icon = { Icon(panel.icon, contentDescription = null) },
+    label = null,
+    modifier = Modifier.semantics { contentDescription = panel.label },
   )
 }
 

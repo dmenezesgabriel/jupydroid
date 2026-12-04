@@ -21,8 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.collapse
-import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -31,6 +29,7 @@ import com.jupydroid.app.domain.model.RecentDocument
 import com.jupydroid.app.domain.model.WorkspaceEntryKind
 import com.jupydroid.app.theme.Spacing
 import com.jupydroid.app.ui.Twistie
+import com.jupydroid.app.ui.announceToggle
 import com.jupydroid.app.ui.shell.MINIMUM_TAP_TARGET
 import com.jupydroid.extension.api.glyphBesideText
 
@@ -116,14 +115,7 @@ private fun RecentsHeading(collapsed: Boolean, onToggle: () -> Unit, onClear: ()
       .semantics(mergeDescendants = true) {
         role = Role.Button
         stateDescription = COLLAPSED.takeIf { collapsed } ?: EXPANDED
-        val toggle = {
-          onToggle()
-          true
-        }
-        when (collapsed) {
-          true -> expand { toggle() }
-          false -> collapse { toggle() }
-        }
+        announceToggle(collapsed = collapsed, onToggle = onToggle)
       }
       .clickable(onClick = onToggle)
       // 8dp of lead, which is what the reference gives a header whose twistie is not drawn

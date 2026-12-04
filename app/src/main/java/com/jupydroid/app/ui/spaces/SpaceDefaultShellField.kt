@@ -81,50 +81,71 @@ internal fun defaultShellFieldText(choices: List<TerminalShell>?, selected: Stri
 internal fun SpaceDefaultShellField(choices: List<TerminalShell>?, selected: String, onPick: (String) -> Unit) {
   var open by remember { mutableStateOf(false) }
   val shown = defaultShellFieldText(choices, selected)
+  fun openMenu() {
+    open = true
+  }
+  fun closeMenu() {
+    open = false
+  }
+  val pick: (String) -> Unit = { picked ->
+    open = false
+    onPick(picked)
+  }
   Column(Modifier.padding(top = Spacing.sm)) {
     Text("Terminal shell", style = MaterialTheme.typography.labelLarge)
     Box {
-      FocusRingTextButton(
-        onClick = { open = true },
-        enabled = choices != null,
-      ) {
-        // The name goes inside the button's own merging subtree so the one accessible node it
-        // becomes part of carries the Surface's `Disabled` and `OnClick` with it - on the button's
-        // own `modifier` the name lands as a *sibling* node without `Disabled`, and the device
-        // reported the field enabled while the probe still had it disabled
-        // (`SpaceSettingsDialogShellsTest`). `disabled()` mirrors the same state on this node: the
-        // unmerged tree - the one uiautomator and Maestro read - does not put the Surface's
-        // `Disabled` on the named leaf.
-        Text(
-          shown,
-          modifier = Modifier.semantics {
-            contentDescription = defaultShellDescription(shown)
-            if (choices == null) disabled()
-          },
-        )
-        val caret = LocalDensity.current.glyphBesideText(
-          DEFAULT_SHELL_CARET,
-          MaterialTheme.typography.labelLarge.fontSize,
-        )
-        Icon(
-          Icons.Filled.ArrowDropDown,
-          contentDescription = null,
-          modifier = Modifier.size(caret),
-        )
-      }
-      DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-        choices.orEmpty().forEach { shell ->
-          FocusRingDropdownMenuItem(
-            modifier = Modifier.semantics { contentDescription = defaultShellPickDescription(shell.name) },
-            text = { Text(shell.name) },
-            onClick = {
-              open = false
-              onPick(shell.id)
-            },
-          )
-        }
-      }
+      ShellFieldButton(shown, enabled = choices != null, onOpen = ::openMenu)
+      ShellChoicesMenu(open, choices, onPick = pick, onDismiss = ::closeMenu)
     }
     Text("The shell a new terminal in this Space opens", style = MaterialTheme.typography.bodySmall)
   }
+}
+
+@Composable
+private fun ShellFieldButton(shown: String, enabled: Boolean, onOpen: () -> Unit) {
+  val described = Modifier.semantics {
+    contentDescription = defaultShellDescription(shown)
+    if (!enabled) disabled()
+  }
+  FocusRingTextButton(
+    onClick = onOpen,
+    enabled = enabled,
+  ) {
+    // The name goes inside the button's own merging subtree so the one accessible node it becomes
+    // part of carries the Surface's `Disabled` and `OnClick` with it - on the button's own
+    // `modifier` the name lands as a *sibling* node without `Disabled`, and the device reported the
+    // field enabled while the probe still had it disabled (`SpaceSettingsDialogShellsTest`).
+    // `disabled()` mirrors the same state on this node: the unmerged tree - the one uiautomator and
+    // Maestro read - does not put the Surface's `Disabled` on the named leaf.
+    Text(shown, modifier = described)
+    val density = LocalDensity.current
+    val caret = density.glyphBesideText(DEFAULT_SHELL_CARET, MaterialTheme.typography.labelLarge.fontSize)
+    Icon(
+      Icons.Filled.ArrowDropDown,
+      contentDescription = null,
+      modifier = Modifier.size(caret),
+    )
+  }
+}
+
+@Composable
+private fun ShellChoicesMenu(
+  open: Boolean,
+  choices: List<TerminalShell>?,
+  onPick: (String) -> Unit,
+  onDismiss: () -> Unit,
+) {
+  DropdownMenu(expanded = open, onDismissRequest = onDismiss) {
+    val rows = choices.orEmpty()
+    rows.forEach { shell -> ShellChoiceRow(shell, onPick) }
+  }
+}
+
+@Composable
+private fun ShellChoiceRow(shell: TerminalShell, onPick: (String) -> Unit) {
+  FocusRingDropdownMenuItem(
+    modifier = Modifier.semantics { contentDescription = defaultShellPickDescription(shell.name) },
+    text = { Text(shell.name) },
+    onClick = { onPick(shell.id) },
+  )
 }

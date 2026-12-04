@@ -1,6 +1,7 @@
 package com.jupydroid.app.ui.shell
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -24,6 +25,7 @@ import com.jupydroid.app.SidePanel
 import com.jupydroid.app.theme.Spacing
 import com.jupydroid.app.ui.editor.TableOfContentsRows
 import com.jupydroid.app.ui.editor.TocFolds
+import com.jupydroid.app.ui.editor.TocHeading
 import com.jupydroid.app.ui.editor.tocRows
 import com.jupydroid.app.ui.editor.tocSectionOwners
 import com.jupydroid.app.ui.editor.tocSomeExpanded
@@ -58,44 +60,68 @@ fun TableOfContentsSidePanel(outline: DocumentOutline?, modifier: Modifier = Mod
   val headings = outline?.headings.orEmpty()
   SideBarScaffold(
     modifier = modifier,
-    topBar = {
-      TopAppBar(
-        colors = sideBarTopAppBarColors(),
-        // Named for the **document**, which is the reference's own rule -
-        // `this._title.setTitle(this._model?.title ?? this._trans.__('Table of Contents'))`
-        // (`packages/toc/src/panel.ts:77-80`) - with the panel's own name as the fallback.
-        title = {
-          Text(
-            text = outline?.title ?: SidePanel.TABLE_OF_CONTENTS.label,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-          )
-        },
-        actions = {
-          CollapseAllEntries(
-            // Absent where nothing nests, rather than drawn and dead: a document of H1s has no fold
-            // to make. The reference draws it unconditionally, which its wider toolbar can afford.
-            someExpanded = headings.tocSomeExpanded(folds.collapsed)
-              .takeIf { headings.tocSectionOwners().isNotEmpty() },
-            onToggleAllCollapsed = { folds.toggleAll(headings) },
-          )
-        },
+    topBar = { TocTopBar(outline, headings, folds) },
+  ) { padding ->
+    TocContent(outline, headings, folds, padding)
+  }
+}
+
+/**
+ * The panel's bar, named for the **document**, which is the reference's own rule -
+ * `this._title.setTitle(this._model?.title ?? this._trans.__('Table of Contents'))`
+ * (`packages/toc/src/panel.ts:77-80`) - with the panel's own name as the fallback.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TocTopBar(outline: DocumentOutline?, headings: List<TocHeading>, folds: TocFolds) {
+  TopAppBar(
+    colors = sideBarTopAppBarColors(),
+    title = {
+      Text(
+        text = outline?.title ?: SidePanel.TABLE_OF_CONTENTS.label,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
       )
     },
-  ) { padding ->
-    // `if (!this.model || this.model.headings.length === 0)` - one placeholder for both "nothing is
-    // open" and "nothing has headings" (`packages/toc/src/treeview.tsx:31-40`).
-    if (outline == null || headings.isEmpty()) {
-      NoHeadingsPlaceholder(modifier = Modifier.padding(padding))
-      return@SideBarScaffold
-    }
-    Column(modifier = Modifier.padding(padding).fillMaxWidth().verticalScroll(rememberScrollState())) {
-      TableOfContentsRows(
-        rows = headings.tocRows(folds.collapsed, outline.numbering),
-        onChoose = outline.jumpTo,
-        onToggleCollapsed = folds::toggle,
-      )
-    }
+    actions = { TocCollapseAllAction(headings, folds) },
+  )
+}
+
+/**
+ * `toc:toggle-collapse` on the panel's own toolbar, where the reference puts it too
+ * (`packages/toc-extension/src/index.ts:260-306`).
+ */
+@Composable
+private fun TocCollapseAllAction(headings: List<TocHeading>, folds: TocFolds) {
+  val owners = headings.tocSectionOwners()
+  val foldable = owners.isNotEmpty()
+  val expanded = headings.tocSomeExpanded(folds.collapsed)
+  // Absent where nothing nests, rather than drawn and dead: a document of H1s has no fold to
+  // make. The reference draws it unconditionally, which its wider toolbar can afford.
+  CollapseAllEntries(someExpanded = expanded.takeIf { foldable }, onToggleAllCollapsed = { folds.toggleAll(headings) })
+}
+
+/**
+ * The panel's body: the empty placeholder for both "nothing is open" and "nothing has headings"
+ * (`packages/toc/src/treeview.tsx:31-40`), otherwise the entries.
+ */
+@Composable
+private fun TocContent(
+  outline: DocumentOutline?,
+  headings: List<TocHeading>,
+  folds: TocFolds,
+  padding: PaddingValues,
+) {
+  if (outline == null || headings.isEmpty()) {
+    NoHeadingsPlaceholder(modifier = Modifier.padding(padding))
+    return
+  }
+  Column(modifier = Modifier.padding(padding).fillMaxWidth().verticalScroll(rememberScrollState())) {
+    TableOfContentsRows(
+      rows = headings.tocRows(folds.collapsed, outline.numbering),
+      onChoose = outline.jumpTo,
+      onToggleCollapsed = folds::toggle,
+    )
   }
 }
 

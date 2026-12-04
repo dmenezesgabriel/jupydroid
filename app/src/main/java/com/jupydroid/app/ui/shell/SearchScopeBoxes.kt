@@ -44,14 +44,7 @@ import com.jupydroid.extension.api.FocusRingIconButton
 fun SearchScopeBoxes(scope: SearchScope, shown: Boolean, onToggle: () -> Unit, onScopeChanged: (SearchScope) -> Unit) {
   Column(modifier = Modifier.fillMaxWidth()) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-      FocusRingIconButton(
-        onClick = onToggle,
-        modifier = Modifier
-          .padding(end = Spacing.md)
-          .semantics { contentDescription = HIDE_SEARCH_DETAILS.takeIf { shown } ?: SHOW_SEARCH_DETAILS },
-      ) {
-        Icon(Icons.Filled.MoreHoriz, contentDescription = null)
-      }
+      ScopeDetailsToggle(shown, onToggle)
     }
     if (!shown) return@Column
     // `toggleQueryDetails`'s `moveFocus` (`searchView.ts:1499-1505`): the `…` was tapped to type a
@@ -73,6 +66,21 @@ fun SearchScopeBoxes(scope: SearchScope, shown: Boolean, onToggle: () -> Unit, o
       placeholder = EXCLUDE_EXAMPLE,
       onGlobChanged = { onScopeChanged(scope.copy(exclude = it)) },
     )
+  }
+}
+
+/**
+ * The `…` that shows and hides the glob boxes, named for the state it will leave them in.
+ */
+@Composable
+private fun ScopeDetailsToggle(shown: Boolean, onToggle: () -> Unit) {
+  FocusRingIconButton(
+    onClick = onToggle,
+    modifier = Modifier
+      .padding(end = Spacing.md)
+      .semantics { contentDescription = HIDE_SEARCH_DETAILS.takeIf { shown } ?: SHOW_SEARCH_DETAILS },
+  ) {
+    Icon(Icons.Filled.MoreHoriz, contentDescription = null)
   }
 }
 

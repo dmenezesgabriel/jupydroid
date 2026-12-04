@@ -117,15 +117,7 @@ private fun FileMatchHeader(file: MatchedFile, folded: Boolean, onToggle: () -> 
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
       )
-      if (folder.isNotEmpty()) {
-        Text(
-          text = folder,
-          style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-          maxLines = 1,
-          overflow = TextOverflow.Ellipsis,
-        )
-      }
+      FileMatchFolder(folder)
     }
     // `CountBadge` - the number of matches in this file, which is what tells a one-hit file from a
     // hundred-hit one without opening it.
@@ -136,6 +128,21 @@ private fun FileMatchHeader(file: MatchedFile, folded: Boolean, onToggle: () -> 
       modifier = Modifier.padding(start = Spacing.sm),
     )
   }
+}
+
+/**
+ * The file's folder above its name - absent at the workspace root, where there is no folder to name.
+ */
+@Composable
+private fun FileMatchFolder(folder: String) {
+  if (folder.isEmpty()) return
+  Text(
+    text = folder,
+    style = MaterialTheme.typography.bodySmall,
+    color = MaterialTheme.colorScheme.onSurfaceVariant,
+    maxLines = 1,
+    overflow = TextOverflow.Ellipsis,
+  )
 }
 
 /**

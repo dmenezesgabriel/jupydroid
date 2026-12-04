@@ -55,7 +55,7 @@
     <ID>LongParameterList:LineNumbers.kt:GutterMetrics</ID>
     <ID>LongParameterList:MainAreaTab.kt:@Composable internal fun MainAreaTab</ID>
     <ID>LongParameterList:MainAreaTabStrip.kt:@Composable fun TabbedDocumentPane</ID>
-    <ID>LongParameterList:MainAreaTabStrip.kt:@Composable private fun MainAreaTabStrip</ID>
+    <ID>LongParameterList:MainAreaTabRow.kt:@Composable internal fun MainAreaTabStrip</ID>
     <ID>LongParameterList:MarkdownCell.kt:@Composable fun MarkdownCell</ID>
     <ID>LongParameterList:MarkdownCell.kt:@Composable private fun MarkdownCellBody</ID>
     <ID>LongParameterList:MarkdownCellField.kt:@Composable fun MarkdownCellField</ID>
@@ -73,8 +73,8 @@
     <ID>LongParameterList:NotebookKernelSession.kt:NotebookKernelSession</ID>
     <ID>LongParameterList:NotebookSaveConflict.kt:NotebookSaveConflict</ID>
     <ID>LongParameterList:RawCellField.kt:@Composable fun RawCellField</ID>
-    <ID>LongParameterList:RunningSidePanel.kt:@Composable private fun RunningRow</ID>
-    <ID>LongParameterList:RunningSidePanel.kt:@Composable private fun RunningSection</ID>
+    <ID>LongParameterList:RunningRows.kt:@Composable internal fun RunningRow</ID>
+    <ID>LongParameterList:RunningRows.kt:@Composable internal fun RunningSection</ID>
     <ID>LongParameterList:RunningSidePanel.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun RunningSidePanel</ID>
     <ID>LongParameterList:SaveBeforeCloseGate.kt:@Composable fun SaveBeforeCloseGate: () -&gt; Unit</ID>
     <ID>LongParameterList:SearchReplaceRow.kt:@Composable fun SearchReplaceRow</ID>
@@ -100,56 +100,17 @@
     <ID>LongParameterList:TerminalPaneScreen.kt:@Composable fun TerminalPaneScreen</ID>
     <ID>LongParameterList:TerminalSelectionHandles.kt:@Composable fun TerminalSelectionHandles</ID>
     <ID>LongParameterList:WorkspaceLinkUriHandler.kt:@Composable internal fun WorkspaceLinksFollowed</ID>
-    <ID>NestedControlFlowDepth:ActiveTabSave.kt:ActiveTabSave</ID>
-    <ID>NestedControlFlowDepth:CatalogInstallArea.kt:FailedInstall</ID>
-    <ID>NestedControlFlowDepth:CatalogInstallsSection.kt:CatalogDetails</ID>
-    <ID>NestedControlFlowDepth:CatalogInstallsSection.kt:CatalogRowHeader</ID>
     <ID>NestedControlFlowDepth:CellRestructure.kt:withClipboardPasted</ID>
     <ID>NestedControlFlowDepth:DiskRecentDocumentsRepository.kt:DiskRecentDocumentsRepository$revalidate</ID>
-    <ID>NestedControlFlowDepth:ExplorerBar.kt:FilesBar</ID>
-    <ID>NestedControlFlowDepth:ExplorerBar.kt:NewMenu</ID>
-    <ID>NestedControlFlowDepth:ExplorerScreen.kt:EntryRow</ID>
-    <ID>NestedControlFlowDepth:ExplorerScreen.kt:ExplorerScreen</ID>
-    <ID>NestedControlFlowDepth:ExplorerScreen.kt:KeepTheListingFresh</ID>
     <ID>NestedControlFlowDepth:JsonSyntax.kt:addString</ID>
-    <ID>NestedControlFlowDepth:MainAreaCloseGate.kt:rememberMainAreaCloseGate</ID>
-    <ID>NestedControlFlowDepth:MainAreaTab.kt:MainAreaTab</ID>
-    <ID>NestedControlFlowDepth:MainAreaTabStrip.kt:MainAreaTabStrip</ID>
-    <ID>NestedControlFlowDepth:MainAreaTabStrip.kt:TabbedDocumentPane</ID>
     <ID>NestedControlFlowDepth:MimeBundleLines.kt:splitLines</ID>
     <ID>NestedControlFlowDepth:ModeSwitching.kt:ModeSwitching$applyPrivate</ID>
-    <ID>NestedControlFlowDepth:MoreRail.kt:MoreRail</ID>
     <ID>NestedControlFlowDepth:NotebookPersistence.kt:NotebookPersistence$persist</ID>
     <ID>NestedControlFlowDepth:NotebookRename.kt:NotebookRename$renameAnswerOn</ID>
     <ID>NestedControlFlowDepth:PackageReleases.kt:platformRefusal</ID>
     <ID>NestedControlFlowDepth:PathGlob.kt:segmentRegex</ID>
-    <ID>NestedControlFlowDepth:RecentsActionsMenu.kt:RecentsActionsMenu</ID>
-    <ID>NestedControlFlowDepth:RecentsSection.kt:RecentsHeading</ID>
-    <ID>NestedControlFlowDepth:RunningSidePanel.kt:RunningRow</ID>
-    <ID>NestedControlFlowDepth:RunningSidePanel.kt:RunningSection</ID>
-    <ID>NestedControlFlowDepth:RunningSidePanel.kt:RunningSidePanel</ID>
-    <ID>NestedControlFlowDepth:SaveAllDocuments.kt:anyOpenDocumentDirty</ID>
     <ID>NestedControlFlowDepth:SearchQuery.kt:escapedUnlessRegex</ID>
-    <ID>NestedControlFlowDepth:SearchReplaceReport.kt:SearchReplaceReport</ID>
-    <ID>NestedControlFlowDepth:SearchReplaceRow.kt:SearchReplaceRow</ID>
-    <ID>NestedControlFlowDepth:SearchResults.kt:FileMatchHeader</ID>
-    <ID>NestedControlFlowDepth:SearchScopeBoxes.kt:SearchScopeBoxes</ID>
-    <ID>NestedControlFlowDepth:SearchSidePanel.kt:SearchSidePanel</ID>
     <ID>NestedControlFlowDepth:SiblingProotTranslation.kt:SiblingProotTranslation.ArgvOption$asBind</ID>
-    <ID>NestedControlFlowDepth:SidePanelBar.kt:SidePanelBar</ID>
-    <ID>NestedControlFlowDepth:SidePanelRail.kt:SidePanelRail</ID>
-    <ID>NestedControlFlowDepth:SpaceDefaultKernelField.kt:SpaceDefaultKernelField</ID>
-    <ID>NestedControlFlowDepth:SpaceDefaultShellField.kt:SpaceDefaultShellField</ID>
-    <ID>NestedControlFlowDepth:SpaceEnvironmentsSection.kt:SpaceEnvironmentsSection</ID>
-    <ID>NestedControlFlowDepth:SpaceSettingsDialog.kt:SpaceSettingsDialog</ID>
-    <ID>NestedControlFlowDepth:SpaceVariablesEditor.kt:SpaceVariableRowFields</ID>
-    <ID>NestedControlFlowDepth:SpaceVariablesEditor.kt:SpaceVariablesEditor</ID>
-    <ID>NestedControlFlowDepth:SpacesHomeScreen.kt:SpacesHomeScreen</ID>
-    <ID>NestedControlFlowDepth:TabDelete.kt:rememberTabDelete</ID>
-    <ID>NestedControlFlowDepth:TabDuplicate.kt:rememberTabDuplicate</ID>
-    <ID>NestedControlFlowDepth:TabRevertToCheckpoint.kt:rememberTabRevertToCheckpoint</ID>
-    <ID>NestedControlFlowDepth:TabSaveAs.kt:rememberTabSaveAs</ID>
-    <ID>NestedControlFlowDepth:TableOfContentsSidePanel.kt:TableOfContentsSidePanel</ID>
     <ID>NestedControlFlowDepth:TerminalReporting.kt:TerminalReporting$replyModeState</ID>
     <ID>NestedControlFlowDepth:TerminalScrollDrag.kt:detectTerminalScrollDrag</ID>
     <ID>NestedControlFlowDepth:TocNumbering.kt:prefixFor</ID>

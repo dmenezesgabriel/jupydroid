@@ -20,8 +20,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.collapse
-import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -31,6 +29,7 @@ import com.jupydroid.app.domain.model.CatalogPresence
 import com.jupydroid.app.domain.model.CatalogVersion
 import com.jupydroid.app.theme.Spacing
 import com.jupydroid.app.ui.Twistie
+import com.jupydroid.app.ui.announceToggle
 import com.jupydroid.app.ui.editor.codeTextStyle
 import com.jupydroid.app.ui.shell.MINIMUM_TAP_TARGET
 
@@ -111,14 +110,7 @@ private fun CatalogRowHeader(row: CatalogRowState, expanded: Boolean, onToggle: 
       .semantics(mergeDescendants = true) {
         role = Role.Button
         stateDescription = EXPANDED.takeIf { expanded } ?: COLLAPSED
-        val toggle = {
-          onToggle()
-          true
-        }
-        when (expanded) {
-          true -> collapse { toggle() }
-          false -> expand { toggle() }
-        }
+        announceToggle(collapsed = !expanded, onToggle = onToggle)
       }
       .clickable(onClick = onToggle),
     verticalAlignment = Alignment.CenterVertically,
@@ -177,18 +169,30 @@ private fun probeColor(probe: CatalogProbeState): Color {
 private fun CatalogDetails(row: CatalogRowState) {
   Column(Modifier.padding(top = Spacing.xs)) {
     Text(row.entry.whatItAdds, style = MaterialTheme.typography.bodySmall)
-    when (val script = row.script) {
-      CatalogScriptState.Loading -> Text(READING_SCRIPT_LABEL, style = MaterialTheme.typography.bodySmall)
-      CatalogScriptState.NotOffered -> Unit
-      is CatalogScriptState.Failed -> {
-        Text(script.message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-      }
-      is CatalogScriptState.Ready -> {
-        Text(INSTALL_SCRIPT_LABEL, style = MaterialTheme.typography.labelMedium)
-        SelectionContainer { Text(script.text, style = codeTextStyle()) }
-      }
-    }
+    ScriptDetails(row.script)
   }
+}
+
+/** The install script as the row's expander shows it: reading, not offered, refused, or its bytes. */
+@Composable
+private fun ScriptDetails(script: CatalogScriptState) {
+  when (script) {
+    CatalogScriptState.Loading -> Text(READING_SCRIPT_LABEL, style = MaterialTheme.typography.bodySmall)
+    CatalogScriptState.NotOffered -> Unit
+    is CatalogScriptState.Failed -> Text(
+      script.message,
+      style = MaterialTheme.typography.bodySmall,
+      color = MaterialTheme.colorScheme.error,
+    )
+    is CatalogScriptState.Ready -> ReadyScript(script.text)
+  }
+}
+
+/** The script itself, selectable so a person can compare or copy it. */
+@Composable
+private fun ReadyScript(text: String) {
+  Text(INSTALL_SCRIPT_LABEL, style = MaterialTheme.typography.labelMedium)
+  SelectionContainer { Text(text, style = codeTextStyle()) }
 }
 
 private const val PROBING_LABEL = "Checking…"

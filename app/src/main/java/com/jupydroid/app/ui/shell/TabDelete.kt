@@ -47,26 +47,34 @@ internal fun rememberTabDelete(
 ): (NavKey, OpenDocument) -> Unit {
   var ask by remember { mutableStateOf<DeleteAsk?>(null) }
   val scope = rememberCoroutineScope()
+  suspend fun deleteNow(open: DeleteAsk.ToDelete) {
+    val outcome = runCatching { workspaceFiles.delete(open.document.path) }
+    outcome.onSuccess { onDeleted(open.key, open.document) }
+    outcome.onFailure { ask = DeleteAsk.Refused(it.message ?: "could not delete '${open.document.path}'") }
+  }
+  val deleteToAsk: (DeleteAsk.ToDelete) -> Unit = { open ->
+    ask = null
+    scope.launch { deleteNow(open) }
+  }
   when (val open = ask) {
     is DeleteAsk.ToDelete -> DeleteFileDialog(
       name = open.document.path.substringAfterLast('/'),
-      onDelete = {
-        ask = null
-        scope.launch {
-          runCatching { workspaceFiles.delete(open.document.path) }
-            .onSuccess { onDeleted(open.key, open.document) }
-            .onFailure { ask = DeleteAsk.Refused(it.message ?: "could not delete '${open.document.path}'") }
-        }
-      },
+      onDelete = { deleteToAsk(open) },
       onDismiss = { ask = null },
     )
-    is DeleteAsk.Refused -> MarginedAlertDialog(
-      onDismissRequest = { ask = null },
-      title = { Text("Delete Error") },
-      text = { Text(open.message) },
-      confirmButton = { FocusRingTextButton(onClick = { ask = null }) { Text("OK") } },
-    )
+    is DeleteAsk.Refused -> DeleteRefusalDialog(open.message) { ask = null }
     null -> Unit
   }
   return { key, document -> ask = DeleteAsk.ToDelete(key, document) }
+}
+
+/** The disk's refusal, until the user has read it. */
+@Composable
+private fun DeleteRefusalDialog(message: String, onDismiss: () -> Unit) {
+  MarginedAlertDialog(
+    onDismissRequest = onDismiss,
+    title = { Text("Delete Error") },
+    text = { Text(message) },
+    confirmButton = { FocusRingTextButton(onClick = onDismiss) { Text("OK") } },
+  )
 }

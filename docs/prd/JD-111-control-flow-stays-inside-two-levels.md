@@ -153,7 +153,7 @@ removes the last of them.
   sites.
 - [x] T8 — The Compose content-block tail `T5` deferred in `app/ui/editor`: each past-limit block
   becomes a named private composable.
-- [ ] T9 — The Compose content-block tail `T6`/`T7` deferred in the other `app/ui` packages: the 38
+- [x] T9 — The Compose content-block tail `T6`/`T7` deferred in the other `app/ui` packages: the 38
   `@Composable` content trees of shell, spaces and explorer first, each past-limit block becoming
   a named private composable.
 - [ ] T10 — `buildJsonObject` trees and the collection-lambda tails in `app/data` and `app/domain`.

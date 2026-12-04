@@ -1,5 +1,6 @@
 package com.jupydroid.app.ui.shell
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -71,71 +72,48 @@ fun SearchSidePanel(
   // Which files are folded away. Keyed on the query, so a fold set cannot outlive the results it
   // folds - `TocFolds`' own lifetime rule, and the reference rebuilds its tree per search anyway.
   var collapsed by remember(state.query.text) { mutableStateOf(emptySet<String>()) }
+  val toggleCollapsed: (String) -> Unit = { path ->
+    collapsed = (collapsed - path).takeIf { path in collapsed } ?: (collapsed + path)
+  }
+
+  /**
+   * The panel's one scrolling surface, box included.
+   *
+   * **`imePadding`, and a screenshot is what asked for it.** Typing into the box raises the
+   * keyboard, and the results are drawn under whatever is left - the first run of
+   * `workspace-search-results` on the tablet found `notes.py`'s three matches below the fold with
+   * no way to reach them, and Maestro's tap at their coordinates landed on the space bar. The
+   * reference has no soft keyboard to inset for; every editor screen in this app already does this,
+   * and a panel whose whole point is a text field over a list needs it most.
+   *
+   * **One surface, box included**, which is where this departs from the reference and why:
+   * `searchView` keeps its widgets fixed above a scrolling tree, but it has no soft keyboard taking
+   * half the view. With the glob boxes open the fixed chrome here is about 290dp, and an IME leaves
+   * less than that - measured on the tablet, with the tree composed, correct and **zero pixels
+   * tall**. A reader scrolls the panel; the box comes back the same way.
+   */
+  @Composable
+  fun SearchList(padding: PaddingValues) {
+    LazyColumn(modifier = Modifier.padding(padding).fillMaxSize().imePadding()) {
+      searchBox(state, viewModel)
+      searchReplaceRow(state, viewModel)
+      // Under the box, where `.query-details` sits (`searchview.css:118-146`).
+      searchScopeRow(state, viewModel)
+      searchMessages(state, viewModel)
+      searchResults(
+        results = state.results,
+        collapsed = collapsed,
+        onToggleFile = toggleCollapsed,
+        onOpenMatch = onOpenMatch,
+      )
+    }
+  }
+
   SideBarScaffold(
     modifier = modifier,
     topBar = { TopAppBar(title = { Text(SidePanel.SEARCH.label) }, colors = sideBarTopAppBarColors()) },
   ) { padding ->
-    // **`imePadding`, and a screenshot is what asked for it.** Typing into the box raises the
-    // keyboard, and the results are drawn under whatever is left - the first run of
-    // `workspace-search-results` on the tablet found `notes.py`'s three matches below the fold with
-    // no way to reach them, and Maestro's tap at their coordinates landed on the space bar.
-    // The reference has no soft keyboard to inset for; every
-    // editor screen in this app already does this, and a panel whose whole point is a text field
-    // over a list needs it most.
-    // **One scrolling surface, box included**, which is where this departs from the reference and
-    // why: `searchView` keeps its widgets fixed above a scrolling tree, but it has no soft keyboard
-    // taking half the view. With the glob boxes open the fixed chrome here is about 290dp,
-    // and an IME leaves less than that - measured on the tablet, with the tree composed, correct
-    // and **zero pixels tall**. A reader scrolls the panel; the box comes back the same way.
-    LazyColumn(modifier = Modifier.padding(padding).fillMaxSize().imePadding()) {
-      item {
-        SearchBox(
-          query = state.query,
-          onTextChanged = { viewModel.queryChanged(state.query.copy(text = it)) },
-          onOptionChanged = viewModel::optionChanged,
-        )
-      }
-      // Between the box and `.query-details`, which is where `.replace-container` is rendered -
-      // `renderReplaceInput` is called after the search input and before the query details
-      // (`searchWidget.ts:414`).
-      item {
-        SearchReplaceRow(
-          shown = state.replaceShown,
-          replaceText = state.replaceText,
-          preserveCase = state.preserveCase,
-          onToggleShown = viewModel::toggleReplaceShown,
-          onReplaceTextChanged = viewModel::replaceTextChanged,
-          onTogglePreserveCase = viewModel::togglePreserveCase,
-          replaceAllEnabled = state.replaceAllEnabled,
-          onReplaceAll = viewModel.replaceAll::requested,
-        )
-      }
-      // Under the box, where `.query-details` sits (`searchview.css:118-146`).
-      item {
-        SearchScopeBoxes(
-          scope = state.scope,
-          shown = state.scopeShown,
-          onToggle = viewModel::toggleScopeShown,
-          onScopeChanged = viewModel::scopeChanged,
-        )
-      }
-      // Under the box, where the reference's own regex complaint goes.
-      state.parseError?.let { why -> item { PanelMessage(text = why, color = MaterialTheme.colorScheme.error) } }
-      // `progressService.withProgress` on the view's own location - a walk of a rootfs is slow
-      // enough that a still panel would read as "nothing found" while it was still looking.
-      if (state.searching) item { LinearProgressIndicator(modifier = Modifier.fillMaxWidth()) }
-      // One slot, and the report wins it: `replaceAll` calls `clearMessage()` before appending its
-      // own (`searchView.ts:842-845`), so a report and *"No results found"* are never both drawn.
-      val report = state.report
-      if (report != null) item { SearchReplaceReport(report, onUndo = viewModel.replaceAll::undo) }
-      if (report == null) settledMessages(state)
-      searchResults(
-        results = state.results,
-        collapsed = collapsed,
-        onToggleFile = { path -> collapsed = (collapsed - path).takeIf { path in collapsed } ?: (collapsed + path) },
-        onOpenMatch = onOpenMatch,
-      )
-    }
+    SearchList(padding)
   }
   state.confirming?.let { asked ->
     ReplaceAllDialog(
@@ -144,6 +122,62 @@ fun SearchSidePanel(
       onDismiss = viewModel.replaceAll::dismissed,
     )
   }
+}
+
+/** `.monaco-inputbox` at the top of the view, with `.replace-container` and `.query-details` under it. */
+private fun LazyListScope.searchBox(state: WorkspaceSearchUiState, viewModel: WorkspaceSearchViewModel) {
+  item {
+    SearchBox(
+      query = state.query,
+      onTextChanged = { viewModel.queryChanged(state.query.copy(text = it)) },
+      onOptionChanged = viewModel::optionChanged,
+    )
+  }
+}
+
+/** `.replace-container`, which `renderReplaceInput` puts between the box and the query details. */
+private fun LazyListScope.searchReplaceRow(state: WorkspaceSearchUiState, viewModel: WorkspaceSearchViewModel) {
+  item {
+    SearchReplaceRow(
+      shown = state.replaceShown,
+      replaceText = state.replaceText,
+      preserveCase = state.preserveCase,
+      onToggleShown = viewModel::toggleReplaceShown,
+      onReplaceTextChanged = viewModel::replaceTextChanged,
+      onTogglePreserveCase = viewModel::togglePreserveCase,
+      replaceAllEnabled = state.replaceAllEnabled,
+      onReplaceAll = viewModel.replaceAll::requested,
+    )
+  }
+}
+
+/** `.query-details`: the include and exclude globs. */
+private fun LazyListScope.searchScopeRow(state: WorkspaceSearchUiState, viewModel: WorkspaceSearchViewModel) {
+  item {
+    SearchScopeBoxes(
+      scope = state.scope,
+      shown = state.scopeShown,
+      onToggle = viewModel::toggleScopeShown,
+      onScopeChanged = viewModel::scopeChanged,
+    )
+  }
+}
+
+/**
+ * What sits between the box and the tree: the reference's own regex complaint, the walk's progress,
+ * and one slot where the report wins over the finished walk's messages - `replaceAll` calls
+ * `clearMessage()` before appending its own (`searchView.ts:842-845`), so a report and *"No results
+ * found"* are never both drawn.
+ */
+private fun LazyListScope.searchMessages(state: WorkspaceSearchUiState, viewModel: WorkspaceSearchViewModel) {
+  val parseError = state.parseError
+  if (parseError != null) item { PanelMessage(text = parseError, color = MaterialTheme.colorScheme.error) }
+  // `progressService.withProgress` on the view's own location - a walk of a rootfs is slow enough
+  // that a still panel would read as "nothing found" while it was still looking.
+  if (state.searching) item { LinearProgressIndicator(modifier = Modifier.fillMaxWidth()) }
+  val report = state.report
+  if (report != null) item { SearchReplaceReport(report, onUndo = viewModel.replaceAll::undo) }
+  if (report == null) settledMessages(state)
 }
 
 /**

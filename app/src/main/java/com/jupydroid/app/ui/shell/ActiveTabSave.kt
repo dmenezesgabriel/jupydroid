@@ -56,12 +56,15 @@ internal fun ActiveTabSave(
 ) {
   val dirty by document?.dirty?.collectAsStateWithLifecycle() ?: remember { mutableStateOf(false) }
   val tint = MaterialTheme.colorScheme.onSurfaceVariant
+  val saveDocument: () -> Unit = { document?.let { it.saveThenReport(onSaved) } }
   Box(
     contentAlignment = Alignment.Center,
-    modifier = modifier
-      .size(width = TRAILING_SLOT_WIDTH, height = height)
-      .semantics { contentDescription = "Save tab: $title" }
-      .clickable(enabled = dirty, role = Role.Button) { document?.let { it.saveNow { onSaved(it) } } },
+    modifier = modifier.then(
+      Modifier
+        .size(width = TRAILING_SLOT_WIDTH, height = height)
+        .semantics { contentDescription = "Save tab: $title" }
+        .clickable(enabled = dirty, role = Role.Button, onClick = saveDocument),
+    ),
   ) {
     Icon(
       imageVector = Icons.Filled.Save,
@@ -70,6 +73,14 @@ internal fun ActiveTabSave(
       modifier = Modifier.size(TRAILING_ICON),
     )
   }
+}
+
+/**
+ * Writes the document and reports it back, because `saveNow`'s continuation takes no argument while
+ * the caller's `onSaved` names the document that was written.
+ */
+private fun OpenDocument.saveThenReport(onSaved: (OpenDocument) -> Unit) {
+  saveNow { onSaved(this) }
 }
 
 /**

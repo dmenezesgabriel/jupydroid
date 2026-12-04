@@ -5,7 +5,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -111,6 +113,76 @@ internal fun MainAreaTab(
   val glyph = LocalDensity.current.glyphBesideText(TAB_ICON)
   var menuOpen by remember { mutableStateOf(false) }
   val dirty by document?.dirty?.collectAsStateWithLifecycle() ?: remember { mutableStateOf(false) }
+  // Named at this level rather than written inside the menu's own content block, where every row's
+  // callback sat three levels down (`principle-flat-methods`).
+  val menuRows: @Composable ColumnScope.() -> Unit = menu@{
+    FocusRingDropdownMenuItem(
+      text = { Text("Close All Other Tabs") },
+      enabled = canCloseOthers,
+      onClick = {
+        menuOpen = false
+        onCloseOthers()
+      },
+    )
+    FocusRingDropdownMenuItem(
+      text = { Text("Close Tabs to Right") },
+      enabled = canCloseRight,
+      onClick = {
+        menuOpen = false
+        onCloseRight()
+      },
+    )
+    MoveToSidePanelRow(
+      move = onMoveToSidePanel,
+      onOpen = {
+        menuOpen = false
+        onMoveToSidePanel?.invoke()
+      },
+    )
+    // `docmanager:*` binds to `[data-type="document-title"]` alone: a tab without a path stops here.
+    if (!renameable) return@menu
+    HorizontalDivider()
+    FocusRingDropdownMenuItem(
+      text = { Text("Rename…") },
+      onClick = {
+        menuOpen = false
+        onRename()
+      },
+    )
+    // Greyed for a tab whose document has not registered: nothing is held on screen to copy.
+    FocusRingDropdownMenuItem(
+      text = { Text("Save As…") },
+      enabled = document != null,
+      onClick = {
+        menuOpen = false
+        onSaveAs()
+      },
+    )
+    FocusRingDropdownMenuItem(
+      text = { Text("Revert to Checkpoint…") },
+      enabled = document != null,
+      onClick = {
+        menuOpen = false
+        onRevert()
+      },
+    )
+    FocusRingDropdownMenuItem(
+      text = { Text("Duplicate") },
+      enabled = document != null,
+      onClick = {
+        menuOpen = false
+        onDuplicate()
+      },
+    )
+    FocusRingDropdownMenuItem(
+      text = { Text("Delete…") },
+      enabled = document != null,
+      onClick = {
+        menuOpen = false
+        onDelete()
+      },
+    )
+  }
   Column(modifier = modifier.width(width)) {
     // `jp-mod-current::before` / `tab.activeBorderTop` - the brand line the current tab wears.
     Box(
@@ -153,108 +225,67 @@ internal fun MainAreaTab(
         tint = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.size(glyph).testTag(TAB_GLYPH_TAG),
       )
-      Text(
-        text = title,
-        style = MaterialTheme.typography.bodySmall,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        // Cleared, not merged: the row already announces itself as "Tab: $title", and a bare
-        // text node here is the document's title a second time - which turns every
-        // `onNodeWithText(title)` in the navigation tests into a two-node match.
-        modifier = Modifier.padding(start = Spacing.xs).weight(1f).clearAndSetSemantics {},
-      )
-      if (closable) {
-        Box(
-          contentAlignment = Alignment.Center,
-          modifier = Modifier
-            .size(TAB_CLOSE_TOUCH)
-            .semantics { contentDescription = "Close tab: $title" }
-            .clickable(onClick = onClose),
-        ) {
-          if (dirty) DirtyMarker()
-          if (!dirty) {
-            Icon(
-              imageVector = Icons.Filled.Close,
-              contentDescription = null,
-              tint = MaterialTheme.colorScheme.onSurfaceVariant,
-              modifier = Modifier.size(glyph),
-            )
-          }
-        }
-      }
-    }
-    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-      FocusRingDropdownMenuItem(
-        text = { Text("Close All Other Tabs") },
-        enabled = canCloseOthers,
-        onClick = {
-          menuOpen = false
-          onCloseOthers()
-        },
-      )
-      FocusRingDropdownMenuItem(
-        text = { Text("Close Tabs to Right") },
-        enabled = canCloseRight,
-        onClick = {
-          menuOpen = false
-          onCloseRight()
-        },
-      )
-      if (onMoveToSidePanel != null) {
-        HorizontalDivider()
-        FocusRingDropdownMenuItem(
-          text = { Text("Move to side panel") },
-          onClick = {
-            menuOpen = false
-            onMoveToSidePanel()
-          },
-        )
-      }
-      // `docmanager:*` binds to `[data-type="document-title"]` alone: a tab without a path stops here.
-      if (!renameable) return@DropdownMenu
-      HorizontalDivider()
-      FocusRingDropdownMenuItem(
-        text = { Text("Rename…") },
-        onClick = {
-          menuOpen = false
-          onRename()
-        },
-      )
-      // Greyed for a tab whose document has not registered: nothing is held on screen to copy.
-      FocusRingDropdownMenuItem(
-        text = { Text("Save As…") },
-        enabled = document != null,
-        onClick = {
-          menuOpen = false
-          onSaveAs()
-        },
-      )
-      FocusRingDropdownMenuItem(
-        text = { Text("Revert to Checkpoint…") },
-        enabled = document != null,
-        onClick = {
-          menuOpen = false
-          onRevert()
-        },
-      )
-      FocusRingDropdownMenuItem(
-        text = { Text("Duplicate") },
-        enabled = document != null,
-        onClick = {
-          menuOpen = false
-          onDuplicate()
-        },
-      )
-      FocusRingDropdownMenuItem(
-        text = { Text("Delete…") },
-        enabled = document != null,
-        onClick = {
-          menuOpen = false
-          onDelete()
-        },
+      TabTitle(title)
+      TabCloseButton(
+        title = title,
+        dirty = dirty,
+        closable = closable,
+        glyph = glyph,
+        onClose = onClose,
       )
     }
   }
+  DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }, content = menuRows)
+}
+
+/**
+ * The tab's label. Cleared, not merged: the row already announces itself as "Tab: $title", and a
+ * bare text node here is the document's title a second time - which turns every
+ * `onNodeWithText(title)` in the navigation tests into a two-node match.
+ */
+@Composable
+private fun RowScope.TabTitle(title: String) {
+  Text(
+    text = title,
+    style = MaterialTheme.typography.bodySmall,
+    maxLines = 1,
+    overflow = TextOverflow.Ellipsis,
+    modifier = Modifier.padding(start = Spacing.xs).weight(1f).clearAndSetSemantics {},
+  )
+}
+
+/**
+ * The close slot, present only on a closable tab.
+ *
+ * A document that owes a write wears the dot instead of the ✕, and the dot is still the button
+ * (`ui-components/style/icons.css:268-278`).
+ */
+@Composable
+private fun TabCloseButton(title: String, dirty: Boolean, closable: Boolean, glyph: Dp, onClose: () -> Unit) {
+  if (!closable) return
+  Box(
+    contentAlignment = Alignment.Center,
+    modifier = Modifier
+      .size(TAB_CLOSE_TOUCH)
+      .semantics { contentDescription = "Close tab: $title" }
+      .clickable(onClick = onClose),
+  ) {
+    if (dirty) return@Box DirtyMarker()
+    Icon(
+      imageVector = Icons.Filled.Close,
+      contentDescription = null,
+      tint = MaterialTheme.colorScheme.onSurfaceVariant,
+      modifier = Modifier.size(glyph),
+    )
+  }
+}
+
+/** `moveChat` from the main area: present only for a contributed tab that gives one. */
+@Composable
+private fun MoveToSidePanelRow(move: (() -> Unit)?, onOpen: () -> Unit) {
+  if (move == null) return
+  HorizontalDivider()
+  FocusRingDropdownMenuItem(text = { Text("Move to side panel") }, onClick = onOpen)
 }
 
 /**

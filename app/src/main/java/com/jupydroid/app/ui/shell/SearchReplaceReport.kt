@@ -45,19 +45,30 @@ fun SearchReplaceReport(report: ReplaceReport, onUndo: () -> Unit, modifier: Mod
   val refused = report.undoable == null
   Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
     Column(modifier = Modifier.weight(1f)) {
-      val lines = report.lines
-      lines.forEach { line ->
-        PanelMessage(
-          text = line,
-          color = MaterialTheme.colorScheme.error.takeIf { refused }
-            ?: MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-      }
+      ReplaceReportLines(report.lines, refused)
     }
     // **Absent rather than disabled**, where Replace All is the other way round: a disabled Replace
     // All states its own precondition in its label ([REPLACE_ALL_DISABLED]), and an Undo beside a
     // refusal would have nothing to state - the refusal wrote nothing, so there is nothing to undo.
-    if (!refused) FocusRingTextButton(onClick = onUndo) { Text(UNDO_THE_REPLACE) }
+    if (!refused) UndoReplaceButton(onUndo)
+  }
+}
+
+/** Takes the last replace back - absent rather than disabled, because a refusal wrote nothing. */
+@Composable
+private fun UndoReplaceButton(onUndo: () -> Unit) {
+  FocusRingTextButton(onClick = onUndo) { Text(UNDO_THE_REPLACE) }
+}
+
+/** One line of what the replace had to say, in `error` while it is a refusal. */
+@Composable
+private fun ReplaceReportLines(lines: List<String>, refused: Boolean) {
+  lines.forEach { line ->
+    PanelMessage(
+      text = line,
+      color = MaterialTheme.colorScheme.error.takeIf { refused }
+        ?: MaterialTheme.colorScheme.onSurfaceVariant,
+    )
   }
 }
 

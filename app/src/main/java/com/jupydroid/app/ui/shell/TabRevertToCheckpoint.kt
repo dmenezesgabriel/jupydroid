@@ -41,28 +41,42 @@ private class PendingCheckpointAsk(val document: OpenDocument, val ask: Checkpoi
 internal fun rememberTabRevertToCheckpoint(checkpoints: DocumentCheckpoints): (OpenDocument) -> Unit {
   var pending by remember { mutableStateOf<PendingCheckpointAsk?>(null) }
   val scope = rememberCoroutineScope()
-  pending?.let { open ->
-    val dismiss = { pending = null }
-    when (val ask = open.ask) {
-      is CheckpointAsk.NoCheckpoints -> CheckpointMessageDialog(
-        title = "No checkpoints",
-        message = "No checkpoints are available for this ${ask.documentType}.",
-        onDismiss = dismiss,
-      )
-      is CheckpointAsk.ToRevert -> RevertToCheckpointDialog(ask.documentType, ask.checkpoint, onCancel = dismiss) {
-        scope.launch {
-          pending = revertToCheckpoint(open.document, ask.checkpoint, checkpoints)
-            ?.let { PendingCheckpointAsk(open.document, CheckpointAsk.Refused(ask.documentType, it)) }
-        }
-      }
-      is CheckpointAsk.Refused -> CheckpointMessageDialog("Cannot Revert", ask.message, dismiss)
+  val revert: (OpenDocument, CheckpointAsk.ToRevert) -> Unit = { document, ask ->
+    scope.launch {
+      val refusal = revertToCheckpoint(document, ask.checkpoint, checkpoints) ?: return@launch
+      pending = PendingCheckpointAsk(document, CheckpointAsk.Refused(ask.documentType, refusal))
     }
   }
+  CheckpointAskHost(pending, onDismiss = { pending = null }, onRevert = revert)
   return { document ->
     scope.launch {
       pending =
         PendingCheckpointAsk(document, checkpointAskFor(document, checkpoints))
     }
+  }
+}
+
+/**
+ * The ask a revert leaves open: what the checkpoint list answered, drawn as the dialog that answers
+ * it - none to revert to, the confirmation, or the disk's refusal.
+ */
+@Composable
+private fun CheckpointAskHost(
+  pending: PendingCheckpointAsk?,
+  onDismiss: () -> Unit,
+  onRevert: (OpenDocument, CheckpointAsk.ToRevert) -> Unit,
+) {
+  if (pending == null) return
+  when (val ask = pending.ask) {
+    is CheckpointAsk.NoCheckpoints -> CheckpointMessageDialog(
+      title = "No checkpoints",
+      message = "No checkpoints are available for this ${ask.documentType}.",
+      onDismiss = onDismiss,
+    )
+    is CheckpointAsk.ToRevert -> RevertToCheckpointDialog(ask.documentType, ask.checkpoint, onCancel = onDismiss) {
+      onRevert(pending.document, ask)
+    }
+    is CheckpointAsk.Refused -> CheckpointMessageDialog("Cannot Revert", ask.message, onDismiss)
   }
 }
 
