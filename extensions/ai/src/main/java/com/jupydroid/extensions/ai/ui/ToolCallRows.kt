@@ -56,10 +56,16 @@ private fun ToolCallRow(call: ToolCall, onChoose: suspend (ToolCall, PermissionO
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
       Text(call.shownStatus.mark, color = call.shownStatus.markColor(muted))
       Text(call.title, color = muted, fontWeight = FontWeight.Medium, style = MaterialTheme.typography.bodyMedium)
-      call.chosenName?.let { Text("- $it", color = muted, style = MaterialTheme.typography.bodyMedium) }
+      ChosenName(call, muted)
     }
     (call.permission as? ToolCallPermission.Pending)?.let { PermissionButtons(call, it.options, onChoose) }
   }
+}
+
+/** The option a resolved call was answered with, after the ones on offer, when it was answered. */
+@Composable
+private fun ChosenName(call: ToolCall, muted: Color) {
+  call.chosenName?.let { Text("- $it", color = muted, style = MaterialTheme.typography.bodyMedium) }
 }
 
 /**
@@ -75,20 +81,36 @@ private fun PermissionButtons(
   onChoose: suspend (ToolCall, PermissionOption) -> Boolean,
 ) {
   var submitting by remember(call.id) { mutableStateOf(false) }
-  val scope = rememberCoroutineScope()
+  val onSubmitting: (Boolean) -> Unit = { submitting = it }
   FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
     Text("\u2514\u2500 Allow?", color = MaterialTheme.colorScheme.onSurfaceVariant)
     options.forEach { option ->
-      OutlinedButton(
-        onClick = {
-          submitting = true
-          scope.launch { submitting = onChoose(call, option) }
-        },
-        enabled = !submitting,
-        modifier = Modifier.testTag("chat-tool-call-option").focusRing(),
-      ) { Text(option.name) }
+      PermissionButton(call, option, submitting, onSubmitting, onChoose)
     }
   }
+}
+
+/**
+ * One option's button: it says the choice is under way while it is, and lets the option be taken
+ * again once the choice failed.
+ */
+@Composable
+private fun PermissionButton(
+  call: ToolCall,
+  option: PermissionOption,
+  submitting: Boolean,
+  onSubmitting: (Boolean) -> Unit,
+  onChoose: suspend (ToolCall, PermissionOption) -> Boolean,
+) {
+  val scope = rememberCoroutineScope()
+  OutlinedButton(
+    onClick = {
+      onSubmitting(true)
+      scope.launch { onSubmitting(onChoose(call, option)) }
+    },
+    enabled = !submitting,
+    modifier = Modifier.testTag("chat-tool-call-option").focusRing(),
+  ) { Text(option.name) }
 }
 
 /** `PermissionLabel`: the name of the option a resolved call was answered with. */

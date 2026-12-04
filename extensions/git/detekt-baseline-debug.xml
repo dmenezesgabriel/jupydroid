@@ -2,7 +2,6 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>NestedControlFlowDepth:SourceControlPanel.kt:SourceControlPanel</ID>
     <ID>OneDotPerExpression:GitStatusAnswer.kt:GitStatusAnswer.Companion$answer.files.map(StatusFile::toChangedFile)</ID>
     <ID>OneDotPerExpression:GitStatusAnswer.kt:GitStatusAnswer.Companion$answer.message.orEmpty().trim()</ID>
     <ID>OneDotPerExpression:OkHttpGitStatusReader.kt:OkHttpGitStatusReader$baseUrl.toHttpUrl().newBuilder() .addPathSegment("git") .apply { path.trim('/').takeIf { it.isNotEmpty() }?.let(::addPathSegments) } .addPathSegment("status") .build()</ID>

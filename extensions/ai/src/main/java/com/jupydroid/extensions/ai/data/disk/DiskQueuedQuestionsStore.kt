@@ -54,22 +54,32 @@ class DiskQueuedQuestionsStore(
 
   /** The file as [change] leaves every chat's questions; [action] names what failed if it cannot be kept. */
   private suspend fun rewrite(action: String, change: (MutableMap<String, List<String>>) -> Unit) =
-    writeMutex.withLock {
-      withContext(ioDispatcher) {
-        // A file that cannot be read is written over, as `readOrNone` promises.
-        val all = try {
-          readAll().toMutableMap()
-        } catch (_: QueuedQuestionsStoreException) {
-          mutableMapOf()
-        }
-        change(all)
-        try {
-          replaceWith(Json.encodeToString(all).toByteArray())
-        } catch (failure: IOException) {
-          throw QueuedQuestionsStoreException("$action in ${file.path}", "$failure", failure)
-        }
-      }
+    writeMutex.withLock { keepUnderIo(action, change) }
+
+  /** The one read, [change] and the one write, off the panel's thread. */
+  private suspend fun keepUnderIo(action: String, change: (MutableMap<String, List<String>>) -> Unit) =
+    withContext(ioDispatcher) {
+      // A file that cannot be read is written over, as `readOrNone` promises.
+      val all = readOrEmpty()
+      change(all)
+      replaceOrRefuse(action, all)
     }
+
+  /** Every chat's questions, or none when the file cannot be read. */
+  private fun readOrEmpty(): MutableMap<String, List<String>> = try {
+    readAll().toMutableMap()
+  } catch (_: QueuedQuestionsStoreException) {
+    mutableMapOf()
+  }
+
+  /** [all] as the whole file, or [action]'s refusal naming what failed. */
+  private fun replaceOrRefuse(action: String, all: Map<String, List<String>>) {
+    try {
+      replaceWith(Json.encodeToString(all).toByteArray())
+    } catch (failure: IOException) {
+      throw QueuedQuestionsStoreException("$action in ${file.path}", "$failure", failure)
+    }
+  }
 
   private fun MutableMap<String, List<String>>.hold(chat: ChatFile, pending: List<String>) {
     when (pending.isEmpty()) {

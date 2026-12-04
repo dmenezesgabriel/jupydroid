@@ -158,7 +158,7 @@ removes the last of them.
   a named private composable.
 - [x] T10 — `app/data` and `app/domain` (`buildJsonObject` trees and the collection-lambda tails):
   measured clean by T4's and T3's slices, so the five stale ids naming those files left the baseline.
-- [ ] T11 — Extension main sources: `extensions/ai` (25), `extension-api` (1), `extensions/git` (1).
+- [x] T11 — Extension main sources: `extensions/ai` (25), `extension-api` (1), `extensions/git` (1).
 - [ ] T12a — `app/src/test` `data` (57).
 - [ ] T12b — `app/src/test` `ui`, `domain`, `terminal`, `architecture`, `di` (43).
 - [ ] T13 — `app/src/androidTest` `ui/editor` (73).

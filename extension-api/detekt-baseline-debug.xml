@@ -4,7 +4,6 @@
   <CurrentIssues>
     <ID>LongParameterList:MarginedAlertDialog.kt:@Composable public fun MarginedAlertDialog</ID>
     <ID>LongParameterList:RenameFileDialog.kt:@Composable public fun RenameFileDialog</ID>
-    <ID>NestedControlFlowDepth:RenameFileDialog.kt:RenameFileDialog</ID>
     <ID>OneDotPerExpression:GlyphScale.kt:labelSize.value.dp</ID>
     <ID>OneDotPerExpression:GlyphScale.kt:size.value.sp</ID>
     <ID>OneDotPerExpression:RenameFileDialog.kt:title.text.isNotBlank()</ID>

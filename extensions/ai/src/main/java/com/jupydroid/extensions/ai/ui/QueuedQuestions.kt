@@ -80,11 +80,23 @@ internal fun QueuedQuestions(
       color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     pending.forEachIndexed { at, question ->
-      when (at == editedAt) {
-        true -> QueuedQuestionEdit(question, onSave)
-        false -> QueuedQuestion(question, onEdit, onRemove)
-      }
+      QueuedRow(at == editedAt, question, onEdit, onSave, onRemove)
     }
+  }
+}
+
+/** The question at one place in the queue: its pill, or the field the edit opened on it. */
+@Composable
+private fun QueuedRow(
+  editing: Boolean,
+  question: String,
+  onEdit: (String) -> Unit,
+  onSave: (String, String) -> Unit,
+  onRemove: (String) -> Unit,
+) {
+  when (editing) {
+    true -> QueuedQuestionEdit(question, onSave)
+    false -> QueuedQuestion(question, onEdit, onRemove)
   }
 }
 

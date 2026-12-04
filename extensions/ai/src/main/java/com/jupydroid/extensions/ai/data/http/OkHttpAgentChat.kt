@@ -107,9 +107,12 @@ class OkHttpAgentChat(
   private suspend fun ProducerScope<ChatTranscript>.opening(): OpenedChat {
     val address = server.address()
     val fold = TranscriptFold(this)
-    val bus = events.open(address, fold) { command ->
+
+    // A lab command the server pushes is answered while this flow's socket stays open.
+    fun answerLabCommand(command: LabCommand) {
       if (labCommands.take(command)) launch { answer(command) }
     }
+    val bus = events.open(address, fold) { command -> answerLabCommand(command) }
     val request = Request.Builder()
       .url(chatUrl(address.baseUrl))
       .header("Authorization", "token ${address.token}")

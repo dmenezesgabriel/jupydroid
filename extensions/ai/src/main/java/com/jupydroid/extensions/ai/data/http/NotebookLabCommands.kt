@@ -4,13 +4,14 @@ import com.jupydroid.extension.api.NotebookCellSummary
 import com.jupydroid.extension.api.NotebookCellType
 import com.jupydroid.extension.api.NotebookCells
 import kotlinx.coroutines.CancellationException
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 
 /** What a command came to: the result a web client posts for it, or the error it posts instead. */
@@ -72,11 +73,18 @@ internal class NotebookLabCommands(private val notebook: NotebookCells) {
       put("cellCount", cells.size)
       put("activeCellId", active?.id)
       put("activeCellType", active?.type?.wireName ?: "unknown")
-      putJsonArray("cells") { cells.forEach { addJsonObject { putCell(it) } } }
+      put("cells", cellsJson(cells))
       putJsonObject("notebookMetadata") {}
       put("isDirty", false)
     }
   }
+
+  /** `cells`: a `{cellId, cellType}` object each, in the notebook's order. */
+  private fun cellsJson(cells: List<NotebookCellSummary>): JsonArray = buildJsonArray {
+    cells.forEach { add(cellJson(it)) }
+  }
+
+  private fun cellJson(cell: NotebookCellSummary): JsonObject = buildJsonObject { putCell(cell) }
 
   private fun addCell(args: JsonObject): JsonObject {
     val path = openNotebookAt(args)

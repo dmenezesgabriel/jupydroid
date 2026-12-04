@@ -189,15 +189,15 @@ internal object ChatFrames {
       put("action", "send")
       put("id", id)
       put("body", question)
-      put(
-        "metadata",
-        buildJsonObject {
-          put("to_persona", JsonPrimitive(persona))
-          selection.model?.let { model -> put("model", modelSpec(model)) }
-          if (selection.settings.isNotEmpty()) put("settings", settingsSpec(selection.settings))
-        },
-      )
+      put("metadata", metadataSpec(persona, selection))
     }.toString()
+
+  /** The `metadata` a question rides: the persona, and the model picked with the settings it applies. */
+  private fun metadataSpec(persona: String, selection: AgentSelection) = buildJsonObject {
+    put("to_persona", JsonPrimitive(persona))
+    selection.model?.let { model -> put("model", modelSpec(model)) }
+    if (selection.settings.isNotEmpty()) put("settings", settingsSpec(selection.settings))
+  }
 
   private fun modelSpec(model: String) = buildJsonObject {
     put("id", model)
