@@ -140,11 +140,20 @@ fun CompletionPopup(
       tonalElevation = POPUP_ELEVATION,
       modifier = Modifier.semantics { contentDescription = "Completions" },
     ) {
-      LazyColumn(modifier = Modifier.widthIn(max = MAX_WIDTH).heightIn(max = MAX_HEIGHT)) {
-        items(completions.result.matches, key = { it.insert }) { match ->
-          CompletionRow(match, onPick)
-        }
-      }
+      CompletionList(completions = completions, onPick = onPick)
+    }
+  }
+}
+
+/**
+ * The matches, in the list the popup draws: bounded in width by [MAX_WIDTH] and in height by
+ * [MAX_HEIGHT], so the popup's footprint never depends on how many the kernel found.
+ */
+@Composable
+private fun CompletionList(completions: CellCompletions, onPick: (CompletionMatch) -> Unit) {
+  LazyColumn(modifier = Modifier.widthIn(max = MAX_WIDTH).heightIn(max = MAX_HEIGHT)) {
+    items(completions.result.matches, key = { it.insert }) { match ->
+      CompletionRow(match, onPick)
     }
   }
 }

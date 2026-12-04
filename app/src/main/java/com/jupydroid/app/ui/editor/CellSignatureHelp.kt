@@ -187,11 +187,11 @@ private fun regexOffsets(signatureLabel: String, parameterLabel: String): Pair<I
 @Composable
 internal fun SignatureHelpPopup(cellHelp: CellSignatureHelp, caret: IntRect) {
   val help = cellHelp.help
-  val palette = LocalEditorPalette.current
   // `updateActiveSignature` changes which overload is shown locally - the arrows never re-ask.
   var activeSignature by remember(cellHelp) { mutableIntStateOf(help.activeSignature) }
   val signature = help.signatures.getOrElse(activeSignature) { help.signatures.first() }
   val bottomInset = WindowInsets.ime.union(WindowInsets.navigationBars).getBottom(LocalDensity.current)
+  val selectSignature = { index: Int -> activeSignature = index }
   Popup(popupPositionProvider = CompletionPopupPosition(caret, bottomInset, preferAbove = true)) {
     Surface(
       shape = MaterialTheme.shapes.small,
@@ -199,34 +199,73 @@ internal fun SignatureHelpPopup(cellHelp: CellSignatureHelp, caret: IntRect) {
       tonalElevation = HELP_ELEVATION,
       modifier = Modifier.semantics { contentDescription = SIGNATURE_HELP },
     ) {
-      Row(modifier = Modifier.widthIn(max = HELP_MAX_WIDTH), verticalAlignment = Alignment.CenterVertically) {
-        Column(
-          modifier = Modifier
-            .weight(1f)
-            .verticalScroll(rememberScrollState())
-            .padding(Spacing.md),
-        ) {
-          // `.signature .code` - the overload's own label, its active parameter lit.
-          Text(
-            text = signatureLabel(signature, help, palette.signatureActiveParam),
-            style = codeTextStyle(),
-            color = MaterialTheme.colorScheme.onSurface,
-          )
-          signature.documentation?.let { MarkupBody(it) }
-          signature.parameters.getOrNull(signature.activeParameter ?: help.activeParameter)
-            ?.documentation?.let { MarkupBody(it) }
-        }
-        if (help.signatures.size > 1) {
-          SignatureControls(
-            current = activeSignature,
-            count = help.signatures.size,
-            onPrevious = { activeSignature = floorMod(activeSignature - 1, help.signatures.size) },
-            onNext = { activeSignature = floorMod(activeSignature + 1, help.signatures.size) },
-          )
-        }
-      }
+      SignatureCard(
+        help = help,
+        signature = signature,
+        activeSignature = activeSignature,
+        onSelectSignature = selectSignature,
+      )
     }
   }
+}
+
+/**
+ * The card's one row: the overload being read, and the `.controls` column when the server offered
+ * more than one.
+ *
+ * The two steps are named before the row so the controls' callbacks are one call each - a decision
+ * wrapped in a lambda inside the `if` would be a third level.
+ */
+@Composable
+private fun SignatureCard(
+  help: LanguageSignatureHelp,
+  signature: LanguageSignature,
+  activeSignature: Int,
+  onSelectSignature: (Int) -> Unit,
+) {
+  val previous = { onSelectSignature(floorMod(activeSignature - 1, help.signatures.size)) }
+  val next = { onSelectSignature(floorMod(activeSignature + 1, help.signatures.size)) }
+  val palette = LocalEditorPalette.current
+  Row(modifier = Modifier.widthIn(max = HELP_MAX_WIDTH), verticalAlignment = Alignment.CenterVertically) {
+    Column(
+      modifier = Modifier
+        .weight(1f)
+        .verticalScroll(rememberScrollState())
+        .padding(Spacing.md),
+    ) {
+      SignatureBody(
+        signature = signature,
+        activeParameter = help.activeParameter,
+        activeColour = palette.signatureActiveParam,
+      )
+    }
+    if (help.signatures.size > 1) {
+      SignatureControls(
+        current = activeSignature,
+        count = help.signatures.size,
+        onPrevious = previous,
+        onNext = next,
+      )
+    }
+  }
+}
+
+/**
+ * The overload's own label, its active parameter lit (`.signature .code`), and the documentation
+ * the server sent for the signature and for that parameter.
+ */
+@Composable
+private fun SignatureBody(signature: LanguageSignature, activeParameter: Int, activeColour: Color) {
+  Text(
+    text = signatureLabel(signature, activeParameter, activeColour),
+    style = codeTextStyle(),
+    color = MaterialTheme.colorScheme.onSurface,
+  )
+  signature.documentation?.let { MarkupBody(it) }
+  val parameters = signature.parameters
+  val parameter = parameters.getOrNull(signature.activeParameter ?: activeParameter)
+  val parameterDocumentation = parameter?.documentation
+  parameterDocumentation?.let { MarkupBody(it) }
 }
 
 /** `.controls` - `previous`/`next` and the `n/N` overload count, shown only `.multiple`. */
@@ -264,22 +303,19 @@ private fun floorMod(value: Int, mod: Int): Int = ((value % mod) + mod) % mod
  * The label split the way `renderParameters` builds it - before, `label.substring(start, end)`
  * in `.parameter.active` (bold in the highlight colour), after.
  */
-private fun signatureLabel(
-  signature: LanguageSignature,
-  help: LanguageSignatureHelp,
-  activeColour: Color,
-): AnnotatedString = buildAnnotatedString {
-  val offsets = parameterLabelOffsets(signature, signature.activeParameter ?: help.activeParameter)
-  if (offsets == null) {
-    append(signature.label)
-    return@buildAnnotatedString
+private fun signatureLabel(signature: LanguageSignature, activeParameter: Int, activeColour: Color): AnnotatedString =
+  buildAnnotatedString {
+    val offsets = parameterLabelOffsets(signature, signature.activeParameter ?: activeParameter)
+    if (offsets == null) {
+      append(signature.label)
+      return@buildAnnotatedString
+    }
+    append(signature.label.substring(0, offsets.first))
+    withStyle(SpanStyle(color = activeColour, fontWeight = FontWeight.Bold)) {
+      append(signature.label.substring(offsets.first, offsets.second))
+    }
+    append(signature.label.substring(offsets.second))
   }
-  append(signature.label.substring(0, offsets.first))
-  withStyle(SpanStyle(color = activeColour, fontWeight = FontWeight.Bold)) {
-    append(signature.label.substring(offsets.first, offsets.second))
-  }
-  append(signature.label.substring(offsets.second))
-}
 
 internal const val SIGNATURE_HELP = "Signature help"
 internal const val PREVIOUS_SIGNATURE = "Previous signature"

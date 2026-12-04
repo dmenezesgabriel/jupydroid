@@ -151,7 +151,7 @@ removes the last of them.
   `recentsSection`. The 38 `@Composable` content trees in these three packages are T9's.
 - [x] T7 — `app/ui` terminal, settings, environments, launcher, console, fileeditor, dialogs: 32
   sites.
-- [ ] T8 — The Compose content-block tail `T5` deferred in `app/ui/editor`: each past-limit block
+- [x] T8 — The Compose content-block tail `T5` deferred in `app/ui/editor`: each past-limit block
   becomes a named private composable.
 - [ ] T9 — The Compose content-block tail `T6`/`T7` deferred in the other `app/ui` packages: the 38
   `@Composable` content trees of shell, spaces and explorer first, each past-limit block becoming

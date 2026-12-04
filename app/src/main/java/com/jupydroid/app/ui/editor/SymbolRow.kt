@@ -74,32 +74,57 @@ internal fun SymbolRow(
     color = MaterialTheme.colorScheme.surfaceContainerHigh,
     modifier = modifier.fillMaxWidth().semantics { testTagsAsResourceId = true }.testTag(SYMBOL_ROW_TAG),
   ) {
-    Row(
-      modifier = Modifier
-        .fillMaxWidth()
-        // Scrolls rather than wraps or shrinks: thirteen keys do not fit 320dp at a size worth
-        // tapping, and a Row keeps every one in the semantics tree where a LazyRow would drop
-        // the off-screen ones - which is what a screen reader and a test both walk.
-        .horizontalScroll(rememberScrollState())
-        .imePadding()
-        .navigationBarsPadding(),
-    ) {
-      SymbolKey(label = "Tab", onClick = input::indent)
-      // Second and third rather than last, and that is a measurement rather than a preference:
-      // at the end of the row both were off the right edge of the editor pane on the tablet, the
-      // second one entirely (before this). The row scrolls,
-      // so nothing was broken - but these are two keys somebody turned a setting on to reach, and
-      // putting them where every tap costs a swipe first is the row's frequency ordering read
-      // backwards. Nobody who leaves the setting off pays for the position.
-      if (accessKernelHistory) {
-        SymbolKey(label = RECALL_PREVIOUS_KEY, describedAs = RECALL_PREVIOUS_ENTRY, onClick = onRecallPreviousEntry)
-        SymbolKey(label = RECALL_NEXT_KEY, describedAs = RECALL_NEXT_ENTRY, onClick = onRecallNextEntry)
-      }
-      SymbolRowKeys.forEach { key -> SymbolKey(label = key, onClick = { input.type(key) }) }
-      SymbolKey(label = "←", onClick = { input.moveCaret(-1) })
-      SymbolKey(label = "→", onClick = { input.moveCaret(1) })
-    }
+    SymbolKeys(
+      input = input,
+      accessKernelHistory = accessKernelHistory,
+      onRecallPreviousEntry = onRecallPreviousEntry,
+      onRecallNextEntry = onRecallNextEntry,
+    )
   }
+}
+
+/**
+ * The keys themselves.
+ *
+ * Scrolls rather than wraps or shrinks: thirteen keys do not fit 320dp at a size worth tapping, and
+ * a Row keeps every one in the semantics tree where a LazyRow would drop the off-screen ones - which
+ * is what a screen reader and a test both walk.
+ *
+ * The history pair sits second and third rather than last, and that is a measurement rather than a
+ * preference: at the end of the row both were off the right edge of the editor pane on the tablet,
+ * the second one entirely. The row scrolls, so nothing was broken - but these are two keys somebody
+ * turned a setting on to reach, and putting them where every tap costs a swipe first is the row's
+ * frequency ordering read backwards. Nobody who leaves the setting off pays for the position.
+ */
+@Composable
+private fun SymbolKeys(
+  input: FocusedCellInput,
+  accessKernelHistory: Boolean,
+  onRecallPreviousEntry: () -> Unit,
+  onRecallNextEntry: () -> Unit,
+) {
+  Row(
+    modifier = Modifier
+      .fillMaxWidth()
+      .horizontalScroll(rememberScrollState())
+      .imePadding()
+      .navigationBarsPadding(),
+  ) {
+    SymbolKey(label = "Tab", onClick = input::indent)
+    if (accessKernelHistory) {
+      SymbolKey(label = RECALL_PREVIOUS_KEY, describedAs = RECALL_PREVIOUS_ENTRY, onClick = onRecallPreviousEntry)
+      SymbolKey(label = RECALL_NEXT_KEY, describedAs = RECALL_NEXT_ENTRY, onClick = onRecallNextEntry)
+    }
+    SymbolRowKeys.forEach { key -> TypingKey(key = key, input = input) }
+    SymbolKey(label = "←", onClick = { input.moveCaret(-1) })
+    SymbolKey(label = "→", onClick = { input.moveCaret(1) })
+  }
+}
+
+/** One character of [SymbolRowKeys], tapped into the field the caret is in. */
+@Composable
+private fun TypingKey(key: String, input: FocusedCellInput) {
+  SymbolKey(label = key, onClick = { input.type(key) })
 }
 
 /**

@@ -70,24 +70,26 @@ internal fun HeadingCollapser(fold: HeadingFold, onToggle: () -> Unit, modifier:
   // The button overflows the box rather than being shrunk by it, so the 48dp Material reserves for
   // a press survives a heading whose line is shorter than that.
   val line = headingStyle(fold.level).lineHeight
+  // What the control says and what it draws, read once: written inline they sat under the button's
+  // own content block as well as the box's.
+  val description = when (fold.collapsed) {
+    true -> EXPAND_HEADING
+    false -> COLLAPSE_HEADING
+  }
+  val glyph = when (fold.collapsed) {
+    true -> Icons.Filled.ChevronRight
+    false -> Icons.Filled.ExpandMore
+  }
   Box(
     modifier = modifier.height(with(LocalDensity.current) { line.toDp() }),
     contentAlignment = Alignment.Center,
   ) {
     FocusRingIconButton(
       onClick = onToggle,
-      modifier = Modifier.semantics {
-        contentDescription = when (fold.collapsed) {
-          true -> EXPAND_HEADING
-          false -> COLLAPSE_HEADING
-        }
-      },
+      modifier = Modifier.semantics { contentDescription = description },
     ) {
       Icon(
-        imageVector = when (fold.collapsed) {
-          true -> Icons.Filled.ChevronRight
-          false -> Icons.Filled.ExpandMore
-        },
+        imageVector = glyph,
         contentDescription = null,
         tint = MaterialTheme.colorScheme.primary,
       )

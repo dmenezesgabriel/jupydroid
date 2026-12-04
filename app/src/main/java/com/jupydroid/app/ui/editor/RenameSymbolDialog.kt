@@ -46,24 +46,7 @@ internal fun RenameSymbolDialog(currentName: String, onConfirm: (String) -> Unit
     onDismissRequest = onDismiss,
     title = { Text("Rename symbol") },
     text = {
-      // Refused, not rewritten - [RenameFileDialog]'s own rule: an identifier `a-b` can never
-      // be jedi's answer to anything, so the error names the rule instead of asking anyway.
-      val refused = name.text.isNotBlank() && !name.text.isPythonIdentifier()
-      OutlinedTextField(
-        value = name,
-        onValueChange = { name = it },
-        isError = refused,
-        supportingText = { if (refused) Text(INVALID_IDENTIFIER_MESSAGE) },
-        modifier = Modifier
-          .focusRequester(field)
-          .semantics { testTagsAsResourceId = true }
-          .testTag(RENAME_SYMBOL_FIELD_TAG),
-        singleLine = true,
-        label = { Text("New name") },
-      )
-      // [RenameFileDialog]'s own fix: without it the dialog opens with no caret and the first
-      // keystroke goes nowhere. Inside the slot, for the reason it records there.
-      LaunchedEffect(Unit) { field.requestFocus() }
+      RenameSymbolField(name = name, onNameChange = { name = it }, focusRequester = field)
     },
     confirmButton = {
       FocusRingTextButton(
@@ -77,6 +60,39 @@ internal fun RenameSymbolDialog(currentName: String, onConfirm: (String) -> Unit
       FocusRingTextButton(onClick = onDismiss) { Text("Cancel") }
     },
   )
+}
+
+/**
+ * The dialog's one field.
+ *
+ * **Refused, not rewritten** - [RenameFileDialog]'s own rule: an identifier `a-b` can never be
+ * jedi's answer to anything, so the error names the rule instead of asking anyway.
+ *
+ * The caret is requested inside this slot rather than beside the `AlertDialog` call, which is
+ * [RenameFileDialog]'s own fix: the dialog's content is a composition of its own in its own
+ * window, so an effect outside it runs before the field it points at is attached. Without it the
+ * dialog opens with no caret and the first keystroke goes nowhere.
+ */
+@Composable
+private fun RenameSymbolField(
+  name: TextFieldValue,
+  onNameChange: (TextFieldValue) -> Unit,
+  focusRequester: FocusRequester,
+) {
+  val refused = name.text.isNotBlank() && !name.text.isPythonIdentifier()
+  OutlinedTextField(
+    value = name,
+    onValueChange = onNameChange,
+    isError = refused,
+    supportingText = { if (refused) Text(INVALID_IDENTIFIER_MESSAGE) },
+    modifier = Modifier
+      .focusRequester(focusRequester)
+      .semantics { testTagsAsResourceId = true }
+      .testTag(RENAME_SYMBOL_FIELD_TAG),
+    singleLine = true,
+    label = { Text("New name") },
+  )
+  LaunchedEffect(Unit) { focusRequester.requestFocus() }
 }
 
 /**

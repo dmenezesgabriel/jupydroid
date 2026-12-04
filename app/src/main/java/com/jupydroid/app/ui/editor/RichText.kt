@@ -109,20 +109,39 @@ private fun BlockQuoteText(block: RichBlock.BlockQuote, codeBlockActions: @Compo
 
 @Composable
 private fun ListBlockText(block: RichBlock.ListBlock, codeBlockActions: @Composable (code: String) -> Unit) {
+  val items = block.items
   Column(verticalArrangement = Arrangement.spacedBy(BLOCK_GAP)) {
-    val items = block.items
     items.forEachIndexed { index, item ->
-      Row {
-        Text(
-          text = "${block.startFrom + index}.".takeIf { block.ordered } ?: "•",
-          style = richTextProseStyle(),
-          modifier = Modifier.width(MARKER_WIDTH),
-        )
-        Column(verticalArrangement = Arrangement.spacedBy(BLOCK_GAP)) {
-          item.forEach { RichBlockText(it, codeBlockActions) }
-        }
-      }
+      ListItemRow(marker = listMarker(block, index), item = item, codeBlockActions = codeBlockActions)
     }
+  }
+}
+
+/** The marker a number or a bullet draws, in the fixed column beside the item's own blocks. */
+private fun listMarker(block: RichBlock.ListBlock, index: Int): String {
+  val number = block.startFrom + index
+  val ordered = block.ordered
+  return "$number.".takeIf { ordered } ?: "•"
+}
+
+/** One item of a list: its marker, and the blocks it holds beside it. */
+@Composable
+private fun ListItemRow(marker: String, item: List<RichBlock>, codeBlockActions: @Composable (code: String) -> Unit) {
+  Row {
+    Text(
+      text = marker,
+      style = richTextProseStyle(),
+      modifier = Modifier.width(MARKER_WIDTH),
+    )
+    ItemBlocks(blocks = item, codeBlockActions = codeBlockActions)
+  }
+}
+
+/** An item's own blocks, stacked - a list item may hold paragraphs, sub-lists and code. */
+@Composable
+private fun ItemBlocks(blocks: List<RichBlock>, codeBlockActions: @Composable (code: String) -> Unit) {
+  Column(verticalArrangement = Arrangement.spacedBy(BLOCK_GAP)) {
+    blocks.forEach { RichBlockText(it, codeBlockActions) }
   }
 }
 

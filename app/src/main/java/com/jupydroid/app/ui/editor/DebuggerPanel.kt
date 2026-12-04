@@ -38,6 +38,8 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.jupydroid.app.domain.model.DebugStack
+import com.jupydroid.app.domain.model.DebugVariableGroup
+import com.jupydroid.app.domain.port.DebugStackFrame
 import com.jupydroid.app.domain.port.DebugVariable
 import com.jupydroid.app.theme.CodeText
 import com.jupydroid.app.theme.Spacing
@@ -127,35 +129,51 @@ internal fun DebugStackRows(
     return
   }
   var selectedFrameId by remember(stack.frames) { mutableStateOf(stack.frames.firstOrNull()?.id) }
-  val scope = rememberCoroutineScope()
+  val frameSelected: suspend (Int) -> Unit = { id ->
+    selectedFrameId = id
+    onSelectFrame(id)
+  }
+  val frames = stack.frames
+  val groups = stack.groups
   Column(modifier = modifier) {
-    stack.frames.forEach { frame ->
-      Text(
-        text = "${frame.name} — line ${frame.line}",
-        style = MaterialTheme.typography.bodyMedium,
-        color = when (frame.id == selectedFrameId) {
-          true -> MaterialTheme.colorScheme.primary
-          false -> Color.Unspecified
-        },
-        modifier = Modifier
-          .fillMaxWidth()
-          .clickable {
-            selectedFrameId = frame.id
-            scope.launch { onSelectFrame(frame.id) }
-          }
-          .padding(horizontal = Spacing.md, vertical = Spacing.xs),
-      )
+    frames.forEach { frame ->
+      StackFrameRow(frame = frame, selected = frame.id == selectedFrameId, onSelected = frameSelected)
     }
     EvaluateRow(stack, onEvaluate)
-    stack.groups.forEach { group ->
-      Text(
-        text = group.scope,
-        style = MaterialTheme.typography.titleSmall,
-        modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs).padding(top = Spacing.sm),
-      )
-      group.variables.forEach { variable -> VariableRow(variable, depth = 0, onExpand = onExpand) }
-    }
+    groups.forEach { group -> DebugVariableGroupRows(group = group, onExpand = onExpand) }
   }
+}
+
+/**
+ * One frame of the call stack: the line it stopped on, highlighted while it is the frame the
+ * variables belong to, and a tap that asks the debugger to refocus on it.
+ */
+@Composable
+private fun StackFrameRow(frame: DebugStackFrame, selected: Boolean, onSelected: suspend (Int) -> Unit) {
+  val scope = rememberCoroutineScope()
+  Text(
+    text = "${frame.name} — line ${frame.line}",
+    style = MaterialTheme.typography.bodyMedium,
+    color = when (selected) {
+      true -> MaterialTheme.colorScheme.primary
+      false -> Color.Unspecified
+    },
+    modifier = Modifier
+      .fillMaxWidth()
+      .clickable { scope.launch { onSelected(frame.id) } }
+      .padding(horizontal = Spacing.md, vertical = Spacing.xs),
+  )
+}
+
+/** One scope's heading - `Locals`, `Globals` - and the variables it holds. */
+@Composable
+private fun DebugVariableGroupRows(group: DebugVariableGroup, onExpand: suspend (Int) -> List<DebugVariable>) {
+  Text(
+    text = group.scope,
+    style = MaterialTheme.typography.titleSmall,
+    modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs).padding(top = Spacing.sm),
+  )
+  group.variables.forEach { variable -> VariableRow(variable, depth = 0, onExpand = onExpand) }
 }
 
 /**

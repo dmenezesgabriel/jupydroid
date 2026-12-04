@@ -124,10 +124,16 @@ internal fun DiagnosticDetailPopup(diagnostics: List<CellDiagnostic>, anchor: In
       tonalElevation = DETAIL_ELEVATION,
       modifier = Modifier.semantics { contentDescription = "Diagnostic detail" },
     ) {
-      Column(Modifier.widthIn(max = DETAIL_MAX_WIDTH).padding(vertical = Spacing.xs)) {
-        diagnostics.forEach { DiagnosticDetailRow(it) }
-      }
+      DiagnosticDetailCard(diagnostics)
     }
+  }
+}
+
+/** Every finding on the tapped line, one row each - `markerHoverParticipant`'s list. */
+@Composable
+private fun DiagnosticDetailCard(diagnostics: List<CellDiagnostic>) {
+  Column(Modifier.widthIn(max = DETAIL_MAX_WIDTH).padding(vertical = Spacing.xs)) {
+    diagnostics.forEach { DiagnosticDetailRow(it) }
   }
 }
 
@@ -147,19 +153,25 @@ private fun DiagnosticDetailRow(diagnostic: CellDiagnostic) {
       tint = severityColour(diagnostic.severity, palette),
       modifier = Modifier.size(glyph).testTag(DETAIL_GLYPH_TAG),
     )
-    Column(Modifier.padding(start = Spacing.sm)) {
+    DiagnosticMessage(diagnostic)
+  }
+}
+
+/** What the finding says, and who raised it - `pyflakes · E305` under the message. */
+@Composable
+private fun DiagnosticMessage(diagnostic: CellDiagnostic) {
+  Column(Modifier.padding(start = Spacing.sm)) {
+    Text(
+      text = "${DiagnosticSeverity.of(diagnostic.severity).label}: ${diagnostic.message}",
+      style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+      color = MaterialTheme.colorScheme.onSurface,
+    )
+    attributionOf(diagnostic)?.let {
       Text(
-        text = "${DiagnosticSeverity.of(diagnostic.severity).label}: ${diagnostic.message}",
-        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
-        color = MaterialTheme.colorScheme.onSurface,
+        text = it,
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
-      attributionOf(diagnostic)?.let {
-        Text(
-          text = it,
-          style = MaterialTheme.typography.labelSmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-      }
     }
   }
 }

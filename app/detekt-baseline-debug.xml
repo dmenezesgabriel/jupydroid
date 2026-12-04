@@ -101,64 +101,30 @@
     <ID>LongParameterList:TerminalSelectionHandles.kt:@Composable fun TerminalSelectionHandles</ID>
     <ID>LongParameterList:WorkspaceLinkUriHandler.kt:@Composable internal fun WorkspaceLinksFollowed</ID>
     <ID>NestedControlFlowDepth:ActiveTabSave.kt:ActiveTabSave</ID>
-    <ID>NestedControlFlowDepth:BreakpointConditionDialog.kt:BreakpointConditionDialog</ID>
     <ID>NestedControlFlowDepth:CatalogInstallArea.kt:FailedInstall</ID>
     <ID>NestedControlFlowDepth:CatalogInstallsSection.kt:CatalogDetails</ID>
     <ID>NestedControlFlowDepth:CatalogInstallsSection.kt:CatalogRowHeader</ID>
-    <ID>NestedControlFlowDepth:CellActions.kt:CellActionMenu</ID>
-    <ID>NestedControlFlowDepth:CellActions.kt:CellActionSheet</ID>
-    <ID>NestedControlFlowDepth:CellActions.kt:CellActions</ID>
-    <ID>NestedControlFlowDepth:CellCompletions.kt:CompletionPopup</ID>
-    <ID>NestedControlFlowDepth:CellHeader.kt:CellHeader</ID>
-    <ID>NestedControlFlowDepth:CellOutputsView.kt:OutputColumn</ID>
     <ID>NestedControlFlowDepth:CellRestructure.kt:withClipboardPasted</ID>
-    <ID>NestedControlFlowDepth:CellSignatureHelp.kt:SignatureHelpPopup</ID>
-    <ID>NestedControlFlowDepth:CellTypeControl.kt:CellTypePicker</ID>
-    <ID>NestedControlFlowDepth:CodeCellField.kt:CodeCellField</ID>
-    <ID>NestedControlFlowDepth:DebuggerControlBar.kt:DebuggerControlBar</ID>
-    <ID>NestedControlFlowDepth:DebuggerPanel.kt:DebugStackRows</ID>
-    <ID>NestedControlFlowDepth:DebuggerPanel.kt:VariableRow</ID>
-    <ID>NestedControlFlowDepth:DiagnosticMarks.kt:DiagnosticDetailPopup</ID>
-    <ID>NestedControlFlowDepth:DiagnosticMarks.kt:DiagnosticDetailRow</ID>
     <ID>NestedControlFlowDepth:DiskRecentDocumentsRepository.kt:DiskRecentDocumentsRepository$revalidate</ID>
-    <ID>NestedControlFlowDepth:EditorBottomBars.kt:EditorBottomBars</ID>
-    <ID>NestedControlFlowDepth:EditorCell.kt:EditorCell</ID>
-    <ID>NestedControlFlowDepth:EditorContent.kt:EditorContent</ID>
-    <ID>NestedControlFlowDepth:EditorScreen.kt:EditorScreen</ID>
-    <ID>NestedControlFlowDepth:EditorTopBar.kt:EditorTopBar</ID>
     <ID>NestedControlFlowDepth:ExplorerBar.kt:FilesBar</ID>
     <ID>NestedControlFlowDepth:ExplorerBar.kt:NewMenu</ID>
     <ID>NestedControlFlowDepth:ExplorerScreen.kt:EntryRow</ID>
     <ID>NestedControlFlowDepth:ExplorerScreen.kt:ExplorerScreen</ID>
     <ID>NestedControlFlowDepth:ExplorerScreen.kt:KeepTheListingFresh</ID>
-    <ID>NestedControlFlowDepth:FindTopBar.kt:FindTopBar</ID>
-    <ID>NestedControlFlowDepth:FindTopBar.kt:ReplaceRow</ID>
-    <ID>NestedControlFlowDepth:FindTopBar.kt:SearchOptionsMenu</ID>
-    <ID>NestedControlFlowDepth:HeadingCollapser.kt:HeadingCollapser</ID>
-    <ID>NestedControlFlowDepth:HoverPopup.kt:HoverPopup</ID>
     <ID>NestedControlFlowDepth:JsonSyntax.kt:addString</ID>
-    <ID>NestedControlFlowDepth:KernelMenu.kt:KernelMenu</ID>
-    <ID>NestedControlFlowDepth:KernelPickerDialog.kt:KernelPickerDialog</ID>
     <ID>NestedControlFlowDepth:MainAreaCloseGate.kt:rememberMainAreaCloseGate</ID>
     <ID>NestedControlFlowDepth:MainAreaTab.kt:MainAreaTab</ID>
     <ID>NestedControlFlowDepth:MainAreaTabStrip.kt:MainAreaTabStrip</ID>
     <ID>NestedControlFlowDepth:MainAreaTabStrip.kt:TabbedDocumentPane</ID>
-    <ID>NestedControlFlowDepth:MarkdownCellField.kt:MarkdownCellField</ID>
     <ID>NestedControlFlowDepth:MimeBundleLines.kt:splitLines</ID>
     <ID>NestedControlFlowDepth:ModeSwitching.kt:ModeSwitching$applyPrivate</ID>
     <ID>NestedControlFlowDepth:MoreRail.kt:MoreRail</ID>
-    <ID>NestedControlFlowDepth:NotebookActionsMenu.kt:ExportPicker</ID>
-    <ID>NestedControlFlowDepth:NotebookActionsMenu.kt:NotebookActionsMenu</ID>
-    <ID>NestedControlFlowDepth:NotebookBar.kt:NotebookBar</ID>
     <ID>NestedControlFlowDepth:NotebookPersistence.kt:NotebookPersistence$persist</ID>
     <ID>NestedControlFlowDepth:NotebookRename.kt:NotebookRename$renameAnswerOn</ID>
     <ID>NestedControlFlowDepth:PackageReleases.kt:platformRefusal</ID>
     <ID>NestedControlFlowDepth:PathGlob.kt:segmentRegex</ID>
     <ID>NestedControlFlowDepth:RecentsActionsMenu.kt:RecentsActionsMenu</ID>
     <ID>NestedControlFlowDepth:RecentsSection.kt:RecentsHeading</ID>
-    <ID>NestedControlFlowDepth:RenameSymbolDialog.kt:RenameSymbolDialog</ID>
-    <ID>NestedControlFlowDepth:RichTable.kt:RichTable</ID>
-    <ID>NestedControlFlowDepth:RichText.kt:ListBlockText</ID>
     <ID>NestedControlFlowDepth:RunningSidePanel.kt:RunningRow</ID>
     <ID>NestedControlFlowDepth:RunningSidePanel.kt:RunningSection</ID>
     <ID>NestedControlFlowDepth:RunningSidePanel.kt:RunningSidePanel</ID>
@@ -169,7 +135,6 @@
     <ID>NestedControlFlowDepth:SearchResults.kt:FileMatchHeader</ID>
     <ID>NestedControlFlowDepth:SearchScopeBoxes.kt:SearchScopeBoxes</ID>
     <ID>NestedControlFlowDepth:SearchSidePanel.kt:SearchSidePanel</ID>
-    <ID>NestedControlFlowDepth:SelectionTopBar.kt:SelectionTopBar</ID>
     <ID>NestedControlFlowDepth:SiblingProotTranslation.kt:SiblingProotTranslation.ArgvOption$asBind</ID>
     <ID>NestedControlFlowDepth:SidePanelBar.kt:SidePanelBar</ID>
     <ID>NestedControlFlowDepth:SidePanelRail.kt:SidePanelRail</ID>
@@ -180,7 +145,6 @@
     <ID>NestedControlFlowDepth:SpaceVariablesEditor.kt:SpaceVariableRowFields</ID>
     <ID>NestedControlFlowDepth:SpaceVariablesEditor.kt:SpaceVariablesEditor</ID>
     <ID>NestedControlFlowDepth:SpacesHomeScreen.kt:SpacesHomeScreen</ID>
-    <ID>NestedControlFlowDepth:SymbolRow.kt:SymbolRow</ID>
     <ID>NestedControlFlowDepth:TabDelete.kt:rememberTabDelete</ID>
     <ID>NestedControlFlowDepth:TabDuplicate.kt:rememberTabDuplicate</ID>
     <ID>NestedControlFlowDepth:TabRevertToCheckpoint.kt:rememberTabRevertToCheckpoint</ID>

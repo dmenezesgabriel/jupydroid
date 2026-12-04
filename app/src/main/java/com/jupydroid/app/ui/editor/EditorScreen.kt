@@ -2,10 +2,10 @@ package com.jupydroid.app.ui.editor
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.Scaffold
@@ -38,6 +38,7 @@ import com.jupydroid.app.data.fake.FakeWorkspaceFiles
 import com.jupydroid.app.data.fake.FakeWorkspaceWatcher
 import com.jupydroid.app.domain.model.ActiveCellRuns
 import com.jupydroid.app.domain.model.BASE_SPACE
+import com.jupydroid.app.domain.model.CellKind
 import com.jupydroid.app.domain.model.EditorSettings
 import com.jupydroid.app.domain.model.MatchedLine
 import com.jupydroid.app.domain.model.NotebookBreakpoints
@@ -284,80 +285,179 @@ fun EditorScreen(
   // (`shell.add(toc, 'left', { rank: 400 })`), which this entry cannot reach - so the headings are
   // published for it (see [outline]) and the notebook keeps its whole width. Where the shell has no
   // side area, [onShowTableOfContents] is null and the notebook's own menu shows the overlay.
-  Box(modifier = modifier.fillMaxSize()) {
-    // One list for every surface that reads it - the panel, the numbers on the notebook's own
-    // headings, and the jump - so a heading cannot be numbered one way here and another there.
-    val tocHeadings = state.tableOfContentsHeadings(editorSettings.tocIncludeOutput)
-    CellRevealScroll(state, listState)
-    LandingOnDefinition(state, viewModel.edits, listState, exportReports)
-    LandingOnAMatch(reveal, state, viewModel.edits, listState, onRevealHandled)
-    // A rename the server refused - jedi's own "no symbol" or the slice guard's - said once
-    // per ask, where the definition miss is said: `notificationService` in the reference's
-    // `rename.ts`. The tick and not the message is the key, so a second same refusal is seen.
-    LaunchedEffect(state.renameOutcome) {
-      state.renameOutcome?.let { exportReports.showSnackbar(it.message) }
+  //
+  // What the notebook pane is handed goes through named locals: a chord's answer and an appended
+  // cell are decisions, and written inline they sat under the box, the scaffold, the row and the
+  // image resolver's own content block.
+  // A heading jump, its reveal and its scroll living beside the other reveal scrolls.
+  val jumpToHeading: (String) -> Unit = { cellId ->
+    jumpToHeadingIn(cellId, state, viewModel.edits::revealCell, scope, listState)
+  }
+  val answerNotebookChord: (NotebookChordIntent) -> Unit = { intent ->
+    // Drop the caret first where the intent drops it - `NotebookCellsPublication`'s own ordering
+    // for leaving an editor: the blur is what carries the mode to `command`, and it has to precede
+    // the command the blur belongs to.
+    if (intent.dropsCaret) focusManager.clearFocus()
+    // `docmanager:save-as` is the shell's dialog - the one intent the screen, not the ViewModel,
+    // answers, for `EnterCommandMode`'s dispatch-site reason.
+    when (intent == NotebookChordIntent.SaveDocumentAs) {
+      true -> onSaveAs()
+      false -> viewModel.notebookKey(intent, cellInput)
     }
-    val jumpToHeading: (String) -> Unit = { cellId ->
-      // A heading is never hidden by its own section (CellHeadings.kt), but one nested inside an
-      // ancestor's collapsed section is - and **the reference reveals it**, which an earlier
-      // reading had the other way round. `expandParent` is wired to every active-cell change
-      // (`packages/notebook-extension/src/index.ts:2871-2873`), so a jump there lands on a cell
-      // whose section has just been opened; here the entry was listed and the tap did nothing.
-      viewModel.edits.revealCell(cellId)
-      // Against the revealed document rather than the one on screen: the transform is pure and the
-      // state update has not reached this composition yet, so the index has to be asked of what the
-      // notebook is about to be. It answers `this` when nothing was hidden, so the ordinary jump is
-      // the same computation it always was.
-      val index = state.withCellRevealed(cellId).cellsOnScreen.indexOfFirst { it.id == cellId }
-      if (index >= 0) scope.launch { listState.animateScrollToItem(index) }
+  }
+  val appendCell: (CellKind) -> Unit = { kind -> scope.launch { viewModel.edits.appendCellInView(kind, listState) } }
+  // One list for every surface that reads it - the panel, the numbers on the notebook's own
+  // headings, and the jump - so a heading cannot be numbered one way here and another there.
+  val tocHeadings = state.tableOfContentsHeadings(editorSettings.tocIncludeOutput)
+  // The breadcrumb's row is not free on a phone, so it is not permanent either - see
+  // [collapsibleRegionFraction]. Derived from the list the cells are drawn from rather than from a
+  // `nestedScroll` connection, so there is one answer to "where is the document" and not two.
+  // The region the fraction slides is now the crumbs alone - the title row that shared it moved to
+  // the tab strip, so a notebook at the workspace root has nothing left to collapse.
+  val crumbs = ancestorCrumbsFor(state.notebookId, ROOT_LABEL)
+  val rowHeight = LocalMinimumInteractiveComponentSize.current
+  val collapsingRows = minOf(crumbs.size, 1)
+  val stripPx = with(LocalDensity.current) { (rowHeight * collapsingRows).toPx() }
+  val collapsibleRegion by remember(listState, stripPx) {
+    derivedStateOf {
+      collapsibleRegionFraction(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset, stripPx)
     }
-    // The document hands its structure to the shell's side panel, and takes it back when it closes:
-    // `toc.model = model` assigned from `labShell.currentChanged`, with the model disposed on
-    // `widget.disposed` (`packages/toc-extension/src/index.ts:316,341-343,353`). The panel is a
-    // different `NavEntry` and cannot reach this one's `EditorViewModel`, which is why anything
-    // crosses at all - and why nothing is derived twice: this publishes what the notebook already
-    // draws from.
-    //
-    // `rememberUpdatedState` keeps the published lambda stable while still calling the current
-    // [jumpToHeading], which closes over this composition's `listState` and is rebuilt every frame.
-    val jump by rememberUpdatedState(jumpToHeading)
-    LaunchedEffect(outline, state.title, tocHeadings, editorSettings) {
-      outline.publish(DocumentOutline(state.title, tocHeadings, editorSettings.tocNumbering()) { jump(it) })
-    }
-    // Its own effect rather than an `onDispose` on the one above, which would clear and republish
-    // on every keystroke in a heading. This runs once, when the editor entry goes.
-    DisposableEffect(outline) { onDispose { outline.clear() } }
-    // [outline]'s own seam, crossed for the debugger's side panel - published on every change
-    // rather than once, since a stop (and a continue that clears it) can arrive at any time the
-    // panel is on screen, not only when the editor entry is built.
-    LaunchedEffect(debugPanel, state.debugStack) {
-      debugPanel.publish(
-        state.debugStack,
-        viewModel.debugger::expand,
-        viewModel.debugger::selectFrame,
-        viewModel.debugger::evaluate,
+  }
+  // What the notebook is handed, and the three bars around it, each named at the screen's own level
+  // so the scaffold's slots hold one call apiece rather than a content block apiece.
+  val notebookContent: @Composable RowScope.() -> Unit = {
+    EditorContent(
+      state = state,
+      onRunCell = viewModel.kernel::runCell,
+      onStopCell = viewModel.kernel::stopRunningCell,
+      onAnswerInput = viewModel.kernel::answerInput,
+      onEditCell = viewModel::editCell,
+      onToggleBreakpoint = viewModel.debugger::toggle,
+      onSetCondition = viewModel.debugger::setCondition,
+      completionsAt = viewModel.kernel.asks::completionsAt,
+      hoverAt = viewModel.kernel.asks::hoverAt,
+      signatureHelpAt = viewModel.kernel.asks::signatureHelpAt,
+      onCellAction = viewModel::cellAction,
+      onCellFocusChanged = viewModel::cellFocusChanged,
+      onToggleSelected = viewModel.selection::extendTo,
+      onMarkdownEditRequested = viewModel::markdownEditRequested,
+      cellInput = cellInput,
+      autoClosingBrackets = editorSettings.autoClosingBrackets,
+      indentUnit = editorSettings.indentUnit,
+      lineNumbersShown = editorSettings.lineNumbersShown,
+      codeFontSizeSp = editorSettings.codeFontSizeSp,
+      wrapEnabled = editorSettings.codeWrapEnabled,
+      completionEnabled = editorSettings.completionEnabled,
+      tocNumbering = editorSettings.tocNumbering(),
+      tocHeadings = tocHeadings,
+      listState = listState,
+      headFocus = headFrame,
+      onCellFrameFocused = viewModel.selection::activate,
+      onCaretLanded = viewModel.edits::caretLanded,
+      onCaretTaken = viewModel.edits::caretTaken,
+      onNotebookChord = answerNotebookChord,
+      onAddCell = appendCell,
+      modifier = Modifier.weight(1f),
+    )
+  }
+  val topBar: @Composable () -> Unit = {
+    Column {
+      EditorTopBars(
+        state = state,
+        viewModel = viewModel,
+        tocHeadings = tocHeadings,
+        tocNumbering = editorSettings.tocNumbering(),
+        onShowTableOfContents = onShowTableOfContents,
+        onShowDebugger = onShowDebugger,
+        onHeadingSelected = jumpToHeading,
+        collapsibleRegion = collapsibleRegion,
+        onGoToFolder = onGoToFolder,
       )
+      // Under whichever bar is up rather than over the notebook: it says the *document* is busy,
+      // and covering the document to say so would be the wrong trade. See [ExportStatus].
+      ExportProgressBar(state.export)
     }
-    DisposableEffect(debugPanel) { onDispose { debugPanel.clear() } }
-    NotebookCellsPublication(notebookCells, viewModel.uiState, state.selectedCellId, viewModel.edits)
-    // The breadcrumb's row is not free on a phone, so it is not permanent either - see
-    // [collapsibleRegionFraction]. Derived from the list the cells are drawn from rather than from a
-    // `nestedScroll` connection, so there is one answer to "where is the document" and not two.
-    // The region the fraction slides is now the crumbs alone - the title row that shared it moved
-    // to the tab strip, so a notebook at the workspace root has nothing left to collapse.
-    val crumbs = ancestorCrumbsFor(state.notebookId, ROOT_LABEL)
-    val rowHeight = LocalMinimumInteractiveComponentSize.current
-    val collapsingRows = minOf(crumbs.size, 1)
-    val stripPx = with(LocalDensity.current) { (rowHeight * collapsingRows).toPx() }
-    val collapsibleRegion by remember(listState, stripPx) {
-      derivedStateOf {
-        collapsibleRegionFraction(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset, stripPx)
-      }
-    }
-    // A link in a cell or an output that names a workspace path opens it from here: this screen
-    // knows where the notebook lives now and owns the snackbar a link to nothing is said on. A
-    // `#heading` link lands where the table of contents' jump does, on the heading's cell.
-    val jumpToHeadingAnchor = { fragment: String -> state.cellOfHeadingAnchor(fragment)?.also(jumpToHeading) != null }
+  }
+  val bottomBar: @Composable () -> Unit = {
+    EditorBottomBars(
+      state = state,
+      viewModel = viewModel,
+      editorSettings = editorSettings,
+      cellInput = cellInput,
+      // `notebook:close-and-shutdown` awaits the kernel's end and then *closes* - so what it gets is
+      // the gated close, and a dirty notebook is asked the same question here that the dismiss asks,
+      // after the shutdown has already run (`index.ts:3189-3213`'s own order).
+      onBack = closeOrAsk,
+      twoPane = twoPane,
+      onOpenConsole = onOpenConsole,
+    )
+  }
+  val snackbarHost: @Composable () -> Unit = { SnackbarHost(exportReports) }
+  // **The notebook consumes the keyboard's inset while the find bar is up, and nothing else does.**
+  // Every other surface that can be on screen under an IME carries its own `imePadding` -
+  // [SymbolRow] in edit mode, [NotebookBar] in command mode - so the cell list has never had to.
+  // Searching is the first state with a soft keyboard and *no bottom bar* (see [editorBottomBar]),
+  // and without this the `LazyColumn` lays out to the full window and draws its lower half behind
+  // the keyboard: measured at `viewport=0..987` on the tablet with the IME up, which made a match
+  // the arrows had just been sent to report as visible while being under the keys (two runs before
+  // this).
+  val scaffoldModifier =
+    Modifier.fillMaxSize().then(Modifier.imePadding().takeIf { state.search != null } ?: Modifier)
+  val pane: @Composable (PaddingValues) -> Unit = { innerPadding ->
+    NotebookPane(
+      innerPadding = innerPadding,
+      documentPath = state.notebookId,
+      workspaceRepository = workspaceRepository,
+      content = notebookContent,
+    )
+  }
+  CellRevealScroll(state, listState)
+  LandingOnDefinition(state, viewModel.edits, listState, exportReports)
+  LandingOnAMatch(reveal, state, viewModel.edits, listState, onRevealHandled)
+  // A rename the server refused - jedi's own "no symbol" or the slice guard's - said once
+  // per ask, where the definition miss is said: `notificationService` in the reference's
+  // `rename.ts`. The tick and not the message is the key, so a second same refusal is seen.
+  LaunchedEffect(state.renameOutcome) {
+    state.renameOutcome?.let { exportReports.showSnackbar(it.message) }
+  }
+  // The document hands its structure to the shell's side panel, and takes it back when it closes:
+  // `toc.model = model` assigned from `labShell.currentChanged`, with the model disposed on
+  // `widget.disposed` (`packages/toc-extension/src/index.ts:316,341-343,353`). The panel is a
+  // different `NavEntry` and cannot reach this one's `EditorViewModel`, which is why anything
+  // crosses at all - and why nothing is derived twice: this publishes what the notebook already
+  // draws from.
+  //
+  // `rememberUpdatedState` keeps the published lambda stable while still calling the current
+  // [jumpToHeading], which closes over this composition's `listState` and is rebuilt every frame.
+  val jump by rememberUpdatedState(jumpToHeading)
+  // The two panels are cleared when their entry goes - as lambdas named here, so `onDispose` takes
+  // one call rather than a block a level below it.
+  val clearOutline = { outline.clear() }
+  val clearDebugPanel = { debugPanel.clear() }
+  LaunchedEffect(outline, state.title, tocHeadings, editorSettings) {
+    outline.publish(DocumentOutline(state.title, tocHeadings, editorSettings.tocNumbering(), jumpTo = jump))
+  }
+  // Its own effect rather than an `onDispose` on the one above, which would clear and republish
+  // on every keystroke in a heading. This runs once, when the editor entry goes.
+  DisposableEffect(outline) { onDispose(clearOutline) }
+  // [outline]'s own seam, crossed for the debugger's side panel - published on every change
+  // rather than once, since a stop (and a continue that clears it) can arrive at any time the
+  // panel is on screen, not only when the editor entry is built.
+  LaunchedEffect(debugPanel, state.debugStack) {
+    debugPanel.publish(
+      state.debugStack,
+      viewModel.debugger::expand,
+      viewModel.debugger::selectFrame,
+      viewModel.debugger::evaluate,
+    )
+  }
+  DisposableEffect(debugPanel) { onDispose(clearDebugPanel) }
+  NotebookCellsPublication(notebookCells, viewModel.uiState, state.selectedCellId, viewModel.edits)
+  // A link in a cell or an output that names a workspace path opens it from here: this screen
+  // knows where the notebook lives now and owns the snackbar a link to nothing is said on. A
+  // `#heading` link lands where the table of contents' jump does, on the heading's cell.
+  val jumpToHeadingAnchor = { fragment: String -> state.cellOfHeadingAnchor(fragment)?.also(jumpToHeading) != null }
+  Box(modifier = modifier.fillMaxSize()) {
     WorkspaceLinksFollowed(
       state.notebookId,
       workspaceRepository,
@@ -367,111 +467,18 @@ fun EditorScreen(
       exportReports,
     ) {
       Scaffold(
-        // **The notebook consumes the keyboard's inset while the find bar is up, and nothing else
-        // does.** Every other surface that can be on screen under an IME carries its own
-        // `imePadding` - [SymbolRow] in edit mode, [NotebookBar] in command mode - so the cell list
-        // has never had to. Searching is the first state with a soft keyboard and *no bottom bar*
-        // (see [editorBottomBar]), and without this the `LazyColumn` lays out to the full window and
-        // draws its lower half behind the keyboard: measured at `viewport=0..987` on the tablet with
-        // the IME up, which made a match the arrows had just been sent to report as visible while
-        // being under the keys (two runs before this).
-        modifier = Modifier.fillMaxSize().then(Modifier.imePadding().takeIf { state.search != null } ?: Modifier),
+        modifier = scaffoldModifier,
         // **The page a document is drawn on, stated rather than inherited.** `Scaffold`'s default is
         // `colorScheme.background`, which this app maps onto `editor.background` - the right colour
         // by way of a role that could be re-mapped, and `ColorSchemeTest` asserts only that a role
         // is *somewhere* on the ramp, never which position. VS Code separates a part's identity from
         // a surface's elevation, and this is the document's own id (ADR-0042).
         containerColor = editorPalette.editorBackground,
-        topBar = {
-          Column {
-            EditorTopBars(
-              state = state,
-              viewModel = viewModel,
-              tocHeadings = tocHeadings,
-              tocNumbering = editorSettings.tocNumbering(),
-              onShowTableOfContents = onShowTableOfContents,
-              onShowDebugger = onShowDebugger,
-              onHeadingSelected = jumpToHeading,
-              collapsibleRegion = collapsibleRegion,
-              onGoToFolder = onGoToFolder,
-            )
-            // Under whichever bar is up rather than over the notebook: it says the *document* is
-            // busy, and covering the document to say so would be the wrong trade. See [ExportStatus].
-            ExportProgressBar(state.export)
-          }
-        },
-        snackbarHost = { SnackbarHost(exportReports) },
-        bottomBar = {
-          EditorBottomBars(
-            state = state,
-            viewModel = viewModel,
-            editorSettings = editorSettings,
-            cellInput = cellInput,
-            // `notebook:close-and-shutdown` awaits the kernel's end and then *closes* - so what it
-            // gets is the gated close, and a dirty notebook is asked the same question here that the
-            // dismiss asks, after the shutdown has already run (`index.ts:3189-3213`'s own order).
-            onBack = closeOrAsk,
-            twoPane = twoPane,
-            onOpenConsole = onOpenConsole,
-          )
-        },
-      ) { innerPadding ->
-        // The pane is a column *beside* the notebook rather than a scene of its own, and that is a
-        // constraint rather than a preference: `ListDetailSceneStrategy.extraPane()` - what
-        // an earlier reading assumed would work - is a separate `NavEntry`, and every entry here
-        // owns its own `ViewModelStore` (`docs/architecture/runtime-views.md`), so it could reach
-        // neither this notebook's `EditorViewModel` for the headings nor its `listState` to scroll.
-        Row(modifier = Modifier.padding(innerPadding)) {
-          // An image in a cell or an output that names a workspace path is read from beside the
-          // notebook, wherever it lives now.
-          WorkspaceImagesResolved(state.notebookId, workspaceRepository) {
-            EditorContent(
-              state = state,
-              onRunCell = viewModel.kernel::runCell,
-              onStopCell = viewModel.kernel::stopRunningCell,
-              onAnswerInput = viewModel.kernel::answerInput,
-              onEditCell = viewModel::editCell,
-              onToggleBreakpoint = viewModel.debugger::toggle,
-              onSetCondition = viewModel.debugger::setCondition,
-              completionsAt = viewModel.kernel.asks::completionsAt,
-              hoverAt = viewModel.kernel.asks::hoverAt,
-              signatureHelpAt = viewModel.kernel.asks::signatureHelpAt,
-              onCellAction = viewModel::cellAction,
-              onCellFocusChanged = viewModel::cellFocusChanged,
-              onToggleSelected = viewModel.selection::extendTo,
-              onMarkdownEditRequested = viewModel::markdownEditRequested,
-              cellInput = cellInput,
-              autoClosingBrackets = editorSettings.autoClosingBrackets,
-              indentUnit = editorSettings.indentUnit,
-              lineNumbersShown = editorSettings.lineNumbersShown,
-              codeFontSizeSp = editorSettings.codeFontSizeSp,
-              wrapEnabled = editorSettings.codeWrapEnabled,
-              completionEnabled = editorSettings.completionEnabled,
-              tocNumbering = editorSettings.tocNumbering(),
-              tocHeadings = tocHeadings,
-              listState = listState,
-              headFocus = headFrame,
-              onCellFrameFocused = viewModel.selection::activate,
-              onCaretLanded = viewModel.edits::caretLanded,
-              onCaretTaken = viewModel.edits::caretTaken,
-              // Drop the caret first where the intent drops it - `NotebookCellsPublication`'s own
-              // ordering for leaving an editor: the blur is what carries the mode to `command`,
-              // and it has to precede the command the blur belongs to.
-              onNotebookChord = { intent ->
-                if (intent.dropsCaret) focusManager.clearFocus()
-                // `docmanager:save-as` is the shell's dialog - the one intent the screen, not
-                // the ViewModel, answers, for `EnterCommandMode`'s dispatch-site reason.
-                when (intent == NotebookChordIntent.SaveDocumentAs) {
-                  true -> onSaveAs()
-                  false -> viewModel.notebookKey(intent, cellInput)
-                }
-              },
-              onAddCell = { kind -> scope.launch { viewModel.edits.appendCellInView(kind, listState) } },
-              modifier = Modifier.weight(1f),
-            )
-          }
-        }
-      }
+        topBar = topBar,
+        snackbarHost = snackbarHost,
+        bottomBar = bottomBar,
+        content = pane,
+      )
     }
     KernelPickerHost(state, viewModel.kernel)
     // Outside the Scaffold's slots because it draws nothing: it posts to [exportReports], which
