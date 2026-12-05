@@ -131,10 +131,11 @@ All settled before the work began:
 
 ## Tasks
 
-One TDD unit each (red → green → refactor), one conventional commit each. Each task deletes only the
-`NestedControlFlowDepth:` ids of the files it fixed, so the ratchet tightens as the work lands; an id
-whose function no longer nests sits in the baseline until a task visits its file, and the close
-removes the last of them.
+One TDD unit each (red → green → refactor), one conventional commit each. Each task deletes the
+`NestedControlFlowDepth:` ids of the files it fixed and re-signs the `OneDotPerExpression:` ids the
+same edit rewrote or drops the expression of — that rule's id *is* the expression's text — and adds
+none; the ratchet tightens as the work lands. An id whose function no longer nests sits in the
+baseline until a task visits its file, and the close removes the last of them.
 
 - [x] T1 — Write this PRD and
   [ADR-0188](../adr/0188-a-function-past-two-levels-hands-its-inner-block-to-a-named-unit.md).
@@ -205,7 +206,10 @@ removes the last of them.
 - [x] T15d — `app/src/androidTest` `ui`, `ui/explorer` and `theme` (19 findings, 15 files): the
   dialog and font-scale frames become named private composables, and `ScreenBounds`/
   `ScrollUntilFound`'s walks become named predicates.
-- [ ] T16 — Extension test sources: `extensions/ai` (31), `extension-api` (1), `extensions/git` (2).
+- [x] T16 — Extension test sources: `extensions/ai` (31), `extension-api` (1), `extensions/git` (2):
+  the collectors, waits, JSON entries and import scans become the units they perform
+  (`TranscriptCollection.kt` holds the shared collector), and the `OneDotPerExpression:` ids those
+  edits re-sign follow.
 - [ ] T17 — Close: no `NestedControlFlowDepth:` id remains in any baseline, the census is zero at
   `allowedDepth: 2` with the baselines aside, a throwaway depth-3 function fails the gate, and the
   Demo runs.

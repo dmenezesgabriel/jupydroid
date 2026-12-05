@@ -1,11 +1,14 @@
 package com.jupydroid.extensions.git.data.http
 
 import com.jupydroid.extension.api.ServerAddress
+import com.jupydroid.extensions.git.domain.ChangedFile
 import com.jupydroid.extensions.git.domain.GitStatusException
 import com.jupydroid.extensions.git.domain.GitStatusReader
 import com.jupydroid.extensions.git.domain.GitStatusReaderContract
 import com.jupydroid.extensions.git.domain.RepositoryStatus
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
@@ -151,24 +154,21 @@ private class GitStatusLikeTheTabletsServer(
   }
 
   /** `x`, `y` and `to` as `git.py`'s `status` builds each file; `from` equals `to` but for a rename. */
-  private fun statusOf(repository: RepositoryStatus.Repository) = buildJsonObject {
+  private fun fileStatus(file: ChangedFile): JsonObject = buildJsonObject {
+    put("x", JsonPrimitive(file.index.toString()))
+    put("y", JsonPrimitive(file.workTree.toString()))
+    put("to", JsonPrimitive(file.path))
+    put("from", JsonPrimitive(file.path))
+  }
+
+  private fun filesStatus(changes: List<ChangedFile>): JsonArray = buildJsonArray {
+    changes.forEach { add(fileStatus(it)) }
+  }
+
+  private fun statusOf(repository: RepositoryStatus.Repository): JsonObject = buildJsonObject {
     put("code", JsonPrimitive(0))
     put("branch", JsonPrimitive(repository.branch))
-    put(
-      "files",
-      buildJsonArray {
-        repository.changes.forEach { file ->
-          add(
-            buildJsonObject {
-              put("x", JsonPrimitive(file.index.toString()))
-              put("y", JsonPrimitive(file.workTree.toString()))
-              put("to", JsonPrimitive(file.path))
-              put("from", JsonPrimitive(file.path))
-            },
-          )
-        }
-      },
-    )
+    put("files", filesStatus(repository.changes))
   }
 
   private fun answer(code: Int, body: String) = MockResponse.Builder().code(code).body(body).build()

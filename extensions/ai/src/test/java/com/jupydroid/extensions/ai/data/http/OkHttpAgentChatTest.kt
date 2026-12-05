@@ -1,6 +1,7 @@
 package com.jupydroid.extensions.ai.data.http
 
 import com.jupydroid.extension.api.ServerAddress
+import com.jupydroid.extensions.ai.collectEach
 import com.jupydroid.extensions.ai.data.logcat.RecordingChatSocketLog
 import com.jupydroid.extensions.ai.domain.AgentChat
 import com.jupydroid.extensions.ai.domain.AgentChatContract
@@ -12,6 +13,7 @@ import com.jupydroid.extensions.ai.domain.AgentPersona
 import com.jupydroid.extensions.ai.domain.AgentSetting
 import com.jupydroid.extensions.ai.domain.ChatMessage
 import com.jupydroid.extensions.ai.domain.ChatReading
+import com.jupydroid.extensions.ai.domain.ChatTranscript
 import com.jupydroid.extensions.ai.domain.PermissionOption
 import com.jupydroid.extensions.ai.domain.ToolCall
 import com.jupydroid.extensions.ai.domain.ToolCallChoiceException
@@ -23,7 +25,6 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
@@ -82,9 +83,7 @@ class OkHttpAgentChatTest : AgentChatContract() {
   fun transcript_namesAPersonaThatRegisteredAfterTheSocketOpened() = runBlocking {
     serverRule.server.dispatcher = ChatLikeTheTabletsServer(streamed = listOf("OpenCode"))
 
-    val named = withTimeout(TIMEOUT_MILLIS) {
-      chatUnderTest().transcript().first { it.messages.isNotEmpty() && OPENCODE_PERSONA_ID in it.senderNames }
-    }
+    val named = firstPersonaTranscript(chatUnderTest())
 
     assertEquals(listOf("OpenCode"), named.messages.map(named::senderName))
   }
@@ -94,9 +93,7 @@ class OkHttpAgentChatTest : AgentChatContract() {
   fun transcript_showsAStreamedAnswerAsOneMessage() = runBlocking {
     serverRule.server.dispatcher = ChatLikeTheTabletsServer(streamed = listOf("Open", "OpenCode"))
 
-    val whole = withTimeout(TIMEOUT_MILLIS) {
-      chatUnderTest().transcript().first { it.messages.singleOrNull()?.body == "OpenCode" }
-    }
+    val whole = wholeStreamedAnswer(chatUnderTest())
 
     assertEquals(false, whole.messages.single().fromMe)
   }
@@ -147,17 +144,10 @@ class OkHttpAgentChatTest : AgentChatContract() {
     val chat = chatUnderTest()
     val readings = Channel<ChatReading>(Channel.UNLIMITED)
 
-    val open = launch { chat.readings(reopenAfter = 10.milliseconds).collect { readings.send(it) } }
-    val reopened = withTimeout(TIMEOUT_MILLIS) {
-      readings.receiveUntil { it is ChatReading.Open }
-      chat.ask(DROP, OPENCODE_PERSONA_ID)
-      readings.receiveUntil { it is ChatReading.Reconnecting }
-      readings.receiveUntil { it is ChatReading.Open } as ChatReading.Open
-    }
+    val open = collectEach(chat.readings(reopenAfter = 10.milliseconds)) { readings.send(it) }
+    val reopened = reopenAfterDrop(chat, readings)
     chat.ask("again?", OPENCODE_PERSONA_ID)
-    val asked = withTimeout(TIMEOUT_MILLIS) {
-      readings.receiveUntil { (it as? ChatReading.Open)?.transcript?.messages?.size == 2 } as ChatReading.Open
-    }
+    val asked = secondAnswer(readings)
     open.cancelAndJoin()
 
     assertEquals(listOf("earlier"), reopened.transcript.messages.map { it.body })
@@ -174,7 +164,7 @@ class OkHttpAgentChatTest : AgentChatContract() {
     val server = ChatLikeTheTabletsServer()
     serverRule.server.dispatcher = server
 
-    val open = launch { chatUnderTest(heartbeat = HEARTBEAT).transcript().collect {} }
+    val open = collectEach(chatUnderTest(heartbeat = HEARTBEAT).transcript()) { }
     awaitTouches(server, count = 2)
     open.cancelAndJoin()
 
@@ -187,7 +177,7 @@ class OkHttpAgentChatTest : AgentChatContract() {
     val server = ChatLikeTheTabletsServer()
     serverRule.server.dispatcher = server
 
-    val open = launch { chatUnderTest(heartbeat = HEARTBEAT).transcript().collect {} }
+    val open = collectEach(chatUnderTest(heartbeat = HEARTBEAT).transcript()) { }
     awaitTouches(server, count = 1)
     open.cancelAndJoin()
     delay(HEARTBEAT) // a touch already sent may still land
@@ -204,8 +194,8 @@ class OkHttpAgentChatTest : AgentChatContract() {
     val log = RecordingChatSocketLog()
     val chat = chatUnderTest(log, heartbeat = HEARTBEAT)
 
-    val open = launch { chat.transcript().collect {} }
-    withTimeout(TIMEOUT_MILLIS) { while ("chat.heartbeat.failed" !in log.stages) delay(HEARTBEAT) }
+    val open = collectEach(chat.transcript()) { }
+    awaitRefusedTouch(log)
     chat.ask("still open?", OPENCODE_PERSONA_ID)
     open.cancelAndJoin()
 
@@ -265,9 +255,7 @@ class OkHttpAgentChatTest : AgentChatContract() {
   fun transcript_ofAServerThatCannotBeAskedFailsWithAnAgentChatException() = runBlocking {
     val chat = OkHttpAgentChat(server = { throw IllegalStateException("the Space's server failed to come up") })
 
-    val failure = withTimeout(TIMEOUT_MILLIS) {
-      runCatching { chat.transcript().collect {} }.exceptionOrNull()
-    }
+    val failure = withTimeout(TIMEOUT_MILLIS) { transcriptFailure(chat) }
 
     assertTrue("$failure", failure is AgentChatException)
     assertTrue("$failure", failure!!.message!!.contains("IllegalStateException"))
@@ -278,9 +266,7 @@ class OkHttpAgentChatTest : AgentChatContract() {
   fun transcript_ofAnAddressThatIsNotAnHttpUrlFailsWithAnAgentChatException() = runBlocking {
     val chat = OkHttpAgentChat(server = { ServerAddress(baseUrl = "not a url", token = "secret-token") })
 
-    val failure = withTimeout(TIMEOUT_MILLIS) {
-      runCatching { chat.transcript().collect {} }.exceptionOrNull()
-    }
+    val failure = withTimeout(TIMEOUT_MILLIS) { transcriptFailure(chat) }
 
     assertTrue("$failure", failure is AgentChatException)
   }
@@ -309,7 +295,7 @@ class OkHttpAgentChatTest : AgentChatContract() {
     serverRule.server.dispatcher = ChatLikeTheTabletsServer(writing = true, personasReady = false)
     val chat = chatUnderTest()
 
-    val failure = whileOpen(chat) { runCatching { chat.stop() }.exceptionOrNull() }
+    val failure = whileOpen(chat) { stopFailure(chat) }
 
     assertTrue("$failure", failure is AgentChatException)
     assertTrue("$failure", failure!!.message!!.contains("http 404"))
@@ -323,16 +309,15 @@ class OkHttpAgentChatTest : AgentChatContract() {
   @Test
   fun stop_ofAServerThatCannotBeAskedThrowsAnAgentChatException() = runBlocking {
     var asked = 0
+    fun addressAfterTheFirstAsk(): ServerAddress {
+      asked += 1
+      if (asked > 1) throw IllegalStateException("the Space's server failed to come up")
+      return ServerAddress(serverRule.server.url("/").toString(), "secret-token")
+    }
     serverRule.server.dispatcher = ChatLikeTheTabletsServer(writing = true)
-    val chat = OkHttpAgentChat(
-      server = {
-        asked += 1
-        if (asked > 1) throw IllegalStateException("the Space's server failed to come up")
-        ServerAddress(serverRule.server.url("/").toString(), "secret-token")
-      },
-    )
+    val chat = OkHttpAgentChat(server = ::addressAfterTheFirstAsk)
 
-    val failure = whileOpen(chat) { runCatching { chat.stop() }.exceptionOrNull() }
+    val failure = whileOpen(chat) { stopFailure(chat) }
 
     assertTrue("$failure", failure is AgentChatException)
     assertTrue("$failure", failure!!.message!!.contains("IllegalStateException"))
@@ -349,9 +334,7 @@ class OkHttpAgentChatTest : AgentChatContract() {
     serverRule.server.dispatcher = server
     val chat = chatUnderTest()
 
-    withTimeout(TIMEOUT_MILLIS) {
-      withContext(Dispatchers.Unconfined) { chat.transcript().first { chat.stop().let { true } } }
-    }
+    withTimeout(TIMEOUT_MILLIS) { stopOnFirstTranscript(chat) }
 
     assertEquals(1, server.cancels.size)
   }
@@ -359,7 +342,7 @@ class OkHttpAgentChatTest : AgentChatContract() {
   /** Runs [action] once [chat] has opened, while its transcript is still collected. */
   private suspend fun <T> whileOpen(chat: AgentChat, action: suspend () -> T): T = withTimeout(TIMEOUT_MILLIS) {
     val opened = Channel<Unit>(Channel.CONFLATED)
-    val collecting = launch { chat.transcript().collect { opened.send(Unit) } }
+    val collecting = collectEach(chat.transcript()) { opened.send(Unit) }
     opened.receive()
     try {
       action()
@@ -372,12 +355,72 @@ class OkHttpAgentChatTest : AgentChatContract() {
     while (server.touches.size < count) delay(HEARTBEAT)
   }
 
+  private suspend fun awaitRefusedTouch(log: RecordingChatSocketLog) {
+    withTimeout(TIMEOUT_MILLIS) {
+      while ("chat.heartbeat.failed" !in log.stages) delay(HEARTBEAT)
+    }
+  }
+
+  /** The first transcript naming the persona that registered after the socket opened. */
+  private suspend fun firstPersonaTranscript(chat: AgentChat): ChatTranscript {
+    val transcript = chat.transcript()
+    return withTimeout(TIMEOUT_MILLIS) {
+      transcript.first { it.messages.isNotEmpty() && OPENCODE_PERSONA_ID in it.senderNames }
+    }
+  }
+
+  /** The transcript holding only the whole streamed answer. */
+  private suspend fun wholeStreamedAnswer(chat: AgentChat): ChatTranscript {
+    val transcript = chat.transcript()
+    return withTimeout(TIMEOUT_MILLIS) {
+      transcript.first { it.messages.singleOrNull()?.body == "OpenCode" }
+    }
+  }
+
+  /** Opens [chat] again after the server drops it, and returns the reading that says it is open. */
+  private suspend fun reopenAfterDrop(chat: AgentChat, readings: Channel<ChatReading>): ChatReading.Open =
+    withTimeout(TIMEOUT_MILLIS) {
+      readings.receiveUntil { it is ChatReading.Open }
+      chat.ask(DROP, OPENCODE_PERSONA_ID)
+      readings.receiveUntil { it is ChatReading.Reconnecting }
+      readings.receiveUntil { it is ChatReading.Open } as ChatReading.Open
+    }
+
+  /** The reopened transcript holding the question asked after the drop and its answer. */
+  private suspend fun secondAnswer(readings: Channel<ChatReading>): ChatReading.Open = withTimeout(TIMEOUT_MILLIS) {
+    readings.receiveUntil { (it as? ChatReading.Open)?.transcript?.messages?.size == 2 } as ChatReading.Open
+  }
+
   private suspend fun Channel<ChatReading>.receiveUntil(test: (ChatReading) -> Boolean): ChatReading {
     while (true) receive().takeIf(test)?.let { return it }
   }
 
+  /** What collecting [chat]'s transcript failed with, or null when it was collected to the end. */
+  private suspend fun transcriptFailure(chat: AgentChat): Throwable? {
+    val transcript = chat.transcript()
+    val collected = runCatching { transcript.collect {} }
+    return collected.exceptionOrNull()
+  }
+
+  /** What [chat] refused to stop with, for a chat whose socket is still open. */
+  private suspend fun stopFailure(chat: AgentChat): Throwable? {
+    val stopped = runCatching { chat.stop() }
+    return stopped.exceptionOrNull()
+  }
+
+  /** Stops [chat] from the first reading, collected unconfined so the collector runs as the transcript is sent. */
+  private suspend fun stopOnFirstTranscript(chat: AgentChat) {
+    val transcript = chat.transcript()
+    withContext(Dispatchers.Unconfined) {
+      transcript.first {
+        chat.stop()
+        true
+      }
+    }
+  }
+
   private suspend fun endingOf(chat: AgentChat): AgentChatException = withTimeout(TIMEOUT_MILLIS) {
-    runCatching { chat.transcript().collect {} }.exceptionOrNull() as AgentChatException
+    transcriptFailure(chat) as AgentChatException
   }
 
   private fun chatUnderTest(

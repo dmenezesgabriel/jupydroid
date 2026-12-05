@@ -140,7 +140,7 @@ internal class ChatLikeTheTabletsServer(
     override fun onOpen(webSocket: WebSocket, response: Response) {
       open = webSocket
       val messages = buildJsonArray {
-        held.forEach { message -> add(wire(message, EARLIER_ME.takeIf { message.fromMe } ?: PERSONA)) }
+        held.forEach { message -> add(heldMessageOnTheWire(message)) }
       }
       // The `.chat` file keeps the users who wrote in it (`ychat.py`); a persona that has not answered
       // yet registers once the socket is open, and `set_user` broadcasts it (`websocket_model.py`).
@@ -151,7 +151,7 @@ internal class ChatLikeTheTabletsServer(
       webSocket.send(frame("connection", id, "user" to user(ME), "messages" to messages, "users" to users))
       val registering = personas.map { it.id }.filterNot { it in known }
       if (registering.isNotEmpty()) {
-        webSocket.send(frame("users", "users" to buildJsonObject { registering.forEach { put(it, user(it)) } }))
+        webSocket.send(frame("users", "users" to usersOnTheWire(registering)))
       }
       events?.clientConnected()
       if (writing) webSocket.send(writingFrame(true))
@@ -183,6 +183,10 @@ internal class ChatLikeTheTabletsServer(
 
   private fun wire(id: String, body: String, sender: String) = wire(ChatMessage(id, body, fromMe = false), sender)
 
+  /** A held message as its own sender wrote it, or the persona's when it is the agent's. */
+  private fun heldMessageOnTheWire(message: ChatMessage): JsonObject =
+    wire(message, EARLIER_ME.takeIf { message.fromMe } ?: PERSONA)
+
   private fun wire(message: ChatMessage, sender: String, metadata: JsonObject? = null) = buildJsonObject {
     put("id", JsonPrimitive(message.id))
     put("body", JsonPrimitive(message.body))
@@ -201,6 +205,11 @@ internal class ChatLikeTheTabletsServer(
     put("username", JsonPrimitive(username))
     put("display_name", JsonPrimitive(persona?.name ?: "Anonymous Leda"))
     put("bot", JsonPrimitive(persona != null))
+  }
+
+  /** The `users` frame's map for [usernames], as `set_user` broadcasts it (ADR-0188). */
+  private fun usersOnTheWire(usernames: List<String>): JsonObject = buildJsonObject {
+    usernames.forEach { put(it, user(it)) }
   }
 
   private fun frame(action: String, vararg fields: Pair<String, JsonElement>): String =

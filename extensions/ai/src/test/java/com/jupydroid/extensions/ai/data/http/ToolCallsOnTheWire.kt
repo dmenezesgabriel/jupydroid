@@ -4,7 +4,9 @@ import com.jupydroid.extensions.ai.domain.PermissionOption
 import com.jupydroid.extensions.ai.domain.ToolCall
 import com.jupydroid.extensions.ai.domain.ToolCallPermission
 import com.jupydroid.extensions.ai.domain.ToolCallStatus
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
@@ -21,14 +23,23 @@ import kotlinx.serialization.json.put
  * ```
  */
 fun toolCallsOnTheWire(calls: List<ToolCall>): JsonObject = buildJsonObject {
-  put("tool_calls", buildJsonArray { calls.forEach { add(callOnTheWire(it)) } })
+  put("tool_calls", callsOnTheWire(calls))
+}
+
+private fun callsOnTheWire(calls: List<ToolCall>): JsonArray = buildJsonArray {
+  calls.forEach { add(callOnTheWire(it)) }
 }
 
 private fun callOnTheWire(call: ToolCall): JsonObject = buildJsonObject {
   put("tool_call_id", call.id)
   put("title", call.title)
   put("status", call.status.onTheWire)
-  when (val permission = call.permission) {
+  putPermission(call.permission)
+}
+
+/** The permission fields the panel reads, written into the call's own object; the `when` is not one more lambda. */
+private fun JsonObjectBuilder.putPermission(permission: ToolCallPermission?) {
+  when (permission) {
     null -> Unit
     is ToolCallPermission.Pending -> {
       put("permission_status", "pending")
@@ -43,16 +54,14 @@ private fun callOnTheWire(call: ToolCall): JsonObject = buildJsonObject {
   }
 }
 
-private fun optionsOnTheWire(options: List<PermissionOption>) = buildJsonArray {
-  options.forEach { option ->
-    add(
-      buildJsonObject {
-        put("option_id", option.id)
-        put("name", option.name)
-        put("kind", JsonPrimitive("reject_once".takeIf { option.rejects } ?: "allow_once"))
-      },
-    )
-  }
+private fun optionsOnTheWire(options: List<PermissionOption>): JsonArray = buildJsonArray {
+  options.forEach { option -> add(optionOnTheWire(option)) }
+}
+
+private fun optionOnTheWire(option: PermissionOption): JsonObject = buildJsonObject {
+  put("option_id", option.id)
+  put("name", option.name)
+  put("kind", JsonPrimitive("reject_once".takeIf { option.rejects } ?: "allow_once"))
 }
 
 private val ToolCallStatus.onTheWire: String
