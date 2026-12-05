@@ -72,6 +72,26 @@ class RootfsBaseTest(unittest.TestCase):
         self.assertEqual(1, len(pinned), f"expected `zlib=<version>` in the final stage's apk add, found {installs!r}")
         self.assertRegex(pinned[0], r"^zlib=\d[\w.]*-r\d+$")
 
+    def test_the_shipped_stage_pins_the_busybox_packages_at_one_exact_version(self) -> None:
+        # CVE-2026-140044 is fixed in busybox 1.37.0-r31, which the pinned base digest predates. The three
+        # subpackages are one source build, so a pin that lets them drift apart names a tree Alpine never
+        # produced; the same rule as zlib holds, because no advisory is waived.
+        packages = ("busybox", "busybox-binsh", "ssl_client")
+        installs = re.findall(r"apk add --no-cache[^\n\\]*(?:\\\n[^\n\\]*)*", final_stage_of(DOCKERFILE.read_text()))
+        pinned: dict[str, list[str]] = {package: [] for package in packages}
+        for line in installs:
+            for token in line.split():
+                for package in packages:
+                    if token.startswith(f"{package}="):
+                        pinned[package].append(token)
+        for package, tokens in pinned.items():
+            self.assertEqual(
+                1, len(tokens), f"expected `{package}=<version>` in the final stage's apk add, found {installs!r}"
+            )
+            self.assertRegex(tokens[0], rf"^{package}=\d[\w.]*-r\d+$")
+        versions = {tokens[0].split("=", 1)[1] for tokens in pinned.values()}
+        self.assertEqual(1, len(versions), f"the busybox subpackages are one build; found versions {versions!r}")
+
 
 class RootfsScanTest(unittest.TestCase):
     def test_grype_scans_the_image_built_from_the_dockerfile_and_not_the_bare_base(self) -> None:

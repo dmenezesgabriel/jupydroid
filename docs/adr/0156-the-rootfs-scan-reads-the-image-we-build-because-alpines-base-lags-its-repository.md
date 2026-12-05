@@ -92,3 +92,25 @@ together: `libssl3` depends on the `libcrypto3` of its own release. Both `apk` l
 - The rebuilt arm64 tarball changes the listing in `THIRD_PARTY.md` by more than OpenSSL: `apk add` leaves
   `libexpat`, `libffi` and `py3-pip` unpinned, so a rebuild takes whatever the repository holds that day.
 - `BUNDLED_ROOTFS_VERSION` moves in its own change so installed Spaces take the new image.
+
+## Update 2026-12-05: busybox
+
+The same lag returned for busybox. The digest above carries `busybox`, `busybox-binsh` and `ssl_client` 1.37.0-r30,
+and the weekly `grype` run failed on `CVE-2026-140044` (High), which Alpine fixed in 1.37.0-r31. The advisory is
+`busybox-extras-openrc`'s `httpd` init script: under OpenRC it starts BusyBox's httpd as root in `/` when
+`HTTPD_OPTS` is unset. This image installs neither OpenRC nor `busybox-extras-openrc`, and the `/bin/busybox` a
+Space runs is built from upstream source in the `busybox-builder` stage and copied over the package's own binary
+last. The flaw was not reachable here, and the pin changes none of the bytes that execute.
+
+It is pinned anyway, at the version `v3.23/main` builds for both ABIs, because no advisory is waived: the three
+subpackages join zlib, libcrypto3 and libssl3 in the shipped stage's `apk add`, and the build fails in a future
+where the repository no longer holds 1.37.0-r31 rather than scanning green on a base that does.
+
+- `grype docker:<image> --only-fixed --fail-on medium` over the amd64 image the workflow builds exits 0 with
+  `No vulnerabilities found`; the same scan with `--platform linux/arm64` over the arm64 image
+  `build.sh arm64-v8a` builds exits 0 as well.
+- The image's apk database lists the three packages at 1.37.0-r31 while `/bin/busybox` remains the source-built
+  binary: it prints the `BusyBox v1.37.0` banner and carries neither the `check_suid` fingerprint nor a
+  `libutmps` mention, against the base image's own binary, which carries the fingerprint.
+- The shipped arm64 tarball passes `scripts/check_busybox_seccomp.py`, and `BUNDLED_ROOTFS_VERSION` moves in its
+  own change so installed Spaces take it.
