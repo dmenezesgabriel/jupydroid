@@ -145,7 +145,7 @@ One TDD unit each (red → green → refactor), one conventional commit each.
   `into`, asserts the reset cannot return before the write finishes, and asserts the entry reached the
   cell that held the caret and not the one focus moved to; then the minimal `commit` change and the
   corrected KDoc.
-- [ ] T2 — The relaunch half of the demo: `stopApp`/`launchApp`, frames `07` and `08`, run on
+- [x] T2 — The relaunch half of the demo: `stopApp`/`launchApp`, frames `07` and `08`, run on
   `SM-X216B`, with the recollected settings restored.
 - [ ] T3 — The row rewritten as the shipped capability, this file deleted, and the commit that closes
   the order ends with `Order-Done: 9`.

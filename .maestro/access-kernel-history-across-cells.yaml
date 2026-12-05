@@ -14,6 +14,12 @@ appId: com.jupydroid.app
 # `alpha = 41` is the deleted entry a walk that *survived* the cell change would step on to, which
 # is what makes its absence after the tap mean something.
 #
+# **The flow ends with a relaunch.** The notebook is a file, so stopping the process and reopening it
+# shows whether the walk's writes reached the disk, and a walk started afterwards can only come from
+# the kernel's own history - nothing of the first sitting's cursor is in memory. Running one cell
+# reopens the kernel session a walk needs; the second tap must then reach `switch = 5`, the last run
+# of the first sitting, not a text inherited from the cell.
+#
 # TABLET ONLY (SM-X216B) - see the driver.
 #
 # Seeded by scripts/access-kernel-history-across-cells-driver.sh; clearState would delete the
@@ -129,3 +135,57 @@ appId: com.jupydroid.app
 # matches-source: a walk that survived would have stepped on to this deleted line - it may not.
 - assertNotVisible: "alpha = 41"
 - takeScreenshot: 06-a-fresh-walk-filtered-against-the-new-cell
+
+# --- Relaunch: the notebook is on disk as the flow left it, and the walk starts fresh per cell ----
+#
+# `launchApp` stops the process, so nothing of the first sitting's walk survives in memory. What the
+# reopened notebook shows is the file; what the next tap reaches is the kernel's own history.
+- stopApp
+- launchApp
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow: open-base-space.yaml
+- scrollUntilVisible:
+    element:
+      text: "History Across Cells.ipynb"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "History Across Cells.ipynb"
+# matches-source: the saved first cell is what the walk's write left, and the point of this step.
+- extendedWaitUntil:
+    visible: "alpha \\+ 1"
+    timeout: 30000
+# matches-source: the saved second cell is the other half of the state the walk left behind.
+- assertVisible: "draft = 0"
+# matches-source: a deleted cell must not come back from disk after a relaunch.
+- assertNotVisible: "alpha = 41"
+# matches-source: the cell the first walk replaced must not hold its old text after a relaunch.
+- assertNotVisible: "switch = 5"
+- takeScreenshot: 07-relaunched-notebook-kept-the-cells-as-left
+
+# One cell is run so the notebook has a kernel session again - `NotebookHistory` never opens one.
+# `draft = 0` is self-contained, unlike `alpha + 1`, whose `alpha` lived in a deleted cell. A bare
+# assignment prints nothing, so the wait is the cell's own "ran in..." line: it appears when the run
+# completed, and the run is what opened the session the walk asks.
+- tapOn:
+    text: "Run cell"
+    index: 1
+- extendedWaitUntil:
+    visible: "ran in .*"
+    timeout: 180000
+
+# The walk starts in the cell that holds `draft = 0`. With that text filtered out of the kernel's
+# history, the newest entry left is `switch = 5` - the last run of the first sitting. A cursor that
+# somehow survived the relaunch would not be filtering against this cell's text at all.
+- tapOn: "draft = 0"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertVisible: "Previous kernel history entry"
+- tapOn: "Previous kernel history entry"
+# matches-source: `switch = 5` is a kernel entry whose cell was deleted; this cell never held it.
+- extendedWaitUntil:
+    visible: "switch = 5"
+    timeout: 30000
+# matches-source: the cell's own text was replaced by the recalled entry, which is the claim.
+- assertNotVisible: "draft = 0"
+- takeScreenshot: 08-a-fresh-walk-after-relaunch
