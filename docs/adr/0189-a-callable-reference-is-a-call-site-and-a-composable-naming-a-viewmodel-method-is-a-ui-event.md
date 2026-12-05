@@ -54,6 +54,7 @@ Measured on the tree this decision lands on, old predicate then new:
 - The predicate stays fixture-pinned, which is the gate that exists (ADR-0186):
   `EntryPointCensusTest.eachFamilyFindsItsPositiveAndNothingElse` writes both shapes down in
   `call-graph/src/test/resources/cases/EntryPoints.kt`, and `CallableReferenceWalkTest` holds the
-  edge and the propagated context in `call-graph/src/test/resources/callables/`.
+  edge, the propagated context, the property leaf and the unresolved opaque edge in
+  `call-graph/src/test/resources/callables/`.
 - What would change it: a callable-naming expression PSI adds beyond these two. Until then the
   dispatch is a closed set and should stay one method, not a registry.
