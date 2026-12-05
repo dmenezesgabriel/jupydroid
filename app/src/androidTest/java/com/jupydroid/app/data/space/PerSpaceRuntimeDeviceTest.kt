@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -85,7 +86,9 @@ class PerSpaceRuntimeDeviceTest {
   /**
    * A kernel on that server sees the Space the way a process inside it does: `HOME`, the temp
    * dir, the user base and the runtime dir all name space-1's own directories *inside the root*,
-   * the interpreter is the image's own, and the connection file lands in space-1's `run/`.
+   * the interpreter is the image's own, its one preload is the glibc sem shim the payload
+   * carries - no musl-linked preload may enter this kernel (ADR-0180) - and the connection file
+   * lands in space-1's `run/`.
    */
   @Test(timeout = 120_000)
   fun aKernelOnThatServerSeesTheSpaceAsItsOwnRoot() {
@@ -99,11 +102,12 @@ class PerSpaceRuntimeDeviceTest {
       "runtime_dir" to "/run",
       "executable" to GNU_INTERPRETER,
       "sigsys_enosys" to "1",
-      "ld_preload" to "",
     )
     expected.forEach { (key, inRoot) ->
       assertEquals("$key names outside space-1's root", inRoot, placed.getValue(key).jsonPrimitive.content)
     }
+    val preload = placed.getValue("ld_preload") as JsonPrimitive
+    assertEquals("the kernel's only preload is the gnu payload's glibc sem shim", GNU_SEM_SHIM_IN_ROOT, preload.content)
     val connectionFileSeen = placed.getValue("connection_file_seen").jsonPrimitive.content.toBoolean()
     assertTrue("no kernel connection file in ${spaceOneDirs.runtime}", connectionFileSeen)
   }
@@ -181,6 +185,14 @@ class PerSpaceRuntimeDeviceTest {
 
     /** A Space nothing but this test knows of, so no other suite's state can be mistaken for it. */
     val SPACE_ONE = Space(id = "space-1", name = "Space 1", kernels = BASE_SPACE.kernels)
+
+    /**
+     * The gnu payload's `sem_open` interposer, at the in-root path the kernel env names it
+     * (`SpaceKernelSpec.gnuKernelEnv`). glibc publishes a named semaphore by a `link()` Android's
+     * app-domain policy denies, so this glibc-linked shim is the one preload that kernel may
+     * carry - the musl ones must never enter it (ADR-0180).
+     */
+    const val GNU_SEM_SHIM_IN_ROOT = "/usr/lib/aarch64-linux-gnu/libshm_sem_shim.so"
 
     /**
      * Where the kernel says it is, as JSON on stdout - and into `kernel-env.out` in its cwd, the
