@@ -20,6 +20,10 @@ plugins {
 // the set and the reasons.
 apply(from = "$rootDir/gradle/dependency-floors.gradle.kts")
 
+// Refuse `connected*AndroidTest` while a physical device is attached: AGP uninstalls the app
+// from every attached device and wipes the tablet's Spaces and sign-ins (ADR-0159).
+apply(from = "$rootDir/gradle/physical-device-guard.gradle.kts")
+
 // The exact version of every dependency, transitive ones included, is committed in
 // `gradle.lockfile`, so a build never drifts and a scanner such as osv-scanner reads what ships.
 // STRICT fails a configuration that has no lock state rather than resolving it freely
