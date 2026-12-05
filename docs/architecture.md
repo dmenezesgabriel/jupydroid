@@ -2306,11 +2306,11 @@ aggregate task's source sets (1,196 vs 1,474 kt files on `:app`). The per-compil
 `detektTest` on JVM ones) run `full` with the compilation's classpath. Until the hook names them, an
 activated rule 3 — and the androidTest half of all four — is a gate that cannot fire.
 
-Repaired where it was measured: the `detekt` hook's entry names the eleven per-compilation tasks
+Repaired where it was measured: the `detekt` hook's entry names the thirteen per-compilation tasks
 verbatim (`:app:detektDebug`, `:app:detektDebugUnitTest`, `:app:detektDebugAndroidTest` and their
-siblings on `extension-api`, `extensions/git`, `extensions/ai`, plus `detekt-rules`' `detektMain` and
-`detektTest`), and `check_gradle_hook_scope.py` refuses any `detekt` task token that is not one of
-them — an aggregate or `*SourceSet` name can no longer slip the gate back into light mode. The
+siblings on `extension-api`, `extensions/git`, `extensions/ai`, plus `detekt-rules`' and
+`call-graph`'s `detektMain` and `detektTest`), and `check_gradle_hook_scope.py` refuses any
+`detekt` task token that is not one of them — an aggregate or `*SourceSet` name can no longer slip the gate back into light mode. The
 repair widened what the gate sees before it added the four rules: the full run reports **315
 default-ruleset findings the light mode had always dropped** (`LongParameterList` 106, `LongMethod`
 79 — mostly in `src/androidTest`, which no task had ever analyzed — plus the other

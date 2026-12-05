@@ -285,12 +285,28 @@ JAVA_HOME=<jdk> ./gradlew \
   :extension-api:ktlintMainSourceSetCheck :extension-api:ktlintTestSourceSetCheck \
   :extensions:git:ktlintMainSourceSetCheck :extensions:git:ktlintTestSourceSetCheck \
   :extensions:ai:ktlintMainSourceSetCheck :extensions:ai:ktlintTestSourceSetCheck \
-  detekt :extension-api:detekt :extensions:git:detekt :extensions:ai:detekt \
+  :detekt-rules:ktlintMainSourceSetCheck :detekt-rules:ktlintTestSourceSetCheck \
+  :call-graph:ktlintMainSourceSetCheck :call-graph:ktlintTestSourceSetCheck \
+  :app:detektDebug :app:detektDebugUnitTest :app:detektDebugAndroidTest \
+  :extension-api:detektDebug :extension-api:detektDebugUnitTest \
+  :extensions:git:detektDebug :extensions:git:detektDebugUnitTest \
+  :extensions:ai:detektDebug :extensions:ai:detektDebugUnitTest \
+  :detekt-rules:detektMain :detekt-rules:detektTest \
+  :call-graph:detektMain :call-graph:detektTest \
   :app:cpd \
   lintDebug :extension-api:lintDebug :extensions:git:lintDebug :extensions:ai:lintDebug \
   testDebugUnitTest :extension-api:testDebugUnitTest :extensions:git:testDebugUnitTest :extensions:ai:testDebugUnitTest \
+  :detekt-rules:test :call-graph:test \
   compileDebugAndroidTestKotlin assembleDebug
 ```
+
+**No aggregate detekt task is in the list.** `detekt` and the `*SourceSet` tasks run
+`--analysis-mode light`, which drops every `RequiresAnalysisApi` rule without a word and never
+reads `src/androidTest`, and they read no module's `detekt-baseline-<compilation>.xml` - so the
+aggregate reports the debt the per-compilation baselines already hold while the gate is green. The
+thirteen `detekt*` tasks above are the ones `.pre-commit-config.yaml`'s `detekt` hook names, and
+`scripts/check_gradle_hook_scope.py` refuses any other detekt token there
+([ADR-0016](docs/adr/0016-name-every-gate-task-explicitly.md)).
 
 **The source sets are named on purpose.** `ktlintCheck` alone is an aggregate over whatever tasks
 the plugin registered, and for months it registered none for Kotlin - so it checked the `.kts`
