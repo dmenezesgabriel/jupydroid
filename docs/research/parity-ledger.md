@@ -5237,7 +5237,8 @@ not a shutdown. `dev36` reads the same residue (+7,207 / +8,874 / +9,208 kB).
 139 entries / **165.6 MB stored (74.5%)**, dex 4 / **54.2 MB (24.4%)**, `lib/arm64-v8a` 4 entries,
 and, though the runtime is arm64-only (ADR-0003), `lib/x86`, `lib/x86_64` and `lib/armeabi-v7a` two
 each (685 KB stored). The two rootfs blobs are 104.1 MB and 61.2 MB; the built debug APK is 244.5 MB
-and the unsigned release 159.3 MB. The release is **unminified** (`isMinifyEnabled = false`), and
+and the unsigned release 221.9 MB (221,868,421 bytes, its payload groups read from the zip table by
+`scripts/read_apk_payload.py`). The release is **unminified** (`isMinifyEnabled = false`), and
 its assets carry `space-tools`' `docker_test.py`, `jupydroid_proot_test.py` and `ruff.toml`; the
 base rootfs extracts to 490 MB and the gnu to 281 MB, with debugpy's Windows PDBs and C sources and
 nbdime's source map inside. The installed image's blobs differ from the working tree's

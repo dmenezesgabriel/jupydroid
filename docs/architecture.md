@@ -2369,7 +2369,7 @@ The installed 0.8.0 base APK is 222,349,289 bytes: assets 139 entries / 165.6 MB
 rootfs 104.1 MB and the gnu 61.2 MB), dex 54.2 MB across four files with `isMinifyEnabled = false`,
 and `lib/x86`, `lib/x86_64` and `lib/armeabi-v7a` two entries each (685 KB) beside `lib/arm64-v8a`
 even though the runtime is arm64-only (ADR-0003). The built debug APK is 244.5 MB and the unsigned
-release 159.3 MB; the release's own assets carry `space-tools`' test files. The repair keeps every
+release 221.9 MB; the release's own assets carry `space-tools`' test files. The repair keeps every
 feature — arm64 only, minified, one rootfs delivery — and is measured by the built sizes and an
 install that still runs ([`JD-117` in the backlog](backlog.md)).
 
