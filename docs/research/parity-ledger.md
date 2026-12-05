@@ -65,7 +65,7 @@ Five, each obliging something different. The full definition is in
 | Security posture | `AUD-012` | examined — below |
 | Visual consistency and the theme matrix | `AUD-014` | examined — below, the tablet half's verdicts (two panes, then one pane: the tab surfaces, the launcher, the side panels, More's rail, the Spaces home and the dialogs), the high-contrast verdict, the phone half at one pane and the insets, gaps and unused space of the tablet at two panes, at one pane and in the dialogs, and of the phone, and the touch targets and names off the captured dumps, and 200% font scale on the tablet at two panes, at one pane and in the dialogs, and on the phone |
 | Object calisthenics | `AUD-015` | examined — below, the four-rule census and its verdicts, the detector adopted in the gates behind per-compilation baselines |
-| Call graph and the concurrency surface | `AUD-016` | examined — below, the resolved walk (716 entries, 34,332 edges, every entry rooted), the cost read, the race survey (469 sites, 0 determinable `UNCONFINED`), the two defects fixed and the gate decision (ADR-0186) |
+| Call graph and the concurrency surface | `AUD-016` | examined — below, the resolved walk (924 entries, 42,752 edges, every entry rooted), the cost read, the race survey (471 sites, 1 `UNCONFINED` hand-read candidate), the two defects fixed and the gate decision (ADR-0186) |
 | Memory, CPU and storage (the app's footprint) | `AUD-017` | examined — below, the five journeys on both install devices, the cold path, the notebook, the long session, the payload and the Space's tree, the runtime's boot, import and directory growth; seven gaps, one defect and six fix items |
 
 ---
@@ -4758,12 +4758,13 @@ walk is our machinery, built the AUD-015 way: `:call-graph`, a plain JVM module 
 Kotlin under `call-graph/src/test/resources/` — tested, not argued.
 
 **The measurement, produced.** `scripts/gradlew-jbr :call-graph:walk --args="--all"` walks every
-entry point in the 743-file main tree and writes
+entry point in the 762-file main tree and writes
 `call-graph/build/reports/call-graph-walk.txt` (gitignored — produced, never stored). One entry
 block each: a header line, one `node` line per callable visited, the resolved `edge`s crossed,
 the `leaf`s reached (callees resolved but not ours — `kotlin/collections/map`), and each `opaque`
-call named with its site — compiler-generated lambdas, `::` references and third-party calls are
-recorded, never silently dropped (the item's deviation).
+call named with its site — compiler-generated lambdas, unresolved references and third-party calls
+are recorded, never silently dropped (the item's deviation). A `::` reference resolves like a call
+and is an `edge` (ADR-0189), not an opaque one.
 
 **A resolved call reaches the declaration and every implementation.** `CallTargets` maps a
 resolved symbol to its declaration and, when the declaration is overridable, to every override
@@ -4771,35 +4772,35 @@ resolved symbol to its declaration and, when the declaration is overridable, to 
 declarations it overrides, once per session. The walk and the context pass both ask it, so a call
 through one of our own ports reaches the code that actually runs and a context reaches it too.
 The first read stopped at the interface declaration; with the expansion the graph grew by half
-(22,892 → 34,303 edges at that read; 34,332 today) and `JupyterServerLauncher.process` is reached
-from 55 confinement paths, 7 before the expansion.
+(22,892 → 34,303 edges at that read; 42,752 today) and `JupyterServerLauncher.process` is reached
+from 55 confinement paths.
 
 | Entry-point family | Entries | Resolved edges | Leaves | Opaque | Edges/entry |
 |---|---|---|---|---|---|
-| `PLATFORM_CALLBACK` | 47 | 2,696 | 755 | 3,051 | 57.4 |
-| `UI_EVENT` | 32 | 1,197 | 484 | 656 | 37.4 |
-| `RUNTIME_BODY` | 263 | 11,211 | 5,591 | 7,679 | 42.6 |
-| `RECOMPOSITION` | 374 | 19,228 | 7,172 | 25,508 | 51.4 |
-| **total** | **716** | **34,332** | **14,002** | **36,894** | |
+| `PLATFORM_CALLBACK` | 47 | 573 | 365 | 531 | 12.2 |
+| `UI_EVENT` | 60 | 1,560 | 817 | 1,186 | 26.0 |
+| `RUNTIME_BODY` | 262 | 10,535 | 5,529 | 7,789 | 40.2 |
+| `RECOMPOSITION` | 555 | 30,084 | 10,245 | 34,177 | 54.2 |
+| **total** | **924** | **42,752** | **16,956** | **43,683** | |
 
-`summary walked=716 edges=34332 leaves=14002 opaque=36894`. Distinct graph: **5,186 unique edges,
-3,364 unique nodes, 911 unique leaf names, 3,878 unique opaque sites**. Every one of the 716
+`summary walked=924 edges=42752 leaves=16956 opaque=43683`. Distinct graph: **6,148 unique edges,
+4,035 unique nodes, 926 unique leaf names, 3,917 unique opaque sites**. Every one of the 924
 entries rooted — zero walks found no declaration.
 
 - **The classpath is the wall the opaque share measures.** The session carries one library
   module, `kotlin-stdlib` (`CallGraphSession.over`): stdlib calls resolve to qualified leaf
   names, but Compose, coroutines and androidx calls resolve to *opaque* — `resolveToCall()`
-  returns nothing where the callee's jar is absent. 52% of call occurrences (3,878 unique
+  returns nothing where the callee's jar is absent. 50.5% of call occurrences (3,917 unique
   sites) are opaque, dominated by Compose DSL (`Text`, `remember`, `Column`, `padding`,
   `mutableStateOf`) — framework calls whose nodes were never ours to walk. The walk *through
   our declarations* is complete; a third-party classpath would only attach library nodes to it.
-- **194 entries own no resolved edge** (87 runtime bodies, 81 composables, 15 platform
-  callbacks, 11 UI events) — every one still visited its node; their bodies call framework
+- **208 entries own no resolved edge** (80 runtime bodies, 93 composables, 15 platform
+  callbacks, 20 UI events) — every one still visited its node; their bodies call framework
   APIs the classpath cannot see or own no calls at all.
-- **One root reaches most of the graph.** `MainActivity.onCreate` crosses 2,440 edges (2,114
-  distinct) — 41% of the graph's 5,186 unique edges — with `MainActivity.AppWindow` (2,423) and
-  `MainNavigation` (2,422) at the same order: the composition tree is the graph's backbone, and
-  the composition root sees nearly all of it.
+- **One root reaches most of the graph.** `WorkspaceNavDisplay` crosses 3,572 distinct edges —
+  58% of the graph's 6,148 unique edges — with `EditorDestination` (2,091) and `EditorScreen`
+  (2,087) next: the composition tree is the graph's backbone, and the shell's navigation
+  destination sees nearly all of it.
 
 ### The cost read
 
@@ -4808,57 +4809,56 @@ per-element work on each reachable path, and whether it runs per event, per fram
 message. The report's `node` lines carry `loops=` and `loopCalls=`; a self-edge is recursion or
 a dispatch back to the caller's own declaration.
 
-- **97 unique nodes own loops** (507 of 22,033 node-visits own exactly one; 43 own two). The
-  unbounded ones are the runtime's pumps: `SiblingProotLauncher.pump` and
+- **105 unique nodes own loops** (663 of 28,814 node-visits own exactly one; 53 own two). The
+  unbounded ones are the runtime's pumps: `ProotSiblingLauncher.pump` and
   `SiblingSpawnSession.pumpFramesIn` (per pipe frame), `ApiActivityHeartbeat.beat` (per
-  interval), `IdleServerStopper`'s lambda (per tick), `DiagnosticTaps.awaitTapRelease` (per
+  interval), `IdleServerStopper.awaitIdle` (per tick), `DiagnosticTaps.awaitTapRelease` (per
   gesture). The bounded ones are per-element work where the tree shape says it should be:
   `terminal/` (grid reflow, SGR/OSC parsing, selection), `syntax/` bracket pairing, `richtext/`
   inline/layout walks.
-- **The heaviest per-element nodes** are `ChatReading.readings` (11 calls inside its loop),
-  `PathGlob.segmentRegex` (10), `TarZstdExtractor.decode` (9), `DiagnosticSquiggles.drawWave`
-  and `DiskWorkspaceSearcher.pathsUnder` (8 each), `TarZstdExtractor.sendInChunks`,
-  `DiskWorkspaceSearcher.emitMatchingFiles`, `GridReflow.writeCharacters`, `PathGlob.appendBracket`
-  and `SiblingProotTranslation.scanArgv` (7 each), `LspFraming.readHeader` and
+- **The heaviest per-element nodes** are `ChatReading.readOn` (10 calls inside its loop),
+  `DiagnosticSquiggles.drawWave` (8), `DiskWorkspaceSearcher.emitMatchingFiles`,
+  `LspFraming.readHeader`, `SiblingProotTranslation.scanArgv`, `TarZstdExtractor.sendInChunks`,
+  `PathGlob.appendBracket` and `GridReflow.writeCharacters` (7 each), `IPythonSyntax.run` and
   `TerminalRow.copyInterval` (6).
-- **42 self-edges, and only eight are recursion.** `RichBlock.plainText` and `RichBlock.images`
-  (tree walk over nested blocks), `RichInlineStyles.appendInlines`, `MarkdownSyntax.collect` and
-  `DiskWorkspaceSearcher.pathsUnder` (tree walks now reached through their ports),
-  `TerminalEmulator.processByte` (re-parses one byte the UTF-8 decoder abandoned, depth one —
-  not a recursion over the input), `DebuggerPanel.VariableRow` (composable
-  recursing over child variables), `NotebookHistory.fetchLongerTail`. Each is structural recursion
-  over a bounded tree except `processByte`, whose cost is one extra decode per abandoned byte —
-  linear in bytes fed, driven by the pseudoterminal. **The other 34 are the expansion's own
-  shape**: a call through a port back to the caller's declaration — `BaseSpaceKernelGateway.execute`
-  calls `gatewayKnowing(...).execute(...)`, `BaseSpaceKernelSpecs.specs` calls
-  `whenStopped.specs(...)` — a delegate to another implementation, not recursion.
+- **42 self-edges, and only six are recursion.** `RichBlock.plainText` and `RichBlock.images`
+  (tree walk over nested blocks), `MarkdownSyntax.collect` (a tree walk now reached through its
+  port), `TerminalEmulator.processByte` (re-parses one byte the UTF-8 decoder abandoned, depth
+  one — not a recursion over the input), `DebuggerPanel.VariableRow` (composable recursing over
+  child variables), `NotebookHistory.fetchLongerTail`. Each is structural recursion over a
+  bounded tree except `processByte`, whose cost is one extra decode per abandoned byte — linear
+  in bytes fed, driven by the pseudoterminal. **The other 36 are the expansion's own shape**: a
+  call through a port back to the caller's declaration — `BaseSpaceKernelGateway.execute` calls
+  `gatewayKnowing(...).execute(...)`, `BaseSpaceKernelSpecs.specs` calls `whenStopped.specs(...)`
+  — a delegate to another implementation, not recursion.
 - **By family, cost accrues where the taxonomy predicts.** Recomposition entries carry the
-  largest walks (51.4 resolved edges each) because Compose re-runs the body on state change —
-  per-frame cost is whatever a screen's walk touches; `EditorScreen` alone reaches 1,494 edges
-  and `EditorCell` 511. Runtime bodies are the per-message paths (42.6 edges each):
-  `repeatOnLifecycle at KeepTheShellAttached` (685), `TerminalPaneViewModel.attach` (684) and
-  `collect at TerminalPaneViewModel.attach` (540) share the terminal pipeline's subtree. UI
-  events are the cheapest (37.4) — a tap does bounded work before handing to a runtime body.
-  Platform callbacks sit at 57.4 only because `onCreate` composes the app.
+  largest walks (54.2 resolved edges each) because Compose re-runs the body on state change —
+  per-frame cost is whatever a screen's walk touches; `EditorScreen` alone reaches 2,309 edges
+  and `EditorCell` 508. Runtime bodies are the per-message paths (40.2 edges each):
+  `launch at NotebookCellRuns.runCell` and `launch at NotebookCellRuns.run` (598 each) and
+  `repeatOnLifecycle at KeepTheShellAttached` (427) carry the notebook and shell subtrees. UI
+  events are cheap (26.0) — a tap does bounded work before handing to a runtime body. Platform
+  callbacks are the cheapest (12.2): `MainActivity.onCreate` hands the composition to
+  `WorkspaceNavDisplay`, whose own walk carries the graph.
 
 ```sh
 # the walk — the measurement itself; report lands under the gitignored module build/
 scripts/gradlew-jbr :call-graph:walk --args="--all"
 R=call-graph/build/reports/call-graph-walk.txt
-tail -1 "$R"                                                    # summary walked=716 edges=34332 leaves=14002 opaque=36894
-grep -c "^entry " "$R"                                          # 716
-grep -c "^entry PLATFORM_CALLBACK " "$R"                        # per-family counts (47/32/263/374)
+tail -1 "$R"                                                    # summary walked=924 edges=42752 leaves=16956 opaque=43683
+grep -c "^entry " "$R"                                          # 924
+grep -c "^entry PLATFORM_CALLBACK " "$R"                        # per-family counts (47/60/262/555)
 # unique resolved edges / nodes / leaf names / opaque sites
-grep "^  edge " "$R" | sort -u | wc -l                          # 5186
-grep "^  node " "$R" | sed -E 's/ loops=.*//' | sort -u | wc -l # 3364
-grep "^  leaf " "$R" | sort -u | wc -l                          # 911
-grep "^  opaque " "$R" | sed -E 's/.* at (.*)/\1/' | sort -u | wc -l   # 3878
+grep "^  edge " "$R" | sort -u | wc -l                          # 6148
+grep "^  node " "$R" | sed -E 's/ loops=.*//' | sort -u | wc -l # 4035
+grep "^  leaf " "$R" | sort -u | wc -l                          # 926
+grep "^  opaque " "$R" | sed -E 's/.* at (.*)/\1/' | sort -u | wc -l   # 3917
 # the cost read: loop-owning nodes, their per-loop calls, recursion as self-edges
-grep "^  node " "$R" | grep -vE "loops=0 " | sed -E 's/^  node //' | sort -u | wc -l   # 97
-grep -oE "loops=[0-9]+" "$R" | sort | uniq -c                   # 0:21483 1:507 2:43
+grep "^  node " "$R" | grep -vE "loops=0 " | sed -E 's/^  node //' | sort -u | wc -l   # 105
+grep -oE "loops=[0-9]+" "$R" | sort | uniq -c                   # 0:28814 1:663 2:53
 grep "^  edge " "$R" | awk '{l=$0; sub(/^  edge /,"",l); split(l,p," -> "); if(p[1]==p[2]) print}' | sort -u   # 42 self-edges
 # per-family aggregates — edges=0 entries and the biggest walks
-grep -c "^entry .* edges=0 " "$R"                             # 194
+grep -c "^entry .* edges=0 " "$R"                             # 208
 grep "^entry " "$R" | awk -F'edges=' '{n=$2+0; print n, $0}' | sort -rn | head -12
 # a single entry's reachable leaf set, per the row's definition
 grep -A600 "^entry PLATFORM_CALLBACK MainActivity.onCreate" "$R" | grep "^  leaf " | sort -u
@@ -4875,16 +4875,20 @@ front end could not resolve, and a totals line.
 
 | Verdict | Sites | What it says |
 |---|---|---|
-| `CONFINED` | 119 | confined by construction — flows, channels, atomics, concurrent collections, Compose state |
-| `LOCKED` | 29 | every access path shares one lock |
-| `DISPATCHER_CONFINED` | 252 | every path runs on one context — main 244, `Dispatchers.IO` 8 |
-| `UNCONFINED` | 0 | two contexts reach the site with no common lock |
-| `INHERITED_UNRESOLVED` | 69 | at least one path's context could not be determined |
+| `CONFINED` | 121 | confined by construction — flows, channels, atomics, concurrent collections, Compose state |
+| `LOCKED` | 32 | every access path shares one lock |
+| `DISPATCHER_CONFINED` | 274 | every path runs on one context — main 265, `Dispatchers.IO` 9 |
+| `UNCONFINED` | 1 | two contexts reach the site with no common lock |
+| `INHERITED_UNRESOLVED` | 43 | at least one path's context could not be determined |
 
-469 sites in the 743-file tree: 147 `VAR`, 138 `CAPTURED_LOCAL`, 65 `COLLECTION`, 63 `STATE_FLOW`,
-16 `COMPOSE_STATE`, 12 `SHARED_FLOW`, 18 `ATOMIC`, 8 `CONCURRENT`, 2 `CHANNEL`. Every verdict is a
+471 sites in the 762-file tree: 150 `VAR`, 133 `CAPTURED_LOCAL`, 67 `COLLECTION`, 63 `STATE_FLOW`,
+19 `COMPOSE_STATE`, 17 `ATOMIC`, 12 `SHARED_FLOW`, 8 `CONCURRENT`, 2 `CHANNEL`. Every verdict is a
 predicate pinned as fixture Kotlin under `call-graph/src/test/resources/confinement/` — one class
 per verdict, `RaceSurveyTest` asserts the table.
+
+The per-site reads below are the AUD-016 hand read at its date; the counts above are the survey's
+read on the tree ADR-0189 lands on, so a row whose verdict has since been repaired can differ from
+its table count.
 
 - **The one determinable race, repaired.** `JupyterServerLauncher.process` was written by
   `start`/`stop` under `SpaceServer.startLock`, and `SpaceServer.watchForExit` launched a coroutine
@@ -4893,11 +4897,17 @@ per verdict, `RaceSurveyTest` asserts the table.
   server was gone and report the Space stopped. The field is now an `AtomicReference<Process?>`,
   which publishes every write to that coroutine and leaves the writers serialized by `startLock`;
   no read-modify-write is introduced. The re-run reads `site ATOMIC JupyterServerLauncher.process
-  … verdict=CONFINED` and `unconfined=0`. The census could not find the old race's harm and a
-  stale read is not reproducible deterministically, so the produced measurement is the proof
+  … verdict=CONFINED`. The census could not find the old race's harm and a stale read is not
+  reproducible deterministically, so the produced measurement is the proof
   (`JupyterServerLauncherSpaceTest`/`StopTest` and `JupyterSpaceServersExitTest` cover every
   modified line).
-- **29 `LOCKED`**: the six the first read found — `KernelSockets.sessionSockets`,
+- **The one `UNCONFINED` is a source-location limit, not a shared write.** `incrementedName.counter`
+  (`domain/model/NotebookFileName.kt`) is a local `var` of one call that a `takeIf { counter != 0 }`
+  lambda reads; paths reach the site from a `LaunchedEffect` and from `Dispatchers.IO`, but each
+  invocation owns its own `counter` and the lambda runs synchronously, so no state is shared. It
+  stays a hand-read candidate; the counts above move only if that read reclassifies it. The survey
+  finding no harm is why ADR-0186 keeps `unconfined` off the gates.
+- **32 `LOCKED`**: the six the first read found — `KernelSockets.sessionSockets`,
   `SessionSocket.greeted`, `PerRunningServer.current` and `.generation` (under `buildLock`),
   `SpaceServer.started`, `NotebookHistory.cursor` — plus seven the expansion reached:
   `FakeLanguageServerPort.changes`/`.closed`, `FakeServerLauncher.exited`,
@@ -4906,7 +4916,8 @@ per verdict, `RaceSurveyTest` asserts the table.
   (`synchronized(servers) { … }`) — and the seven containers the hand read found unconfined, each
   now guarded by its collaborator's monitor: `KernelSessionRegistry.tracked`,
   `NotebookBreakpoints.byCell`/`.everArmedCells`, `BaseSpaceKernelDebugger.attachedSessions` and
-  `.trackedSockets`, `IssuedSessions.ids` and `.trackedSockets` (ADR-0185). A lock acquisition is
+  `.trackedSockets`, `IssuedSessions.ids` and `.trackedSockets` (ADR-0185) — and the history walk's
+  `.entries`, `.batch` and `.generation` joining `.cursor` under one monitor. A lock acquisition is
   not an access of what it names: the reference in `synchronized(site)`'s argument position is
   skipped before resolution (`SelfGuarded` pins it), so the site's paths all carry `lock=servers`
   instead of splitting into three `lock=servers` and three `lock=-`. A lock names its declaration's
@@ -4932,25 +4943,26 @@ per verdict, `RaceSurveyTest` asserts the table.
   interleaving. The site is `CONFINED` by construction - a `MutableStateFlow` - so the survey
   could not have found it; it was read off the repository.
 - **`DISPATCHER_CONFINED` names its dispatcher because "one dispatcher" is not "one thread".**
-  The 244 main-confined sites are single-threaded — composition, UI events and platform callbacks
+  The 265 main-confined sites are single-threaded — composition, UI events and platform callbacks
   are one thread however they were reached (`SharedScreen` pins that a callback and a
-  recomposition are the same context). The 8 on `Dispatchers.IO` are a pool:
-  `TarEntryWriter.current`/`.output`/`.written` and `SiblingProotTranslation.normalizeInRoot`'s
-  `out`, plus four fakes written inside one `withContext(Dispatchers.IO)` block, so the verdict
-  means "one dispatcher, not one thread" and the report prints which.
-- **The 69 unresolved are where a race could still hide, and the survey says so.** The interface
+  recomposition are the same context). The 9 on `Dispatchers.IO` are a pool:
+  `TarEntryWriter.current`/`.output`/`.written`, `TarZstdExtractor.readChunk.filled` and
+  `SiblingProotTranslation.normalizeInRoot`'s `out`, plus four fakes written inside one
+  `withContext(Dispatchers.IO)` block, so the verdict means "one dispatcher, not one thread" and
+  the report prints which.
+- **The 43 unresolved are where a race could still hide, and the survey says so.** The interface
   wall is gone; two mechanisms remain: an injected scope parameter has no default to resolve
   (`applicationScope`, `watchScope`, `viewModelScope` — a `withContext(ioDispatcher)` does, and
   `Defaulted` pins that a parameter's default `Dispatchers.IO` is read), and a node no entry
-  reaches inherits nothing. 36 are production code and 33 are fakes; the 34th, `FakeErrorLog.held`,
-  was a real cross-context write and is fixed below. One unknown path makes the
+  reaches inherits nothing. 24 are production code and 19 are fakes; `FakeErrorLog.held` was the
+  one real cross-context write the hand read found and it is fixed below. One unknown path makes a
   site `INHERITED_UNRESOLVED` — never a guess in the confined direction (`Mixed` pins it). The 53
   production sites the first hand read took are read below.
 - **`thread {}` and `Handler.post` bodies are not walk nodes** (the walk's own caveat): their
   callees charge to the enclosing declaration, but the survey reads the thread context from the
   call site, and two accesses in two `thread {}` bodies are two threads while two in one body are
   one — `TwoThreads` and `OneThread` pin both.
-- **1,033 site-named references could not be resolved**: imports are
+- **998 site-named references could not be resolved**: imports are
   excluded because `import androidx.compose.foundation.layout.Box` names a declaration to bring in
   and reads nothing (`CodeReference`). What remains are member references on receivers the
   stdlib-only classpath cannot type (`Modifier.size`, `painter.color`, `ProcessBuilder.start`) and
@@ -5083,11 +5095,11 @@ demanded one (open decision 6).
 
 | Finding | Reference verdict | Ours | Obligation |
 |---|---|---|---|
-| The walk (a resolved call graph to the leaves) | absent — 0/7 ship one | present — `:call-graph`, ADR-0184; 716 entries, 34,332 edges, every entry rooted | none |
-| The cost read (loops, recursion, per-element work off the walk) | absent — 0/7 | present — the reader read the walk; 97 loop nodes, 8 recursion, 34 port-dispatch self-edges | none |
-| The race survey (a verdict per shared mutable site) | absent — 0/7 ship a survey; intellij owns confinement | present — ADR-0185; 469 sites, 0 determinable `UNCONFINED` | none |
-| The 36 production `INHERITED_UNRESOLVED` sites | n/a — our machinery | adapted — hand read, each with the context its call site passes (the table above); the method is stated | none |
-| The 34 fakes' `INHERITED_UNRESOLVED` sites | n/a — our machinery | adapted — test doubles; one was a real cross-context write and is fixed below; the rest are per-field one context, and the survey cannot see the unwalked test sources | none |
+| The walk (a resolved call graph to the leaves) | absent — 0/7 ship one | present — `:call-graph`, ADR-0184; 924 entries, 42,752 edges, every entry rooted | none |
+| The cost read (loops, recursion, per-element work off the walk) | absent — 0/7 | present — the reader read the walk; 105 loop nodes, 6 recursion, 36 port-dispatch self-edges | none |
+| The race survey (a verdict per shared mutable site) | absent — 0/7 ship a survey; intellij owns confinement | present — ADR-0185; 471 sites, 1 hand-read `UNCONFINED` | none |
+| The 24 production `INHERITED_UNRESOLVED` sites | n/a — our machinery | adapted — hand read, each with the context its call site passes (the table above); the method is stated | none |
+| The 19 fakes' `INHERITED_UNRESOLVED` sites | n/a — our machinery | adapted — test doubles; one was a real cross-context write and is fixed below; the rest are per-field one context, and the survey cannot see the unwalked test sources | none |
 | The regulation vocabulary | present in 4/7 (vscode, vscode-jupyter, jupyterlab, intellij) | adapted — debounce/conflate/flowOn/queue limit/conditional updates at their call sites; no shared home was demanded | none |
 | A frame body's announced length | n/a — our own wire codec | defect → fixed — both readers refuse before allocating (below) | none |
 
