@@ -93,7 +93,7 @@ stop) and by the property the series exists to prove.
 
 ## Tasks
 
-- [ ] T1 — The series alternates: red as the JD-114 evidence (`stop, stop, stop, force-stop, stop`) and
+- [x] T1 — The series alternates: red as the JD-114 evidence (`stop, stop, stop, force-stop, stop`) and
   the driver's single `KILL_CYCLE`; then parity in `run_cycle`, an odd-count guard, the header stating
   the series' shape, the JVM test named for the entries it writes, and the five-start demo on the
   tablet with `check_runtime_freshness.py` exit 0.
