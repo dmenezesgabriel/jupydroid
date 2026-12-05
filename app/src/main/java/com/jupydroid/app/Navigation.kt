@@ -153,7 +153,15 @@ fun MainNavigation(
   // point at a pane that is not there. The document's path comes from `openDocumentPaths` rather
   // than from the key, because a rename moves the file and the key keeps the path it was opened
   // under - and now that several editors can sit in the stack, each reports its own.
-  val openDocumentPath = backStack.lastOrNull()?.liveDocumentPath(openDocumentPaths).takeIf { twoPane }
+  //
+  // A lambda, not its value, for `sidePanel`'s reason: the browser reads it where its pane
+  // composes. A rename moves the path in `openDocumentPaths` without touching the back stack, and
+  // an entry's content is built when the display builds the entry - a value read here is the path
+  // the document was opened under, and the row stays unmarked until a navigation
+  // (`SidePaneNavigationTest.theRailSwapsTheFileBrowserForTheTableOfContents`).
+  val openDocumentPath: () -> String? = {
+    backStack.lastOrNull()?.liveDocumentPath(openDocumentPaths).takeIf { twoPane }
+  }
   // The scene strategy measures the window for itself, so a caller that was *told* how many panes
   // to draw has to be able to overrule it - otherwise `twoPane` would decide the row marking above
   // and not the layout, and the two would disagree. Same boolean, both halves.

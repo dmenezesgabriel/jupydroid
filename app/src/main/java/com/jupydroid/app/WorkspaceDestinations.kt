@@ -95,7 +95,12 @@ internal data class WorkspaceChrome(
   val onChoosePanel: (ShownPanel?) -> Unit,
   val closeTab: (NavKey) -> Unit,
   val leaveWorkspace: () -> Unit,
-  val openDocumentPath: String?,
+  /**
+   * The row the browser marks - a lambda read where the pane composes, like [sidePanel]: a rename
+   * moves the path in `openDocumentPaths` without touching the back stack, and an entry's content
+   * is not rebuilt for that (`SidePaneNavigationTest.theRailSwapsTheFileBrowserForTheTableOfContents`).
+   */
+  val openDocumentPath: () -> String?,
   val browseRequest: String?,
   val onBrowseRequestHandled: () -> Unit,
   val revealRequest: MatchedLine?,
@@ -214,7 +219,7 @@ private fun ExplorerDestination(
     notebookCells = handles.notebookCells,
     openDocuments = openDocuments,
     openDocument = openDocument,
-    openDocumentPath = chrome.openDocumentPath,
+    openDocumentPath = chrome.openDocumentPath(),
     openTabs = strip.runningTabs,
     onActivateTab = backStack::activateMainAreaTab,
     // The same gate the strip's ✕ runs through - a panel row's close is the identical act.
