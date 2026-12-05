@@ -115,36 +115,12 @@
     <ID>NestedControlFlowDepth:ChatListSidePanelTest.kt:ChatListSidePanelTest$show</ID>
     <ID>NestedControlFlowDepth:ChatSidePanelTest.kt:ChatSidePanelTest$showBesideAPane</ID>
     <ID>NestedControlFlowDepth:ChatSidePanelTest.kt:ChatSidePanelTest$showOnAClipboard</ID>
-    <ID>NestedControlFlowDepth:ConsoleInputRowTest.kt:ConsoleInputRowTest$aKeyFromTheSymbolRowTypesIntoThePrompt</ID>
-    <ID>NestedControlFlowDepth:ConsoleInputRowTest.kt:ConsoleInputRowTest$capturesAnInputRowScreenshotForEvidence</ID>
-    <ID>NestedControlFlowDepth:ConsoleInputRowTest.kt:ConsoleInputRowTest$capturesTheHistoryButtonsScreenshotForEvidence</ID>
-    <ID>NestedControlFlowDepth:ConsoleInputRowTest.kt:ConsoleInputRowTest$runIsDisabledWhileAnEntryIsRunning</ID>
-    <ID>NestedControlFlowDepth:ConsoleInputRowTest.kt:ConsoleInputRowTest$runIsEnabledWhileNothingIsRunning</ID>
-    <ID>NestedControlFlowDepth:ConsoleInputRowTest.kt:ConsoleInputRowTest$tappingRecallNextInvokesOnRecallNextEntry</ID>
-    <ID>NestedControlFlowDepth:ConsoleInputRowTest.kt:ConsoleInputRowTest$tappingRecallPreviousInvokesOnRecallPreviousEntry</ID>
-    <ID>NestedControlFlowDepth:ConsoleInputRowTest.kt:ConsoleInputRowTest$theFieldIsNamedForTheConsole</ID>
-    <ID>NestedControlFlowDepth:ConsoleInputRowTest.kt:ConsoleInputRowTest$theInputFieldFillsMostOfTheRowRatherThanItsOwnIntrinsicWidth</ID>
-    <ID>NestedControlFlowDepth:ConsoleInputRowTest.kt:ConsoleInputRowTest$theSettingOffKeepsTheSymbolRowAway</ID>
-    <ID>NestedControlFlowDepth:ConsoleInputRowTest.kt:ConsoleInputRowTest$theSymbolRowCarriesNoSecondHistoryPair</ID>
-    <ID>NestedControlFlowDepth:ConsoleInputRowTest.kt:ConsoleInputRowTest$theSymbolRowIsAbsentUntilThePromptHasTheCaret</ID>
-    <ID>NestedControlFlowDepth:ConsoleInputRowTest.kt:ConsoleInputRowTest$typingANewlineDoesNotInvokeOnSubmit</ID>
-    <ID>NestedControlFlowDepth:ConsoleInputRowTest.kt:ConsoleInputRowTest$typingAndTappingRunInvokesOnSubmit</ID>
-    <ID>NestedControlFlowDepth:ConsoleInputRowTest.kt:ConsoleInputRowTest$typingReportsTheEditedSourceOnADebounce</ID>
     <ID>NestedControlFlowDepth:ConsoleNavigationTest.kt:ConsoleNavigationTest$openingAConsoleFromTheKernelMenuSharesTheNotebooksKernel</ID>
     <ID>NestedControlFlowDepth:ConsoleNavigationTest.kt:ConsoleNavigationTest$startAppWithOneNotebook</ID>
     <ID>NestedControlFlowDepth:ConsoleRecreationTest.kt:ConsoleRecreationTest$showTheShell</ID>
-    <ID>NestedControlFlowDepth:ConsoleScreenTest.kt:ConsoleScreenTest$capturesTheScreenScreenshotForEvidence</ID>
-    <ID>NestedControlFlowDepth:ConsoleScreenTest.kt:ConsoleScreenTest$showConsole</ID>
-    <ID>NestedControlFlowDepth:ConsoleTranscriptViewTest.kt:ConsoleTranscriptViewTest$anEntryWaitingOnInputDrawsAFieldThatAnswersIt</ID>
-    <ID>NestedControlFlowDepth:ConsoleTranscriptViewTest.kt:ConsoleTranscriptViewTest$capturesATranscriptScreenshotForEvidence</ID>
-    <ID>NestedControlFlowDepth:ConsoleTranscriptViewTest.kt:ConsoleTranscriptViewTest$eachEntrysInputIsDisplayed</ID>
-    <ID>NestedControlFlowDepth:ConsoleTranscriptViewTest.kt:ConsoleTranscriptViewTest$eachEntrysPromptShowsItsPositionInTheTranscript</ID>
-    <ID>NestedControlFlowDepth:ConsoleTranscriptViewTest.kt:ConsoleTranscriptViewTest$outputsRenderThroughTheReusedCellOutputsComposable</ID>
-    <ID>NestedControlFlowDepth:ConsoleTranscriptViewTest.kt:ConsoleTranscriptViewTest$showEntry</ID>
     <ID>NestedControlFlowDepth:ContributedDocumentTabTest.kt:ContributedDocumentTabTest$startApp</ID>
     <ID>NestedControlFlowDepth:DeletedTabTest.kt:DeletedTabTest$openTwoFiles</ID>
     <ID>NestedControlFlowDepth:DiagnosticGlyphFontScaleTest.kt:DiagnosticGlyphFontScaleTest$showPopup</ID>
-    <ID>NestedControlFlowDepth:DiagnosticsSectionTest.kt:DiagnosticsSectionTest$show</ID>
     <ID>NestedControlFlowDepth:DialogMarginTest.kt:DialogMarginTest$aWrappedDeleteDialogKeepsItsMarginToBothEdges</ID>
     <ID>NestedControlFlowDepth:DialogMarginTest.kt:DialogMarginTest$aWrappedDialogKeepsItsMarginToBothEdges</ID>
     <ID>NestedControlFlowDepth:DocumentOutlineNavigationTest.kt:DocumentOutlineNavigationTest$startAppWithOneNotebook</ID>
@@ -156,13 +132,6 @@
     <ID>NestedControlFlowDepth:ExtractProbeDeviceTest.kt:ExtractProbeDeviceTest$largeBufferExtract</ID>
     <ID>NestedControlFlowDepth:ExtractProbeDeviceTest.kt:ExtractProbeDeviceTest$parallelWrites</ID>
     <ID>NestedControlFlowDepth:FileChangedDialogTest.kt:FileChangedDialogTest$show</ID>
-    <ID>NestedControlFlowDepth:FileEditorAdoptsAReplacementTest.kt:FileEditorAdoptsAReplacementTest$showTheFile</ID>
-    <ID>NestedControlFlowDepth:FileEditorBreadcrumbTest.kt:FileEditorBreadcrumbTest$open</ID>
-    <ID>NestedControlFlowDepth:FileEditorCloseGateTest.kt:FileEditorCloseGateTest$show</ID>
-    <ID>NestedControlFlowDepth:FileEditorNotTextScreenTest.kt:FileEditorNotTextScreenTest$anImageShowsWhyItIsNotOpenedAndOffersNoField</ID>
-    <ID>NestedControlFlowDepth:FileEditorRevealTest.kt:FileEditorRevealTest$show</ID>
-    <ID>NestedControlFlowDepth:FileEditorSaveConflictScreenTest.kt:FileEditorSaveConflictScreenTest$showTheFileRewrittenUnderAnEdit</ID>
-    <ID>NestedControlFlowDepth:FileEditorSymbolRowTest.kt:FileEditorSymbolRowTest$open</ID>
     <ID>NestedControlFlowDepth:FocusRingEdgeProbe.kt:FocusRingEdgeProbe$show</ID>
     <ID>NestedControlFlowDepth:FocusRingTest.kt:FocusRingTest$assertFocusDrawsTheRing</ID>
     <ID>NestedControlFlowDepth:GnuConsoleScriptBridgeDeviceTest.kt:GnuConsoleScriptBridgeDeviceTest$aScriptWrittenWhileWatchingGetsMirrored</ID>
@@ -177,7 +146,6 @@
     <ID>NestedControlFlowDepth:LauncherScreenTest.kt:LauncherScreenTest$cardsInOneRowAreAsTallAsTheTallestAtTwiceTheFontScale</ID>
     <ID>NestedControlFlowDepth:LauncherScreenTest.kt:LauncherScreenTest$everyCardKeepsItsWholeLabelAtTwiceTheFontScale</ID>
     <ID>NestedControlFlowDepth:LeaveWorkspaceControlTest.kt:LeaveWorkspaceControlTest$strip</ID>
-    <ID>NestedControlFlowDepth:LicencesScreenTest.kt:LicencesScreenTest$startScreen</ID>
     <ID>NestedControlFlowDepth:ListGlyphFontScaleTest.kt:ListGlyphFontScaleTest$showExplorer</ID>
     <ID>NestedControlFlowDepth:ListGlyphFontScaleTest.kt:ListGlyphFontScaleTest$showSearchWithOneMatch</ID>
     <ID>NestedControlFlowDepth:LspSurfaceProbeTest.kt:LspSurfaceProbeTest$codeActionContext</ID>
@@ -216,7 +184,6 @@
     <ID>NestedControlFlowDepth:SearchSidePanelTest.kt:SearchSidePanelTest$whatWasFoundSurvivesThePanelLeavingComposition</ID>
     <ID>NestedControlFlowDepth:ServerBootProbeDeviceTest.kt:ServerBootProbeDeviceTest$repairRows</ID>
     <ID>NestedControlFlowDepth:SettingsNavigationTest.kt:SettingsNavigationTest$startApp</ID>
-    <ID>NestedControlFlowDepth:SettingsScreenTest.kt:SettingsScreenTest$startScreen</ID>
     <ID>NestedControlFlowDepth:ShellSidePaneTest.kt:ShellSidePaneTest$startSidePane</ID>
     <ID>NestedControlFlowDepth:SiblingProotServiceDeviceTest.kt:SiblingProotServiceDeviceTest$aRefusedSpawnAnswersInBand</ID>
     <ID>NestedControlFlowDepth:SiblingProotServiceDeviceTest.kt:SiblingProotServiceDeviceTest$aSpawnedGuestPrintsBack</ID>
@@ -227,17 +194,7 @@
     <ID>NestedControlFlowDepth:SidePanelRailFocusRingTest.kt:SidePanelRailFocusRingTest$showRail</ID>
     <ID>NestedControlFlowDepth:SidePanelRailTest.kt:SidePanelRailTest$aRailTooShortForItsItemsKeepsTheFootReachable</ID>
     <ID>NestedControlFlowDepth:SidePanelRailTest.kt:SidePanelRailTest$show</ID>
-    <ID>NestedControlFlowDepth:SpaceSettingsDialogDefaultKernelTest.kt:SpaceSettingsDialogDefaultKernelTest$show</ID>
-    <ID>NestedControlFlowDepth:SpaceSettingsDialogEnvironmentsTest.kt:SpaceSettingsDialogEnvironmentsTest$show</ID>
-    <ID>NestedControlFlowDepth:SpaceSettingsDialogHarnessesTest.kt:SpaceSettingsDialogHarnessesTest$show</ID>
-    <ID>NestedControlFlowDepth:SpaceSettingsDialogHarnessesTest.kt:SpaceSettingsDialogHarnessesTest$showScreen</ID>
-    <ID>NestedControlFlowDepth:SpaceSettingsDialogShellsTest.kt:SpaceSettingsDialogShellsTest$show</ID>
-    <ID>NestedControlFlowDepth:SpaceSettingsDialogStartupScriptTest.kt:SpaceSettingsDialogStartupScriptTest$aScriptIsNumberedAndColouredAsBash</ID>
-    <ID>NestedControlFlowDepth:SpaceSettingsDialogStartupScriptTest.kt:SpaceSettingsDialogStartupScriptTest$show</ID>
-    <ID>NestedControlFlowDepth:SpaceSettingsDialogThreadCapTest.kt:SpaceSettingsDialogThreadCapTest$show</ID>
-    <ID>NestedControlFlowDepth:SpaceSettingsDialogVariablesTest.kt:SpaceSettingsDialogVariablesTest$show</ID>
     <ID>NestedControlFlowDepth:SpacesHomeNavigationTest.kt:SpacesHomeNavigationTest$startApp</ID>
-    <ID>NestedControlFlowDepth:SpacesHomeScreenFontScaleTest.kt:SpacesHomeScreenFontScaleTest$showOnAPhoneAt</ID>
     <ID>NestedControlFlowDepth:StdioLanguageServerDeviceTest.kt:StdioLanguageServerDeviceTest$publishDiagnosticsFromRealPylsp_arrivesOnThePortStream</ID>
     <ID>NestedControlFlowDepth:StdioLanguageServerDeviceTest.kt:StdioLanguageServerDeviceTest$rangeFormattingOnSloppySpacing_answersAutopep8sWholeDocumentEdit</ID>
     <ID>NestedControlFlowDepth:StdioLanguageServerDeviceTest.kt:StdioLanguageServerDeviceTest$renameOnACallSite_answersTheWholeDocumentEdit</ID>

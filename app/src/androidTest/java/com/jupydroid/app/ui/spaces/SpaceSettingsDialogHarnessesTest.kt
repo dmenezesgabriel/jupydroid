@@ -24,7 +24,7 @@ import com.jupydroid.app.domain.model.CatalogVersion
 import com.jupydroid.app.domain.model.SpaceConfig
 import com.jupydroid.app.domain.model.defaultSpaceConfig
 import com.jupydroid.app.domain.port.SpaceShellEvent
-import com.jupydroid.app.theme.JupydroidTheme
+import com.jupydroid.app.ui.setThemedContent
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -271,16 +271,14 @@ class SpaceSettingsDialogHarnessesTest {
   ) = CatalogRowState(entry = entry, probe = probe, install = install, script = script)
 
   private fun show(state: CatalogInstallsState) {
-    compose.setContent {
-      JupydroidTheme {
-        SpaceSettingsDialog(
-          space = thesis,
-          harnesses = state,
-          onHarnessInstall = { installs += it },
-          onSave = {},
-          onDismiss = {},
-        )
-      }
+    compose.setThemedContent {
+      SpaceSettingsDialog(
+        space = thesis,
+        harnesses = state,
+        onHarnessInstall = { installs += it },
+        onSave = {},
+        onDismiss = {},
+      )
     }
   }
 
@@ -291,20 +289,18 @@ class SpaceSettingsDialogHarnessesTest {
     val kernelSpecs = FakeKernelSpecs()
     val spacesModel = SpacesViewModel(repository, servers, environments, kernelSpecs)
     val harnessesModel = CatalogInstallsViewModel(shell, scripts, CHAT_HARNESS_CATALOG)
-    compose.setContent {
-      JupydroidTheme {
-        SpacesHomeScreen(
-          repository,
-          servers,
-          environments,
-          kernelSpecs,
-          spaceShell = shell,
-          installScripts = scripts,
-          onOpen = {},
-          viewModel = spacesModel,
-          harnessesViewModel = harnessesModel,
-        )
-      }
+    compose.setThemedContent {
+      SpacesHomeScreen(
+        repository,
+        servers,
+        environments,
+        kernelSpecs,
+        spaceShell = shell,
+        installScripts = scripts,
+        onOpen = {},
+        viewModel = spacesModel,
+        harnessesViewModel = harnessesModel,
+      )
     }
     compose.waitUntil(TIMEOUT_MILLIS) { spacesModel.uiState.value.spaces.isNotEmpty() }
   }

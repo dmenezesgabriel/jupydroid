@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -91,6 +92,22 @@ class ThemedContentTest {
     assertEquals(askedWidth.value, laidOut.value, LAYOUT_TOLERANCE_DP)
   }
 
+  /** The phone-width form is a window and a font scale at once: the narrowest phone, at a grown font. */
+  @Test
+  fun thePhoneWidthAtTheGrownFontIsTheWindowAndTheDensityTheContentSees() {
+    var seenFontScale = 0f
+    compose.setThemedContentAtPhoneWidth(PHONE_FONT_SCALE) {
+      val density = LocalDensity.current
+      seenFontScale = density.fontScale
+      Box(Modifier.fillMaxWidth().testTag(CONTENT))
+    }
+
+    compose.waitForIdle()
+
+    assertEquals(PHONE_WIDTH.value, laidOutWidth().value, LAYOUT_TOLERANCE_DP)
+    assertEquals(PHONE_FONT_SCALE, seenFontScale)
+  }
+
   /** The width the layout gave the fixture's content, one link per expression. */
   private fun laidOutWidth(): Dp {
     val node = compose.onNodeWithTag(CONTENT)
@@ -104,5 +121,8 @@ class ThemedContentTest {
     /** A dp is 1-3 px depending on the device's density, so a laid-out width lands within one. */
     const val LAYOUT_TOLERANCE_DP = 1f
     val SIZE = DpSize(320.dp, 640.dp)
+
+    /** The system's largest standard font size, which is what a fixed-height control is measured against. */
+    const val PHONE_FONT_SCALE = 2f
   }
 }

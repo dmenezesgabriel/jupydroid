@@ -1,9 +1,13 @@
 package com.jupydroid.app.ui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import com.jupydroid.app.theme.JupydroidTheme
 
@@ -41,3 +45,21 @@ internal fun ComposeContentTestRule.setThemedContent(darkTheme: Boolean, content
  */
 internal fun ComposeContentTestRule.setThemedContentAt(size: DpSize, content: @Composable () -> Unit) =
   setThemedContent { DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(size), content) }
+
+/**
+ * [setThemedContent] in a [width]-wide window at a user font [scale]: the narrowest phone the app
+ * is laid out for, at the size the system's "Font size" setting hands it.
+ *
+ * The window leads and the scale follows, which is the order every font-scale test arranged by
+ * hand: a narrow box forces the row to its threshold, and the scale then decides what has to fit
+ * inside that threshold.
+ *
+ * ```
+ * setThemedContentAtPhoneWidth(fontScale) { SettingsScreen(...) }
+ * ```
+ */
+internal fun ComposeContentTestRule.setThemedContentAtPhoneWidth(
+  scale: Float,
+  width: Dp = PHONE_WIDTH,
+  content: @Composable () -> Unit,
+) = setThemedContent { Box(Modifier.requiredWidth(width)) { AtFontScale(scale, content) } }
