@@ -22,13 +22,15 @@ import kotlinx.serialization.json.jsonPrimitive
  */
 internal object KernelDebugEvents {
   fun eventOf(frame: String): DebugEvent? =
-    JupyterFrame.any(frame)?.takeIf { it.msgType() == "debug_event" }?.content()?.let { content ->
-      when (content["event"]?.jsonPrimitive?.content) {
-        "stopped" -> DebugEvent.Stopped(threadId = content.threadId())
-        "continued" -> DebugEvent.Continued
-        else -> null
-      }
-    }
+    JupyterFrame.any(frame)?.takeIf { it.msgType() == "debug_event" }?.content()?.let(::debugEventOf)
+
+  /** The two events phone scope keeps; any other DAP event is dropped rather than surfaced. */
+  private fun debugEventOf(content: JsonObject): DebugEvent? {
+    val event = content["event"]?.jsonPrimitive?.content
+    if (event == "stopped") return DebugEvent.Stopped(threadId = content.threadId())
+    val continued = DebugEvent.Continued
+    return continued.takeIf { event == "continued" }
+  }
 
   private fun JsonObject.threadId(): Int = get("body")?.jsonObject?.get("threadId")?.jsonPrimitive?.intOrNull ?: 0
 }

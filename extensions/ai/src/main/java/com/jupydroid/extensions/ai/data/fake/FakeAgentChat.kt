@@ -77,11 +77,13 @@ class FakeAgentChat(
   /** What the [selected] persona offers; none while nothing is. */
   private fun showState() {
     val on = selected != null
+    val settings = offeredSettings.takeIf { on }
+    val offeredCommands = commands.takeIf { on }
     shown.update {
       it.copy(
-        agentModels = if (on) offeredModels else AgentModels(),
-        agentSettings = if (on) offeredSettings else emptyList(),
-        agentCommands = if (on) commands else emptyList(),
+        agentModels = offeredModels.takeIf { on } ?: AgentModels(),
+        agentSettings = settings.orEmpty(),
+        agentCommands = offeredCommands.orEmpty(),
       )
     }
   }
@@ -90,8 +92,12 @@ class FakeAgentChat(
   override suspend fun choose(call: ToolCall, option: PermissionOption) {
     val holding = shown.value.messages.find { message -> message.toolCalls.any { it.awaits(call) } }
       ?: throw ToolCallChoiceException(call, option, "nothing waits on it")
-    val resolved = holding.toolCalls.map {
-      if (it.awaits(call)) it.copy(permission = ToolCallPermission.Resolved(option)) else it
+    val held = holding.toolCalls
+    val resolved = held.map {
+      when (it.awaits(call)) {
+        true -> it.copy(permission = ToolCallPermission.Resolved(option))
+        false -> it
+      }
     }
     shown.update { it.with(holding.copy(toolCalls = resolved)) }
   }

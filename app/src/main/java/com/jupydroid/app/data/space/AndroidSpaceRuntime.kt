@@ -28,6 +28,7 @@ fun spaceRuntime(
   dnsServers = androidDnsServerSource(context),
   variables = settings.spaceProcessVariables(),
   terminalShell = settings.terminalShell,
+  defaultKernel = settings.defaultKernel,
 )
 
 /** [space]'s writable directories under the app's `files/spaces/`. */

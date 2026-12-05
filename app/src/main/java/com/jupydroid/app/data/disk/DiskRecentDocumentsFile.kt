@@ -53,7 +53,8 @@ class DiskRecentDocumentsFile(private val stateDir: File, private val json: Json
     val (own, others) = readAll().partition { it.spaceId() == spaceId }
     val stored = own.map { it.toDomain() }
     val updated = transform(stored)
-    if (updated != stored) write(others + updated.map { it.stored(spaceId) })
+    val replacement = others + updated.map { it.stored(spaceId) }
+    if (updated != stored) write(replacement)
     updated
   }
 
@@ -86,4 +87,4 @@ private fun StoredRecent.spaceId(): String = space ?: BASE_SPACE.id
 private fun RecentDocument.stored(spaceId: String) = StoredRecent(path, kind == WorkspaceEntryKind.DIRECTORY, spaceId)
 
 private fun StoredRecent.toDomain() =
-  RecentDocument(path, if (directory) WorkspaceEntryKind.DIRECTORY else WorkspaceEntryKind.FILE)
+  RecentDocument(path, WorkspaceEntryKind.DIRECTORY.takeIf { directory } ?: WorkspaceEntryKind.FILE)

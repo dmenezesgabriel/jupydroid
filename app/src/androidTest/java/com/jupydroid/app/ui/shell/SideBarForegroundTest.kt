@@ -24,11 +24,11 @@ import com.jupydroid.app.data.fake.FakeWorkspaceSearcher
 import com.jupydroid.app.domain.model.BASE_SPACE
 import com.jupydroid.app.domain.model.KernelSessionRegistry
 import com.jupydroid.app.theme.ChromePalette
-import com.jupydroid.app.theme.JupydroidTheme
 import com.jupydroid.app.theme.chromePalette
 import com.jupydroid.app.ui.environments.EnvironmentsPanelViewModel
 import com.jupydroid.app.ui.environments.EnvironmentsSidePanel
 import com.jupydroid.app.ui.environments.NO_ENVIRONMENTS
+import com.jupydroid.app.ui.setThemedContent
 import com.jupydroid.app.ui.textLayout
 import com.jupydroid.extension.api.SidePanelContribution
 import com.jupydroid.extension.api.SidePanelHost
@@ -142,11 +142,9 @@ class SideBarForegroundTest {
     assertEquals(chrome.sideBarForeground, drawn)
   }
 
-  private fun show(panel: @Composable () -> Unit) = compose.setContent {
-    JupydroidTheme(darkTheme = true) {
-      ChromeCapture { chrome = it }
-      panel()
-    }
+  private fun show(panel: @Composable () -> Unit) = compose.setThemedContent(darkTheme = true) {
+    ChromeCapture { chrome = it }
+    panel()
   }
 
   @Composable

@@ -106,12 +106,18 @@ class BaseSpaceKernelGateway(
  * replaced, so it is the one that can say so - the alternative is what the tablet measured
  * before this existed: a websocket upgrade answered `404 Not Found` for a kernel id the fresh
  * server never issued.
+ *
+ * **[ids] and [trackedSockets] are one invariant under [state]'s monitor**: a reset clears the set
+ * and swaps the sockets as one step, or a session minted while another call resets them is refused
+ * on its next use. The monitor is never held across a suspension - the server lookup and the
+ * registry's cascade both run outside it (ADR-0185).
  */
 private class IssuedSessions(
   private val sharedSockets: PerRunningServer<KernelSockets>,
   private val gatewayFor: (KernelSockets) -> KernelGateway,
   private val registry: KernelSessionRegistry,
 ) {
+  private val state = Any()
   private val ids = mutableSetOf<String>()
 
   // The last KernelSockets seen, not a count of servers started: `sockets` is shared with
@@ -120,13 +126,14 @@ private class IssuedSessions(
   private var trackedSockets: KernelSockets? = null
 
   fun minted(id: String) {
-    ids += id
+    synchronized(state) { ids += id }
   }
 
   /** The running gateway, for a session it actually knows; [StaleKernelSessionException] if not. */
   suspend fun gatewayKnowing(session: KernelSession): KernelGateway {
     val gateway = currentGateway()
-    if (session.id !in ids) throw StaleKernelSessionException(session.id)
+    val issued = synchronized(state) { session.id in ids }
+    if (!issued) throw StaleKernelSessionException(session.id)
     return gateway
   }
 
@@ -139,20 +146,23 @@ private class IssuedSessions(
    * closing a websocket that no longer exists, or deleting a session nothing is holding.
    */
   suspend fun endingIfStillLive(session: KernelSession, end: suspend (KernelGateway) -> Unit) {
-    if (!ids.remove(session.id)) return
+    val stillLive = synchronized(state) { ids.remove(session.id) }
+    if (!stillLive) return
     sharedSockets.liveOrNull()?.let { end(gatewayFor(it)) }
   }
 
   /** [ids] is cleared the moment a different [KernelSockets] shows up, from either side. */
   suspend fun currentGateway(): KernelGateway {
     val sockets = sharedSockets.get()
-    if (sockets !== trackedSockets) {
+    val replaced = synchronized(state) {
+      if (sockets === trackedSockets) return@synchronized false
       ids.clear()
-      // The replaced server's sessions went with it, and whoever still holds one lands on
-      // No Kernel now rather than at its next use - `runningChanged` over a generation gap.
-      registry.endAll()
       trackedSockets = sockets
+      true
     }
+    // The replaced server's sessions went with it, and whoever still holds one lands on
+    // No Kernel now rather than at its next use - `runningChanged` over a generation gap.
+    if (replaced) registry.endAll()
     return gatewayFor(sockets)
   }
 }

@@ -17,23 +17,40 @@ import org.jsoup.nodes.TextNode
 internal fun Element.childInlines(): List<RichInline> =
   childNodes().filterNot { it.isIgnored() }.flatMap { it.asInlines() }.trimEdges()
 
-internal fun Node.asInlines(): List<RichInline> = when (this) {
-  is TextNode -> listOfNotNull(text().takeIf { it.isNotEmpty() }?.let(RichInline::Text))
-  is Element -> markedInlines()
-  else -> emptyList()
+internal fun Node.asInlines(): List<RichInline> {
+  val text = (this as? TextNode)?.let { textInlines(it) }
+  val marked = (this as? Element)?.let { it.markedInlines() }
+  return text ?: marked.orEmpty()
 }
 
-private fun Element.markedInlines(): List<RichInline> = when (tagName()) {
-  "b", "strong" -> listOf(RichInline.StrongEmphasis(childInlines()))
-  "i", "em", "cite", "var" -> listOf(RichInline.Emphasis(childInlines()))
-  "code", "kbd", "samp", "tt" -> listOf(RichInline.Code(wholeText()))
-  "a" -> listOf(RichInline.Link(attr("href"), childInlines()))
-  "br" -> listOf(RichInline.HardLineBreak)
-  "img" -> listOf(asImage())
-  // Anything unrecognised - span, font, u, sup - contributes its content and no mark of its
-  // own, which is what dropping an unsupported wrapper should look like.
-  else -> childInlines()
+/** A text node's own run, or nothing when it is only spacing. */
+private fun textInlines(node: TextNode): List<RichInline> {
+  val text = node.text()
+  val nonEmpty = text.takeIf { it.isNotEmpty() }
+  return listOfNotNull(nonEmpty?.let(RichInline::Text))
 }
+
+private fun Element.markedInlines(): List<RichInline> {
+  val build = TAG_INLINES[tagName()]
+  return build?.invoke(this) ?: childInlines()
+}
+
+/** One builder per recognised tag; anything else contributes its content and no mark of its own. */
+private val TAG_INLINES: Map<String, (Element) -> List<RichInline>> = mapOf(
+  "b" to { element -> listOf(RichInline.StrongEmphasis(element.childInlines())) },
+  "strong" to { element -> listOf(RichInline.StrongEmphasis(element.childInlines())) },
+  "i" to { element -> listOf(RichInline.Emphasis(element.childInlines())) },
+  "em" to { element -> listOf(RichInline.Emphasis(element.childInlines())) },
+  "cite" to { element -> listOf(RichInline.Emphasis(element.childInlines())) },
+  "var" to { element -> listOf(RichInline.Emphasis(element.childInlines())) },
+  "code" to { element -> listOf(RichInline.Code(element.wholeText())) },
+  "kbd" to { element -> listOf(RichInline.Code(element.wholeText())) },
+  "samp" to { element -> listOf(RichInline.Code(element.wholeText())) },
+  "tt" to { element -> listOf(RichInline.Code(element.wholeText())) },
+  "a" to { element -> listOf(RichInline.Link(element.attr("href"), element.childInlines())) },
+  "br" to { _ -> listOf(RichInline.HardLineBreak) },
+  "img" to { element -> listOf(element.asImage()) },
+)
 
 /**
  * An `<img>` as the image a markdown `![]()` is, its `src` carried as written for the resolver where
@@ -82,6 +99,6 @@ internal fun List<RichInline>.trimEdges(): List<RichInline> {
 private fun RichInline.isBlankText(): Boolean = this is RichInline.Text && text.isBlank()
 
 private fun RichInline.mapText(transform: (String) -> String): RichInline =
-  if (this is RichInline.Text) RichInline.Text(transform(text)) else this
+  (this as? RichInline.Text)?.let { RichInline.Text(transform(it.text)) } ?: this
 
 private val IGNORED_TAGS = setOf("style", "script", "head", "title", "meta", "link")

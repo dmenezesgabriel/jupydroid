@@ -111,5 +111,6 @@ fun MatchedLine.rangeIn(text: String): IntRange? {
 private fun List<String>.startOf(match: MatchedLine): Int? {
   val line = getOrNull(match.line - 1) ?: return null
   // Every earlier line and the newline that ended it.
-  return if (match.range.last >= line.length) null else take(match.line - 1).sumOf { it.length + 1 }
+  val sum = take(match.line - 1).sumOf { it.length + 1 }
+  return sum.takeIf { match.range.last < line.length }
 }

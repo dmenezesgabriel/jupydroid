@@ -23,7 +23,10 @@ import com.jupydroid.extension.api.FocusRingTextButton
 internal fun InterpreterRow(interpreter: SpaceInterpreter, enabled: Boolean, onRegister: (String) -> Unit) {
   Column(Modifier.padding(top = Spacing.xs)) {
     Text(interpreter.path, style = MaterialTheme.typography.bodyMedium)
-    Text(if (interpreter.isGnu) "glibc interpreter" else "musl interpreter", style = MaterialTheme.typography.bodySmall)
+    Text(
+      "glibc interpreter".takeIf { interpreter.isGnu } ?: "musl interpreter",
+      style = MaterialTheme.typography.bodySmall,
+    )
     interpreter.registeredAs?.let {
       Text(registeredLabel(it), style = MaterialTheme.typography.bodySmall)
       return@Column

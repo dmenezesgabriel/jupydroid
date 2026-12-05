@@ -37,23 +37,41 @@ fun ConsoleActionsMenu(onClear: () -> Unit, onInterrupt: () -> Unit, running: Bo
     FocusRingIconButton(onClick = { open = true }) {
       Icon(Icons.Filled.MoreVert, contentDescription = "Console actions")
     }
-    DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-      FocusRingDropdownMenuItem(
-        text = { Text(INTERRUPT_KERNEL) },
-        enabled = running,
-        onClick = {
-          open = false
-          onInterrupt()
-        },
-      )
-      FocusRingDropdownMenuItem(
-        text = { Text(CLEAR_CONSOLE_CELLS) },
-        onClick = {
-          open = false
-          onClear()
-        },
-      )
-    }
+    ConsoleMenuRows(
+      open = open,
+      onDismiss = { open = false },
+      onClear = onClear,
+      onInterrupt = onInterrupt,
+      running = running,
+    )
+  }
+}
+
+/** The overflow's rows, each closing the menu before it asks - `onClick` then the command. */
+@Composable
+private fun ConsoleMenuRows(
+  open: Boolean,
+  onDismiss: () -> Unit,
+  onClear: () -> Unit,
+  onInterrupt: () -> Unit,
+  running: Boolean,
+) {
+  DropdownMenu(expanded = open, onDismissRequest = onDismiss) {
+    FocusRingDropdownMenuItem(
+      text = { Text(INTERRUPT_KERNEL) },
+      enabled = running,
+      onClick = {
+        onDismiss()
+        onInterrupt()
+      },
+    )
+    FocusRingDropdownMenuItem(
+      text = { Text(CLEAR_CONSOLE_CELLS) },
+      onClick = {
+        onDismiss()
+        onClear()
+      },
+    )
   }
 }
 

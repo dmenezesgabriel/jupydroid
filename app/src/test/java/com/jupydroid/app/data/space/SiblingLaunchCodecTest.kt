@@ -85,6 +85,38 @@ class SiblingLaunchCodecTest {
     assertNull(SiblingLaunchCodec.readFrame(ByteArrayInputStream(byteArrayOf())))
   }
 
+  @Test
+  fun aFrameLengthPastTheCapIsRefusedBeforeItIsAllocated() {
+    // 1 is the stdin frame's type byte on the wire (`SiblingLaunchCodec.writeFrame`).
+    val wire = frameHeader(type = 1, length = SiblingLaunchCodec.MAX_FRAME_BYTES + 1)
+
+    val refusal = runCatching { SiblingLaunchCodec.readFrame(ByteArrayInputStream(wire)) }.exceptionOrNull()
+
+    assertTrue("$refusal", refusal is MalformedSpawnRequest)
+    assertTrue("$refusal", refusal!!.message!!.contains("${SiblingLaunchCodec.MAX_FRAME_BYTES + 1}"))
+    assertTrue("$refusal", refusal.message!!.contains("${SiblingLaunchCodec.MAX_FRAME_BYTES}"))
+  }
+
+  @Test
+  fun aNegativeFrameLengthIsRefusedAsMalformed() {
+    val wire = frameHeader(type = 1, length = -1)
+
+    val refusal = runCatching { SiblingLaunchCodec.readFrame(ByteArrayInputStream(wire)) }.exceptionOrNull()
+
+    assertTrue("$refusal", refusal is MalformedSpawnRequest)
+    assertTrue("$refusal", refusal!!.message!!.contains("-1"))
+  }
+
+  /** A type byte and a declared length with no payload: a reader must judge the length before reading it. */
+  private fun frameHeader(type: Int, length: Int): ByteArray {
+    val out = ByteArrayOutputStream()
+    out.write(type)
+    val lengthBytes = ByteBuffer.allocate(Int.SIZE_BYTES)
+    lengthBytes.putInt(length)
+    out.write(lengthBytes.array())
+    return out.toByteArray()
+  }
+
   private fun refusalOf(wire: ByteArrayOutputStream) = refusalOf(wire.toByteArray())
 
   private fun refusalOf(bytes: ByteArray) =
@@ -94,7 +126,7 @@ class SiblingLaunchCodecTest {
     is SiblingFrame.Stdin -> assertArrayEquals(sent.bytes, (got as SiblingFrame.Stdin).bytes)
     is SiblingFrame.Stdout -> assertArrayEquals(sent.bytes, (got as SiblingFrame.Stdout).bytes)
     is SiblingFrame.Stderr -> assertArrayEquals(sent.bytes, (got as SiblingFrame.Stderr).bytes)
-    else -> assertEquals(sent, got)
+    SiblingFrame.StdinEof, is SiblingFrame.Signal, is SiblingFrame.Exited -> assertEquals(sent, got)
   }
 
   private fun writeRaw(out: ByteArrayOutputStream, header: String) {

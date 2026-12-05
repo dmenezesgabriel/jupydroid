@@ -152,19 +152,27 @@ internal fun TableOfContentsRows(
  */
 @Composable
 private fun TocRowDisclosure(row: TocRow, onToggleCollapsed: ((String) -> Unit)?) {
+  // One link each: the indent, the disclosure's own column, then whatever draws in it.
   val indent = Modifier.padding(start = tocIndent(row.heading.level))
+  val column = indent.width(TOC_DISCLOSURE_WIDTH)
   if (onToggleCollapsed == null || !row.ownsSection) {
-    Spacer(modifier = indent.width(TOC_DISCLOSURE_WIDTH))
+    Spacer(modifier = column)
     return
   }
   FocusRingIconButton(
     onClick = { onToggleCollapsed(row.heading.key) },
-    modifier = indent.width(TOC_DISCLOSURE_WIDTH).semantics {
-      contentDescription = if (row.collapsed) "Expand ${row.heading.text}" else "Collapse ${row.heading.text}"
+    modifier = column.semantics {
+      contentDescription = when (row.collapsed) {
+        true -> "Expand ${row.heading.text}"
+        false -> "Collapse ${row.heading.text}"
+      }
     },
   ) {
     Icon(
-      imageVector = if (row.collapsed) Icons.Filled.ChevronRight else Icons.Filled.ExpandMore,
+      imageVector = when (row.collapsed) {
+        true -> Icons.Filled.ChevronRight
+        false -> Icons.Filled.ExpandMore
+      },
       contentDescription = null,
       tint = MaterialTheme.colorScheme.primary,
     )

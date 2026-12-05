@@ -21,8 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.collapse
-import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -31,6 +29,7 @@ import com.jupydroid.app.domain.model.RecentDocument
 import com.jupydroid.app.domain.model.WorkspaceEntryKind
 import com.jupydroid.app.theme.Spacing
 import com.jupydroid.app.ui.Twistie
+import com.jupydroid.app.ui.announceToggle
 import com.jupydroid.app.ui.shell.MINIMUM_TAP_TARGET
 import com.jupydroid.extension.api.glyphBesideText
 
@@ -58,16 +57,19 @@ internal fun LazyListScope.recentsSection(
   item(key = RECENTS_HEADING_KEY, contentType = RECENTS_HEADING_KEY) {
     RecentsHeading(collapsed = collapsed, onToggle = onToggle, onClear = onClear)
   }
-  if (!collapsed) {
-    // Keys are namespaced: at the root a recent and a listing row can hold the same path, and two
-    // items sharing a key inside one LazyColumn is a crash rather than a cosmetic clash.
-    items(recents, key = { "recent:${it.path}" }, contentType = { RECENTS_ROW_TYPE }) { document ->
-      RecentRow(document = document, onOpen = { onOpen(document) })
-    }
-  }
+  if (!collapsed) recentsItems(recents, onOpen)
   // The divider is drawn either way: shut, the heading still has to be parted from the listing
   // under it - and [itemsAboveTheListing] counts it in both states for the same reason.
   item(key = RECENTS_DIVIDER_KEY, contentType = RECENTS_DIVIDER_KEY) { HorizontalDivider() }
+}
+
+/** One row per recent, each opening the document it names. */
+private fun LazyListScope.recentsItems(recents: List<RecentDocument>, onOpen: (RecentDocument) -> Unit) {
+  // Keys are namespaced: at the root a recent and a listing row can hold the same path, and two
+  // items sharing a key inside one LazyColumn is a crash rather than a cosmetic clash.
+  items(recents, key = { "recent:${it.path}" }, contentType = { RECENTS_ROW_TYPE }) { document ->
+    RecentRow(document = document, onOpen = { onOpen(document) })
+  }
 }
 
 /**
@@ -77,10 +79,10 @@ internal fun LazyListScope.recentsSection(
  * neighbour, which looks exactly like the defect the scroll exists to fix (audit A3). A
  * [collapsed] section emits no rows at all, so it counts as those two and nothing else.
  */
-internal fun itemsAboveTheListing(recents: Int, collapsed: Boolean): Int = when {
-  recents == 0 -> 0
-  collapsed -> HEADING_AND_DIVIDER
-  else -> recents + HEADING_AND_DIVIDER
+internal fun itemsAboveTheListing(recents: Int, collapsed: Boolean): Int {
+  if (recents == 0) return 0
+  val counted = recents.takeUnless { collapsed } ?: 0
+  return counted + HEADING_AND_DIVIDER
 }
 
 /**
@@ -112,18 +114,8 @@ private fun RecentsHeading(collapsed: Boolean, onToggle: () -> Unit, onClear: ()
       // walking a chevron and a label - and so a flow has one string to address the heading by.
       .semantics(mergeDescendants = true) {
         role = Role.Button
-        stateDescription = if (collapsed) COLLAPSED else EXPANDED
-        if (collapsed) {
-          expand {
-            onToggle()
-            true
-          }
-        } else {
-          collapse {
-            onToggle()
-            true
-          }
-        }
+        stateDescription = COLLAPSED.takeIf { collapsed } ?: EXPANDED
+        announceToggle(collapsed = collapsed, onToggle = onToggle)
       }
       .clickable(onClick = onToggle)
       // 8dp of lead, which is what the reference gives a header whose twistie is not drawn
@@ -171,8 +163,11 @@ private fun RecentRow(document: RecentDocument, onOpen: () -> Unit) {
     verticalAlignment = Alignment.CenterVertically,
   ) {
     Icon(
-      imageVector = if (directory) Icons.Filled.Folder else Icons.Filled.History,
-      contentDescription = if (directory) "Recent folder" else "Recent file",
+      imageVector = when (directory) {
+        true -> Icons.Filled.Folder
+        false -> Icons.Filled.History
+      },
+      contentDescription = "Recent folder".takeIf { directory } ?: "Recent file",
       tint = MaterialTheme.colorScheme.onSurfaceVariant,
       modifier = Modifier.size(glyph).testTag(RECENT_ROW_ICON_TAG),
     )

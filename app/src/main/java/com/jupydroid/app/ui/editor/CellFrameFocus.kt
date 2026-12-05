@@ -113,17 +113,19 @@ internal fun Modifier.headCellFrame(
 @Composable
 internal fun Modifier.cellChromeTap(enabled: Boolean, cellId: String, onChromeTap: () -> Unit): Modifier {
   val tap by rememberUpdatedState(onChromeTap)
-  val tapped = if (enabled) {
-    pointerInput(Unit) {
-      awaitEachGesture {
-        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-        tap()
-      }
-    }
-  } else {
-    this
+  val tapped = when (enabled) {
+    true -> chromeTapGesture(tap)
+    false -> this
   }
   return semantics { cellFrameId = cellId }.then(tapped)
+}
+
+/** The chrome's own tap: the first down is read, never consumed, and the frame is told. */
+private fun Modifier.chromeTapGesture(tap: () -> Unit): Modifier = pointerInput(Unit) {
+  awaitEachGesture {
+    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+    tap()
+  }
 }
 
 /**

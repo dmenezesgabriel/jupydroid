@@ -52,9 +52,15 @@ private fun FailedAct(act: ScriptActState.Failed, failedLabel: String) {
       color = MaterialTheme.colorScheme.error,
     )
     if (act.excerpt.isNotEmpty()) {
-      SelectionContainer { Text(act.excerpt, style = codeTextStyle()) }
+      ScriptExcerpt(act.excerpt)
     }
   }
+}
+
+/** A selectable excerpt of a failed run, so the reader can copy it into the terminal. */
+@Composable
+private fun ScriptExcerpt(text: String) {
+  SelectionContainer { Text(text, style = codeTextStyle()) }
 }
 
 @Composable

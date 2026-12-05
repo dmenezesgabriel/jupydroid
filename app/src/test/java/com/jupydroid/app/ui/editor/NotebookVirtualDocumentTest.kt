@@ -117,6 +117,16 @@ class NotebookVirtualDocumentTest {
     assertEquals(6, document.cellOffsetOf("c2", LanguagePosition(4, 6)))
   }
 
+  /** A position that lands on an earlier cell or past the cell's own lines is not this cell's. */
+  @Test
+  fun cellOffsetOf_aPositionOutsideTheCell_isNull() {
+    val document = documentOf(code("c1", "a\nb"), code("c2", "print(undef_name)"))
+
+    // c2 owns virtual line 4 alone: line 0 is c1's and line 5 is past the cell.
+    assertNull(document.cellOffsetOf("c2", LanguagePosition(0, 1)))
+    assertNull(document.cellOffsetOf("c2", LanguagePosition(5, 0)))
+  }
+
   @Test
   fun cellOffsetOfClamped_aRangeEndingPastTheCell_clampsToTheCellsEnd() {
     val document = documentOf(code("c1", "a\nb"), code("c2", "print(undef_name)"))
@@ -130,6 +140,14 @@ class NotebookVirtualDocumentTest {
     )
     assertEquals(6, document.cellOffsetOfClamped("c2", LanguagePosition(4, 6)))
     assertNull(document.cellOffsetOfClamped("no-such-cell", LanguagePosition(0, 0)))
+  }
+
+  /** Before the cell's first line the range start clamps to its first character, not its end. */
+  @Test
+  fun cellOffsetOfClamped_aPositionBeforeTheCell_isItsStart() {
+    val document = documentOf(code("c1", "a\nb"), code("c2", "print(undef_name)"))
+
+    assertEquals(0, document.cellOffsetOfClamped("c2", LanguagePosition(0, 2)))
   }
 
   // --- The range a format ask sends, and the slice its answer lands as -------------------
@@ -207,6 +225,15 @@ class NotebookVirtualDocumentTest {
 
     assertNull(document.cellSourceAfterEdits("c1", emptyList()))
     assertNull(document.cellSourceAfterEdits("m1", listOf(edit(0, 0, 1, 0, "x = 1\n"))))
+  }
+
+  /** A position with a negative line or character is one no answer can mean, so it is refused. */
+  @Test
+  fun cellSourceAfterEdits_aNegativePosition_isRefused() {
+    val document = documentOf(code("c1", "x=1"), code("c2", "y=2"))
+
+    assertNull(document.cellSourceAfterEdits("c2", listOf(edit(-1, 0, 3, 0, "y = 2\n"))))
+    assertNull(document.cellSourceAfterEdits("c2", listOf(edit(3, -1, 3, 3, "y = 2"))))
   }
 
   /**

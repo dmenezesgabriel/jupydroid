@@ -47,11 +47,9 @@ fun CatalogEntry.probeScript(): String = """
 fun CatalogEntry.presenceFromProbe(lines: List<String>): CatalogPresence? {
   val marks = lines.filter { it.startsWith(PROBE_MARK_PREFIX) }
   val rc = completedRun(marks)
-  return when {
-    PROBE_ABSENT in marks -> CatalogPresence.NotInstalled
-    rc == null -> null
-    else -> verdictFor(lines, rc)
-  }
+  val notInstalled = CatalogPresence.NotInstalled
+  val absent = notInstalled.takeIf { PROBE_ABSENT in marks }
+  return absent ?: rc?.let { verdictFor(lines, it) }
 }
 
 /** The `--version` exit status, or null when the markers don't describe a finished run. */
@@ -60,7 +58,7 @@ private fun completedRun(marks: List<String>): Int? {
   val rc = marks.firstOrNull { it.startsWith(PROBE_RC) }
     ?.removePrefix(PROBE_RC)
     ?.toIntOrNull()
-  return if (found) rc else null
+  return rc.takeIf { found }
 }
 
 /** The consumer's verdict on a finished probe run: installed or incompatible, by its own rules. */
@@ -68,7 +66,7 @@ private fun CatalogEntry.verdictFor(lines: List<String>, rc: Int): CatalogPresen
   val version = versionPrinted(lines, rc)
   val range = requiredVersion ?: return CatalogPresence.Installed(version)
   val accepted = version != null && range.contains(version)
-  return if (accepted) CatalogPresence.Installed(version) else CatalogPresence.Incompatible(version)
+  return CatalogPresence.Installed(version).takeIf { accepted } ?: CatalogPresence.Incompatible(version)
 }
 
 /** The first `X.Y.Z` outside the probe's own lines, or null when `--version` did not exit 0. */

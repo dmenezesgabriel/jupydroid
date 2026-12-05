@@ -15,6 +15,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerId
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -143,33 +145,55 @@ internal fun Modifier.gutterGestures(
   layout: TextLayoutResult?,
   onGutterTap: (line: Int) -> Unit,
   onGutterLongPress: (line: Int) -> Unit,
-): Modifier = pointerInput(metrics.widthPx, layout, metrics.starts) {
-  detectGutterTap(
-    metrics.widthPx,
-    onTap = { y -> layout?.let { onGutterTap(it.lineNumberAt(y, metrics.starts)) } },
-    // Asked before `onTap` runs, so a long-press on a line that *was* armed still counts as
-    // one even though `onTap`'s own toggle disarms it in the same gesture.
-    wasArmed = { y ->
-      layout?.let { metrics.currentArmed.value.containsKey(it.lineNumberAt(y, metrics.starts)) } == true
-    },
-    onLongPress = { y -> layout?.let { onGutterLongPress(it.lineNumberAt(y, metrics.starts)) } },
-  )
+): Modifier {
+  /** The logical line [y] falls on, or null when there is no text layout yet. */
+  fun lineAtOrNull(y: Float): Int? = layout?.let { it.lineNumberAt(y, metrics.starts) }
+
+  /** Whether [y]'s line already carries a breakpoint - asked once, at press. */
+  fun isArmed(y: Float): Boolean {
+    val line = lineAtOrNull(y) ?: return false
+    val current = metrics.currentArmed
+    val armed = current.value
+    return armed.containsKey(line)
+  }
+  return pointerInput(metrics.widthPx, layout, metrics.starts) {
+    detectGutterTap(
+      metrics.widthPx,
+      onTap = { y -> lineAtOrNull(y)?.let(onGutterTap) },
+      // Asked before `onTap` runs, so a long-press on a line that *was* armed still counts as
+      // one even though `onTap`'s own toggle disarms it in the same gesture.
+      wasArmed = ::isArmed,
+      onLongPress = { y -> lineAtOrNull(y)?.let(onGutterLongPress) },
+    )
+  }
 }
 
 /** The numbers, the breakpoint marks and the stopped-line wash both [lineNumbers] and [GutterOverlay] paint. */
-internal fun Modifier.gutterDrawing(metrics: GutterMetrics, layout: TextLayoutResult?, stoppedLine: Int?): Modifier =
-  drawBehind {
-    if (layout == null) return@drawBehind
-    stoppedLine?.let { drawStoppedLineBackground(it, metrics.starts, layout, metrics.palette, size.width) }
-    metrics.numbers.forEachIndexed { index, number ->
-      val top = layout.getLineTop(layout.getLineForOffset(metrics.starts[index]))
+internal fun Modifier.gutterDrawing(metrics: GutterMetrics, layout: TextLayoutResult?, stoppedLine: Int?): Modifier {
+  /** The line numbers and their breakpoint marks, one row at a time. */
+  fun DrawScope.drawGutterNumbers(textLayout: TextLayoutResult) {
+    val numbers = metrics.numbers
+    numbers.forEachIndexed { index, number ->
+      val start = metrics.starts[index]
+      val line = textLayout.getLineForOffset(start)
+      val top = textLayout.getLineTop(line)
       // Right-aligned past the breakpoint column, so the digits line up with each other rather
       // than with the code - always drawn now, whether or not the line carries a breakpoint.
-      val x = (metrics.digitsPx - number.size.width).toFloat()
+      val size = number.size
+      val x = (metrics.digitsPx - size.width).toFloat()
       drawText(number, topLeft = Offset(x, top))
-      metrics.armed[index + 1]?.let { drawBreakpointMark(it, metrics, top, number.size.height.toFloat()) }
+      val armed = metrics.armed
+      val mark = armed[index + 1]
+      val height = size.height
+      mark?.let { drawBreakpointMark(it, metrics, top, height.toFloat()) }
     }
   }
+  return drawBehind {
+    if (layout == null) return@drawBehind
+    stoppedLine?.let { drawStoppedLineBackground(it, metrics.starts, layout, metrics.palette, size.width) }
+    drawGutterNumbers(layout)
+  }
+}
 
 /**
  * The whole of [line]'s row, edge to edge - every visual row a wrapped logical line spans, not
@@ -185,7 +209,8 @@ private fun DrawScope.drawStoppedLineBackground(
 ) {
   val index = line - 1
   if (index !in starts.indices) return
-  val lastOffset = if (index + 1 < starts.size) starts[index + 1] - 1 else layout.layoutInput.text.length
+  val next = starts.getOrNull(index + 1)
+  val lastOffset = next?.minus(1) ?: layout.layoutInput.text.length
   val top = layout.getLineTop(layout.getLineForOffset(starts[index]))
   val bottom = layout.getLineBottom(layout.getLineForOffset(lastOffset.coerceAtLeast(starts[index])))
   drawRect(color = palette.debugStoppedLine, topLeft = Offset(0f, top), size = Size(width, bottom - top))
@@ -199,7 +224,10 @@ private fun DrawScope.drawStoppedLineBackground(
  */
 private fun DrawScope.drawBreakpointMark(breakpoint: Breakpoint, metrics: GutterMetrics, top: Float, rowHeight: Float) {
   val palette = metrics.palette
-  val color = if (breakpoint.verified) palette.breakpointVerified else palette.breakpointUnverified
+  val color = when (breakpoint.verified) {
+    true -> palette.breakpointVerified
+    false -> palette.breakpointUnverified
+  }
   val radius = minOf(metrics.breakpointColumnPx.toFloat(), rowHeight) / DOT_SHRINK
   drawCircle(color = color, radius = radius, center = Offset(metrics.breakpointColumnPx / 2f, top + rowHeight / 2f))
   if (breakpoint.condition != null) {
@@ -245,6 +273,13 @@ private suspend fun PointerInputScope.detectGutterTap(
   wasArmed: (y: Float) -> Boolean,
   onLongPress: (y: Float) -> Unit,
 ) {
+  /** The change a pointer's own id names, or null when the event set no longer carries it. */
+  fun List<PointerInputChange>.changeOf(id: PointerId): PointerInputChange? {
+    for (change in this) {
+      if (change.id == id) return change
+    }
+    return null
+  }
   awaitEachGesture {
     val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
     if (down.position.x > widthPx) return@awaitEachGesture
@@ -252,7 +287,9 @@ private suspend fun PointerInputScope.detectGutterTap(
     val armed = wasArmed(down.position.y)
     var change = down
     while (change.pressed) {
-      change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
+      val events = awaitPointerEvent(PointerEventPass.Initial)
+      val changes = events.changes
+      change = changes.changeOf(down.id) ?: break
     }
     val held = change.uptimeMillis - down.uptimeMillis >= viewConfiguration.longPressTimeoutMillis
     when (gutterPress(armed, held)) {

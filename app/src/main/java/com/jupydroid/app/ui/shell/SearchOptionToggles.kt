@@ -47,18 +47,18 @@ fun SearchOptionToggles(query: SearchQuery, onOptionChanged: (SearchQuery) -> Un
     SearchOptionToggle(
       glyph = CASE_SENSITIVE_GLYPH,
       on = query.caseSensitive,
-      label = if (query.caseSensitive) IGNORE_CASE else MATCH_CASE,
+      label = IGNORE_CASE.takeIf { query.caseSensitive } ?: MATCH_CASE,
     ) { onOptionChanged(query.copy(caseSensitive = !query.caseSensitive)) }
     SearchOptionToggle(
       glyph = WHOLE_WORD_GLYPH,
       underlined = true,
       on = query.wholeWords,
-      label = if (query.wholeWords) MATCH_ANYWHERE else MATCH_WHOLE_WORD,
+      label = MATCH_ANYWHERE.takeIf { query.wholeWords } ?: MATCH_WHOLE_WORD,
     ) { onOptionChanged(query.copy(wholeWords = !query.wholeWords)) }
     SearchOptionToggle(
       glyph = REGEX_GLYPH,
       on = query.useRegex,
-      label = if (query.useRegex) SEARCH_PLAIN_TEXT else USE_REGULAR_EXPRESSION,
+      label = SEARCH_PLAIN_TEXT.takeIf { query.useRegex } ?: USE_REGULAR_EXPRESSION,
     ) { onOptionChanged(query.copy(useRegex = !query.useRegex)) }
   }
 }
@@ -103,7 +103,7 @@ internal fun SearchOptionToggle(
       // (`theme/CornerRadius.kt`). It reads as 8.dp either way; the citation is what makes the
       // number say where it came from.
       .clip(RoundedCornerShape(CornerRadius.large))
-      .background(if (on) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+      .background(MaterialTheme.colorScheme.secondaryContainer.takeIf { on } ?: Color.Transparent)
       .clickable(onClick = onToggle)
       .semantics { contentDescription = label },
     contentAlignment = Alignment.Center,
@@ -111,12 +111,9 @@ internal fun SearchOptionToggle(
     Text(
       text = glyph,
       style = symbolKeyStyle(),
-      color = if (on) {
-        MaterialTheme.colorScheme.onSecondaryContainer
-      } else {
-        MaterialTheme.colorScheme.onSurfaceVariant
-      },
-      textDecoration = if (underlined) TextDecoration.Underline else null,
+      color = MaterialTheme.colorScheme.onSecondaryContainer.takeIf { on }
+        ?: MaterialTheme.colorScheme.onSurfaceVariant,
+      textDecoration = TextDecoration.Underline.takeIf { underlined },
     )
   }
 }

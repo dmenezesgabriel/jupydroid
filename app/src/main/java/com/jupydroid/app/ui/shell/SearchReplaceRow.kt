@@ -83,23 +83,45 @@ fun SearchReplaceRow(
   Column(modifier = Modifier.fillMaxWidth()) {
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
       ReplaceChevron(shown, onToggleShown)
-      if (!shown) return@Column
-      ReplaceBox(replaceText, preserveCase, onReplaceTextChanged, onTogglePreserveCase)
+      ReplaceBoxWhenShown(shown, replaceText, preserveCase, onReplaceTextChanged, onTogglePreserveCase)
     }
+    if (!shown) return@Column
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-      FocusRingTextButton(
-        onClick = onReplaceAll,
-        enabled = replaceAllEnabled,
-        // The reference's disabled label is a *tooltip*, and a phone has no hover to raise one. It
-        // is what a screen reader hears instead: the button's own text stays constant so the row
-        // does not reflow as a walk settles, and the reason it cannot be pressed rides beside it.
-        modifier = Modifier
-          .padding(end = Spacing.sm)
-          .semantics { if (!replaceAllEnabled) contentDescription = REPLACE_ALL_DISABLED },
-      ) {
-        Text(REPLACE_ALL_IN_WORKSPACE)
-      }
+      ReplaceAllButton(replaceAllEnabled, onReplaceAll)
     }
+  }
+}
+
+/** The replace input, drawn only while the row is open. */
+@Composable
+private fun RowScope.ReplaceBoxWhenShown(
+  shown: Boolean,
+  replaceText: String,
+  preserveCase: Boolean,
+  onReplaceTextChanged: (String) -> Unit,
+  onTogglePreserveCase: () -> Unit,
+) {
+  if (!shown) return
+  ReplaceBox(replaceText, preserveCase, onReplaceTextChanged, onTogglePreserveCase)
+}
+
+/**
+ * Replace All, greyed until a walk has found something.
+ *
+ * The reference's disabled label is a *tooltip*, and a phone has no hover to raise one. It is what a
+ * screen reader hears instead: the button's own text stays constant so the row does not reflow as a
+ * walk settles, and the reason it cannot be pressed rides beside it.
+ */
+@Composable
+private fun ReplaceAllButton(enabled: Boolean, onReplaceAll: () -> Unit) {
+  FocusRingTextButton(
+    onClick = onReplaceAll,
+    enabled = enabled,
+    modifier = Modifier
+      .padding(end = Spacing.sm)
+      .semantics { if (!enabled) contentDescription = REPLACE_ALL_DISABLED },
+  ) {
+    Text(REPLACE_ALL_IN_WORKSPACE)
   }
 }
 
@@ -110,12 +132,12 @@ private fun ReplaceChevron(shown: Boolean, onToggleShown: () -> Unit) {
     onClick = onToggleShown,
     modifier = Modifier
       .padding(start = Spacing.xs)
-      .semantics { contentDescription = if (shown) HIDE_REPLACE else SHOW_REPLACE },
+      .semantics { contentDescription = HIDE_REPLACE.takeIf { shown } ?: SHOW_REPLACE },
   ) {
     // The shape says which way the row is, so the label says what a tap will *do*, which is this
     // app's rule for every toggle.
     Icon(
-      if (shown) Icons.Filled.ExpandMore else Icons.AutoMirrored.Filled.KeyboardArrowRight,
+      Icons.Filled.ExpandMore.takeIf { shown } ?: Icons.AutoMirrored.Filled.KeyboardArrowRight,
       contentDescription = null,
     )
   }
@@ -145,7 +167,7 @@ private fun RowScope.ReplaceBox(
       SearchOptionToggle(
         glyph = PRESERVE_CASE_GLYPH,
         on = preserveCase,
-        label = if (preserveCase) REPLACE_VERBATIM else PRESERVE_CASE,
+        label = REPLACE_VERBATIM.takeIf { preserveCase } ?: PRESERVE_CASE,
         onToggle = onTogglePreserveCase,
       )
     },

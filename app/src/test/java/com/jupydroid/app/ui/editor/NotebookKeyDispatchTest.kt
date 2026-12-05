@@ -216,6 +216,30 @@ class NotebookKeyDispatchTest {
   }
 
   /**
+   * `Alt`+`ArrowDown` is the other half of the walk - `access-next-history-entry` - and it is the
+   * arm that keeps the placeholder: stepping forward off the newest entry puts back what was being
+   * typed, which is the only way out of the history ([NotebookHistoryCursor]'s `setFilter`).
+   */
+  @Test
+  fun altDown_withTheSettingOn_returnsToWhatWasTyped() = runTest {
+    val settings = FakeEditorSettingsRepository(EditorSettings(accessKernelHistory = true))
+    val viewModel = loadedEditor(editorSettings = settings)
+    viewModel.kernel.run(RunRange.MARKED)
+    advanceUntilIdle()
+    val field = TextFieldState("x + 1", TextRange(5)).also(input::attach)
+
+    viewModel.notebookKey(NotebookChordIntent.RecallPreviousHistoryEntry, input)
+    advanceUntilIdle()
+    assertEquals("print(1)", field.text.toString())
+
+    viewModel.notebookKey(NotebookChordIntent.RecallNextHistoryEntry, input)
+    advanceUntilIdle()
+
+    assertEquals("x + 1", field.text.toString())
+    input.detach(field)
+  }
+
+  /**
    * `Esc`/`Ctrl M` keep being the dispatch site's: [NotebookChordIntent.EnterCommandMode] is a
    * focus move, answered where the FocusRequester lives - the ViewModel arm must stay a no-op.
    */

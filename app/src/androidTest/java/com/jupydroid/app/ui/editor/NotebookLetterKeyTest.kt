@@ -11,6 +11,7 @@ import androidx.compose.ui.test.withKeyDown
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jupydroid.app.domain.model.CellKind
 import com.jupydroid.app.domain.model.EditorSettings
+import com.jupydroid.app.ui.withKeysDown
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -190,7 +191,7 @@ class NotebookLetterKeyTest : NotebookKeyFixture() {
     field(0).performKeyInput { pressKey(Key.DirectionUp) }
 
     field(0).performKeyInput {
-      withKeyDown(Key.CtrlLeft) { withKeyDown(Key.ShiftLeft) { pressKey(Key.Minus) } }
+      withKeysDown(listOf(Key.CtrlLeft, Key.ShiftLeft)) { pressKey(Key.Minus) }
     }
 
     compose.waitUntil(TIMEOUT_MILLIS) { viewModel.uiState.value.cells.size == 2 }
@@ -272,7 +273,7 @@ class NotebookLetterKeyTest : NotebookKeyFixture() {
     field(0).performKeyInput { pressKey(Key.Escape) }
 
     headFrame().performKeyInput {
-      withKeyDown(Key.CtrlLeft) { withKeyDown(Key.ShiftLeft) { pressKey(Key.S) } }
+      withKeysDown(listOf(Key.CtrlLeft, Key.ShiftLeft)) { pressKey(Key.S) }
     }
 
     compose.runOnIdle { assertEquals(1, asked) }

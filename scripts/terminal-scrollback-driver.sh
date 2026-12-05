@@ -36,16 +36,18 @@ rotate_to() { # rotate_to <0=portrait|1=landscape>
 restore_rotation() { "$ADB" shell settings put system accelerometer_rotation 1; }
 trap restore_rotation EXIT
 
-# `top_strip_differs` itself is the shared helper in `maestro-run.sh`, defaulting to the
-# single-pane x_range this driver's own portrait rotation already provides.
+# `top_strip_differs` itself is the shared helper in `maestro-run.sh`, at the `x_range` this
+# driver's own portrait rotation provides and at 200, the top of the terminal's first row: the
+# helper's 175 default sits in the app bar's own shadow on this layout, measured blank - no ink at
+# all - in all three of the flow's captures, so it could only ever report "unchanged".
 
 reset_notebooks
 rotate_to 0 # portrait
 
 run_flow "$ROOT/.maestro/terminal-scrollback.yaml" "$EVIDENCE" || exit 1
 
-SCROLLED="$(top_strip_differs "$EVIDENCE/01-live-tail.png" "$EVIDENCE/02-scrolled-back.png")"
-SNAPPED_BACK="$(top_strip_differs "$EVIDENCE/02-scrolled-back.png" "$EVIDENCE/03-new-output-snaps-back-to-live.png")"
+SCROLLED="$(top_strip_differs "$EVIDENCE/01-live-tail.png" "$EVIDENCE/02-scrolled-back.png" 0 700 200)"
+SNAPPED_BACK="$(top_strip_differs "$EVIDENCE/02-scrolled-back.png" "$EVIDENCE/03-new-output-snaps-back-to-live.png" 0 700 200)"
 echo "top strip changed by the drag (live tail -> scrolled back):        ${SCROLLED}"
 echo "top strip changed again by new output (scrolled back -> live):     ${SNAPPED_BACK}"
 

@@ -11,12 +11,15 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -24,6 +27,8 @@ import kotlinx.serialization.json.put
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.concurrent.CountDownLatch
+import kotlin.concurrent.thread
 
 /** The real debugger owes the same contract as the fake, plus the protocol's own rules. */
 class RealKernelDebuggerTest : KernelDebuggerContract() {
@@ -229,6 +234,30 @@ class RealKernelDebuggerTest : KernelDebuggerContract() {
     assertEquals(listOf(DebugEvent.Stopped(threadId = 3)), collected)
   }
 
+  /** Phone scope models `stopped` and `continued`; every other DAP event is dropped, not surfaced. */
+  @Test
+  fun events_dropsADebugEventThisAppDoesNotModel() = runTest {
+    val stoppedBody = buildJsonObject { put("threadId", 5) }
+    val opener = ScriptedKernelSocketOpener(
+      reply = { parent ->
+        listOf(
+          KernelFrames.debugReply(parent, "attach"),
+          KernelFrames.debugEvent("module"),
+          KernelFrames.debugEvent("stopped", stoppedBody),
+        )
+      },
+    )
+    val debugger = RealKernelDebugger(KernelSockets(opener, FakeKernelLifecycle()))
+    val collected = mutableListOf<DebugEvent>()
+    val collecting = launch { collected += debugger.events(SESSION).take(1).toList() }
+    advanceUntilIdle()
+
+    debugger.attach(SESSION)
+    collecting.join()
+
+    assertEquals(listOf(DebugEvent.Stopped(threadId = 5)), collected)
+  }
+
   @Test
   fun events_deliversAScriptedContinuedEvent() = runTest {
     val opener = ScriptedKernelSocketOpener(
@@ -260,22 +289,27 @@ class RealKernelDebuggerTest : KernelDebuggerContract() {
     return KernelFrames.debugReply(parent, command, body = echoedBody(command, args))
   }
 
-  private fun echoedBody(command: String, args: JsonObject): JsonObject = when (command) {
-    "dumpCell" -> buildJsonObject { put("sourcePath", "/fake/debug-cells/${args.codeArgument().hashCode()}.py") }
-    "setBreakpoints" -> buildJsonObject { put("breakpoints", echoedBreakpoints(args)) }
-    else -> buildJsonObject { }
+  private fun echoedBody(command: String, args: JsonObject): JsonObject = buildJsonObject {
+    when (command) {
+      "dumpCell" -> put("sourcePath", "/fake/debug-cells/${args.codeArgument().hashCode()}.py")
+      "setBreakpoints" -> put("breakpoints", echoedBreakpoints(args))
+    }
   }
 
   private fun echoedBreakpoints(args: JsonObject) = buildJsonArray {
-    args["breakpoints"]?.jsonArray.orEmpty().forEach { requested ->
-      val line = requested.jsonObject["line"]!!.jsonPrimitive.content.toInt()
-      add(
-        buildJsonObject {
-          put("line", line)
-          put("verified", true)
-        },
-      )
-    }
+    breakpointsOf(args).forEach { add(breakpointJson(it.jsonObject)) }
+  }
+
+  private fun breakpointsOf(args: JsonObject): JsonArray {
+    val element = args["breakpoints"] ?: return JsonArray(emptyList())
+    return element.jsonArray
+  }
+
+  private fun breakpointJson(requested: JsonObject) = buildJsonObject {
+    val element = requested["line"]!!
+    val line = element.jsonPrimitive
+    put("line", line.int)
+    put("verified", true)
   }
 
   /** Succeeds every command except `attach`, which fails with [attachFailureMessage] instead. */
@@ -288,16 +322,63 @@ class RealKernelDebuggerTest : KernelDebuggerContract() {
   ): String {
     val command = Json.parseToJsonElement(opener.sent.last()).jsonObject["content"]!!.jsonObject["command"]!!
       .jsonPrimitive.content
-    return if (command == failingCommand) {
-      KernelFrames.debugReply(parent, command, success = false, message = failureMessage)
-    } else {
-      KernelFrames.debugReply(parent, command)
+    return when (command == failingCommand) {
+      true -> KernelFrames.debugReply(parent, command, success = false, message = failureMessage)
+      false -> KernelFrames.debugReply(parent, command)
     }
   }
 
   private fun JsonObject.codeArgument(): String = get("code")!!.jsonPrimitive.content
 
+  /**
+   * `dumpCell` runs on the run's own `kernelScope`, and two sessions on one server call it from two
+   * IO workers - so the cache's two maps are written from two threads. A `HashMap` written that way
+   * loses entries, and a lost `codeId` costs a second `debugInfo`/`dumpCell` round trip per cell.
+   */
+  @Test
+  fun concurrentDumpCellsCacheEveryCode() {
+    lateinit var opener: ScriptedKernelSocketOpener
+    opener = ScriptedKernelSocketOpener(reply = { parent -> listOf(echoedDebugReply(opener, parent)) })
+    val debugger = RealKernelDebugger(KernelSockets(SerializedSocketOpener(opener), FakeKernelLifecycle()))
+    val start = CountDownLatch(1)
+    val workers = (0 until THREAD_COUNT).map { threadIndex -> thread { dumpMany(debugger, threadIndex, start) } }
+    start.countDown()
+    workers.forEach(Thread::join)
+    val sentByTheFirstPass = debugCommandsSent(opener).size
+
+    repeat(THREAD_COUNT * PER_THREAD) { index -> runBlocking { debugger.dumpCell(SESSION, "x = $index") } }
+
+    assertEquals("a cached code must cost no round trip", sentByTheFirstPass, debugCommandsSent(opener).size)
+  }
+
+  private fun dumpMany(debugger: RealKernelDebugger, threadIndex: Int, start: CountDownLatch) = runBlocking {
+    start.await()
+    repeat(PER_THREAD) { index -> debugger.dumpCell(SESSION, "x = ${threadIndex * PER_THREAD + index}") }
+  }
+
   /** Null for the `kernel_info_request` handshake frame every request's `askOnce` sends first. */
   private fun String.debugCommandOrNull(): String? =
     Json.parseToJsonElement(this).jsonObject["content"]!!.jsonObject["command"]?.jsonPrimitive?.content
+
+  private companion object {
+    const val THREAD_COUNT = 8
+    const val PER_THREAD = 25
+  }
+}
+
+/**
+ * [ScriptedKernelSocketOpener] records what was sent in plain lists, so it tolerates one send at a
+ * time; a concurrent ask needs that serialization without serializing the cache under test.
+ */
+private class SerializedSocketOpener(private val delegate: KernelSocketOpener) : KernelSocketOpener {
+  private val lock = Any()
+
+  override fun open(kernelId: String, sessionId: String, onEvent: (JupyterSocketEvent) -> Unit): JupyterSocket {
+    val socket = delegate.open(kernelId, sessionId, onEvent)
+    return object : JupyterSocket {
+      override fun send(frame: String): Boolean = synchronized(lock) { socket.send(frame) }
+
+      override fun close() = synchronized(lock) { socket.close() }
+    }
+  }
 }

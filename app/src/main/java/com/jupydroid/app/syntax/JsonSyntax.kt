@@ -20,11 +20,13 @@ class JsonSyntax : SyntaxHighlighter {
     val spans = mutableListOf<SyntaxSpan>()
     var at = 0
     while (at < source.length) {
-      at = when {
-        source[at] == '"' -> spans.addString(source, at)
-        source.startsWithNumberAt(at) -> spans.addNumber(source, at)
-        else -> spans.addLiteralOrSkip(source, at)
-      }
+      val stringAt = source[at] == '"'
+      val numberAt = source.startsWithNumberAt(at)
+      val literalAt = !stringAt && !numberAt
+      // Exactly one of the three holds; each applier advances `at` past what it consumed.
+      if (literalAt) at = spans.addLiteralOrSkip(source, at)
+      if (stringAt) at = spans.addString(source, at)
+      if (numberAt) at = spans.addNumber(source, at)
     }
     return spans
   }
@@ -35,11 +37,9 @@ private fun MutableList<SyntaxSpan>.addString(source: String, start: Int): Int {
   var at = start + 1
   while (at < source.length) {
     // A backslash consumes whatever follows it, so `\"` stays inside the string.
-    if (source[at] == '\\') {
-      at++
-    } else if (source[at] == '"') {
-      break
-    }
+    if (source[at] == '"') break
+    val escaped = source[at] == '\\'
+    if (escaped) at++
     at++
   }
   val end = minOf(at + 1, source.length)

@@ -2,7 +2,9 @@ package com.jupydroid.app.ui.editor
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicTextField
@@ -96,9 +98,49 @@ fun FindTopBar(
   // find input does (`searchview.tsx:170-180`). A find bar that had to be tapped before it could
   // be typed into would waste the one gesture that opened it.
   LaunchedEffect(Unit) { box.requestFocus() }
-  // A `Column` rather than the bar alone, because `TopAppBar` is one 64dp row and the replace half
-  // is a second one. The reference stacks them too - its overlay grows a row when the chevron is
-  // opened (`searchview.tsx:690-700`), and the row it grows carries the same three controls.
+  // The bar's three Material slots, named here at the bar's own level: what each draws is read from
+  // the left margin rather than under two content blocks, and none of them pays a hoisted parameter
+  // list to say so. A `Column` rather than the bar alone, because `TopAppBar` is one 64dp row and
+  // the replace half is a second one. The reference stacks them too - its overlay grows a row when
+  // the chevron is opened (`searchview.tsx:690-700`), and the row it grows carries the same three
+  // controls.
+  val closeButton: @Composable () -> Unit = {
+    FocusRingIconButton(onClick = onClose, modifier = named(CLOSE_SEARCH)) {
+      Icon(Icons.Filled.Close, contentDescription = null)
+    }
+  }
+  val title: @Composable () -> Unit = {
+    FindBarTitle(search = search, onQueryChanged = onQueryChanged, focusRequester = box)
+  }
+  val actions: @Composable RowScope.() -> Unit = {
+    // Named as well as read, because "1/3" alone tells a screen reader nothing about what is
+    // being counted - and it is what a Maestro flow addresses.
+    Text(
+      text = counter,
+      style = MaterialTheme.typography.labelLarge,
+      modifier = Modifier
+        .padding(horizontal = Spacing.sm)
+        .semantics { contentDescription = "$MATCH_COUNT $counter" },
+    )
+    // Greyed rather than absent while there is nothing to step through, which is the rule this
+    // app already applies to every command whose two states would look identical - and here it
+    // also keeps the bar's shape from changing under a thumb as the query is typed.
+    FocusRingIconButton(onClick = onPrevious, enabled = steppable, modifier = named(PREVIOUS_MATCH)) {
+      Icon(Icons.Filled.KeyboardArrowUp, contentDescription = null)
+    }
+    FocusRingIconButton(onClick = onNext, enabled = steppable, modifier = named(NEXT_MATCH)) {
+      Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null)
+    }
+    SearchOptionsMenu(
+      search = search,
+      markedCells = markedCells,
+      onQueryChanged = onQueryChanged,
+      onToggleReplaceShown = onToggleReplaceShown,
+      onTogglePreserveCase = onTogglePreserveCase,
+      onToggleSearchOutputs = onToggleSearchOutputs,
+      onToggleSearchInSelection = onToggleSearchInSelection,
+    )
+  }
   Column {
     TopAppBar(
       // Tinted like [SelectionTopBar], so this reads as a mode rather than as the notebook's own bar
@@ -109,53 +151,9 @@ fun FindTopBar(
         navigationIconContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
         actionIconContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
       ),
-      navigationIcon = {
-        FocusRingIconButton(onClick = onClose, modifier = named(CLOSE_SEARCH)) {
-          Icon(Icons.Filled.Close, contentDescription = null)
-        }
-      },
-      title = {
-        Column {
-          FindBox(query = search.query, onQueryChanged = onQueryChanged, focusRequester = box)
-          // Under the box, where the reference puts it too (`REGEX_ERROR_CLASS`, `searchview.tsx:669`).
-          search.parseError?.let { error ->
-            Text(
-              text = error,
-              style = MaterialTheme.typography.bodySmall,
-              color = MaterialTheme.colorScheme.error,
-            )
-          }
-        }
-      },
-      actions = {
-        // Named as well as read, because "1/3" alone tells a screen reader nothing about what is
-        // being counted - and it is what a Maestro flow addresses.
-        Text(
-          text = counter,
-          style = MaterialTheme.typography.labelLarge,
-          modifier = Modifier
-            .padding(horizontal = Spacing.sm)
-            .semantics { contentDescription = "$MATCH_COUNT $counter" },
-        )
-        // Greyed rather than absent while there is nothing to step through, which is the rule this
-        // app already applies to every command whose two states would look identical - and here it
-        // also keeps the bar's shape from changing under a thumb as the query is typed.
-        FocusRingIconButton(onClick = onPrevious, enabled = steppable, modifier = named(PREVIOUS_MATCH)) {
-          Icon(Icons.Filled.KeyboardArrowUp, contentDescription = null)
-        }
-        FocusRingIconButton(onClick = onNext, enabled = steppable, modifier = named(NEXT_MATCH)) {
-          Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null)
-        }
-        SearchOptionsMenu(
-          search = search,
-          markedCells = markedCells,
-          onQueryChanged = onQueryChanged,
-          onToggleReplaceShown = onToggleReplaceShown,
-          onTogglePreserveCase = onTogglePreserveCase,
-          onToggleSearchOutputs = onToggleSearchOutputs,
-          onToggleSearchInSelection = onToggleSearchInSelection,
-        )
-      },
+      navigationIcon = closeButton,
+      title = title,
+      actions = actions,
     )
     if (search.replaceShown) {
       ReplaceRow(
@@ -184,6 +182,10 @@ private fun ReplaceRow(
   onReplace: () -> Unit,
   onReplaceAll: () -> Unit,
 ) {
+  val decoration: @Composable (field: @Composable () -> Unit) -> Unit = { field ->
+    ReplaceBoxDecoration(empty = replaceText.isEmpty(), field = field)
+  }
+  val replaceBox = Modifier.semantics { contentDescription = REPLACE_BOX }
   Surface(color = MaterialTheme.colorScheme.secondaryContainer) {
     Row(
       modifier = Modifier.fillMaxWidth().padding(start = Spacing.lg, end = Spacing.xs, bottom = Spacing.sm),
@@ -195,22 +197,52 @@ private fun ReplaceRow(
         singleLine = true,
         textStyle = LocalTextStyle.current.copy(color = MaterialTheme.colorScheme.onSecondaryContainer),
         cursorBrush = SolidColor(MaterialTheme.colorScheme.onSecondaryContainer),
-        modifier = Modifier.weight(1f).semantics { contentDescription = REPLACE_BOX },
-        decorationBox = { field ->
-          if (replaceText.isEmpty()) {
-            Text(
-              text = REPLACE_BOX,
-              style = LocalTextStyle.current,
-              color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = PLACEHOLDER_ALPHA),
-            )
-          }
-          field()
-        },
+        modifier = Modifier.weight(1f).then(replaceBox),
+        decorationBox = decoration,
       )
-      FocusRingTextButton(onClick = onReplace, enabled = canReplace) { Text(REPLACE_ONE) }
-      FocusRingTextButton(onClick = onReplaceAll, enabled = canReplace) { Text(REPLACE_ALL) }
+      ReplaceButtons(canReplace = canReplace, onReplace = onReplace, onReplaceAll = onReplaceAll)
     }
   }
+}
+
+/**
+ * The bar's title slot: the box to type a query into, and the parse error under it.
+ *
+ * The error sits under the box, where the reference puts it too (`REGEX_ERROR_CLASS`,
+ * `searchview.tsx:669`).
+ */
+@Composable
+private fun FindBarTitle(search: SearchState, onQueryChanged: (SearchQuery) -> Unit, focusRequester: FocusRequester) {
+  Column {
+    FindBox(query = search.query, onQueryChanged = onQueryChanged, focusRequester = focusRequester)
+    search.parseError?.let { error ->
+      Text(
+        text = error,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.error,
+      )
+    }
+  }
+}
+
+/** The replace row's pair - dead while nothing is found, for the arrows' reason. */
+@Composable
+private fun ReplaceButtons(canReplace: Boolean, onReplace: () -> Unit, onReplaceAll: () -> Unit) {
+  FocusRingTextButton(onClick = onReplace, enabled = canReplace) { Text(REPLACE_ONE) }
+  FocusRingTextButton(onClick = onReplaceAll, enabled = canReplace) { Text(REPLACE_ALL) }
+}
+
+/** The replace box's placeholder, drawn only while nothing has been typed - and the field above it. */
+@Composable
+private fun ReplaceBoxDecoration(empty: Boolean, field: @Composable () -> Unit) {
+  if (empty) {
+    Text(
+      text = REPLACE_BOX,
+      style = LocalTextStyle.current,
+      color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = PLACEHOLDER_ALPHA),
+    )
+  }
+  field()
 }
 
 /**
@@ -238,61 +270,93 @@ private fun SearchOptionsMenu(
 ) {
   val query = search.query
   var open by remember { mutableStateOf(false) }
+  // The menu's rows, named at this function's own level: each row is a decision, and written inline
+  // they sat under a `Box` and a `DropdownMenu` as well.
+  val rows: @Composable ColumnScope.() -> Unit = {
+    // Each row's action opens the menu closed and asks, so the list is one call apiece here.
+    SearchOptionRow(on = query.caseSensitive, onLabel = IGNORE_CASE, offLabel = MATCH_CASE) {
+      open = false
+      onQueryChanged(query.copy(caseSensitive = !query.caseSensitive))
+    }
+    SearchOptionRow(on = query.wholeWords, onLabel = MATCH_ANYWHERE, offLabel = MATCH_WHOLE_WORD) {
+      open = false
+      onQueryChanged(query.copy(wholeWords = !query.wholeWords))
+    }
+    SearchOptionRow(on = query.useRegex, onLabel = SEARCH_PLAIN_TEXT, offLabel = USE_REGULAR_EXPRESSION) {
+      open = false
+      onQueryChanged(query.copy(useRegex = !query.useRegex))
+    }
+    // The `output` filter, and **not offered while the replace row is open** - the reference
+    // declares it `supportReplace: false` and says so in the filter's own text, *"not available
+    // when replace options are shown"* (`packages/notebook/src/searchprovider.ts:233-236`).
+    ConditionalOptionRow(
+      shown = !search.replaceShown,
+      on = search.searchOutputs,
+      onLabel = SEARCH_SOURCE_ONLY,
+      offLabel = SEARCH_CELL_OUTPUTS,
+      onPick = {
+        open = false
+        onToggleSearchOutputs()
+      },
+    )
+    // The `selection` filter, offered only while there *is* a marked run - this app's rule for a
+    // control whose two states would look identical, and the reference's own count in its label.
+    ConditionalOptionRow(
+      shown = markedCells > 0,
+      on = search.searchSelection,
+      onLabel = SEARCH_WHOLE_NOTEBOOK,
+      offLabel = searchInSelection(markedCells),
+      onPick = {
+        open = false
+        onToggleSearchInSelection()
+      },
+    )
+    SearchOptionRow(on = search.replaceShown, onLabel = HIDE_REPLACE, offLabel = SHOW_REPLACE) {
+      open = false
+      onToggleReplaceShown()
+    }
+    // Only while there is a replacement for it to change, which is this app's rule for a control
+    // whose two states look identical - and the reference's own placement, since it lives inside
+    // the replace row there (`searchview.tsx:245-255`).
+    ConditionalOptionRow(
+      shown = search.replaceShown,
+      on = search.preserveCase,
+      onLabel = REPLACE_VERBATIM,
+      offLabel = PRESERVE_CASE,
+      onPick = {
+        open = false
+        onTogglePreserveCase()
+      },
+    )
+  }
   // Boxed with its menu, which anchors to its parent layout node - the lesson [CellHeader],
   // [NotebookBar] and [EditorTopBar] each record.
   Box {
     FocusRingIconButton(onClick = { open = true }, modifier = named(SEARCH_OPTIONS)) {
       Icon(Icons.Filled.MoreVert, contentDescription = null)
     }
-    DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-      SearchOptionRow(if (query.caseSensitive) IGNORE_CASE else MATCH_CASE) {
-        open = false
-        onQueryChanged(query.copy(caseSensitive = !query.caseSensitive))
-      }
-      SearchOptionRow(if (query.wholeWords) MATCH_ANYWHERE else MATCH_WHOLE_WORD) {
-        open = false
-        onQueryChanged(query.copy(wholeWords = !query.wholeWords))
-      }
-      SearchOptionRow(if (query.useRegex) SEARCH_PLAIN_TEXT else USE_REGULAR_EXPRESSION) {
-        open = false
-        onQueryChanged(query.copy(useRegex = !query.useRegex))
-      }
-      // The `output` filter, and **not offered while the replace row is open** - the reference
-      // declares it `supportReplace: false` and says so in the filter's own text, *"not available
-      // when replace options are shown"* (`packages/notebook/src/searchprovider.ts:233-236`).
-      if (!search.replaceShown) {
-        SearchOptionRow(if (search.searchOutputs) SEARCH_SOURCE_ONLY else SEARCH_CELL_OUTPUTS) {
-          open = false
-          onToggleSearchOutputs()
-        }
-      }
-      // The `selection` filter, offered only while there *is* a marked run - this app's rule for a
-      // control whose two states would look identical, and the reference's own count in its label.
-      if (markedCells > 0) {
-        SearchOptionRow(if (search.searchSelection) SEARCH_WHOLE_NOTEBOOK else searchInSelection(markedCells)) {
-          open = false
-          onToggleSearchInSelection()
-        }
-      }
-      SearchOptionRow(if (search.replaceShown) HIDE_REPLACE else SHOW_REPLACE) {
-        open = false
-        onToggleReplaceShown()
-      }
-      // Only while there is a replacement for it to change, which is this app's rule for a control
-      // whose two states look identical - and the reference's own placement, since it lives inside
-      // the replace row there (`searchview.tsx:245-255`).
-      if (search.replaceShown) {
-        SearchOptionRow(if (search.preserveCase) REPLACE_VERBATIM else PRESERVE_CASE) {
-          open = false
-          onTogglePreserveCase()
-        }
-      }
-    }
+    DropdownMenu(expanded = open, onDismissRequest = { open = false }, content = rows)
   }
 }
 
+/** One filter row, drawn only where the filter applies at all - a guard, so the menu keeps its order. */
 @Composable
-private fun SearchOptionRow(label: String, onPick: () -> Unit) {
+private fun ConditionalOptionRow(shown: Boolean, on: Boolean, onLabel: String, offLabel: String, onPick: () -> Unit) {
+  if (!shown) return
+  SearchOptionRow(on = on, onLabel = onLabel, offLabel = offLabel, onPick = onPick)
+}
+
+/**
+ * One flip row: the option's state and the two labels a tap can put on it. The label names what a
+ * tap *will* make the option, never what it is - a check mark would be a state Android's
+ * accessibility tree keeps on a node that carries no label (see [SearchOptionsMenu]).
+ */
+@Composable
+private fun SearchOptionRow(on: Boolean, onLabel: String, offLabel: String, onPick: () -> Unit) {
+  val label = when (on) {
+    true -> onLabel
+    false -> offLabel
+  }
   FocusRingDropdownMenuItem(text = { Text(label) }, onClick = onPick)
 }
 
@@ -434,8 +498,10 @@ internal const val SEARCH_SOURCE_ONLY = "Search cell source only"
  * The `selection` filter - the reference pluralises its own label off the count,
  * *"Search in %1 Selected Cell(s)"* (`searchprovider.ts:246-256`), and so does this.
  */
-internal fun searchInSelection(cells: Int) =
-  if (cells == 1) "Search in 1 selected cell" else "Search in $cells selected cells"
+internal fun searchInSelection(cells: Int): String {
+  if (cells == 1) return "Search in 1 selected cell"
+  return "Search in $cells selected cells"
+}
 
 /** The same filter from the other side - see [searchInSelection]. */
 internal const val SEARCH_WHOLE_NOTEBOOK = "Search the whole notebook"

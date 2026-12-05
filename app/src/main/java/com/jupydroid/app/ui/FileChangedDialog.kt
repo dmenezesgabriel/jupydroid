@@ -34,13 +34,17 @@ fun FileChangedDialog(name: String, onOverwrite: () -> Unit, onRevert: () -> Uni
     confirmButton = {
       FocusRingTextButton(onClick = onOverwrite) { Text("Overwrite", color = MaterialTheme.colorScheme.error) }
     },
-    dismissButton = {
-      Row {
-        FocusRingTextButton(onClick = onCancel) { Text("Cancel") }
-        FocusRingTextButton(onClick = onRevert) { Text("Revert") }
-      }
-    },
+    dismissButton = { ChangedFileAnswers(onCancel = onCancel, onRevert = onRevert) },
   )
+}
+
+/** The dialog's two non-destructive answers, in the reference's own order: Cancel, then Revert. */
+@Composable
+private fun ChangedFileAnswers(onCancel: () -> Unit, onRevert: () -> Unit) {
+  Row {
+    FocusRingTextButton(onClick = onCancel) { Text("Cancel") }
+    FocusRingTextButton(onClick = onRevert) { Text("Revert") }
+  }
 }
 
 /** Named so a test and the dialog agree on one string. */

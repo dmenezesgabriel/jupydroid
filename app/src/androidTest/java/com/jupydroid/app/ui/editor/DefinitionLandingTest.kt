@@ -12,7 +12,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.text.TextRange
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.jupydroid.app.theme.JupydroidTheme
+import com.jupydroid.app.ui.setThemedContent
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -109,16 +109,14 @@ class DefinitionLandingTest {
   }
 
   private fun showField(onCaretLanded: () -> Unit = {}) {
-    compose.setContent {
-      JupydroidTheme {
-        CodeCellField(
-          state = state,
-          onSourceEdited = {},
-          caretLanding = landing,
-          onCaretLanded = onCaretLanded,
-          modifier = Modifier.testTag(FIELD_TAG),
-        )
-      }
+    compose.setThemedContent {
+      CodeCellField(
+        state = state,
+        onSourceEdited = {},
+        caretLanding = landing,
+        onCaretLanded = onCaretLanded,
+        modifier = Modifier.testTag(FIELD_TAG),
+      )
     }
   }
 

@@ -32,8 +32,7 @@ private const val DELETE = "\u007F"
  */
 internal fun terminalKeystroke(key: Key, ctrlPressed: Boolean, keyCode: Int, applicationCursorKeys: Boolean): String? =
   cursorKeySequence(key, applicationCursorKeys)
-    ?: pageKeySequence(key)
-    ?: literalKeySequence(key)
+    ?: pageOrLiteralKeySequence(key)
     ?: controlByteSequence(ctrlPressed, keyCode)
 
 /**
@@ -51,40 +50,43 @@ internal fun terminalKeystroke(key: Key, ctrlPressed: Boolean, keyCode: Int, app
  * ```
  */
 internal fun emptyFieldBackspace(key: Key, fieldText: CharSequence): String? =
-  if (key == Key.Backspace && fieldText.isEmpty()) DELETE else null
+  DELETE.takeIf { key == Key.Backspace && fieldText.isEmpty() }
 
-private fun controlByteSequence(ctrlPressed: Boolean, keyCode: Int): String? =
-  if (ctrlPressed) controlByte(keyCode)?.toString() else null
+private fun controlByteSequence(ctrlPressed: Boolean, keyCode: Int): String? {
+  if (!ctrlPressed) return null
+  return controlByte(keyCode)?.toString()
+}
+
+/** Arrows and Home/End, and the one letter each sends. */
+private val CURSOR_KEY_LETTERS = mapOf(
+  Key.DirectionUp to 'A',
+  Key.DirectionDown to 'B',
+  Key.DirectionRight to 'C',
+  Key.DirectionLeft to 'D',
+  Key.MoveHome to 'H',
+  Key.MoveEnd to 'F',
+)
+
+/** The VT220 tilde codes, shifted to the body of `ESC [ <code> ~`. */
+private val PAGE_KEY_CODES = mapOf(Key.PageUp to "5", Key.PageDown to "6")
+
+/** The keys whose whole sequence is a literal a soft keyboard cannot type. */
+private val LITERAL_KEY_SEQUENCES = mapOf(Key.Tab to "\t", Key.Escape to ESC)
 
 /** Arrows and Home/End: one letter, CSI in normal mode or SS3 once the shell sets DECCKM. */
 private fun cursorKeySequence(key: Key, applicationCursorKeys: Boolean): String? {
-  val letter = when (key) {
-    Key.DirectionUp -> 'A'
-    Key.DirectionDown -> 'B'
-    Key.DirectionRight -> 'C'
-    Key.DirectionLeft -> 'D'
-    Key.MoveHome -> 'H'
-    Key.MoveEnd -> 'F'
-    else -> return null
-  }
-  val introducer = if (applicationCursorKeys) "${ESC}O" else "$ESC["
+  val letter = CURSOR_KEY_LETTERS[key] ?: return null
+  val introducer = "${ESC}O".takeIf { applicationCursorKeys } ?: "$ESC["
   return "$introducer$letter"
 }
 
-/** The VT220 tilde encoding - the same in both cursor-key modes, unlike arrows and Home/End. */
-private fun pageKeySequence(key: Key): String? {
-  val code = when (key) {
-    Key.PageUp -> "5"
-    Key.PageDown -> "6"
-    else -> return null
-  }
+/**
+ * The keys that are neither arrows nor Home/End: the VT220 tildes, the same in both cursor-key
+ * modes, and the two whose sequence is a bare literal.
+ */
+private fun pageOrLiteralKeySequence(key: Key): String? {
+  val code = PAGE_KEY_CODES[key] ?: return LITERAL_KEY_SEQUENCES[key]
   return "$ESC[$code~"
-}
-
-private fun literalKeySequence(key: Key): String? = when (key) {
-  Key.Tab -> "\t"
-  Key.Escape -> ESC
-  else -> null
 }
 
 /**
@@ -142,11 +144,15 @@ internal fun applyModifierLatches(
 private fun encodeCharacter(char: Char, latches: TerminalModifierLatches): Pair<String, TerminalModifierLatches> {
   val (ctrlWasActive, nextCtrl) = latches.ctrl.consume()
   // Alt is not consulted at all when Ctrl already fired this character - untouched, not just unused.
-  val (altWasActive, nextAlt) = if (ctrlWasActive) false to latches.alt else latches.alt.consume()
-  val fragment = when {
-    ctrlWasActive -> (controlByte(char) ?: char).toString()
-    altWasActive -> "$ESC$char"
-    else -> char.toString()
-  }
-  return fragment to latches.copy(ctrl = nextCtrl, alt = nextAlt)
+  val (altWasActive, nextAlt) = (false to latches.alt).takeIf { ctrlWasActive } ?: latches.alt.consume()
+  return encodedFragment(char, ctrlWasActive, altWasActive) to latches.copy(ctrl = nextCtrl, alt = nextAlt)
+}
+
+/**
+ * [char] as the bytes whichever latch fired sends: Ctrl's control byte for a letter (the character
+ * itself when there is no such byte), else Alt's escape in front of it, else the character alone.
+ */
+private fun encodedFragment(char: Char, ctrlWasActive: Boolean, altWasActive: Boolean): String {
+  if (ctrlWasActive) return (controlByte(char) ?: char).toString()
+  return "$ESC$char".takeIf { altWasActive } ?: char.toString()
 }

@@ -133,13 +133,16 @@ One TDD unit each where code is written (red → green → refactor), one conven
   the next tag's deploy is observed serving that tag (`gh run list --workflow=docs.yml` and the
   Pages curl). If no tag has been cut when the code is otherwise done, the row stays open naming
   the pending check rather than claiming shipped.
-  **Pending the next tag's deploy:** T1–T3 and ADR-0176 are committed; what remains is observing
-  a `v*` tag push run `docs.yml` with its `deploy` job `success` and `curl
-  https://dmenezesgabriel.github.io/jupydroid/getting-started/` naming that tag. That needs the
-  item's commits on `main` (they sync through the usual pull-request flow) and the next release
-  cut — `gh run list --workflow=docs.yml --event push` showed no tag run and `v0.3.1` was the
-  latest tag on 2026-11-24, both predating the trigger. On observation: the row flips `shipped`,
-  this PRD is deleted, and the marker returns to it.
+  **Blocked by a measured same-SHA deploy race (2026-12-05):** `docs.yml` did fire on tag `v0.8.1`
+  (run `46792598011`, `JUPYDROID_DOCS_RELEASE=v0.8.1`, `deploy` job `success` at
+  `2026-12-02T02:07:50Z`), 21 seconds after `main` push run `46792555488` deployed the **exact same
+  commit SHA** (`86caecae9c6cdf6c41eb271225e071dfdc79b03a`) stamped with `v0.8.0` (because
+  `release.yml` had not published `v0.8.1` yet). `curl -fsS
+  https://dmenezesgabriel.github.io/jupydroid/getting-started/` still serves `v0.8.0` with
+  `last-modified: Wed, 02 Dec 2026 02:07:23 GMT` — `main`'s earlier build of `86caecae` — proving
+  GitHub Pages did not replace the live site for the identical `pages_build_version`. Fixing this
+  requires stopping `main` from deploying stale versions on release commits (or deploying on
+  `release: [published]` rather than racing `main` against the tag), then verifying on the next tag.
 
 ## Out of scope
 

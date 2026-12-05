@@ -117,6 +117,32 @@ class EscapeParser(
   private val rectangles = RectangularAreas(screen)
   private val rectangleAttributes = RectangularAttributes(screen)
 
+  /**
+   * What each intermediate byte's state does with its one final byte, keyed by the state [accept]
+   * routes to it. A state with no row is not an intermediate one, so nothing it is offered is a
+   * sequence of its own - the same silence [accept]'s own arm list gives it.
+   */
+  private val intermediateActions: Map<EscapeState, (Int) -> Unit> = mapOf(
+    // `'` - DECIC and DECDC.
+    EscapeState.ColumnEdit to { byte -> margins.applyColumnEdit(byte, parameters) },
+    // `"` - DECSCA.
+    EscapeState.ProtectionAttribute to { byte -> selective.applyProtection(byte, parameters) },
+    // `$` - the rectangles, attributes first since they share the `r` and `t` final bytes.
+    EscapeState.RectangularArea to { byte ->
+      if (!rectangleAttributes.apply(byte, parameters)) rectangles.apply(byte, parameters)
+    },
+    // `*` - DECSACE, whose `2` means a rectangle and `0`/`1` a stream. A parameter outside that
+    // range, and any final byte but `x`, is an unknown sequence.
+    EscapeState.AttributeChangeExtent to { byte ->
+      val extent = parameters.at(0, default = 0, treatZeroAsDefault = false)
+      if (byte == ATTRIBUTE_EXTENT && extent in STREAM_EXTENT..RECTANGLE_EXTENT) {
+        screen.rectangularAttributeChange = extent == RECTANGLE_EXTENT
+      }
+    },
+    // `?` … `$` - DECRQM.
+    EscapeState.ModeQuery to { byte -> if (byte == MODE_QUERY) reporting.replyModeState(parameters) },
+  )
+
   var state: EscapeState = EscapeState.Ground
     private set
 
@@ -192,17 +218,9 @@ class EscapeParser(
    * swallowed with its parameters, and the private and intermediate bytes hand the rest of the
    * sequence to [afterUnsupportedByte] so that it is swallowed rather than printed.
    */
-  private fun inControlSequence(codePoint: Int): EscapeState = when {
-    parameters.accept(codePoint) -> EscapeState.ControlSequence
-    codePoint == PRIVATE_MODE_BYTE -> EscapeState.PrivateParameter
-    codePoint == SECONDARY_ATTRIBUTES_BYTE -> EscapeState.SecondaryAttributes
-    codePoint in PRIVATE_PARAMETER_BYTES -> EscapeState.UnsupportedParameterByte
-    codePoint == COLUMN_EDIT_BYTE -> EscapeState.ColumnEdit
-    codePoint == PROTECTION_BYTE -> EscapeState.ProtectionAttribute
-    codePoint == RECTANGLE_BYTE -> EscapeState.RectangularArea
-    codePoint == ATTRIBUTE_EXTENT_BYTE -> EscapeState.AttributeChangeExtent
-    codePoint in UNIMPLEMENTED_INTERMEDIATE_BYTES -> EscapeState.UnsupportedIntermediateByte
-    else -> applyFinalByte(codePoint)
+  private fun inControlSequence(codePoint: Int): EscapeState {
+    if (parameters.accept(codePoint)) return EscapeState.ControlSequence
+    return CONTROL_SEQUENCE_STATES[codePoint] ?: applyFinalByte(codePoint)
   }
 
   /**
@@ -212,16 +230,15 @@ class EscapeParser(
    * not must not reach the screen as text.
    */
   private fun applyFinalByte(codePoint: Int): EscapeState {
-    when {
-      codePoint == SELECT_GRAPHIC_RENDITION ->
-        screen.currentStyle = GraphicRendition.applied(parameters, screen.currentStyle)
-
-      margins.apply(codePoint, parameters) -> Unit
-      reporting.apply(codePoint, parameters) -> Unit
-      cursors.apply(codePoint, parameters) -> Unit
-      switches.applyAnsi(codePoint, parameters) -> Unit
-      else -> edits.apply(codePoint, parameters)
+    if (codePoint == SELECT_GRAPHIC_RENDITION) {
+      screen.currentStyle = GraphicRendition.applied(parameters, screen.currentStyle)
+      return EscapeState.Ground
     }
+    val claimed = margins.apply(codePoint, parameters) ||
+      reporting.apply(codePoint, parameters) ||
+      cursors.apply(codePoint, parameters) ||
+      switches.applyAnsi(codePoint, parameters)
+    if (!claimed) edits.apply(codePoint, parameters)
     return EscapeState.Ground
   }
 
@@ -230,16 +247,16 @@ class EscapeParser(
    * [SelectiveErasing] for `J`/`K`, [TerminalReporting] for `n`, and [ModeSwitching] for the rest.
    * The `$` intermediate leads to DECRQM and every other one still ends the sequence.
    */
-  private fun inPrivateParameter(codePoint: Int): EscapeState = when {
-    parameters.accept(codePoint) -> EscapeState.PrivateParameter
-    codePoint == MODE_QUERY_BYTE -> EscapeState.ModeQuery
-    codePoint in INTERMEDIATE_BYTE_RANGE -> EscapeState.UnsupportedIntermediateByte
-    selective.apply(codePoint, parameters) -> EscapeState.Ground
-    reporting.applyPrivate(codePoint, parameters) -> EscapeState.Ground
-    else -> {
-      switches.applyPrivate(codePoint, parameters)
-      EscapeState.Ground
-    }
+  private fun inPrivateParameter(codePoint: Int): EscapeState {
+    if (parameters.accept(codePoint)) return EscapeState.PrivateParameter
+    return PRIVATE_PARAMETER_STATES[codePoint] ?: appliedPrivateByte(codePoint)
+  }
+
+  /** The final byte of a DEC private sequence, claimed by the first applier that owns it. */
+  private fun appliedPrivateByte(codePoint: Int): EscapeState {
+    val claimed = selective.apply(codePoint, parameters) || reporting.applyPrivate(codePoint, parameters)
+    if (!claimed) switches.applyPrivate(codePoint, parameters)
+    return EscapeState.Ground
   }
 
   /**
@@ -251,12 +268,10 @@ class EscapeParser(
    * **Not part of [actOnIntermediate]'s table**: this one goes on collecting, where those five do
    * not.
    */
-  private fun inSecondaryAttributes(codePoint: Int): EscapeState = when {
-    parameters.accept(codePoint) -> EscapeState.SecondaryAttributes
-    else -> {
-      if (codePoint == SECONDARY_ATTRIBUTES) reporting.replySecondaryAttributes()
-      EscapeState.Ground
-    }
+  private fun inSecondaryAttributes(codePoint: Int): EscapeState {
+    if (parameters.accept(codePoint)) return EscapeState.SecondaryAttributes
+    if (codePoint == SECONDARY_ATTRIBUTES) reporting.replySecondaryAttributes()
+    return EscapeState.Ground
   }
 
   /**
@@ -268,29 +283,8 @@ class EscapeParser(
    * class's job and what each sequence *does* belongs to the appliers this dispatches to.
    */
   private fun actOnIntermediate(state: EscapeState, codePoint: Int): EscapeState {
-    when (state) {
-      // `'` - DECIC and DECDC.
-      EscapeState.ColumnEdit -> margins.applyColumnEdit(codePoint, parameters)
-      // `"` - DECSCA.
-      EscapeState.ProtectionAttribute -> selective.applyProtection(codePoint, parameters)
-      // `$` - the rectangles, attributes first since they share the `r` and `t` final bytes.
-      EscapeState.RectangularArea ->
-        if (!rectangleAttributes.apply(codePoint, parameters)) rectangles.apply(codePoint, parameters)
-      // `*` - DECSACE, whose `2` means a rectangle and `0`/`1` a stream.
-      EscapeState.AttributeChangeExtent -> applyAttributeChangeExtent(codePoint)
-      // `?` … `$` - DECRQM.
-      EscapeState.ModeQuery -> if (codePoint == MODE_QUERY) reporting.replyModeState(parameters)
-      else -> Unit
-    }
+    intermediateActions[state]?.invoke(codePoint)
     return EscapeState.Ground
-  }
-
-  /** DECSACE. A parameter outside `0..2`, and any final byte but `x`, is an unknown sequence. */
-  private fun applyAttributeChangeExtent(codePoint: Int) {
-    val extent = parameters.at(0, default = 0, treatZeroAsDefault = false)
-    if (codePoint == ATTRIBUTE_EXTENT && extent in STREAM_EXTENT..RECTANGLE_EXTENT) {
-      screen.rectangularAttributeChange = extent == RECTANGLE_EXTENT
-    }
   }
 
   /**
@@ -309,14 +303,18 @@ class EscapeParser(
     EscapeState.OperatingSystemCommandEscape -> strings.afterEscape(codePoint)
     EscapeState.DeviceControlString -> deviceControl.collect(codePoint)
     EscapeState.ApplicationProgramCommandEscape ->
-      if (codePoint == APC_TERMINATOR) EscapeState.Ground else EscapeState.ApplicationProgramCommand
-    else -> if (codePoint ==
-      APC_ESCAPE
-    ) {
-      EscapeState.ApplicationProgramCommandEscape
-    } else {
-      EscapeState.ApplicationProgramCommand
-    }
+      EscapeState.Ground.takeIf { codePoint == APC_TERMINATOR } ?: EscapeState.ApplicationProgramCommand
+    EscapeState.ApplicationProgramCommand ->
+      EscapeState.ApplicationProgramCommandEscape.takeIf { codePoint == APC_ESCAPE }
+        ?: EscapeState.ApplicationProgramCommand
+    // The remaining states do not collect; they never reach here, and answering with the state
+    // itself keeps this dispatch total without an `else` arm.
+    EscapeState.Ground, EscapeState.Escape, EscapeState.EscapePound, EscapeState.DesignateG0,
+    EscapeState.DesignateG1, EscapeState.ControlSequence, EscapeState.PrivateParameter,
+    EscapeState.SecondaryAttributes, EscapeState.ModeQuery, EscapeState.UnsupportedParameterByte,
+    EscapeState.ColumnEdit, EscapeState.ProtectionAttribute, EscapeState.RectangularArea,
+    EscapeState.AttributeChangeExtent, EscapeState.UnsupportedIntermediateByte,
+    -> state
   }
 
   /**
@@ -324,10 +322,11 @@ class EscapeParser(
    * intermediate bytes may follow either, and a final byte ends the sequence. Anything else ends
    * it too, which upstream is the `unknownSequence` arm.
    */
-  private fun afterUnsupportedByte(codePoint: Int): EscapeState = when {
-    state == EscapeState.UnsupportedParameterByte && codePoint in PARAMETER_BYTE_RANGE -> state
-    codePoint in INTERMEDIATE_BYTE_RANGE -> EscapeState.UnsupportedIntermediateByte
-    else -> EscapeState.Ground
+  private fun afterUnsupportedByte(codePoint: Int): EscapeState {
+    val isParameterByte = codePoint in PARAMETER_BYTE_RANGE
+    if (state == EscapeState.UnsupportedParameterByte && isParameterByte) return state
+    return EscapeState.UnsupportedIntermediateByte
+      .takeIf { codePoint in INTERMEDIATE_BYTE_RANGE } ?: EscapeState.Ground
   }
 
   private companion object {
@@ -354,9 +353,6 @@ class EscapeParser(
     const val SECONDARY_ATTRIBUTES_BYTE = '>'.code
     const val SECONDARY_ATTRIBUTES = 'c'.code
 
-    /** The private parameter bytes left over. `<` and `=` are unimplemented upstream as well. */
-    val PRIVATE_PARAMETER_BYTES = '<'.code..'?'.code
-
     /** `'`, which introduces DECIC and DECDC - both margin arithmetic, so both land there. */
     const val COLUMN_EDIT_BYTE = '\''.code
 
@@ -373,13 +369,32 @@ class EscapeParser(
     const val RECTANGLE_EXTENT = 2
 
     /**
-     * The intermediate bytes the reference routes to a state of its own, each for a sequence a
-     * later sub-step implements: `!` DECSTR and space DECSCUSR. **Every other intermediate byte
-     * ends the
-     * sequence**, which is the reference's own `parseArg` fall-through rather than a rule of
-     * ECMA-48 - transcribed as it stands, so the two agree byte for byte.
+     * The bytes inside a control sequence that open a state of their own - everything but the
+     * parameters and the final byte. `?` is DEC private mode and `>` is DA2; `<` and `=` are the
+     * private parameter bytes nothing implements, and `!` (DECSTR) and space (DECSCUSR) are the two
+     * intermediate bytes the reference routes to a state of its own. **Every other intermediate
+     * byte ends the sequence**, which is the reference's own `parseArg` fall-through rather than a
+     * rule of ECMA-48 - transcribed as it stands, so the two agree byte for byte.
      */
-    val UNIMPLEMENTED_INTERMEDIATE_BYTES =
-      setOf('!'.code, ' '.code)
+    val CONTROL_SEQUENCE_STATES: Map<Int, EscapeState> = mapOf(
+      PRIVATE_MODE_BYTE to EscapeState.PrivateParameter,
+      SECONDARY_ATTRIBUTES_BYTE to EscapeState.SecondaryAttributes,
+      '<'.code to EscapeState.UnsupportedParameterByte,
+      '='.code to EscapeState.UnsupportedParameterByte,
+      COLUMN_EDIT_BYTE to EscapeState.ColumnEdit,
+      PROTECTION_BYTE to EscapeState.ProtectionAttribute,
+      RECTANGLE_BYTE to EscapeState.RectangularArea,
+      ATTRIBUTE_EXTENT_BYTE to EscapeState.AttributeChangeExtent,
+      '!'.code to EscapeState.UnsupportedIntermediateByte,
+      ' '.code to EscapeState.UnsupportedIntermediateByte,
+    )
+
+    /**
+     * The same for `ESC [ ?`: `$` is DECRQM and **every intermediate byte** is one this step does
+     * not implement. `$` sits inside the intermediate range, so its row is added last and wins.
+     */
+    val PRIVATE_PARAMETER_STATES: Map<Int, EscapeState> =
+      INTERMEDIATE_BYTE_RANGE.associateWith { EscapeState.UnsupportedIntermediateByte } +
+        (MODE_QUERY_BYTE to EscapeState.ModeQuery)
   }
 }

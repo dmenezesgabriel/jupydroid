@@ -65,11 +65,25 @@ internal fun editorBottomBar(
   searching: Boolean,
   stopped: Boolean,
   symbolRowShown: Boolean = true,
-): EditorBottomBar = when {
-  stopped -> EditorBottomBar.DEBUGGER
-  // First, so the one state that cannot arise - entering edit mode deselects (`widget.ts:1925`) -
-  // still has a defined answer rather than depending on which branch is written above the other.
-  selecting || searching -> EditorBottomBar.NONE
-  mode == CellMode.EDIT -> if (symbolRowShown) EditorBottomBar.SYMBOLS else EditorBottomBar.NONE
-  else -> EditorBottomBar.KERNEL
+): EditorBottomBar = when (stopped) {
+  true -> EditorBottomBar.DEBUGGER
+  // Marking and searching are answered before the mode, so the one state that cannot arise -
+  // entering edit mode deselects (`widget.ts:1925`) - still has a defined answer rather than
+  // depending on which branch is written above the other.
+  false -> when (selecting || searching) {
+    true -> EditorBottomBar.NONE
+    false -> barForMode(mode, symbolRowShown)
+  }
+}
+
+/**
+ * What the mode alone keeps: the characters a cell being typed into lacks, and the kernel bar for
+ * a notebook being read.
+ */
+private fun barForMode(mode: CellMode, symbolRowShown: Boolean): EditorBottomBar = when (mode) {
+  CellMode.EDIT -> when (symbolRowShown) {
+    true -> EditorBottomBar.SYMBOLS
+    false -> EditorBottomBar.NONE
+  }
+  CellMode.COMMAND -> EditorBottomBar.KERNEL
 }

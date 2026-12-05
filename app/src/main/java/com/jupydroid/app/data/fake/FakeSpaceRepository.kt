@@ -54,7 +54,8 @@ class FakeSpaceRepository(initial: List<SpaceConfig> = listOf(defaultSpaceConfig
 
   private fun replace(id: String, change: (SpaceConfig) -> SpaceConfig): SpaceConfig {
     val changed = change(spaces.value.spaceWithId(id))
-    spaces.value = spaces.value.map { if (it.id == id) changed else it }
+    val held = spaces.value
+    spaces.value = held.map { space -> changed.takeIf { space.id == id } ?: space }
     return changed
   }
 }

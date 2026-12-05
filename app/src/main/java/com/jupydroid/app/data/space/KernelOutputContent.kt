@@ -19,26 +19,34 @@ import kotlinx.serialization.json.jsonPrimitive
  * message.content()?.toCellOutput(message.msgType())
  * ```
  */
-internal fun JsonObject.toCellOutput(msgType: String?): CellOutput? = when (msgType) {
-  "stream" -> toStream()
-  "execute_result" -> toExecuteResult()
-  "display_data" -> toDisplayData()
-  // With no id there is nothing to update, and JupyterLab's `_onIOPub` finds no target either.
-  "update_display_data" -> toDisplayData().takeIf { it.displayId != null }?.let(CellOutput::DisplayUpdate)
-  "error" -> toError()
-  "clear_output" -> CellOutput.ClearOutput(get("wait")?.jsonPrimitive?.booleanOrNull == true)
-  else -> null
+internal fun JsonObject.toCellOutput(msgType: String?): CellOutput? {
+  val reader = OUTPUT_READERS[msgType]
+  return reader?.invoke(this)
 }
+
+/** One row per iopub type this app models; a type with no row carries no output. */
+private val OUTPUT_READERS: Map<String, JsonObject.() -> CellOutput?> = mapOf(
+  "stream" to { toStream() },
+  "execute_result" to { toExecuteResult() },
+  "display_data" to { toDisplayData() },
+  // With no id there is nothing to update, and JupyterLab's `_onIOPub` finds no target either.
+  "update_display_data" to { toDisplayData().takeIf { it.displayId != null }?.let(CellOutput::DisplayUpdate) },
+  "error" to { toError() },
+  "clear_output" to { CellOutput.ClearOutput(get("wait")?.jsonPrimitive?.booleanOrNull == true) },
+)
+
+/** The protocol defines only these two stream names, and a name it does not define carries no output. */
+private val STREAM_NAMES: Map<String, StreamName> = mapOf(
+  "stdout" to StreamName.STDOUT,
+  "stderr" to StreamName.STDERR,
+)
 
 private fun JsonObject.toStream(): CellOutput? {
   // Deliberately not defaulting to stdout: mislabelling stderr would render a warning as
-  // ordinary output, and the protocol defines only these two names.
-  val name = when (get("name")?.jsonPrimitive?.content) {
-    "stdout" -> StreamName.STDOUT
-    "stderr" -> StreamName.STDERR
-    else -> return null
-  }
-  return CellOutput.Stream(name, get("text")?.jsonPrimitive?.content.orEmpty())
+  // ordinary output.
+  val name = get("name")?.jsonPrimitive?.content
+  val stream = STREAM_NAMES[name] ?: return null
+  return CellOutput.Stream(stream, get("text")?.jsonPrimitive?.content.orEmpty())
 }
 
 private fun JsonObject.toExecuteResult(): CellOutput? =

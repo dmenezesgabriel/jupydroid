@@ -58,14 +58,20 @@ internal fun Modifier.cellCustomActions(
     inspection,
     onAction,
   ) {
-    contextActionItems(cell, canPaste, selecting, count, inspection).map { (label, action) ->
-      CustomAccessibilityAction(label) {
-        onAction(action)
-        true
-      }
-    }
+    contextActionItems(cell, canPaste, selecting, count, inspection)
+      .map { (label, action) -> accessibilityAction(label, action, onAction) }
   }
   return this.semantics { customActions = actions }
+}
+
+/** One menu row as the accessibility action TalkBack invokes. */
+private fun accessibilityAction(
+  label: String,
+  action: CellAction,
+  onAction: (CellAction) -> Unit,
+): CustomAccessibilityAction = CustomAccessibilityAction(label) {
+  onAction(action)
+  true
 }
 
 /**
@@ -90,10 +96,11 @@ internal fun contextActionItems(
   inspection: Boolean,
 ): List<Pair<String, CellAction>> {
   val items = cellActionItems(cell, canPaste, selecting, count, inspection)
-  val expanded = items.flatMap {
-    if (it.second == CellAction.ChooseHeadingLevel) headingLevelItems() else listOf(it)
+  val expanded = items.flatMap { item ->
+    if (item.second == CellAction.ChooseHeadingLevel) return@flatMap headingLevelItems()
+    listOf(item)
   }
-  return if (expanded.size < CUSTOM_ACTION_LIMIT) expanded else items
+  return expanded.takeIf { it.size < CUSTOM_ACTION_LIMIT } ?: items
 }
 
 /**

@@ -2,11 +2,13 @@ package com.jupydroid.app.ui.editor
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
@@ -84,11 +86,7 @@ class MarkdownCellTest {
   fun tappingALinkFollowsItAndLeavesTheCellRendered() {
     var asked = false
     val followed = RecordingUriHandler()
-    compose.setContent {
-      CompositionLocalProvider(LocalUriHandler provides followed) {
-        MarkdownCell(rememberTextFieldState(JUPYTER_LINK), JUPYTER_LINK, rendered = true, { asked = true }, {})
-      }
-    }
+    compose.setContent { LinkedCell(followed) { asked = true } }
 
     compose.onNodeWithText("Jupyter", useUnmergedTree = true).performClick()
 
@@ -102,11 +100,7 @@ class MarkdownCellTest {
     var asked = false
     val followed = RecordingUriHandler()
     val source = "$JUPYTER_LINK\n\nplain words"
-    compose.setContent {
-      CompositionLocalProvider(LocalUriHandler provides followed) {
-        MarkdownCell(rememberTextFieldState(source), source, rendered = true, { asked = true }, {})
-      }
-    }
+    compose.setContent { LinkedCell(followed, source) { asked = true } }
 
     compose.onNodeWithText("plain words").performClick()
 
@@ -269,20 +263,7 @@ class MarkdownCellTest {
   fun theCaretIsCentredOnTheHeadingsLine() {
     // All six in one composition: `setContent` may be called once per rule, so a loop around it
     // throws rather than testing the next level.
-    compose.setContent {
-      Column {
-        (1..HEADING_LEVELS).forEach { level ->
-          MarkdownCell(
-            rememberTextFieldState("${"#".repeat(level)} Level $level"),
-            "${"#".repeat(level)} Level $level",
-            rendered = true,
-            {},
-            {},
-            fold = HeadingFold(level = level, collapsed = false),
-          )
-        }
-      }
-    }
+    compose.setContent { EveryHeadingLevel() }
 
     (1..HEADING_LEVELS).forEach { level ->
       val caret = compose.onAllNodesWithContentDescription(COLLAPSE_HEADING)[level - 1]
@@ -370,19 +351,7 @@ class MarkdownCellTest {
    */
   @Test
   fun anOpenHeadingsSourceStartsWhereProseDoes() {
-    compose.setContent {
-      Column {
-        MarkdownCell(
-          rememberTextFieldState("## Results"),
-          "## Results",
-          rendered = false,
-          {},
-          {},
-          fold = HeadingFold(level = 2, collapsed = false),
-        )
-        MarkdownCell(rememberTextFieldState("just prose"), "just prose", rendered = false, {}, {})
-      }
-    }
+    compose.setContent { OpenHeadingBesideProse() }
 
     val heading = compose.onNodeWithText("## Results").getUnclippedBoundsInRoot()
     val prose = compose.onNodeWithText("just prose").getUnclippedBoundsInRoot()
@@ -434,6 +403,60 @@ class MarkdownCellTest {
     compose.onNodeWithContentDescription(COLLAPSE_HEADING).performClick()
 
     assertEquals(1, toggles)
+  }
+
+  /** A rendered markdown cell whose links the recording handler follows and whose text opens the editor. */
+  @Composable
+  private fun LinkedCell(handler: UriHandler, source: String = JUPYTER_LINK, onEditRequested: () -> Unit = {}) {
+    CompositionLocalProvider(LocalUriHandler provides handler) {
+      MarkdownCell(
+        state = rememberTextFieldState(source),
+        source = source,
+        rendered = true,
+        onEditRequested = onEditRequested,
+        onSourceEdited = {},
+      )
+    }
+  }
+
+  /** One heading cell at [level], drawn [rendered] or as its source, with the caret that folds it. */
+  @Composable
+  private fun HeadingCell(
+    level: Int,
+    rendered: Boolean = true,
+    title: String = "Level $level",
+    fold: HeadingFold? = null,
+    onToggleHeadingCollapse: () -> Unit = {},
+  ) {
+    val source = "${"#".repeat(level)} $title"
+    MarkdownCell(
+      state = rememberTextFieldState(source),
+      source = source,
+      rendered = rendered,
+      onEditRequested = {},
+      onSourceEdited = {},
+      fold = fold,
+      onToggleHeadingCollapse = onToggleHeadingCollapse,
+    )
+  }
+
+  /** Every heading level in one composition, each with the caret its level draws. */
+  @Composable
+  private fun EveryHeadingLevel() {
+    Column {
+      (1..HEADING_LEVELS).forEach { level ->
+        HeadingCell(level = level, fold = HeadingFold(level = level, collapsed = false))
+      }
+    }
+  }
+
+  /** An open heading's source above a prose cell's - the pair whose editors must start at one x. */
+  @Composable
+  private fun OpenHeadingBesideProse() {
+    Column {
+      HeadingCell(level = 2, rendered = false, title = "Results", fold = HeadingFold(level = 2, collapsed = false))
+      MarkdownCell(rememberTextFieldState("just prose"), "just prose", rendered = false, {}, {})
+    }
   }
 }
 

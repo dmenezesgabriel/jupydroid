@@ -74,7 +74,7 @@ fun outputTailWindowOf(text: String, limit: Int = SCROLLED_OUTPUT_LINE_LIMIT): O
 
 /** A final `\n` ends the last line rather than opening one more - see [outputLineWindowOf]. */
 private fun lineCountOf(text: String): Int =
-  text.count { it == '\n' } + if (text.isEmpty() || text.endsWith('\n')) 0 else 1
+  text.count { it == '\n' } + (1.takeIf { text.isNotEmpty() && !text.endsWith('\n') } ?: 0)
 
 /** The index of the [ordinal]th `\n`, from zero - walked rather than listed, as a runaway has 10⁵ of them. */
 private fun String.lineFeedAt(ordinal: Int): Int {
@@ -84,7 +84,7 @@ private fun String.lineFeedAt(ordinal: Int): Int {
 }
 
 /** What the row between head and tail says - `hiddenCellsLabel`'s sentence, counting lines. */
-fun hiddenLinesLabel(count: Int): String = if (count == 1) "1 line hidden" else "$count lines hidden"
+fun hiddenLinesLabel(count: Int): String = "1 line hidden".takeIf { count == 1 } ?: "$count lines hidden"
 
 /**
  * How many lines one `Text` holds when an output is drawn whole. Android's `Layout.drawText` hands

@@ -4,12 +4,14 @@ import com.jupydroid.app.domain.port.SiblingProotEvent
 import com.jupydroid.app.domain.port.SiblingProotLauncher
 import com.jupydroid.app.domain.port.SiblingProotProcess
 import com.jupydroid.app.domain.port.SiblingProotRefusal
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * One client connection on the spawn socket, run to the guest's end: decode already done
@@ -37,9 +39,32 @@ class SiblingSpawnSession(private val spaceDir: File, private val launcher: Sibl
     closeInput: () -> Unit = { input.close() },
   ) = coroutineScope {
     val process = spawn(request, ptySlavePath, output) ?: return@coroutineScope
-    var inbound: Job? = null
-    val outbound = launch { pumpEventsOut(process, output, closeInput) { inbound?.cancel() } }
-    inbound = launch { pumpFramesIn(process, input) { outbound.cancel() } }
+    // The two pumps cancel each other from the IO pool, so the job is published rather than
+    // shared as a plain local (ADR-0185).
+    val inbound = AtomicReference<Job?>(null)
+    val outbound = launchOutbound(process, output, closeInput, inbound)
+    inbound.set(launchInbound(process, input, outbound))
+  }
+
+  /** The guest's events out, ending the inbound pump once the guest is gone. */
+  private fun CoroutineScope.launchOutbound(
+    process: SiblingProotProcess,
+    output: OutputStream,
+    closeInput: () -> Unit,
+    inbound: AtomicReference<Job?>,
+  ): Job = launch {
+    pumpEventsOut(process, output, closeInput) { cancelInbound(inbound) }
+  }
+
+  /** The client's frames in, ending the outbound pump once the client is gone. */
+  private fun CoroutineScope.launchInbound(process: SiblingProotProcess, input: InputStream, outbound: Job): Job =
+    launch {
+      pumpFramesIn(process, input) { outbound.cancel() }
+    }
+
+  private fun cancelInbound(inbound: AtomicReference<Job?>) {
+    val job = inbound.get()
+    job?.cancel()
   }
 
   /** The guest's events out as frames; its end closes the client's input so the peer pump can leave. */
@@ -61,18 +86,25 @@ class SiblingSpawnSession(private val spaceDir: File, private val launcher: Sibl
   private suspend fun pumpFramesIn(process: SiblingProotProcess, input: InputStream, endPeer: () -> Unit) {
     try {
       while (true) {
-        when (val frame = SiblingLaunchCodec.readFrame(input) ?: break) {
-          is SiblingFrame.Stdin -> process.write(frame.bytes)
-          SiblingFrame.StdinEof -> process.closeStdin()
-          is SiblingFrame.Signal -> process.signal(frame.signo)
-          else -> Unit // Stdout/Stderr/Exited never travel client→service
-        }
+        val frame = SiblingLaunchCodec.readFrame(input) ?: break
+        applyFrame(frame, process)
       }
     } catch (_: Exception) {
       // The read already means the client is gone.
     } finally {
       process.destroy()
       endPeer()
+    }
+  }
+
+  /** One client frame's effect on the guest. Stdout/Stderr/Exited never travel this way. */
+  private fun applyFrame(frame: SiblingFrame, process: SiblingProotProcess) {
+    when (frame) {
+      is SiblingFrame.Stdin -> process.write(frame.bytes)
+      SiblingFrame.StdinEof -> process.closeStdin()
+      is SiblingFrame.Signal -> process.signal(frame.signo)
+      // Listed, so a new kind is a compile error.
+      is SiblingFrame.Stdout, is SiblingFrame.Stderr, is SiblingFrame.Exited -> Unit
     }
   }
 

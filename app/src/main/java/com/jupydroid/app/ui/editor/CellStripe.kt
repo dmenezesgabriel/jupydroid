@@ -42,17 +42,21 @@ internal fun cellStripe(
   // Reserved whether or not anything is drawn in it, so selecting a cell never shifts its content.
   // Only the selected cell can be the one being edited, so a notebook in edit mode leaves every
   // other stripe at its resting width.
-  width = if (cellIsBeingEdited(selected, mode)) EDIT_WIDTH else COMMAND_WIDTH,
-  color = when {
-    // Selection outranks failure: you always know which cell you are on, and the failure is
-    // still sitting in the cell's output either way.
-    selected -> palette.stripeSelected
-    // The one mark the reference does not have, kept as this app's own adaptation - and now the
-    // only non-active mark on screen, which is the job it was always described as doing.
-    status == ExecutionStatus.STOPPED_ERROR -> palette.stripeError
-    else -> Color.Transparent
-  },
+  width = EDIT_WIDTH.takeIf { cellIsBeingEdited(selected, mode) } ?: COMMAND_WIDTH,
+  color = stripeColour(selected, status, palette),
 )
+
+/**
+ * Selection outranks failure: you always know which cell you are on, and the failure is still
+ * sitting in the cell's output either way. The one non-active mark - a stopped error - is this
+ * app's own adaptation rather than the reference's.
+ */
+private fun stripeColour(selected: Boolean, status: ExecutionStatus, palette: EditorPalette): Color {
+  val selectedColour = palette.stripeSelected
+  val failedColour = palette.stripeError
+  val failed = status == ExecutionStatus.STOPPED_ERROR
+  return selectedColour.takeIf { selected } ?: failedColour.takeIf { failed } ?: Color.Transparent
+}
 
 /** `commandModeCellLeftLineWidth`. */
 private val COMMAND_WIDTH = 4.dp

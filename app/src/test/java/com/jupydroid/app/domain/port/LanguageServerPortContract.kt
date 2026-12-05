@@ -177,7 +177,7 @@ abstract class LanguageServerPortContract {
 
     // Subscribe before pushing: the stream is hot - a publication made while nothing
     // listens is gone, which is also the signal's own semantics.
-    val received = async { languageServer.diagnostics.first { it.uri == URI } }
+    val received = async { languageServer.firstDiagnosticsFor(URI) }
     yield()
     pushDiagnostics(URI)
 
@@ -185,6 +185,9 @@ abstract class LanguageServerPortContract {
     assertEquals(URI, pushed.uri)
     assertTrue(pushed.diagnostics.all { it.message.isNotEmpty() })
   }
+
+  /** The first diagnosis [uri] carries, so a hot flow is subscribed before its push is made. */
+  private suspend fun LanguageServerPort.firstDiagnosticsFor(uri: String) = diagnostics.first { it.uri == uri }
 
   /** A server-side `publishDiagnostics` for [uri], however the implementation fakes one. */
   protected abstract suspend fun pushDiagnostics(uri: String)

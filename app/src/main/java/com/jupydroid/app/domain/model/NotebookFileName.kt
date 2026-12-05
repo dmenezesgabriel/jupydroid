@@ -40,7 +40,7 @@ fun isValidWorkspacePath(path: String): Boolean = path.split('/').all(::isValidF
  */
 fun idBeside(id: String, name: String): String {
   val folder = id.substringBeforeLast('/', missingDelimiterValue = "")
-  return if (folder.isEmpty()) name else "$folder/$name"
+  return "$folder/$name".takeIf { folder.isNotEmpty() } ?: name
 }
 
 /** The last segment of a notebook id, which is what a title bar shows - `Contents.IModel.name`. */
@@ -64,10 +64,11 @@ fun notebookLeafOf(id: String): String = id.substringAfterLast('/')
  * pathAfterRename("other.ipynb", from = "a", to = "b")    // null
  * ```
  */
-fun pathAfterRename(path: String, from: String, to: String): String? = when {
-  path == from -> to
-  path.startsWith("$from/") -> to + path.removePrefix(from)
-  else -> null
+fun pathAfterRename(path: String, from: String, to: String): String? {
+  val underFrom = path.startsWith("$from/")
+  if (underFrom) return to + path.removePrefix(from)
+  val exact = path == from
+  return to.takeIf { exact }
 }
 
 const val NOTEBOOK_SUFFIX = ".ipynb"
@@ -100,7 +101,7 @@ private const val NOTEBOOK_EXTENSION = "ipynb"
 fun incrementedName(base: String, insert: String = "", isTaken: (String) -> Boolean): String {
   var counter = 0
   while (true) {
-    val candidate = if (counter == 0) base else "$base$insert$counter"
+    val candidate = "$base$insert$counter".takeIf { counter != 0 } ?: base
     if (!isTaken(candidate)) return candidate
     counter++
   }

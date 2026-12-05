@@ -3,12 +3,14 @@ package com.jupydroid.app.data.space
 import android.os.Build
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import org.apache.commons.compress.archivers.tar.TarArchiveEntry
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
 import org.apache.commons.compress.compressors.zstandard.ZstdCompressorInputStream
 import org.junit.Assert.assertTrue
@@ -71,14 +73,32 @@ class ExtractProbeDeviceTest {
     TarArchiveInputStream(ZstdCompressorInputStream(asset().buffered())).use { tar ->
       while (true) {
         val entry = tar.nextEntry ?: break
-        if (entry.isFile) {
-          fileNames += entry.name
-          while (true) fileBytes += tar.read(sink).takeIf { it >= 0 } ?: break
-        }
+        fileBytes += drainEntry(entry, tar, sink, fileNames)
         entries++
       }
     }
     return ArchiveShape(entries, fileNames, fileBytes, start.elapsedNow().inWholeMilliseconds / 1000.0)
+  }
+
+  /** One entry: its name when it is a file, and the bytes drained past it. */
+  private fun drainEntry(
+    entry: TarArchiveEntry,
+    tar: TarArchiveInputStream,
+    sink: ByteArray,
+    fileNames: MutableList<String>,
+  ): Long {
+    if (!entry.isFile) return 0L
+    fileNames += entry.name
+    return drainBytes(tar, sink)
+  }
+
+  /** One entry's bytes, drained through [sink] until the read stops answering. */
+  private fun drainBytes(tar: TarArchiveInputStream, sink: ByteArray): Long {
+    var bytes = 0L
+    while (true) {
+      bytes += tar.read(sink).takeIf { it >= 0 } ?: break
+    }
+    return bytes
   }
 
   /** Every file the archive holds, created empty: what a write costs before its first byte. */
@@ -99,50 +119,68 @@ class ExtractProbeDeviceTest {
    */
   private fun largeBufferExtract(targetDir: File): Pair<Int, Double> {
     val root = targetDir.canonicalFile
-    var files = 0
     val start = TimeSource.Monotonic.markNow()
     val decoded = ZstdCompressorInputStream(asset().buffered(READ_CHUNK)).buffered(READ_CHUNK)
-    TarArchiveInputStream(decoded).use { tar ->
-      while (true) {
-        val entry = tar.nextEntry ?: break
-        val destination = File(root, entry.name)
-        if (entry.isDirectory) destination.mkdirs()
-        if (!entry.isFile) continue
-        destination.parentFile?.mkdirs()
-        destination.outputStream().use { tar.copyTo(it, READ_CHUNK) }
-        files++
-      }
+    val written = TarArchiveInputStream(decoded).use { tar -> extractEach(tar, root) }
+    return written to start.elapsedNow().inWholeMilliseconds / 1000.0
+  }
+
+  /** Every entry the walk hands over, written; the count it wrote. */
+  private fun extractEach(tar: TarArchiveInputStream, root: File): Int {
+    var files = 0
+    while (true) {
+      val entry = tar.nextEntry ?: break
+      if (extractEntry(tar, root, entry)) files++
     }
-    return files to start.elapsedNow().inWholeMilliseconds / 1000.0
+    return files
+  }
+
+  /** One entry under [root]: a directory made, a file written; true when a file was written. */
+  private fun extractEntry(tar: TarArchiveInputStream, root: File, entry: TarArchiveEntry): Boolean {
+    val destination = File(root, entry.name)
+    if (entry.isDirectory) destination.mkdirs()
+    if (!entry.isFile) return false
+    destination.parentFile?.mkdirs()
+    destination.outputStream().use { tar.copyTo(it, READ_CHUNK) }
+    return true
   }
 
   /** Decompress serially, hand each file's bytes to [workers] writer coroutines. */
   private suspend fun parallelWrites(workers: Int, targetDir: File): Pair<Int, Double> = coroutineScope {
     val root = targetDir.canonicalFile
-    var entries = 0
     val queue = Channel<Pair<File, ByteArray>>(capacity = workers * 8)
     val start = TimeSource.Monotonic.markNow()
-    val writers = (1..workers).map {
-      launch(Dispatchers.IO) {
-        for ((destination, bytes) in queue) {
-          destination.parentFile?.mkdirs()
-          destination.writeBytes(bytes)
-        }
-      }
-    }
-    TarArchiveInputStream(ZstdCompressorInputStream(asset().buffered())).use { tar ->
-      while (true) {
-        val entry = tar.nextEntry ?: break
-        if (!entry.isFile) continue
-        val destination = File(root, entry.name).normalize()
-        if (!destination.toPath().startsWith(root.toPath())) continue
-        queue.send(destination to tar.readBytes())
-        entries++
-      }
-    }
+    val writers = (1..workers).map { launchWriter(queue) }
+    val entries = sendFiles(queue, root)
     queue.close()
     writers.joinAll()
     entries to start.elapsedNow().inWholeMilliseconds / 1000.0
+  }
+
+  /** One writer: every file the decoder hands it, written under the path it names. */
+  private fun CoroutineScope.launchWriter(queue: Channel<Pair<File, ByteArray>>) = launch(Dispatchers.IO) {
+    for ((destination, bytes) in queue) {
+      destination.parentFile?.mkdirs()
+      destination.writeBytes(bytes)
+    }
+  }
+
+  /** Decompress serially, handing each file under [root] to [queue]; the count it sent. */
+  private suspend fun sendFiles(queue: Channel<Pair<File, ByteArray>>, root: File): Int =
+    TarArchiveInputStream(ZstdCompressorInputStream(asset().buffered())).use { tar -> sendEntries(tar, root, queue) }
+
+  private suspend fun sendEntries(tar: TarArchiveInputStream, root: File, queue: Channel<Pair<File, ByteArray>>): Int {
+    var entries = 0
+    while (true) {
+      val entry = tar.nextEntry ?: break
+      if (!entry.isFile) continue
+      val destination = File(root, entry.name).normalize()
+      val insideRoot = destination.toPath().startsWith(root.toPath())
+      if (!insideRoot) continue
+      queue.send(destination to tar.readBytes())
+      entries++
+    }
+    return entries
   }
 
   /** The shipped path, verbatim. */

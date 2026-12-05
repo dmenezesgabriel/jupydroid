@@ -10,6 +10,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * The notebook's writes: the model a save is made from, the stamp it expects to find, and the
@@ -33,18 +35,22 @@ internal class NotebookPersistence(
   /**
    * The notebook as last read or written - what a save's base is, null until it has loaded.
    * Mutated only through the named acts below, so a rename, a bound kernel and a re-read each
-   * have one place they change it.
+   * have one place they change it. Atomic because a retained run's checkpoint writes it from
+   * `kernelScope` after the screen's scope is gone, while the screen reads and adopts it on main
+   * (ADR-0174, ADR-0185).
    */
-  private var notebook: Notebook? = null
+  private val notebook = AtomicReference<Notebook?>(null)
 
   /**
    * What the file looked like when it was last read or written here - what the next save
-   * expects to find, so one that would replace somebody else's write is refused instead.
+   * expects to find, so one that would replace somebody else's write is refused instead. Atomic
+   * for the same two contexts as [notebook], though the survey read this one as confined: a
+   * checkpoint on `kernelScope` reads it while a disk follow on main adopts a new one (ADR-0185).
    */
-  private var stamp: FileStamp? = null
+  private val stamp = AtomicReference<FileStamp?>(null)
 
   /** Set when this notebook's file is deleted, so [persist] stops putting it back. */
-  private var gone = false
+  private val gone = AtomicBoolean(false)
 
   /**
    * One write at a time, in the order they were asked for: a debounced write and a run's
@@ -56,30 +62,30 @@ internal class NotebookPersistence(
 
   /** What was read becomes the base a save expects - the load and the conflict's Revert alike. */
   fun adopt(read: StampedNotebook) {
-    notebook = read.notebook
-    stamp = read.stamp
+    notebook.set(read.notebook)
+    stamp.set(read.stamp)
   }
 
   /** `Context._updatePath`'s model half: the document moved, so does what a save writes. */
   fun movedTo(path: String) {
-    notebook = notebook?.copy(id = path, title = path)
+    notebook.updateAndGet { current -> current?.copy(id = path, title = path) }
   }
 
   /** `kernelChanged` -> `metadata.kernelspec`: the bound kernel is part of what gets written. */
   fun kernelBound(kernelName: String, spec: KernelSpec?) {
-    notebook = notebook?.withKernelSpec(kernelName, spec)
+    notebook.updateAndGet { current -> current?.withKernelSpec(kernelName, spec) }
   }
 
   /** The file is gone, so nothing more goes to it - the delete a detached follow can still hear. */
   fun markGone() {
-    gone = true
+    gone.set(true)
   }
 
   /** The stamp the file was last known by - what a conflict check holds; null before the load. */
-  fun heldStamp(): FileStamp? = stamp
+  fun heldStamp(): FileStamp? = stamp.get()
 
   /** The notebook a save would be made from - what the kernel seed and a copy's metadata read. */
-  fun held(): Notebook? = notebook
+  fun held(): Notebook? = notebook.get()
 
   /**
    * Writes the notebook back - and **adopts the result only if the write happened**. Answers
@@ -102,21 +108,32 @@ internal class NotebookPersistence(
    * one save made whatever is on disk.
    */
   suspend fun persist(overwriting: Boolean = false): Boolean {
-    if (gone) return false
+    if (gone.get()) return false
     return writes.withLock {
-      val base = notebook ?: return@withLock false
+      val base = notebook.get() ?: return@withLock false
       val written = base.copy(cells = uiState.value.withResultsOnCells())
-      runCatching { repository.saveNotebook(written, expected = stamp.takeUnless { overwriting }) }
-        .onSuccess { saved ->
-          stamp = saved
-          adoptWritten(base, written)
-        }
-        .onFailure { failure ->
-          if (failure is CancellationException) throw failure
-          uiState.update { it.reportingSave(failure) }
-        }
-        .isSuccess
+      val currentStamp = stamp.get()
+      val expected = currentStamp.takeUnless { overwriting }
+      writeBack(base, written, expected)
     }
+  }
+
+  /**
+   * One write: the stamp it returns becomes the next save's, and the model is adopted from it. A
+   * cancellation passes through; any other failure is reported without clearing `dirty`.
+   */
+  private suspend fun writeBack(base: Notebook, written: Notebook, expected: FileStamp?): Boolean {
+    val result = runCatching { repository.saveNotebook(written, expected = expected) }
+    val saved = result.getOrElse { failure -> return reportFailure(failure) }
+    stamp.set(saved)
+    adoptWritten(base, written)
+    return true
+  }
+
+  private fun reportFailure(failure: Throwable): Boolean {
+    if (failure is CancellationException) throw failure
+    uiState.update { it.reportingSave(failure) }
+    return false
   }
 
   /**
@@ -131,8 +148,8 @@ internal class NotebookPersistence(
    * (`packages/docregistry/src/context.ts:627-640`).
    */
   private fun adoptWritten(base: Notebook, written: Notebook) {
-    val notebookMoved = notebook != base
-    notebook = (notebook ?: base).copy(cells = written.cells)
+    val previous = notebook.getAndUpdate { current -> (current ?: base).copy(cells = written.cells) }
+    val notebookMoved = previous != base
     uiState.update { state ->
       val merged = state.withResultsOnCells()
       val covered = !notebookMoved && merged == written.cells

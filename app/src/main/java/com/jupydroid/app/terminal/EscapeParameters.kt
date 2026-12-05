@@ -47,18 +47,11 @@ class EscapeParameters {
    * Take one code point as a parameter byte. Returns false when it is not one - the caller's cue
    * that this is the sequence's final or intermediate byte.
    */
-  fun accept(codePoint: Int): Boolean = when (codePoint) {
-    in '0'.code..'9'.code -> {
-      appendDigit(codePoint - '0'.code)
-      true
+  fun accept(codePoint: Int): Boolean {
+    if (codePoint == PARAMETER_SEPARATOR || codePoint == SUB_PARAMETER_SEPARATOR) {
+      return openNextParameter(isSubParameter = codePoint == SUB_PARAMETER_SEPARATOR)
     }
-
-    ';'.code, ':'.code -> {
-      openNextParameter(isSubParameter = codePoint == ':'.code)
-      true
-    }
-
-    else -> false
+    return appendDigitOf(codePoint)
   }
 
   /**
@@ -68,15 +61,27 @@ class EscapeParameters {
    */
   fun at(index: Int, default: Int, treatZeroAsDefault: Boolean): Int {
     val value = values[index]
-    return if (value < 0 || (value == 0 && treatZeroAsDefault)) default else value
+    val stated = value >= 0 && !(value == 0 && treatZeroAsDefault)
+    return value.takeIf { stated } ?: default
   }
 
   /** Whether parameter [index] was opened with `:`, i.e. belongs to the parameter before it. */
   fun isSubParameter(index: Int): Boolean = subParameterBits and (1 shl index) != 0
 
+  /**
+   * Takes [codePoint] as a digit when it is one, and **says false when it is not** - which is the
+   * caller's cue that the byte is the sequence's final or intermediate byte.
+   */
+  private fun appendDigitOf(codePoint: Int): Boolean {
+    if (codePoint !in DIGIT_BYTES) return false
+    appendDigit(codePoint - '0'.code)
+    return true
+  }
+
   private fun appendDigit(digit: Int) {
     val current = values[openIndex]
-    val grown = if (current < 0) digit else current * DECIMAL + digit
+    // An absent parameter is [ABSENT], so it has no digits yet and this one is the whole value.
+    val grown = current.coerceAtLeast(0) * DECIMAL + digit
     values[openIndex] = minOf(grown, MAX_VALUE)
   }
 
@@ -85,16 +90,25 @@ class EscapeParameters {
    * after it land on the parameter already open. The reference logs an error and continues; there
    * is nothing here to log to, and `ControlSequenceIntroducerTest.testManyParameters` pins the
    * behaviour rather than the log.
+   *
+   * Says true always: a separator is a parameter byte whether or not there is room for another.
    */
-  private fun openNextParameter(isSubParameter: Boolean) {
-    if (openIndex + 1 >= MAX_PARAMETERS) return
+  private fun openNextParameter(isSubParameter: Boolean): Boolean {
+    if (openIndex + 1 >= MAX_PARAMETERS) return true
     openIndex++
     if (isSubParameter) subParameterBits = subParameterBits or (1 shl openIndex)
+    return true
   }
 
   companion object {
     /** The reference's `MAX_ESCAPE_PARAMETERS`, and the width of [subParameterBits]. */
     const val MAX_PARAMETERS = 32
+
+    /** `;` opens the next parameter, and `:` makes that one a sub-parameter of the last. */
+    private const val PARAMETER_SEPARATOR = ';'.code
+    private const val SUB_PARAMETER_SEPARATOR = ':'.code
+
+    private val DIGIT_BYTES = '0'.code..'9'.code
 
     /** A parameter nobody wrote a digit into. */
     private const val ABSENT = -1

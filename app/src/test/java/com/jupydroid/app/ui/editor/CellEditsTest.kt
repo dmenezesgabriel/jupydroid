@@ -304,7 +304,7 @@ class CellEditsTest {
   }
 
   private fun EditorUiState.withScrolled(cellId: String) =
-    copy(cells = cells.map { if (it.id == cellId) it.copy(outputsScrolled = true) else it })
+    copy(cells = cells.withCellChanged(cellId) { it.copy(outputsScrolled = true) })
 
   /**
    * Selecting is not editing, so it goes through [applying] like every other menu item and comes
@@ -359,5 +359,5 @@ class CellEditsTest {
     copy(executionCounts = executionCounts + (cellId to count))
 
   private fun EditorUiState.withOutputsFolded(cellId: String) =
-    copy(cells = cells.map { if (it.id == cellId) it.copy(outputsHidden = true) else it })
+    copy(cells = cells.withCellChanged(cellId) { it.copy(outputsHidden = true) })
 }

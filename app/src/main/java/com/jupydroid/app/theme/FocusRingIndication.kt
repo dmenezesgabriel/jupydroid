@@ -58,11 +58,8 @@ private class FocusRingNode(
   }
 
   private fun follow(interaction: Interaction) {
-    when (interaction) {
-      is FocusInteraction.Focus -> focused = true
-      is FocusInteraction.Unfocus -> focused = false
-      else -> return
-    }
+    if (interaction !is FocusInteraction) return
+    focused = interaction is FocusInteraction.Focus
     invalidateDraw()
   }
 

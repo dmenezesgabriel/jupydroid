@@ -3,6 +3,7 @@ package com.jupydroid.app.ui.shell
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.Modifier
@@ -23,8 +24,8 @@ import com.jupydroid.app.data.fake.FakeDocumentCheckpoints
 import com.jupydroid.app.data.fake.FakeWorkspaceFiles
 import com.jupydroid.app.data.fake.FakeWorkspaceRepository
 import com.jupydroid.app.domain.model.BASE_SPACE
-import com.jupydroid.app.theme.JupydroidTheme
 import com.jupydroid.app.ui.PHONE_WIDTH
+import com.jupydroid.app.ui.setThemedContent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -51,16 +52,18 @@ class MainAreaTabStripRevealTest {
 
   private fun stripAtPhoneWidth(twoPane: Boolean = true, shown: List<NavKey> = tabs) {
     backStack += listOf(Explorer(BASE_SPACE.id)) + shown
-    compose.setContent {
-      JupydroidTheme {
-        Box(Modifier.width(PHONE_WIDTH)) {
-          TabbedDocumentPane(
-            backStack, open, paths, shown, liveTitles, FakeWorkspaceRepository(), FakeWorkspaceFiles(),
-            twoPane = twoPane, onCloseTab = {}, onOpenDocument = {}, documentCheckpoints = FakeDocumentCheckpoints(),
-          ) {
-            Text("the document")
-          }
-        }
+    compose.setThemedContent { StripAtWidth(twoPane, shown) }
+  }
+
+  /** The strip in a phone's window, which is the width every threshold here is measured against. */
+  @Composable
+  private fun StripAtWidth(twoPane: Boolean, shown: List<NavKey>) {
+    Box(Modifier.width(PHONE_WIDTH)) {
+      TabbedDocumentPane(
+        backStack, open, paths, shown, liveTitles, FakeWorkspaceRepository(), FakeWorkspaceFiles(),
+        twoPane = twoPane, onCloseTab = {}, onOpenDocument = {}, documentCheckpoints = FakeDocumentCheckpoints(),
+      ) {
+        Text("the document")
       }
     }
   }

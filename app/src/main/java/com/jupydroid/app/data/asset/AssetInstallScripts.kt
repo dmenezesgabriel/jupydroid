@@ -26,14 +26,16 @@ class AssetInstallScripts(
   private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : InstallScripts {
   override suspend fun installScript(entry: CatalogEntry): String = withContext(ioDispatcher) {
-    val path = "$INSTALL_SCRIPTS_ASSET_DIR/${entry.id}.sh"
-    try {
-      openAsset(path).use { it.readBytes().toString(Charsets.UTF_8) }
-    } catch (failure: IOException) {
-      throw IllegalStateException(
-        "install script asset '$path' is not in the APK; an installable catalog entry ships its script beside it",
-        failure,
-      )
-    }
+    readScript("$INSTALL_SCRIPTS_ASSET_DIR/${entry.id}.sh")
+  }
+
+  /** The script's text; a missing asset refuses with the path a maintainer needs to find it. */
+  private fun readScript(path: String): String = try {
+    openAsset(path).use { it.readBytes().toString(Charsets.UTF_8) }
+  } catch (failure: IOException) {
+    throw IllegalStateException(
+      "install script asset '$path' is not in the APK; an installable catalog entry ships its script beside it",
+      failure,
+    )
   }
 }

@@ -83,8 +83,15 @@ class DiskWorkspaceSearcher(
 
   /** What one file holds, or null when it holds nothing - a file with no match is never a result. */
   private fun matchedFileAt(path: String, regex: Regex): MatchedFile? {
-    val matches = if (path.endsWith(NOTEBOOK_SUFFIX)) matchedCellsAt(path, regex) else matchedTextAt(path, regex)
-    return if (matches.isNullOrEmpty()) null else MatchedFile(path, matches)
+    if (path.endsWith(NOTEBOOK_SUFFIX)) return matchedFileOf(path, matchedCellsAt(path, regex))
+    return matchedFileOf(path, matchedTextAt(path, regex))
+  }
+
+  /** An absent or empty answer names no file, so it is dropped rather than emitted as a result. */
+  private fun matchedFileOf(path: String, matches: List<MatchedLine>?): MatchedFile? {
+    val found = matches.orEmpty()
+    if (found.isEmpty()) return null
+    return MatchedFile(path, found)
   }
 
   /** An ordinary file, read as the characters it is. */
@@ -123,13 +130,17 @@ class DiskWorkspaceSearcher(
    * cap stops the walk with it.
    */
   private fun pathsUnder(directory: String, filter: SearchFilter): Sequence<String> = sequence {
-    for (entry in root.fileAt(directory).workspaceEntriesUnder(directory)) {
+    /** One entry's place in the walk: skipped, descended into, or yielded by the filter. */
+    suspend fun SequenceScope<String>.emitEntry(entry: WorkspaceEntry) {
       when {
         entry.isADirectoryLink() -> Unit
         entry.kind == WorkspaceEntryKind.DIRECTORY ->
           if (filter.descendsInto(entry.path)) yieldAll(pathsUnder(entry.path, filter))
         filter.searches(entry.path) -> yield(entry.path)
       }
+    }
+    for (entry in root.fileAt(directory).workspaceEntriesUnder(directory)) {
+      emitEntry(entry)
     }
   }
 
@@ -160,13 +171,22 @@ class DiskWorkspaceSearcher(
     val file = root.fileAt(path)
     if (!file.isFile) return null
     val bytes = file.readBytes()
-    return if (bytes.any { it == NUL }) null else bytes.decodeToString()
+    return bytes.asText()
+  }
+
+  /** ripgrep's rule: a file is binary if and only if it holds a NUL byte somewhere in it. */
+  private fun ByteArray.asText(): String? {
+    val binary = any { it == NUL }
+    if (binary) return null
+    return decodeToString()
   }
 }
 
 /** At most [budget] of this file's matches - see `emitMatchingFiles` for what spends the budget. */
-private fun MatchedFile.cappedAt(budget: Int): MatchedFile =
-  if (matches.size <= budget) this else copy(matches = matches.take(budget))
+private fun MatchedFile.cappedAt(budget: Int): MatchedFile {
+  if (matches.size <= budget) return this
+  return copy(matches = matches.take(budget))
+}
 
 /** `search.maxResults`' registered default (`search.contribution.ts:202-205`, `search.ts:32`). */
 internal const val MAX_SEARCH_RESULTS = 20_000

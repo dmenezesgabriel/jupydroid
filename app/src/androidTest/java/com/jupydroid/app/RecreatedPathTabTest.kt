@@ -1,7 +1,5 @@
 package com.jupydroid.app
 
-import androidx.compose.ui.test.DeviceConfigurationOverride
-import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -15,7 +13,6 @@ import com.jupydroid.app.data.fake.FakeLauncherSettingsRepository
 import com.jupydroid.app.di.AppContainer
 import com.jupydroid.app.di.EnteredSpacePorts
 import com.jupydroid.app.domain.model.LauncherSettings
-import com.jupydroid.app.theme.JupydroidTheme
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -60,27 +57,23 @@ class RecreatedPathTabTest {
   }
 
   private fun startApp() {
-    compose.setContent {
-      DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(windowFor(twoPane = true))) {
-        JupydroidTheme {
-          MainNavigation(
-            appContainer = AppContainer(
-              launcherSettings = FakeLauncherSettingsRepository(LauncherSettings(launcherSeen = true)),
-              enteredSpacePorts = { _, _ ->
-                EnteredSpacePorts(
-                  notebookRepository = DiskNotebookRepository(tempFolder.root),
-                  workspaceRepository = DiskWorkspaceRepository(tempFolder.root),
-                  workspaceFiles = DiskWorkspaceFiles(tempFolder.root),
-                )
-              },
-            ),
-            sharedNotebook = null,
-            onImportConsumed = {},
-            // Two panes, so the explorer's row stays hittable beside the open document.
-            twoPane = true,
-          )
-        }
-      }
+    compose.startAppAt(windowFor(twoPane = true)) {
+      MainNavigation(
+        appContainer = AppContainer(
+          launcherSettings = FakeLauncherSettingsRepository(LauncherSettings(launcherSeen = true)),
+          enteredSpacePorts = { _, _ ->
+            EnteredSpacePorts(
+              notebookRepository = DiskNotebookRepository(tempFolder.root),
+              workspaceRepository = DiskWorkspaceRepository(tempFolder.root),
+              workspaceFiles = DiskWorkspaceFiles(tempFolder.root),
+            )
+          },
+        ),
+        sharedNotebook = null,
+        onImportConsumed = {},
+        // Two panes, so the explorer's row stays hittable beside the open document.
+        twoPane = true,
+      )
     }
     compose.enterBaseSpace()
   }

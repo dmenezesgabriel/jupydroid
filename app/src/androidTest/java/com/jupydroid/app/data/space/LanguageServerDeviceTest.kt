@@ -80,12 +80,13 @@ class LanguageServerDeviceTest {
   /** No syscall was refused while pylsp ran - a refusal the SIGSYS handler swallowed would hide. */
   @Test
   fun nothingWasRefusedWhilePylspRan() {
+    val mark = seccompLogMark(baseDir)
     runInSpace(SPACE_SHELL, "-c", "pylsp --version")
 
     assertEquals(
       "seccomp refused a syscall outside the tolerated set while pylsp ran",
       emptyList<String>(),
-      seccompRefusalsIn(baseDir),
+      seccompRefusalsSince(baseDir, mark),
     )
   }
 }

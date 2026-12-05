@@ -277,6 +277,23 @@ class CellActionItemsTest {
     assertEquals(CellAction.ToggleOutputsScrolled, items.single { it.first == ENABLE_OUTPUT_SCROLLING }.second)
   }
 
+  /**
+   * The two fold rows read the state they are in, which is the opposite of
+   * [aCodeCellOffersToEnableOutputScrolling] next to them: a folded region offers to expand and a
+   * shown one offers to collapse. JupyterLab's `notebook:collapse-cell-output` and
+   * `:expand-cell-output` are two commands (`packages/cell-toolbar/src/index.ts`), so both
+   * directions are the reference's own rows rather than one flip-if-toggled label.
+   */
+  @Test
+  fun aFoldedCellOffersToExpandWhatIsFolded() {
+    val folded = Cell("c1", CellKind.CODE, "x = 1", sourceHidden = true, outputsHidden = true)
+    val labels = cellActionItems(folded, canPaste = false, selecting = false).map { it.first }
+
+    assertTrue(labels.containsAll(listOf(EXPAND_CODE, EXPAND_OUTPUTS)))
+    assertFalse(labels.contains(COLLAPSE_CODE))
+    assertFalse(labels.contains(COLLAPSE_OUTPUTS))
+  }
+
   /** Code cells only, like the two collapses beside it - a markdown cell has no output at all. */
   @Test
   fun aMarkdownCellOffersNoOutputScrollingRow() {

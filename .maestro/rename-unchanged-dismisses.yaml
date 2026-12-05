@@ -1,0 +1,26 @@
+appId: com.jupydroid.app
+---
+# Confirming a name nobody changed closes the dialog instead of handing the caller a rename that
+# renames nothing: `RenameFileDialog`'s confirm is the path both branches run through, and the
+# unchanged one is the arm that used to be an `else`.
+#
+# Seeded by hand: the workspace root holds `demo`, the row this flow opens its menu on.
+- launchApp
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow: open-base-space.yaml
+- assertVisible: "Files"
+- assertVisible: "demo"
+- longPressOn: "demo"
+- extendedWaitUntil:
+    visible: "Rename"
+    timeout: 5000
+- tapOn: "Rename"
+- extendedWaitUntil:
+    visible: "Rename folder"
+    timeout: 5000
+- takeScreenshot: 01-the-name-as-it-stands
+- tapOn: "Rename"
+- assertNotVisible: "Rename folder"
+- assertVisible: "demo"
+- takeScreenshot: 02-unchanged-name-dismissed

@@ -21,8 +21,20 @@ import com.jupydroid.app.domain.model.CellKind
  * A cell that is not there is not selected. The alternative - a selection naming a missing cell -
  * makes every later action silently do nothing.
  */
-fun EditorUiState.withCellSelected(cellId: String): EditorUiState =
-  if (cells.none { it.id == cellId }) this else copy(selectedCellId = cellId)
+fun EditorUiState.withCellSelected(cellId: String): EditorUiState {
+  if (cells.none { it.id == cellId }) return this
+  return copy(selectedCellId = cellId)
+}
+
+/**
+ * Moves the head onto [cellId], dropping the marked run first when that cell is outside it - the
+ * menu-on-a-cell rule (`packages/notebook/src/widget.ts:3160-3167`), shared by every ask whose
+ * answer lands on one cell.
+ */
+internal fun EditorUiState.withHeadOn(cellId: String): EditorUiState {
+  if (cellId in selectedCellIds) return this
+  return withSelectionCollapsed().withCellSelected(cellId)
+}
 
 /**
  * Moves between command and edit mode, with the two side effects JupyterLab's `setMode` has.
@@ -46,7 +58,10 @@ fun EditorUiState.withMode(next: CellMode): EditorUiState {
   return copy(
     mode = CellMode.EDIT,
     anchorCellId = null,
-    cells = cells.map { if (it.id == editing) it.copy(sourceHidden = false) else it },
+    cells = cells.map { cell ->
+      if (cell.id != editing) return@map cell
+      cell.copy(sourceHidden = false)
+    },
   )
 }
 
@@ -64,12 +79,14 @@ fun EditorUiState.withMode(next: CellMode): EditorUiState {
 fun EditorUiState.withEditRequested(): EditorUiState {
   val head = cells.firstOrNull { it.id == selectedCellId } ?: return this
   val shown = copy(
-    cells = cells.map { if (it.id == head.id) it.copy(sourceHidden = false) else it },
+    cells = cells.map { cell ->
+      if (cell.id != head.id) return@map cell
+      cell.copy(sourceHidden = false)
+    },
   )
-  return if (head.kind == CellKind.MARKDOWN) {
-    shown.withMarkdownEditorOpened(head.id)
-  } else {
-    shown.copy(cellTakingCaret = head.id)
+  return when (head.kind) {
+    CellKind.MARKDOWN -> shown.withMarkdownEditorOpened(head.id)
+    CellKind.CODE, CellKind.RAW -> shown.copy(cellTakingCaret = head.id)
   }
 }
 
@@ -82,6 +99,32 @@ fun EditorUiState.withEditRequested(): EditorUiState {
 fun EditorUiState.withCellActivated(cellId: String): EditorUiState {
   if (cells.none { it.id == cellId }) return this
   return withCellSelected(cellId).withMode(CellMode.COMMAND)
+}
+
+/**
+ * A cell's editor took or lost focus - the only report that moves this notebook between its two
+ * modes, and JupyterLab's `_evtFocusIn`/`_evtFocusOut` under different names
+ * (`packages/notebook/src/widget.ts:3541-3599`). It follows both closely.
+ *
+ * **Gained: select, then edit — in that order, and it is load-bearing.** JupyterLab sets
+ * `activeCellIndex` before calling `setMode` and says why in as many words: *"Cell index needs
+ * to be updated before changing mode, otherwise the previous cell may get un-rendered"*. Editing
+ * is done *to* the selected cell, so selecting second would apply it to whichever cell was
+ * selected before.
+ *
+ * **Lost: only if [cellId] is still the selected cell.** If focus went straight to another cell,
+ * that cell has already selected itself and this is a stale report from the one it left. The
+ * guard is JupyterLab's `relatedTarget` check under a different name - both are asking "did focus
+ * go somewhere that still counts as editing?" - and without it a cell scrolling out of a
+ * `LazyColumn` and being disposed would drop the notebook out of edit mode while the user is
+ * typing in a different one.
+ */
+internal fun EditorUiState.withFocusReported(cellId: String, focused: Boolean): EditorUiState = when (focused) {
+  true -> withCellSelected(cellId).withMode(CellMode.EDIT)
+  false -> when (selectedCellId == cellId) {
+    true -> withMode(CellMode.COMMAND)
+    false -> this
+  }
 }
 
 /**
@@ -108,22 +151,24 @@ fun EditorUiState.withCellActivated(cellId: String): EditorUiState {
  */
 fun EditorUiState.withCursorMoved(direction: CursorDirection): EditorUiState {
   val at = cells.indexOfFirst { it.id == selectedCellId }
-  val target = if (at < 0) null else nextVisibleAt(at, direction)
-  return if (target == null) {
-    this
-  } else {
+  if (at < 0) return this
+  val target = nextVisibleAt(at, direction)
+  return target?.let {
     copy(
-      selectedCellId = cells[target].id,
+      selectedCellId = cells[it].id,
       anchorCellId = null,
       headMovesByKey = headMovesByKey + 1,
     )
-  }
+  } ?: this
 }
 
 /** The index [direction]'s key lands on: one cell over, skipping `sourceHidden` and folded cells. */
 private fun EditorUiState.nextVisibleAt(at: Int, direction: CursorDirection): Int? {
   val hidden = hiddenCellIds
-  val step = if (direction == CursorDirection.UP) -1 else 1
+  val step = when (direction) {
+    CursorDirection.UP -> -1
+    CursorDirection.DOWN -> 1
+  }
   return generateSequence(at + step) { it + step }
     .takeWhile { it in cells.indices }
     .firstOrNull { !cells[it].sourceHidden && cells[it].id !in hidden }
@@ -144,7 +189,12 @@ fun EditorUiState.withSelectionClamped(): EditorUiState {
   val anchored = anchorCellId?.takeIf { anchor -> cells.any { it.id == anchor } }
   val alive = selectedCellId != null && cells.any { it.id == selectedCellId }
   if (!alive) return copy(selectedCellId = null, anchorCellId = null, mode = CellMode.COMMAND)
-  return if (anchored == anchorCellId) this else copy(anchorCellId = anchored)
+  return withAnchorClampedTo(anchored)
+}
+
+private fun EditorUiState.withAnchorClampedTo(anchored: String?): EditorUiState {
+  if (anchored == anchorCellId) return this
+  return copy(anchorCellId = anchored)
 }
 
 /**

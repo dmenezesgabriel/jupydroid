@@ -2,6 +2,7 @@ package com.jupydroid.extensions.ai.domain
 
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.flow
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -33,12 +34,20 @@ sealed interface ChatReading {
  */
 fun AgentChat.readings(reopenAfter: Duration = 1.seconds): Flow<ChatReading> = flow {
   emit(ChatReading.Opening)
+  readOn(this@readings, reopenAfter)
+}
+
+/** Each opening after the first, and the reopening a drop earns, until the chat stops being reopenable. */
+private suspend fun FlowCollector<ChatReading>.readOn(chat: AgentChat, reopenAfter: Duration) {
   var lastShown: ChatTranscript? = null
   while (true) {
-    val ending = openOnce { lastShown = it.also { shown -> emit(ChatReading.Open(shown)) } } ?: return@flow
+    val ending = chat.openOnce { transcript ->
+      lastShown = transcript
+      emit(ChatReading.Open(transcript))
+    } ?: return
     val shown = lastShown
     if (ending !is AgentChatDroppedException || shown == null) {
-      return@flow emit(ChatReading.Failed(ending.message.orEmpty()))
+      return emit(ChatReading.Failed(ending.message.orEmpty()))
     }
     emit(ChatReading.Reconnecting(shown, ending.message.orEmpty()))
     delay(reopenAfter)

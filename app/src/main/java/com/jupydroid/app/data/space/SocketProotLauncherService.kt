@@ -11,6 +11,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.io.File
+import java.io.FileDescriptor
 
 /**
  * A running Space's spawn socket stays open while it runs: the Space's `PD_PROOT_BIN` shim
@@ -21,16 +22,24 @@ import java.io.File
 fun JupyterSpaceServers.watchSiblingProotSpawns(context: Context, watchScope: CoroutineScope, nativeLibraryDir: File) {
   val services = mutableMapOf<String, AutoCloseable>()
   watchScope.launch {
-    running.collect { ids ->
-      services.keys.filter { it !in ids }.forEach { services.remove(it)?.close() }
-      ids.filter { it !in services }.forEach { id ->
-        services[id] = SocketProotLauncherService(
-          socketName = SocketProotLauncherService.socketNameFor(id),
-          spaceDir = spaceDirIn(spacesDir(context), id),
-          launcher = ProotSiblingLauncher(nativeLibraryDir),
-        ).listenIn(this)
-      }
-    }
+    running.collect { ids -> syncSpawnServices(context, nativeLibraryDir, services, ids) }
+  }
+}
+
+/** One service per Space that came up, and none for a Space that went down. */
+private fun CoroutineScope.syncSpawnServices(
+  context: Context,
+  nativeLibraryDir: File,
+  services: MutableMap<String, AutoCloseable>,
+  ids: Set<String>,
+) {
+  services.keys.filter { it !in ids }.forEach { services.remove(it)?.close() }
+  ids.filter { it !in services }.forEach { id ->
+    services[id] = SocketProotLauncherService(
+      socketName = SocketProotLauncherService.socketNameFor(id),
+      spaceDir = spaceDirIn(spacesDir(context), id),
+      launcher = ProotSiblingLauncher(nativeLibraryDir),
+    ).listenIn(this)
   }
 }
 
@@ -63,17 +72,24 @@ class SocketProotLauncherService(
    * its socket unblocks it - so the close is what frees the name, and it happens first.
    */
   fun listenIn(scope: CoroutineScope, server: LocalServerSocket = LocalServerSocket(socketName)): AutoCloseable {
-    val loop = scope.launch(Dispatchers.IO) {
-      while (isActive) {
-        // accept() throws when the handle's close lands under it - the loop's own end, not a fault.
-        val socket = runCatching { server.accept() }.getOrElse { break }
-        launch { runCatching { serve(socket) } }
-      }
-    }
+    val loop = scope.launch(Dispatchers.IO) { acceptUntilClosed(server) }
     return AutoCloseable {
       runCatching { server.close() }
       loop.cancel()
     }
+  }
+
+  /** The accept loop itself; `accept()` throwing is the handle's close landing under it, not a fault. */
+  private fun CoroutineScope.acceptUntilClosed(server: LocalServerSocket) {
+    while (isActive) {
+      val socket = runCatching { server.accept() }.getOrElse { break }
+      serveInBackground(socket)
+    }
+  }
+
+  /** One connection on its own coroutine, a failure of it confined to that connection. */
+  private fun CoroutineScope.serveInBackground(socket: LocalSocket) {
+    launch { runCatching { serve(socket) } }
   }
 
   /** One connection: its header, the optional pty fd, then the session's duplex pump. */
@@ -84,7 +100,7 @@ class SocketProotLauncherService(
       refuse(socket, e)
       return
     }
-    val ptyPath = if (request.pty) ptySlaveOf(socket) else null
+    val ptyPath = ptySlavePathOf(request, socket)
     if (request.pty && ptyPath == null) {
       refuse(socket, MalformedSpawnRequest("the request asked for a pty but no usable slave fd arrived"))
       return
@@ -104,13 +120,22 @@ class SocketProotLauncherService(
    * The pty slave the client passed: one byte carrying the fd, read back as its `/dev/pts/N`
    * name. A client that declared a pty but passes nothing usable gets a refusal, not a launch.
    */
+  /** The pty slave's path, read off the socket only when the request asked for a pty. */
+  private fun ptySlavePathOf(request: SiblingSpawnRequest, socket: LocalSocket): String? {
+    if (!request.pty) return null
+    return ptySlaveOf(socket)
+  }
+
   private fun ptySlaveOf(socket: LocalSocket): String? {
     socket.inputStream.read()
     val fd = socket.ancillaryFileDescriptors?.firstOrNull()
-    val path = fd?.let {
-      ParcelFileDescriptor.dup(it).use { dup -> runCatching { Os.readlink("/proc/self/fd/${dup.fd}") }.getOrNull() }
-    }
+    val path = fd?.let(::linkOfDescriptor)
     return path?.takeIf { it.startsWith("/dev/pts/") }
+  }
+
+  /** What the handed-over fd names, or null when the readlink itself fails. */
+  private fun linkOfDescriptor(fd: FileDescriptor): String? = ParcelFileDescriptor.dup(fd).use { duplicate ->
+    runCatching { Os.readlink("/proc/self/fd/${duplicate.fd}") }.getOrNull()
   }
 
   private fun refuse(socket: LocalSocket, e: MalformedSpawnRequest) {

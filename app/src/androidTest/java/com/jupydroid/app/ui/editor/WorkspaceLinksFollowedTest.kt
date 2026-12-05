@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalUriHandler
@@ -49,13 +50,25 @@ class WorkspaceLinksFollowedTest {
 
   private fun showCell(source: String) = compose.setContent {
     val snackbar = remember { SnackbarHostState() }
+    LinkedCell(source, snackbar)
+  }
+
+  /** A rendered cell inside the link handler the editor provides, beside the snackbar it reports to. */
+  @Composable
+  private fun LinkedCell(source: String, snackbar: SnackbarHostState) {
     CompositionLocalProvider(LocalUriHandler provides outer) {
       WorkspaceLinksFollowed("a/nb.ipynb", workspace, { opened += it }, {}, ::jumpToHeadingAnchor, snackbar) {
-        Column {
-          MarkdownCell(rememberTextFieldState(source), source, rendered = true, { editorAsked = true }, {})
-          SnackbarHost(snackbar)
-        }
+        CellContent(source, snackbar)
       }
+    }
+  }
+
+  /** The rendered markdown and the snackbar its link answers land in. */
+  @Composable
+  private fun CellContent(source: String, snackbar: SnackbarHostState) {
+    Column {
+      MarkdownCell(rememberTextFieldState(source), source, rendered = true, { editorAsked = true }, {})
+      SnackbarHost(snackbar)
     }
   }
 

@@ -37,7 +37,10 @@ internal fun softKeyboardTop(): Int? = windows()
 
 private fun AccessibilityNodeInfo.selfAndDescendants(): Sequence<AccessibilityNodeInfo> = sequence {
   yield(this@selfAndDescendants)
-  for (index in 0 until childCount) getChild(index)?.let { yieldAll(it.selfAndDescendants()) }
+  for (index in 0 until childCount) {
+    val child = getChild(index) ?: continue
+    yieldAll(child.selfAndDescendants())
+  }
 }
 
 private fun AccessibilityNodeInfo.selfAndAncestors(): Sequence<AccessibilityNodeInfo> =

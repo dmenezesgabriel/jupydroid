@@ -4,18 +4,15 @@ import com.jupydroid.app.domain.model.BASE_SPACE
 import com.jupydroid.app.domain.port.LanguageMarkupKind
 import com.jupydroid.app.domain.port.LanguagePosition
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonObjectBuilder
-import kotlinx.serialization.json.add
-import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
-import kotlinx.serialization.json.putJsonArray
-import kotlinx.serialization.json.putJsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -65,7 +62,7 @@ class StdioLanguageServerSignatureHelpTest {
 
     server.signatureHelpResult = JsonNull
     assertEquals(null, languageServer.signatureHelp(BASE_SPACE, URI, LanguagePosition(0, 0)))
-    server.signatureHelpResult = buildJsonObject { putJsonArray("signatures") {} }
+    server.signatureHelpResult = buildJsonObject { put("signatures", JsonArray(emptyList())) }
     assertEquals(null, languageServer.signatureHelp(BASE_SPACE, URI, LanguagePosition(0, 0)))
   }
 
@@ -77,9 +74,7 @@ class StdioLanguageServerSignatureHelpTest {
   @Test
   fun signatureHelpProvider_absent_sendsNoRequest() = runBlocking {
     val server = ScriptedLanguageServer().also(servers::add)
-    server.initializeResult = buildJsonObject {
-      putJsonObject("capabilities") { put("hoverProvider", true) }
-    }
+    server.initializeResult = initializeReply("hoverProvider" to JsonPrimitive(true))
     val languageServer = languageServer { server }
 
     assertEquals(null, languageServer.signatureHelp(BASE_SPACE, URI, LanguagePosition(0, 0)))
@@ -87,8 +82,26 @@ class StdioLanguageServerSignatureHelpTest {
   }
 
   /** A `signatureHelp` reply holding the one signature the block builds. */
-  private fun signatureReply(signature: JsonObjectBuilder.() -> Unit): JsonObject = buildJsonObject {
-    putJsonArray("signatures") { addJsonObject(signature) }
+  private fun signatureReply(signature: JsonObject): JsonObject = buildJsonObject {
+    put("signatures", JsonArray(listOf(signature)))
+  }
+
+  /** A parameter `label` given as the `[start, end]` offsets into its signature's label. */
+  private fun parameterLabelPair(start: Int, end: Int): JsonObject = buildJsonObject {
+    put("label", JsonArray(listOf(JsonPrimitive(start), JsonPrimitive(end))))
+  }
+
+  /** One signature of a `signatureHelp` reply; [parameters] and [documentation] as stated. */
+  private fun signatureJson(
+    label: String,
+    parameters: JsonArray = JsonArray(emptyList()),
+    documentation: String? = null,
+    activeParameter: Int? = null,
+  ): JsonObject = buildJsonObject {
+    put("label", label)
+    if (parameters.isNotEmpty()) put("parameters", parameters)
+    documentation?.let { put("documentation", it) }
+    activeParameter?.let { put("activeParameter", it) }
   }
 
   /**
@@ -99,17 +112,9 @@ class StdioLanguageServerSignatureHelpTest {
   @Test
   fun signatureHelp_parameterWithOffsetPairLabel_exposesBoth() = runBlocking {
     val server = ScriptedLanguageServer().also(servers::add)
-    server.signatureHelpResult = signatureReply {
-      put("label", "join(path, *paths)")
-      putJsonArray("parameters") {
-        addJsonObject {
-          putJsonArray("label") {
-            add(5)
-            add(9)
-          }
-        }
-      }
-    }
+    server.signatureHelpResult = signatureReply(
+      signatureJson("join(path, *paths)", parameters = JsonArray(listOf(parameterLabelPair(5, 9)))),
+    )
     val languageServer = languageServer { server }
 
     val parameter = languageServer.signatureHelp(BASE_SPACE, URI, LanguagePosition(0, 0))!!
@@ -127,10 +132,7 @@ class StdioLanguageServerSignatureHelpTest {
   @Test
   fun signatureHelp_perSignatureActiveParameter_isKeptBesideTheLabel() = runBlocking {
     val server = ScriptedLanguageServer().also(servers::add)
-    server.signatureHelpResult = signatureReply {
-      put("label", "f(a, b)")
-      put("activeParameter", 1)
-    }
+    server.signatureHelpResult = signatureReply(signatureJson("f(a)", activeParameter = 1))
     val languageServer = languageServer { server }
 
     val help = languageServer.signatureHelp(BASE_SPACE, URI, LanguagePosition(0, 0))!!
@@ -143,16 +145,13 @@ class StdioLanguageServerSignatureHelpTest {
   @Test
   fun signatureHelp_markupDocumentation_parsesOntoSignatureAndParameter() = runBlocking {
     val server = ScriptedLanguageServer().also(servers::add)
-    server.signatureHelpResult = signatureReply {
-      put("label", "f(a)")
-      put("documentation", "Plain docs.")
-      putJsonArray("parameters") {
-        addJsonObject {
-          put("label", "a")
-          put("documentation", "The first.")
-        }
-      }
+    val parameter = buildJsonObject {
+      put("label", "a")
+      put("documentation", "The first.")
     }
+    server.signatureHelpResult = signatureReply(
+      signatureJson("f(a)", JsonArray(listOf(parameter)), documentation = "Plain docs."),
+    )
     val languageServer = languageServer { server }
 
     val signature = languageServer.signatureHelp(BASE_SPACE, URI, LanguagePosition(0, 0))!!

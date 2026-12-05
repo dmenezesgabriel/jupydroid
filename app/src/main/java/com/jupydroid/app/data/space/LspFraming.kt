@@ -15,6 +15,16 @@ import java.io.OutputStream
  * ```
  */
 internal object LspFraming {
+
+  /**
+   * A server that streams a header or announces a body larger than this would grow the app's
+   * memory until it died; the caps turn that into a named refusal before anything is allocated.
+   * `readFrame_refusesAHeaderPastTheCap` and
+   * `readFrame_refusesAContentLengthPastTheCapBeforeAllocatingIt` hold them.
+   */
+  internal const val MAX_HEADER_CHARS = 64 shl 10
+  internal const val MAX_FRAME_BYTES = 16 shl 20
+
   fun writeFrame(output: OutputStream, body: String) {
     val bytes = body.toByteArray(Charsets.UTF_8)
     output.write("Content-Length: ${bytes.size}\r\n\r\n".toByteArray(Charsets.US_ASCII))
@@ -46,12 +56,21 @@ internal object LspFraming {
       if (b < 0 && header.isEmpty()) return null
       check(b >= 0) { "stream closed mid-header after '$header'" }
       header.append(b.toChar())
+      check(header.length <= MAX_HEADER_CHARS) {
+        "header is ${header.length} characters, past the $MAX_HEADER_CHARS cap"
+      }
     }
     return header.toString()
   }
 
-  private fun contentLengthOf(header: String): Int = CONTENT_LENGTH.find(header)?.groupValues?.get(1)?.toInt()
-    ?: error("no Content-Length in header '$header'")
+  private fun contentLengthOf(header: String): Int {
+    val length = CONTENT_LENGTH.find(header)?.groupValues?.get(1)?.toInt()
+      ?: error("no Content-Length in header '$header'")
+    check(length in 0..MAX_FRAME_BYTES) {
+      "Content-Length $length is not within 0..$MAX_FRAME_BYTES bytes"
+    }
+    return length
+  }
 
   private val CONTENT_LENGTH = Regex("""Content-Length:\s*(\d+)""")
 }

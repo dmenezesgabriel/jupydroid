@@ -21,12 +21,31 @@ import mockwebserver3.RecordedRequest
 class FakeContentsRoot(paths: List<String>) : Dispatcher() {
   private val held = paths.toMutableList()
 
-  override fun dispatch(request: RecordedRequest): MockResponse = when (request.method) {
-    "GET" -> MockResponse.Builder().body(rootListing(held.map(::fileEntry))).build()
-    "POST" -> MockResponse.Builder().code(HTTP_CREATED).body(fileEntry(nextUntitled())).build()
-    "PATCH" -> rename(pathOf(request), request)
-    "DELETE" -> delete(pathOf(request))
-    else -> MockResponse.Builder().code(HTTP_NOT_ALLOWED).build()
+  private val routes: Map<String, (RecordedRequest) -> MockResponse> = mapOf(
+    "GET" to {
+      val listing = rootListing(held.map(::fileEntry))
+      val builder = MockResponse.Builder().body(listing)
+      builder.build()
+    },
+    "POST" to {
+      val created = fileEntry(nextUntitled())
+      val builder = MockResponse.Builder()
+      builder.code(HTTP_CREATED)
+      builder.body(created)
+      builder.build()
+    },
+    "PATCH" to { request -> rename(pathOf(request), request) },
+    "DELETE" to { request -> delete(pathOf(request)) },
+  )
+
+  override fun dispatch(request: RecordedRequest): MockResponse {
+    val route = routes[request.method] ?: return notAllowed()
+    return route(request)
+  }
+
+  private fun notAllowed(): MockResponse {
+    val builder = MockResponse.Builder().code(HTTP_NOT_ALLOWED)
+    return builder.build()
   }
 
   private fun rename(from: String, request: RecordedRequest): MockResponse {
@@ -50,7 +69,8 @@ class FakeContentsRoot(paths: List<String>) : Dispatcher() {
   private fun pathOf(request: RecordedRequest): String = request.url.pathSegments.drop(2).joinToString("/")
 
   private fun nextUntitled(): String {
-    val free = generateSequence(0) { it + 1 }.map { n -> "untitled${if (n == 0) "" else n}.chat" }.first { it !in held }
+    val names = generateSequence(0) { it + 1 }.map { n -> "untitled${n.takeIf { it != 0 } ?: ""}.chat" }
+    val free = names.first { it !in held }
     held += free
     return free
   }

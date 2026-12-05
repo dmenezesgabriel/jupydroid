@@ -66,22 +66,11 @@ class SiblingProotServiceDeviceTest {
   fun aSpawnedGuestPrintsBack() = runBlocking {
     val service = serviceJob()
     try {
-      client().use { socket ->
-        SiblingLaunchCodec.writeRequest(
-          socket.outputStream,
-          SiblingSpawnRequest(
-            argv = listOf("--rootfs=/", "--cwd=/", "--bind=/dev", "/bin/echo", "spawned-guest"),
-            cwd = "/",
-            env = mapOf("PATH" to "/usr/bin:/bin", "HOME" to "/home/jupydroid"),
-            pty = false,
-          ),
-        )
-        val frames = framesOf(socket)
-        Log.i(TAG, "spawned-guest frames: $frames")
-        val out = frames.filterIsInstance<SiblingFrame.Stdout>().joinToString("") { String(it.bytes) }
-        assertTrue("stdout: $out", "spawned-guest" in out)
-        assertEquals(SiblingFrame.Exited(0), frames.last())
-      }
+      val frames = exchange(spawnedGuestRequest())
+      Log.i(TAG, "spawned-guest frames: $frames")
+      val out = stdoutOf(frames)
+      assertTrue("stdout: $out", "spawned-guest" in out)
+      assertEquals(SiblingFrame.Exited(0), frames.last())
     } finally {
       service.close()
     }
@@ -92,26 +81,43 @@ class SiblingProotServiceDeviceTest {
   fun aRefusedSpawnAnswersInBand() = runBlocking {
     val service = serviceJob()
     try {
-      client().use { socket ->
-        SiblingLaunchCodec.writeRequest(
-          socket.outputStream,
-          SiblingSpawnRequest(
-            argv = listOf("--rootfs=/no-such-rootfs", "/bin/true"),
-            cwd = "/",
-            env = emptyMap(),
-            pty = false,
-          ),
-        )
-        val frames = framesOf(socket)
-        Log.i(TAG, "refusal frames: $frames")
-        val err = frames.filterIsInstance<SiblingFrame.Stderr>().joinToString("") { String(it.bytes) }
-        assertTrue("stderr: $err", err.contains("/no-such-rootfs"))
-        assertEquals(SiblingFrame.Exited(125), frames.last())
-      }
+      val frames = exchange(refusedSpawnRequest())
+      Log.i(TAG, "refusal frames: $frames")
+      val err = stderrOf(frames)
+      assertTrue("stderr: $err", err.contains("/no-such-rootfs"))
+      assertEquals(SiblingFrame.Exited(125), frames.last())
     } finally {
       service.close()
     }
   }
+
+  /** One request written down the socket, then every frame the guest answered with. */
+  private fun exchange(request: SiblingSpawnRequest): List<SiblingFrame> = client().use { socket ->
+    SiblingLaunchCodec.writeRequest(socket.outputStream, request)
+    framesOf(socket)
+  }
+
+  private fun stdoutOf(frames: List<SiblingFrame>): String =
+    frames.filterIsInstance<SiblingFrame.Stdout>().joinToString("") { String(it.bytes) }
+
+  private fun stderrOf(frames: List<SiblingFrame>): String =
+    frames.filterIsInstance<SiblingFrame.Stderr>().joinToString("") { String(it.bytes) }
+
+  /** `/bin/echo` echoing its own name: the guest printed something back at all. */
+  private fun spawnedGuestRequest() = SiblingSpawnRequest(
+    argv = listOf("--rootfs=/", "--cwd=/", "--bind=/dev", "/bin/echo", "spawned-guest"),
+    cwd = "/",
+    env = mapOf("PATH" to "/usr/bin:/bin", "HOME" to "/home/jupydroid"),
+    pty = false,
+  )
+
+  /** A rootfs that does not exist: the launcher must answer 125 in band, not drop the socket. */
+  private fun refusedSpawnRequest() = SiblingSpawnRequest(
+    argv = listOf("--rootfs=/no-such-rootfs", "/bin/true"),
+    cwd = "/",
+    env = emptyMap(),
+    pty = false,
+  )
 
   private companion object {
     const val TAG = "JupydroidSpace"

@@ -125,8 +125,12 @@ class NotebookKernel internal constructor(
       onConnectedChanged = { connected ->
         // `kernelDisplayName`'s no-kernel half: the spec the bound kernel resolved to goes
         // with it, so the indicator lands on "No Kernel" rather than naming one that is gone.
-        uiState.update {
-          it.copy(kernelConnected = connected, kernelDisplayName = if (connected) it.kernelDisplayName else "No Kernel")
+        uiState.update { state ->
+          val name = when (connected) {
+            true -> state.kernelDisplayName
+            false -> "No Kernel"
+          }
+          state.copy(kernelConnected = connected, kernelDisplayName = name)
         }
       },
       onBound = { bound ->
@@ -320,12 +324,8 @@ class NotebookKernel internal constructor(
    * conditional on the first having had work to do.
    */
   fun restart(then: suspend () -> Unit = {}) {
-    kernelScope.launch {
-      // Nothing to replace - the continuation is not conditional on a kernel ever having run.
-      if (session.opened == null) {
-        then()
-        return@launch
-      }
+    /** The replacement itself, announced for its length; answers whether the kernel changed. */
+    suspend fun replaceKernel(): Boolean {
       var replaced = false
       // Announced for the length of the call rather than after it: replacing an interpreter is
       // the one kernel operation with nothing else on screen to say it is happening, and on a
@@ -346,6 +346,15 @@ class NotebookKernel internal constructor(
         // Whatever was in flight died with the process; anything finished is history and stays.
         uiState.update { state -> state.abandoningRun().copy(kernelRestarting = false) }
       }
+      return replaced
+    }
+    kernelScope.launch {
+      // Nothing to replace - the continuation is not conditional on a kernel ever having run.
+      if (session.opened == null) {
+        then()
+        return@launch
+      }
+      val replaced = replaceKernel()
       if (replaced) then()
     }
   }
@@ -425,7 +434,10 @@ class NotebookKernel internal constructor(
     on.launch {
       // shutdown() closes the socket first itself (`RealKernelGateway`'s own ordering), so the
       // branch is one call either way.
-      if (currentBindings.shutdownOnClose()) kernelGateway.shutdown(open) else kernelGateway.disconnect(open)
+      when (currentBindings.shutdownOnClose()) {
+        true -> kernelGateway.shutdown(open)
+        false -> kernelGateway.disconnect(open)
+      }
     }
   }
 }

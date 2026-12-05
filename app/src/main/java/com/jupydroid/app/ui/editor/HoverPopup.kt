@@ -50,22 +50,29 @@ internal fun HoverPopup(hover: LanguageHover, caret: IntRect, onDismiss: () -> U
     onDismissRequest = onDismiss,
     properties = PopupProperties(focusable = true),
   ) {
-    Surface(
-      shape = MaterialTheme.shapes.small,
-      color = MaterialTheme.colorScheme.surfaceContainerHigh,
-      tonalElevation = HOVER_ELEVATION,
-      modifier = Modifier.semantics { contentDescription = HOVER_DESCRIPTION },
+    HoverCard(hover.contents)
+  }
+}
+
+/**
+ * The card itself: the surface a hover floats in, and the scrolling column a long docstring is
+ * read through - VS Code's own hover is a scrollable region for the same reason.
+ */
+@Composable
+private fun HoverCard(markup: LanguageMarkup) {
+  Surface(
+    shape = MaterialTheme.shapes.small,
+    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    tonalElevation = HOVER_ELEVATION,
+    modifier = Modifier.semantics { contentDescription = HOVER_DESCRIPTION },
+  ) {
+    Column(
+      modifier = Modifier
+        .widthIn(max = HOVER_MAX_WIDTH)
+        .verticalScroll(rememberScrollState())
+        .padding(Spacing.md),
     ) {
-      // A long docstring scrolls inside its card rather than filling the screen - VS Code's
-      // own hover is a scrollable region for the same reason.
-      Column(
-        modifier = Modifier
-          .widthIn(max = HOVER_MAX_WIDTH)
-          .verticalScroll(rememberScrollState())
-          .padding(Spacing.md),
-      ) {
-        MarkupBody(hover.contents)
-      }
+      MarkupBody(markup)
     }
   }
 }

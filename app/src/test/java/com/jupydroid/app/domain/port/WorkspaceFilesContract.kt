@@ -209,10 +209,16 @@ abstract class WorkspaceFilesContract {
     val repository = repository()
 
     listOf("a/b", "a\\b", "a:b", "", "   ", ".hidden").forEach { name ->
-      val refused = runCatching { files.rename("notes.txt", name) }
-      assertTrue("expected '$name' to be refused, got $refused", refused.isFailure)
+      assertRenameRefused(files, name)
     }
     assertEquals("x", repository.readText("notes.txt"))
+  }
+
+  /** Asserts a rename to [name] is refused, so no file is ever created under a name a user never typed. */
+  private suspend fun assertRenameRefused(files: WorkspaceFiles, name: String) {
+    val refused = runCatching { files.rename("notes.txt", name) }
+
+    assertTrue("expected '$name' to be refused, got $refused", refused.isFailure)
   }
 
   /**

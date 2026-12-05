@@ -39,4 +39,4 @@ fun List<SpaceVariableRow>.refusals(): List<String?> = mapIndexed { index, row -
 }
 
 private fun duplicateRefusal(name: String, earlier: List<SpaceVariableRow>): String? =
-  if (earlier.any { it.name == name }) "'$name' is already set above; expected each name once" else null
+  "'$name' is already set above; expected each name once".takeIf { earlier.any { row -> row.name == name } }

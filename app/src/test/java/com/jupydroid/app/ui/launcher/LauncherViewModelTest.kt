@@ -128,15 +128,26 @@ class LauncherViewModelTest {
     )
 
     creates.forEach { (command, name) ->
-      viewModel.launch(card(viewModel, command), "reports") { launched += it }
-      advanceUntilIdle()
-      assertTrue(File(workspace.root, "reports/$name").exists())
+      assertFileCardCreatesItsFile(viewModel, command, name, launched)
     }
 
     assertEquals(
       creates.values.map { LaunchedDocument.CreatedFile("reports/$it") },
       launched,
     )
+  }
+
+  /** Taps one file card in "reports", then reads back the file on disk and the document it announced. */
+  private fun TestScope.assertFileCardCreatesItsFile(
+    viewModel: LauncherViewModel,
+    command: LauncherCommand,
+    name: String,
+    launched: MutableList<LaunchedDocument>,
+  ) {
+    viewModel.launch(card(viewModel, command), "reports") { launched += it }
+    advanceUntilIdle()
+
+    assertTrue(File(workspace.root, "reports/$name").exists())
   }
 
   @Test

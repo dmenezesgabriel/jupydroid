@@ -2,6 +2,7 @@ package com.jupydroid.app.ui.editor
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -51,15 +52,22 @@ class AddCellFooterTest {
 
   @Test
   fun bothLabelsStayWholeAndApartOnTheNarrowestPhoneAtTwiceTheFontSize() {
-    compose.setContent {
-      Box(Modifier.requiredWidth(PHONE_WIDTH)) { AtFontScale(2f) { AddCellFooter(onAdd = {}) } }
-    }
+    compose.setContent { NarrowPhoneFooter() }
 
     listOf("Code", "Markdown").forEach { label ->
       assertFalse("$label is cut", label(label).isCut())
       assertFalse("$label breaks inside a word", label(label).breaksInsideAWord())
     }
     assertFalse("the two buttons overlap", boundsOf("Code").overlaps(boundsOf("Markdown")))
+  }
+
+  /**
+   * The footer on the narrowest phone at twice the font size: the row that has to hold when both
+   * labels grow, with `onAdd` passed in so a press still reaches the test that presses it.
+   */
+  @Composable
+  private fun NarrowPhoneFooter(onAdd: (CellKind) -> Unit = {}) {
+    Box(Modifier.requiredWidth(PHONE_WIDTH)) { AtFontScale(2f) { AddCellFooter(onAdd = onAdd) } }
   }
 
   private fun label(text: String): SemanticsNodeInteraction = compose.onNode(hasText(text), useUnmergedTree = true)

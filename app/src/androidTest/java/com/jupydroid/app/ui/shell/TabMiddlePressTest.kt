@@ -3,6 +3,7 @@ package com.jupydroid.app.ui.shell
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.Modifier
@@ -23,7 +24,7 @@ import com.jupydroid.app.data.fake.FakeDocumentCheckpoints
 import com.jupydroid.app.data.fake.FakeWorkspaceFiles
 import com.jupydroid.app.data.fake.FakeWorkspaceRepository
 import com.jupydroid.app.domain.model.BASE_SPACE
-import com.jupydroid.app.theme.JupydroidTheme
+import com.jupydroid.app.ui.setThemedContent
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -49,23 +50,30 @@ class TabMiddlePressTest {
   private fun stripOf(tabCount: Int, window: Dp): List<NavKey> {
     val tabs: List<NavKey> = (1..tabCount).map { Terminal("$it") }
     backStack += listOf(Explorer(BASE_SPACE.id)) + tabs
-    compose.setContent {
-      JupydroidTheme {
-        Box(Modifier.width(window)) {
-          TabbedDocumentPane(
-            backStack, open, paths, tabs, emptyMap(), FakeWorkspaceRepository(), FakeWorkspaceFiles(),
-            twoPane = true, onCloseTab = { closed += it }, onOpenDocument = {},
-            documentCheckpoints = FakeDocumentCheckpoints(),
-          ) { Text("the document") }
-        }
-      }
-    }
+    compose.setThemedContent { StripInWindow(window, tabs) }
     return tabs
   }
 
+  /** The strip in a [window] wide, which is the width a tab's floor is measured against. */
+  @Composable
+  private fun StripInWindow(window: Dp, tabs: List<NavKey>) {
+    Box(Modifier.width(window)) {
+      TabbedDocumentPane(
+        backStack, open, paths, tabs, emptyMap(), FakeWorkspaceRepository(), FakeWorkspaceFiles(),
+        twoPane = true, onCloseTab = { closed += it }, onOpenDocument = {},
+        documentCheckpoints = FakeDocumentCheckpoints(),
+      ) { Text("the document") }
+    }
+  }
+
   private fun pressMiddleOfFirstTab(longPress: Boolean) {
-    compose.tabInReach(FIRST_TAB_TITLE).performTouchInput {
-      if (longPress) longClick(center) else click(center)
+    val tab = compose.tabInReach(FIRST_TAB_TITLE)
+    tab.performTouchInput {
+      if (longPress) {
+        longClick(center)
+        return@performTouchInput
+      }
+      click(center)
     }
     compose.waitForIdle()
   }

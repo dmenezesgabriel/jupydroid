@@ -70,11 +70,16 @@ private fun FailedInstall(entry: CatalogEntry, failure: CatalogInstallState.Fail
       style = MaterialTheme.typography.bodySmall,
       color = MaterialTheme.colorScheme.error,
     )
-    if (failure.excerpt.isNotEmpty()) {
-      SelectionContainer { Text(failure.excerpt, style = codeTextStyle()) }
-    }
+    FailureExcerpt(failure.excerpt)
     InstallButton(entry, onInstall)
   }
+}
+
+/** The script's own words about how it failed - absent when it printed nothing. */
+@Composable
+private fun FailureExcerpt(excerpt: String) {
+  if (excerpt.isEmpty()) return
+  SelectionContainer { Text(excerpt, style = codeTextStyle()) }
 }
 
 @Composable

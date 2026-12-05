@@ -23,7 +23,7 @@ import com.jupydroid.app.data.fake.FakeWorkspaceRepository
 import com.jupydroid.app.domain.model.BASE_SPACE
 import com.jupydroid.app.domain.port.WorkspaceFiles
 import com.jupydroid.app.mainAreaTabs
-import com.jupydroid.app.theme.JupydroidTheme
+import com.jupydroid.app.ui.setThemedContent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -63,21 +63,19 @@ class TabDeleteTest {
     open.opened(other)
     backStack.add(FileEditor("notes.py"))
     backStack.add(FileEditor("other.py"))
-    compose.setContent {
-      JupydroidTheme {
-        TabbedDocumentPane(
-          backStack = backStack,
-          openDocuments = open,
-          openDocumentPaths = paths,
-          tabs = backStack.mainAreaTabs(),
-          liveTabTitles = emptyMap(),
-          workspaceRepository = FakeWorkspaceRepository(),
-          workspaceFiles = workspace,
-          onCloseTab = {},
-          onOpenDocument = {},
-          documentCheckpoints = FakeDocumentCheckpoints(),
-        ) { Text("the document") }
-      }
+    compose.setThemedContent {
+      TabbedDocumentPane(
+        backStack = backStack,
+        openDocuments = open,
+        openDocumentPaths = paths,
+        tabs = backStack.mainAreaTabs(),
+        liveTabTitles = emptyMap(),
+        workspaceRepository = FakeWorkspaceRepository(),
+        workspaceFiles = workspace,
+        onCloseTab = {},
+        onOpenDocument = {},
+        documentCheckpoints = FakeDocumentCheckpoints(),
+      ) { Text("the document") }
     }
   }
 

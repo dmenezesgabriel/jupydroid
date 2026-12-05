@@ -9,6 +9,7 @@ import com.jupydroid.app.domain.port.ErrorLogSharer
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.BufferedWriter
 import java.io.File
 
 /** Under `cacheDir`, which `res/xml/exported_documents.xml` names as `shared-logs/`; the two must agree. */
@@ -57,11 +58,18 @@ class IntentErrorLogSharer(
    */
   private fun writeBundle(): File {
     val bundle = File(File(context.cacheDir, BUNDLE_DIRECTORY).also { it.mkdirs() }, BUNDLE_NAME)
-    bundle.bufferedWriter().use { out ->
-      errorLogDayFiles(logDirectory).sortedBy(File::getName).forEach { day ->
-        day.forEachLine { line -> if (line.isNotBlank()) out.write(line + "\n") }
-      }
-    }
+    val writer = bundle.bufferedWriter()
+    writer.use { out -> appendEveryDay(out) }
     return bundle
+  }
+
+  private fun appendEveryDay(out: BufferedWriter) {
+    val days = errorLogDayFiles(logDirectory)
+    val ordered = days.sortedBy(File::getName)
+    ordered.forEach { day -> appendDay(out, day) }
+  }
+
+  private fun appendDay(out: BufferedWriter, day: File) {
+    day.forEachLine { line -> if (line.isNotBlank()) out.write(line + "\n") }
   }
 }

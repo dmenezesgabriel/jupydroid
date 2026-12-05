@@ -5,8 +5,8 @@ import com.jupydroid.app.domain.model.SpaceSettings
 import com.jupydroid.app.domain.port.SpaceShellEvent
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
@@ -81,20 +81,13 @@ class ProotSpaceShellTest {
     val inFlight = AtomicInteger()
     val deepest = AtomicInteger()
     val shell = shell(
-      installSpace = {
-        val now = inFlight.incrementAndGet()
-        deepest.updateAndGet { maxOf(it, now) }
-        delay(50)
-        inFlight.decrementAndGet()
-      },
+      installSpace = { trackInstallConcurrency(inFlight, deepest) },
     )
 
-    coroutineScope {
-      val first = async { shell.run("base", "true", 1.minutes).toList() }
-      val second = async { shell.run("base", "true", 1.minutes).toList() }
-      first.await()
-      second.await()
-    }
+    val first = async { shell.run("base", "true", 1.minutes).toList() }
+    val second = async { shell.run("base", "true", 1.minutes).toList() }
+    first.await()
+    second.await()
 
     assertEquals(1, deepest.get())
   }
@@ -106,10 +99,9 @@ class ProotSpaceShellTest {
    */
   @Test
   fun aRunProvisionsTheGnuResolversConf() = runTest {
+    val dnsSources = DnsServerSource { listOf("10.0.0.53") }
     val shell = shell(
-      runtimeFor = { _, _ ->
-        SpaceRuntime(spaceDir, nativeDir, dnsServers = DnsServerSource { listOf("10.0.0.53") })
-      },
+      runtimeFor = { _, _ -> SpaceRuntime(spaceDir, nativeDir, dnsServers = dnsSources) },
     )
 
     shell.run("base", "true", 1.minutes).toList()
@@ -165,17 +157,31 @@ class ProotSpaceShellTest {
   fun cancellingTheRunStopsTheScript() = runBlocking {
     val late = File(spaceDir, "late")
     val job = launch {
-      shell()
-        .run("base", "sleep 2; echo late > \"\$FAKE_PROOT_ROOT/late\"", 1.minutes)
-        .collect { }
+      drainEvents(shell().run("base", "sleep 2; echo late > \"\$FAKE_PROOT_ROOT/late\"", 1.minutes))
     }
     delay(200)
     job.cancelAndJoin()
 
-    val wroteLate = withTimeoutOrNull(3_000) {
-      while (!late.exists()) delay(50)
-      true
-    } ?: false
+    val wroteLate = lateFileAppears(late)
     assertFalse("the script outlived its cancelled run", wroteLate)
   }
+
+  /** Counts how many installs overlap by holding this one for 50 ms; [deepest] keeps the peak. */
+  private suspend fun trackInstallConcurrency(inFlight: AtomicInteger, deepest: AtomicInteger) {
+    val now = inFlight.incrementAndGet()
+    deepest.accumulateAndGet(now) { depth, seen -> maxOf(depth, seen) }
+    delay(50)
+    inFlight.decrementAndGet()
+  }
+
+  /** Runs the script to completion, discarding its events - the run is what the test reads. */
+  private suspend fun drainEvents(events: Flow<SpaceShellEvent>) {
+    events.collect { }
+  }
+
+  /** Whether the script's late marker lands within three seconds of its cancelled run. */
+  private suspend fun lateFileAppears(late: File): Boolean = withTimeoutOrNull(3_000) {
+    while (!late.exists()) delay(50)
+    true
+  } ?: false
 }

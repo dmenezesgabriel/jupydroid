@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.jupydroid.app.theme.Spacing
 import com.jupydroid.extension.api.glyphBesideText
@@ -61,23 +62,28 @@ internal fun Breadcrumb(crumbs: List<Pair<String, String>>, onGoTo: (String) -> 
       .horizontalScroll(rememberScrollState()),
     verticalAlignment = Alignment.CenterVertically,
   ) {
-    crumbs.forEachIndexed { at, (path, label) ->
-      if (at > 0) {
-        Icon(
-          Icons.AutoMirrored.Filled.KeyboardArrowRight,
-          contentDescription = null,
-          modifier = Modifier.size(separatorSize).testTag(CRUMB_SEPARATOR_TAG),
-        )
-      }
-      Text(
-        text = label,
-        style = MaterialTheme.typography.labelLarge,
-        // Horizontal only: the row above gives the target its height, and padding it vertically as
-        // well would measure 52dp inside a 48dp row and clip the label it is there to space.
-        modifier = Modifier.clickable { onGoTo(path) }.padding(horizontal = Spacing.md),
-      )
-    }
+    crumbs.forEachIndexed { at, (path, label) -> Crumb(at, path, label, separatorSize, onGoTo) }
   }
+}
+
+/**
+ * One crumb and the chevron before it, with its label the target: horizontal padding only, since
+ * the row above gives the target its height (`Breadcrumb`'s own note on the 52dp measurement).
+ */
+@Composable
+private fun Crumb(at: Int, path: String, label: String, separatorSize: Dp, onGoTo: (String) -> Unit) {
+  if (at > 0) {
+    Icon(
+      Icons.AutoMirrored.Filled.KeyboardArrowRight,
+      contentDescription = null,
+      modifier = Modifier.size(separatorSize).testTag(CRUMB_SEPARATOR_TAG),
+    )
+  }
+  Text(
+    text = label,
+    style = MaterialTheme.typography.labelLarge,
+    modifier = Modifier.clickable { onGoTo(path) }.padding(horizontal = Spacing.md),
+  )
 }
 
 /**

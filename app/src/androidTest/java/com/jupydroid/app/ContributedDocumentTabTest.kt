@@ -3,8 +3,6 @@ package com.jupydroid.app
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountTree
 import androidx.compose.material3.Text
-import androidx.compose.ui.test.DeviceConfigurationOverride
-import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -25,7 +23,6 @@ import com.jupydroid.app.data.fake.FakeLauncherSettingsRepository
 import com.jupydroid.app.di.AppContainer
 import com.jupydroid.app.di.EnteredSpacePorts
 import com.jupydroid.app.domain.model.LauncherSettings
-import com.jupydroid.app.theme.JupydroidTheme
 import com.jupydroid.extension.api.DocumentContribution
 import com.jupydroid.extension.api.Extension
 import com.jupydroid.extension.api.SidePanelContribution
@@ -145,28 +142,24 @@ class ContributedDocumentTabTest {
   private fun startApp(extension: Extension, twoPane: Boolean = true) {
     // Wide enough for the explorer beside the tab, so the row is still there to tap again; SM-X216B's
     // portrait where there is one pane.
-    val size = if (twoPane) DpSize(1280.dp, 800.dp) else DpSize(800.dp, 1280.dp)
-    compose.setContent {
-      DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(size)) {
-        JupydroidTheme {
-          MainNavigation(
-            appContainer = AppContainer(
-              launcherSettings = FakeLauncherSettingsRepository(LauncherSettings(launcherSeen = true)),
-              extensions = listOf(extension),
-              enteredSpacePorts = { _, _ ->
-                EnteredSpacePorts(
-                  notebookRepository = DiskNotebookRepository(temp.root),
-                  workspaceRepository = DiskWorkspaceRepository(temp.root),
-                  workspaceFiles = DiskWorkspaceFiles(temp.root),
-                )
-              },
-            ),
-            sharedNotebook = null,
-            onImportConsumed = {},
-            twoPane = twoPane,
-          )
-        }
-      }
+    val size = DpSize(1280.dp, 800.dp).takeIf { twoPane } ?: DpSize(800.dp, 1280.dp)
+    compose.startAppAt(size) {
+      MainNavigation(
+        appContainer = AppContainer(
+          launcherSettings = FakeLauncherSettingsRepository(LauncherSettings(launcherSeen = true)),
+          extensions = listOf(extension),
+          enteredSpacePorts = { _, _ ->
+            EnteredSpacePorts(
+              notebookRepository = DiskNotebookRepository(temp.root),
+              workspaceRepository = DiskWorkspaceRepository(temp.root),
+              workspaceFiles = DiskWorkspaceFiles(temp.root),
+            )
+          },
+        ),
+        sharedNotebook = null,
+        onImportConsumed = {},
+        twoPane = twoPane,
+      )
     }
     compose.enterBaseSpace()
   }

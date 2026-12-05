@@ -7,12 +7,18 @@ PATTERN = r"^(app/|gradle/|config/|tools/grammars/|build\.gradle\.kts$|LICENSE$|
 IDS = gate.GRADLE_HOOK_IDS
 
 
-def config(files: dict[str, str | None], always_run: tuple[str, ...] = ()) -> str:
+def config(
+    files: dict[str, str | None],
+    always_run: tuple[str, ...] = (),
+    detekt_entry: str = ":app:detektDebug :app:detektDebugUnitTest",
+) -> str:
     """A `.pre-commit-config.yaml` holding one hook per id, each with the given `files` pattern."""
     rows = []
     for hook_id in IDS:
         pattern = files.get(hook_id, PATTERN)
         row = f"      - id: {hook_id}\n        language: system\n"
+        if hook_id == "detekt":
+            row += f"        entry: {detekt_entry}\n"
         if pattern is not None:
             row += f"        files: '{pattern}'\n"
         if hook_id in always_run:
@@ -87,6 +93,47 @@ class BuildReferencesTest(unittest.TestCase):
         script = 'val x = file("$rootDir/tools/rootfs/Dockerfile")'
         (message,) = gate.unmatched_references({"extensions/ai/build.gradle.kts": script}, PATTERN)
         self.assertIn("extensions/ai/build.gradle.kts", message)
+
+
+class LightDetektTasksTest(unittest.TestCase):
+    """The detekt hook must name per-compilation tasks: anything else runs `--analysis-mode light`,
+    which drops `RequiresAnalysisApi` rules silently and never sees `src/androidTest`."""
+
+    def test_per_compilation_task_names_pass(self):
+        entry = (
+            "scripts/gradlew-jbr :app:detektDebug :app:detektDebugUnitTest :app:detektDebugAndroidTest"
+            " :detekt-rules:detektMain :detekt-rules:detektTest"
+        )
+        self.assertEqual([], gate.light_detekt_tasks(config({}, detekt_entry=entry)))
+
+    def test_a_nested_module_path_passes(self):
+        self.assertEqual(
+            [],
+            gate.light_detekt_tasks(config({}, detekt_entry=":extensions:git:detektDebugUnitTest")),
+        )
+
+    def test_the_bare_aggregate_is_named(self):
+        (message,) = gate.light_detekt_tasks(config({}, detekt_entry="scripts/gradlew-jbr detekt"))
+        self.assertIn("detekt", message)
+
+    def test_a_module_aggregate_is_named(self):
+        (message,) = gate.light_detekt_tasks(config({}, detekt_entry=":extension-api:detekt"))
+        self.assertIn(":extension-api:detekt", message)
+
+    def test_a_source_set_task_is_named(self):
+        (message,) = gate.light_detekt_tasks(config({}, detekt_entry=":app:detektMainSourceSet"))
+        self.assertIn(":app:detektMainSourceSet", message)
+
+    def test_a_baseline_task_is_named(self):
+        (message,) = gate.light_detekt_tasks(config({}, detekt_entry=":app:detektBaselineDebug"))
+        self.assertIn(":app:detektBaselineDebug", message)
+
+    def test_non_detekt_tokens_and_flags_are_not_task_names(self):
+        entry = "scripts/gradlew-jbr --build-cache :app:detektDebug config/detekt/detekt.yml"
+        self.assertEqual([], gate.light_detekt_tasks(config({}, detekt_entry=entry)))
+
+    def test_the_repositorys_detekt_entry_names_only_full_analysis_tasks(self):
+        self.assertEqual([], gate.light_detekt_tasks(gate.CONFIG.read_text(encoding="utf-8")))
 
 
 class FindProblemsTest(unittest.TestCase):

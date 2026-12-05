@@ -1,0 +1,15 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>OneDotPerExpression:GitStatusAnswer.kt:GitStatusAnswer.Companion$answer.files.map(StatusFile::toChangedFile)</ID>
+    <ID>OneDotPerExpression:GitStatusAnswer.kt:GitStatusAnswer.Companion$answer.message.orEmpty().trim()</ID>
+    <ID>OneDotPerExpression:OkHttpGitStatusReader.kt:OkHttpGitStatusReader$baseUrl.toHttpUrl().newBuilder() .addPathSegment("git") .apply { path.trim('/').takeIf { it.isNotEmpty() }?.let(::addPathSegments) } .addPathSegment("status") .build()</ID>
+    <ID>OneDotPerExpression:OkHttpGitStatusReader.kt:OkHttpGitStatusReader$client.newCall(request).execute().use { it.body.string() }</ID>
+    <ID>OneDotPerExpression:OkHttpGitStatusReader.kt:OkHttpGitStatusReader$failure::class.java.simpleName</ID>
+    <ID>OneDotPerExpression:OkHttpGitStatusReader.kt:OkHttpGitStatusReader$it.body.string()</ID>
+    <ID>OneDotPerExpression:OkHttpGitStatusReader.kt:OkHttpGitStatusReader$path.trim('/').takeIf { it.isNotEmpty() }?.let(::addPathSegments)</ID>
+    <ID>OneDotPerExpression:SourceControlPanel.kt:failure.message.orEmpty()</ID>
+    <ID>OneDotPerExpression:SourceControlWording.kt:path.trim('/').substringAfterLast('/')</ID>
+  </CurrentIssues>
+</SmellBaseline>

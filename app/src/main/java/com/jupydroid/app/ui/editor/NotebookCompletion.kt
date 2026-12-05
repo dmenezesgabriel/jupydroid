@@ -90,7 +90,7 @@ class NotebookCompletion(
  * not sync `uiState`'s up-to-a-debounce-old copy either.
  */
 internal fun List<Cell>.withLiveSource(cellId: String, code: String) =
-  map { if (it.id == cellId) it.copy(source = code) else it }
+  map { cell -> cell.takeUnless { it.id == cellId } ?: cell.copy(source = code) }
 
 /**
  * LSP items as the one [CompletionResult] the popup knows.
@@ -118,11 +118,11 @@ private fun toCompletionResult(
   val edit = items.firstNotNullOfOrNull { it.edit }
   val start = edit?.let { document.cellOffsetOf(cellId, it.range.start) }
   val end = edit?.let { document.cellOffsetOf(cellId, it.range.end) }
-  val (replacedStart, replacedEnd) =
-    if (start != null && end != null) {
-      start to end
-    } else {
-      identifierSpanEndingAt(code, cursorOffset) ?: (cursorOffset to cursorOffset)
-    }
+  val (replacedStart, replacedEnd) = editedSpan(start, end)
+    ?: identifierSpanEndingAt(code, cursorOffset)
+    ?: (cursorOffset to cursorOffset)
   return CompletionResult(matches, replacedStart, replacedEnd)
 }
+
+/** The edit's own range when both ends resolved - an edit names one or neither on the wire. */
+private fun editedSpan(start: Int?, end: Int?): Pair<Int, Int>? = start?.let { from -> end?.let { to -> from to to } }

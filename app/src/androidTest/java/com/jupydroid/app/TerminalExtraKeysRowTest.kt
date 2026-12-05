@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
@@ -29,9 +30,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jupydroid.app.domain.port.TerminalEvent
 import com.jupydroid.app.domain.port.TerminalGateway
 import com.jupydroid.app.domain.port.TerminalSession
-import com.jupydroid.app.theme.JupydroidTheme
 import com.jupydroid.app.ui.AtFontScale
 import com.jupydroid.app.ui.assertIsAtLeastMinimumTouchTarget
+import com.jupydroid.app.ui.setThemedContent
 import com.jupydroid.app.ui.shell.WindowKeyRowHosted
 import com.jupydroid.app.ui.terminal.TERMINAL_EXTRA_KEYS_TAG
 import com.jupydroid.app.ui.terminal.TERMINAL_INPUT_TAG
@@ -164,17 +165,8 @@ class TerminalExtraKeysRowTest {
   @Test
   fun aHostedRowSpansTheWindowAndItsCtrlStillArmsAndLocks() {
     val gateway = RecordingTerminalGateway()
-    compose.setContent {
-      JupydroidTheme {
-        WindowKeyRowHosted {
-          Row(modifier = Modifier.fillMaxSize()) {
-            Box(modifier = Modifier.width(200.dp))
-            Box(modifier = Modifier.weight(1f)) {
-              TerminalPaneScreen(session = TerminalSession("1"), terminalGateway = gateway)
-            }
-          }
-        }
-      }
+    compose.setThemedContent {
+      HostedTerminal(gateway)
     }
     compose.waitUntil(TIMEOUT_MILLIS) { gateway.attached }
 
@@ -235,10 +227,8 @@ class TerminalExtraKeysRowTest {
 
   private fun openTerminalScreenAtFontScale(scale: Float): RecordingTerminalGateway {
     val gateway = RecordingTerminalGateway()
-    compose.setContent {
-      JupydroidTheme {
-        AtFontScale(scale) { TerminalPaneScreen(session = TerminalSession("1"), terminalGateway = gateway) }
-      }
+    compose.setThemedContent {
+      AtFontScale(scale) { TerminalPaneScreen(session = TerminalSession("1"), terminalGateway = gateway) }
     }
     compose.waitUntil(TIMEOUT_MILLIS) { gateway.attached }
     return gateway
@@ -247,13 +237,29 @@ class TerminalExtraKeysRowTest {
   /** Composes [TerminalPaneScreen] against a fresh, attached [RecordingTerminalGateway]. */
   private fun openTerminalScreen(): RecordingTerminalGateway {
     val gateway = RecordingTerminalGateway()
-    compose.setContent {
-      JupydroidTheme {
-        TerminalPaneScreen(session = TerminalSession("1"), terminalGateway = gateway)
-      }
+    compose.setThemedContent {
+      TerminalPaneScreen(session = TerminalSession("1"), terminalGateway = gateway)
     }
     compose.waitUntil(TIMEOUT_MILLIS) { gateway.attached }
     return gateway
+  }
+
+  /** The row published to the window over a spacer and the terminal, as a two-pane shell composes it. */
+  @Composable
+  private fun HostedTerminal(gateway: TerminalGateway) {
+    WindowKeyRowHosted {
+      TerminalBesideASpacer(gateway)
+    }
+  }
+
+  @Composable
+  private fun TerminalBesideASpacer(gateway: TerminalGateway) {
+    Row(modifier = Modifier.fillMaxSize()) {
+      Box(modifier = Modifier.width(200.dp))
+      Box(modifier = Modifier.weight(1f)) {
+        TerminalPaneScreen(session = TerminalSession("1"), terminalGateway = gateway)
+      }
+    }
   }
 
   /** Records what reaches [send] rather than echoing it - a raw C0 byte draws nothing to see. */

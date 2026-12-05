@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,7 +33,7 @@ import androidx.compose.ui.unit.height
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jupydroid.app.domain.model.CellOutput
 import com.jupydroid.app.domain.model.StreamName
-import com.jupydroid.app.theme.JupydroidTheme
+import com.jupydroid.app.ui.setThemedContent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -53,21 +54,19 @@ class CellOutputsViewTest {
   @Test
   fun aScrolledCellIsShorterThanTheSameOutputUnscrolled() {
     var scrolled by mutableStateOf(false)
-    compose.setContent {
-      JupydroidTheme {
-        CellOutputs(
-          outputs = listOf(
-            tallStream(),
-          ),
-          hidden = false,
-          scrolled = scrolled,
-          search = emptyList(),
-          onExpand = {
-          },
-          inputRequest = null,
-          onAnswerInput = {},
-        )
-      }
+    compose.setThemedContent {
+      CellOutputs(
+        outputs = listOf(
+          tallStream(),
+        ),
+        hidden = false,
+        scrolled = scrolled,
+        search = emptyList(),
+        onExpand = {
+        },
+        inputRequest = null,
+        onAnswerInput = {},
+      )
     }
 
     val unscrolledHeight = compose.onNodeWithContentDescription("Cell output").getUnclippedBoundsInRoot().height.value
@@ -85,18 +84,16 @@ class CellOutputsViewTest {
   /** Collapsed beats scrolled - there is no height to bound when nothing is drawn at all. */
   @Test
   fun aHiddenCellStaysCollapsedEvenWhenScrolled() {
-    compose.setContent {
-      JupydroidTheme {
-        CellOutputs(
-          outputs = listOf(tallStream()),
-          hidden = true,
-          scrolled = true,
-          search = emptyList(),
-          onExpand = {},
-          inputRequest = null,
-          onAnswerInput = {},
-        )
-      }
+    compose.setThemedContent {
+      CellOutputs(
+        outputs = listOf(tallStream()),
+        hidden = true,
+        scrolled = true,
+        search = emptyList(),
+        onExpand = {},
+        inputRequest = null,
+        onAnswerInput = {},
+      )
     }
 
     compose.onNodeWithContentDescription(COLLAPSED_OUTPUTS).assertIsDisplayed()
@@ -119,21 +116,8 @@ class CellOutputsViewTest {
    */
   @Test
   fun oneOutputLineIsAsTallAsALineOfCode() {
-    compose.setContent {
-      JupydroidTheme {
-        Box {
-          CellOutputs(
-            outputs = listOf(oneLine()),
-            hidden = false,
-            scrolled = false,
-            search = emptyList(),
-            onExpand = {},
-            inputRequest = null,
-            onAnswerInput = {},
-          )
-          Text(text = "one line", style = codeTextStyle(), modifier = Modifier.testTag(CODE_LINE))
-        }
-      }
+    compose.setThemedContent {
+      OutputBesideCodeLine(oneLine(), "one line")
     }
 
     assertEquals(
@@ -177,21 +161,8 @@ class CellOutputsViewTest {
   @Test
   fun aLongOutputDrawnWholeIsAsTallAsOneText() {
     val stream = linesOfOutput(CHUNKED)
-    compose.setContent {
-      JupydroidTheme {
-        Box {
-          CellOutputs(
-            outputs = listOf(stream),
-            hidden = false,
-            scrolled = false,
-            search = emptyList(),
-            onExpand = {},
-            inputRequest = null,
-            onAnswerInput = {},
-          )
-          Text(text = stream.text, style = codeTextStyle(), modifier = Modifier.testTag(CODE_LINE))
-        }
-      }
+    compose.setThemedContent {
+      OutputBesideCodeLine(stream, stream.text)
     }
     compose.onNodeWithContentDescription("${CHUNKED - OUTPUT_LINE_LIMIT} lines hidden").performClick()
 
@@ -289,7 +260,7 @@ class CellOutputsViewTest {
   /** One entry per rendered output, as `outputSearchHighlightsOf` hands them, the hit on output [at]. */
   private fun hitInOutput(at: Int, current: Boolean, stepped: Boolean = current): List<CellSearchHighlight> {
     val hit = CellSearchHighlight(matches = listOf(0..2), current = (0..2).takeIf { current }, currentStepped = stepped)
-    return List(RUNAWAY_OUTPUTS) { if (it == at) hit else CellSearchHighlight.NONE }
+    return List(RUNAWAY_OUTPUTS) { index -> hit.takeIf { index == at } ?: CellSearchHighlight.NONE }
   }
 
   /**
@@ -371,22 +342,43 @@ class CellOutputsViewTest {
     links: UriHandler = RecordingUriHandler(),
     search: () -> List<CellSearchHighlight> = { emptyList() },
   ) {
-    compose.setContent {
-      JupydroidTheme {
-        CompositionLocalProvider(LocalUriHandler provides links) {
-          Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-            CellOutputs(
-              outputs = outputs,
-              hidden = false,
-              scrolled = scrolled,
-              search = search(),
-              onExpand = {},
-              inputRequest = null,
-              onAnswerInput = {},
-            )
-          }
-        }
+    compose.setThemedContent {
+      CompositionLocalProvider(LocalUriHandler provides links) {
+        ScrollingOutputs(outputs, scrolled, search)
       }
+    }
+  }
+
+  /** The cell's outputs in the scrolling column the editor's cell list puts them in. */
+  @Composable
+  private fun ScrollingOutputs(outputs: List<CellOutput>, scrolled: Boolean, search: () -> List<CellSearchHighlight>) {
+    Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+      CellOutputs(
+        outputs = outputs,
+        hidden = false,
+        scrolled = scrolled,
+        search = search(),
+        onExpand = {},
+        inputRequest = null,
+        onAnswerInput = {},
+      )
+    }
+  }
+
+  /** One output drawn beside the single line of code it is claimed to be as tall as. */
+  @Composable
+  private fun OutputBesideCodeLine(output: CellOutput, text: String) {
+    Box {
+      CellOutputs(
+        outputs = listOf(output),
+        hidden = false,
+        scrolled = false,
+        search = emptyList(),
+        onExpand = {},
+        inputRequest = null,
+        onAnswerInput = {},
+      )
+      Text(text = text, style = codeTextStyle(), modifier = Modifier.testTag(CODE_LINE))
     }
   }
 

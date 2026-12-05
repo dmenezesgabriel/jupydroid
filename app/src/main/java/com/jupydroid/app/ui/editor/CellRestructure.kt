@@ -39,14 +39,16 @@ fun EditorUiState.withCellsKindChanged(cellIds: List<String>, kind: CellKind): E
   val changing = cells.filter { it.id in wanted && it.kind != kind }.map { it.id }.toSet()
   // A cell leaving markdown comes off the list as well, or becoming markdown again would find it
   // already open - the list is keyed by id and the id is what survives a change of type.
-  val editing =
-    if (kind == CellKind.MARKDOWN) markdownBeingEdited + visited else markdownBeingEdited - changing
+  val editing = when (kind) {
+    CellKind.MARKDOWN -> markdownBeingEdited + visited
+    CellKind.CODE, CellKind.RAW -> markdownBeingEdited - changing
+  }
   // Both halves, because either alone can be the whole of what this does: a run that is already
   // markdown still gets unrendered. Returning an equal-but-new state would mark the notebook dirty
   // and rewrite the file, which is `withMarkdownRendered`'s reason as well as this one's.
   if (changing.isEmpty() && editing == markdownBeingEdited) return this
   return copy(
-    cells = cells.map { if (it.id in changing) it.copy(kind = kind) else it },
+    cells = cells.map { cell -> cell.kindChangedTo(kind, changing) },
     outputs = outputs - changing,
     executionCounts = executionCounts - changing,
     executions = executions - changing,
@@ -59,6 +61,12 @@ fun EditorUiState.withCellsKindChanged(cellIds: List<String>, kind: CellKind): E
     // Which cells are open is not written to disk, so an unrender on its own is not an edit.
     dirty = dirty || changing.isNotEmpty(),
   )
+}
+
+/** [this], changed to [kind] when it is one of [changing] - every other cell is left alone. */
+private fun Cell.kindChangedTo(kind: CellKind, changing: Set<String>): Cell {
+  if (id !in changing) return this
+  return copy(kind = kind)
 }
 
 /**
@@ -84,8 +92,11 @@ fun EditorUiState.withCellsHeadingLevel(cellIds: List<String>, level: Int): Edit
   val marker = "#".repeat(level.coerceIn(1, MARKDOWN_HEADING_LEVELS)) + " "
   val wanted = cellIds.toSet()
   val headed = withCellsKindChanged(cellIds, CellKind.MARKDOWN)
-  val rewritten = headed.cells.map {
-    if (it.id in wanted) it.copy(source = marker + it.source.replaceFirst(LEADING_HEADER, "")) else it
+  val headedCells = headed.cells
+  val rewritten = headedCells.map { cell ->
+    if (cell.id !in wanted) return@map cell
+    val stripped = LEADING_HEADER.replaceFirst(cell.source, "")
+    cell.copy(source = marker + stripped)
   }
   if (rewritten == headed.cells) return headed
   return headed.copy(cells = rewritten, dirty = true)
@@ -150,12 +161,12 @@ private data class MergeSpan(val folding: IntRange, val primary: Int)
 private fun EditorUiState.mergeSpan(cellIds: List<String>, into: MergeInto): MergeSpan? {
   val span = spanOf(cellIds)
   if (span == null || span.first != span.last) return span?.let { MergeSpan(it, it.first) }
-  val other = if (into == MergeInto.ABOVE) span.first - 1 else span.first + 1
-  return if (other in cells.indices) {
-    MergeSpan(minOf(span.first, other)..maxOf(span.first, other), span.first)
-  } else {
-    null
+  val other = when (into) {
+    MergeInto.ABOVE -> span.first - 1
+    MergeInto.BELOW -> span.first + 1
   }
+  val neighbour = cells.getOrNull(other)
+  return neighbour?.let { MergeSpan(minOf(span.first, other)..maxOf(span.first, other), span.first) }
 }
 
 /**
@@ -212,10 +223,7 @@ private fun EditorUiState.cellsIn(cellIds: List<String>): List<Cell> {
 fun EditorUiState.withClipboardPasted(cellId: String, newIds: List<String>): EditorUiState {
   val at = cells.indexOfFirst { it.id == cellId }
   if (at < 0 || clipboard.isEmpty()) return this
-  val pasted = clipboard.mapIndexed { index, cell ->
-    val keepsIdentity = clipboardWasCut && cell.kind == CellKind.CODE
-    if (keepsIdentity) cell else cell.copy(id = newIds.getOrElse(index) { cell.id })
-  }
+  val pasted = clipboard.pastedWith(newIds, clipboardWasCut)
   // Past the children of a collapsed heading, not directly under it - `addCells`'s `'below'` branch
   // adds `numberChildNodes` to the index (`actions.tsx:1590-1612`), because a paste that landed
   // inside a folded section would vanish into cells nobody can see.
@@ -226,12 +234,23 @@ fun EditorUiState.withClipboardPasted(cellId: String, newIds: List<String>): Edi
     // come back onto the maps under the id it landed with - this state keeps them beside `cells`,
     // and a pasted cell without them would show blank where the original showed a result.
     outputs = pasted.fold(outputs) { carried, cell ->
-      if (cell.outputs.isEmpty()) carried else carried + (cell.id to cell.outputs)
+      if (cell.outputs.isEmpty()) return@fold carried
+      carried + (cell.id to cell.outputs)
     },
     executionCounts = pasted.fold(executionCounts) { carried, cell ->
-      cell.executionCount?.let { carried + (cell.id to it) } ?: carried
+      val count = cell.executionCount ?: return@fold carried
+      carried + (cell.id to count)
     },
     clipboardWasCut = false,
     dirty = true,
   )
+}
+
+/**
+ * What each clipboard entry becomes on the page: a fresh id, except a code cell that was cut,
+ * which is the same cell moving and keeps the id a running execution is keyed by.
+ */
+private fun List<Cell>.pastedWith(newIds: List<String>, wasCut: Boolean): List<Cell> = mapIndexed { index, cell ->
+  if (wasCut && cell.kind == CellKind.CODE) return@mapIndexed cell
+  cell.copy(id = newIds.getOrElse(index) { cell.id })
 }

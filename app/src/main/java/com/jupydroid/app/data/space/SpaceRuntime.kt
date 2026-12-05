@@ -1,8 +1,11 @@
 package com.jupydroid.app.data.space
 
+import com.jupydroid.app.data.disk.kernelDirsOf
+import com.jupydroid.app.domain.model.DEFAULT_KERNEL_ID
 import com.jupydroid.app.domain.model.DEFAULT_TERMINAL_SHELL
 import com.jupydroid.app.domain.model.TERMINAL_SHELL_CATALOG
 import com.jupydroid.app.domain.model.TerminalShell
+import com.jupydroid.app.domain.model.effectiveDefaultKernel
 import com.jupydroid.app.domain.model.effectiveTerminalShell
 import java.io.File
 
@@ -30,6 +33,8 @@ class SpaceRuntime(
   private val variables: Map<String, String> = emptyMap(),
   /** The id the Space's settings stored, resolved on this Space's disk once - see [terminalShell]. */
   terminalShell: String = DEFAULT_TERMINAL_SHELL,
+  /** The kernelspec the Space's settings stored, resolved on its disk once - see [defaultKernel]. */
+  defaultKernel: String = DEFAULT_KERNEL_ID,
 ) {
   /**
    * The shell this Space's next processes run: the stored pick resolved against this `spaceDir`
@@ -38,6 +43,13 @@ class SpaceRuntime(
    * a binary that is not there ([effectiveTerminalShell]).
    */
   val terminalShell: TerminalShell = resolveTerminalShell(spaceDir, terminalShell)
+
+  /**
+   * The kernel this Space's notebooks start, resolved against the Space's disk once, as [terminalShell]
+   * is: the stored name while a spec of it is there, else `python3` ([effectiveDefaultKernel]), which
+   * the server's `default_kernel_name` and [environment]'s `JUPYDROID_DEFAULT_KERNEL` then agree on.
+   */
+  private val defaultKernel: String = resolveDefaultKernel(spaceDir, defaultKernel)
 
   /** The writable half's layout, from the one home [SpaceDirs.ensure] provisions too. */
   private val dirs = SpaceDirs(spaceDir)
@@ -60,6 +72,10 @@ class SpaceRuntime(
     // On every Space process, not only the server, so `jupyter --runtime-dir`, kernels
     // and terminals agree with the app about which Space a runtime file belongs to.
     "JUPYTER_RUNTIME_DIR" to dirs.inRoot(dirs.runtime),
+    // The kernelspec the server starts a session with, so a terminal's `jupydroid-env pip` installs
+    // for the interpreter the notebooks run (`app/src/main/assets/space-tools/jupydroid-env.sh`).
+    // The launcher hands the same name to `jupyter_server` as a CLI argument, which no child reads.
+    "JUPYDROID_DEFAULT_KERNEL" to defaultKernel,
     // One setting decides the shell for all three things that go looking for one, and it is
     // load-bearing for the third rather than merely tidy:
     //   - jupyter_server_terminals consults it before falling back to `which("sh")`
@@ -69,15 +85,6 @@ class SpaceRuntime(
     //     *capture* escape, `files = !ls`.
     // The resolved pick, the same value the server's `shell_command` is given.
     "SHELL" to terminalShell.path,
-    // PEP 668: Alpine marks this interpreter EXTERNALLY-MANAGED, so bare `pip install` is
-    // refused - and even `--user` is refused without `--break-system-packages` (measured
-    // on-device). The managed answer is the Space's own user base: PYTHONUSERBASE puts
-    // `pkgs/lib/...` on sys.path, and these are inherited by kernel, terminal, `%pip` and LSP
-    // alike. `--user` itself is base's `usr/pip.conf` ([SpacePipConfig]), not PIP_USER here,
-    // because a venv's pip would inherit it and refuse every install.
-    "PYTHONUSERBASE" to dirs.inRoot(dirs.pkgs),
-    "PIP_ONLY_BINARY" to ":all:",
-    "PIP_BREAK_SYSTEM_PACKAGES" to "1",
     // pkgs/bin first, so a user's console script shadows the shipped one - the precedence
     // ~/.local/bin takes over /usr/bin on a desktop. gnu-bin trails it: the bridge's wrappers
     // (SpaceDirs.gnuBin) answer for pkgs-gnu/bin's scripts under the glibc kernel env, and a
@@ -94,7 +101,8 @@ class SpaceRuntime(
       "/sbin",
       "/bin",
     ).joinToString(":"),
-  ) + spaceIdentity() + prootDistroProot() + sigsysHandler() + dnsResolverShim()
+  ) + pipInstallBase(dirs.inRoot(dirs.pkgs)) + spaceIdentity() + prootDistroProot() + sigsysHandler() +
+    dnsResolverShim()
 
   /**
    * The `jupydroid-proot` shim names its launch socket `jupydroid-proot-<id>` from this
@@ -135,11 +143,11 @@ class SpaceRuntime(
    */
   private fun sigsysHandler(): Map<String, String> {
     val logPath = "${dirs.inRoot(dirs.tmp)}/$SIGSYS_LOG"
-    val log = if (inImage(SIGSYS_HANDLER)) mapOf("JUPYDROID_SIGSYS_LOG" to logPath) else emptyMap()
+    val sigsysLog = mapOf("JUPYDROID_SIGSYS_LOG" to logPath).takeIf { inImage(SIGSYS_HANDLER) }
     val preloads = PRELOADS.filter(::inImage)
     if (preloads.isEmpty()) return emptyMap()
     // Space-separated, which is what the musl loader splits `LD_PRELOAD` on - the same as glibc.
-    return mapOf("LD_PRELOAD" to preloads.joinToString(" ") { "/$it" }) + log
+    return mapOf("LD_PRELOAD" to preloads.joinToString(" ") { "/$it" }) + sigsysLog.orEmpty()
   }
 
   /**
@@ -155,7 +163,8 @@ class SpaceRuntime(
   private fun dnsResolverShim(): Map<String, String> {
     if (!inImage(GETADDRINFO_SHIM)) return emptyMap()
     val servers = dnsServers.current()
-    return if (servers.isEmpty()) emptyMap() else mapOf("JUPYDROID_NAMESERVERS" to servers.joinToString(","))
+    val nameservers = mapOf("JUPYDROID_NAMESERVERS" to servers.joinToString(",")).takeIf { servers.isNotEmpty() }
+    return nameservers.orEmpty()
   }
 
   /**
@@ -251,3 +260,26 @@ private fun resolveTerminalShell(spaceDir: File, stored: String): TerminalShell 
   val exists = candidate != null && File(spaceDir, candidate.path.removePrefix("/")).isFile
   return effectiveTerminalShell(stored, exists)
 }
+
+/**
+ * What grounds a pip in the Space, on every process that inherits it - [pkgsInRoot] as the Space's
+ * processes name it. PEP 668: Alpine marks the interpreter EXTERNALLY-MANAGED, so bare
+ * `pip install` is refused - and even `--user` is refused without `--break-system-packages`
+ * (measured on-device). The managed answer is the Space's own user base: `PYTHONUSERBASE` puts
+ * `pkgs/lib/...` on sys.path for kernel, terminal, `%pip` and LSP alike. `--user` itself is base's
+ * `usr/pip.conf` ([SpacePipConfig]), not `PIP_USER` here, because a venv's pip would inherit it and
+ * refuse every install.
+ */
+private fun pipInstallBase(pkgsInRoot: String): Map<String, String> = mapOf(
+  "PYTHONUSERBASE" to pkgsInRoot,
+  "PIP_ONLY_BINARY" to ":all:",
+  "PIP_BREAK_SYSTEM_PACKAGES" to "1",
+)
+
+/**
+ * [stored] resolved on [spaceDir]'s catalogue: the kernel name when a spec of it is on disk, else
+ * `python3`. [kernelDirsOf] is the search path a stopped Space's picker reads
+ * (`DiskKernelSpecs`), so the name this exports and the name the picker shows cannot disagree.
+ */
+private fun resolveDefaultKernel(spaceDir: File, stored: String): String =
+  effectiveDefaultKernel(stored, kernelDirsOf(SpaceDirs(spaceDir)).map { (name, _) -> name })

@@ -13,6 +13,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalDensity
@@ -56,7 +58,7 @@ fun TerminalSelectionHandles(
   onHeld: (Boolean) -> Unit,
 ) {
   for (end in TerminalSelectionEnd.entries) {
-    val row = if (end == TerminalSelectionEnd.START) selection.startRow else selection.endRow
+    val row = end.pick(selection.startRow, selection.endRow)
     if (row !in topRow until topRow + grid.height) continue
     SelectionHandle(end, end.anchorIn(selection, cell, topRow), origin, onHeld) { anchor ->
       onMoveEnd(end, end.cellUnder(anchor, cell, grid, topRow))
@@ -86,8 +88,8 @@ private fun SelectionHandle(
   val currentAnchor by rememberUpdatedState(anchor)
   val currentOnHeld by rememberUpdatedState(onHeld)
   val currentOnDragTo by rememberUpdatedState(onDragTo)
-  val left = origin.x + if (end == TerminalSelectionEnd.START) anchor.x - sizePx else anchor.x
-  val tag = if (end == TerminalSelectionEnd.START) TERMINAL_SELECTION_START_TAG else TERMINAL_SELECTION_END_TAG
+  val left = origin.x + end.pick(anchor.x - sizePx, anchor.x)
+  val tag = end.pick(TERMINAL_SELECTION_START_TAG, TERMINAL_SELECTION_END_TAG)
   Canvas(
     Modifier.offset { IntOffset(left.roundToInt(), (origin.y + anchor.y).roundToInt()) }
       .size(HANDLE_SIZE)
@@ -100,24 +102,38 @@ private fun SelectionHandle(
         // leaves the slop out of the distance it reports, so the end trailed the finger by it.
         awaitEachGesture {
           val down = awaitFirstDown()
-          var dragged = currentAnchor
-          try {
-            drag(down.id) { change ->
-              dragged += change.positionChange()
-              change.consume()
-              currentOnHeld(true)
-              currentOnDragTo(dragged)
-            }
-          } finally {
-            currentOnHeld(false)
-          }
+          dragFromPress(down, currentAnchor, currentOnHeld, currentOnDragTo)
         }
       },
   ) {
     val radius = size.width / 2
     drawCircle(color, radius)
-    val corner = if (end == TerminalSelectionEnd.START) Offset(radius, 0f) else Offset.Zero
+    val corner = end.pick(Offset(radius, 0f), Offset.Zero)
     drawRect(color, topLeft = corner, size = Size(radius, radius))
+  }
+}
+
+/**
+ * Drags one handle from [down] until the finger lifts, reporting where the anchor would be now -
+ * the anchor the press began at plus the travel, since the end follows the drag it reports.
+ * `onHeld` is told `false` on release and on cancellation alike, hence the `finally`.
+ */
+private suspend fun AwaitPointerEventScope.dragFromPress(
+  down: PointerInputChange,
+  anchor: Offset,
+  onHeld: (Boolean) -> Unit,
+  onDragTo: (Offset) -> Unit,
+) {
+  var dragged = anchor
+  try {
+    drag(down.id) { change ->
+      dragged += change.positionChange()
+      change.consume()
+      onHeld(true)
+      onDragTo(dragged)
+    }
+  } finally {
+    onHeld(false)
   }
 }
 

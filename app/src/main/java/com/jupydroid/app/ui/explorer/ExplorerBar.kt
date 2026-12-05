@@ -29,13 +29,7 @@ internal fun FilesBar(onBack: (() -> Unit)?, onCreate: (NewItem) -> Unit) {
   TopAppBar(
     title = { Text("Files") },
     colors = sideBarTopAppBarColors(),
-    navigationIcon = {
-      onBack?.let {
-        FocusRingIconButton(onClick = it) {
-          Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back to recents")
-        }
-      }
-    },
+    navigationIcon = { BackToRecentsIcon(onBack) },
     actions = {
       NewMenu(onCreate = onCreate)
     },
@@ -54,16 +48,31 @@ internal fun FilesBar(onBack: (() -> Unit)?, onCreate: (NewItem) -> Unit) {
 @Composable
 private fun NewMenu(onCreate: (NewItem) -> Unit) {
   var open by remember { mutableStateOf(false) }
+  val choose: (NewItem) -> Unit = { item ->
+    open = false
+    onCreate(item)
+  }
+  val dismiss: () -> Unit = { open = false }
   FocusRingIconButton(onClick = { open = true }) {
     Icon(Icons.Filled.Add, contentDescription = "New")
   }
-  DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-    NEW_MENU_ITEMS.forEach { (item, label) ->
-      FocusRingDropdownMenuItem(text = { Text(label) }, onClick = {
-        open = false
-        onCreate(item)
-      })
-    }
+  DropdownMenu(expanded = open, onDismissRequest = dismiss) {
+    NEW_MENU_ITEMS.forEach { (item, label) -> NewItemRow(item, label, choose) }
+  }
+}
+
+/** One creation the New menu offers. */
+@Composable
+private fun NewItemRow(item: NewItem, label: String, onChoose: (NewItem) -> Unit) {
+  FocusRingDropdownMenuItem(text = { Text(label) }, onClick = { onChoose(item) })
+}
+
+/** The way back to Recents, present only where this browser has something above it. */
+@Composable
+private fun BackToRecentsIcon(onBack: (() -> Unit)?) {
+  if (onBack == null) return
+  FocusRingIconButton(onClick = onBack) {
+    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back to recents")
   }
 }
 

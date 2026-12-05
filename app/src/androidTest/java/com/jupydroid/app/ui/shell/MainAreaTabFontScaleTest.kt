@@ -2,6 +2,7 @@ package com.jupydroid.app.ui.shell
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -23,8 +24,8 @@ import com.jupydroid.app.data.fake.FakeDocumentCheckpoints
 import com.jupydroid.app.data.fake.FakeWorkspaceFiles
 import com.jupydroid.app.data.fake.FakeWorkspaceRepository
 import com.jupydroid.app.domain.model.BASE_SPACE
-import com.jupydroid.app.theme.JupydroidTheme
 import com.jupydroid.app.ui.AtFontScale
+import com.jupydroid.app.ui.setThemedContent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -59,18 +60,20 @@ class MainAreaTabFontScaleTest {
   private var labelLine = Dp.Unspecified
 
   private fun showTab() {
-    compose.setContent {
-      JupydroidTheme {
-        AtFontScale(fontScale) {
-          scaled = LocalDensity.current
-          labelLine = with(scaled) { MaterialTheme.typography.bodySmall.lineHeight.toDp() }
-          TabbedDocumentPane(
-            backStack, open, paths, tabs, liveTitles, FakeWorkspaceRepository(),
-            FakeWorkspaceFiles(), twoPane = true, onCloseTab = {}, onOpenDocument = {},
-            documentCheckpoints = FakeDocumentCheckpoints(),
-          ) { Box(Modifier) }
-        }
-      }
+    compose.setThemedContent { ShownTab(fontScale) }
+  }
+
+  /** The strip at [scale], keeping the density and the label's line the readings beside it report. */
+  @Composable
+  private fun ShownTab(scale: Float) {
+    AtFontScale(scale) {
+      scaled = LocalDensity.current
+      labelLine = with(scaled) { MaterialTheme.typography.bodySmall.lineHeight.toDp() }
+      TabbedDocumentPane(
+        backStack, open, paths, tabs, liveTitles, FakeWorkspaceRepository(),
+        FakeWorkspaceFiles(), twoPane = true, onCloseTab = {}, onOpenDocument = {},
+        documentCheckpoints = FakeDocumentCheckpoints(),
+      ) { Box(Modifier) }
     }
   }
 

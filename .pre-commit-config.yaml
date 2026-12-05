@@ -153,6 +153,14 @@ repos:
         language: system
         pass_filenames: false
         always_run: true
+      # Backlog pointer and PRD lifecycle invariants (ADR-0001): one open next marker, no PRD left
+      # tracked after its row ships, and no row flipped to shipped without a PRD in git history.
+      - id: backlog-ship
+        name: backlog next marker and PRD lifecycle hold
+        entry: uv run --locked python scripts/check_backlog_ship.py
+        language: system
+        files: '^(docs/backlog\.md|docs/prd/)'
+        pass_filenames: false
       # The user documentation site's strict build, the same command docs.yml's `docs` job runs, so a
       # page that breaks a link or leaves `nav` fails at commit instead of at the pull request
       # (ADR-0169). `files` is what the build reads: the site source and the lock that pins
@@ -232,12 +240,23 @@ repos:
           :extension-api:ktlintMainSourceSetCheck :extension-api:ktlintTestSourceSetCheck
           :extensions:git:ktlintMainSourceSetCheck :extensions:git:ktlintTestSourceSetCheck
           :extensions:ai:ktlintMainSourceSetCheck :extensions:ai:ktlintTestSourceSetCheck
+          :detekt-rules:ktlintMainSourceSetCheck :detekt-rules:ktlintTestSourceSetCheck
+          :call-graph:ktlintMainSourceSetCheck :call-graph:ktlintTestSourceSetCheck
         language: system
         pass_filenames: false
-        files: &gradle_inputs '^(app/|extension-api/|extensions/|gradle/|config/|tools/grammars/|(build|settings)\.gradle\.kts$|gradle\.properties$|(settings|buildscript)-gradle\.lockfile$|\.editorconfig$|gradlew(\.bat)?$|(LICENSE|NOTICE|THIRD_PARTY\.md|SOURCE_OFFER\.md)$|scripts/(gradlew-jbr|java-home\.sh)$|\.pre-commit-config\.yaml$)'
+        files: &gradle_inputs '^(app/|extension-api/|extensions/|detekt-rules/|call-graph/|gradle/|config/|tools/grammars/|(build|settings)\.gradle\.kts$|gradle\.properties$|(settings|buildscript)-gradle\.lockfile$|\.editorconfig$|gradlew(\.bat)?$|(LICENSE|NOTICE|THIRD_PARTY\.md|SOURCE_OFFER\.md)$|scripts/(gradlew-jbr|java-home\.sh)$|\.pre-commit-config\.yaml$)'
+      # Per-compilation tasks only: the `detekt` aggregate and `*SourceSet` tasks run
+      # --analysis-mode light, which drops RequiresAnalysisApi rules without a word, and no light
+      # task reads src/androidTest - the aggregate is a strict subset of these (ADR-0016).
       - id: detekt
         name: detekt static analysis
-        entry: scripts/gradlew-jbr detekt :extension-api:detekt :extensions:git:detekt :extensions:ai:detekt
+        entry: >-
+          scripts/gradlew-jbr :app:detektDebug :app:detektDebugUnitTest :app:detektDebugAndroidTest
+          :extension-api:detektDebug :extension-api:detektDebugUnitTest
+          :extensions:git:detektDebug :extensions:git:detektDebugUnitTest
+          :extensions:ai:detektDebug :extensions:ai:detektDebugUnitTest
+          :detekt-rules:detektMain :detekt-rules:detektTest
+          :call-graph:detektMain :call-graph:detektTest
         language: system
         pass_filenames: false
         files: *gradle_inputs
@@ -259,7 +278,7 @@ repos:
       # test file that cannot compile still passed the gate until it was named (ADR-0016).
       - id: unit-tests
         name: unit tests, and androidTest compiles
-        entry: scripts/gradlew-jbr :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :extension-api:testDebugUnitTest :extensions:git:testDebugUnitTest :extensions:ai:testDebugUnitTest
+        entry: scripts/gradlew-jbr :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :extension-api:testDebugUnitTest :extensions:git:testDebugUnitTest :extensions:ai:testDebugUnitTest :detekt-rules:test :call-graph:test
         language: system
         pass_filenames: false
         files: *gradle_inputs

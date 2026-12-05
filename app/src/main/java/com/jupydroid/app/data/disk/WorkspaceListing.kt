@@ -37,8 +37,8 @@ internal fun File.workspaceEntriesUnder(parentPath: String): List<WorkspaceEntry
  */
 private fun entryFor(file: File, parentPath: String): WorkspaceEntry = WorkspaceEntry(
   name = file.name,
-  path = if (parentPath.isEmpty()) file.name else "$parentPath/${file.name}",
-  kind = if (file.isDirectory) WorkspaceEntryKind.DIRECTORY else WorkspaceEntryKind.FILE,
+  path = "$parentPath/${file.name}".takeIf { parentPath.isNotEmpty() } ?: file.name,
+  kind = WorkspaceEntryKind.DIRECTORY.takeIf { file.isDirectory } ?: WorkspaceEntryKind.FILE,
   // The file's own mtime, which is what `last_modified` is (`filemanager.py:285`). A broken
   // symlink answers 0 here rather than throwing, and reads as the epoch - which is honest:
   // there is nothing behind it to have a time.

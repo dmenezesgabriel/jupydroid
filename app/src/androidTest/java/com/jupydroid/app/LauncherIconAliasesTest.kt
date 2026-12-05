@@ -36,11 +36,8 @@ class LauncherIconAliasesTest {
 
   private fun effectiveEnabled(alias: ComponentName): Boolean {
     val state = context.packageManager.getComponentEnabledSetting(alias)
-    return when (state) {
-      PackageManager.COMPONENT_ENABLED_STATE_ENABLED -> true
-      PackageManager.COMPONENT_ENABLED_STATE_DISABLED -> false
-      else -> manifestEnabled(alias)
-    }
+    if (state == PackageManager.COMPONENT_ENABLED_STATE_ENABLED) return true
+    return state != PackageManager.COMPONENT_ENABLED_STATE_DISABLED && manifestEnabled(alias)
   }
 
   private fun aliasInfo(alias: ComponentName) = context.packageManager.getActivityInfo(

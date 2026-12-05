@@ -97,10 +97,7 @@ class DiskWorkspaceFiles(rootDir: File, private val ioDispatcher: CoroutineDispa
     val aside = File(target.parentFile, "${target.name}.${UUID.randomUUID()}")
     check(from.renameTo(aside)) { "could not move '$path' aside to overwrite '$moved'" }
     val targetWasThere = root.isPresent(target)
-    if (targetWasThere && !target.delete()) {
-      check(aside.renameTo(from)) { "could not put '$path' back after failing to overwrite '$moved'" }
-      error("could not replace '$moved' in the workspace; a folder with anything in it cannot be replaced")
-    }
+    if (targetWasThere) replaceTarget(from, target, aside, path, moved)
     check(aside.renameTo(target)) { "could not move '$path' into place as '$moved'" }
     checkpoints.moveOnto(path, moved)
     // The target's delete lands as a delete, in the disk's own order and before the `Renamed` -
@@ -131,8 +128,23 @@ class DiskWorkspaceFiles(rootDir: File, private val ioDispatcher: CoroutineDispa
     require(source.isFile) { "no file at '$path' in the workspace to copy; a folder cannot be copied" }
     val folder = path.substringBeforeLast('/', missingDelimiterValue = "")
     val copied = root.pathIn(folder, root.freeNameIn(folder, nameBeforeCopies(source.name), insert = COPY_INSERT))
-    root.fileAt(copied).writeAtomically { out -> source.inputStream().use { it.copyTo(out) } }
+    copyInto(source, root.fileAt(copied))
     copied
+  }
+
+  /** The copy's bytes into [destination], through the staged write every other save here uses. */
+  private fun copyInto(source: File, destination: File) {
+    destination.writeAtomically { out -> source.inputStream().use { it.copyTo(out) } }
+  }
+
+  /**
+   * Deletes the overwrite's target: one that will not go puts ours back where it was and refuses,
+   * because an overwrite that fails must not be the operation that loses the file.
+   */
+  private fun replaceTarget(from: File, target: File, aside: File, path: String, moved: String) {
+    if (target.delete()) return
+    check(aside.renameTo(from)) { "could not put '$path' back after failing to overwrite '$moved'" }
+    error("could not replace '$moved' in the workspace; a folder with anything in it cannot be replaced")
   }
 }
 

@@ -69,10 +69,15 @@ fun reconcileOpenTabs(
  * their current path, never by the one a widget was created with). Null for the kinds with no
  * path to follow - the answer for them is in the key itself.
  */
-fun NavKey.liveDocumentPath(liveDocumentPaths: Map<NavKey, String>): String? = when (this) {
-  is Editor -> liveDocumentPaths[this] ?: notebookId
-  is FileEditor -> liveDocumentPaths[this] ?: path
-  else -> null
+fun NavKey.liveDocumentPath(liveDocumentPaths: Map<NavKey, String>): String? {
+  // Seeded null because `NavKey` is navigation3's open interface: the keys with no path to follow
+  // are the default, so no `else` arm has to list them.
+  var live: String? = null
+  when (this) {
+    is Editor -> live = liveDocumentPaths[this] ?: notebookId
+    is FileEditor -> live = liveDocumentPaths[this] ?: path
+  }
+  return live
 }
 
 /**
@@ -81,10 +86,14 @@ fun NavKey.liveDocumentPath(liveDocumentPaths: Map<NavKey, String>): String? = w
  * *through* its own rename by it, in the one case where the live-path map cannot know yet. Null
  * for the kinds that open no document.
  */
-fun NavKey.documentOpening(): DocumentOpening? = when (this) {
-  is Editor -> DocumentOpening(notebookId, opening)
-  is FileEditor -> DocumentOpening(path, opening)
-  else -> null
+fun NavKey.documentOpening(): DocumentOpening? {
+  // Seeded null for the kinds that open no document, as [liveDocumentPath] seeds its own answer.
+  var startedUnder: DocumentOpening? = null
+  when (this) {
+    is Editor -> startedUnder = DocumentOpening(notebookId, opening)
+    is FileEditor -> startedUnder = DocumentOpening(path, opening)
+  }
+  return startedUnder
 }
 
 /**
@@ -111,16 +120,21 @@ fun NavKey.livePathIn(openDocuments: OpenDocuments): String? =
  * terminal's session name the running panel already shows (`terminals/1`), the console's
  * `name || 'Console %1'`, the launcher's and settings' own nouns.
  */
-fun NavKey.mainAreaTabTitle(liveDocumentPaths: Map<NavKey, String>): String = when (this) {
-  is Editor -> liveDocumentPath(liveDocumentPaths)!!.substringAfterLast('/')
-  is FileEditor -> liveDocumentPath(liveDocumentPaths)!!.substringAfterLast('/')
-  is ContributedDocument -> path.substringAfterLast('/')
-  is Terminal -> "Terminal $name"
-  is Console -> title
-  Launcher -> "Launcher"
-  Settings -> "Settings"
-  Licences -> "Licences"
-  else -> error(
+fun NavKey.mainAreaTabTitle(liveDocumentPaths: Map<NavKey, String>): String {
+  // Seeded null, and the refusal is what a key outside the strip falls to: `NavKey` is navigation3's
+  // open interface, so an `else` arm could not be proved exhaustive by the compiler.
+  var named: String? = null
+  when (this) {
+    is Editor -> named = liveDocumentPath(liveDocumentPaths)!!.substringAfterLast('/')
+    is FileEditor -> named = liveDocumentPath(liveDocumentPaths)!!.substringAfterLast('/')
+    is ContributedDocument -> named = path.substringAfterLast('/')
+    is Terminal -> named = "Terminal $name"
+    is Console -> named = title
+    Launcher -> named = "Launcher"
+    Settings -> named = "Settings"
+    Licences -> named = "Licences"
+  }
+  return named ?: error(
     "mainAreaTabTitle: $this is not a main-area key " +
       "(Editor|FileEditor|ContributedDocument|Terminal|Console|Launcher|Settings|Licences)",
   )

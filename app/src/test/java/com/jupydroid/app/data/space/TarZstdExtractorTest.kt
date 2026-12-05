@@ -86,6 +86,26 @@ class TarZstdExtractorTest {
     assertEquals("fresh loader", stale.readText())
   }
 
+  /**
+   * An entry kind the Space needs none of is skipped, not fatal: a docker export of a rootfs
+   * carries no character device, block device or FIFO, and one arriving must not stop the extract
+   * of the entries around it.
+   */
+  @Test
+  fun extract_skipsAnEntryKindTheSpaceNeedsNoneOf() = runTest {
+    val archive = tarZst {
+      fifo("dev/fifo")
+      file("usr/bin/hello", "#!/bin/sh\n")
+    }
+    val target = tempFolder.newFolder("rootfs")
+
+    val count = extractor.extract({ archive.inputStream() }, target)
+
+    assertFalse("a FIFO must not be created", File(target, "dev/fifo").exists())
+    assertEquals("#!/bin/sh\n", File(target, "usr/bin/hello").readText())
+    assertEquals(1, count)
+  }
+
   /** proot checks the executable bit where the kernel would, so the archive's own mode must survive. */
   @Test
   fun extract_keepsTheOwnerExecutableBitOfAnExecutableEntry() = runTest {
@@ -120,9 +140,10 @@ class TarZstdExtractorTest {
   fun extract_rejectsPathsEscapingTheTargetDirectory() = runTest {
     val archive = tarZst { file("../escaped", "nope") }
     val target = tempFolder.newFolder("rootfs")
+    val source = ArchiveSource { archive.inputStream() }
 
     try {
-      extractor.extract({ archive.inputStream() }, target)
+      extractor.extract(source, target)
       fail("expected the traversing entry to be rejected")
     } catch (e: IllegalArgumentException) {
       assertTrue("message must name the entry, was '${e.message}'", e.message!!.contains("../escaped"))
@@ -177,18 +198,26 @@ class TarZstdExtractorTest {
    */
   @Test
   fun extract_decodesAheadWhileAnEarlierEntryIsStillBeingWritten() = runTest {
-    val archive = tarZst { repeat(3) { file("blob/$it", Random(it).nextBytes(INCOMPRESSIBLE_ENTRY_BYTES)) } }
+    val archive = incompressibleBlobs()
     val source = ReadToTheEndSource(archive)
     val readsWhileHeld = mutableListOf<Boolean>()
 
     extractor.extract(source, tempFolder.newFolder("rootfs")) {
-      if (readsWhileHeld.isEmpty()) {
-        readsWhileHeld +=
-          withTimeoutOrNull(5.seconds) { source.readToTheEnd.await() } != null
-      }
+      recordFirstReadAhead(readsWhileHeld, source)
     }
 
     assertEquals("the archive was not read past the held entry", listOf(true), readsWhileHeld)
+  }
+
+  /** Whether the held entry was read past, recorded only on the first callback the extract makes. */
+  private suspend fun recordFirstReadAhead(seen: MutableList<Boolean>, source: ReadToTheEndSource) {
+    if (seen.isNotEmpty()) return
+    seen += withTimeoutOrNull(5.seconds) { source.readToTheEnd.await() } != null
+  }
+
+  /** An archive of three incompressible entries, so decoding and writing overlap. */
+  private fun incompressibleBlobs(): ByteArray = tarZst {
+    repeat(3) { file("blob/$it", Random(it).nextBytes(INCOMPRESSIBLE_ENTRY_BYTES)) }
   }
 
   /** An archive that says when its last byte has been read, so a test can tell how far decoding got. */

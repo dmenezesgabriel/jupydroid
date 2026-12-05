@@ -152,22 +152,18 @@ class DocumentAutosaveTest {
    */
   @Test
   fun aFailedWriteIsRetriedByThePoll() = runTest {
-    var calls = 0
     var dirty = true
-    val save = autosave(dirty = { dirty }) {
-      calls++
-      if (calls == 1) throw FileNotFoundException("first write fails")
-      dirty = false
-    }
+    val writes = FailingWrites(failing = 1) { dirty = false }
+    val save = autosave(dirty = { dirty }, writes = writes::write)
 
     save.schedule()
     advanceTimeBy(A_DEBOUNCE)
     runCurrent()
-    assertEquals(1, calls)
+    assertEquals(1, writes.attempts)
     advanceTimeBy(AN_INTERVAL)
     runCurrent()
 
-    assertEquals(2, calls)
+    assertEquals(2, writes.attempts)
   }
 
   /**
@@ -178,16 +174,13 @@ class DocumentAutosaveTest {
    */
   @Test
   fun aFailedPollWaitsForTheNextEditRatherThanSpinning() = runTest {
-    var calls = 0
-    val save = autosave(dirty = { true }) {
-      calls++
-      if (calls <= 2) throw FileNotFoundException("writes keep failing")
-    }
+    val writes = FailingWrites(failing = 2)
+    val save = autosave(dirty = { true }, writes = writes::write)
 
     save.schedule()
     advanceTimeBy(A_DEBOUNCE + AN_INTERVAL)
     runCurrent()
-    assertEquals(2, calls)
+    assertEquals(2, writes.attempts)
     // Both the debounce and the poll have now failed - the queue must be empty enough for
     // advanceUntilIdle to return, which is the whole reason the poll waits on edits.
     advanceUntilIdle()
@@ -196,11 +189,11 @@ class DocumentAutosaveTest {
     save.schedule()
     advanceTimeBy(A_DEBOUNCE)
     runCurrent()
-    assertEquals(3, calls)
+    assertEquals(3, writes.attempts)
     advanceTimeBy(AN_INTERVAL)
     runCurrent()
 
-    assertEquals(4, calls)
+    assertEquals(4, writes.attempts)
   }
 
   /**
@@ -357,5 +350,20 @@ class DocumentAutosaveTest {
     const val A_DEBOUNCE = 501L
     const val AN_INTERVAL_SECONDS = 5
     const val AN_INTERVAL = 5_001L
+  }
+}
+
+/**
+ * A write that fails its first [failing] attempts and lands after that, counting every attempt so a
+ * test can assert how often the document was tried - a failed write is retried, never spun on.
+ */
+private class FailingWrites(private val failing: Int, private val onSuccess: () -> Unit = {}) {
+  var attempts = 0
+    private set
+
+  fun write() {
+    attempts++
+    if (attempts <= failing) throw FileNotFoundException("write $attempts failed")
+    onSuccess()
   }
 }

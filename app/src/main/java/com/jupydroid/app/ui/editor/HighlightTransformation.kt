@@ -46,7 +46,10 @@ internal class HighlightTransformation(
     // composition - so without this every notebook would open with brackets lit up in cells
     // nobody had touched.
     val wanted = matched != null && focused.value && selection.collapsed
-    val pair = if (wanted) bracketPairAround(source, selection.start, spans) else null
+    val pair = when (wanted) {
+      true -> bracketPairAround(source, selection.start, spans)
+      false -> null
+    }
     if (pair != null && matched != null) {
       addStyle(matched, pair.open, pair.open + 1)
       addStyle(matched, pair.close, pair.close + 1)

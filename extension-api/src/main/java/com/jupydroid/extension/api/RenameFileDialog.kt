@@ -78,7 +78,6 @@ public fun RenameFileDialog(
   var title by remember(currentTitle) {
     mutableStateOf(TextFieldValue(currentTitle, initialSelection(currentTitle)))
   }
-  val field = remember { FocusRequester() }
 
   MarginedAlertDialog(
     onDismissRequest = onDismiss,
@@ -95,33 +94,15 @@ public fun RenameFileDialog(
       // named (`packages/docmanager/src/dialogs.ts`). The name *is* the file here, so an
       // invalid one is not a matter of taste - the filesystem cannot store it.
       val refused = title.text.isNotBlank() && !isValidName(title.text)
+      val onTitleChange: (TextFieldValue) -> Unit = { title = it }
       Column(Modifier.verticalScroll(rememberScrollState())) {
-        OutlinedTextField(
-          value = title,
-          onValueChange = { title = it },
-          isError = refused,
-          supportingText = { if (refused) Text(refusalMessage) },
-          modifier = Modifier
-            .focusRequester(field)
-            .semantics { testTagsAsResourceId = true }
-            .testTag(RENAME_FIELD_TAG),
-          singleLine = true,
-          label = { Text(fieldLabel) },
-        )
+        RenameField(title, onTitleChange, refused, refusalMessage, fieldLabel)
       }
-      // Without this the dialog opens with no caret and the first keystroke goes nowhere - the
-      // defect audit A1c cost a device run to find. JupyterLab asks for the same thing
-      // declaratively, with `focusNodeSelector: 'input'`.
-      //
-      // Inside this slot, not beside the AlertDialog: the dialog's content is a composition of
-      // its own in its own window, so an effect outside it runs while the field it points at is
-      // not attached yet, and the request is dropped on the floor.
-      LaunchedEffect(Unit) { field.requestFocus() }
     },
     confirmButton = {
       val renamed = title.text.trim()
       FocusRingTextButton(
-        onClick = { if (renamed == currentTitle) onDismiss() else onConfirm(renamed) },
+        onClick = { confirmRename(renamed, currentTitle, onConfirm, onDismiss) },
         enabled = isValidName(renamed),
       ) {
         Text(confirmLabel)
@@ -130,6 +111,50 @@ public fun RenameFileDialog(
     dismissButton = {
       FocusRingTextButton(onClick = onDismiss) { Text("Cancel") }
     },
+  )
+}
+
+/**
+ * Confirming a title that did not change closes the dialog, rather than handing the caller a rename
+ * that renames nothing; a changed one goes to [onConfirm] as typed, trimmed by the field.
+ */
+private fun confirmRename(renamed: String, currentTitle: String, onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
+  if (renamed == currentTitle) return onDismiss()
+  onConfirm(renamed)
+}
+
+/**
+ * The name's own field: one line, the opening selection already in [title], the refusal named
+ * beneath it rather than the name rewritten, and the caret asked for as soon as it is attached.
+ */
+@Composable
+private fun RenameField(
+  title: TextFieldValue,
+  onTitleChange: (TextFieldValue) -> Unit,
+  refused: Boolean,
+  refusalMessage: String,
+  fieldLabel: String,
+) {
+  val field = remember { FocusRequester() }
+  // Without this the dialog opens with no caret and the first keystroke goes nowhere - the defect
+  // audit A1c cost a device run to find. JupyterLab asks for the same thing declaratively, with
+  // `focusNodeSelector: 'input'`.
+  //
+  // Inside the dialog's own slot, not beside the AlertDialog: the dialog's content is a composition
+  // of its own in its own window, so an effect outside it runs while the field it points at is not
+  // attached yet, and the request is dropped on the floor.
+  LaunchedEffect(Unit) { field.requestFocus() }
+  OutlinedTextField(
+    value = title,
+    onValueChange = onTitleChange,
+    isError = refused,
+    supportingText = { if (refused) Text(refusalMessage) },
+    modifier = Modifier
+      .focusRequester(field)
+      .semantics { testTagsAsResourceId = true }
+      .testTag(RENAME_FIELD_TAG),
+    singleLine = true,
+    label = { Text(fieldLabel) },
   )
 }
 
@@ -147,7 +172,8 @@ public fun RenameFileDialog(
  */
 public fun titleStemEnd(title: String): Int {
   val lastDot = title.lastIndexOf('.')
-  return if (lastDot <= 0) title.length else lastDot
+  if (lastDot > 0) return lastDot
+  return title.length
 }
 
 /** The reference's own wording: it names the rule instead of merely greying the button out. */

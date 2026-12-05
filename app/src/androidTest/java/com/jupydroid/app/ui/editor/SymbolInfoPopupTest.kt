@@ -1,10 +1,10 @@
 package com.jupydroid.app.ui.editor
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.Modifier
@@ -21,7 +21,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jupydroid.app.domain.port.LanguageHover
 import com.jupydroid.app.domain.port.LanguageMarkup
 import com.jupydroid.app.domain.port.LanguageMarkupKind
-import com.jupydroid.app.theme.JupydroidTheme
+import com.jupydroid.app.ui.setThemedContent
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -153,21 +153,31 @@ class SymbolInfoPopupTest {
     hoverAt: suspend (code: String, cursorOffset: Int) -> LanguageHover? = { _, _ -> HOVER },
   ): TextFieldState {
     lateinit var field: TextFieldState
-    compose.setContent {
-      JupydroidTheme {
-        Box(modifier = Modifier.width(FIELD_WIDTH).testTag(FIELD_TAG)) {
-          field = rememberTextFieldState(CODE)
-          CodeCellField(
-            state = field,
-            onSourceEdited = {},
-            modifier = if (boxed) Modifier.fillMaxWidth().cellEditorBox(editing = true) else Modifier,
-            hoverAt = hoverAt,
-            symbolAsk = symbolAsk.intValue,
-          )
-        }
-      }
+    compose.setThemedContent {
+      SymbolField(symbolAsk.intValue, boxed, hoverAt) { field = it }
     }
     return field
+  }
+
+  /** The field on the surface the popup is read over, holding the ask that opens it. */
+  @Composable
+  private fun SymbolField(
+    symbolAsk: Int,
+    boxed: Boolean,
+    hoverAt: suspend (code: String, cursorOffset: Int) -> LanguageHover?,
+    onField: (TextFieldState) -> Unit,
+  ) {
+    Box(modifier = Modifier.width(FIELD_WIDTH).testTag(FIELD_TAG)) {
+      val field = rememberTextFieldState(CODE)
+      onField(field)
+      CodeCellField(
+        state = field,
+        onSourceEdited = {},
+        modifier = boxedFieldModifier(boxed),
+        hoverAt = hoverAt,
+        symbolAsk = symbolAsk,
+      )
+    }
   }
 
   private companion object {

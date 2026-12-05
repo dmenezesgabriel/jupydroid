@@ -175,16 +175,120 @@ internal fun EditorCell(
     status = execution?.status ?: ExecutionStatus.NOT_STARTED,
     palette = editorPalette,
   )
+  // The source area's pieces, each named at the cell's own level. Written inline they sat under
+  // this frame's content block, the input `Box`, the kind's `when` and the arm's own content
+  // block - four levels to read one arm. Named here, each arm is one call and each field's
+  // arguments are read from the left margin.
+  val fold = cell.headingLevel?.let { HeadingFold(it, cell.headingCollapsed) }
+  val toggleHeadingCollapse = { act(CellAction.ToggleHeadingCollapse) }
+  val completionsFor: suspend (String, Int) -> CompletionResult = { code, cursorOffset ->
+    completionsAt(cell.id, code, cursorOffset)
+  }
+  val hoverFor: suspend (String, Int) -> LanguageHover? = { code, cursorOffset -> hoverAt(cell.id, code, cursorOffset) }
+  val signatureHelpFor: suspend (String, Int) -> LanguageSignatureHelp? = { code, cursorOffset ->
+    signatureHelpAt(cell.id, code, cursorOffset)
+  }
+  val codeArea: @Composable () -> Unit = {
+    CodeCellField(
+      state = field,
+      onSourceEdited = onSourceEdited,
+      completionsAt = completionsFor,
+      hoverAt = hoverFor,
+      signatureHelpAt = signatureHelpFor,
+      symbolAsk = symbolAsk,
+      input = cellInput,
+      lineNumbersShown = lineNumbersShown,
+      codeFontSizeSp = codeFontSizeSp,
+      wrapEnabled = wrapEnabled,
+      completionEnabled = completionEnabled,
+      breakpoints = breakpoints,
+      diagnostics = diagnostics,
+      onGutterTap = onGutterTap,
+      onGutterLongPress = onGutterLongPress,
+      stoppedLine = stoppedLine,
+      search = search,
+      autoClosingBrackets = autoClosingBrackets,
+      indentUnit = indentUnit,
+      caretLanding = caretLanding,
+      onCaretLanded = onCaretLanded,
+      takesCaret = takesCaret,
+      onCaretTaken = onCaretTaken,
+      fieldName = CODE_CELL_NAME,
+      modifier = Modifier.fillMaxWidth().cellEditorBox(editing),
+    )
+  }
+  val markdownArea: @Composable () -> Unit = {
+    CellAttachmentImagesResolved(cell.preserved) {
+      MarkdownCell(
+        state = field,
+        source = cell.source,
+        rendered = markdownRendered,
+        // Null on anything that is not a heading, which is the reference's `level > 0` guard.
+        fold = fold,
+        onToggleHeadingCollapse = toggleHeadingCollapse,
+        headingPrefix = headingPrefix,
+        editing = editing,
+        onEditRequested = onMarkdownEditRequested,
+        onSourceEdited = onSourceEdited,
+        input = cellInput,
+        takesCaret = markdownTakesCaret,
+        lineNumbersShown = lineNumbersShown,
+        codeFontSizeSp = codeFontSizeSp,
+        search = search,
+        modifier = Modifier.fillMaxWidth(),
+      )
+    }
+  }
+  // The code cell's panel rather than the markdown editor's: the reference gives a raw
+  // cell no styling of its own, so it draws in the same input area a code cell does.
+  val rawArea: @Composable () -> Unit = {
+    RawCellField(
+      state = field,
+      onSourceEdited = onSourceEdited,
+      input = cellInput,
+      lineNumbersShown = lineNumbersShown,
+      codeFontSizeSp = codeFontSizeSp,
+      search = search,
+      takesCaret = takesCaret,
+      onCaretTaken = onCaretTaken,
+      modifier = Modifier.fillMaxWidth().cellEditorBox(editing),
+    )
+  }
+  val expandCollapsed = { act(CellAction.ToggleSourceHidden) }
+  val cellRenamed = { asked: CellEditorText, name: String ->
+    renameAsk = null
+    onCellAction(CellAction.RenameTo(name), asked)
+  }
+  val dismissRename = { renameAsk = null }
+  val shownSource: @Composable () -> Unit = {
+    when (cell.kind) {
+      CellKind.CODE -> codeArea()
+      CellKind.MARKDOWN -> markdownArea()
+      CellKind.RAW -> rawArea()
+    }
+  }
+  val sourceArea: @Composable () -> Unit = {
+    CellSourceArea(
+      hidden = cell.sourceHidden,
+      collapsedPreview = firstNonEmptyLine(cell.source),
+      onExpandCollapsed = expandCollapsed,
+      onFocusChanged = onFocusChanged,
+      shown = shownSource,
+    )
+  }
   // The whole cell carries its actions for a screen reader, not only the `⋮` that opens them.
   CellFrame(
     stripe = stripe,
-    tint = if (tinted) editorPalette.cellMultiSelected else Color.Unspecified,
+    tint = when (tinted) {
+      true -> editorPalette.cellMultiSelected
+      false -> Color.Unspecified
+    },
     modifier = modifier.cellCustomActions(
       cell = cell,
       canPaste = canPaste,
       selecting = mark != null,
       // What *this* cell's menu will act on: the whole run when it is in it, itself when not.
-      count = if (mark?.checked == true) markedCount else 1,
+      count = markedCount.takeIf { mark?.checked == true } ?: 1,
       inspection = inspectionOffered,
       onAction = act,
     ),
@@ -204,86 +308,7 @@ internal fun EditorCell(
       onCellAction = act,
     )
     Spacer(modifier = Modifier.height(Spacing.xs))
-    // Wrapped so the focus listener sits on the *input area* rather than the whole cell, which
-    // is the distinction JupyterLab draws in `_evtFocusIn`: focus anywhere in a cell selects it,
-    // but only focus inside the editor means edit mode. Put on the Column, the header's buttons
-    // would count as typing.
-    Box(modifier = onCellInputFocus(onFocusChanged)) {
-      if (cell.sourceHidden) {
-        // Collapsed beats every other source state: there is nothing to type into, and the tap
-        // that expands must not also land in a text field.
-        CollapsedCell(
-          preview = firstNonEmptyLine(cell.source),
-          description = COLLAPSED_SOURCE,
-          onExpand = { act(CellAction.ToggleSourceHidden) },
-        )
-      } else {
-        when (cell.kind) {
-          CellKind.CODE -> CodeCellField(
-            state = field,
-            onSourceEdited = onSourceEdited,
-            completionsAt = { code, cursorOffset -> completionsAt(cell.id, code, cursorOffset) },
-            hoverAt = { code, cursorOffset -> hoverAt(cell.id, code, cursorOffset) },
-            signatureHelpAt = { code, cursorOffset -> signatureHelpAt(cell.id, code, cursorOffset) },
-            symbolAsk = symbolAsk,
-            input = cellInput,
-            lineNumbersShown = lineNumbersShown,
-            codeFontSizeSp = codeFontSizeSp,
-            wrapEnabled = wrapEnabled,
-            completionEnabled = completionEnabled,
-            breakpoints = breakpoints,
-            diagnostics = diagnostics,
-            onGutterTap = onGutterTap,
-            onGutterLongPress = onGutterLongPress,
-            stoppedLine = stoppedLine,
-            search = search,
-            autoClosingBrackets = autoClosingBrackets,
-            indentUnit = indentUnit,
-            caretLanding = caretLanding,
-            onCaretLanded = onCaretLanded,
-            takesCaret = takesCaret,
-            onCaretTaken = onCaretTaken,
-            fieldName = CODE_CELL_NAME,
-            modifier = Modifier.fillMaxWidth().cellEditorBox(editing),
-          )
-
-          CellKind.MARKDOWN -> CellAttachmentImagesResolved(cell.preserved) {
-            MarkdownCell(
-              state = field,
-              source = cell.source,
-              rendered = markdownRendered,
-              // Null on anything that is not a heading, which is the reference's `level > 0` guard.
-              fold = cell.headingLevel?.let { HeadingFold(it, cell.headingCollapsed) },
-              onToggleHeadingCollapse = { act(CellAction.ToggleHeadingCollapse) },
-              headingPrefix = headingPrefix,
-              editing = editing,
-              onEditRequested = onMarkdownEditRequested,
-              onSourceEdited = onSourceEdited,
-              input = cellInput,
-              takesCaret = markdownTakesCaret,
-              lineNumbersShown = lineNumbersShown,
-              codeFontSizeSp = codeFontSizeSp,
-              search = search,
-              modifier = Modifier.fillMaxWidth(),
-            )
-          }
-
-          // The code cell's panel rather than the markdown editor's: the reference gives a raw
-          // cell no styling of its own, so it draws in the same input area a code cell does.
-          CellKind.RAW -> RawCellField(
-            state = field,
-            onSourceEdited = onSourceEdited,
-            input = cellInput,
-            lineNumbersShown = lineNumbersShown,
-            codeFontSizeSp = codeFontSizeSp,
-            search = search,
-            takesCaret = takesCaret,
-            onCaretTaken = onCaretTaken,
-            modifier = Modifier.fillMaxWidth().cellEditorBox(editing),
-          )
-        }
-      }
-    }
+    sourceArea()
     CellOutputs(
       outputs = outputs,
       hidden = cell.outputsHidden,
@@ -296,7 +321,7 @@ internal fun EditorCell(
     // Inside this cell's frame rather than between it and the next, because that is what it is
     // about: the reference appends the button to the heading cell's own node (`widget.ts:2429`).
     if (hiddenBelow > 0) {
-      HiddenCellsRow(count = hiddenBelow, onExpand = { act(CellAction.ToggleHeadingCollapse) })
+      HiddenCellsRow(count = hiddenBelow, onExpand = toggleHeadingCollapse)
     }
     // The second step the accessibility context menu's `Change to heading…` row asked for - the
     // menu opens the same surface from its own `pickingLevel`, which never leaves that composable.
@@ -310,17 +335,7 @@ internal fun EditorCell(
     )
     // The dialog the "Rename symbol…" row opened: prefilled with the identifier under the
     // frozen caret, confirming dispatches the ask with the same frozen text.
-    renameAsk?.let { asked ->
-      RenameSymbolDialog(
-        currentName = identifierSpanAt(asked.source, asked.caret.end)
-          ?.let { asked.source.substring(it.min, it.max) }.orEmpty(),
-        onConfirm = { name ->
-          renameAsk = null
-          onCellAction(CellAction.RenameTo(name), asked)
-        },
-        onDismiss = { renameAsk = null },
-      )
-    }
+    RenameSymbolAsk(asked = renameAsk, onConfirm = cellRenamed, onDismiss = dismissRename)
   }
 }
 
@@ -341,16 +356,89 @@ private fun cellAct(
 ): (CellAction) -> Unit = { action ->
   when (action) {
     CellAction.SymbolInfo -> onSymbolAsk()
-    CellAction.RenameSymbol -> renameSymbolTapped(
-      readText(),
-      onIdentifier = onRenameAsk,
-      onMiss = { onCellAction(action, it) },
-    )
+    CellAction.RenameSymbol -> renameAct(action, readText, onRenameAsk, onCellAction)
     // The menu answers this row itself (`pickingLevel` in [CellActions]); the accessibility
     // context menu's copy of the row only reaches here, and it asks for the same second step.
     CellAction.ChooseHeadingLevel -> onChooseLevel()
-    else -> onCellAction(action, readText())
+    is CellAction.Insert, is CellAction.InsertAbove, is CellAction.ChangeKind, is CellAction.ChangeToHeading,
+    is CellAction.InsertHeading, is CellAction.Merge, CellAction.Split, CellAction.StartSelecting,
+    CellAction.GoToDefinition, CellAction.FormatCell, is CellAction.RenameTo, CellAction.Copy, CellAction.Cut,
+    CellAction.Paste, is CellAction.Move, CellAction.Duplicate, CellAction.Delete, CellAction.ClearOutputs,
+    CellAction.ToggleSourceHidden, CellAction.ToggleOutputsHidden, CellAction.ToggleHeadingCollapse,
+    CellAction.ToggleOutputsScrolled,
+    -> onCellAction(action, readText())
   }
+}
+
+/** The `RenameSymbol` arm: the identifier under the field's frozen caret, or the ask's own miss. */
+private fun renameAct(
+  action: CellAction,
+  readText: () -> CellEditorText,
+  onRenameAsk: (CellEditorText?) -> Unit,
+  onCellAction: (CellAction, CellEditorText) -> Unit,
+) {
+  renameSymbolTapped(
+    readText(),
+    onIdentifier = onRenameAsk,
+    onMiss = { onCellAction(action, it) },
+  )
+}
+
+/**
+ * The dialog the "Rename symbol…" row opens, present only while an ask is waiting.
+ *
+ * Prefilled with the identifier under the *frozen* caret - the text and caret were captured at the
+ * tap, so a field edit while the dialog is open cannot move the ask underneath it - and confirming
+ * dispatches the rename with that same frozen text.
+ */
+@Composable
+private fun RenameSymbolAsk(
+  asked: CellEditorText?,
+  onConfirm: (CellEditorText, String) -> Unit,
+  onDismiss: () -> Unit,
+) {
+  if (asked == null) return
+  RenameSymbolDialog(
+    currentName = identifierUnderCaret(asked),
+    onConfirm = { name -> onConfirm(asked, name) },
+    onDismiss = onDismiss,
+  )
+}
+
+/**
+ * A cell's source area: the collapsed preview where the source is hidden, and otherwise the field
+ * its kind draws - both inside the focus listener.
+ *
+ * Wrapped so the listener sits on the *input area* rather than the whole cell, which is the
+ * distinction JupyterLab draws in `_evtFocusIn`: focus anywhere in a cell selects it, but only focus
+ * inside the editor means edit mode. Put on the cell, the header's buttons would count as typing.
+ *
+ * Collapsed beats every other source state: there is nothing to type into, and the tap that expands
+ * must not also land in a text field.
+ */
+@Composable
+private fun CellSourceArea(
+  hidden: Boolean,
+  collapsedPreview: String,
+  onExpandCollapsed: () -> Unit,
+  onFocusChanged: (Boolean) -> Unit,
+  shown: @Composable () -> Unit,
+) {
+  Box(modifier = onCellInputFocus(onFocusChanged)) {
+    if (hidden) {
+      CollapsedCell(preview = collapsedPreview, description = COLLAPSED_SOURCE, onExpand = onExpandCollapsed)
+      return@Box
+    }
+    shown()
+  }
+}
+
+/** The identifier the ask froze its caret on, or empty where it sat on none. */
+private fun identifierUnderCaret(asked: CellEditorText): String {
+  val source = asked.source
+  val caret = asked.caret
+  val span = identifierSpanAt(source, caret.end) ?: return ""
+  return source.substring(span.min, span.max)
 }
 
 /** What a screen reader calls a notebook code cell's text field. */

@@ -2,8 +2,10 @@ package com.jupydroid.extensions.ai.data.http
 
 import com.jupydroid.extensions.ai.domain.AgentCommand
 import com.jupydroid.extensions.ai.domain.AgentModels
+import com.jupydroid.extensions.ai.domain.AgentOption
 import com.jupydroid.extensions.ai.domain.AgentPersona
 import com.jupydroid.extensions.ai.domain.AgentSetting
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -149,43 +151,41 @@ internal class PersonaEventsLikeTheTablets(
   private fun personaList(): String = buildJsonObject {
     put("schema_id", JsonPrimitive(PERSONAS))
     put("chat_id", JsonPrimitive(CHAT_ID))
-    put("personas", buildJsonArray { personas.forEach { add(option(it.id, it.name)) } })
+    put("personas", personasOnTheWire())
   }.toString()
+
+  private fun personasOnTheWire(): JsonArray = buildJsonArray {
+    personas.forEach { add(option(it.id, it.name)) }
+  }
 
   private fun model(current: String?) = buildJsonObject {
     put("current", current?.let(::JsonPrimitive) ?: JsonNull)
-    put(
-      "options",
-      buildJsonArray {
-        models.offered.forEach { add(option(it.id, it.name)) }
-      },
-    )
+    put("options", optionsOnTheWire(models.offered))
     put("settings", buildJsonArray {})
   }
 
-  private fun settings() = buildJsonArray {
-    settingsNow.forEach { setting ->
-      add(
-        buildJsonObject {
-          put("id", JsonPrimitive(setting.id))
-          put("name", JsonPrimitive(setting.name))
-          put("current", setting.current?.let(::JsonPrimitive) ?: JsonNull)
-          put("options", buildJsonArray { setting.offered.forEach { add(option(it.id, it.name)) } })
-        },
-      )
-    }
+  private fun settings(): JsonArray = buildJsonArray {
+    settingsNow.forEach { add(settingOnTheWire(it)) }
   }
 
-  private fun slashCommands() = buildJsonArray {
-    commands.forEach { command ->
-      add(
-        buildJsonObject {
-          put("name", JsonPrimitive(command.name))
-          put("description", command.description?.let(::JsonPrimitive) ?: JsonNull)
-        },
-      )
-    }
+  private fun settingOnTheWire(setting: AgentSetting): JsonObject = buildJsonObject {
+    put("id", JsonPrimitive(setting.id))
+    put("name", JsonPrimitive(setting.name))
+    put("current", setting.current?.let(::JsonPrimitive) ?: JsonNull)
+    put("options", optionsOnTheWire(setting.offered))
   }
+
+  private fun slashCommands(): JsonArray = buildJsonArray {
+    commands.forEach { add(commandOnTheWire(it)) }
+  }
+
+  private fun commandOnTheWire(command: AgentCommand): JsonObject = buildJsonObject {
+    put("name", JsonPrimitive(command.name))
+    put("description", command.description?.let(::JsonPrimitive) ?: JsonNull)
+  }
+
+  private fun optionsOnTheWire(offered: List<AgentOption>): JsonArray =
+    buildJsonArray { offered.forEach { add(option(it.id, it.name)) } }
 
   private fun option(id: String, name: String) = buildJsonObject {
     put("id", JsonPrimitive(id))

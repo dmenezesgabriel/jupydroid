@@ -31,28 +31,39 @@ class CursorAddressing(private val screen: TerminalScreen) {
 
   /**
    * The motions. Every one reads its count with a zero meaning "unstated", so `CSI 0 A` moves one
-   * row exactly as a bare `CSI A` does.
+   * row exactly as a bare `CSI A` does. A final byte with no row is not a motion.
    */
   private fun moveCursor(finalByte: Int, parameters: EscapeParameters): Boolean {
-    val count = parameters.at(0, default = 1, treatZeroAsDefault = true)
-    when (finalByte) {
-      CURSOR_UP -> cursor.moveToRow(maxOf(0, cursor.row - count))
-      CURSOR_DOWN -> cursor.moveToRow(minOf(screen.rows - 1, cursor.row + count))
-      CURSOR_FORWARD, COLUMN_RELATIVE -> cursor.moveToColumn(minOf(cursor.rightMargin - 1, cursor.column + count))
-      CURSOR_BACK -> cursor.moveToColumn(maxOf(cursor.leftMargin, cursor.column - count))
-      NEXT_LINE -> moveWithinMargins(cursor.row + count, 0)
-      PREVIOUS_LINE -> moveWithinMargins(cursor.row - count, 0)
-      COLUMN_ABSOLUTE -> cursor.moveToColumn(minOf(maxOf(1, count), screen.columns) - 1)
-      POSITION, POSITION_ALIAS -> moveWithinMargins(count - 1, parameters.at(1, 1, treatZeroAsDefault = true) - 1)
-      COLUMN_ABSOLUTE_RELATIVE_TO_ORIGIN -> moveWithinMargins(cursor.row, count - 1)
-      ROW_ABSOLUTE -> cursor.moveToRow(minOf(maxOf(1, count), screen.rows) - 1)
-      ROW_RELATIVE -> moveWithinMargins(cursor.row + count, cursor.column)
-      FORWARD_TABULATION -> cursor.moveToColumn(cursor.tabs.next(count))
-      BACKWARD_TABULATION -> cursor.column = cursor.tabs.previous(count)
-      else -> return false
-    }
+    val motion = motions[finalByte] ?: return false
+    motion(
+      parameters.at(0, default = 1, treatZeroAsDefault = true),
+      parameters.at(1, default = 1, treatZeroAsDefault = true),
+    )
     return true
   }
+
+  /**
+   * What each motion does with the sequence's first parameter, and - for CUP and HVP alone - the
+   * second. The two that share a meaning upstream (CUF and HPR) and the two that share a final byte
+   * (CUP and HVP) get a row apiece.
+   */
+  private val motions: Map<Int, (Int, Int) -> Unit> = mapOf(
+    CURSOR_UP to { count, _ -> cursor.moveToRow(maxOf(0, cursor.row - count)) },
+    CURSOR_DOWN to { count, _ -> cursor.moveToRow(minOf(screen.rows - 1, cursor.row + count)) },
+    CURSOR_FORWARD to { count, _ -> cursor.moveToColumn(minOf(cursor.rightMargin - 1, cursor.column + count)) },
+    COLUMN_RELATIVE to { count, _ -> cursor.moveToColumn(minOf(cursor.rightMargin - 1, cursor.column + count)) },
+    CURSOR_BACK to { count, _ -> cursor.moveToColumn(maxOf(cursor.leftMargin, cursor.column - count)) },
+    NEXT_LINE to { count, _ -> moveWithinMargins(cursor.row + count, 0) },
+    PREVIOUS_LINE to { count, _ -> moveWithinMargins(cursor.row - count, 0) },
+    COLUMN_ABSOLUTE to { count, _ -> cursor.moveToColumn(minOf(maxOf(1, count), screen.columns) - 1) },
+    POSITION to { row, column -> moveWithinMargins(row - 1, column - 1) },
+    POSITION_ALIAS to { row, column -> moveWithinMargins(row - 1, column - 1) },
+    COLUMN_ABSOLUTE_RELATIVE_TO_ORIGIN to { count, _ -> moveWithinMargins(cursor.row, count - 1) },
+    ROW_ABSOLUTE to { count, _ -> cursor.moveToRow(minOf(maxOf(1, count), screen.rows) - 1) },
+    ROW_RELATIVE to { count, _ -> moveWithinMargins(cursor.row + count, cursor.column) },
+    FORWARD_TABULATION to { count, _ -> cursor.moveToColumn(cursor.tabs.next(count)) },
+    BACKWARD_TABULATION to { count, _ -> cursor.column = cursor.tabs.previous(count) },
+  )
 
   /** [TerminalCursor.moveWithinMargins] with the mode this screen is in, which is all five want. */
   private fun moveWithinMargins(row: Int, column: Int) =
@@ -64,14 +75,17 @@ class CursorAddressing(private val screen: TerminalScreen) {
    * byte before this applier is offered it.
    */
   private fun storeCursorOrClearTabs(finalByte: Int, parameters: EscapeParameters): Boolean {
-    when (finalByte) {
-      SAVE_CURSOR -> screen.saveCursor()
-      RESTORE_CURSOR -> screen.restoreCursor()
-      CLEAR_TAB_STOP -> clearTabStop(parameters.at(0, default = 0, treatZeroAsDefault = true))
-      else -> return false
-    }
+    val storeOrClear = cursorStores[finalByte] ?: return false
+    storeOrClear(parameters.at(0, default = 0, treatZeroAsDefault = true))
     return true
   }
+
+  /** What each of the three does with TBC's parameter, which only the clear reads. */
+  private val cursorStores: Map<Int, (Int) -> Unit> = mapOf(
+    SAVE_CURSOR to { _ -> screen.saveCursor() },
+    RESTORE_CURSOR to { _ -> screen.restoreCursor() },
+    CLEAR_TAB_STOP to { mode -> clearTabStop(mode) },
+  )
 
   /** Every other parameter of TBC is specified to have no effect, and the reference obeys that. */
   private fun clearTabStop(mode: Int) {

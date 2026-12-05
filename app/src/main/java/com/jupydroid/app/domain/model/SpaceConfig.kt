@@ -170,7 +170,11 @@ fun List<SpaceConfig>.inSpaceOrder(): List<SpaceConfig> = sortedWith(
 
 /** The number in a `space-<n>` id, or null for `base` and anything else nobody here minted. */
 private val SpaceConfig.number: Int?
-  get() = if (id.startsWith(SPACE_ID_PREFIX)) id.removePrefix(SPACE_ID_PREFIX).toIntOrNull() else null
+  get() {
+    if (!id.startsWith(SPACE_ID_PREFIX)) return null
+    val rest = id.removePrefix(SPACE_ID_PREFIX)
+    return rest.toIntOrNull()
+  }
 
 /**
  * The record a Space directory has when it carries no readable `config.json`.
@@ -184,8 +188,11 @@ private val SpaceConfig.number: Int?
  * defaultSpaceConfig(BASE_SPACE.id, Instant.ofEpochMilli(dir.lastModified()))   // name "Base"
  * ```
  */
-fun defaultSpaceConfig(id: String, created: Instant): SpaceConfig =
-  SpaceConfig(id = id, name = if (id == BASE_SPACE.id) BASE_SPACE.name else id, created = created)
+fun defaultSpaceConfig(id: String, created: Instant): SpaceConfig {
+  val baseName = BASE_SPACE.name
+  val name = baseName.takeIf { id == BASE_SPACE.id } ?: id
+  return SpaceConfig(id = id, name = name, created = created)
+}
 
 /**
  * The Space [id] names, or a refusal saying what was asked for and what there was.

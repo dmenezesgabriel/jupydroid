@@ -42,17 +42,9 @@ class MarkdownSyntax : SyntaxHighlighter {
     }
   }
 
-  private fun Node.kind(): SyntaxKind? = when (this) {
-    is Heading -> SyntaxKind.HEADING
-    is StrongEmphasis -> SyntaxKind.STRONG
-    is Emphasis -> SyntaxKind.EMPHASIS
-    is Code, is FencedCodeBlock, is IndentedCodeBlock -> SyntaxKind.CODE
-    is Link -> SyntaxKind.LINK
-    // The whole block, not the chevron. The reference's blockquote rule is `begin`/`end` over the
-    // entire block scoped `markup.quote.markdown`, with `>` only a capture inside it
-    // (`extensions/markdown-basics/syntaxes/markdown.tmLanguage.json`, `/repository/blockquote`).
-    is BlockQuote -> SyntaxKind.QUOTE
-    else -> null
+  private fun Node.kind(): SyntaxKind? {
+    val match = NODE_KINDS.firstOrNull { pair -> pair.first(this) }
+    return match?.second
   }
 
   /** Start and end of everything this node covers, across however many lines it spans. */
@@ -73,7 +65,7 @@ class MarkdownSyntax : SyntaxHighlighter {
    * block, which is [Node.kind]'s job.
    */
   private fun markerOf(node: Node, source: String): SyntaxSpan? {
-    val kind = if (node is ListItem) SyntaxKind.MARKER else null
+    val kind = SyntaxKind.MARKER.takeIf { node is ListItem }
     val start = node.sourceSpans.firstOrNull()?.inputIndex
     if (kind == null || start == null) return null
     return source.indexOfFirst(start) { it.isWhitespace() }
@@ -91,5 +83,20 @@ class MarkdownSyntax : SyntaxHighlighter {
     val parser: Parser = Parser.builder()
       .includeSourceSpans(IncludeSourceSpans.BLOCKS_AND_INLINES)
       .build()
+
+    /**
+     * The node types a colour is given to, in match order. The whole blockquote is one, not its
+     * chevron: the reference scopes the entire block `markup.quote.markdown` and captures `>`
+     * inside it (`extensions/markdown-basics/syntaxes/markdown.tmLanguage.json`,
+     * `/repository/blockquote`).
+     */
+    val NODE_KINDS: List<Pair<(Node) -> Boolean, SyntaxKind>> = listOf(
+      { node: Node -> node is Heading } to SyntaxKind.HEADING,
+      { node: Node -> node is StrongEmphasis } to SyntaxKind.STRONG,
+      { node: Node -> node is Emphasis } to SyntaxKind.EMPHASIS,
+      { node: Node -> node is Code || node is FencedCodeBlock || node is IndentedCodeBlock } to SyntaxKind.CODE,
+      { node: Node -> node is Link } to SyntaxKind.LINK,
+      { node: Node -> node is BlockQuote } to SyntaxKind.QUOTE,
+    )
   }
 }

@@ -17,14 +17,23 @@ package com.jupydroid.app.syntax
  * syntaxForFile("data.csv")    // plain text, and it still opens
  * ```
  */
-fun syntaxForFile(fileName: String): SyntaxHighlighter =
-  when (fileName.substringAfterLast('.', missingDelimiterValue = "").lowercase()) {
-    "py" -> PythonSyntax()
-    "md", "markdown" -> MarkdownSyntax()
-    "json", "ipynb" -> JsonSyntax()
-    "sh", "bash", "ksh" -> ShellSyntax()
-    else -> PlainText
-  }
+fun syntaxForFile(fileName: String): SyntaxHighlighter {
+  val extension = fileName.substringAfterLast('.', missingDelimiterValue = "").lowercase()
+  val factory = HIGHLIGHTERS[extension]
+  return factory?.invoke() ?: PlainText
+}
+
+/** One factory per extension, so each open gets its own stateless highlighter. */
+private val HIGHLIGHTERS: Map<String, () -> SyntaxHighlighter> = mapOf(
+  "py" to ::PythonSyntax,
+  "md" to ::MarkdownSyntax,
+  "markdown" to ::MarkdownSyntax,
+  "json" to ::JsonSyntax,
+  "ipynb" to ::JsonSyntax,
+  "sh" to ::ShellSyntax,
+  "bash" to ::ShellSyntax,
+  "ksh" to ::ShellSyntax,
+)
 
 /**
  * No spans at all, which renders the text in the editor's ordinary foreground colour.

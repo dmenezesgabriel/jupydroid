@@ -2,11 +2,15 @@ package com.jupydroid.app.ui.editor
 
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -26,7 +30,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jupydroid.app.domain.port.LanguageParameter
 import com.jupydroid.app.domain.port.LanguageSignature
 import com.jupydroid.app.domain.port.LanguageSignatureHelp
-import com.jupydroid.app.theme.JupydroidTheme
+import com.jupydroid.app.ui.setThemedContent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -185,14 +189,33 @@ class SignatureHelpPopupTest {
     // so the edge is polled until both nodes agree. (assertPopupEdgeOnAnchorLine still
     // demands an exact edge.)
     compose.runOnIdle { keyboard?.hide() }
-    lateinit var popup: Rect
-    lateinit var inner: Rect
-    compose.waitUntil(timeoutMillis = 5_000) {
-      popup = compose.onNodeWithContentDescription(SIGNATURE_HELP).fetchSemanticsNode().boundsOnScreen()
-      inner = compose.onNodeWithText("os.path.join", substring = true).fetchSemanticsNode().boundsOnScreen()
-      popupEdgeOnAnchorLine(popup, inner)
-    }
+    val (popup, inner) = cardEdgeOnItsLine()
     assertPopupEdgeOnAnchorLine(popup = popup, inner = inner)
+  }
+
+  /**
+   * The card's and the line's bounds once the card has settled on the caret's line.
+   *
+   * The poll exists because a `Popup` is a window of its own and repositions off the test clock.
+   * It returns its last read rather than throwing a timeout, so [assertPopupEdgeOnAnchorLine] -
+   * whose message names both edges, the anchor and the padding - is what reports the gap.
+   */
+  private fun cardEdgeOnItsLine(): Pair<Rect, Rect> {
+    val deadline = System.nanoTime() + EDGE_POLL_NANOS
+    var edge = readCardEdge()
+    while (!popupEdgeOnAnchorLine(edge.first, edge.second) && System.nanoTime() < deadline) {
+      Thread.sleep(EDGE_POLL_STEP_MILLIS)
+      edge = readCardEdge()
+    }
+    return edge
+  }
+
+  /** One frame's reading: the card's bounds on screen, and the text's. */
+  private fun readCardEdge(): Pair<Rect, Rect> {
+    compose.waitForIdle()
+    val popup = compose.onNodeWithContentDescription(SIGNATURE_HELP).fetchSemanticsNode().boundsOnScreen()
+    val inner = compose.onNodeWithText("os.path.join", substring = true).fetchSemanticsNode().boundsOnScreen()
+    return popup to inner
   }
 
   /** The card never takes the field's focus - typing keeps landing in the cell. */
@@ -219,32 +242,57 @@ class SignatureHelpPopupTest {
       }
   }
 
+  /**
+   * The window contract the cells run under, which a bare activity does not carry: MainActivity
+   * calls enableEdgeToEdge() (app/src/main/java/com/jupydroid/app/MainActivity.kt) and declares
+   * adjustResize (app/src/main/AndroidManifest.xml), and the app then insets its content below the
+   * system bars. The framework places a Popup in the window's content frame, so content drawn
+   * *under* the status bar puts the popup's and the text's origins in different spaces - the card
+   * read 2px below the caret's line at density 1.5 on SM-X216B. Wear the same contract.
+   */
+  private fun wearTheAppsWindow() {
+    val activity = compose.activity
+    activity.runOnUiThread {
+      applyAdjustResize()
+      activity.enableEdgeToEdge()
+    }
+  }
+
   private fun setContent(
     boxed: Boolean = false,
     signatureHelpAt: suspend (code: String, cursorOffset: Int) -> LanguageSignatureHelp? = { _, _ -> HELP },
   ): TextFieldState {
-    // Production declares adjustResize on MainActivity (AndroidManifest.xml): the keyboard
-    // arrives as an inset the layout answers, not a shove of the window frame. The bare test
-    // activity defaults to unspecified, and on this emulator the framework shoves the frame -
-    // a Popup then keeps the window-space anchor it measured before the shove, an artifact of
-    // the fixture, not the app. Wear the same contract the cells run under.
-    compose.activity.runOnUiThread { applyAdjustResize() }
+    wearTheAppsWindow()
     lateinit var field: TextFieldState
-    compose.setContent {
+    compose.setThemedContent {
       keyboard = LocalSoftwareKeyboardController.current
-      JupydroidTheme {
-        Box(modifier = Modifier.width(FIELD_WIDTH).testTag(FIELD_TAG)) {
-          field = rememberTextFieldState("")
-          CodeCellField(
-            state = field,
-            onSourceEdited = {},
-            modifier = if (boxed) Modifier.fillMaxWidth().cellEditorBox(editing = true) else Modifier,
-            signatureHelpAt = signatureHelpAt,
-          )
-        }
-      }
+      signatureHelpField(boxed, signatureHelpAt) { field = it }
     }
     return field
+  }
+
+  /** The cell under test, inset the way the notebook's content is. */
+  @Composable
+  private fun signatureHelpField(
+    boxed: Boolean,
+    signatureHelpAt: suspend (code: String, cursorOffset: Int) -> LanguageSignatureHelp?,
+    onField: (TextFieldState) -> Unit,
+  ) {
+    val field = rememberTextFieldState("")
+    onField(field)
+    Box(
+      modifier = Modifier
+        .windowInsetsPadding(WindowInsets.statusBars)
+        .width(FIELD_WIDTH)
+        .testTag(FIELD_TAG),
+    ) {
+      CodeCellField(
+        state = field,
+        onSourceEdited = {},
+        modifier = boxedFieldModifier(boxed),
+        signatureHelpAt = signatureHelpAt,
+      )
+    }
   }
 
   /** Seed the code and caret, then focus - the pipeline only asks for a focused field. */
@@ -267,6 +315,10 @@ class SignatureHelpPopupTest {
 
     /** Long enough that an ask would have landed - the debounce is a measured 120ms. */
     const val GRACE_MS = 600L
+
+    /** How long the card is given to settle on its line, and how coarsely it is re-read. */
+    const val EDGE_POLL_NANOS = 5_000_000_000L
+    const val EDGE_POLL_STEP_MILLIS = 50L
 
     val HELP = LanguageSignatureHelp(
       signatures = listOf(

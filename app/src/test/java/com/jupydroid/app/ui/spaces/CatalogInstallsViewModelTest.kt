@@ -44,6 +44,31 @@ class CatalogInstallsViewModelTest {
 
   private fun CatalogInstallsViewModel.row(id: String) = uiState.value.rows.first { it.entry.id == id }
 
+  /**
+   * The events this run answers with: [probe]'s when it asks whether a harness is installed,
+   * [install]'s when it runs the install - asked lazily, so an arm that throws or awaits runs only
+   * for its own kind of run.
+   */
+  private fun SpaceShellRun.answerWith(
+    install: () -> List<SpaceShellEvent>,
+    probe: List<SpaceShellEvent> = absentProbeEvents(),
+  ): List<SpaceShellEvent> = when (isProbe()) {
+    true -> probe
+    false -> install()
+  }
+
+  /** The single run [entry]'s probe made, so a test can read the Space and the bound it asked for. */
+  private fun probeRunOf(shell: FakeSpaceShell, entry: CatalogEntry): SpaceShellRun {
+    val runs = shell.runs
+    return runs.single { it.script == entry.probeScript() }
+  }
+
+  /** opencode's probe finds an in-range version; every other harness of the catalog finds nothing. */
+  private fun catalogProbeEvents(run: SpaceShellRun): List<SpaceShellEvent> = when (run.script == opencodeProbeScript) {
+    true -> installedProbeEvents("1.19.3")
+    false -> absentProbeEvents()
+  }
+
   /** The catalog's rows are there before any probe answers, each still probing and installable-idle. */
   @Test
   fun theCatalogRowsAreThereBeforeAnyProbeAnswers() {
@@ -67,7 +92,7 @@ class CatalogInstallsViewModelTest {
 
     assertEquals(CHAT_HARNESS_CATALOG.size, shell.runs.size)
     CHAT_HARNESS_CATALOG.forEach { catalogHarness ->
-      val run = shell.runs.single { it.script == catalogHarness.probeScript() }
+      val run = probeRunOf(shell, catalogHarness)
       assertEquals(BASE_SPACE.id, run.spaceId)
       assertEquals(CATALOG_PROBE_TIMEOUT, run.timeout)
       assertTrue(model.row(catalogHarness.id).probe is CatalogProbeState.Answered)
@@ -105,9 +130,7 @@ class CatalogInstallsViewModelTest {
   @Test
   fun aProbeThatFindsAnInRangeVersionReadsInstalled() = runTest {
     val model = CatalogInstallsViewModel(shell, scripts, CHAT_HARNESS_CATALOG)
-    shell.eventsFor = { run ->
-      if (run.script == harness("opencode").probeScript()) installedProbeEvents("1.19.3") else absentProbeEvents()
-    }
+    shell.eventsFor = { run -> run.answerWith(install = ::absentProbeEvents, probe = catalogProbeEvents(run)) }
 
     model.open(BASE_SPACE.id)
     advanceUntilIdle()
@@ -144,7 +167,7 @@ class CatalogInstallsViewModelTest {
   @Test
   fun anInstallRunsThePortsScriptBounded() = runTest {
     val model = CatalogInstallsViewModel(shell, scripts, CHAT_HARNESS_CATALOG)
-    shell.eventsFor = { run -> if (run.isProbe()) absentProbeEvents() else cleanInstallEvents() }
+    shell.eventsFor = { run -> run.answerWith(install = ::cleanInstallEvents) }
     model.open(BASE_SPACE.id)
     advanceUntilIdle()
     val installScript = scripts.installScript(harness("opencode"))
@@ -192,6 +215,7 @@ class CatalogInstallsViewModelTest {
     model.open(BASE_SPACE.id)
     advanceUntilIdle()
 
+    assertEquals(CatalogProbeState.Answered(CatalogPresence.NotInstalled), model.row("opencode").probe)
     model.install(harness("opencode"))
     advanceUntilIdle()
 
@@ -224,7 +248,7 @@ class CatalogInstallsViewModelTest {
   @Test
   fun aFailedInstallKeepsTheTailOfItsOutput() = runTest {
     val model = CatalogInstallsViewModel(shell, scripts, CHAT_HARNESS_CATALOG)
-    shell.eventsFor = { run -> if (run.isProbe()) absentProbeEvents() else failedInstallEvents() }
+    shell.eventsFor = { run -> run.answerWith(install = ::failedInstallEvents) }
     model.open(BASE_SPACE.id)
     advanceUntilIdle()
 
@@ -240,9 +264,7 @@ class CatalogInstallsViewModelTest {
   @Test
   fun anInstallTheShellRefusesIsReportedInThePortsWords() = runTest {
     val model = CatalogInstallsViewModel(shell, scripts, CHAT_HARNESS_CATALOG)
-    shell.eventsFor = { run ->
-      if (run.isProbe()) absentProbeEvents() else throw IllegalStateException("proot refused 'base'")
-    }
+    shell.eventsFor = { run -> run.answerWith(install = refusingInstallEvents) }
     model.open(BASE_SPACE.id)
     advanceUntilIdle()
 
@@ -262,6 +284,7 @@ class CatalogInstallsViewModelTest {
     model.open(BASE_SPACE.id)
     advanceUntilIdle()
 
+    assertEquals(CatalogProbeState.Answered(CatalogPresence.NotInstalled), model.row("opencode").probe)
     model.install(harness("opencode"))
     advanceUntilIdle()
     assertTrue(model.row("opencode").install is CatalogInstallState.Running)
@@ -324,7 +347,7 @@ class CatalogInstallsViewModelTest {
   fun anInstallRunsTheScriptBytesTheRowShows() = runTest {
     val changing = FirstThenDifferentScripts()
     val model = CatalogInstallsViewModel(shell, changing, CHAT_HARNESS_CATALOG)
-    shell.eventsFor = { run -> if (run.isProbe()) absentProbeEvents() else cleanInstallEvents() }
+    shell.eventsFor = { run -> run.answerWith(install = ::cleanInstallEvents) }
     model.open(BASE_SPACE.id)
     advanceUntilIdle()
     val shown = (model.row("opencode").script as CatalogScriptState.Ready).text
@@ -347,7 +370,7 @@ class CatalogInstallsViewModelTest {
 
     assertEquals(TERMINAL_SHELL_CATALOG, model.uiState.value.rows.map { it.entry })
     TERMINAL_SHELL_CATALOG.forEach { shellEntry ->
-      val run = shell.runs.single { it.script == shellEntry.probeScript() }
+      val run = probeRunOf(shell, shellEntry)
       assertEquals(BASE_SPACE.id, run.spaceId)
       assertTrue(model.row(shellEntry.id).probe is CatalogProbeState.Answered)
     }
@@ -431,13 +454,21 @@ private fun failedInstallEvents() = listOf(
 private fun reprobeAnswersInstalled(): suspend (SpaceShellRun) -> List<SpaceShellEvent> {
   var opencodeProbes = 0
   return { run ->
+    var events = absentProbeEvents()
     when {
-      !run.isProbe() -> cleanInstallEvents()
-      run.script == opencodeProbeScript && ++opencodeProbes > 1 -> installedProbeEvents("1.19.3")
-      else -> absentProbeEvents()
+      !run.isProbe() -> events = cleanInstallEvents()
+      run.script == opencodeProbeScript && ++opencodeProbes > 1 -> events = installedProbeEvents("1.19.3")
     }
+    events
   }
 }
+
+/** The shell refuses the install itself, which is the port's refusal rather than an exit code. */
+private val refusingInstallEvents: () -> List<SpaceShellEvent> =
+  { throw IllegalStateException("proot refused 'base'") }
+
+/** A whole answer as one flow, which is what a fake answers with. */
+private fun List<SpaceShellEvent>.emitted(): Flow<SpaceShellEvent> = flow { forEach { emit(it) } }
 
 /**
  * Probe answers absent; an install emits two output lines then holds on [gate] before its exit -
@@ -445,17 +476,25 @@ private fun reprobeAnswersInstalled(): suspend (SpaceShellRun) -> List<SpaceShel
  */
 private fun streamingOrAbsent(gate: CompletableDeferred<Unit>): suspend (SpaceShellRun) -> Flow<SpaceShellEvent> =
   { run ->
-    if (run.isProbe()) {
-      flow { absentProbeEvents().forEach { emit(it) } }
-    } else {
-      flow {
-        emit(SpaceShellEvent.Output("fetching opencode 1.19.3"))
-        emit(SpaceShellEvent.Output("fetch-seconds=8.1"))
-        gate.await()
-        emit(SpaceShellEvent.Finished(0))
-      }
+    when (run.isProbe()) {
+      true -> absentProbeEvents().emitted()
+      false -> installStreamingUntil(gate)
     }
   }
+
+/** The install's output, held at [gate] before its exit so a test can read the row mid-run. */
+private fun installStreamingUntil(gate: CompletableDeferred<Unit>): Flow<SpaceShellEvent> = flow {
+  emit(SpaceShellEvent.Output("fetching opencode 1.19.3"))
+  emit(SpaceShellEvent.Output("fetch-seconds=8.1"))
+  gate.await()
+  emit(SpaceShellEvent.Finished(0))
+}
+
+/** A run that printed "done" and exited - the answer every other harness's probe gets here. */
+private fun doneThenFinished(): Flow<SpaceShellEvent> = flow {
+  emit(SpaceShellEvent.Output("done"))
+  emit(SpaceShellEvent.Finished(0))
+}
 
 /**
  * The stale-probe race's answers: the first opencode probe hangs on [gate] so a test can release
@@ -464,15 +503,13 @@ private fun streamingOrAbsent(gate: CompletableDeferred<Unit>): suspend (SpaceSh
 private fun staleFirstProbe(gate: CompletableDeferred<Unit>): suspend (SpaceShellRun) -> Flow<SpaceShellEvent> {
   var opencodeProbes = 0
   return { run ->
+    var events = doneThenFinished()
     when {
-      run.script == opencodeProbeScript && ++opencodeProbes == 1 -> gatedAbsentProbe(gate)
-      run.script == opencodeProbeScript -> flow { installedProbeEvents("1.19.3").forEach { emit(it) } }
-      run.isProbe() -> flow { absentProbeEvents().forEach { emit(it) } }
-      else -> flow {
-        emit(SpaceShellEvent.Output("done"))
-        emit(SpaceShellEvent.Finished(0))
-      }
+      run.script == opencodeProbeScript && ++opencodeProbes == 1 -> events = gatedAbsentProbe(gate)
+      run.script == opencodeProbeScript -> events = installedProbeEvents("1.19.3").emitted()
+      run.isProbe() -> events = absentProbeEvents().emitted()
     }
+    events
   }
 }
 
@@ -486,15 +523,17 @@ private fun gatedAbsentProbe(gate: CompletableDeferred<Unit>) = flow {
  * collection is cancelled, which is how a test knows a dismiss reached the run.
  */
 private fun hangingInstallEvents(onCancel: () -> Unit = {}): suspend (SpaceShellRun) -> List<SpaceShellEvent> = { run ->
-  if (run.isProbe()) {
-    absentProbeEvents()
-  } else {
-    try {
-      awaitCancellation()
-    } finally {
-      onCancel()
-    }
+  when (run.isProbe()) {
+    true -> absentProbeEvents()
+    false -> hungUntilCancelled(onCancel)
   }
+}
+
+/** The install's own collection, which only ends when its collector is cancelled. */
+private suspend fun hungUntilCancelled(onCancel: () -> Unit): List<SpaceShellEvent> = try {
+  awaitCancellation()
+} finally {
+  onCancel()
 }
 
 /**
@@ -521,7 +560,7 @@ private class FirstThenDifferentScripts : InstallScripts {
 
   override suspend fun installScript(entry: CatalogEntry): String {
     val first = asked.add(entry.id)
-    return if (first) "shown-${entry.id}" else "refetched-${entry.id}"
+    return "shown-${entry.id}".takeIf { first } ?: "refetched-${entry.id}"
   }
 }
 

@@ -52,6 +52,19 @@ internal const val DEFAULT_KERNEL_CARET_TAG = "Default kernel caret"
 internal fun defaultKernelPickDescription(displayName: String): String = "Make $displayName the default kernel"
 
 /**
+ * What the default-kernel control reads: [selected] while [choices] are still unread, the spec's
+ * display name once they are, and [missingKernelLabel] for one they do not list.
+ *
+ * ```
+ * defaultKernelFieldText(listOf(spec), selected = spec.name)   // spec.displayName
+ * ```
+ */
+internal fun defaultKernelFieldText(choices: List<KernelSpec>?, selected: String): String {
+  if (choices == null) return selected
+  return choices.firstOrNull { it.name == selected }?.displayName ?: missingKernelLabel(selected)
+}
+
+/**
  * The Space's default kernel, picked among [choices] - the kernelspecs on its disk, null while they
  * are read. The control shows [selected] by its display name, by its bare name while [choices] are
  * read, and as [missingKernelLabel] once they are read and do not list it. A pick hands [onPick] the
@@ -68,49 +81,68 @@ internal fun defaultKernelPickDescription(displayName: String): String = "Make $
 @Composable
 internal fun SpaceDefaultKernelField(choices: List<KernelSpec>?, selected: String, onPick: (String) -> Unit) {
   var open by remember { mutableStateOf(false) }
-  val shown = when {
-    choices == null -> selected
-    else -> choices.firstOrNull { it.name == selected }?.displayName ?: missingKernelLabel(selected)
+  val shown = defaultKernelFieldText(choices, selected)
+  fun openMenu() {
+    open = true
+  }
+  fun closeMenu() {
+    open = false
+  }
+  val pick: (String) -> Unit = { picked ->
+    open = false
+    onPick(picked)
   }
   Column(Modifier.padding(top = Spacing.sm)) {
     Text("Default kernel", style = MaterialTheme.typography.labelLarge)
     Box {
-      FocusRingTextButton(
-        onClick = { open = true },
-        enabled = choices != null,
-      ) {
-        // The name goes inside the button's own merging subtree so the one accessible node
-        // carries `Disabled` and `OnClick` with it - `SpaceDefaultShellField`'s comment explains.
-        Text(
-          shown,
-          modifier = Modifier.semantics {
-            contentDescription = defaultKernelDescription(shown)
-            if (choices == null) disabled()
-          },
-        )
-        val caret = LocalDensity.current.glyphBesideText(
-          DEFAULT_KERNEL_CARET,
-          MaterialTheme.typography.labelLarge.fontSize,
-        )
-        Icon(
-          Icons.Filled.ArrowDropDown,
-          contentDescription = null,
-          modifier = Modifier.size(caret).testTag(DEFAULT_KERNEL_CARET_TAG),
-        )
-      }
-      DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-        choices.orEmpty().forEach { spec ->
-          FocusRingDropdownMenuItem(
-            modifier = Modifier.semantics { contentDescription = defaultKernelPickDescription(spec.displayName) },
-            text = { Text(spec.displayName) },
-            onClick = {
-              open = false
-              onPick(spec.name)
-            },
-          )
-        }
-      }
+      KernelFieldButton(shown, enabled = choices != null, onOpen = ::openMenu)
+      KernelChoicesMenu(open, choices, onPick = pick, onDismiss = ::closeMenu)
     }
     Text("What a new notebook in this Space starts", style = MaterialTheme.typography.bodySmall)
   }
+}
+
+@Composable
+private fun KernelFieldButton(shown: String, enabled: Boolean, onOpen: () -> Unit) {
+  val described = Modifier.semantics {
+    contentDescription = defaultKernelDescription(shown)
+    if (!enabled) disabled()
+  }
+  FocusRingTextButton(
+    onClick = onOpen,
+    enabled = enabled,
+  ) {
+    // The name goes inside the button's own merging subtree so the one accessible node carries
+    // `Disabled` and `OnClick` with it - `SpaceDefaultShellField`'s comment explains.
+    Text(shown, modifier = described)
+    val density = LocalDensity.current
+    val caret = density.glyphBesideText(DEFAULT_KERNEL_CARET, MaterialTheme.typography.labelLarge.fontSize)
+    Icon(
+      Icons.Filled.ArrowDropDown,
+      contentDescription = null,
+      modifier = Modifier.size(caret).testTag(DEFAULT_KERNEL_CARET_TAG),
+    )
+  }
+}
+
+@Composable
+private fun KernelChoicesMenu(
+  open: Boolean,
+  choices: List<KernelSpec>?,
+  onPick: (String) -> Unit,
+  onDismiss: () -> Unit,
+) {
+  DropdownMenu(expanded = open, onDismissRequest = onDismiss) {
+    val rows = choices.orEmpty()
+    rows.forEach { spec -> KernelChoiceRow(spec, onPick) }
+  }
+}
+
+@Composable
+private fun KernelChoiceRow(spec: KernelSpec, onPick: (String) -> Unit) {
+  FocusRingDropdownMenuItem(
+    modifier = Modifier.semantics { contentDescription = defaultKernelPickDescription(spec.displayName) },
+    text = { Text(spec.displayName) },
+    onClick = { onPick(spec.name) },
+  )
 }

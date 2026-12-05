@@ -14,6 +14,8 @@
 #      closing-the-parens half.
 #   3. logcat's `lsp.start` during the flow - the answer came down the language server's adapter.
 #      The buffer is cleared first, so an `lsp.start` older than this run cannot satisfy it.
+#   4. the frame after the app was killed and relaunched - the card asked again from a process
+#      that never saw the first one, so it is not state the earlier half left on screen.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -62,5 +64,12 @@ if grep -Fq 'Signature help" is not visible' "$OUT/maestro.log"; then
   echo "PASS: closing the call was asserted to clear the card"
 else
   echo "FAIL: the flow never checked the card cleared"; fail=1;
+fi
+# The frame the relaunch's assertion is not evidence of: a card drawn under a process that never
+# saw the first ask. Maestro's log echoes the flow's own regex, so the screenshot carries it.
+if [ -s "$OUT/06-the-card-answers-after-a-relaunch.png" ]; then
+  echo "PASS: the card answered again after the app was killed and relaunched"
+else
+  echo "FAIL: no frame of the card after the relaunch"; fail=1;
 fi
 exit "$fail"

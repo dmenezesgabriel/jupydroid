@@ -59,16 +59,31 @@ private fun AnnotatedString.Builder.appendInlines(
   inlines.forEach { inline ->
     when (inline) {
       is RichInline.Text -> append(inline.text)
-      is RichInline.Code -> withStyle(styles.code) { append(inline.code) }
-      is RichInline.Emphasis -> withStyle(styles.emphasis) { appendInlines(inline.children, styles, slots) }
-      is RichInline.StrongEmphasis -> withStyle(styles.strong) { appendInlines(inline.children, styles, slots) }
-      is RichInline.Strikethrough -> withStyle(styles.struck) { appendInlines(inline.children, styles, slots) }
+      is RichInline.Code -> appendStyled(inline.code, styles.code)
+      is RichInline.Emphasis -> appendChildren(inline.children, styles.emphasis, styles, slots)
+      is RichInline.StrongEmphasis -> appendChildren(inline.children, styles.strong, styles, slots)
+      is RichInline.Strikethrough -> appendChildren(inline.children, styles.struck, styles, slots)
       is RichInline.Link -> appendLink(inline, styles, slots)
       is RichInline.Image -> appendInlineContent(richImageId(slots.next++), inline.altText())
       RichInline.SoftLineBreak -> append(" ")
       RichInline.HardLineBreak -> append("\n")
     }
   }
+}
+
+/** The run under one span style - the arm's own unit, so the flattening reads as one walk. */
+private fun AnnotatedString.Builder.appendStyled(text: String, style: SpanStyle) {
+  withStyle(style) { append(text) }
+}
+
+/** An inline tree under one span style; nesting merges because [withStyle] merges. */
+private fun AnnotatedString.Builder.appendChildren(
+  children: List<RichInline>,
+  style: SpanStyle,
+  styles: RichInlineStyles,
+  slots: ImageSlotCounter,
+) {
+  withStyle(style) { appendInlines(children, styles, slots) }
 }
 
 /**

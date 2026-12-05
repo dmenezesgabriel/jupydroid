@@ -42,4 +42,4 @@ const val UNTITLED_NOTEBOOK = "Untitled"
  * ```
  */
 fun untitledNotebookIn(directory: String): String =
-  if (directory.isEmpty()) UNTITLED_NOTEBOOK else "$directory/$UNTITLED_NOTEBOOK"
+  "$directory/$UNTITLED_NOTEBOOK".takeIf { directory.isNotEmpty() } ?: UNTITLED_NOTEBOOK

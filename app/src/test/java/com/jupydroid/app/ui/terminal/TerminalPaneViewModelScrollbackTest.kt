@@ -167,6 +167,37 @@ class TerminalPaneViewModelScrollbackTest {
     assertEquals(listOf("$ESC[B"), gateway.sent)
   }
 
+  /**
+   * A drag shorter than one whole cell moves nothing and consumes nothing - the row arithmetic, not
+   * a guard, is what answers it.
+   */
+  @Test
+  fun aDragShorterThanARowConsumesNothingAndLeavesTheTopRow() = runTest {
+    val viewModel = TerminalPaneViewModel(TerminalSession("1"), RecordingGateway(), rows = 3, columns = 5)
+    advanceUntilIdle()
+    scrollDownOneLine(viewModel)
+
+    val consumed = viewModel.scrollBy(pixelDeltaY = -5f, cellHeightPx = 10)
+
+    assertEquals(0f, consumed, 0f)
+    assertEquals(0, viewModel.uiState.value.topRow)
+  }
+
+  /** And on the alternate screen it sends no arrow at all, rather than one per zero rows. */
+  @Test
+  fun aDragShorterThanARowSendsNoArrowOnTheAlternateScreen() = runTest {
+    val gateway = RecordingGateway()
+    val viewModel = TerminalPaneViewModel(TerminalSession("1"), gateway, rows = 3, columns = 5)
+    advanceUntilIdle()
+    enterAlternateScreen(viewModel)
+
+    val consumed = viewModel.scrollBy(pixelDeltaY = -5f, cellHeightPx = 10)
+    advanceUntilIdle()
+
+    assertEquals(0f, consumed, 0f)
+    assertEquals(emptyList<String>(), gateway.sent)
+  }
+
   @Test
   fun scrollBySendsOneArrowPressPerWholeRowOfDrag() = runTest {
     val gateway = RecordingGateway()

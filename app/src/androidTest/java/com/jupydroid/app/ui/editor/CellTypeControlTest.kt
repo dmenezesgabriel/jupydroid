@@ -1,11 +1,11 @@
 package com.jupydroid.app.ui.editor
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.test.DeviceConfigurationOverride
-import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -18,8 +18,9 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jupydroid.app.domain.model.CellKind
-import com.jupydroid.app.theme.JupydroidTheme
 import com.jupydroid.app.ui.assertIsAtLeastMinimumTouchTarget
+import com.jupydroid.app.ui.setThemedContent
+import com.jupydroid.app.ui.setThemedContentAt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -39,7 +40,7 @@ class CellTypeControlTest {
 
   @Test
   fun theControlNamesTheTypeItWasGiven() {
-    compose.setContent { JupydroidTheme { CellTypeControl(kind = CellKind.MARKDOWN, onPick = {}) } }
+    compose.setThemedContent { CellTypeControl(kind = CellKind.MARKDOWN, onPick = {}) }
 
     compose.onNodeWithText("Markdown").assertIsDisplayed()
   }
@@ -56,14 +57,14 @@ class CellTypeControlTest {
    */
   @Test
   fun itsNameCarriesTheTypeItIsShowing() {
-    compose.setContent { JupydroidTheme { CellTypeControl(kind = CellKind.RAW, onPick = {}) } }
+    compose.setThemedContent { CellTypeControl(kind = CellKind.RAW, onPick = {}) }
 
     compose.onNodeWithContentDescription("Cell type Raw").assertIsDisplayed()
   }
 
   @Test
   fun itOffersAllThreeTypes() {
-    compose.setContent { JupydroidTheme { CellTypeControl(kind = CellKind.CODE, onPick = {}) } }
+    compose.setThemedContent { CellTypeControl(kind = CellKind.CODE, onPick = {}) }
 
     compose.onNodeWithContentDescription(cellTypeDescription(CellKind.CODE)).performClick()
 
@@ -71,7 +72,7 @@ class CellTypeControlTest {
     // row that is still offered. That doubling *is* the assertion: a picker that hid the current
     // type would show it once, and its rows would move about as the focus changed.
     CellKind.entries.forEach { kind ->
-      val expected = if (kind == CellKind.CODE) 2 else 1
+      val expected = 2.takeIf { kind == CellKind.CODE } ?: 1
       val found = compose.onAllNodesWithText(cellTypeLabel(kind)).fetchSemanticsNodes().size
       assertEquals("${cellTypeLabel(kind)} appears $found times", expected, found)
     }
@@ -80,7 +81,7 @@ class CellTypeControlTest {
   @Test
   fun pickingATypeReportsIt() {
     var picked: CellKind? = null
-    compose.setContent { JupydroidTheme { CellTypeControl(kind = CellKind.CODE, onPick = { picked = it }) } }
+    compose.setThemedContent { CellTypeControl(kind = CellKind.CODE, onPick = { picked = it }) }
 
     compose.onNodeWithContentDescription(cellTypeDescription(CellKind.CODE)).performClick()
     compose.onNodeWithContentDescription(cellTypePickDescription(CellKind.RAW)).performClick()
@@ -100,7 +101,7 @@ class CellTypeControlTest {
    */
   @Test
   fun itReservesATouchTarget() {
-    compose.setContent { JupydroidTheme { CellTypeControl(kind = CellKind.MARKDOWN, onPick = {}) } }
+    compose.setThemedContent { CellTypeControl(kind = CellKind.MARKDOWN, onPick = {}) }
 
     compose.onNodeWithContentDescription(
       cellTypeDescription(WIDEST_LABEL),
@@ -127,27 +128,7 @@ class CellTypeControlTest {
    */
   @Test
   fun theWidestLabelFitsTheBarAtTheNarrowestWidthThatOffersIt() {
-    compose.setContent {
-      JupydroidTheme {
-        DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(NARROWEST_WITH_ROOM)) {
-          androidx.compose.foundation.layout.Column {
-            EditorTopBar(
-              canUndo = true,
-              canRedo = true,
-              onUndo = {},
-              onRedo = {},
-              activeCellKind = WIDEST_LABEL,
-              cellTypeOnBar = true,
-            )
-            Text(
-              text = cellTypeLabel(WIDEST_LABEL),
-              style = MaterialTheme.typography.labelLarge,
-              modifier = Modifier.testTag(UNCONSTRAINED_LABEL),
-            )
-          }
-        }
-      }
-    }
+    compose.setThemedContentAt(NARROWEST_WITH_ROOM) { BarBesideItsOwnLabel() }
 
     // The unmerged tree, because the control's own label is inside a merging `Button` whose bounds
     // are the *button's* - text plus caret plus padding - and comparing that with a bare `Text`
@@ -171,19 +152,15 @@ class CellTypeControlTest {
    */
   @Test
   fun itSitsClearOfTheActionsAtThatWidth() {
-    compose.setContent {
-      JupydroidTheme {
-        DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(NARROWEST_WITH_ROOM)) {
-          EditorTopBar(
-            canUndo = true,
-            canRedo = true,
-            onUndo = {},
-            onRedo = {},
-            activeCellKind = WIDEST_LABEL,
-            cellTypeOnBar = true,
-          )
-        }
-      }
+    compose.setThemedContentAt(NARROWEST_WITH_ROOM) {
+      EditorTopBar(
+        canUndo = true,
+        canRedo = true,
+        onUndo = {},
+        onRedo = {},
+        activeCellKind = WIDEST_LABEL,
+        cellTypeOnBar = true,
+      )
     }
 
     val control = compose.onNodeWithContentDescription(cellTypeDescription(WIDEST_LABEL)).getUnclippedBoundsInRoot()
@@ -199,19 +176,15 @@ class CellTypeControlTest {
    */
   @Test
   fun theBarLeavesItAloneWhereThereIsNoRoom() {
-    compose.setContent {
-      JupydroidTheme {
-        DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(COMPACT)) {
-          EditorTopBar(
-            canUndo = true,
-            canRedo = true,
-            onUndo = {},
-            onRedo = {},
-            activeCellKind = WIDEST_LABEL,
-            cellTypeOnBar = false,
-          )
-        }
-      }
+    compose.setThemedContentAt(COMPACT) {
+      EditorTopBar(
+        canUndo = true,
+        canRedo = true,
+        onUndo = {},
+        onRedo = {},
+        activeCellKind = WIDEST_LABEL,
+        cellTypeOnBar = false,
+      )
     }
 
     compose.onNodeWithContentDescription(cellTypeDescription(WIDEST_LABEL)).assertDoesNotExist()
@@ -259,19 +232,40 @@ class CellTypeControlTest {
     assertEquals(CellKind.RAW, picked)
   }
 
+  /**
+   * The bar with the control on it, beside the same label drawn with a row to itself: the two a fit
+   * is measured against, composed together so both meet the same density and font scale.
+   */
+  @Composable
+  private fun BarBesideItsOwnLabel() {
+    Column {
+      EditorTopBar(
+        canUndo = true,
+        canRedo = true,
+        onUndo = {},
+        onRedo = {},
+        activeCellKind = WIDEST_LABEL,
+        cellTypeOnBar = true,
+      )
+      Text(
+        text = cellTypeLabel(WIDEST_LABEL),
+        style = MaterialTheme.typography.labelLarge,
+        modifier = Modifier.testTag(UNCONSTRAINED_LABEL),
+      )
+    }
+  }
+
   private fun showTopBar(cellTypeOnBar: Boolean, onChangeCellKind: (CellKind) -> Unit = {}) {
-    compose.setContent {
-      JupydroidTheme {
-        EditorTopBar(
-          canUndo = true,
-          canRedo = true,
-          onUndo = {},
-          onRedo = {},
-          activeCellKind = WIDEST_LABEL,
-          onChangeCellKind = onChangeCellKind,
-          cellTypeOnBar = cellTypeOnBar,
-        )
-      }
+    compose.setThemedContent {
+      EditorTopBar(
+        canUndo = true,
+        canRedo = true,
+        onUndo = {},
+        onRedo = {},
+        activeCellKind = WIDEST_LABEL,
+        onChangeCellKind = onChangeCellKind,
+        cellTypeOnBar = cellTypeOnBar,
+      )
     }
   }
 

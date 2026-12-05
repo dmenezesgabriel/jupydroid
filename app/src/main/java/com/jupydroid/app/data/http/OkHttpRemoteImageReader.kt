@@ -8,6 +8,7 @@ import okhttp3.Cache
 import okhttp3.OkHttp
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.Response
 import okhttp3.ResponseBody
 import java.io.File
 import java.io.IOException
@@ -37,13 +38,22 @@ class OkHttpRemoteImageReader(
   override suspend fun imageBytes(url: String): ByteArray? = withContext(ioDispatcher) {
     val request = runCatching { Request.Builder().url(url).header("User-Agent", userAgent).build() }.getOrNull()
       ?: return@withContext null
-    try {
-      client.newCall(request).execute().use { response ->
-        if (response.isSuccessful) response.body.cappedBytes() else null
-      }
-    } catch (_: IOException) {
-      null
-    }
+    request.fetchImageBytes()
+  }
+
+  /** The response's bytes, or none when the call itself failed. */
+  private fun Request.fetchImageBytes(): ByteArray? = try {
+    val call = client.newCall(this)
+    val response = call.execute()
+    response.use { it.imageBytesOrNull() }
+  } catch (_: IOException) {
+    null
+  }
+
+  /** The bytes a successful answer carries; a 403 or a 404 carries none. */
+  private fun Response.imageBytesOrNull(): ByteArray? {
+    if (!isSuccessful) return null
+    return body.cappedBytes()
   }
 
   private fun ResponseBody.cappedBytes(): ByteArray? {

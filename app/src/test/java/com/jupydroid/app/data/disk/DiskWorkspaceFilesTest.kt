@@ -23,7 +23,12 @@ class DiskWorkspaceFilesTest : WorkspaceFilesContract() {
   override fun given(vararg paths: String) {
     paths.forEach { path ->
       val file = File(temp.root, path)
-      if (path.endsWith("/")) file.mkdirs() else file.apply { parentFile?.mkdirs() }.writeText("x")
+      val directory = file.parentFile
+      directory?.mkdirs()
+      when (path.endsWith("/")) {
+        true -> file.mkdirs()
+        false -> file.writeText("x")
+      }
     }
   }
 

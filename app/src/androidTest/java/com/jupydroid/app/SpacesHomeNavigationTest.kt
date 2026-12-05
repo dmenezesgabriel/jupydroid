@@ -1,7 +1,5 @@
 package com.jupydroid.app
 
-import androidx.compose.ui.test.DeviceConfigurationOverride
-import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
@@ -33,7 +31,6 @@ import com.jupydroid.app.domain.model.SpaceConfig
 import com.jupydroid.app.domain.model.defaultSpaceConfig
 import com.jupydroid.app.domain.model.spaceWithId
 import com.jupydroid.app.import.SharedNotebook
-import com.jupydroid.app.theme.JupydroidTheme
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -203,17 +200,13 @@ class SpacesHomeNavigationTest {
   private fun startApp(twoPane: Boolean, sharedNotebook: SharedNotebook? = null) {
     File(workspaceOf(BASE_SPACE.id), LISTED_FILE).writeText("a file for the listing")
     File(workspaceOf(THESIS_ID), THESIS_FILE).writeText("a file in Thesis")
-    compose.setContent {
-      DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(windowFor(twoPane))) {
-        JupydroidTheme {
-          MainNavigation(
-            appContainer = container,
-            sharedNotebook = sharedNotebook,
-            onImportConsumed = {},
-            twoPane = twoPane,
-          )
-        }
-      }
+    compose.startAppAt(windowFor(twoPane)) {
+      MainNavigation(
+        appContainer = container,
+        sharedNotebook = sharedNotebook,
+        onImportConsumed = {},
+        twoPane = twoPane,
+      )
     }
   }
 

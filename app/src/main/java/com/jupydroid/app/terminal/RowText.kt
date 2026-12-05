@@ -44,11 +44,14 @@ internal class RowText(private val columns: Int) {
     while (true) {
       val nextCharIndex = charIndex + charCountAt(chars, charIndex)
       currentColumn += CharacterWidth.of(codePointAt(chars, charIndex))
-      if (currentColumn >= column) {
-        // Past it means a wide character straddles the column, and starts before it.
-        return if (currentColumn == column) skipCombiningChars(nextCharIndex) else charIndex
+      if (currentColumn < column) {
+        charIndex = nextCharIndex
+        continue
       }
-      charIndex = nextCharIndex
+      // Past it means a wide character straddles the column, and starts before it.
+      var start = charIndex
+      if (currentColumn == column) start = skipCombiningChars(nextCharIndex)
+      return start
     }
   }
 
@@ -60,10 +63,9 @@ internal class RowText(private val columns: Int) {
       val codePoint = codePointAt(chars, charIndex)
       charIndex += charCountAt(chars, charIndex)
       val width = CharacterWidth.of(codePoint)
-      if (width > 0) {
-        if (currentColumn == column) return width == 2
-        currentColumn += width
-      }
+      if (width == 0) continue
+      if (currentColumn == column) return width == 2
+      currentColumn += width
     }
     return false
   }
@@ -78,11 +80,8 @@ internal class RowText(private val columns: Int) {
   fun splice(columnStart: Int, oldCharsUsed: Int, newCharsUsed: Int): Int {
     val oldEnd = columnStart + oldCharsUsed
     val newEnd = columnStart + newCharsUsed
-    if (newCharsUsed > oldCharsUsed) {
-      shiftTailRight(oldEnd, newEnd)
-    } else if (newCharsUsed < oldCharsUsed) {
-      chars.copyInto(chars, newEnd, oldEnd, used)
-    }
+    if (newCharsUsed > oldCharsUsed) shiftTailRight(oldEnd, newEnd)
+    if (newCharsUsed < oldCharsUsed) chars.copyInto(chars, newEnd, oldEnd, used)
     used += newCharsUsed - oldCharsUsed
     return newEnd
   }
