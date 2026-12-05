@@ -48,6 +48,11 @@ updates:
       commitlint:
         patterns:
           - "@commitlint/*"
+    # @types/node describes one Node major. CI and the autopilot run Node 24 (ci.yml node-version), so a
+    # newer major's types would let tsc accept APIs that throw at runtime; it moves with the runtime.
+    ignore:
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
 
   # `docker` reads the FROM lines of tools/rootfs/Dockerfile and proposes a newer tag and digest. Such a
   # pull request is a signal only: CI cannot build the image, so it is not merged until the image is
