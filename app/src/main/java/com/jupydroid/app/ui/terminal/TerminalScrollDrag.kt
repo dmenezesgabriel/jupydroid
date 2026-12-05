@@ -2,7 +2,9 @@ package com.jupydroid.app.ui.terminal
 
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.positionChange
@@ -33,20 +35,39 @@ import kotlin.math.abs
 internal suspend fun PointerInputScope.detectTerminalScrollDrag(onDragBy: (Float) -> Unit) {
   awaitEachGesture {
     val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-    var overSlop = 0f
-    var dragging = false
-    while (true) {
-      val event = awaitPointerEvent(pass = PointerEventPass.Initial)
-      val change = event.changes.firstOrNull { it.id == down.id }
-      if (change == null || change.changedToUpIgnoreConsumed()) break
-      val delta = change.positionChange().y
-      if (dragging) {
-        change.consume()
-        onDragBy(-delta)
-      } else {
-        overSlop += delta
-        if (abs(overSlop) > viewConfiguration.touchSlop) dragging = true
-      }
-    }
+    if (!awaitSlop(down)) return@awaitEachGesture
+    scrollUntilTheFingerLifts(down, onDragBy)
   }
+}
+
+/** Accumulates the finger's travel until it passes the slop; false when it lifts before that. */
+private suspend fun AwaitPointerEventScope.awaitSlop(down: PointerInputChange): Boolean {
+  var overSlop = 0f
+  while (true) {
+    val change = awaitChange(down)
+    if (change == null || change.changedToUpIgnoreConsumed()) return false
+    overSlop += change.positionChange().y
+    if (abs(overSlop) > viewConfiguration.touchSlop) return true
+  }
+}
+
+/** Reports every move of a drag already past the slop, until the finger lifts or leaves the view. */
+private suspend fun AwaitPointerEventScope.scrollUntilTheFingerLifts(
+  down: PointerInputChange,
+  onDragBy: (Float) -> Unit,
+) {
+  while (true) {
+    val change = awaitChange(down)
+    if (change == null || change.changedToUpIgnoreConsumed()) break
+    // Read before consuming: `positionChange()` answers zero for a change already consumed.
+    val delta = change.positionChange().y
+    change.consume()
+    onDragBy(-delta)
+  }
+}
+
+/** The next move of the finger [down] put on the screen, or null once its pointer is gone. */
+private suspend fun AwaitPointerEventScope.awaitChange(down: PointerInputChange): PointerInputChange? {
+  val event = awaitPointerEvent(pass = PointerEventPass.Initial)
+  return event.changes.firstOrNull { it.id == down.id }
 }

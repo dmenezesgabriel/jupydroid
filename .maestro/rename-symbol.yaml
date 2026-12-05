@@ -82,8 +82,13 @@ appId: com.jupydroid.app
     # matches-source: the renamed `def` line is the asked cell's own text, on screen.
     visible: ".*def summed.*"
     timeout: 60000
-- hideKeyboard
 # matches-source: the call site carries the new name too - the one edit reached every cell.
+#
+# Asserted **before** the keyboard is dismissed: hiding it sends BACK, and the app answers BACK
+# by leaving the notebook pane for the Launcher - measured at the commit before this flow's
+# repair, where the rename had landed (`total = summed` in the saved notebook) and the next
+# frame was the Launcher's card grid. The use cell sits above the keyboard, so nothing here
+# needs it gone; the screenshot below hides it for the frame's sake.
 - assertVisible: ".*total = summed.*"
 # matches-source: the old name's absence is the proof - a partial rename leaves it on screen.
 - assertNotVisible: ".*compute_total.*"
@@ -105,7 +110,6 @@ appId: com.jupydroid.app
 - tapOn: ".*nothing to rename.*"
 - eraseText
 - inputText: "x = 42"
-- hideKeyboard
 - tapOn:
     text: "Cell actions"
     below:

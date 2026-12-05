@@ -5,7 +5,6 @@ import android.os.Build
 import com.jupydroid.app.domain.model.BASE_SPACE
 import com.jupydroid.app.domain.model.Space
 import com.jupydroid.app.domain.model.SpaceSettings
-import com.jupydroid.app.domain.model.spaceProcessVariables
 import com.jupydroid.app.domain.model.spaceWithId
 import com.jupydroid.app.domain.port.KernelSpecs
 import com.jupydroid.app.domain.port.LanguageServerPort
@@ -13,6 +12,9 @@ import com.jupydroid.app.domain.port.NotebookExporter
 import com.jupydroid.app.domain.port.SpaceRepository
 import com.jupydroid.app.domain.port.TerminalGateway
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
 import java.io.File
 
 fun baseSpaceDir(context: Context): File = spaceDirIn(spacesDir(context), BASE_SPACE.id)
@@ -35,7 +37,7 @@ fun spaceServerLauncher(
   nativeLibraryDir: File = File(context.applicationInfo.nativeLibraryDir),
 ): JupyterServerLauncher = JupyterServerLauncher(
   runtimeFor = { space, settings ->
-    spaceRuntime(context, space, settings.spaceProcessVariables(), nativeLibraryDir)
+    spaceRuntime(context, space, settings, nativeLibraryDir)
   },
   dirsFor = { space -> spaceDirs(context, space) },
   settingsFor = settingsFor,
@@ -83,6 +85,36 @@ fun spaceServers(
       // The Space's spare kernel, started while the user walks to the first cell (ADR-0080).
       prestartKernel = { connection -> OkHttpKernelLifecycle(connection).startBareKernel() },
     )
+  }.also { it.watchSpaceServices(context, watchScope, nativeLibraryDir) }
+}
+
+/** The services that live and die with a running Space: its script mirror and its spawn socket. */
+private fun JupyterSpaceServers.watchSpaceServices(
+  context: Context,
+  watchScope: CoroutineScope,
+  nativeLibraryDir: File,
+) {
+  watchGnuConsoleScripts(context, watchScope)
+  watchSiblingProotSpawns(context, watchScope, nativeLibraryDir)
+}
+
+/**
+ * A running Space's `pkgs-gnu/bin` stays mirrored onto the terminal's PATH while it runs: a
+ * `%pip` finishing mid-run writes its console script under proot, the bridge's inotify watch
+ * hears it, and the next typed command resolves - in a terminal that was already open, since its
+ * PATH names the mirror dir and not the files ([GnuConsoleScriptBridge]).
+ */
+private fun JupyterSpaceServers.watchGnuConsoleScripts(context: Context, watchScope: CoroutineScope) {
+  val watches = mutableMapOf<String, Job>()
+  watchScope.launch {
+    /** One bridge per Space that came up, and none for a Space that went down. */
+    fun syncWatches(ids: Set<String>) {
+      watches.keys.filter { it !in ids }.forEach { watches.remove(it)?.cancel() }
+      ids.filter { it !in watches }.forEach { id ->
+        watches[id] = GnuConsoleScriptBridge(SpaceDirs(spaceDirIn(spacesDir(context), id))).watchIn(this)
+      }
+    }
+    running.collect { ids -> syncWatches(ids) }
   }
 }
 
@@ -107,8 +139,7 @@ fun baseSpaceLanguageServerPort(context: Context, spaceRepository: SpaceReposito
   return StdioLanguageServer(
     installSpace = { baseSpaceInstaller(context).installIfNeeded() },
     spawn = { space, _ ->
-      val variables = spaceRepository.storedSettingsOf(space).spaceProcessVariables()
-      startPylsp(spaceRuntime(context, space, variables), spaceDirs(context, space))
+      startPylsp(spaceRuntime(context, space, spaceRepository.storedSettingsOf(space)), spaceDirs(context, space))
     },
     log = LogcatSpaceLifecycleLog,
   )

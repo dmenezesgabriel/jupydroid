@@ -46,12 +46,19 @@ class InotifyWorkspaceWatcher(rootDir: File) : WorkspaceWatcher {
     val folder = checkNotNull(file.parentFile) {
       "'$path' has no folder to watch; expected a path under the workspace"
     }
-    val listener: (String) -> Unit = { name ->
-      if (name == file.name) runCatching { file.stamp() }.onSuccess { trySend(it) }
-    }
+    val listener = stampListener(file) { trySend(it) }
     listen(folder, listener)
     awaitClose { stopListening(folder, listener) }
   }.conflate()
+
+  /** The listener for one document: only its own name, and only while there is still a file to stamp. */
+  private fun stampListener(file: File, send: (FileStamp) -> Unit): (String) -> Unit = { name ->
+    if (name == file.name) sendStamp(file, send)
+  }
+
+  private fun sendStamp(file: File, send: (FileStamp) -> Unit) {
+    runCatching { file.stamp() }.onSuccess { send(it) }
+  }
 
   @Synchronized
   private fun listen(folder: File, listener: (String) -> Unit) {

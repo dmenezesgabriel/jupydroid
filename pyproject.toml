@@ -53,6 +53,11 @@ major_on_zero = false
 [tool.semantic_release.changelog]
 mode = "update"
 default_templates = { changelog_file = "CHANGELOG.md" }
+# The changelog is the release notes an end user reads: only version-bumping commits (feat, fix, perf)
+# may appear. Every other type is internal bookkeeping — backlog pointer moves, PRD plans, ship
+# ceremonies — and never renders. PSR keeps a bumping commit even if a pattern matched it, so these
+# patterns cannot hide a real change.
+exclude_commit_patterns = ["docs", "test", "chore", "style", "refactor", "build", "ci", "revert"]
 
 # The release commit rides a normal pull request from release/next, so the cut runs on it as it does on main.
 [tool.semantic_release.branches.main]
@@ -83,6 +88,15 @@ select = ["E", "F", "I", "B", "UP", "S"]
 "scripts/read_apk_native_libs_test.py" = ["E501"]  # captured readelf section lists
 "scripts/read_ledger_verdicts_test.py" = ["E501"]  # ledger table rows
 
+# S314: the XML parsed is this build's own detekt report and the repository's own baseline files, both
+# generated or committed here; no untrusted document is on the path.
+"scripts/read_calisthenics_census.py" = ["S314"]
+# S108: the Space's guest tree has its own /tmp, which the size reading names; no host temp path is built.
+"scripts/read_space_dirs.py" = ["S108"]
+"scripts/read_space_dirs_test.py" = ["S108"]
+# S108: the growth reading names the Space's guest /tmp in the fixture it asserts; no host temp path is built.
+"scripts/make_footprint_growth_notebook_test.py" = ["S108"]
+
 # F401: workspace-search-results.yaml asserts that a result row shows this fixture's `import os` line.
 ".maestro/fixtures/search.py" = ["F401"]
 
@@ -112,6 +126,8 @@ select = ["E", "F", "I", "B", "UP", "S"]
 "scripts/release_commit_tag_test.py" = ["S603", "S607"]
 "scripts/remap_cited_shas.py" = ["S603", "S607"]
 "scripts/remap_cited_shas_test.py" = ["S603", "S607"]
+# `git describe`'s argv is literal; the hook resolves the nearest tag for a local build.
+"docs-site/hooks/release_version.py" = ["S607"]
 # The test runs this repository's own script with this interpreter, as the demo driver does; the argv is literal.
 "scripts/installed_release_check_test.py" = ["S603"]
 # The test sources java-home.sh with `sh` and a fixture HOME; the argv is literal.
@@ -128,6 +144,8 @@ select = ["E", "F", "I", "B", "UP", "S"]
 "scripts/check_evidence_citations_test.py" = ["S607"]
 "scripts/check_markdown_links.py" = ["S607"]
 "scripts/check_markdown_links_test.py" = ["S607"]
+"scripts/check_backlog_ship.py" = ["S603", "S607"]
+"scripts/check_backlog_ship_test.py" = ["S603", "S607"]
 "scripts/quince_mcp_fixture_test.py" = ["S603"]
 # S314: these parse `adb uiautomator dump` of our own app on our own device, not untrusted XML.
 "scripts/read_gutter_x.py" = ["S314"]
@@ -141,6 +159,15 @@ select = ["E", "F", "I", "B", "UP", "S"]
 "scripts/read_touch_targets.py" = ["S314"]
 "scripts/read_text_contrast.py" = ["S314"]
 "scripts/read_touch_target_bounds.py" = ["S314"]
+"scripts/read_ui_labels.py" = ["S314"]
+"scripts/ui_node_center.py" = ["S314"]
+# The test runs this repository's own tap helper with this interpreter, and its dump is one long XML line.
+"scripts/ui_node_center_test.py" = ["E501", "S603", "S607"]
+"scripts/ui_node_text.py" = ["S314"]
+# The test runs this repository's own dump reader with this interpreter, and its dump is one long XML line.
+"scripts/ui_node_text_test.py" = ["E501", "S603", "S607"]
+# S311: the seeded RNG draws the notebook fixture's deterministic noise, not a secret.
+"scripts/make_footprint_notebook.py" = ["S311"]
 # S310: PROOT_URL is a literal https URL, and the download is refused unless it matches PROOT_SHA256.
 "scripts/stage_proot.py" = ["S310"]
 # S310: PYPI_URL is a literal https URL; only the package name, taken from the command line, is substituted.

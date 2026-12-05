@@ -52,8 +52,13 @@ appId: com.jupydroid.app
     visible: "Exported to export-lands-in-workspace.html"
     timeout: 120000
 - takeScreenshot: 04-exported
+# Optional, because the pane count decides whether there is anywhere to go back *from*: at one
+# pane this arrow returns to Files, and at two the Files pane is already beside the editor and the
+# arrow does not exist. The claim below - the exported file in the explorer - is the assertion
+# either way.
 - tapOn:
     text: "Back to files"
+    optional: true
 - waitForAnimationToEnd:
     timeout: 5000
 # The workspace is one tree, so an export lands where the explorer already looks.

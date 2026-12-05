@@ -1,10 +1,13 @@
 package com.jupydroid.app.data.space
 
+import com.jupydroid.app.domain.port.LanguagePosition
+import com.jupydroid.app.domain.port.LanguageRange
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonArray
@@ -101,7 +104,10 @@ internal class ScriptedLanguageServer(
     return 0
   }
   override fun waitFor(timeout: Long, unit: TimeUnit): Boolean = exits.await(timeout, unit)
-  override fun exitValue(): Int = if (exits.count == 0L) 0 else throw IllegalThreadStateException("still running")
+  override fun exitValue(): Int {
+    if (exits.count == 0L) return 0
+    throw IllegalThreadStateException("still running")
+  }
   override fun destroy() {
     runCatching { clientWrites.close() }
     runCatching { serverWrites.close() }
@@ -144,7 +150,7 @@ internal class ScriptedLanguageServer(
       method in DOCUMENT_ASK_METHODS -> onDocumentAsk(method, id, msg)
       method == "shutdown" -> reply(id, JsonNull)
       method == "exit" -> destroy()
-      else -> if (id != null) reply(id, JsonNull)
+      id != null -> reply(id, JsonNull)
     }
   }
 
@@ -156,15 +162,15 @@ internal class ScriptedLanguageServer(
 
   private fun onDocumentAsk(method: String, id: JsonElement?, msg: JsonObject) {
     emitNotification()
-    val result = when (method) {
-      "textDocument/hover" -> hoverResult
-      "textDocument/signatureHelp" -> signatureHelpResult
-      "textDocument/definition" -> definitionResult ?: defaultDefinition(uriOf(msg))
-      "textDocument/rangeFormatting" -> formattingResult
-      "textDocument/rename" -> renameResult ?: defaultRename(uriOf(msg), newNameOf(msg))
-      else -> completionResult()
+    var result: JsonElement? = null
+    when (method) {
+      "textDocument/hover" -> result = hoverResult
+      "textDocument/signatureHelp" -> result = signatureHelpResult
+      "textDocument/definition" -> result = definitionResult ?: defaultDefinition(uriOf(msg))
+      "textDocument/rangeFormatting" -> result = formattingResult
+      "textDocument/rename" -> result = renameResult ?: defaultRename(uriOf(msg), newNameOf(msg))
     }
-    reply(id, result)
+    reply(id, result ?: completionResult())
   }
 
   /** The uri a `TextDocumentPositionParams` names - where the canned `Location` should point. */
@@ -254,25 +260,80 @@ internal class ScriptedLanguageServer(
 }
 
 /**
+ * An `initialize` reply that advertises only [declared] capabilities - what an
+ * undeclared-provider test needs, without the default set answering the gate.
+ */
+internal fun initializeReply(vararg declared: Pair<String, JsonElement>): JsonObject = buildJsonObject {
+  put("capabilities", JsonObject(declared.toMap()))
+}
+
+/** A server-pushed notification frame, the shape `notificationBeforeReply` and a push carry. */
+internal fun notificationFrame(method: String, payload: JsonObject = JsonObject(emptyMap())): JsonObject =
+  buildJsonObject {
+    put("jsonrpc", "2.0")
+    put("method", method)
+    put("params", payload)
+  }
+
+/** A server-to-client request frame - [id] is what the client answers. */
+internal fun requestFrame(id: Int, method: String, payload: JsonObject = JsonObject(emptyMap())): JsonObject =
+  buildJsonObject {
+    put("jsonrpc", "2.0")
+    put("id", id)
+    put("method", method)
+    put("params", payload)
+  }
+
+/** A `WorkspaceEdit` reply carrying [entries] - `documentChanges`, `changes`, or both. */
+internal fun workspaceEditJson(vararg entries: Pair<String, JsonElement>): JsonObject = buildJsonObject {
+  entries.forEach { (name, value) -> put(name, value) }
+}
+
+/** The legacy `changes` map: `{uri: TextEdit[]}`. */
+internal fun changesJson(uri: String, edits: JsonArray): JsonObject = buildJsonObject { put(uri, edits) }
+
+/** One `Location`, a document uri and the span it names. */
+internal fun locationJson(uri: String, range: LanguageRange): JsonObject = buildJsonObject {
+  put("uri", uri)
+  put("range", rangeJson(range))
+}
+
+/** An LSP `Range` as the wire states it: two positions. */
+internal fun rangeJson(range: LanguageRange): JsonObject = buildJsonObject {
+  put("start", positionJson(range.start))
+  put("end", positionJson(range.end))
+}
+
+/** One `TextEdit`: [newText] replacing [range]. */
+internal fun textEditJson(range: LanguageRange, newText: String): JsonObject = buildJsonObject {
+  put("range", rangeJson(range))
+  put("newText", newText)
+}
+
+/** One `TextDocumentEdit`: the document handle and the edits applied to it. */
+internal fun textDocumentEditJson(uri: String, edit: JsonObject, version: Int? = 0): JsonObject = buildJsonObject {
+  put("textDocument", documentHandleJson(uri, version))
+  put("edits", JsonArray(listOf(edit)))
+}
+
+/** A `{uri, version}` document handle; [version] absent is what pylsp omits on some replies. */
+private fun documentHandleJson(uri: String, version: Int?): JsonObject {
+  val fields: MutableMap<String, JsonElement> = mutableMapOf("uri" to JsonPrimitive(uri))
+  version?.let { fields["version"] = JsonPrimitive(it) }
+  return JsonObject(fields)
+}
+
+private fun positionJson(position: LanguagePosition): JsonObject = buildJsonObject {
+  put("line", position.line)
+  put("character", position.character)
+}
+
+/**
  * The `textDocument/definition` payload `LspSurfaceProbeTest` measured off real `pylsp`: a
  * `Location[]` of one entry, `uri` the asked document's own, `range` naming `compute_total`'s
  * definition span (`{4,4}`-`{4,17}`).
  */
-internal fun defaultDefinition(uri: String): JsonArray = buildJsonArray {
-  addJsonObject {
-    put("uri", uri)
-    putJsonObject("range") {
-      putJsonObject("start") {
-        put("line", 4)
-        put("character", 4)
-      }
-      putJsonObject("end") {
-        put("line", 4)
-        put("character", 17)
-      }
-    }
-  }
-}
+internal fun defaultDefinition(uri: String): JsonArray = JsonArray(listOf(locationJson(uri, DEFINITION_RANGE)))
 
 /**
  * The `textDocument/rename` payload `LspSurfaceProbeTest` measured off real `pylsp`:
@@ -280,32 +341,16 @@ internal fun defaultDefinition(uri: String): JsonArray = buildJsonArray {
  * its `edits` a single whole-document `TextEdit` covering (0,0) to past the last line. Here
  * the document is three lines and the rewrite is `compute_total` becoming [newName].
  */
-internal fun defaultRename(uri: String, newName: String): JsonObject = buildJsonObject {
-  putJsonArray("documentChanges") {
-    addJsonObject {
-      putJsonObject("textDocument") {
-        put("uri", uri)
-        put("version", 0)
-      }
-      putJsonArray("edits") { addJsonObject { putRenameEdit(newName) } }
-    }
-  }
+internal fun defaultRename(uri: String, newName: String): JsonObject {
+  val edit = textDocumentEditJson(uri, textEditJson(RENAMED_DOCUMENT, renamedDocument(newName)))
+  return workspaceEditJson("documentChanges" to JsonArray(listOf(edit)))
 }
 
-/** The one whole-document `TextEdit` the probe's rename answer carries: (0,0) to past the end. */
-private fun kotlinx.serialization.json.JsonObjectBuilder.putRenameEdit(newName: String) {
-  putJsonObject("range") {
-    putJsonObject("start") {
-      put("line", 0)
-      put("character", 0)
-    }
-    putJsonObject("end") {
-      put("line", 4)
-      put("character", 0)
-    }
-  }
-  put("newText", "def $newName(items):\n    return sum(items)\n\ntotal = $newName([1, 2])\n")
-}
+private val DEFINITION_RANGE = LanguageRange(LanguagePosition(4, 4), LanguagePosition(4, 17))
+private val RENAMED_DOCUMENT = LanguageRange(LanguagePosition(0, 0), LanguagePosition(4, 0))
+
+private fun renamedDocument(newName: String) =
+  "def $newName(items):\n    return sum(items)\n\ntotal = $newName([1, 2])\n"
 
 /** A realistic `textDocument/hover` payload: markdown `MarkupContent` and the range it covers. */
 internal val DEFAULT_HOVER: JsonObject = buildJsonObject {

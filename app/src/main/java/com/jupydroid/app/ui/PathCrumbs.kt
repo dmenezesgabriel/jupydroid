@@ -58,5 +58,6 @@ internal fun crumbsFor(path: String, rootLabel: String): List<Pair<String, Strin
  */
 internal fun ancestorCrumbsFor(documentPath: String, rootLabel: String): List<Pair<String, String>> {
   val folder = documentPath.parentDirectory()
-  return if (folder.isEmpty()) emptyList() else crumbsFor(folder, rootLabel)
+  if (folder.isEmpty()) return emptyList()
+  return crumbsFor(folder, rootLabel)
 }

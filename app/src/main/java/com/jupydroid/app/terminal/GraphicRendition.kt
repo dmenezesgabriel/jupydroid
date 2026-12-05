@@ -51,17 +51,23 @@ private class RenditionWalk(private val parameters: EscapeParameters, style: Cel
     }
   }
 
-  private fun apply(code: Int) = when (code) {
-    RESET -> reset()
-    UNDERLINE_ON -> setUnderline()
-    EXTENDED_FOREGROUND, EXTENDED_BACKGROUND, EXTENDED_UNDERLINE -> readExtendedColour(code)
-    DEFAULT_FOREGROUND -> foreColor = CellStyle.COLOR_INDEX_FOREGROUND
-    DEFAULT_BACKGROUND -> backColor = CellStyle.COLOR_INDEX_BACKGROUND
-    in FOREGROUND -> foreColor = code - FOREGROUND.first
-    in BACKGROUND -> backColor = code - BACKGROUND.first
-    in BRIGHT_FOREGROUND -> foreColor = code - BRIGHT_FOREGROUND.first + FIRST_BRIGHT_INDEX
-    in BRIGHT_BACKGROUND -> backColor = code - BRIGHT_BACKGROUND.first + FIRST_BRIGHT_INDEX
-    else -> effect = effectAfter(code)
+  /**
+   * The colour and mode arms, then the one attribute path: [effectAfter] answers the effect
+   * unchanged for every code no row of its table claims, so it runs after all of them.
+   */
+  private fun apply(code: Int) {
+    when (code) {
+      RESET -> reset()
+      UNDERLINE_ON -> setUnderline()
+      EXTENDED_FOREGROUND, EXTENDED_BACKGROUND, EXTENDED_UNDERLINE -> readExtendedColour(code)
+      DEFAULT_FOREGROUND -> foreColor = CellStyle.COLOR_INDEX_FOREGROUND
+      DEFAULT_BACKGROUND -> backColor = CellStyle.COLOR_INDEX_BACKGROUND
+      in FOREGROUND -> foreColor = code - FOREGROUND.first
+      in BACKGROUND -> backColor = code - BACKGROUND.first
+      in BRIGHT_FOREGROUND -> foreColor = code - BRIGHT_FOREGROUND.first + FIRST_BRIGHT_INDEX
+      in BRIGHT_BACKGROUND -> backColor = code - BRIGHT_BACKGROUND.first + FIRST_BRIGHT_INDEX
+    }
+    effect = effectAfter(code)
   }
 
   private fun reset() {
@@ -71,26 +77,11 @@ private class RenditionWalk(private val parameters: EscapeParameters, style: Cel
   }
 
   /**
-   * Everything that only turns an attribute on or off. `10` and `11` select an alternate charset
-   * on `TERM=linux` and fall through to the `else`, ignored as the reference ignores them.
+   * Everything that only turns an attribute on or off, as the change each code makes to the effect
+   * bits. `10` and `11` select an alternate charset on `TERM=linux` and have no row here, so they
+   * leave the bits alone - the reference ignores them the same way.
    */
-  private fun effectAfter(code: Int): Int = when (code) {
-    BOLD -> effect or CellStyle.BOLD
-    DIM -> effect or CellStyle.DIM
-    ITALIC -> effect or CellStyle.ITALIC
-    BLINK -> effect or CellStyle.BLINK
-    INVERSE -> effect or CellStyle.INVERSE
-    INVISIBLE -> effect or CellStyle.INVISIBLE
-    STRIKETHROUGH -> effect or CellStyle.STRIKETHROUGH
-    NORMAL_INTENSITY -> effect and (CellStyle.BOLD or CellStyle.DIM).inv()
-    NOT_ITALIC -> effect and CellStyle.ITALIC.inv()
-    NOT_UNDERLINED -> effect and CellStyle.UNDERLINE.inv()
-    NOT_BLINKING -> effect and CellStyle.BLINK.inv()
-    NOT_INVERSE -> effect and CellStyle.INVERSE.inv()
-    NOT_INVISIBLE -> effect and CellStyle.INVISIBLE.inv()
-    NOT_STRIKETHROUGH -> effect and CellStyle.STRIKETHROUGH.inv()
-    else -> effect
-  }
+  private fun effectAfter(code: Int): Int = EFFECT_CHANGES[code]?.invoke(effect) ?: effect
 
   /**
    * `4`, optionally with kitty's sub-parameter (https://sw.kovidgoyal.net/kitty/underlines/):
@@ -105,7 +96,11 @@ private class RenditionWalk(private val parameters: EscapeParameters, style: Cel
     }
     index = variant
     val off = parameters.at(variant, ABSENT, treatZeroAsDefault = false) == 0
-    effect = if (off) effect and CellStyle.UNDERLINE.inv() else effect or CellStyle.UNDERLINE
+    if (off) {
+      effect = effect and CellStyle.UNDERLINE.inv()
+      return
+    }
+    effect = effect or CellStyle.UNDERLINE
   }
 
   /**
@@ -119,7 +114,6 @@ private class RenditionWalk(private val parameters: EscapeParameters, style: Cel
     when (parameters.at(index + 1, ABSENT, treatZeroAsDefault = false)) {
       TRUECOLOUR_FORM -> readTruecolour(code)
       INDEXED_FORM -> readIndexedColour(code)
-      else -> Unit
     }
   }
 
@@ -145,12 +139,13 @@ private class RenditionWalk(private val parameters: EscapeParameters, style: Cel
    * `58` names an **underline colour**, which is parsed and then dropped: the reference keeps it in
    * `mUnderlineColor`, a field its own `getStyle()` does not encode and nothing in
    * `terminal-emulator/` or `terminal-view/` ever reads. Parsing it is still load-bearing - see
-   * [readExtendedColour].
+   * [readExtendedColour] - so only the two body colours have an arm.
    */
-  private fun assign(code: Int, colour: Int) = when (code) {
-    EXTENDED_FOREGROUND -> foreColor = colour
-    EXTENDED_BACKGROUND -> backColor = colour
-    else -> Unit
+  private fun assign(code: Int, colour: Int) {
+    when (code) {
+      EXTENDED_FOREGROUND -> foreColor = colour
+      EXTENDED_BACKGROUND -> backColor = colour
+    }
   }
 
   private companion object {
@@ -180,6 +175,24 @@ private class RenditionWalk(private val parameters: EscapeParameters, style: Cel
     val BACKGROUND = 40..47
     val BRIGHT_FOREGROUND = 90..97
     val BRIGHT_BACKGROUND = 100..107
+
+    /** The change each attribute code makes to the effect bits; a code with no row changes none. */
+    val EFFECT_CHANGES: Map<Int, (Int) -> Int> = mapOf(
+      BOLD to { it or CellStyle.BOLD },
+      DIM to { it or CellStyle.DIM },
+      ITALIC to { it or CellStyle.ITALIC },
+      BLINK to { it or CellStyle.BLINK },
+      INVERSE to { it or CellStyle.INVERSE },
+      INVISIBLE to { it or CellStyle.INVISIBLE },
+      STRIKETHROUGH to { it or CellStyle.STRIKETHROUGH },
+      NORMAL_INTENSITY to { it and (CellStyle.BOLD or CellStyle.DIM).inv() },
+      NOT_ITALIC to { it and CellStyle.ITALIC.inv() },
+      NOT_UNDERLINED to { it and CellStyle.UNDERLINE.inv() },
+      NOT_BLINKING to { it and CellStyle.BLINK.inv() },
+      NOT_INVERSE to { it and CellStyle.INVERSE.inv() },
+      NOT_INVISIBLE to { it and CellStyle.INVISIBLE.inv() },
+      NOT_STRIKETHROUGH to { it and CellStyle.STRIKETHROUGH.inv() },
+    )
 
     /** The eight bright colours are the eight standard ones offset by eight. */
     const val FIRST_BRIGHT_INDEX = 8

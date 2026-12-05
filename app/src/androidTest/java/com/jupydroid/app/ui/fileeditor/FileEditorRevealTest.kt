@@ -9,7 +9,7 @@ import com.jupydroid.app.data.disk.DiskWorkspaceFiles
 import com.jupydroid.app.data.disk.DiskWorkspaceRepository
 import com.jupydroid.app.data.fake.FakeEditorSettingsRepository
 import com.jupydroid.app.domain.model.MatchedLine
-import com.jupydroid.app.theme.JupyterDroidTheme
+import com.jupydroid.app.ui.setThemedContent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -37,25 +37,25 @@ class FileEditorRevealTest {
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
   /** Long enough that the match is nowhere near the top, which is what makes revealing it mean something. */
-  private val text = (1..60).joinToString("\n") { if (it == LINE_WITH_THE_MATCH) "print(cat)" else "line $it" }
+  private val text = (1..60).joinToString("\n") { line ->
+    "print(cat)".takeIf { line == LINE_WITH_THE_MATCH } ?: "line $line"
+  }
 
   private var handled = 0
 
   private fun show(reveal: MatchedLine?) {
     File(temp.root, "notes.py").writeText(text)
-    compose.setContent {
-      JupyterDroidTheme {
-        FileEditorScreen(
-          path = "notes.py",
-          workspaceRepository = DiskWorkspaceRepository(temp.root),
-          workspaceFiles = DiskWorkspaceFiles(temp.root),
-          applicationScope = scope,
-          editorSettingsRepository = FakeEditorSettingsRepository(),
-          onBack = {},
-          reveal = reveal,
-          onRevealHandled = { handled += 1 },
-        )
-      }
+    compose.setThemedContent {
+      FileEditorScreen(
+        path = "notes.py",
+        workspaceRepository = DiskWorkspaceRepository(temp.root),
+        workspaceFiles = DiskWorkspaceFiles(temp.root),
+        applicationScope = scope,
+        editorSettingsRepository = FakeEditorSettingsRepository(),
+        onBack = {},
+        reveal = reveal,
+        onRevealHandled = { handled += 1 },
+      )
     }
     compose.waitUntil(LOAD_TIMEOUT_MILLIS) {
       compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty()

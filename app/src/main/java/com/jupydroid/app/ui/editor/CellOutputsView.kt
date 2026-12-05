@@ -84,7 +84,7 @@ private fun RenderedOutputs(
   // Past the early return, so a re-run - which empties the outputs first - drops it, as it drops
   // `OutputText`'s own. Applied scrolled or not: the box bounds the height, not the drawing.
   var showAllOutputs by rememberSaveable { mutableStateOf(false) }
-  val drawnCount = if (showAllOutputs) null else drawnOutputCountOf(outputs)
+  val drawnCount = drawnOutputCountOf(outputs).takeIf { !showAllOutputs }
   // A prefix of the outputs renders to a prefix of `rendered`, so `search` keeps its indices.
   val drawn = drawnCount?.let { outputs.take(it).mapNotNull { output -> output.render() } } ?: rendered
   val onShowMore = drawnCount?.let { { showAllOutputs = true } }
@@ -94,11 +94,16 @@ private fun RenderedOutputs(
   val currentHitUndrawn = drawnCount != null && isCurrentHitUndrawn(search, drawn.size)
   LaunchedEffect(currentHitUndrawn) { if (currentHitUndrawn) showAllOutputs = true }
   Spacer(modifier = Modifier.height(Spacing.xs))
-  when {
-    // Collapsed beats scrolled: there is no height to bound when nothing is drawn.
-    hidden -> CollapsedCell(rendered.collapsedPreview(), COLLAPSED_OUTPUTS, onExpand)
-    scrolled -> ScrolledOutputs(drawn, search, onShowMore)
-    else -> OutputColumn(drawn, search, { outputLineWindowOf(it) }, onShowMore, modifier = Modifier.fillMaxWidth())
+  when (outputsShapeOf(hidden, scrolled)) {
+    OutputsShape.COLLAPSED -> CollapsedCell(rendered.collapsedPreview(), COLLAPSED_OUTPUTS, onExpand)
+    OutputsShape.SCROLLED -> ScrolledOutputs(drawn, search, onShowMore)
+    OutputsShape.WHOLE -> OutputColumn(
+      drawn,
+      search,
+      { outputLineWindowOf(it) },
+      onShowMore,
+      modifier = Modifier.fillMaxWidth(),
+    )
   }
 }
 
@@ -170,18 +175,27 @@ private fun OutputColumn(
   onShowMoreOutputs: (() -> Unit)?,
   modifier: Modifier = Modifier,
 ) {
+  val searchAt = { at: Int -> search.getOrElse(at) { CellSearchHighlight.NONE } }
   Column(modifier = modifier.semantics { contentDescription = "Cell output" }) {
     rendered.forEachIndexed { at, output ->
-      when (output) {
-        is RenderedOutput.Text -> OutputText(output, search.getOrElse(at) { CellSearchHighlight.NONE }, lineCut)
-        is RenderedOutput.Image -> OutputImage(output)
-        // The same renderer a markdown cell uses: `text/html` parses to the same blocks.
-        is RenderedOutput.Document -> RichText(output.blocks, Modifier.fillMaxWidth())
-      }
+      OutputEntry(output = output, search = searchAt(at), lineCut = lineCut)
     }
     // Inside the column, where JupyterLab's `TrimmedOutputs` sits in the output area, so a scrolled
     // box scrolls to it.
     onShowMoreOutputs?.let { HiddenItemsRow(SHOW_MORE_OUTPUTS, onExpand = it) }
+  }
+}
+
+/**
+ * One rendered output, by the shape it took: text with its find-bar hits, an image, or the same
+ * document renderer a markdown cell uses - `text/html` parses to the same blocks.
+ */
+@Composable
+private fun OutputEntry(output: RenderedOutput, search: CellSearchHighlight, lineCut: (String) -> OutputLineWindow?) {
+  when (output) {
+    is RenderedOutput.Text -> OutputText(output, search, lineCut)
+    is RenderedOutput.Image -> OutputImage(output)
+    is RenderedOutput.Document -> RichText(output.blocks, Modifier.fillMaxWidth())
   }
 }
 
@@ -204,7 +218,7 @@ private fun OutputText(
   // Per output and saveable, as JupyterLab's "Show more outputs" is per output area and lasts the
   // widget's life: a re-run empties the outputs first, which drops this, so the next run is cut again.
   var showAll by rememberSaveable { mutableStateOf(false) }
-  val window = if (showAll) null else lineCut(output.text)
+  val window = lineCut(output.text).takeIf { !showAll }
   // The line cut gives way to a stepped-onto hit as the count cut does - see `RenderedOutputs`.
   // Only `current`: typing a query counts its hits and draws none, as `startQuery` scrolls to none.
   val current = search.current?.takeIf { search.currentStepped }

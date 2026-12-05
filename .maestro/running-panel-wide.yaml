@@ -82,7 +82,10 @@ appId: com.jupydroid.app
 # ---- a terminal is a Terminals row that outlives its tab ----
 - tapOn: "Open tab: Launcher"
 - extendedWaitUntil:
-    visible: "Tab: Terminal .*"
+    # The launcher is what the next tap needs on screen. This waited for a `Tab: Terminal .*` here,
+    # which no step above opens: the tab arrives only after the card below is tapped, and the bare
+    # `Terminal` it replaced had matched that card's own label.
+    visible: "Notebook"
     timeout: 10000
 - tapOn:
     id: "launcher-card-NEW_TERMINAL"

@@ -31,6 +31,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
@@ -41,7 +42,7 @@ import androidx.test.espresso.Espresso.closeSoftKeyboard
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.jupydroid.app.RecordingClipboard
-import com.jupydroid.app.theme.JupyterDroidTheme
+import com.jupydroid.app.ui.setThemedContent
 import com.jupydroid.app.ui.shell.UntitledChatPanel.Companion.TIMEOUT_MILLIS
 import com.jupydroid.extensions.ai.data.fake.FakeAgentChat
 import com.jupydroid.extensions.ai.domain.AgentChat
@@ -373,8 +374,12 @@ class ChatSidePanelTest {
     showBesideAPane()
     compose.onNodeWithTag("chat-input").performClick()
 
-    rowKey("@").performClick()
-    rowKey("/").performClick()
+    val at = rowKey("@")
+    at.performScrollTo()
+    at.performClick()
+    val slash = rowKey("/")
+    slash.performScrollTo()
+    slash.performClick()
 
     compose.onNodeWithTag("chat-input").assert(hasText("@/"))
   }
@@ -386,7 +391,9 @@ class ChatSidePanelTest {
 
     compose.onNodeWithTag("chat-input").performClick()
 
-    rowKey("@").assertIsDisplayed()
+    val at = rowKey("@")
+    at.performScrollTo()
+    at.assertIsDisplayed()
     rowKey("Tab").assertDoesNotExist()
     rowKey("Hist ↑").assertDoesNotExist()
   }
@@ -418,20 +425,30 @@ class ChatSidePanelTest {
 
   /** The panel at a side pane's width beside a wider one, under the window's key row as the app draws it. */
   private fun showBesideAPane(alsoCompose: @Composable () -> Unit = {}) {
-    compose.setContent {
+    compose.setThemedContent {
       alsoCompose()
-      JupyterDroidTheme {
-        WindowKeyRowHosted {
-          Row(modifier = Modifier.fillMaxSize()) {
-            Box(modifier = Modifier.width(SIDE_PANE)) {
-              ContributedSidePanel(contribution = panel.contribution(fake), host = UntitledChatPanel.HOST)
-            }
-            Box(modifier = Modifier.weight(1f))
-          }
-        }
-      }
+      ChatBesideAPane()
     }
     panel.open()
+  }
+
+  /** The two-pane arrangement the chat is drawn in, under the host that lifts its key row to the window. */
+  @Composable
+  private fun ChatBesideAPane() {
+    WindowKeyRowHosted {
+      Row(modifier = Modifier.fillMaxSize()) {
+        ChatPane()
+        Box(modifier = Modifier.weight(1f))
+      }
+    }
+  }
+
+  /** The chat's side pane, at the width a phone gives it. */
+  @Composable
+  private fun ChatPane() {
+    Box(modifier = Modifier.width(SIDE_PANE)) {
+      ContributedSidePanel(contribution = panel.contribution(fake), host = UntitledChatPanel.HOST)
+    }
   }
 
   private fun show(answering: AgentChat = fake) = panel.show(answering)
@@ -440,9 +457,9 @@ class ChatSidePanelTest {
   private fun showOnAClipboard(answering: AgentChat): RecordingClipboard {
     val context = InstrumentationRegistry.getInstrumentation().targetContext
     val clipboard = RecordingClipboard(context.getSystemService(ClipboardManager::class.java))
-    compose.setContent {
+    compose.setThemedContent {
       CompositionLocalProvider(LocalClipboard provides clipboard) {
-        JupyterDroidTheme { ContributedSidePanel(panel.contribution(answering), UntitledChatPanel.HOST) }
+        ContributedSidePanel(panel.contribution(answering), UntitledChatPanel.HOST)
       }
     }
     panel.open()

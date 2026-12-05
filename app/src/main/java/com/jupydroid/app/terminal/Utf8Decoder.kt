@@ -44,7 +44,10 @@ class Utf8Decoder {
   private var bytesToFollow = 0
 
   /** Feed one byte of the shell's output. */
-  fun decode(byte: Byte): Utf8Result = if (bytesToFollow > 0) continueSequence(byte) else startSequence(byte)
+  fun decode(byte: Byte): Utf8Result {
+    if (bytesToFollow > 0) return continueSequence(byte)
+    return startSequence(byte)
+  }
 
   /** Forget any half-built sequence, as a terminal reset does. */
   fun reset() {
@@ -62,26 +65,31 @@ class Utf8Decoder {
   }
 
   /** How many continuation bytes this lead byte promises; 0 when it leads no sequence at all. */
-  private fun continuationsExpectedBy(value: Int): Int = when {
-    value and HIGH_BIT == 0 -> 0
-    value and TWO_BYTE_MASK == TWO_BYTE_LEAD -> 1
-    value and THREE_BYTE_MASK == THREE_BYTE_LEAD -> 2
-    value and FOUR_BYTE_MASK == FOUR_BYTE_LEAD -> MAX_CONTINUATION_BYTES
-    else -> 0
+  private fun continuationsExpectedBy(value: Int): Int {
+    var continuations = NO_CONTINUATIONS
+    when {
+      value and TWO_BYTE_MASK == TWO_BYTE_LEAD -> continuations = TWO_BYTE_CONTINUATIONS
+      value and THREE_BYTE_MASK == THREE_BYTE_LEAD -> continuations = THREE_BYTE_CONTINUATIONS
+      value and FOUR_BYTE_MASK == FOUR_BYTE_LEAD -> continuations = MAX_CONTINUATION_BYTES
+    }
+    return continuations
   }
 
   /**
    * A byte that begins no sequence: below 0x80 it *is* the code point, and otherwise it is a
    * stray continuation byte or a five-byte lead, neither of which can start anything valid.
    */
-  private fun startedNothing(value: Int): Utf8Result =
-    Utf8Result.Decoded(if (value and HIGH_BIT == 0) value else UNICODE_REPLACEMENT_CHAR)
+  private fun startedNothing(value: Int): Utf8Result {
+    if (value and HIGH_BIT == 0) return Utf8Result.Decoded(value)
+    return Utf8Result.Decoded(UNICODE_REPLACEMENT_CHAR)
+  }
 
   private fun continueSequence(byte: Byte): Utf8Result {
     // Anything but 10xxxxxx ends the sequence without completing it, and is not consumed by it.
     if (byte.toInt() and CONTINUATION_MASK != CONTINUATION_LEAD) return abandon(byte)
     partial[bytesTaken++] = byte
-    return if (--bytesToFollow > 0) Utf8Result.Consumed else finishSequence()
+    val continuing = --bytesToFollow > 0
+    return Utf8Result.Consumed.takeIf { continuing } ?: finishSequence()
   }
 
   private fun abandon(byte: Byte): Utf8Result {
@@ -101,7 +109,8 @@ class Utf8Decoder {
     for (index in 1 until bytesTaken) {
       codePoint = (codePoint shl CONTINUATION_BITS) or (partial[index].toInt() and CONTINUATION_PAYLOAD)
     }
-    return if (isOverlong(codePoint)) UNICODE_REPLACEMENT_CHAR else codePoint
+    if (isOverlong(codePoint)) return UNICODE_REPLACEMENT_CHAR
+    return codePoint
   }
 
   /** A code point spelled in more bytes than it needs, which is not a valid encoding of it. */
@@ -109,13 +118,14 @@ class Utf8Decoder {
     (bytesTaken > 2 && codePoint < MAX_TWO_BYTE) ||
     (bytesTaken == MAX_SEQUENCE_BYTES && codePoint < MAX_THREE_BYTE)
 
-  private fun classify(codePoint: Int): Utf8Result = when {
+  private fun classify(codePoint: Int): Utf8Result {
     // "It is not possible to use a C1 control obtained from decoding the UTF-8 text" - xterm.
     // They are unused today and a binary stream full of them would wreck the terminal's state.
-    codePoint in C1_FIRST..C1_LAST -> Utf8Result.Consumed
-    Character.getType(codePoint).let { it == UNASSIGNED || it == SURROGATE } ->
-      Utf8Result.Decoded(UNICODE_REPLACEMENT_CHAR)
-    else -> Utf8Result.Decoded(codePoint)
+    if (codePoint in C1_FIRST..C1_LAST) return Utf8Result.Consumed
+    val type = Character.getType(codePoint)
+    var printable = codePoint
+    if (type == UNASSIGNED || type == SURROGATE) printable = UNICODE_REPLACEMENT_CHAR
+    return Utf8Result.Decoded(printable)
   }
 
   private companion object {
@@ -123,6 +133,11 @@ class Utf8Decoder {
 
     /** A four-byte sequence is a lead byte and this many continuations - the longest there is. */
     const val MAX_CONTINUATION_BYTES = 3
+
+    /** What each lead byte promises; a byte that promises none begins no sequence. */
+    const val NO_CONTINUATIONS = 0
+    const val TWO_BYTE_CONTINUATIONS = 1
+    const val THREE_BYTE_CONTINUATIONS = 2
 
     /** Set on every byte of a multi-byte sequence and on no ASCII byte. */
     const val HIGH_BIT = 0b1000_0000

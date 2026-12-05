@@ -59,15 +59,7 @@ fun SpaceVariablesEditor(rows: List<SpaceVariableRow>, onRowsChange: (List<Space
   val refusals = rows.refusals()
   Column {
     Text("Environment variables")
-    rows.forEachIndexed { index, row ->
-      SpaceVariableRowFields(
-        index = index,
-        row = row,
-        refusal = refusals[index],
-        onChange = { changed -> onRowsChange(rows.toMutableList().also { it[index] = changed }) },
-        onRemove = { onRowsChange(rows.filterIndexed { at, _ -> at != index }) },
-      )
-    }
+    VariableRows(rows, refusals, onRowsChange)
     FocusRingTextButton(onClick = { onRowsChange(rows + SpaceVariableRow("", "")) }) {
       val plus = LocalDensity.current.glyphBesideText(ADD_VARIABLE_GLYPH, MaterialTheme.typography.labelLarge.fontSize)
       Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(plus).testTag(ADD_VARIABLE_GLYPH_TAG))
@@ -75,6 +67,34 @@ fun SpaceVariablesEditor(rows: List<SpaceVariableRow>, onRowsChange: (List<Space
     }
   }
 }
+
+/** One field pair per variable, each edit handed back as the whole list. */
+@Composable
+private fun VariableRows(
+  rows: List<SpaceVariableRow>,
+  refusals: List<String?>,
+  onRowsChange: (List<SpaceVariableRow>) -> Unit,
+) {
+  rows.forEachIndexed { index, row ->
+    SpaceVariableRowFields(
+      index = index,
+      row = row,
+      refusal = refusals[index],
+      onChange = { changed -> onRowsChange(rows.replacing(index, changed)) },
+      onRemove = { onRowsChange(rows.without(index)) },
+    )
+  }
+}
+
+/** The list with [row] at [index], as a new list. */
+private fun List<SpaceVariableRow>.replacing(index: Int, row: SpaceVariableRow): List<SpaceVariableRow> {
+  val rows = toMutableList()
+  rows[index] = row
+  return rows
+}
+
+/** The list without the entry at [index], as a new list. */
+private fun List<SpaceVariableRow>.without(index: Int): List<SpaceVariableRow> = filterIndexed { at, _ -> at != index }
 
 @Composable
 private fun SpaceVariableRowFields(
@@ -84,13 +104,16 @@ private fun SpaceVariableRowFields(
   onChange: (SpaceVariableRow) -> Unit,
   onRemove: () -> Unit,
 ) {
+  // Named above the row: inside its content block the field's supporting text sat three levels
+  // down (`principle-flat-methods`).
+  val supporting: (@Composable () -> Unit)? = refusal?.let { message -> { Text(message) } }
   Row(verticalAlignment = Alignment.Top) {
     OutlinedTextField(
       value = row.name,
       onValueChange = { onChange(row.copy(name = it)) },
       isError = refusal != null,
       label = { Text("Name") },
-      supportingText = refusal?.let { { Text(it) } },
+      supportingText = supporting,
       singleLine = true,
       modifier = Modifier.weight(1f).semantics { testTagsAsResourceId = true }.testTag(variableNameTag(index)),
     )

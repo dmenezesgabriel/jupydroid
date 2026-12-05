@@ -76,7 +76,8 @@ class RecentsViewModel(
    * goes is not decided here either, because the browser is what moves.
    */
   fun open(document: RecentDocument, onFolder: (String) -> Unit, onDocument: (String) -> Unit) {
-    if (document.kind == WorkspaceEntryKind.DIRECTORY) onFolder(document.path) else onDocument(document.path)
+    if (document.kind != WorkspaceEntryKind.DIRECTORY) return onDocument(document.path)
+    onFolder(document.path)
   }
 
   /**

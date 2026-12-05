@@ -1,0 +1,143 @@
+appId: com.jupydroid.app
+---
+# The whole docker surface in a real terminal: a timed pull, a run that `apk add`s inside
+# the guest, a Dockerfile build whose CMD then runs, an interactive `-it` session, a web
+# framework served from inside a container and reached in the device's own browser, and
+# container state that survives a Space relaunch.
+#
+# **TABLET ONLY (SM-X216B):** the emulator ships no rootfs, so its terminal has no shell.
+# The terminal draws to a `Canvas`, so nothing here is asserted by Maestro text - the flow
+# redirects each command's output to `docker-demo.txt` and the driver reads it back with
+# `run-as`. Typed input queues on the pty - as long as nothing relays the pty while a
+# command still runs. Every non-interactive command therefore gets `< /dev/null`: the
+# sibling shim picks `relay_stream` over `relay_pty` and never drains fd 0, so a line typed
+# mid-command waits in the pty buffer for the prompt instead of being forwarded into a
+# still-running guest (the webbox build's long RUN step ate exactly such a line on the
+# first run). The `-it` section alone keeps the real pty - its guest prompt is the proof.
+- launchApp
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow: open-base-space.yaml
+- tapOn:
+    id: "launcher-card-NEW_TERMINAL"
+- extendedWaitUntil:
+    visible: "Tab: Terminal .*"
+    timeout: 300000
+- waitForAnimationToEnd:
+    timeout: 15000
+- takeScreenshot: 01-a-shell
+
+# Focus is taken, not waited for - `terminal-tablet.yaml` measured the first inputText's
+# leading keystrokes racing the IME's connection setup. A tap settles it before typing.
+- tapOn:
+    id: "terminal-input"
+
+# pull + images, timed: the transcript carries `pull=Ns` the commit body quotes.
+- inputText: "S=$(date +%s); docker pull alpine > docker-demo.txt 2>&1 < /dev/null; echo \"pullrc=$? pull=$(($(date +%s)-S))s\" >> docker-demo.txt"
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 120000
+- takeScreenshot: 02-pull
+
+- inputText: "docker images >> docker-demo.txt 2>&1 < /dev/null; echo imgsrc=$? >> docker-demo.txt"
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 20000
+
+# run + apk add inside the guest - the RUN-equivalent path, timed.
+- inputText: "S=$(date +%s); docker run alpine sh -c \"echo demo-magic-42 && apk add -q curl && curl --version | head -1\" >> docker-demo.txt 2>&1 < /dev/null; echo \"runrc=$? run=$(($(date +%s)-S))s\" >> docker-demo.txt"
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 120000
+- takeScreenshot: 03-run-with-apk
+
+# A Dockerfile written in the terminal, built, then its CMD runs under `docker run`.
+# \\n stays literal for printf - a real newline inside inputText is stripped by the
+# terminal's input field, which is what merged this line the first time it ran.
+- inputText: "mkdir -p pybox; printf 'FROM alpine\\nRUN apk add -q curl\\nCMD curl --version\\n' > pybox/Dockerfile; S=$(date +%s); docker build -t pybox pybox >> docker-demo.txt 2>&1 < /dev/null; echo \"buildrc=$? build=$(($(date +%s)-S))s\" >> docker-demo.txt"
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 240000
+- takeScreenshot: 04-build
+
+- inputText: "docker run pybox >> docker-demo.txt 2>&1 < /dev/null; echo pyboxrc=$? >> docker-demo.txt"
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 90000
+- takeScreenshot: 05-pybox-runs-its-cmd
+
+# `-it` is decided by the pty, not the flags the front drops: the guest's `sh` prompt must
+# be on screen, and the guest writes into its own rootfs for the driver to read back.
+- inputText: "docker run -it alpine sh"
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 60000
+- takeScreenshot: 06-it-prompt
+- inputText: "echo it-magic-42 > /root/it-proof.txt"
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 10000
+- inputText: "exit"
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 10000
+- takeScreenshot: 07-back-at-the-space-shell
+
+# The complete experience: a second image carries a web framework, `docker run` serves it in
+# the background (there is no daemon to `-d` against - the Space shell's own job control is
+# the detach), and the device browser then loads the page over the device's own loopback -
+# proot shares the network stack, so no forwarding exists to set up. `--break-system-packages`
+# because the alpine image's pip is externally managed.
+- inputText: "mkdir -p webbox; printf 'FROM alpine\\nRUN apk add -q python3 py3-pip && pip install -q --break-system-packages fastapi uvicorn\\nCOPY app.py /app.py\\nCMD uvicorn app:app --host 0.0.0.0 --port 8137\\n' > webbox/Dockerfile; printf 'from fastapi import FastAPI\\nfrom fastapi.responses import HTMLResponse\\napp = FastAPI()\\n@app.get(\"/\", response_class=HTMLResponse)\\ndef hello():\\n    return \"<h1>web-hello-from-docker-42</h1>\"\\n' > webbox/app.py; S=$(date +%s); docker build -t webbox webbox >> docker-demo.txt 2>&1 < /dev/null; echo \"webboxrc=$? web=$(($(date +%s)-S))s\" >> docker-demo.txt"
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 300000
+- takeScreenshot: 08-webbox-build
+
+# The server goes up in the background - the Space shell's own job control is the detach
+# (there is no daemon for `-d`). The probe runs from the Space, not the guest: an answer on
+# 127.0.0.1:8137 proves the container's server is reachable the way every device app would
+# reach it - proot shares the network stack, so no forwarding exists to set up.
+- inputText: "docker run webbox >> docker-demo.txt 2>&1 < /dev/null &"
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 20000
+- inputText: "sleep 15; wget -T 10 -qO- http://127.0.0.1:8137 >> docker-demo.txt 2>&1 || python3 -c 'import urllib.request;print(urllib.request.urlopen(\"http://127.0.0.1:8137\",timeout=10).read().decode())' >> docker-demo.txt 2>&1; echo webrc=$? >> docker-demo.txt; echo PHASE1 >> docker-demo.txt"
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 60000
+- takeScreenshot: 09-webbox-serving
+
+# The frame a human looks at: the rendered page, not a log line. 127.0.0.1 literally -
+# `localhost` can resolve to ::1, which the IPv4-only `0.0.0.0` bind does not answer.
+- openLink: "http://127.0.0.1:8137"
+- waitForAnimationToEnd:
+    timeout: 15000
+- takeScreenshot: 10-browser-reaches-the-container
+
+# Persistence across a Space death: the containers live under the Space's home, so a
+# process restart leaves images + installed containers + the build's cache exactly where
+# they were.
+- stopApp
+- launchApp
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow: open-base-space.yaml
+- tapOn:
+    id: "launcher-card-NEW_TERMINAL"
+- extendedWaitUntil:
+    visible: "Tab: Terminal .*"
+    timeout: 300000
+- waitForAnimationToEnd:
+    timeout: 15000
+- takeScreenshot: 11-a-shell-again
+- tapOn:
+    id: "terminal-input"
+- inputText: "docker images >> docker-demo.txt 2>&1 < /dev/null; docker ps -a >> docker-demo.txt 2>&1 < /dev/null; docker run pybox echo relaunch-magic >> docker-demo.txt 2>&1 < /dev/null; echo \"relaunchrc=$?\" >> docker-demo.txt; echo DONE >> docker-demo.txt"
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 120000
+- hideKeyboard
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 12-relaunch-state-persists

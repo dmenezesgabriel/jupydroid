@@ -2,6 +2,7 @@ package com.jupydroid.app.ui.shell
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Terminal
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.setValue
@@ -13,8 +14,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.jupydroid.app.theme.JupyterDroidTheme
 import com.jupydroid.app.ui.AtFontScale
+import com.jupydroid.app.ui.setThemedContent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -43,12 +44,14 @@ class MoreRailFontScaleTest {
     val ratio: Float get() = glyph.value / labelLine.value
   }
 
-  private fun showRow() = compose.setContent {
-    JupyterDroidTheme {
-      AtFontScale(fontScale) {
-        scaled = LocalDensity.current
-        MoreRailRow(LABEL, Icons.Filled.Terminal, onClick = {})
-      }
+  private fun showRow() = compose.setThemedContent { ShownRow() }
+
+  /** The row, in the environment [rowAt] re-scales between readings. */
+  @Composable
+  private fun ShownRow() {
+    AtFontScale(fontScale) {
+      scaled = LocalDensity.current
+      MoreRailRow(LABEL, Icons.Filled.Terminal, onClick = {})
     }
   }
 

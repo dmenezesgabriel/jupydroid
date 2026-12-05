@@ -15,4 +15,4 @@ import androidx.compose.ui.unit.dp
  * width at all: `ListDetailSceneStrategy` draws one entry and the list's rows never enter the
  * tree - what `TwoPaneLayoutTest` records of the runs before the size was stated.
  */
-internal fun windowFor(twoPane: Boolean): DpSize = if (twoPane) DpSize(900.dp, 800.dp) else DpSize(360.dp, 720.dp)
+internal fun windowFor(twoPane: Boolean): DpSize = DpSize(900.dp, 800.dp).takeIf { twoPane } ?: DpSize(360.dp, 720.dp)

@@ -1,5 +1,41 @@
---- a/src/tracee/event.c
-+++ b/src/tracee/event.c
+--- a/src/extension/fake_id0/fake_id0.c	2023-05-13 04:08:11.000000000 -0300
++++ b/src/extension/fake_id0/fake_id0.c	2026-11-29 11:55:55.096030886 -0300
+@@ -601,9 +601,12 @@
+ 	case PR_fchownat: {
+ 		word_t result;
+ 
+-		/* Override only permission errors.  */
++		/* Override only permission errors; under a seccomp
++		 * filter that traps, the skipped call answers -ENOSYS
++		 * for the same lack of privilege an -EPERM reports,
++		 * so refuse it the same way.  */
+ 		result = peek_reg(tracee, CURRENT, SYSARG_RESULT);
+-		if ((int) result != -EPERM)
++		if ((int) result != -EPERM && (int) result != -ENOSYS)
+ 			return 0;
+ 
+ 		/* Force success if the tracee was supposed to have
+--- a/src/syscall/sysnums-arm64.h	2026-11-29 11:55:55.086513567 -0300
++++ b/src/syscall/sysnums-arm64.h	2026-11-29 11:55:55.095977018 -0300
+@@ -264,5 +264,6 @@
+ 	[ 275 ] = PR_sched_getattr,
+ 	[ 276 ] = PR_renameat2,
+ 	[ 291 ] = PR_statx,
++	[ 293 ] = PR_rseq,
+         [ 435 ] = PR_clone3,
+ };
+--- a/src/syscall/sysnums.list	2026-11-29 11:55:55.086649298 -0300
++++ b/src/syscall/sysnums.list	2026-11-29 11:55:55.095936549 -0300
+@@ -258,6 +258,7 @@
+ SYSNUM(request_key)
+ SYSNUM(restart_syscall)
+ SYSNUM(rmdir)
++SYSNUM(rseq)
+ SYSNUM(rt_sigaction)
+ SYSNUM(rt_sigpending)
+ SYSNUM(rt_sigprocmask)
+--- a/src/tracee/event.c	2026-11-29 11:55:55.089012794 -0300
++++ b/src/tracee/event.c	2026-11-29 11:56:07.260482601 -0300
 @@ -27,6 +27,7 @@
  #include <sys/types.h>  /* waitpid(2), */
  #include <sys/wait.h>   /* waitpid(2), */
@@ -8,24 +44,37 @@
  #include <unistd.h>     /* fork(2), chdir(2), getpid(2), */
  #include <string.h>     /* strcmp(3), */
  #include <errno.h>      /* errno(3), */
-@@ -388,6 +389,113 @@
+@@ -388,6 +389,155 @@
  }
  
  /**
-+ * Whether a seccomp-trapped syscall is one only a loader's startup can
-+ * issue: the optional calls glibc's ld.so makes before any preload
-+ * constructor can arm a SIGSYS handler (set_robust_list, rseq).  The
-+ * set is the whole refused set of one complete startup trace, derived
-+ * once - package code cannot run inside that window, so nothing a
-+ * package does can ever need a case here.  Every later refusal is the
-+ * guest's own SIGSYS handler's to answer with ENOSYS, or ENOSYS-only
-+ * under PROOT_SIGSYS_ENOSYS.
++ * Whether a seccomp trap should be answered instead of delivered.  Two
++ * kinds of syscall qualify:
++ *
++ * - the optional calls a loader's startup can issue before any preload
++ *   constructor can arm a SIGSYS handler (set_robust_list, rseq): the
++ *   whole refused set of one complete startup trace, derived once -
++ *   package code cannot run inside that window;
++ *
++ * - the identity calls Android's app-domain filter traps that an
++ *   extension already emulates (setfsuid, setfsgid under --change-id):
++ *   answering routes the skipped call through fake_id0's sysexit stage,
++ *   which overrides the -ENOSYS with its emulated result, where a
++ *   delivered SIGSYS only reaches the tracee when its own handler is
++ *   armed - under a zsh spawned by jupyter_server the delivery kills
++ *   the process outright.
++ *
++ * Every later refusal outside the set is the guest's own SIGSYS
++ * handler's to answer with ENOSYS, or ENOSYS-only under
++ * PROOT_SIGSYS_ENOSYS.
 + */
 +static bool seccomp_trap_is_enosys_safe(Sysnum sysnum)
 +{
 +	switch (sysnum) {
 +	case PR_set_robust_list:
 +	case PR_rseq:
++	case PR_setfsuid:
++	case PR_setfsgid:
 +		return true;
 +	default:
 +		return false;
@@ -39,22 +88,51 @@
 + * even under PROOT_SIGSYS_ENOSYS.  @arch_nr is the raw number the kernel
 + * reports (-1 likewise); si_syscall is the architecture's own number - on
 + * arm64 the one in x8 - which is also what get_sysnum translates.
++ * @regs_ready is true only when the tracee's register bank was fetched,
++ * which the ENOSYS answer needs before it can be written back.
 + */
-+static Sysnum seccomp_trap_sysnum(Tracee *tracee, int *arch_nr, bool *is_seccomp)
++static Sysnum seccomp_trap_sysnum(Tracee *tracee, int *arch_nr, bool *is_seccomp, bool *regs_ready)
 +{
 +	siginfo_t siginfo;
 +
 +	*arch_nr = -1;
 +	*is_seccomp = false;
++	*regs_ready = false;
 +	if (ptrace(PTRACE_GETSIGINFO, tracee->pid, NULL, &siginfo) < 0)
 +		return PR_void;
 +	if (siginfo.si_code != SYS_SECCOMP)
 +		return PR_void;
 +	*is_seccomp = true;
++	*arch_nr = siginfo.si_syscall;
 +	if (fetch_regs(tracee) < 0)
 +		return PR_void;
-+	*arch_nr = siginfo.si_syscall;
++	*regs_ready = true;
 +	return get_sysnum(tracee, CURRENT);
++}
++
++/**
++ * Answer a suppressed seccomp trap the way the guest's own SIGSYS handler
++ * would: -ENOSYS in the result register.  SECCOMP_RET_TRAP skips the
++ * syscall, and the kernel's rollback does not promise -ENOSYS there - on
++ * arm64 it restores x0 to the call's first argument, which for clone3(2)
++ * is a pointer a libc cannot tell from a tid.  Snapshot CURRENT as
++ * ORIGINAL first so push_regs()' restore pass is a no-op, then poke only
++ * the result register (seccomp(2); ADR-0166).
++ *
++ * The notify_extensions() call runs each extension's exit stage over the
++ * skipped call: a trap-fired syscall produces no syscall-exit stop, so
++ * without it an emulator like fake_id0 never sees the denial it exists to
++ * refine - `apt` dies on setgroups(2) returning -ENOSYS under
++ * --change-id.  -ENOSYS is poked first because that stage reads the
++ * CURRENT result to decide whether to override.
++ */
++static int seccomp_trap_answer_enosys(Tracee *tracee)
++{
++	save_current_regs(tracee, ORIGINAL);
++	poke_reg(tracee, SYSARG_RESULT, (word_t) -ENOSYS);
++	(void) notify_extensions(tracee, SYSCALL_EXIT_START, 0, 0);
++	(void) notify_extensions(tracee, SYSCALL_EXIT_END, 0, 0);
++	return push_regs(tracee);
 +}
 +
 +/* The most an exec environment is expected to reach; a longer one
@@ -122,7 +200,7 @@
   * For kernels >= 4.8.0
   * Handle the current event (@tracee_status) of the given @tracee.
   * This function returns the "computed" signal that should be used to
-@@ -581,11 +689,17 @@
+@@ -581,11 +731,17 @@
  			break;
  
  		case SIGTRAP | PTRACE_EVENT_VFORK_DONE << 8:
@@ -141,36 +219,44 @@
  		case SIGSTOP:
  			/* Stop this tracee until PRoot has received
  			 * the EVENT_*FORK|CLONE notification.  */
-@@ -602,6 +716,44 @@
+@@ -602,6 +758,52 @@
  			}
  			break;
  
 +		case SIGSYS: {
 +			int arch_nr;
-+			bool is_seccomp;
-+			Sysnum sysnum = seccomp_trap_sysnum(tracee, &arch_nr, &is_seccomp);
++			bool is_seccomp, regs_ready, answer_enosys;
++			Sysnum sysnum = seccomp_trap_sysnum(tracee, &arch_nr,
++							   &is_seccomp, &regs_ready);
 +
-+			/* Dropping the signal leaves the ENOSYS the kernel
-+			 * already set standing - what a guest SIGSYS handler
-+			 * returning normally does, without the round trip
-+			 * through it.  PROOT_SIGSYS_ENOSYS asks for that on
-+			 * every seccomp trap, for a libc whose signal path
-+			 * cannot survive delivery (measured on glibc under
-+			 * threads by GlibcPythonWheelProbeDeviceTest); the
-+			 * rest keep the handler.  The variable is read on the
-+			 * tracer's own environment for a whole traced tree,
++			answer_enosys = is_seccomp && regs_ready &&
++			    (getenv("PROOT_SIGSYS_ENOSYS") != NULL ||
++			     tracee_sigsys_enosys(tracee) == SIGSYS_ENOSYS_PRESENT ||
++			     seccomp_trap_is_enosys_safe(sysnum));
++
++			/* A seccomp trap is not an ENOSYS by itself: the
++			 * syscall never ran, so the result register holds
++			 * whatever the kernel's rollback left - on arm64 the
++			 * call's first argument, which clone3(2)'s caller
++			 * cannot tell from a tid.  Suppression therefore has
++			 * to write -ENOSYS before the signal is dropped, the
++			 * same value the guest's SIGSYS handler would return
++			 * (seccomp(2); ADR-0166).  PROOT_SIGSYS_ENOSYS asks
++			 * for that on every seccomp trap, for a libc whose
++			 * signal path cannot survive delivery (measured on
++			 * glibc under threads by
++			 * GlibcPythonWheelProbeDeviceTest); the rest keep the
++			 * handler.  The variable is read on
++			 * the tracer's own environment for a whole traced tree,
 +			 * and on the tracee's for one program - a kernelspec's
 +			 * env reaches only the tracee.  The loader's startup
 +			 * pair is ENOSYS-safe for everyone - no handler is
 +			 * armed yet.  */
-+			if (is_seccomp &&
-+			    (getenv("PROOT_SIGSYS_ENOSYS") != NULL ||
-+			     tracee_sigsys_enosys(tracee) == SIGSYS_ENOSYS_PRESENT ||
-+			     seccomp_trap_is_enosys_safe(sysnum))) {
++			if (answer_enosys && seccomp_trap_answer_enosys(tracee) == 0) {
 +				signal = 0;
 +				VERBOSE(tracee, 1,
-+					"vpid %" PRIu64 ": suppressed SIGSYS for "
-+					"%s; ENOSYS stands",
++					"vpid %" PRIu64 ": answered ENOSYS for "
++					"%s; SIGSYS suppressed",
 +					tracee->vpid, stringify_sysnum(sysnum));
 +			}
 +			else {
@@ -186,8 +272,8 @@
  		default:
  			/* Deliver this signal as-is.  */
  			break;
---- a/src/tracee/tracee.h
-+++ b/src/tracee/tracee.h
+--- a/src/tracee/tracee.h	2026-11-29 11:55:55.089161229 -0300
++++ b/src/tracee/tracee.h	2026-11-29 11:55:55.095899584 -0300
 @@ -226,6 +226,15 @@
  	/* Ensure the sysexit stage is always hit under seccomp.  */
  	bool sysexit_pending;
@@ -204,22 +290,3 @@
  
  	/**********************************************************************
  	 * Shared or private resources, depending on the CLONE_FS/VM flags.   *
---- a/src/syscall/sysnums.list
-+++ b/src/syscall/sysnums.list
-@@ -258,6 +258,7 @@
- SYSNUM(request_key)
- SYSNUM(restart_syscall)
- SYSNUM(rmdir)
-+SYSNUM(rseq)
- SYSNUM(rt_sigaction)
- SYSNUM(rt_sigpending)
- SYSNUM(rt_sigprocmask)
---- a/src/syscall/sysnums-arm64.h
-+++ b/src/syscall/sysnums-arm64.h
-@@ -264,5 +264,6 @@
- 	[ 275 ] = PR_sched_getattr,
- 	[ 276 ] = PR_renameat2,
- 	[ 291 ] = PR_statx,
-+	[ 293 ] = PR_rseq,
-         [ 435 ] = PR_clone3,
- };

@@ -81,7 +81,10 @@ class NotebookCellEdits(
    */
   fun setAllHeadingsCollapsed(collapsed: Boolean) {
     uiState.update {
-      val folded = if (collapsed) it.withAllHeadingsCollapsed() else it.withAllHeadingsExpanded()
+      val folded = when (collapsed) {
+        true -> it.withAllHeadingsCollapsed()
+        false -> it.withAllHeadingsExpanded()
+      }
       folded.recording(before = it)
     }
     save.schedule()
@@ -202,7 +205,7 @@ class NotebookCellEdits(
     val before = uiState.value
     val cell = before.cells.firstOrNull { it.id == cellId } ?: return
     if (cell.source != expectedSource || cell.source == source) return
-    val on = if (cellId in before.selectedCellIds) before else before.withSelectionCollapsed().withCellSelected(cellId)
+    val on = before.withHeadOn(cellId)
     uiState.value = on.withSource(cellId, source).recording(before = before).withSearchRecomputed()
     save.schedule()
   }
@@ -247,7 +250,7 @@ fun NotebookCellEdits.cellsRenamed(cellId: String, sources: Map<String, String>,
   val moved = sources.keys.any { id -> before.cells.firstOrNull { it.id == id }?.source != askedSources[id] }
   val identical = before.cells.none { cell -> cell.id in sources && cell.source != sources[cell.id] }
   if (moved || identical) return
-  val on = if (cellId in before.selectedCellIds) before else before.withSelectionCollapsed().withCellSelected(cellId)
+  val on = before.withHeadOn(cellId)
   uiState.value = on.withSources(sources).recording(before = before).withSearchRecomputed()
   save.schedule()
 }
@@ -294,4 +297,42 @@ fun NotebookCellEdits.appendCell(kind: CellKind): String = insertCellAt(uiState.
  */
 fun NotebookCellEdits.renameFailed(message: String) {
   uiState.update { it.copy(renameOutcome = RenameOutcome((it.renameOutcome?.tick ?: 0) + 1, message)) }
+}
+
+/**
+ * The asked-for field has the caret - [EditorUiState.cellTakingCaret] is a one-shot like
+ * [EditorUiState.caretLanding]: consumed by whoever applies it, or the cell recomposing on a
+ * scroll would yank the caret back minutes after the chord.
+ */
+fun NotebookCellEdits.caretTaken() {
+  uiState.update { it.copy(cellTakingCaret = null) }
+}
+
+/**
+ * `notebook:move-cursor-heading-above-or-collapse` - `ArrowLeft` in command mode.
+ *
+ * Here rather than on [NotebookCellSelection], whose rule is "nothing here schedules a save":
+ * the collapse this can make writes `jp-MarkdownHeadingCollapsed` to the file, so it needs the
+ * save the selection object does not have. The save itself is gated on `cells` changing - a jump
+ * or a bare deselect writes nothing - which is [revealCell]'s own shape: mostly a selection
+ * command that sometimes touches a persisted flag.
+ */
+fun NotebookCellEdits.selectHeadingAboveOrCollapse() {
+  val before = uiState.value
+  val after = before.withHeadingAboveOrCollapsed()
+  if (after === before) return
+  uiState.value = after
+  if (after.cells !== before.cells) save.schedule()
+}
+
+/**
+ * `notebook:move-cursor-heading-below-or-expand` - `ArrowRight` in command mode, the mirror of
+ * [selectHeadingAboveOrCollapse]: the expand it can make is the same persisted flag.
+ */
+fun NotebookCellEdits.selectHeadingBelowOrExpand() {
+  val before = uiState.value
+  val after = before.withHeadingBelowOrExpanded()
+  if (after === before) return
+  uiState.value = after
+  if (after.cells !== before.cells) save.schedule()
 }

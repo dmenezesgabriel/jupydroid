@@ -49,11 +49,16 @@ private fun archiveTarget(dir: File, nowMillis: Long): File {
   val stamp = ARCHIVE_STAMP.format(Instant.ofEpochMilli(nowMillis))
   var suffix = 1
   while (true) {
-    val name = "jupyter_server-$stamp" + if (suffix == 1) ".log" else "-$suffix.log"
-    val candidate = File(dir, name)
+    val candidate = File(dir, "jupyter_server-$stamp" + suffixLabel(suffix))
     if (!candidate.exists()) return candidate
     suffix++
   }
+}
+
+/** The first archive of a stamp takes `.log`; a second in the same second takes `-2`, `-3`. */
+private fun suffixLabel(suffix: Int): String {
+  if (suffix == 1) return ".log"
+  return "-$suffix.log"
 }
 
 /** The UTC day an archive's stamp names, or null for a name that is not a run's archive. */

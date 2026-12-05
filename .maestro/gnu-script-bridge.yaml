@@ -1,0 +1,75 @@
+appId: com.jupydroid.app
+---
+# A fresh `%pip` console script answers by name in a terminal that was ALREADY OPEN when the
+# install ran: the bridge's inotify watch mirrored it into `/gnu-bin`, which the terminal's PATH
+# already named (app/src/main/java/com/jupydroid/app/data/space/GnuConsoleScriptBridge.kt).
+#
+# TABLET ONLY (SM-X216B): a cell runs - `%pip` needs the real kernel, and on x86_64 the app
+# falls back to FakeKernelGateway. The terminal draws to a `Canvas`, so nothing here is asserted
+# by Maestro text - the flow redirects the script's output to a file and the driver reads it back.
+- launchApp
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow: open-base-space.yaml
+
+# The terminal comes FIRST - the bridge must answer in a terminal that predates the install.
+- tapOn:
+    id: "launcher-card-NEW_TERMINAL"
+- extendedWaitUntil:
+    visible: "Tab: Terminal .*"
+    timeout: 300000
+- waitForAnimationToEnd:
+    timeout: 15000
+- takeScreenshot: 01-terminal-before-install
+
+# Now the install, from a cell: pyflakes is small, pure-Python and ships a console script.
+- tapOn: "New"
+- extendedWaitUntil:
+    visible: "New notebook"
+    timeout: 5000
+- tapOn: "New notebook"
+- extendedWaitUntil:
+    visible: "Untitled.ipynb"
+    timeout: 10000
+- tapOn: "Untitled.ipynb"
+- extendedWaitUntil:
+    visible: "\\[ \\]:"
+    timeout: 30000
+- runFlow:
+    file: focus-cell.yaml
+    env:
+      CELL_INDEX: 0
+- inputText: "%pip install pyflakes"
+- hideKeyboard
+- tapOn:
+    text: "Run cell"
+    index: 0
+# pyflakes resolves against PyPI, so the floor is a network round trip; "already satisfied" is
+# the same verdict a second run prints - the magics driver's own oracle shape, multiline output
+# and all.
+- extendedWaitUntil:
+    visible:
+      text: "[\\s\\S]*(Successfully installed pyflakes|Requirement already satisfied: pyflakes)[\\s\\S]*"
+      childOf: {text: "Cell output", index: 0}
+    timeout: 300000
+- takeScreenshot: 02-pip-installed-in-a-cell
+
+# Back to the terminal that was open the whole time; the new script must resolve by name there.
+- tapOn:
+    text: "Tab: Terminal.*"
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 03-back-in-the-open-terminal
+# Focus is taken, not waited for - the console-scripts flow measured leading keystrokes eaten by
+# the IME's own connection setup on this device.
+- tapOn:
+    id: "terminal-input"
+- inputText: "pyflakes --version > pyflakes-version.txt 2>&1"
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 20000
+- inputText: "echo rc=$? >> pyflakes-version.txt"
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: 04-pyflakes-by-name-in-the-open-terminal

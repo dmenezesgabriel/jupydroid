@@ -32,8 +32,11 @@ appId: com.jupydroid.app
 - takeScreenshot: 01-one-match-far-down-a-long-file
 # --- the tap, and where it lands ----------------------------------------------------------------
 - tapOn: "Line 47, MARKER_47 = \"the cat is on line forty-seven\""
+# The editor opened, proven by the file it opened rather than by a control on a bar: the back arrow
+# this flow used is drawn only where there is one pane, and "Notebook actions" is the notebook's
+# bar, which a file does not have. The file's own text is one node on either layout.
 - extendedWaitUntil:
-    visible: "Back to files"
+    visible: "(?s).*MARKER_47.*"
     timeout: 10000
 # **This assertion cannot tell where the editor is scrolled to, and the first run of this flow
 # proved it.** The editor is one node carrying the whole file, so `(?s).*MARKER_47.*` matched while

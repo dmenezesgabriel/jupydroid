@@ -73,6 +73,18 @@ class BaseSpaceInstallerTest {
     assertTrue(kernelJson, "\"$GNU_INTERPRETER\"" in kernelJson)
   }
 
+  /**
+   * The proot command line binds the Space's `dev-shm` over guest `/dev/shm`, and `-b` fails on a
+   * missing source - so an install leaves the writable dirs in place too, for the callers that
+   * launch a process in base without a server start to `SpaceDirs.ensure()` first.
+   */
+  @Test
+  fun install_leavesTheWritableDirsAProcessNeeds() = runTest {
+    val installed = installer(version = 1).installIfNeeded()
+
+    assertTrue(File(installed.baseDir, "dev-shm").isDirectory)
+  }
+
   /** Base's server-less callers (`PythonRunner`) run pip with no server start to write it. */
   @Test
   fun install_writesBasesOwnPipConf() = runTest {
@@ -149,12 +161,19 @@ class BaseSpaceInstallerTest {
       "pkgs/lib/python3.12/site-packages/tabulate/__init__.py",
       ".jupydroid/notebooks-migrated",
       "config.json",
-    ).map { File(baseDir, it).apply { parentFile!!.mkdirs() } }
+    ).map { keptEntry(baseDir, it) }
     kept.forEach { it.writeText("the Space's own") }
 
     installer(version = 2, baseDir = baseDir).installIfNeeded()
 
     kept.forEach { assertEquals("$it", "the Space's own", it.readText()) }
+  }
+
+  /** A file the Space owns, planted under [baseDir] so an upgrade can be shown to keep it. */
+  private fun keptEntry(baseDir: File, path: String): File {
+    val file = File(baseDir, path)
+    file.parentFile!!.mkdirs()
+    return file
   }
 
   /** A link in the old image is unlinked, never walked: its target can be the workspace or shared storage. */

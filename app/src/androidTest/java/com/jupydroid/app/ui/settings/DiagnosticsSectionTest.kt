@@ -2,6 +2,7 @@ package com.jupydroid.app.ui.settings
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -16,10 +17,10 @@ import com.jupydroid.app.data.fake.FakeErrorLog
 import com.jupydroid.app.data.fake.FakeErrorLogSharer
 import com.jupydroid.app.domain.model.ErrorLogEntry
 import com.jupydroid.app.domain.model.ErrorLogKind
-import com.jupydroid.app.theme.JupyterDroidTheme
 import com.jupydroid.app.ui.AtFontScale
 import com.jupydroid.app.ui.PHONE_WIDTH
 import com.jupydroid.app.ui.isCut
+import com.jupydroid.app.ui.setThemedContent
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -42,12 +43,15 @@ class DiagnosticsSectionTest {
 
   private fun show(fontScale: Float = 1f) {
     val viewModel = DiagnosticsViewModel(log, sharer)
-    compose.setContent {
-      JupyterDroidTheme {
-        // A `Column`, as Settings lays the section out: in a `Box` the rows stack and the last one takes every click.
-        Column(Modifier.requiredWidth(PHONE_WIDTH)) { AtFontScale(fontScale) { DiagnosticsSection(viewModel) } }
-      }
+    compose.setThemedContent {
+      // A `Column`, as Settings lays the section out: in a `Box` the rows stack and the last one takes every click.
+      Column(Modifier.requiredWidth(PHONE_WIDTH)) { DiagnosticsAt(fontScale, viewModel) }
     }
+  }
+
+  @Composable
+  private fun DiagnosticsAt(fontScale: Float, viewModel: DiagnosticsViewModel) {
+    AtFontScale(fontScale) { DiagnosticsSection(viewModel) }
   }
 
   private fun sizeText() = byteSizeText(runBlocking { log.summary().sizeBytes })

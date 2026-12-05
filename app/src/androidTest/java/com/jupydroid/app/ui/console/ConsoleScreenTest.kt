@@ -1,23 +1,16 @@
 package com.jupydroid.app.ui.console
 
-import android.content.Context
-import android.graphics.Bitmap
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
-import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import com.jupydroid.app.data.fake.FakeEditorSettingsRepository
 import com.jupydroid.app.data.fake.FakeKernelGateway
 import com.jupydroid.app.data.fake.FakeWorkspaceRepository
@@ -31,8 +24,9 @@ import com.jupydroid.app.domain.port.KernelEvent
 import com.jupydroid.app.domain.port.KernelGateway
 import com.jupydroid.app.domain.port.KernelSession
 import com.jupydroid.app.domain.port.WorkspaceRepository
-import com.jupydroid.app.theme.JupyterDroidTheme
+import com.jupydroid.app.ui.captureEvidencePng
 import com.jupydroid.app.ui.editor.NotebookKernelSession
+import com.jupydroid.app.ui.setThemedContent
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -40,8 +34,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.File
-import java.io.FileOutputStream
 import java.time.Instant
 
 /**
@@ -128,7 +120,7 @@ class ConsoleScreenTest {
     compose.onAllNodesWithText("1 + 1").assertCountEquals(0)
   }
 
-  /** Real on-device evidence: a PNG of the whole screen. */
+  /** Real on-device evidence: a PNG of the whole screen, captured by the suite's own fixture. */
   @Test
   fun capturesTheScreenScreenshotForEvidence() {
     showConsole(consoleViewModel())
@@ -136,16 +128,7 @@ class ConsoleScreenTest {
     compose.onNodeWithContentDescription("Run").performClick()
     compose.onAllNodesWithText("1 + 1").assertCountEquals(2)
 
-    val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
-    val context = ApplicationProvider.getApplicationContext<Context>()
-    val file = File(context.getExternalFilesDir(null), EVIDENCE_FILE_NAME)
-    FileOutputStream(file).use { out -> bitmap.compress(Bitmap.CompressFormat.PNG, PNG_QUALITY, out) }
-    assertEquals("expected a non-empty screenshot at ${file.absolutePath}", true, file.length() > 0)
-
-    val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
-    automation.executeShellCommand("cp ${file.absolutePath} /sdcard/$EVIDENCE_FILE_NAME").use {
-      it.fileDescriptor.let { fd -> java.io.FileInputStream(fd).use { stream -> stream.readBytes() } }
-    }
+    compose.captureEvidencePng(EVIDENCE_FILE_NAME)
   }
 
   /** A traceback's path to a workspace file opens it from the Console, as from a notebook. */
@@ -175,17 +158,15 @@ class ConsoleScreenTest {
     workspaceRepository: WorkspaceRepository = FakeWorkspaceRepository(),
     openDocument: (String) -> Unit = {},
   ) {
-    compose.setContent {
-      JupyterDroidTheme {
-        ConsoleScreen(
-          viewModel = viewModel,
-          editorSettingsRepository = editorSettingsRepository,
-          sessionPath = "Analysis.ipynb",
-          workspaceRepository = workspaceRepository,
-          openDocument = openDocument,
-          onGoToFolder = {},
-        )
-      }
+    compose.setThemedContent {
+      ConsoleScreen(
+        viewModel = viewModel,
+        editorSettingsRepository = editorSettingsRepository,
+        sessionPath = "Analysis.ipynb",
+        workspaceRepository = workspaceRepository,
+        openDocument = openDocument,
+        onGoToFolder = {},
+      )
     }
   }
 
@@ -203,7 +184,6 @@ class ConsoleScreenTest {
       kernelName = "python3",
       serverSessionId = "ss1",
     )
-    const val PNG_QUALITY = 100
     const val EVIDENCE_FILE_NAME = "console-screen.png"
     const val TIMEOUT_MILLIS = 5_000L
 

@@ -12,6 +12,7 @@ import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import com.jupydroid.extension.api.FocusRingIconButton
 
 /**
@@ -59,25 +60,41 @@ internal fun DebuggerControlBar(
   BottomAppBar(modifier = modifier.imePadding()) {
     // Disabled for the length of one DAP round trip - a second tap before the kernel reports
     // where it landed would send a stale command for a stop it has already left.
-    FocusRingIconButton(onClick = onContinue, enabled = !stepping) {
-      Icon(Icons.Filled.PlayArrow, contentDescription = "Continue")
-    }
-    FocusRingIconButton(onClick = onNext, enabled = !stepping) {
-      Icon(Icons.Filled.SkipNext, contentDescription = "Step over")
-    }
-    FocusRingIconButton(onClick = onStepIn, enabled = !stepping) {
-      Icon(Icons.Filled.ArrowDownward, contentDescription = "Step into")
-    }
-    FocusRingIconButton(onClick = onStepOut, enabled = !stepping) {
-      Icon(Icons.Filled.ArrowUpward, contentDescription = "Step out")
-    }
-    FocusRingIconButton(onClick = onTerminate) {
-      Icon(Icons.Filled.Stop, contentDescription = "Terminate")
-    }
+    DebugControl(glyph = Icons.Filled.PlayArrow, description = "Continue", onClick = onContinue, enabled = !stepping)
+    DebugControl(glyph = Icons.Filled.SkipNext, description = "Step over", onClick = onNext, enabled = !stepping)
+    DebugControl(
+      glyph = Icons.Filled.ArrowDownward,
+      description = "Step into",
+      onClick = onStepIn,
+      enabled = !stepping,
+    )
+    DebugControl(
+      glyph = Icons.Filled.ArrowUpward,
+      description = "Step out",
+      onClick = onStepOut,
+      enabled = !stepping,
+    )
+    DebugControl(glyph = Icons.Filled.Stop, description = "Terminate", onClick = onTerminate)
     if (onToggleVariables != null) {
-      FocusRingIconButton(onClick = onToggleVariables) {
-        Icon(Icons.AutoMirrored.Filled.List, contentDescription = SHOW_DEBUGGER_PANEL)
-      }
+      DebugControl(
+        glyph = Icons.AutoMirrored.Filled.List,
+        description = SHOW_DEBUGGER_PANEL,
+        onClick = onToggleVariables,
+      )
     }
+  }
+}
+
+/**
+ * One control of the bar: a glyph a thumb aims at and the name a screen reader and a Maestro flow
+ * read off the same node.
+ *
+ * A named unit rather than five copies of `FocusRingIconButton { Icon(…) }`, so the bar reads as
+ * the six commands it offers and a seventh is one line.
+ */
+@Composable
+private fun DebugControl(glyph: ImageVector, description: String, onClick: () -> Unit, enabled: Boolean = true) {
+  FocusRingIconButton(onClick = onClick, enabled = enabled) {
+    Icon(glyph, contentDescription = description)
   }
 }

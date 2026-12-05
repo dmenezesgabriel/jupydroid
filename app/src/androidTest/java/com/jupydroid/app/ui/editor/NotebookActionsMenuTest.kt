@@ -6,7 +6,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.jupydroid.app.theme.JupyterDroidTheme
+import com.jupydroid.app.ui.setThemedContent
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -243,23 +243,21 @@ class NotebookActionsMenuTest {
     onShowDebuggerPanel: (() -> Unit)? = null,
     exportState: ExportState = ExportState(offered = OFFERED_EXPORT_FORMATS),
   ) {
-    compose.setContent {
-      JupyterDroidTheme {
-        EditorTopBar(
-          canUndo = false,
-          canRedo = false,
-          onUndo = {},
-          onRedo = {},
-          onSetAllHeadingsCollapsed = { headingsSetTo += it },
-          tableOfContentsHeadings = tableOfContentsHeadings,
-          onTableOfContentsHeadingSelected = { tableOfContentsSelections += it },
-          onShowTableOfContentsPanel = onShowTableOfContentsPanel,
-          onShowDebuggerPanel = onShowDebuggerPanel,
-          exportState = exportState,
-          onExportPickerOpened = { exportPickerOpens++ },
-          onExportAs = { exportedAs += it },
-        )
-      }
+    compose.setThemedContent {
+      EditorTopBar(
+        canUndo = false,
+        canRedo = false,
+        onUndo = {},
+        onRedo = {},
+        onSetAllHeadingsCollapsed = { headingsSetTo += it },
+        tableOfContentsHeadings = tableOfContentsHeadings,
+        onTableOfContentsHeadingSelected = { tableOfContentsSelections += it },
+        onShowTableOfContentsPanel = onShowTableOfContentsPanel,
+        onShowDebuggerPanel = onShowDebuggerPanel,
+        exportState = exportState,
+        onExportPickerOpened = { exportPickerOpens++ },
+        onExportAs = { exportedAs += it },
+      )
     }
   }
 }

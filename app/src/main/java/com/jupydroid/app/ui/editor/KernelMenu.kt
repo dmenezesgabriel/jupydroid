@@ -124,6 +124,17 @@ internal fun notebookKernelCommands(
 internal fun KernelMenu(expanded: Boolean, onDismiss: () -> Unit, commands: NotebookKernelCommands) {
   var confirming by remember { mutableStateOf<RestartRequest?>(null) }
   var closeConfirming by remember { mutableStateOf(false) }
+  // What a confirmed restart means, named here rather than inside the dialog's callback, so the
+  // callback is one call and the choice of command is readable on its own.
+  val confirmRestart = { request: RestartRequest ->
+    confirming = null
+    when (request) {
+      RestartRequest.RESTART_AND_CLEAR -> commands.onRestartAndClear()
+      RestartRequest.RESTART_AND_RUN_TO_SELECTED -> commands.onRestartAndRunTo()
+      // The bar's own two buttons ask these, and they never reach this menu.
+      RestartRequest.RESTART, RestartRequest.RESTART_AND_RUN_ALL -> Unit
+    }
+  }
 
   DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
     // The reference's own labels throughout, ellipsis included - it is what says a row will ask.
@@ -229,15 +240,7 @@ internal fun KernelMenu(expanded: Boolean, onDismiss: () -> Unit, commands: Note
     RestartDialog(
       request = request,
       onDismiss = { confirming = null },
-      onConfirm = {
-        confirming = null
-        when (request) {
-          RestartRequest.RESTART_AND_CLEAR -> commands.onRestartAndClear()
-          RestartRequest.RESTART_AND_RUN_TO_SELECTED -> commands.onRestartAndRunTo()
-          // The bar's own two buttons ask these, and they never reach this menu.
-          RestartRequest.RESTART, RestartRequest.RESTART_AND_RUN_ALL -> Unit
-        }
-      },
+      onConfirm = { confirmRestart(request) },
     )
   }
 

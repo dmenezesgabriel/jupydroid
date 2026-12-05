@@ -1,5 +1,7 @@
 package com.jupydroid.app.ui.shell
 
+import com.jupydroid.app.ui.pluralOf
+
 /**
  * The two sentences a workspace replace says - the one it asks and the one it reports.
  *
@@ -59,10 +61,16 @@ private fun countedSentence(
   fileCount: Int,
   replaceValue: String,
 ): String {
-  val occurrence = if (occurrences == 1) "occurrence" else "occurrences"
-  val file = if (fileCount == 1) "file" else "files"
-  val with = if (replaceValue.isEmpty()) "" else " with '$replaceValue'"
+  val occurrence = pluralOf(occurrences, "occurrence")
+  val file = pluralOf(fileCount, "file")
+  val with = replacementSuffix(replaceValue)
   return "$verb $occurrences $occurrence across $fileCount $file$with$ends"
+}
+
+/** The ` with 'dog'` the sentence carries, and nothing when no replacement was typed. */
+private fun replacementSuffix(replaceValue: String): String {
+  if (replaceValue.isEmpty()) return ""
+  return " with '$replaceValue'"
 }
 
 /**

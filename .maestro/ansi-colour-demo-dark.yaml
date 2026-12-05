@@ -101,10 +101,9 @@ appId: com.jupydroid.app
     timeout: 2000
 - takeScreenshot: 01-the-notebook-draws-its-colours-in-dark
 
-# The Console, on the notebook's own kernel. The cell still has focus after Run, and a notebook in
-# edit mode draws the symbol row along its bottom instead of the kernel bar (`editorBottomBar`).
-# The keyboard is already down, so one `back` is edit mode's own exit to command mode.
-- back
+# The Console, on the notebook's own kernel. Tapping Run left the notebook in command mode, whose
+# top bar carries the kernel's own ⋮ ("Kernel actions"); a system `back` there closes the document's
+# tab rather than leaving edit mode, so the menu is opened from where it stands.
 - tapOn: "Kernel actions"
 - tapOn: "New Console for Notebook"
 - extendedWaitUntil:

@@ -7,7 +7,7 @@ import com.jupydroid.app.data.fake.FakeErrorLog
 import com.jupydroid.app.data.fake.FakeErrorLogSharer
 import com.jupydroid.app.data.fake.FakeExplorerSettingsRepository
 import com.jupydroid.app.data.fake.FakeExternalLinkOpener
-import com.jupydroid.app.data.fake.FakeHarnessScripts
+import com.jupydroid.app.data.fake.FakeInstallScripts
 import com.jupydroid.app.data.fake.FakeKernelSpecs
 import com.jupydroid.app.data.fake.FakeLanguageServerPort
 import com.jupydroid.app.data.fake.FakeLauncherSettingsRepository
@@ -17,7 +17,9 @@ import com.jupydroid.app.data.fake.FakePlatformNightMode
 import com.jupydroid.app.data.fake.FakeProcessExits
 import com.jupydroid.app.data.fake.FakeRemoteImageReader
 import com.jupydroid.app.data.fake.FakeSharedDocumentReader
+import com.jupydroid.app.data.fake.FakeSpaceEnvironmentCreation
 import com.jupydroid.app.data.fake.FakeSpaceEnvironments
+import com.jupydroid.app.data.fake.FakeSpaceKernelRegistration
 import com.jupydroid.app.data.fake.FakeSpaceRepository
 import com.jupydroid.app.data.fake.FakeSpaceServers
 import com.jupydroid.app.data.fake.FakeSpaceShell
@@ -37,7 +39,7 @@ import com.jupydroid.app.domain.port.ErrorLog
 import com.jupydroid.app.domain.port.ErrorLogSharer
 import com.jupydroid.app.domain.port.ExplorerSettingsRepository
 import com.jupydroid.app.domain.port.ExternalLinkOpener
-import com.jupydroid.app.domain.port.HarnessScripts
+import com.jupydroid.app.domain.port.InstallScripts
 import com.jupydroid.app.domain.port.KernelSpecs
 import com.jupydroid.app.domain.port.LanguageServerPort
 import com.jupydroid.app.domain.port.LauncherSettingsRepository
@@ -46,7 +48,9 @@ import com.jupydroid.app.domain.port.PlatformNightMode
 import com.jupydroid.app.domain.port.ProcessExits
 import com.jupydroid.app.domain.port.RemoteImageReader
 import com.jupydroid.app.domain.port.SharedDocumentReader
+import com.jupydroid.app.domain.port.SpaceEnvironmentCreation
 import com.jupydroid.app.domain.port.SpaceEnvironments
+import com.jupydroid.app.domain.port.SpaceKernelRegistration
 import com.jupydroid.app.domain.port.SpaceRepository
 import com.jupydroid.app.domain.port.SpaceServers
 import com.jupydroid.app.domain.port.SpaceShell
@@ -114,10 +118,20 @@ class AppContainer(
    */
   val spaceShell: SpaceShell = FakeSpaceShell(),
   /**
-   * The install script each catalog harness ships - APK data, so real on every device, the fake
-   * only where a test has no assets behind it.
+   * A project environment's create inside a Space - the `jupydroid-env` run with its progress
+   * streamed. Real where [spaceShell] is; the fake answers the flow without a Space.
    */
-  val harnessScripts: HarnessScripts = FakeHarnessScripts(),
+  val spaceEnvironmentCreation: SpaceEnvironmentCreation = FakeSpaceEnvironmentCreation(),
+  /**
+   * An interpreter's register inside a Space - the `jupydroid-env register` run with its output
+   * streamed. Real where [spaceShell] is; the fake answers the flow without a Space.
+   */
+  val spaceKernelRegistration: SpaceKernelRegistration = FakeSpaceKernelRegistration(),
+  /**
+   * The install script each installable catalog entry ships - APK data, so real on every device,
+   * the fake only where a test has no assets behind it.
+   */
+  val installScripts: InstallScripts = FakeInstallScripts(),
   /**
    * The app-wide editor preferences - `notebook:toggle-autoclosing-brackets` today, grown
    * rather than replaced. Read by every notebook and file editor alike, which is what "universal"

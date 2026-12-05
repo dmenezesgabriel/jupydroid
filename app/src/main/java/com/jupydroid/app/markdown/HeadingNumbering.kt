@@ -25,8 +25,10 @@ import com.jupydroid.app.richtext.RichInline
  * ```
  */
 fun List<RichBlock>.withHeadingNumbered(prefix: String): List<RichBlock> {
-  val numbered = if (prefix.isEmpty()) null else MarkdownDocument.heading(this)
+  val numbered = MarkdownDocument.heading(this).takeIf { prefix.isNotEmpty() }
   return map { block ->
-    if (block !== numbered) block else block.copy(inlines = listOf(RichInline.Text(prefix)) + block.inlines)
+    val heading = block as? RichBlock.Heading
+    val numberedBlock = heading?.copy(inlines = listOf(RichInline.Text(prefix)) + heading.inlines)
+    numberedBlock?.takeIf { block === numbered } ?: block
   }
 }

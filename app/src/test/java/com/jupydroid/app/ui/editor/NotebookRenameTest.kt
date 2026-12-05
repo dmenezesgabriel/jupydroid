@@ -16,7 +16,6 @@ import com.jupydroid.app.domain.port.LanguageWorkspaceEdit
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -188,9 +187,7 @@ class NotebookRenameTest {
     session.open()
     server.failure = CancellationException("the ask was superseded")
 
-    assertThrows(CancellationException::class.java) {
-      kotlinx.coroutines.runBlocking { rename.renamed(cells(), "cell-2", "answer = total([1, 2])", 9, "summed") }
-    }
+    assertCancelsTheAsk { rename.renamed(cells(), "cell-2", "answer = total([1, 2])", 9, "summed") }
   }
 
   /** A markdown cell owns no block in the Python document - `positionOf` answers null for it. */

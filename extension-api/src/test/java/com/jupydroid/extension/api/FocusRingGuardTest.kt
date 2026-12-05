@@ -30,7 +30,7 @@ class FocusRingGuardTest {
 
     val offenders = sources.filterNot { it.name in wrappers }.flatMap { source ->
       source.readLines()
-        .filter { line -> RAW_BUTTONS.any { line.trim() == "import androidx.compose.material3.$it" } }
+        .filter { line -> namesARawButton(line) }
         .map { "${source.name}: ${it.trim()}" }
     }
 
@@ -63,6 +63,10 @@ class FocusRingGuardTest {
       offenders,
     )
   }
+
+  /** Whether [line] names one of material3's raw buttons; the aggregate is a level inside a filter (ADR-0188). */
+  private fun namesARawButton(line: String): Boolean =
+    RAW_BUTTONS.any { line.trim() == "import androidx.compose.material3.$it" }
 
   private companion object {
     val RAW_BUTTONS = listOf("IconButton", "TextButton", "DropdownMenuItem")

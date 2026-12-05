@@ -26,7 +26,7 @@ internal fun SheetStatusBarFollowsTheme() {
   val lightBar = MaterialTheme.colorScheme.background.luminance() > LIGHT_BACKGROUND_LUMINANCE
   SideEffect {
     // `APPEARANCE_LIGHT_STATUS_BARS` is a light bar, so dark icons; cleared, the icons are light.
-    val appearance = if (lightBar) WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS else 0
+    val appearance = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS.takeIf { lightBar } ?: 0
     sheetWindow.windowInsetsController
       ?.setSystemBarsAppearance(appearance, WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS)
   }

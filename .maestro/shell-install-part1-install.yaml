@@ -1,0 +1,135 @@
+appId: com.jupydroid.app
+---
+# The first of the three flows scripts/shell-install-driver.sh runs: a cold install, base
+# stopped, its Settings open on the Shells section - the live probe's "Not installed" beside
+# zsh, the row expanding to the exact bytes that will run, the Shell field offering `sh` only,
+# then zsh installed through the row's own Install, its output streamed into the row, and the
+# pick saved.
+#
+# TABLET ONLY (SM-X216B): the probe and the install exec inside the Space's real proot shell,
+# which only arm64 ships a rootfs for. On a fresh install the first probe pays the rootfs's
+# extract inside its prepare, so "Checking…" lasting minutes is the honest answer, not a stall -
+# the bound is the field's enabled: `installedShells` is null while any probe is out, so an
+# enabled field means every row has answered, whatever it said.
+#
+# The row collapses again after its script is shown, so the install's streamed tail sits beside
+# the row's name and the keep-open hint at the section's top - both on screen for the frames.
+# "Installed" labels are whole strings and the name and label are sibling nodes in the row, so
+# the zsh row's installed state is the second "Installed" inside the space-shells section - sh
+# sits above it as index 0, and "Not installed" carries a lowercase i and cannot satisfy it.
+- launchApp
+- extendedWaitUntil:
+    visible: "Open Base \\(base\\)"
+    timeout: 30000
+- tapOn: "Settings Base \\(base\\)"
+- extendedWaitUntil:
+    visible: "Idle shutdown \\(minutes\\)"
+    timeout: 10000
+# Enabled is the probes' whole answer, not one row's - the first probe on a cold install pays
+# the rootfs extract.
+- extendedWaitUntil:
+    visible:
+      text: "Terminal shell: .*"
+      enabled: true
+    timeout: 600000
+# The section sits under the Harnesses one, in the dialog's own scroll; scrolled to its last row
+# so both rows are on screen - sh "Installed" beside zsh "Not installed".
+- scrollUntilVisible:
+    element: "zsh"
+    direction: DOWN
+    timeout: 60000
+- assertVisible: "Not installed"
+- assertVisible: "Install zsh"
+- takeScreenshot: 01-shells-probed
+
+# The Shell field offers only the shells the probe found installed: sh alone on a cold install.
+# No retryTapIfNoChange: a second tap on the anchor would only re-set the menu's own flag, but
+# one that lands on the open popup's scrim dismisses it instead.
+- scrollUntilVisible:
+    element: "Terminal shell: sh"
+    direction: UP
+    timeout: 15000
+- tapOn:
+    text: "Terminal shell: sh"
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible: "Make sh the terminal shell"
+    timeout: 10000
+- assertNotVisible: "Make zsh the terminal shell"
+- takeScreenshot: 02-shell-field-offers-sh-only
+- pressKey: Back
+
+# Expand zsh to the bytes that will run - the same string the row shows is the string SpaceShell
+# is handed. The script is longer than the fold, so its head and its Install offer are two frames.
+- scrollUntilVisible:
+    element: "zsh"
+    direction: DOWN
+    timeout: 15000
+- tapOn: "zsh"
+- extendedWaitUntil:
+    visible: "Install script"
+    timeout: 15000
+- assertVisible: "zsh 5.9, oh-my-zsh and zsh-autosuggestions through apk - about 12 MiB"
+- takeScreenshot: 03-zsh-script-head
+- scrollUntilVisible:
+    element: "Install zsh"
+    direction: DOWN
+    timeout: 15000
+- takeScreenshot: 04-zsh-install-offer
+# The expanded script pushed the row's name off the top; back up to it to collapse, then down to
+# the offer again - collapsed, the streamed tail lands beside the name.
+- scrollUntilVisible:
+    element: "zsh"
+    direction: UP
+    timeout: 15000
+- tapOn: "zsh"
+- scrollUntilVisible:
+    element: "Install zsh"
+    direction: DOWN
+    timeout: 15000
+- tapOn: "Install zsh"
+- scrollUntilVisible:
+    element: "[\\s\\S]*Keep Jupydroid open[\\s\\S]*"
+    direction: UP
+    timeout: 15000
+# The hint only lives while an install runs - a warm apk can finish before the poll sees it, so
+# it is optional evidence; the Installed wait below is the oracle.
+- extendedWaitUntil:
+    visible: "Keep Jupydroid open while an install runs.*"
+    timeout: 15000
+    optional: true
+# What apk prints is apk's to word, and the add can finish inside the tail's ten lines, so the
+# earlier-lines marker is optional evidence - the keep-open hint and the frames are the record.
+- extendedWaitUntil:
+    visible: "… [0-9]+ earlier lines"
+    timeout: 120000
+    optional: true
+- takeScreenshot: 05-zsh-install-streaming
+- extendedWaitUntil:
+    visible:
+      text: "Installed"
+      childOf: {id: "space-shells"}
+      index: 1
+    timeout: 400000
+- takeScreenshot: 06-zsh-installed
+
+# The pick that closed the demo's settings half: zsh is now a choice because the probe found it
+# on the disk - the same installed-only list the launch resolves against.
+- scrollUntilVisible:
+    element: "Terminal shell: sh"
+    direction: UP
+    timeout: 15000
+- tapOn:
+    text: "Terminal shell: sh"
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible: "Make zsh the terminal shell"
+    timeout: 10000
+- assertVisible: "Make sh the terminal shell"
+- takeScreenshot: 07-shell-field-offers-zsh
+- tapOn: "Make zsh the terminal shell"
+- extendedWaitUntil:
+    visible: "Terminal shell: zsh"
+    timeout: 10000
+- takeScreenshot: 08-shell-field-picked-zsh
+- tapOn: "Save"

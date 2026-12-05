@@ -1,6 +1,7 @@
 package com.jupydroid.app.ui.explorer
 
 import com.jupydroid.app.domain.model.WorkspaceEntry
+import com.jupydroid.app.domain.port.FileNameTakenException
 
 /**
  * One directory of the workspace, as the explorer shows it.
@@ -33,6 +34,19 @@ data class ExplorerUiState(
 ) {
   /** The root is where the explorer stops going up; from anywhere else there is a parent. */
   val canGoUp: Boolean get() = path.isNotEmpty()
+}
+
+/**
+ * The state after a rename or an overwrite was refused: a taken name is the question to ask, and
+ * every other refusal is the port's own message.
+ *
+ * ```
+ * state.afterFailedMove(FileNameTakenException("a.ipynb"), "a.ipynb").nameTaken   // "a.ipynb"
+ * ```
+ */
+internal fun ExplorerUiState.afterFailedMove(failure: Throwable, name: String): ExplorerUiState {
+  if (failure is FileNameTakenException) return copy(nameTaken = name)
+  return copy(error = failure.message)
 }
 
 /**

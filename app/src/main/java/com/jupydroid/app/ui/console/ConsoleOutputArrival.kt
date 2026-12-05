@@ -18,28 +18,40 @@ import com.jupydroid.app.domain.model.withOutputFolded
 internal fun List<ConsoleEntry>.afterOutput(id: String, output: CellOutput): List<ConsoleEntry> = when (output) {
   is CellOutput.ClearOutput -> withEntry(id) { it.cleared(output.wait) }
   is CellOutput.DisplayUpdate -> withDisplayRedrawn(output.display)
-  else -> withOutputAdded(id, output)
+  is CellOutput.Stream, is CellOutput.Error, is CellOutput.DisplayData, is CellOutput.ExecuteResult ->
+    withOutputAdded(id, output)
 }
 
-private fun ConsoleEntry.cleared(wait: Boolean): ConsoleEntry =
-  if (wait) copy(clearPending = true) else copy(outputs = emptyList())
+private fun ConsoleEntry.cleared(wait: Boolean): ConsoleEntry {
+  if (wait) return copy(clearPending = true)
+  return copy(outputs = emptyList())
+}
 
 /** [output] joins entry [id]'s outputs, spending a pending `clear(wait)`, after redrawing a shown id. */
 private fun List<ConsoleEntry>.withOutputAdded(id: String, output: CellOutput): List<ConsoleEntry> {
   val redrawn = output.redrawnDisplay()?.let { withDisplayRedrawn(it) } ?: this
   return redrawn.withEntry(id) { entry ->
-    val carried = if (entry.clearPending) emptyList() else entry.outputs
-    entry.copy(outputs = carried.withOutputFolded(output), clearPending = false)
+    entry.copy(outputs = carriedOutputs(entry).withOutputFolded(output), clearPending = false)
   }
+}
+
+/** What the entry still shows once a pending `clear(wait)` is spent. */
+private fun carriedOutputs(entry: ConsoleEntry): List<CellOutput> {
+  if (entry.clearPending) return emptyList()
+  return entry.outputs
 }
 
 /** Every entry showing [display]'s id redraws it; an entry it misses is kept as it is, for Compose. */
 private fun List<ConsoleEntry>.withDisplayRedrawn(display: CellOutput.DisplayData): List<ConsoleEntry> = map { entry ->
   val outputs = entry.outputs.withDisplayReplaced(display)
-  if (outputs === entry.outputs) entry else entry.copy(outputs = outputs)
+  if (outputs !== entry.outputs) return@map entry.copy(outputs = outputs)
+  entry
 }
 
 internal inline fun List<ConsoleEntry>.withEntry(
   id: String,
   transform: (ConsoleEntry) -> ConsoleEntry,
-): List<ConsoleEntry> = map { if (it.id == id) transform(it) else it }
+): List<ConsoleEntry> = map { entry ->
+  if (entry.id != id) return@map entry
+  transform(entry)
+}

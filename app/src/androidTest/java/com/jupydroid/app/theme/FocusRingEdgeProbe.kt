@@ -20,6 +20,7 @@ import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
+import com.jupydroid.app.ui.setThemedContent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 
@@ -49,12 +50,10 @@ internal class FocusRingEdgeProbe(private val compose: ComposeContentTestRule) {
   private lateinit var inputMode: InputModeManager
 
   fun show(darkTheme: Boolean, control: @Composable () -> Unit) {
-    compose.setContent {
-      JupyterDroidTheme(darkTheme = darkTheme) {
-        ring = chromePalette.focusBorder
-        inputMode = LocalInputModeManager.current
-        Box(Modifier.testTag(TOUCH_TARGET)) { control() }
-      }
+    compose.setThemedContent(darkTheme) {
+      ring = chromePalette.focusBorder
+      inputMode = LocalInputModeManager.current
+      Box(Modifier.testTag(TOUCH_TARGET)) { control() }
     }
     compose.waitForIdle()
   }

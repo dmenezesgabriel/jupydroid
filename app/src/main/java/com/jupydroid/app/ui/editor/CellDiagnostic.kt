@@ -25,12 +25,32 @@ const val SEVERITY_WARNING = 2
 const val SEVERITY_INFORMATION = 3
 const val SEVERITY_HINT = 4
 
-/** The LSP severity number as its protocol name - `"error"`, never `1`, where a reader sees it. */
-internal fun severityName(severity: Int): String = when (severity) {
-  SEVERITY_WARNING -> "warning"
-  SEVERITY_INFORMATION -> "information"
-  SEVERITY_HINT -> "hint"
-  else -> "error"
+/**
+ * The severity vocabulary as one table: the number the protocol sends and the name a reader is
+ * given. The glyph and the colour hang off [DiagnosticSeverity] where they are drawn, because
+ * those are the theme's, not the protocol's.
+ *
+ * **The number is resolved once, here, rather than matched at each site.** The protocol defines
+ * 1-4 and reserves 5, so a server may send anything; every site has always read an unknown number
+ * as the default, error, and that is now [of]'s answer rather than three separate `else`
+ * fallbacks. A `when` over this enum needs no `else`, so a fifth severity becomes a compile error
+ * at each site instead of silently drawing as an error.
+ *
+ * ```
+ * DiagnosticSeverity.of(diagnostic.severity).label   // "warning"
+ * ```
+ */
+internal enum class DiagnosticSeverity(val lspNumber: Int, val label: String) {
+  ERROR(SEVERITY_ERROR, "error"),
+  WARNING(SEVERITY_WARNING, "warning"),
+  INFORMATION(SEVERITY_INFORMATION, "information"),
+  HINT(SEVERITY_HINT, "hint"),
+  ;
+
+  companion object {
+    /** The severity [number] names, or [ERROR] for a number the protocol does not define. */
+    fun of(number: Int): DiagnosticSeverity = entries.firstOrNull { it.lspNumber == number } ?: ERROR
+  }
 }
 
 /**
@@ -41,6 +61,7 @@ internal fun severityName(severity: Int): String = when (severity) {
  */
 internal fun diagnosticSummary(diagnostics: List<CellDiagnostic>): String =
   diagnostics.joinToString("; ") { diagnostic ->
-    val at = "diagnostic on line ${diagnostic.line}: ${severityName(diagnostic.severity)}, ${diagnostic.message}"
+    val severity = DiagnosticSeverity.of(diagnostic.severity).label
+    val at = "diagnostic on line ${diagnostic.line}: $severity, ${diagnostic.message}"
     diagnostic.source?.let { "$at ($it)" } ?: at
   }

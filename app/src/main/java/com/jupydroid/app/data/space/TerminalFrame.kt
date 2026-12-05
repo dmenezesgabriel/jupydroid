@@ -29,17 +29,21 @@ internal object TerminalFrame {
   /** The event this frame carries, or null when it is one this app does not act on. */
   fun read(frame: String): TerminalEvent? {
     val parts = decode(frame) ?: return null
-    return when (parts.textAt(0)) {
-      SETUP -> TerminalEvent.Ready
-      STDOUT -> parts.textAt(1)?.let(TerminalEvent::Output)
-      DISCONNECT -> TerminalEvent.Ended(SHELL_EXITED)
-      else -> null
-    }
+    val reader = EVENT_READERS[parts.textAt(0)]
+    return reader?.let { eventOf -> eventOf(parts) }
   }
+
+  /** One row per frame kind this app acts on; a kind with no row is ignored rather than fatal. */
+  private val EVENT_READERS: Map<String, (JsonArray) -> TerminalEvent?> = mapOf(
+    SETUP to { _ -> TerminalEvent.Ready },
+    STDOUT to { parts -> parts.textAt(1)?.let(TerminalEvent::Output) },
+    DISCONNECT to { _ -> TerminalEvent.Ended(SHELL_EXITED) },
+  )
 
   private fun decode(frame: String): JsonArray? =
     runCatching { json.parseToJsonElement(frame) as? JsonArray }.getOrElse { failure ->
-      if (failure is SerializationException) null else throw failure
+      if (failure !is SerializationException) throw failure
+      null
     }
 
   private fun JsonArray.textAt(index: Int): String? =

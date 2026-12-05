@@ -1,6 +1,7 @@
 package com.jupydroid.app.ui.editor
 
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -8,7 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.text.TextRange
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.jupydroid.app.theme.JupyterDroidTheme
+import com.jupydroid.app.ui.setThemedContent
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -109,15 +110,9 @@ class CellSourceTrackingTest {
   @Test
   fun theAdoptionOutlivesTheFieldDrawnOverIt() {
     var asMarkdown by mutableStateOf(false)
-    compose.setContent {
-      JupyterDroidTheme {
-        adoptRewrittenSource(state, source, revision)
-        if (asMarkdown) {
-          MarkdownCellField(state = state, onSourceEdited = {})
-        } else {
-          CodeCellField(state = state, onSourceEdited = {})
-        }
-      }
+    compose.setThemedContent {
+      adoptRewrittenSource(state, source, revision)
+      AdoptedField(asMarkdown)
     }
 
     compose.runOnUiThread {
@@ -130,12 +125,19 @@ class CellSourceTrackingTest {
     compose.runOnIdle { assertEquals("## first", state.text.toString()) }
   }
 
+  /** The same cell's text shown as markdown or as code - the field over it changes, the state does not. */
+  @Composable
+  private fun AdoptedField(asMarkdown: Boolean) {
+    when (asMarkdown) {
+      true -> MarkdownCellField(state = state, onSourceEdited = {})
+      false -> CodeCellField(state = state, onSourceEdited = {})
+    }
+  }
+
   private fun showField() {
-    compose.setContent {
-      JupyterDroidTheme {
-        adoptRewrittenSource(state, source, revision)
-        CodeCellField(state = state, onSourceEdited = {})
-      }
+    compose.setThemedContent {
+      adoptRewrittenSource(state, source, revision)
+      CodeCellField(state = state, onSourceEdited = {})
     }
   }
 }

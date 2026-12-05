@@ -24,7 +24,13 @@ fun EditorViewModel.cellAction(cellId: String, action: CellAction, editor: CellE
     // The surface forwards `RenameSymbol` only when the caret sat on no identifier - the
     // reference's `resolveRenameLocation` miss, which its own notification words "No result.".
     CellAction.RenameSymbol -> edits.renameFailed("No result.")
-    else -> edits.applyTo(cellId, action, editor)
+    is CellAction.Insert, is CellAction.InsertAbove, is CellAction.ChangeKind, is CellAction.ChangeToHeading,
+    CellAction.ChooseHeadingLevel, is CellAction.InsertHeading, is CellAction.Merge, CellAction.Split,
+    CellAction.StartSelecting, CellAction.SymbolInfo, CellAction.Copy, CellAction.Cut, CellAction.Paste,
+    is CellAction.Move, CellAction.Duplicate, CellAction.Delete, CellAction.ClearOutputs,
+    CellAction.ToggleSourceHidden, CellAction.ToggleOutputsHidden, CellAction.ToggleHeadingCollapse,
+    CellAction.ToggleOutputsScrolled,
+    -> edits.applyTo(cellId, action, editor)
   }
 }
 
@@ -36,8 +42,8 @@ fun EditorViewModel.cellAction(cellId: String, action: CellAction, editor: CellE
  * screen can say "No definition found" the way VS Code's `MessageController` does.
  */
 private suspend fun EditorViewModel.goToDefinition(cellId: String, editor: CellEditorText) {
-  val target = kernel.asks.definitionAt(cellId, editor.source, editor.caret.end)
-  if (target != null) edits.landOnDefinition(target) else edits.definitionMissed()
+  val target = kernel.asks.definitionAt(cellId, editor.source, editor.caret.end) ?: return edits.definitionMissed()
+  edits.landOnDefinition(target)
 }
 
 /**

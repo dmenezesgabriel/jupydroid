@@ -1,11 +1,10 @@
 package com.jupydroid.app.ui.editor
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.test.DeviceConfigurationOverride
-import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -16,7 +15,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.jupydroid.app.theme.JupyterDroidTheme
+import com.jupydroid.app.ui.setThemedContentAt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -154,21 +153,21 @@ class NotebookBreadcrumbTest {
 
   private fun showTopBar(crumbs: List<Pair<String, String>>) {
     shown.value = crumbs
-    compose.setContent {
-      DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(COMPACT)) {
-        JupyterDroidTheme {
-          EditorTopBar(
-            canUndo = false,
-            canRedo = false,
-            onUndo = {},
-            onRedo = {},
-            crumbs = shown.value,
-            collapsibleRegion = collapsed.floatValue,
-            onGoToFolder = { browsed += it },
-          )
-        }
-      }
-    }
+    compose.setThemedContentAt(COMPACT) { BreadcrumbBar(onGoToFolder = { browsed += it }) }
+  }
+
+  /** The bar with the breadcrumb state [showTopBar] has just put in, at the narrowest window. */
+  @Composable
+  private fun BreadcrumbBar(onGoToFolder: (String) -> Unit) {
+    EditorTopBar(
+      canUndo = false,
+      canRedo = false,
+      onUndo = {},
+      onRedo = {},
+      crumbs = shown.value,
+      collapsibleRegion = collapsed.floatValue,
+      onGoToFolder = onGoToFolder,
+    )
   }
 
   private companion object {

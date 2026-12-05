@@ -20,6 +20,10 @@
 # v3.23/main had 1.4-r0, built 2026-11-06, the release that fixes CVE-2026-4738. The shipped stage
 # therefore installs zlib at that exact version (see below), and the advisory scan reads the image
 # this file builds, because a scan of the bare base cannot pass while the base lags.
+#
+# The same lag held for libcrypto3/libssl3 on 2026-12-02: the digest above still carried 3.5.9-r0
+# (High and Medium findings, fixed in 3.5.9-r1) while v3.23/main offered 3.5.10-r0, so the shipped
+# stage pins those two as well.
 
 # A separate stage purely so the shipped rootfs does not grow a C toolchain: only the
 # 8 KB .so crosses over. See sigsys_report.c for why it exists.
@@ -52,6 +56,18 @@ RUN gcc -shared -fPIC -O2 -Wall -Wextra -Werror -o /tmp/libproc_fd_shim.so /tmp/
 # access() interposition fires - only a caller reaching access() through the PLT can show that.
 COPY proc_fd_probe.c /tmp/proc_fd_probe.c
 RUN gcc -O2 -Wall -Wextra -Werror -o /tmp/proc_fd_probe /tmp/proc_fd_probe.c
+
+# Ships on both ABIs for the same reason proc_fd_shim does: the link() denial it answers is
+# platform policy, not an arch difference. See shm_sem_shim.c for why sem_open - not link() -
+# is the interposed symbol.
+COPY shm_sem_shim.c /tmp/shm_sem_shim.c
+RUN gcc -shared -fPIC -O2 -Wall -Wextra -Werror -o /tmp/libshm_sem_shim.so /tmp/shm_sem_shim.c \
+ && strip /tmp/libshm_sem_shim.so
+
+# The probe exercises the replacement's whole algorithm - create, take, reopen, close, unlink -
+# under the preload, which a build container lets it do whether or not the policy fires.
+COPY shm_sem_probe.c /tmp/shm_sem_probe.c
+RUN gcc -O2 -Wall -Wextra -Werror -o /tmp/shm_sem_probe /tmp/shm_sem_probe.c
 
 # busybox is built here rather than taken from `apk add busybox`, and the reason is one config
 # flag: Alpine ships CONFIG_FEATURE_SUID=y, which compiles in check_suid() and makes every applet
@@ -105,8 +121,10 @@ FROM alpine:3.23@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada1
 # zlib is pinned to one exact version, not upgraded with a bare `apk upgrade`: the build must fail on
 # the day the repository drops 1.4-r0 (Alpine keeps only a package's newest version) instead of
 # shipping whatever it holds then. When that happens, move the pin to the new version after reading
-# the advisories it answers; once a base image carries a fixed zlib, delete the pin.
-RUN apk add --no-cache python3 py3-pip git zlib=1.4-r0
+# the advisories it answers; once a base image carries a fixed zlib, delete the pin. libcrypto3 and
+# libssl3 are pinned for the same reason and move together: libssl3 depends on the libcrypto3 of
+# its own release.
+RUN apk add --no-cache python3 py3-pip git zlib=1.4-r0 libcrypto3=3.5.10-r0 libssl3=3.5.10-r0
 
 # --break-system-packages: Alpine marks the system interpreter PEP 668
 # externally-managed. This image *is* the environment, so there is nothing to
@@ -242,6 +260,16 @@ COPY --from=sigsys-builder /tmp/libproc_fd_shim.so /lib/libproc_fd_shim.so
 COPY --from=sigsys-builder /tmp/proc_fd_probe /tmp/proc_fd_probe
 RUN LD_PRELOAD=/lib/libproc_fd_shim.so /tmp/proc_fd_probe \
  && rm -f /tmp/proc_fd_probe
+
+# Ships on both ABIs; see the note beside its build above.
+COPY --from=sigsys-builder /tmp/libshm_sem_shim.so /lib/libshm_sem_shim.so
+
+# Prove the preload resolves and its sem_open does the whole publish - create, take, reopen,
+# close, unlink. The policy denial that makes the replacement necessary is device-only, but the
+# algorithm is the same either way, so the probe proves it here (DevShmDeviceTest on device).
+COPY --from=sigsys-builder /tmp/shm_sem_probe /tmp/shm_sem_probe
+RUN mkdir -p /dev/shm && LD_PRELOAD=/lib/libshm_sem_shim.so /tmp/shm_sem_probe \
+ && rm -f /tmp/shm_sem_probe
 
 # **The interposer ships in the x86_64 image alone**, because on arm64 musl already issues the
 # `*at` syscalls - the legacy four do not exist in that kernel ABI - so it would be dead code.

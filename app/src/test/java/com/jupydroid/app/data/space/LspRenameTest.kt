@@ -2,13 +2,13 @@ package com.jupydroid.app.data.space
 
 import com.jupydroid.app.domain.port.LanguagePosition
 import com.jupydroid.app.domain.port.LanguageRange
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
-import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
-import kotlinx.serialization.json.putJsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -27,11 +27,9 @@ class LspRenameTest {
     // The probe's own shape: one TextDocumentEdit, one
     // whole-document TextEdit spanning (0,0) to past the last line.
     val edit = LspRename.workspaceEditFrom(
-      buildJsonObject {
-        putJsonArray("documentChanges") {
-          addJsonObject { putTextDocumentEdit(URI, "def summed(values):\n    ...\n", endLine = 15) }
-        }
-      },
+      workspaceEditJson(
+        "documentChanges" to JsonArray(listOf(wholeDocumentEdit(URI, "def summed(values):\n    ...\n", endLine = 15))),
+      ),
     )
 
     val edits = edit.changes.getValue(URI)
@@ -44,12 +42,9 @@ class LspRenameTest {
   @Test
   fun documentChanges_spanningTwoUris_keyBoth() {
     val edit = LspRename.workspaceEditFrom(
-      buildJsonObject {
-        putJsonArray("documentChanges") {
-          addJsonObject { putTextDocumentEdit(URI, "a") }
-          addJsonObject { putTextDocumentEdit(OTHER_URI, "b") }
-        }
-      },
+      workspaceEditJson(
+        "documentChanges" to JsonArray(listOf(wholeDocumentEdit(URI, "a"), wholeDocumentEdit(OTHER_URI, "b"))),
+      ),
     )
 
     assertEquals(setOf(URI, OTHER_URI), edit.changes.keys)
@@ -65,16 +60,18 @@ class LspRenameTest {
   @Test
   fun documentChanges_resourceOperations_areDropped() {
     val edit = LspRename.workspaceEditFrom(
-      buildJsonObject {
-        putJsonArray("documentChanges") {
-          addJsonObject {
-            put("kind", "rename")
-            put("oldUri", URI)
-            put("newUri", OTHER_URI)
-          }
-          addJsonObject { putTextDocumentEdit(URI, "a") }
-        }
-      },
+      workspaceEditJson(
+        "documentChanges" to JsonArray(
+          listOf(
+            buildJsonObject {
+              put("kind", "rename")
+              put("oldUri", URI)
+              put("newUri", OTHER_URI)
+            },
+            wholeDocumentEdit(URI, "a"),
+          ),
+        ),
+      ),
     )
 
     assertEquals(listOf(URI), edit.changes.keys.toList())
@@ -85,14 +82,12 @@ class LspRenameTest {
   @Test
   fun changesMap_isTheFallbackShape() {
     val edit = LspRename.workspaceEditFrom(
-      buildJsonObject {
-        putJsonObject("changes") {
-          putJsonArray(URI) {
-            addJsonObject { putTextEdit("a") }
-            addJsonObject { putTextEdit("b") }
-          }
-        }
-      },
+      workspaceEditJson(
+        "changes" to changesJson(
+          URI,
+          JsonArray(listOf(textEditJson(TWO_LINES, "a"), textEditJson(TWO_LINES, "b"))),
+        ),
+      ),
     )
 
     assertEquals(listOf("a", "b"), edit.changes.getValue(URI).map { it.newText })
@@ -105,14 +100,10 @@ class LspRenameTest {
   @Test
   fun documentChanges_present_changesMapIsIgnored() {
     val edit = LspRename.workspaceEditFrom(
-      buildJsonObject {
-        putJsonArray("documentChanges") {
-          addJsonObject { putTextDocumentEdit(URI, "preferred") }
-        }
-        putJsonObject("changes") {
-          putJsonArray(OTHER_URI) { addJsonObject { putTextEdit("ignored") } }
-        }
-      },
+      workspaceEditJson(
+        "documentChanges" to JsonArray(listOf(wholeDocumentEdit(URI, "preferred"))),
+        "changes" to changesJson(OTHER_URI, JsonArray(listOf(textEditJson(TWO_LINES, "ignored")))),
+      ),
     )
 
     assertEquals(mapOf(URI to "preferred"), edit.changes.mapValues { it.value.single().newText })
@@ -125,12 +116,10 @@ class LspRenameTest {
   @Test
   fun documentChanges_malformed_fallsBackToChanges() {
     val edit = LspRename.workspaceEditFrom(
-      buildJsonObject {
-        put("documentChanges", JsonNull)
-        putJsonObject("changes") {
-          putJsonArray(URI) { addJsonObject { putTextEdit("a") } }
-        }
-      },
+      workspaceEditJson(
+        "documentChanges" to JsonNull,
+        "changes" to changesJson(URI, JsonArray(listOf(textEditJson(TWO_LINES, "a")))),
+      ),
     )
 
     assertEquals("a", edit.changes.getValue(URI).single().newText)
@@ -140,14 +129,17 @@ class LspRenameTest {
   @Test
   fun aMalformedEditEntry_isDropped() {
     val edit = LspRename.workspaceEditFrom(
-      buildJsonObject {
-        putJsonObject("changes") {
-          putJsonArray(URI) {
-            addJsonObject { put("newText", "unranged") }
-            addJsonObject { putTextEdit("good") }
-          }
-        }
-      },
+      workspaceEditJson(
+        "changes" to changesJson(
+          URI,
+          JsonArray(
+            listOf(
+              buildJsonObject { put("newText", "unranged") },
+              textEditJson(TWO_LINES, "good"),
+            ),
+          ),
+        ),
+      ),
     )
 
     assertEquals(listOf("good"), edit.changes.getValue(URI).map { it.newText })
@@ -168,33 +160,14 @@ class LspRenameTest {
   }
 
   private companion object {
-    const val URI = "file:///jupyterdroid/notebooks/nb.py"
+    const val URI = "file:///jupydroid/notebooks/nb.py"
     const val OTHER_URI = "file:///site-packages/other.py"
+    val TWO_LINES = LanguageRange(LanguagePosition(0, 0), LanguagePosition(2, 0))
   }
 }
 
-private fun kotlinx.serialization.json.JsonObjectBuilder.putTextDocumentEdit(
-  uri: String,
-  newText: String,
-  endLine: Int = 2,
-) {
-  putJsonObject("textDocument") {
-    put("uri", uri)
-    put("version", 0)
-  }
-  putJsonArray("edits") { addJsonObject { putTextEdit(newText, endLine) } }
-}
-
-private fun kotlinx.serialization.json.JsonObjectBuilder.putTextEdit(newText: String, endLine: Int = 2) {
-  putJsonObject("range") {
-    putJsonObject("start") {
-      put("line", 0)
-      put("character", 0)
-    }
-    putJsonObject("end") {
-      put("line", endLine)
-      put("character", 0)
-    }
-  }
-  put("newText", newText)
+/** A whole-document `TextDocumentEdit`: one `TextEdit` from (0,0) to [endLine]. */
+private fun wholeDocumentEdit(uri: String, newText: String, endLine: Int = 2): JsonObject {
+  val range = LanguageRange(LanguagePosition(0, 0), LanguagePosition(endLine, 0))
+  return textDocumentEditJson(uri, textEditJson(range, newText))
 }

@@ -77,3 +77,18 @@ Measured on this host (8 cores), with `grype` 0.121.1 and `osv-scanner` 2.7.0 at
 The weekly run now fails when the image's own packages gain a fixable advisory, which the bare base never showed for
 what `apk add` installs. A fix that Alpine ships only in a newer repository version also fails the build at the pin
 instead of passing unnoticed.
+
+## Update 2026-12-02: libcrypto3 and libssl3
+
+The same lag returned for OpenSSL. The digest above still carries `libcrypto3`/`libssl3` 3.5.9-r0, and the weekly
+`grype` run failed on three advisories (two High, one Medium) that Alpine fixed in 3.5.9-r1. By then the repository
+held 3.5.10-r0 and nothing older, so the shipped stage pins both libraries at that version beside zlib. The two move
+together: `libssl3` depends on the `libcrypto3` of its own release. Both `apk` lines in `v3.23/main` are built for
+`aarch64` as well as `x86_64`.
+
+- `grype docker:<image> --only-fixed --fail-on medium` over the amd64 image the workflow builds exits 0 with
+  `No vulnerabilities found`, and so does the same scan with `--platform linux/arm64` over the arm64 image
+  `build.sh arm64-v8a` builds, which passes every probe in the Dockerfile under qemu.
+- The rebuilt arm64 tarball changes the listing in `THIRD_PARTY.md` by more than OpenSSL: `apk add` leaves
+  `libexpat`, `libffi` and `py3-pip` unpinned, so a rebuild takes whatever the repository holds that day.
+- `BUNDLED_ROOTFS_VERSION` moves in its own change so installed Spaces take the new image.

@@ -19,8 +19,8 @@ import com.jupydroid.app.data.fake.FakeLauncherSettingsRepository
 import com.jupydroid.app.data.fake.FakeTerminalGateway
 import com.jupydroid.app.di.AppContainer
 import com.jupydroid.app.di.EnteredSpacePorts
+import com.jupydroid.app.domain.model.DEFAULT_KERNEL_ID
 import com.jupydroid.app.domain.model.LauncherSettings
-import com.jupydroid.app.theme.JupyterDroidTheme
 import com.jupydroid.app.ui.launcher.LAUNCHER_CARD_TAG
 import com.jupydroid.app.ui.launcher.LauncherCommand
 import com.jupydroid.app.ui.shell.NEW_LAUNCHER
@@ -69,7 +69,7 @@ class LauncherNavigationTest {
 
     compose.onNodeWithContentDescription(NEW_LAUNCHER).performClick()
     waitForTag("launcher-screen")
-    compose.onNodeWithTag("$LAUNCHER_CARD_TAG-${LauncherCommand.NEW_NOTEBOOK.name}").performClick()
+    compose.onNodeWithTag("$LAUNCHER_CARD_TAG-${LauncherCommand.NEW_NOTEBOOK.name}-$DEFAULT_KERNEL_ID").performClick()
 
     // The created notebook is open in the editor - named by its tab now, not a panel row - and
     // it exists on disk, which the disk repository made true rather than a fake merely agreeing.
@@ -99,26 +99,24 @@ class LauncherNavigationTest {
   private fun startApp() {
     val repository = DiskNotebookRepository(tempFolder.root)
     File(tempFolder.root, "report.txt").writeText("a file for the listing")
-    compose.setContent {
-      JupyterDroidTheme {
-        MainNavigation(
-          appContainer = AppContainer(
-            launcherSettings = FakeLauncherSettingsRepository(LauncherSettings(launcherSeen = true)),
-            enteredSpacePorts = { _, activeTerminals ->
-              EnteredSpacePorts(
-                notebookRepository = repository,
-                workspaceRepository = DiskWorkspaceRepository(tempFolder.root),
-                workspaceFiles = DiskWorkspaceFiles(tempFolder.root),
-                terminalGateway = terminals,
-                activeTerminals = activeTerminals,
-              )
-            },
-          ),
-          sharedNotebook = null,
-          onImportConsumed = {},
-          twoPane = false,
-        )
-      }
+    compose.startAppAt {
+      MainNavigation(
+        appContainer = AppContainer(
+          launcherSettings = FakeLauncherSettingsRepository(LauncherSettings(launcherSeen = true)),
+          enteredSpacePorts = { _, activeTerminals ->
+            EnteredSpacePorts(
+              notebookRepository = repository,
+              workspaceRepository = DiskWorkspaceRepository(tempFolder.root),
+              workspaceFiles = DiskWorkspaceFiles(tempFolder.root),
+              terminalGateway = terminals,
+              activeTerminals = activeTerminals,
+            )
+          },
+        ),
+        sharedNotebook = null,
+        onImportConsumed = {},
+        twoPane = false,
+      )
     }
     compose.enterBaseSpace()
     waitForText("report.txt")

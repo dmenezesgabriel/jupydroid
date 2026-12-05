@@ -23,5 +23,9 @@ enum class IndentUnit(val option: String, val text: String) {
   ;
 
   /** The level's width in spaces, or null when the unit is a tab - `insertSpaces` reads this. */
-  val spaces: Int? get() = if (this == TAB) null else text.length
+  val spaces: Int?
+    get() {
+      val length = text.length
+      return length.takeUnless { this == TAB }
+    }
 }

@@ -69,7 +69,7 @@ data class ChatFile(val path: String) {
      * jupyter-chat's `resolveChatRenamePath` does (jupyter-chat@2c224bc
      * `packages/jupyterlab-chat/src/utils.ts`).
      */
-    fun named(name: String): ChatFile = ChatFile(if (name.endsWith(CHAT_EXTENSION)) name else "$name$CHAT_EXTENSION")
+    fun named(name: String): ChatFile = ChatFile(name.takeIf { it.endsWith(CHAT_EXTENSION) } ?: "$name$CHAT_EXTENSION")
   }
 }
 

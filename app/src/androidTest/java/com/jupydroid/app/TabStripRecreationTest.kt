@@ -1,10 +1,7 @@
 package com.jupydroid.app
 
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.test.DeviceConfigurationOverride
-import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -21,7 +18,6 @@ import com.jupydroid.app.di.AppContainer
 import com.jupydroid.app.di.EnteredSpacePorts
 import com.jupydroid.app.domain.model.LauncherSettings
 import com.jupydroid.app.domain.port.TerminalSession
-import com.jupydroid.app.theme.JupyterDroidTheme
 import com.jupydroid.app.ui.launcher.LAUNCHER_CARD_TAG
 import com.jupydroid.app.ui.launcher.LauncherCommand
 import kotlinx.coroutines.runBlocking
@@ -150,19 +146,13 @@ class TabStripRecreationTest {
 
   /** Through the activity rather than the rule: the relaunched activity is a new one to fill. */
   private fun showTheShell() {
-    compose.activityRule.scenario.onActivity { activity ->
-      activity.setContent {
-        DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(windowFor(twoPane = true))) {
-          JupyterDroidTheme {
-            MainNavigation(
-              appContainer = appContainer,
-              sharedNotebook = null,
-              onImportConsumed = {},
-              twoPane = true,
-            )
-          }
-        }
-      }
+    compose.startAppAt(windowFor(twoPane = true)) {
+      MainNavigation(
+        appContainer = appContainer,
+        sharedNotebook = null,
+        onImportConsumed = {},
+        twoPane = true,
+      )
     }
   }
 

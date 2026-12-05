@@ -37,23 +37,14 @@ class WindowKeyRowTest {
 
   @Test
   fun aRowPublishedFromANarrowPaneSpansTheWindow() {
-    compose.setContent {
-      WindowKeyRowHosted {
-        Row(modifier = Modifier.fillMaxSize()) {
-          Box(modifier = Modifier.width(SIDE_PANE))
-          Box(modifier = Modifier.weight(1f)) { KeyRowPublished { TaggedRow() } }
-        }
-      }
-    }
+    compose.setContent { HostedRow { modifier -> PublishingPane(modifier) } }
 
     assertEquals(compose.onRoot().getBoundsInRoot().width, compose.onNodeWithTag(ROW).getBoundsInRoot().width)
   }
 
   @Test
   fun withoutAHostTheRowIsDrawnWhereItWasPublished() {
-    compose.setContent {
-      Box(modifier = Modifier.width(SIDE_PANE)) { KeyRowPublished { TaggedRow() } }
-    }
+    compose.setContent { PublishedInNarrowPane() }
 
     assertEquals(SIDE_PANE, compose.onNodeWithTag(ROW).getBoundsInRoot().width)
   }
@@ -61,15 +52,43 @@ class WindowKeyRowTest {
   @Test
   fun theRowGoesWhenItsPublisherLeaves() {
     var typing by mutableStateOf(true)
-    compose.setContent {
-      WindowKeyRowHosted {
-        if (typing) KeyRowPublished { TaggedRow() }
-      }
-    }
+    compose.setContent { HostedRow { PublishedWhile(typing) } }
 
     typing = false
 
     compose.onNodeWithTag(ROW).assertDoesNotExist()
+  }
+
+  /** A narrow pane beside a wide one, under the host that lifts a published row to the window. */
+  @Composable
+  private fun HostedRow(pane: @Composable (Modifier) -> Unit) {
+    WindowKeyRowHosted {
+      Row(modifier = Modifier.fillMaxSize()) {
+        Box(modifier = Modifier.width(SIDE_PANE))
+        pane(Modifier.weight(1f))
+      }
+    }
+  }
+
+  /** The widest pane publishing the row, which the host hoists to the window's width. */
+  @Composable
+  private fun PublishingPane(modifier: Modifier) {
+    Box(modifier = modifier) {
+      KeyRowPublished { TaggedRow() }
+    }
+  }
+
+  /** A narrow pane publishing the row where it stands, which is where it is drawn with no host. */
+  @Composable
+  private fun PublishedInNarrowPane() {
+    Box(modifier = Modifier.width(SIDE_PANE)) { KeyRowPublished { TaggedRow() } }
+  }
+
+  /** The row while [typing], so a test can take the publisher out of the composition. */
+  @Composable
+  private fun PublishedWhile(typing: Boolean) {
+    if (!typing) return
+    KeyRowPublished { TaggedRow() }
   }
 
   @Composable

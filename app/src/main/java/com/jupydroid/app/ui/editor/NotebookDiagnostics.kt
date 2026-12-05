@@ -1,5 +1,6 @@
 package com.jupydroid.app.ui.editor
 
+import com.jupydroid.app.domain.model.Cell
 import com.jupydroid.app.domain.port.LanguageServerPort
 import com.jupydroid.app.domain.port.PublishDiagnostics
 import kotlinx.coroutines.CoroutineScope
@@ -45,12 +46,16 @@ class NotebookDiagnostics(
    */
   @Suppress("SwallowedException", "TooGenericExceptionCaught")
   private suspend fun keepSynced() {
-    uiState
-      .map { it.cells to it.kernelConnected }
-      .distinctUntilChanged()
-      .collectLatest { (cells, connected) ->
-        if (connected) runCatching { document.sync(cells) }
-      }
+    val states = uiState.map { it.cells to it.kernelConnected }
+    val changes = states.distinctUntilChanged()
+    changes.collectLatest { (cells, connected) ->
+      if (connected) syncQuietly(cells)
+    }
+  }
+
+  /** A sync that fails leaves the last mirror standing rather than failing the watch. */
+  private suspend fun syncQuietly(cells: List<Cell>) {
+    runCatching { document.sync(cells) }
   }
 
   /**

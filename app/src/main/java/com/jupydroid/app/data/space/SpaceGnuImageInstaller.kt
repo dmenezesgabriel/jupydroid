@@ -61,6 +61,6 @@ class SpaceGnuImageInstaller(
     val OVERLAY_PATHS = listOf("opt/gnu", "usr/lib/aarch64-linux-gnu", "lib/ld-linux-aarch64.so.1")
 
     /** Bump when the bundled gnu payload changes so Spaces re-extract it. */
-    const val BUNDLED_GNU_VERSION = 1
+    const val BUNDLED_GNU_VERSION = 3
   }
 }

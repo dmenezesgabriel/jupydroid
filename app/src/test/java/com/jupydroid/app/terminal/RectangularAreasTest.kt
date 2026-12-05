@@ -174,6 +174,38 @@ class RectangularAreasTest {
   }
 
   /**
+   * DECCARA and DECRARA read their coordinates from the margins while origin mode is on, the way
+   * DECCRA does: the four edges are clamped to the margins and then offset by them.
+   */
+  @Test
+  fun attributeChangeReadsItsCoordinatesFromTheMarginsUnderOriginMode() {
+    val text = "ABCDEF\r\nGHIJKL\r\nMNOPQR\r\nSTUVWX"
+    val fixture = terminal(6, 4).enterString("$text$ESC[?6h$ESC[?69h$ESC[2;3r$ESC[2;4s$ESC[1;1;2;2;1\$r")
+    fixture.assertLinesAre("ABCDEF", "GHIJKL", "MNOPQR", "STUVWX")
+    assertEffectsAre(
+      fixture,
+      intArrayOf(0, 0, 0, 0, 0, 0),
+      intArrayOf(0, B, B, B, 0, 0),
+      intArrayOf(0, B, B, B, 0, 0),
+      intArrayOf(0, 0, 0, 0, 0, 0),
+    )
+  }
+
+  /** The same margins with origin mode off name the screen's own coordinates, not the margins'. */
+  @Test
+  fun attributeChangeIgnoresTheMarginsWhenOriginModeIsOff() {
+    val text = "ABCDEF\r\nGHIJKL\r\nMNOPQR\r\nSTUVWX"
+    val fixture = terminal(6, 4).enterString("$text$ESC[?69h$ESC[2;3r$ESC[2;4s$ESC[1;1;2;2;1\$r")
+    assertEffectsAre(
+      fixture,
+      intArrayOf(B, B, B, B, B, B),
+      intArrayOf(B, B, B, B, B, B),
+      intArrayOf(B, B, B, 0, 0, 0),
+      intArrayOf(0, 0, 0, 0, 0, 0),
+    )
+  }
+
+  /**
    * `testReverseAttributesInRectangularArea` (DECRARA, `$ t`), all four cases - including the two
    * that start with a bit already set, which is what tells a reverse from a set.
    */

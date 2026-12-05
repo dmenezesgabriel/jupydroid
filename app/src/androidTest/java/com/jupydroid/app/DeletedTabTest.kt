@@ -1,7 +1,5 @@
 package com.jupydroid.app
 
-import androidx.compose.ui.test.DeviceConfigurationOverride
-import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -19,7 +17,6 @@ import com.jupydroid.app.data.fake.FakeLauncherSettingsRepository
 import com.jupydroid.app.di.AppContainer
 import com.jupydroid.app.di.EnteredSpacePorts
 import com.jupydroid.app.domain.model.LauncherSettings
-import com.jupydroid.app.theme.JupyterDroidTheme
 import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
@@ -73,26 +70,22 @@ class DeletedTabTest {
   private fun openTwoFiles() {
     File(tempFolder.root, "first.py").writeText("first = 1\n")
     File(tempFolder.root, "second.py").writeText("second = 2\n")
-    compose.setContent {
-      DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(windowFor(twoPane = true))) {
-        JupyterDroidTheme {
-          MainNavigation(
-            appContainer = AppContainer(
-              launcherSettings = FakeLauncherSettingsRepository(LauncherSettings(launcherSeen = true)),
-              enteredSpacePorts = { _, _ ->
-                EnteredSpacePorts(
-                  notebookRepository = DiskNotebookRepository(tempFolder.root),
-                  workspaceRepository = DiskWorkspaceRepository(tempFolder.root),
-                  workspaceFiles = DiskWorkspaceFiles(tempFolder.root),
-                )
-              },
-            ),
-            sharedNotebook = null,
-            onImportConsumed = {},
-            twoPane = true,
-          )
-        }
-      }
+    compose.startAppAt(windowFor(twoPane = true)) {
+      MainNavigation(
+        appContainer = AppContainer(
+          launcherSettings = FakeLauncherSettingsRepository(LauncherSettings(launcherSeen = true)),
+          enteredSpacePorts = { _, _ ->
+            EnteredSpacePorts(
+              notebookRepository = DiskNotebookRepository(tempFolder.root),
+              workspaceRepository = DiskWorkspaceRepository(tempFolder.root),
+              workspaceFiles = DiskWorkspaceFiles(tempFolder.root),
+            )
+          },
+        ),
+        sharedNotebook = null,
+        onImportConsumed = {},
+        twoPane = true,
+      )
     }
     compose.enterBaseSpace()
     compose.waitForRow("first.py").performClick()

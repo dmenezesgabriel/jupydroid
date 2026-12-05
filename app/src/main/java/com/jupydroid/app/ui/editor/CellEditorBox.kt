@@ -55,9 +55,13 @@ import com.jupydroid.app.theme.editorPalette
 internal fun Modifier.cellEditorBox(editing: Boolean): Modifier {
   val palette = editorPalette
   val shape = MaterialTheme.shapes.small
+  val border = when (editing) {
+    true -> palette.stripeSelected
+    false -> palette.cellEditorBorder
+  }
   return this
     .background(palette.cellBackground, shape)
-    .border(BORDER_WIDTH, if (editing) palette.stripeSelected else palette.cellEditorBorder, shape)
+    .border(BORDER_WIDTH, border, shape)
     .padding(Spacing.sm)
 }
 

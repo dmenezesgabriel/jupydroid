@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import com.jupydroid.extension.api.FocusRingTextButton
 import com.jupydroid.extension.api.KeyRowPublished
+import com.jupydroid.extension.api.SymbolRowKeys
 
 /**
  * [SymbolRow]'s own handle for an external driver - `CONSOLE_INPUT_FIELD_TAG`'s own precedent.
@@ -35,7 +36,8 @@ internal const val SYMBOL_ROW_TAG = "symbol_row"
  * keys a touch keyboard simply lacks - and the ones a *code* editor needs most are not letters at
  * all: `:` ends every block header, brackets and quotes come in pairs, `#` starts every comment,
  * and Tab is how a line gets its indent. On a soft keyboard each of those is two taps away behind
- * a symbols page.
+ * a symbols page. The characters themselves are [SymbolRowKeys] - the set every typing row on
+ * this app shares, so the Chat's and the terminal's rows cannot drift from this one.
  *
  * Shown only in [CellMode.EDIT], because there is nothing to type into otherwise, and it would
  * cost a row of the notebook to say so.
@@ -72,32 +74,57 @@ internal fun SymbolRow(
     color = MaterialTheme.colorScheme.surfaceContainerHigh,
     modifier = modifier.fillMaxWidth().semantics { testTagsAsResourceId = true }.testTag(SYMBOL_ROW_TAG),
   ) {
-    Row(
-      modifier = Modifier
-        .fillMaxWidth()
-        // Scrolls rather than wraps or shrinks: thirteen keys do not fit 320dp at a size worth
-        // tapping, and a Row keeps every one in the semantics tree where a LazyRow would drop
-        // the off-screen ones - which is what a screen reader and a test both walk.
-        .horizontalScroll(rememberScrollState())
-        .imePadding()
-        .navigationBarsPadding(),
-    ) {
-      SymbolKey(label = "Tab", onClick = input::indent)
-      // Second and third rather than last, and that is a measurement rather than a preference:
-      // at the end of the row both were off the right edge of the editor pane on the tablet, the
-      // second one entirely (before this). The row scrolls,
-      // so nothing was broken - but these are two keys somebody turned a setting on to reach, and
-      // putting them where every tap costs a swipe first is the row's frequency ordering read
-      // backwards. Nobody who leaves the setting off pays for the position.
-      if (accessKernelHistory) {
-        SymbolKey(label = RECALL_PREVIOUS_KEY, describedAs = RECALL_PREVIOUS_ENTRY, onClick = onRecallPreviousEntry)
-        SymbolKey(label = RECALL_NEXT_KEY, describedAs = RECALL_NEXT_ENTRY, onClick = onRecallNextEntry)
-      }
-      TYPED_KEYS.forEach { key -> SymbolKey(label = key, onClick = { input.type(key) }) }
-      SymbolKey(label = "←", onClick = { input.moveCaret(-1) })
-      SymbolKey(label = "→", onClick = { input.moveCaret(1) })
-    }
+    SymbolKeys(
+      input = input,
+      accessKernelHistory = accessKernelHistory,
+      onRecallPreviousEntry = onRecallPreviousEntry,
+      onRecallNextEntry = onRecallNextEntry,
+    )
   }
+}
+
+/**
+ * The keys themselves.
+ *
+ * Scrolls rather than wraps or shrinks: thirteen keys do not fit 320dp at a size worth tapping, and
+ * a Row keeps every one in the semantics tree where a LazyRow would drop the off-screen ones - which
+ * is what a screen reader and a test both walk.
+ *
+ * The history pair sits second and third rather than last, and that is a measurement rather than a
+ * preference: at the end of the row both were off the right edge of the editor pane on the tablet,
+ * the second one entirely. The row scrolls, so nothing was broken - but these are two keys somebody
+ * turned a setting on to reach, and putting them where every tap costs a swipe first is the row's
+ * frequency ordering read backwards. Nobody who leaves the setting off pays for the position.
+ */
+@Composable
+private fun SymbolKeys(
+  input: FocusedCellInput,
+  accessKernelHistory: Boolean,
+  onRecallPreviousEntry: () -> Unit,
+  onRecallNextEntry: () -> Unit,
+) {
+  Row(
+    modifier = Modifier
+      .fillMaxWidth()
+      .horizontalScroll(rememberScrollState())
+      .imePadding()
+      .navigationBarsPadding(),
+  ) {
+    SymbolKey(label = "Tab", onClick = input::indent)
+    if (accessKernelHistory) {
+      SymbolKey(label = RECALL_PREVIOUS_KEY, describedAs = RECALL_PREVIOUS_ENTRY, onClick = onRecallPreviousEntry)
+      SymbolKey(label = RECALL_NEXT_KEY, describedAs = RECALL_NEXT_ENTRY, onClick = onRecallNextEntry)
+    }
+    SymbolRowKeys.forEach { key -> TypingKey(key = key, input = input) }
+    SymbolKey(label = "←", onClick = { input.moveCaret(-1) })
+    SymbolKey(label = "→", onClick = { input.moveCaret(1) })
+  }
+}
+
+/** One character of [SymbolRowKeys], tapped into the field the caret is in. */
+@Composable
+private fun TypingKey(key: String, input: FocusedCellInput) {
+  SymbolKey(label = key, onClick = { input.type(key) })
 }
 
 /**
@@ -129,7 +156,9 @@ internal fun SymbolRowWhileTyping(input: FocusedCellInput, shown: Boolean) {
 private fun SymbolKey(label: String, onClick: () -> Unit, describedAs: String? = null) {
   FocusRingTextButton(
     onClick = onClick,
-    modifier = if (describedAs == null) Modifier else Modifier.semantics { contentDescription = describedAs },
+    modifier = describedAs?.let { description ->
+      Modifier.semantics { contentDescription = description }
+    } ?: Modifier,
   ) {
     Text(text = label, style = symbolKeyStyle())
   }
@@ -154,10 +183,3 @@ internal const val RECALL_PREVIOUS_ENTRY = "Previous kernel history entry"
 
 /** `notebook:access-next-history-entry` (`:5194`) - see [RECALL_PREVIOUS_ENTRY]. */
 internal const val RECALL_NEXT_ENTRY = "Next kernel history entry"
-
-/**
- * Ordered by how often Python reaches for them, not by where a keyboard hides them: the colon
- * ends every block header, the pairs come next, then the comment hash and the underscore that
- * every snake_case name needs.
- */
-private val TYPED_KEYS = listOf(":", "(", ")", "[", "]", "{", "}", "'", "\"", "=", "#", "_")

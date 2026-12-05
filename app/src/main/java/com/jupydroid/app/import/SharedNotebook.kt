@@ -25,5 +25,5 @@ fun sharedNotebookFrom(uri: String, displayName: String?): SharedNotebook? {
   val name = displayName?.substringAfterLast('/')?.trim()
   if (name == null || !name.endsWith(IPYNB_SUFFIX, ignoreCase = true)) return null
   val stem = name.dropLast(IPYNB_SUFFIX.length)
-  return SharedNotebook(uri, if (stem.isBlank()) DEFAULT_IMPORT_NAME else name)
+  return SharedNotebook(uri, name.takeIf { stem.isNotBlank() } ?: DEFAULT_IMPORT_NAME)
 }

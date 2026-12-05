@@ -16,9 +16,9 @@ import com.jupydroid.app.OpenDocuments
 import com.jupydroid.app.data.fake.FakeNotebookRepository
 import com.jupydroid.app.data.fake.FakeWorkspaceRepository
 import com.jupydroid.app.data.fake.FakeWorkspaceSearcher
-import com.jupydroid.app.theme.JupyterDroidTheme
 import com.jupydroid.app.ui.editor.SHOW_REPLACE
 import com.jupydroid.app.ui.scrollUntilFound
+import com.jupydroid.app.ui.setThemedContent
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -46,14 +46,12 @@ class SearchReplaceAllTest {
   private fun show(vararg files: Pair<String, String>) {
     workspace = FakeWorkspaceRepository(textByPath = files.toMap())
     val replace = WorkspaceReplace(OpenDocuments(), FakeNotebookRepository(), workspace)
-    compose.setContent {
-      JupyterDroidTheme {
-        SearchSidePanel(
-          searcher = FakeWorkspaceSearcher(files.toMap()),
-          replace = replace,
-          onOpenMatch = { _, _ -> },
-        )
-      }
+    compose.setThemedContent {
+      SearchSidePanel(
+        searcher = FakeWorkspaceSearcher(files.toMap()),
+        replace = replace,
+        onOpenMatch = { _, _ -> },
+      )
     }
   }
 

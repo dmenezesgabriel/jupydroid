@@ -116,6 +116,6 @@ fun List<RichInline>.images(): List<RichInline.Image> = flatMap { inline ->
     is RichInline.StrongEmphasis -> inline.children.images()
     is RichInline.Strikethrough -> inline.children.images()
     is RichInline.Link -> inline.children.images()
-    else -> emptyList()
+    is RichInline.Text, is RichInline.Code, RichInline.SoftLineBreak, RichInline.HardLineBreak -> emptyList()
   }
 }

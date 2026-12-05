@@ -58,5 +58,5 @@ const val OPENCODE_PERSONA = "jupyter-ai-personas::jupyter_ai_acp_client::OpenCo
  * This transcript, listing opencode's persona as its sole agent if it lists none: a Space's server always
  * lists the personas it loaded, and a panel with no agent to ask sends nothing.
  */
-fun ChatTranscript.listingAnAgent(): ChatTranscript =
-  if (agentPersonas.isNotEmpty()) this else copy(agentPersonas = listOf(AgentPersona(OPENCODE_PERSONA, "OpenCode")))
+fun ChatTranscript.listingAnAgent(): ChatTranscript = this.takeIf { agentPersonas.isNotEmpty() }
+  ?: copy(agentPersonas = listOf(AgentPersona(OPENCODE_PERSONA, "OpenCode")))

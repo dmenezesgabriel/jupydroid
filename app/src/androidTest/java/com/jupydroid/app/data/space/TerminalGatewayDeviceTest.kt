@@ -58,8 +58,13 @@ class TerminalGatewayDeviceTest {
   @After
   fun endWhatThisTestOpened() {
     if (runCatching { SpaceAbi.of(Build.SUPPORTED_ABIS.first()) }.isFailure) return
-    runBlocking { opened.forEach { runCatching { terminals.close(it) } } }
+    runBlocking { opened.forEach { closeQuietly(it) } }
     opened.clear()
+  }
+
+  /** One terminal this class opened, closed whether or not its shell still answers. */
+  private suspend fun closeQuietly(session: TerminalSession) {
+    runCatching { terminals.close(session) }
   }
 
   /**
@@ -154,16 +159,18 @@ class TerminalGatewayDeviceTest {
    */
   private suspend fun outputAfterTyping(session: TerminalSession, typed: String, expected: String): String? =
     coroutineScope {
-      val printed = async {
-        withTimeoutOrNull(OUTPUT_TIMEOUT) {
-          terminals.attach(session)
-            .filterIsInstance<TerminalEvent.Output>()
-            .runningFold("") { all, chunk -> all + chunk.text }
-            .first { expected in it }
-        }
-      }
+      val printed = async { outputSeen(session, expected) }
       launch { terminals.send(session, typed) }
       printed.await()
+    }
+
+  /** What the pty printed, accumulated until [expected] appears or the timeout passes. */
+  private suspend fun outputSeen(session: TerminalSession, expected: String): String? =
+    withTimeoutOrNull(OUTPUT_TIMEOUT) {
+      terminals.attach(session)
+        .filterIsInstance<TerminalEvent.Output>()
+        .runningFold("") { all, chunk -> all + chunk.text }
+        .first { expected in it }
     }
 
   private companion object {

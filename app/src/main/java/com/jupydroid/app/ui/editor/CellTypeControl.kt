@@ -117,14 +117,18 @@ internal fun CellTypeControl(kind: CellKind, onPick: (CellKind) -> Unit) {
 @Composable
 internal fun CellTypePicker(expanded: Boolean, onDismiss: () -> Unit, onPick: (CellKind) -> Unit) {
   DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
-    CellKind.entries.forEach { kind ->
-      FocusRingDropdownMenuItem(
-        modifier = Modifier.semantics { contentDescription = cellTypePickDescription(kind) },
-        text = { Text(cellTypeLabel(kind)) },
-        onClick = { onPick(kind) },
-      )
-    }
+    CellKind.entries.forEach { kind -> CellTypeOption(kind = kind, onPick = onPick) }
   }
+}
+
+/** One type the picker offers, named for the tree as well as the eye - [cellTypePickDescription]. */
+@Composable
+private fun CellTypeOption(kind: CellKind, onPick: (CellKind) -> Unit) {
+  FocusRingDropdownMenuItem(
+    modifier = Modifier.semantics { contentDescription = cellTypePickDescription(kind) },
+    text = { Text(cellTypeLabel(kind)) },
+    onClick = { onPick(kind) },
+  )
 }
 
 /**

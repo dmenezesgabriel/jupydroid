@@ -19,10 +19,10 @@ import kotlinx.coroutines.flow.asStateFlow
  */
 data class TerminalTextSelection(val startColumn: Int, val startRow: Int, val endColumn: Int, val endRow: Int) {
   /** Whether the cell at ([column], [row]) is drawn as selected - `TerminalRenderer.render`'s `insideSelection`. */
-  fun covers(column: Int, row: Int): Boolean = when {
-    row < startRow || row > endRow -> false
-    row == startRow && column < startColumn -> false
-    else -> row != endRow || column <= endColumn
+  fun covers(column: Int, row: Int): Boolean {
+    if (row < startRow || row > endRow) return false
+    // Not before the start on its first row, and not past the end on its last one.
+    return (row != startRow || column >= startColumn) && (row != endRow || column <= endColumn)
   }
 
   fun textIn(grid: TerminalGrid): String = grid.selectedText(startColumn, startRow, endColumn, endRow)
@@ -35,11 +35,11 @@ data class TerminalTextSelection(val startColumn: Int, val startRow: Int, val en
   fun withEndAt(end: TerminalSelectionEnd, cell: TerminalCellPosition): TerminalTextSelection = when (end) {
     TerminalSelectionEnd.START -> {
       val row = minOf(cell.row, endRow)
-      copy(startColumn = if (row == endRow) minOf(cell.column, endColumn) else cell.column, startRow = row)
+      copy(startColumn = minOf(cell.column, endColumn).takeIf { row == endRow } ?: cell.column, startRow = row)
     }
     TerminalSelectionEnd.END -> {
       val row = maxOf(cell.row, startRow)
-      copy(endColumn = if (row == startRow) maxOf(cell.column, startColumn) else cell.column, endRow = row)
+      copy(endColumn = maxOf(cell.column, startColumn).takeIf { row == startRow } ?: cell.column, endRow = row)
     }
   }
 
@@ -54,8 +54,8 @@ data class TerminalTextSelection(val startColumn: Int, val startRow: Int, val en
    */
   fun boundsIn(cell: Size, columns: Int, topRow: Int): Rect {
     val oneRow = startRow == endRow
-    val left = if (oneRow) startColumn else 0
-    val right = if (oneRow) endColumn + 1 else columns
+    val left = startColumn.takeIf { oneRow } ?: 0
+    val right = (endColumn + 1).takeIf { oneRow } ?: columns
     return Rect(
       left = left * cell.width,
       top = (startRow - topRow) * cell.height,
@@ -117,6 +117,6 @@ class TerminalTextSelector(private val grid: () -> TerminalGrid) {
     val selection = _selection.value
     val held = selection != null && -topRow + rowShift <= grid().activeTranscriptRows
     _selection.value = selection?.takeIf { held }?.movedUp(rowShift)
-    return if (held) topRow - rowShift else 0
+    return (topRow - rowShift).takeIf { held } ?: 0
   }
 }

@@ -26,15 +26,20 @@ import java.util.Locale
  * than a word: a heading cell's collapser was drawn in front of one, so two markdown cells in the
  * same frame started 48dp apart.
  */
-internal fun executionLabel(kind: CellKind, status: ExecutionStatus, count: Int?): String? = when {
-  kind != CellKind.CODE -> null
-  status == ExecutionStatus.QUEUED || status == ExecutionStatus.RUNNING -> "[*]:"
+internal fun executionLabel(kind: CellKind, status: ExecutionStatus, count: Int?): String? = when (kind) {
+  CellKind.CODE -> codePrompt(status, count)
+  CellKind.MARKDOWN, CellKind.RAW -> null
+}
+
+/** A code cell's prompt: Jupyter's `[n]:`, `[*]:` while working, and this app's `[-]:` for skipped. */
+private fun codePrompt(status: ExecutionStatus, count: Int?): String = when (status) {
+  ExecutionStatus.QUEUED, ExecutionStatus.RUNNING -> "[*]:"
   // `[-]` is ours: Jupyter has no notation for skipped, because Jupyter's Run All does not stop
   // at a failure. Without it a skipped cell draws as `[ ]:` and is indistinguishable from one
   // nobody ran - which is precisely the state SKIPPED exists to tell apart.
-  status == ExecutionStatus.SKIPPED -> "[-]:"
-  count != null -> "[$count]:"
-  else -> "[ ]:"
+  ExecutionStatus.SKIPPED -> "[-]:"
+  ExecutionStatus.NOT_STARTED, ExecutionStatus.STOPPED_OK, ExecutionStatus.STOPPED_ERROR, ExecutionStatus.CANCELLED ->
+    count?.let { "[$it]:" } ?: "[ ]:"
 }
 
 /**
@@ -50,11 +55,14 @@ internal fun executionLabel(kind: CellKind, status: ExecutionStatus, count: Int?
 internal fun runDurationLabel(took: Duration?): String? {
   val millis = took?.takeUnless { it.isNegative }?.toMillis() ?: return null
   val whole = millis / MILLIS_PER_SECOND
-  return if (whole < SECONDS_PER_MINUTE) {
-    String.format(Locale.US, "ran in %.1f s", millis / MILLIS_PER_SECOND.toDouble())
-  } else {
-    String.format(Locale.US, "ran in %d m %02d s", whole / SECONDS_PER_MINUTE, whole % SECONDS_PER_MINUTE)
+  return durationText(millis, whole)
+}
+
+private fun durationText(millis: Long, whole: Long): String {
+  if (whole < SECONDS_PER_MINUTE) {
+    return String.format(Locale.US, "ran in %.1f s", millis / MILLIS_PER_SECOND.toDouble())
   }
+  return String.format(Locale.US, "ran in %d m %02d s", whole / SECONDS_PER_MINUTE, whole % SECONDS_PER_MINUTE)
 }
 
 private const val MILLIS_PER_SECOND = 1000L

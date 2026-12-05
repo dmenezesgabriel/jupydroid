@@ -1,0 +1,74 @@
+appId: com.jupydroid.app
+---
+# The second of the three flows scripts/shell-install-driver.sh runs: part 1's install done and
+# zsh picked, base run, a new terminal - the prompt is zsh's, `echo $SHELL` answers /bin/zsh, and
+# the autosuggestion plugin answers with a command the history already holds.
+#
+# TABLET ONLY (SM-X216B): a real shell, not `FakeTerminalGateway`'s echo. The terminal draws to a
+# Canvas, so nothing here is asserted by Maestro text - the typed commands write what the shell
+# parsed to files and the driver reads them back off the device, the same oracle
+# scripts/terminal-input-verbatim-driver.sh uses (architecture/cross-cutting.md §8.6).
+#
+# The suggestion is proved, not eyeballed: `echo ghost > zsh-suggested.txt` is run once so the
+# history holds it, the file is removed, and `echo gh` typed - the plugin's history strategy can
+# only answer with the removed command. Ctrl+E (the extra-keys row's Ctrl latch + `e`, the same
+# byte `terminal-extra-keys-tablet.yaml` proves) is a default ZSH_AUTOSUGGEST_ACCEPT_WIDGETS
+# widget, so the buffer becomes the full suggestion; Enter runs it and the file exists again -
+# with `ghost` inside, which `echo gh` could never have written.
+#
+# Not `clearState` - `terminal-tablet.yaml`'s own reason: wipes the already-installed Space.
+- launchApp
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow: open-base-space.yaml
+- runFlow: open-new-terminal.yaml
+# The terminal field, not its tab: zsh sets the tab's own title by xterm escapes (oh-my-zsh
+# prints the cwd there), so a wait on "Tab: Terminal" races the first prompt.
+- extendedWaitUntil:
+    visible:
+      id: "terminal-input"
+    timeout: 300000
+# The first zsh start pays oh-my-zsh's compinit cache build under proot; the wait covers it, and
+# bytes sent early sit in the pty buffer for the first prompt to read.
+- waitForAnimationToEnd:
+    timeout: 20000
+# Focus is taken, not waited for - `TerminalInputField` autofocuses on composition, but a first
+# inputText's leading keystrokes can still race the IME's own connection setup on this device
+# (measured: `ech` of `echo` eaten, `terminal-tablet.yaml`'s own comment). A tap on the field
+# is a user's own focus move, and the one that settles the connection before typing starts.
+- tapOn:
+    id: "terminal-input"
+- takeScreenshot: 01-zsh-prompt
+
+# The $SHELL the server was given, printed by the shell it exec'd - the file is the driver's
+# oracle, the frame the prompt's evidence.
+- inputText: "echo $SHELL > zsh-shell.txt"
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: 02-shell-answer
+
+# Seed the history, then remove the file: what the suggestion later recreates is what only the
+# accepted suggestion could have run.
+- inputText: "echo ghost > zsh-suggested.txt"
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 8000
+- inputText: "rm zsh-suggested.txt"
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 8000
+
+# The head of the command the history holds: the plugin greys the rest in on the canvas - the
+# frame is its evidence, the file the driver reads afterwards its proof it ran.
+- inputText: "echo gh"
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 03-suggestion-greys-in
+- tapOn: "Ctrl"
+- inputText: "e"
+- takeScreenshot: 04-suggestion-accepted
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: 05-suggested-command-ran

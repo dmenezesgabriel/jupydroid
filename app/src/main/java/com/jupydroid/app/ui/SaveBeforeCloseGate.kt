@@ -51,5 +51,8 @@ fun SaveBeforeCloseGate(
       onCancel = { asking = false },
     )
   }
-  return { if (dirty) asking = true else onClose() }
+  return {
+    if (dirty) asking = true
+    if (!dirty) onClose()
+  }
 }

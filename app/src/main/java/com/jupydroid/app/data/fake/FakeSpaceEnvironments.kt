@@ -22,7 +22,13 @@ class FakeSpaceEnvironments(seeded: Map<String, List<PythonEnvironment>> = mapOf
     val held = environments(spaceId)
     val holders = held.mapNotNull { one -> one.registeredAs?.let { it to one.path } }.toMap()
     val environment = registrableEnvironment(held, path, holders)
-    bySpace[spaceId] = held.map { if (it == environment) it.copy(registeredAs = environment.kernelName) else it }
+    bySpace[spaceId] = held.map { one -> one.registeredAgainst(environment) }
     return environment.kernelName
+  }
+
+  /** The environment just registered carries its spec name; every other one is untouched. */
+  private fun PythonEnvironment.registeredAgainst(registered: PythonEnvironment): PythonEnvironment {
+    if (this != registered) return this
+    return copy(registeredAs = registered.kernelName)
   }
 }

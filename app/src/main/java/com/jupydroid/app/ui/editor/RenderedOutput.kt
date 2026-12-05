@@ -93,12 +93,21 @@ private val RANKED_MIME_TYPES = listOf("text/html", "text/markdown") + IMAGE_MIM
  */
 private fun JsonElement.asText(): String? = (this as? JsonPrimitive)?.takeIf { it.isString }?.content
 
-private fun renderAs(mimeType: String, payload: String, metadata: JsonObject): RenderedOutput? = when (mimeType) {
-  "text/html" -> HtmlDocument.parse(payload).takeIf { it.isNotEmpty() }?.let(RenderedOutput::Document)
-  "text/markdown" -> MarkdownDocument.parse(payload).takeIf { it.isNotEmpty() }?.let(RenderedOutput::Document)
-  in IMAGE_MIME_TYPES -> payload.decodedBase64()?.let { RenderedOutput.Image(it, metadata.imageWidthOf(mimeType)) }
-  else -> colouredText(payload, isError = false)
-}
+/** The forms [renderAs] can make of a payload, as a value, so its `when` needs no fallback arm. */
+private enum class RendererKind { HTML, MARKDOWN, IMAGE, TEXT }
+
+private fun rendererKindOf(mimeType: String): RendererKind = RendererKind.HTML.takeIf { mimeType == "text/html" }
+  ?: RendererKind.MARKDOWN.takeIf { mimeType == "text/markdown" }
+  ?: RendererKind.IMAGE.takeIf { mimeType in IMAGE_MIME_TYPES }
+  ?: RendererKind.TEXT
+
+private fun renderAs(mimeType: String, payload: String, metadata: JsonObject): RenderedOutput? =
+  when (rendererKindOf(mimeType)) {
+    RendererKind.HTML -> HtmlDocument.parse(payload).takeIf { it.isNotEmpty() }?.let(RenderedOutput::Document)
+    RendererKind.MARKDOWN -> MarkdownDocument.parse(payload).takeIf { it.isNotEmpty() }?.let(RenderedOutput::Document)
+    RendererKind.IMAGE -> payload.decodedBase64()?.let { RenderedOutput.Image(it, metadata.imageWidthOf(mimeType)) }
+    RendererKind.TEXT -> colouredText(payload, isError = false)
+  }
 
 /**
  * `metadata[mimeType].width` when it is a number, as `renderImage` sets `img.width` only when

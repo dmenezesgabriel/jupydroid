@@ -1,0 +1,39 @@
+appId: com.jupydroid.app
+---
+# POSIX shm and named semaphores answered by the terminal's own musl python3: a Lock()
+# (sem_open) and a SharedMemory (shm_open) both land as files under the Space's `dev-shm`,
+# bound over the guest's `/dev/shm` (app/src/main/java/com/jupydroid/app/data/space/ProotCommand.kt),
+# with `libshm_sem_shim.so` interposing sem_open and publishing by `renameat2(NOREPLACE)`
+# where the platform refuses musl's `link()` (tools/rootfs/shm_sem_shim.c).
+#
+# TABLET ONLY (SM-X216B): only arm64 ships a rootfs. The terminal draws to a `Canvas`, so
+# nothing here is asserted by Maestro text - the flow redirects the probe's output to a file
+# and the driver reads it back.
+- launchApp
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow: open-base-space.yaml
+
+- tapOn:
+    id: "launcher-card-NEW_TERMINAL"
+- extendedWaitUntil:
+    visible: "Tab: Terminal .*"
+    timeout: 300000
+- waitForAnimationToEnd:
+    timeout: 15000
+- takeScreenshot: 01-terminal-open
+
+# Focus is taken, not waited for - the console-scripts flow measured leading keystrokes eaten
+# by the IME's own connection setup on this device. One line: Lock() is sem_open, SharedMemory
+# is shm_open; both print while their files still live under /dev/shm.
+- tapOn:
+    id: "terminal-input"
+- inputText: "python3 -c \"import multiprocessing as m, multiprocessing.shared_memory as s, os; l=m.Lock(); l.acquire(); l.release(); mem=s.SharedMemory(create=True,size=64); mem.buf[:2]=b'ok'; print('lock ok; shm ok', os.listdir('/dev/shm')); mem.close()\" > shm-probe.txt 2>&1"
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 20000
+- inputText: "echo rc=$? >> shm-probe.txt"
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: 02-shm-probe-answered

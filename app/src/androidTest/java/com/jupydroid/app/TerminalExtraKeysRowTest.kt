@@ -5,8 +5,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
@@ -28,9 +30,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jupydroid.app.domain.port.TerminalEvent
 import com.jupydroid.app.domain.port.TerminalGateway
 import com.jupydroid.app.domain.port.TerminalSession
-import com.jupydroid.app.theme.JupyterDroidTheme
 import com.jupydroid.app.ui.AtFontScale
 import com.jupydroid.app.ui.assertIsAtLeastMinimumTouchTarget
+import com.jupydroid.app.ui.setThemedContent
 import com.jupydroid.app.ui.shell.WindowKeyRowHosted
 import com.jupydroid.app.ui.terminal.TERMINAL_EXTRA_KEYS_TAG
 import com.jupydroid.app.ui.terminal.TERMINAL_INPUT_TAG
@@ -86,6 +88,40 @@ class TerminalExtraKeysRowTest {
     assertEquals(listOf("\u001B[A", "\u001B[H", "\u001B[5~"), gateway.sent)
   }
 
+  /**
+   * A symbol key types into the field the way the soft keyboard's own commit does - the character
+   * lands in the field's buffer and the text diff ships it to the shell. It must not go through
+   * `onKey`'s verbatim path, which would send the byte while the field's buffer stayed unaware of
+   * it and drifted the next backspace.
+   */
+  @Test
+  fun aSymbolKeyTypesItsCharacterIntoTheFieldAndThroughTheGateway() {
+    val gateway = openTerminalScreen()
+
+    compose.onNodeWithTag(TERMINAL_INPUT_TAG).performTextInput("ls")
+    compose.onNodeWithText("|").performScrollTo().performClick()
+
+    compose.onNodeWithTag(TERMINAL_INPUT_TAG).assert(hasText("ls|"))
+    compose.waitUntil(TIMEOUT_MILLIS) { gateway.sent.joinToString("").endsWith("|") }
+    assertEquals("ls|", gateway.sent.joinToString(""))
+  }
+
+  /**
+   * The same reason `typeCharacters` is the right path: a symbol key answers an armed Alt latch
+   * the way a typed character does - `ESC` + the character (`applyModifierLatches`) - where the
+   * row's own encoded keys are verbatim bytes a latch does not touch.
+   */
+  @Test
+  fun anArmedAltLatchReachesASymbolKeyAsTheEscapedCharacter() {
+    val gateway = openTerminalScreen()
+
+    compose.onNodeWithContentDescription("Alt").performScrollTo().performClick()
+    compose.onNodeWithText("~").performScrollTo().performClick()
+
+    compose.waitUntil(TIMEOUT_MILLIS) { gateway.sent.isNotEmpty() }
+    assertEquals(listOf("\u001B~"), gateway.sent)
+  }
+
   /** The gate 3a itself names: a tapped Ctrl converts the next typed letter. */
   @Test
   fun tappingCtrlThenTypingALetterSendsItsControlByte() {
@@ -129,17 +165,8 @@ class TerminalExtraKeysRowTest {
   @Test
   fun aHostedRowSpansTheWindowAndItsCtrlStillArmsAndLocks() {
     val gateway = RecordingTerminalGateway()
-    compose.setContent {
-      JupyterDroidTheme {
-        WindowKeyRowHosted {
-          Row(modifier = Modifier.fillMaxSize()) {
-            Box(modifier = Modifier.width(200.dp))
-            Box(modifier = Modifier.weight(1f)) {
-              TerminalPaneScreen(session = TerminalSession("1"), terminalGateway = gateway)
-            }
-          }
-        }
-      }
+    compose.setThemedContent {
+      HostedTerminal(gateway)
     }
     compose.waitUntil(TIMEOUT_MILLIS) { gateway.attached }
 
@@ -200,10 +227,8 @@ class TerminalExtraKeysRowTest {
 
   private fun openTerminalScreenAtFontScale(scale: Float): RecordingTerminalGateway {
     val gateway = RecordingTerminalGateway()
-    compose.setContent {
-      JupyterDroidTheme {
-        AtFontScale(scale) { TerminalPaneScreen(session = TerminalSession("1"), terminalGateway = gateway) }
-      }
+    compose.setThemedContent {
+      AtFontScale(scale) { TerminalPaneScreen(session = TerminalSession("1"), terminalGateway = gateway) }
     }
     compose.waitUntil(TIMEOUT_MILLIS) { gateway.attached }
     return gateway
@@ -212,13 +237,29 @@ class TerminalExtraKeysRowTest {
   /** Composes [TerminalPaneScreen] against a fresh, attached [RecordingTerminalGateway]. */
   private fun openTerminalScreen(): RecordingTerminalGateway {
     val gateway = RecordingTerminalGateway()
-    compose.setContent {
-      JupyterDroidTheme {
-        TerminalPaneScreen(session = TerminalSession("1"), terminalGateway = gateway)
-      }
+    compose.setThemedContent {
+      TerminalPaneScreen(session = TerminalSession("1"), terminalGateway = gateway)
     }
     compose.waitUntil(TIMEOUT_MILLIS) { gateway.attached }
     return gateway
+  }
+
+  /** The row published to the window over a spacer and the terminal, as a two-pane shell composes it. */
+  @Composable
+  private fun HostedTerminal(gateway: TerminalGateway) {
+    WindowKeyRowHosted {
+      TerminalBesideASpacer(gateway)
+    }
+  }
+
+  @Composable
+  private fun TerminalBesideASpacer(gateway: TerminalGateway) {
+    Row(modifier = Modifier.fillMaxSize()) {
+      Box(modifier = Modifier.width(200.dp))
+      Box(modifier = Modifier.weight(1f)) {
+        TerminalPaneScreen(session = TerminalSession("1"), terminalGateway = gateway)
+      }
+    }
   }
 
   /** Records what reaches [send] rather than echoing it - a raw C0 byte draws nothing to see. */

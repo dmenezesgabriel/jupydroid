@@ -26,7 +26,8 @@ class SpaceGnuImageInstallerTest {
     File(space, "pkgs").mkdirs()
     File(space, "pkgs/installed-by-the-space").writeText("the Space's own")
 
-    val written = SpaceGnuImageInstaller(archive = { payload().inputStream() }).ensureInstalled(space)
+    val installer = SpaceGnuImageInstaller(archive = { payload().inputStream() }, bundledVersion = 2)
+    val written = installer.ensureInstalled(space)
 
     assertEquals(3, written)
     assertEquals("elf", File(space, "opt/gnu/python/bin/python3.12").readText())
@@ -35,7 +36,7 @@ class SpaceGnuImageInstallerTest {
     assertEquals("musl", File(space, "usr/bin/python3").readText())
     assertEquals("# Thesis", File(space, "home/jupydroid/notes.md").readText())
     assertEquals("the Space's own", File(space, "pkgs/installed-by-the-space").readText())
-    assertEquals("1", File(space, ".jupydroid/gnu-version").readText())
+    assertEquals("2", File(space, ".jupydroid/gnu-version").readText())
   }
 
   /** A Space that already carries this payload keeps it: the archive is never even opened. */
@@ -45,10 +46,11 @@ class SpaceGnuImageInstallerTest {
     File(space, "opt/gnu/python/bin").mkdirs()
     File(space, "opt/gnu/python/bin/python3.12").writeText("elf")
     File(space, ".jupydroid").mkdirs()
-    File(space, ".jupydroid/gnu-version").writeText("1")
+    File(space, ".jupydroid/gnu-version").writeText("2")
 
     val written = SpaceGnuImageInstaller(
       archive = { error("the archive must not open for an installed payload") },
+      bundledVersion = 2,
     ).ensureInstalled(space)
 
     assertEquals(0, written)
@@ -63,9 +65,12 @@ class SpaceGnuImageInstallerTest {
   fun ensureInstalled_reExtractsWhenTheInterpreterIsMissing() = runTest {
     val space = tempFolder.newFolder("space-1")
     File(space, ".jupydroid").mkdirs()
-    File(space, ".jupydroid/gnu-version").writeText("1")
+    File(space, ".jupydroid/gnu-version").writeText("2")
 
-    val written = SpaceGnuImageInstaller(archive = { payload().inputStream() }).ensureInstalled(space)
+    val written = SpaceGnuImageInstaller(
+      archive = { payload().inputStream() },
+      bundledVersion = 2,
+    ).ensureInstalled(space)
 
     assertEquals(3, written)
     assertTrue(File(space, "opt/gnu/python/bin/python3.12").isFile)

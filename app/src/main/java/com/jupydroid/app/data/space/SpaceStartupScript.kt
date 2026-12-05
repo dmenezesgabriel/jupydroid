@@ -54,7 +54,8 @@ internal fun logTail(log: File): String = log.takeIf { it.isFile }?.readText().o
  */
 internal fun requireStartupScriptSucceeded(status: Int, runtimeDir: File, timeout: Duration) {
   if (status == 0) return
-  val cause = if (status == KILLED_AT_TIMEOUT) " - killed at its $timeout timeout" else ""
+  val timeoutNote = " - killed at its $timeout timeout".takeIf { status == KILLED_AT_TIMEOUT }
+  val cause = timeoutNote.orEmpty()
   throw IllegalStateException(
     "startup script exited with status $status$cause; expected 0. Output:\n" +
       logTail(startupScriptLogFile(runtimeDir)),

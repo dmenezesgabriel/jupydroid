@@ -52,5 +52,5 @@ enum class ExecutionStatus {
 data class CellExecution(val status: ExecutionStatus, val startedAt: Instant? = null, val endedAt: Instant? = null) {
   /** How long the run took, once it has finished. Null while it is still going. */
   val took: Duration?
-    get() = if (startedAt != null && endedAt != null) Duration.between(startedAt, endedAt) else null
+    get() = startedAt?.let { start -> endedAt?.let { end -> Duration.between(start, end) } }
 }

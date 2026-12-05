@@ -29,6 +29,7 @@ import org.commonmark.node.StrongEmphasis
 import org.commonmark.node.Text
 import org.commonmark.node.ThematicBreak
 import org.commonmark.parser.Parser
+import kotlin.reflect.KClass
 
 /**
  * Markdown source into [RichBlock]s, using commonmark-java's AST.
@@ -84,10 +85,12 @@ object MarkdownDocument {
    * twice - which is what [withHeadingNumbered] needs to put a number on the *same* heading this
    * picked.
    */
-  fun heading(blocks: List<RichBlock>): RichBlock.Heading? =
-    blocks.filterIsInstance<RichBlock.Heading>().reduceOrNull { lowest, next ->
-      if (lowest.level <= next.level) lowest else next
+  fun heading(blocks: List<RichBlock>): RichBlock.Heading? {
+    val headings = blocks.filterIsInstance<RichBlock.Heading>()
+    return headings.reduceOrNull { lowest, next ->
+      lowest.takeIf { lowest.level <= next.level } ?: next
     }
+  }
 
   /**
    * The heading level this source is, or null when it holds no heading of its own.
@@ -103,41 +106,53 @@ object MarkdownDocument {
    * sanitizer: JupyterLab's marked and VS Code's `MarkdownIt({ html: true })` both draw it (ADR-0088).
    */
   private fun Node.blocks(): List<RichBlock> = children().flatMap { child ->
-    if (child is HtmlBlock) HtmlDocument.parse(child.literal) else listOfNotNull(child.asBlock())
+    (child as? HtmlBlock)?.let { HtmlDocument.parse(it.literal) } ?: listOfNotNull(child.asBlock())
   }
 
-  private fun Node.asBlock(): RichBlock? = when (this) {
-    is Heading -> RichBlock.Heading(level, inlines())
-    is Paragraph -> RichBlock.Paragraph(inlines())
-    is FencedCodeBlock -> RichBlock.CodeBlock(literal, info?.takeIf { it.isNotBlank() })
-    is IndentedCodeBlock -> RichBlock.CodeBlock(literal, null)
-    is BlockQuote -> RichBlock.BlockQuote(blocks())
-    is BulletList -> RichBlock.ListBlock(ordered = false, startFrom = 1, items = items())
-    is OrderedList -> RichBlock.ListBlock(ordered = true, startFrom = markerStartNumber ?: 1, items = items())
-    is ThematicBreak -> RichBlock.ThematicBreak
-    is TableBlock -> asTable { it.inlines() }
-    // Anything else - link reference definitions - has no place in a notebook cell and is dropped
-    // rather than shown as its own markup.
-    else -> null
-  }
+  private fun Node.asBlock(): RichBlock? = BLOCK_BUILDERS[this::class]?.invoke(this)
+
+  /** One builder per node type; a type with no row is dropped rather than shown as its own markup. */
+  private val BLOCK_BUILDERS: Map<KClass<out Node>, (Node) -> RichBlock> = mapOf(
+    Heading::class to { node -> RichBlock.Heading((node as Heading).level, node.inlines()) },
+    Paragraph::class to { node -> RichBlock.Paragraph(node.inlines()) },
+    FencedCodeBlock::class to { node ->
+      val code = node as FencedCodeBlock
+      val info = code.info
+      RichBlock.CodeBlock(code.literal, info?.takeIf { text -> text.isNotBlank() })
+    },
+    IndentedCodeBlock::class to { node -> RichBlock.CodeBlock((node as IndentedCodeBlock).literal, null) },
+    BlockQuote::class to { node -> RichBlock.BlockQuote((node as BlockQuote).blocks()) },
+    BulletList::class to { node ->
+      val list = node as BulletList
+      RichBlock.ListBlock(ordered = false, startFrom = 1, items = list.items())
+    },
+    OrderedList::class to { node ->
+      val list = node as OrderedList
+      RichBlock.ListBlock(ordered = true, startFrom = list.markerStartNumber ?: 1, items = list.items())
+    },
+    ThematicBreak::class to { _ -> RichBlock.ThematicBreak },
+    TableBlock::class to { node -> (node as TableBlock).asTable { block -> block.inlines() } },
+  )
 
   /** Each item is its own block list: an item may hold a paragraph and then a nested list. */
   private fun Node.items(): List<List<RichBlock>> = children().filterIsInstance<ListItem>().map { it.blocks() }
 
   private fun Node.inlines(): List<RichInline> = children().mapNotNull { it.asInline() }
 
-  private fun Node.asInline(): RichInline? = when (this) {
-    is Text -> RichInline.Text(literal)
-    is Code -> RichInline.Code(literal)
-    is Emphasis -> RichInline.Emphasis(inlines())
-    is StrongEmphasis -> RichInline.StrongEmphasis(inlines())
-    is Strikethrough -> RichInline.Strikethrough(inlines())
-    is Link -> RichInline.Link(destination, inlines())
-    is Image -> RichInline.Image(destination, inlines())
-    is SoftLineBreak -> RichInline.SoftLineBreak
-    is HardLineBreak -> RichInline.HardLineBreak
+  private fun Node.asInline(): RichInline? = INLINE_BUILDERS[this::class]?.invoke(this)
+
+  /** One builder per inline type; an unmatched node - a link definition - has no place in a cell. */
+  private val INLINE_BUILDERS: Map<KClass<out Node>, (Node) -> RichInline?> = mapOf(
+    Text::class to { node -> RichInline.Text((node as Text).literal) },
+    Code::class to { node -> RichInline.Code((node as Code).literal) },
+    Emphasis::class to { node -> RichInline.Emphasis((node as Emphasis).inlines()) },
+    StrongEmphasis::class to { node -> RichInline.StrongEmphasis((node as StrongEmphasis).inlines()) },
+    Strikethrough::class to { node -> RichInline.Strikethrough((node as Strikethrough).inlines()) },
+    Link::class to { node -> RichInline.Link((node as Link).destination, node.inlines()) },
+    Image::class to { node -> RichInline.Image((node as Image).destination, node.inlines()) },
+    SoftLineBreak::class to { _ -> RichInline.SoftLineBreak },
+    HardLineBreak::class to { _ -> RichInline.HardLineBreak },
     // One tag at a time: an `<img>` draws, and a paired tag's halves drop around the text between them.
-    is HtmlInline -> HtmlDocument.inlineImage(literal)
-    else -> null
-  }
+    HtmlInline::class to { node -> HtmlDocument.inlineImage((node as HtmlInline).literal) },
+  )
 }

@@ -29,23 +29,22 @@ internal fun textOfRow(row: TerminalRow): String = String(row.text, 0, row.space
 internal fun styleFor(base: TextStyle, runStyle: CellStyle, foreColor: Int): TextStyle {
   val effect = runStyle.effect
   val bold = effect and (CellStyle.BOLD or CellStyle.BLINK) != 0
+  val italic = effect and CellStyle.ITALIC != 0
   return base.copy(
     color = Color(foreColor),
-    fontWeight = if (bold) FontWeight.Bold else null,
-    fontStyle = if (effect and CellStyle.ITALIC != 0) FontStyle.Italic else null,
+    fontWeight = FontWeight.Bold.takeIf { bold },
+    fontStyle = FontStyle.Italic.takeIf { italic },
     textDecoration = textDecorationFor(effect),
   )
 }
 
 internal fun textDecorationFor(effect: Int): TextDecoration? {
-  val underline = effect and CellStyle.UNDERLINE != 0
-  val strikethrough = effect and CellStyle.STRIKETHROUGH != 0
-  return when {
-    underline && strikethrough -> TextDecoration.combine(listOf(TextDecoration.Underline, TextDecoration.LineThrough))
-    underline -> TextDecoration.Underline
-    strikethrough -> TextDecoration.LineThrough
-    else -> null
-  }
+  val decorations = listOfNotNull(
+    TextDecoration.Underline.takeIf { effect and CellStyle.UNDERLINE != 0 },
+    TextDecoration.LineThrough.takeIf { effect and CellStyle.STRIKETHROUGH != 0 },
+  )
+  if (decorations.isEmpty()) return null
+  return TextDecoration.combine(decorations)
 }
 
 /**
@@ -79,7 +78,7 @@ private fun isTruecolor(color: Int): Boolean = (color and OPAQUE_ALPHA) == OPAQU
  * [colorAt] - the emulator's live colours for the terminal, a fixed palette for a cell's output.
  */
 internal fun resolvedColor(indexOrArgb: Int, colorAt: (Int) -> Int): Int =
-  if (isTruecolor(indexOrArgb)) indexOrArgb else colorAt(indexOrArgb)
+  indexOrArgb.takeIf { isTruecolor(it) } ?: colorAt(indexOrArgb)
 
 /** libvte's dim, taken from xterm - two thirds of each channel, `TerminalRenderer.drawTextRun`'s own arithmetic. */
 private fun dimmed(color: Int): Int {

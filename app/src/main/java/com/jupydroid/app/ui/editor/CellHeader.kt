@@ -66,7 +66,6 @@ internal fun CellHeader(
   /** Whether a session can answer the inspect rows - passed to [CellActions] untouched. */
   inspection: Boolean = false,
 ) {
-  var menuOpen by remember { mutableStateOf(false) }
   val status = execution?.status ?: ExecutionStatus.NOT_STARTED
   // No gesture on the Row itself. It briefly carried a long press - a workaround for having no
   // button - and that made the whole strip one target: it took the ripple, it took focus, and
@@ -102,8 +101,7 @@ internal fun CellHeader(
     // refuses to ship in the menu next door.
     when (cell.kind) {
       CellKind.CODE -> RunControl(status = status, onRun = onRun, onStop = onStop)
-      CellKind.MARKDOWN ->
-        FocusRingIconButton(onClick = onRun) { Icon(cellRunIcon, contentDescription = "Run cell") }
+      CellKind.MARKDOWN -> MarkdownRunControl(onRun)
       CellKind.RAW -> Unit
     }
     // How long the last one took, in the reference's own `EXECUTION_TIME_COLOR`. Absent while a
@@ -124,22 +122,41 @@ internal fun CellHeader(
     // Visible, not just long-pressable. A thin strip that happens to react to a long press is
     // not something anyone finds; JupyterLab puts real buttons on the cell for the same
     // actions, and only hides them below 760px - which is every screen this app runs on.
-    // Boxed together on purpose: a DropdownMenu anchors to its parent layout node, and left in
-    // the full-width Row it opened at the far left - a whole cell away from the button tapped.
-    Box {
-      FocusRingIconButton(onClick = { menuOpen = true }) {
-        Icon(Icons.Filled.MoreVert, contentDescription = "Cell actions")
-      }
-      CellActions(
-        expanded = menuOpen,
-        cell = cell,
-        canPaste = canPaste,
-        inspection = inspection,
-        onDismiss = { menuOpen = false },
-        onAction = onCellAction,
-      )
-    }
+    CellMenuButton(cell = cell, canPaste = canPaste, inspection = inspection, onCellAction = onCellAction)
   }
+}
+
+/**
+ * The header's `⋮` and the menu it opens.
+ *
+ * Boxed together on purpose: a `DropdownMenu` anchors to its parent layout node, and left in the
+ * full-width Row it opened at the far left - a whole cell away from the button tapped.
+ */
+@Composable
+private fun CellMenuButton(cell: Cell, canPaste: Boolean, inspection: Boolean, onCellAction: (CellAction) -> Unit) {
+  var menuOpen by remember { mutableStateOf(false) }
+  Box {
+    FocusRingIconButton(onClick = { menuOpen = true }) {
+      Icon(Icons.Filled.MoreVert, contentDescription = "Cell actions")
+    }
+    CellActions(
+      expanded = menuOpen,
+      cell = cell,
+      canPaste = canPaste,
+      inspection = inspection,
+      onDismiss = { menuOpen = false },
+      onAction = onCellAction,
+    )
+  }
+}
+
+/**
+ * A markdown cell's Run control: it renders, so it never reaches a kernel and never shows a spinner
+ * or a Stop - only the one glyph that means "draw this".
+ */
+@Composable
+private fun MarkdownRunControl(onRun: () -> Unit) {
+  FocusRingIconButton(onClick = onRun) { Icon(cellRunIcon, contentDescription = "Run cell") }
 }
 
 @Composable

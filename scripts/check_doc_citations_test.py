@@ -13,9 +13,11 @@ from check_doc_citations import (
     ROOT,
     citations_in,
     is_binary,
+    module_source_trees,
     scanned_files,
     scanner_for,
     unknown_adrs_in,
+    unscanned_module_source_trees,
 )
 from kotlin_source import comments_only
 from notebook_source import notebook_code_comments
@@ -349,6 +351,36 @@ class UnknownAdrsTest(unittest.TestCase):
 
     def test_an_adr_named_in_code_is_not_checked(self):
         self.assertEqual([], unknown_adrs_in('val s = "ADR-9999"\n', {"0002"}))
+
+
+class ModuleSourceTreesTest(unittest.TestCase):
+    """Every Gradle module's sources are read, not only the ones somebody remembered.
+
+    `call-graph/src` and `detekt-rules/src` are modules in `settings.gradle.kts` whose comments the
+    gate never read, which is how two comments kept citing a backlog id after the id was banned.
+    """
+
+    def test_every_module_source_tree_is_scanned(self):
+        self.assertEqual([], unscanned_module_source_trees())
+
+    def test_a_module_tree_no_glob_covers_is_named(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            (root / "settings.gradle.kts").write_text('include(":app")\ninclude(":call-graph")\n')
+            (root / "app/src").mkdir(parents=True)
+            (root / "call-graph/src").mkdir(parents=True)
+            missing = unscanned_module_source_trees(
+                settings=root / "settings.gradle.kts",
+                trees=("app/src",),
+                root=root,
+            )
+            self.assertEqual(["call-graph/src"], missing)
+
+    def test_the_module_list_comes_from_the_settings_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            settings = pathlib.Path(tmp) / "settings.gradle.kts"
+            settings.write_text('include(":app")\ninclude(":extensions:git")\n')
+            self.assertEqual(["app/src", "extensions/git/src"], module_source_trees(settings))
 
 
 class BannedListTest(unittest.TestCase):

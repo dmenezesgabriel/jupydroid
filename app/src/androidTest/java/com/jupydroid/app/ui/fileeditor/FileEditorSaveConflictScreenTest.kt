@@ -12,8 +12,8 @@ import com.jupydroid.app.data.disk.DiskWorkspaceFiles
 import com.jupydroid.app.data.disk.DiskWorkspaceRepository
 import com.jupydroid.app.data.fake.FakeEditorSettingsRepository
 import com.jupydroid.app.domain.model.TextEdit
-import com.jupydroid.app.theme.JupyterDroidTheme
 import com.jupydroid.app.ui.FILE_CHANGED_TITLE
+import com.jupydroid.app.ui.setThemedContent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -81,18 +81,16 @@ class FileEditorSaveConflictScreenTest {
   /** Opened, rewritten on disk, then edited: waits for the debounced save's refusal to be on screen. */
   private fun showTheFileRewrittenUnderAnEdit() {
     notes.writeText("cat = 1")
-    compose.setContent {
-      JupyterDroidTheme {
-        FileEditorScreen(
-          path = "notes.py",
-          workspaceRepository = DiskWorkspaceRepository(temp.root),
-          workspaceFiles = DiskWorkspaceFiles(temp.root),
-          applicationScope = scope,
-          editorSettingsRepository = FakeEditorSettingsRepository(),
-          onBack = {},
-          openDocuments = open,
-        )
-      }
+    compose.setThemedContent {
+      FileEditorScreen(
+        path = "notes.py",
+        workspaceRepository = DiskWorkspaceRepository(temp.root),
+        workspaceFiles = DiskWorkspaceFiles(temp.root),
+        applicationScope = scope,
+        editorSettingsRepository = FakeEditorSettingsRepository(),
+        onBack = {},
+        openDocuments = open,
+      )
     }
     compose.waitUntil(TIMEOUT_MILLIS) { compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
     notes.writeText(ON_DISK)

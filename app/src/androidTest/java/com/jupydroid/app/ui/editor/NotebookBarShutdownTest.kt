@@ -6,8 +6,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.jupydroid.app.theme.JupyterDroidTheme
 import com.jupydroid.app.ui.assertIsAtLeastMinimumTouchTarget
+import com.jupydroid.app.ui.setThemedContent
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -113,21 +113,19 @@ class NotebookBarShutdownTest {
   }
 
   private fun showBar() {
-    compose.setContent {
-      JupyterDroidTheme {
-        NotebookBar(
-          busy = false,
-          onRunAll = {},
-          onInterrupt = {},
-          onRestart = {},
-          onRestartAndRunAll = {},
-          commands = NotebookKernelCommands(
-            notebookTitle = "Data",
-            onShutdown = { asked += "shutdown" },
-            onCloseAndShutdown = { asked += "close-and-shutdown" },
-          ),
-        )
-      }
+    compose.setThemedContent {
+      NotebookBar(
+        busy = false,
+        onRunAll = {},
+        onInterrupt = {},
+        onRestart = {},
+        onRestartAndRunAll = {},
+        commands = NotebookKernelCommands(
+          notebookTitle = "Data",
+          onShutdown = { asked += "shutdown" },
+          onCloseAndShutdown = { asked += "close-and-shutdown" },
+        ),
+      )
     }
   }
 

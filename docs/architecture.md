@@ -1,4 +1,4 @@
-# JupyterDroid — Architecture
+# Jupydroid — Architecture
 
 An [arc42](https://arc42.org/overview) description of the system. Sections 5, 6 and 8 are large
 enough to live in their own files under `architecture/`.
@@ -19,7 +19,7 @@ it is. Ephemeral work lives in [`backlog.md`](backlog.md) and `prd/` and is dele
 
 ## 1. Introduction and goals
 
-JupyterDroid is an **offline JupyterLab client for Android that runs the real stack on the device**:
+Jupydroid is an **offline JupyterLab client for Android that runs the real stack on the device**:
 stock `jupyter_server` and `ipykernel` in a bundled musl (Alpine) rootfs on loopback, driven by a
 Compose-native UI. No remote server, ever.
 
@@ -111,7 +111,7 @@ home, busybox seccomp, palette consumers, driver isolation, doc citations).
 ┌────────────────────────────── Android device ──────────────────────────────┐
 │                                                                            │
 │  ┌──────────────────────┐        ┌──────────────────────────────────────┐  │
-│  │ JupyterDroid (Compose)│       │ Space — musl rootfs in filesDir      │  │
+│  │ Jupydroid (Compose)   │       │ Space — musl rootfs in filesDir      │  │
 │  │  Explorer · Editor    │       │                                      │  │
 │  │  FileEditor · Terminal│◄─────►│  jupyter_server  (127.0.0.1, token)  │  │
 │  └──────────┬───────────┘  HTTP  │        │                             │  │
@@ -306,31 +306,6 @@ otherwise have. Replacing a selection is likewise left alone rather than wrapped
 bracket — that half is a decline, not a miss: wrapping is a separate feature, and half-doing it
 leaves an unmatched closer.
 
-### GAP-005 — Nothing selects a cell without editing it
-
-Focus is what selects a cell here (`EditorViewModel.cellFocusChanged`), so the head moves only with
-the caret, or as a side effect of something else: a menu opened on a cell
-(`CellOperation.kt`'s `applyingFrom`), landing on a definition or a match, or a run. JupyterLab has
-both halves. `_evtMouseDown` sets `activeCellIndex` on a press anywhere in a cell, and asks for edit
-mode only for a press *in the editor* (`jupyterlab@7f0e690680a763d3c3db5dc0231803b0ba0e1e12`
-`packages/notebook/src/widget.ts:3160-3230`). Ours has only the second.
-
-Four reference commands are missing for this one reason, measured against the code rather than a
-grep. `notebook:move-cursor-up` / `-down` are `ArrowUp`/`K` and `ArrowDown`/`J` in command mode, and
-`notebook:move-cursor-heading-above-or-collapse` / `-below-or-expand` are `ArrowLeft`/`ArrowRight`
-(`packages/notebook-extension/schema/tracker.json:523-550`). No composable in `ui/editor/` reads a
-key, so none of the four has a surface. It also affects `notebook:run-cell`: the cell header's Run
-runs its cell and leaves the head where it was, while VS Code focuses the cell first
-(`vscode@3f3380c668d07649b953eb8278354b2f263ea6ff`
-`src/vs/workbench/contrib/notebook/browser/controller/executeActions.ts:295-297`). So after
-running cell 5 with the head on cell 2, *Run Selected Cell and All Below* still means cell 2.
-
-Every head-relative command pays for it: `run-all-above`, `run-all-below`,
-`restart-and-run-to-selected` and the heading inserts are aimed by tapping into a cell, taking the
-keyboard, and dismissing it again. Closing it means a press on a cell's chrome selects it in
-command mode, as `applyingFrom` already does for the menu. The four key bindings, and the header's
-Run, then sit on that one primitive. `withCellSelected` already exists and leaves the mode alone.
-
 ### GAP-006 — Three dependency rules held only by convention
 
 Repaired where it was measured, with one correction: the documented `ui ↛ data` was already false —
@@ -461,20 +436,6 @@ pair of arrows.
 markdown branch (`NotebookCellRuns`, through `MarkdownEditing.withMarkdownRendered`), so closing
 every open markdown editor costs executing every code cell. `withMarkdownRendered` already takes a
 list of cell ids; the gap is a surface.
-
-### GAP-020 — A run never advances, so running a notebook cell by cell is a tap per cell and a scroll
-
-`notebook:run-cell-and-select-next` is `Shift Enter` and the notebook toolbar's own Run button
-(`jupyterlab@7f0e690680a763d3c3db5dc0231803b0ba0e1e12`
-`packages/notebook-extension/schema/panel.json:17-19`). `notebook:run-cell-and-insert-below` is
-`Alt Enter` and the Run menu (`schema/tracker.json:185`, `:605-622`). Both run the selection, and
-then move the head on: to the next cell, or to a new one inserted below, entering edit mode on a cell
-they had to create (`packages/notebook/src/actions.tsx:814-924`). Here, every Run leaves the head
-where it was: the cell header's `NotebookCellRuns.runCell`, and `run(RunRange.MARKED)` on the
-selection bar, which puts the head on the last cell it ran and stops. Stepping through a notebook
-is therefore a Run and a scroll per cell. Closing it is a third run command over the existing
-`cellsToRun(RunRange.MARKED)` and `withCellInserted`. The decision it carries is where the control
-goes, since this app's bar already holds Run All and the cell's own Run means *this cell*.
 
 ### GAP-021 — There is no way back to the cell that is running
 
@@ -2275,6 +2236,273 @@ the baseline 3 of 5, 4096 MB of RAM 3 of 5, an image without Google APIs 3 of 5,
 a restored snapshot 0 of 5 (not a cold boot), and `-cores 2` 0 of 5 and then 5 of 5. The `config.ini` 96M against
 the guest's 2560 MB is the emulator raising the RAM itself, and is not the cause. No setting is kept and the
 stopgap stays. Not known: why it appears; the core count is the one setting not ruled out, since its two samples differ in the host's load as well.
+
+### GAP-213 — A connect from inside the Space to a docker guest's listener never returned, while the device browser got 200 OK
+
+Measured in `docker-demo` runs on `SM-X216B`: a `webbox` guest (alpine + fastapi/uvicorn built by `docker build`)
+bound `0.0.0.0:8137` and answered Chrome's `GET /` with `200 OK` — uvicorn's own access log is the transcript
+line — yet a Space-side probe line `sleep 15; wget -T 10 -qO- http://127.0.0.1:8137 || python3 -c urllib...timeout=10`
+produced nothing at all: no page, no error, and not even the `webrc=`/`PHASE1` echoes that follow
+unconditionally, across ~90 s before `stopApp`. `sleep`, `wget` and `python3` all exist in the Space's rootfs;
+the line is in `.ash_history`, so ash entered it. The asymmetry — a device app reaches the guest listener, the
+Space's own processes apparently cannot — is the same shape as JD-107's inbound serving (Space server reached
+by the browser) working. What is not known: whether the connect SYN leaves the Space unanswered or a different
+piece of the line stalls; a controlled experiment would run `docker exec webbox` connecting to itself, then a
+Space-side `python3 -c` connect with `JUPYDROID_SIGSYS_LOG` watched for a trapped syscall. Related: typed input
+lands on the guest's pty while its relay is alive, so every non-interactive command in the demo now runs with
+`< /dev/null` - typed mid-command, a line otherwise goes to the guest and never reaches the shell.
+
+### GAP-214 — 822 `else` leaves stand against the adopted no-`else` rule
+
+The AUD-015 census of the Kotlin tree: 629 `else` keywords — roughly 460 in expression position
+(`val x = if (c) a else b`, Kotlin's ternary, whose repair restructures to `?:`, `takeIf` or a
+statement plus early return) and roughly 169 in statement position (guard-convertible) — and 193
+`else ->` entries. Of the 178 `else ->` in `src/main`, 16 sit on enum/sealed subjects (`CellAction`,
+`CellOutput`, `CellKind`, `EscapeState`, `NotebookChordIntent`, `LauncherCommand`, `KernelChoice`,
+`CompiledQuery`, kotlinx's `JsonElement`), where dropping the arm lets the compiler prove
+exhaustiveness — jupyterlab's `switch-exhaustiveness-check` shape; the rest sit on open subjects or
+subject-less `when {}`, where the repair is a restructure, not a keyword swap. The repair items
+convert the leaves to guard clauses, exhaustive `when`s and early returns — the Working Agreement's
+"early returns over nested ifs" made enforceable.
+
+### GAP-215 — Control flow nests past the stated two levels in 645 functions
+
+The census ran `NestedControlFlowDepth` at `allowedDepth: 1` and counted 2,334 functions past one
+level — 1,689 at depth 2, 445 at 3, 156 at 4, 44 deeper. The Working Agreement's "max 2 levels of
+indentation" puts the debt at depth ≥3: 645 sites, 266 of them in `src/main`; detekt's own
+`NestedBlockDepth` is active but at depth 4 with block semantics (no lambdas counted), so the stated
+rule is ungated at its stated threshold. The deep tail is lambda-driven, not `if`-nesting — 24 of the
+26 depth ≥5 sites in `src/main` are Compose content blocks and `buildJsonObject` trees, the class the
+repair items sequence apart from the control-flow repairs. Adopted depth — 2 (stated) or 1 (the
+item's wording) — is the gate task's call; both numbers are produced.
+
+### GAP-216 — 8,860 expressions traverse past one link
+
+`OneDotPerExpression` counts every `.`/`?.` link past one on an outermost `KtQualifiedExpression`:
+1,798 findings in `src/main` and 7,062 in `src/test`/`src/androidTest` (fixtures, scripted fakes and
+assertion fluents). The `src/main` sites mix real tell-don't-ask violations — `row.heading.key`,
+`uiState.value.notebookId`, `capped.matches.size` — with idioms the predicate also counts, `?.`
+navigation (`model[field]?.jsonPrimitive?.content`) and collection pipelines
+(`listFiles().orEmpty().asList()`); package/type heads and a `builderTypes` list are exempt. The
+repair items split the Demeter repairs from the idiom conversions and sequence `src/main` first; the
+rule is unstated today — the item proposes it — so the gate gets a prose home when it joins.
+
+### GAP-217 — About 200 declared names carry abbreviation tokens
+
+The 62-token candidate dictionary matched 366 declarations. `spec` (99) and `env` (66) are the
+domain's own vocabulary — `KernelSpec`, `kernelspec`, the shipped `jupydroid-env` tool and a
+kernelspec's `env` wire key — not abbreviations; the enforced dictionary is pinned from the census
+when the rule joins the gate. The remaining ~201 sites carry `args` (55), `msg` (52), `params` (23),
+`seq`, `op`, `img`, `tmp`, `exec` and a ≤4 tail — the repair items rename them to the spelled forms.
+
+### GAP-218 — The commit gate's detekt runs light over `main`+`test` only
+
+The `detekt` pre-commit hook runs the aggregate tasks (`scripts/gradlew-jbr detekt
+:extension-api:detekt :extensions:git:detekt :extensions:ai:detekt :detekt-rules:detekt`), which pass
+`--analysis-mode light`: `RequiresAnalysisApi` rules are dropped silently — `OneDotPerExpression` read
+a false zero until the census ran the per-compilation tasks — and `src/androidTest` is outside the
+aggregate task's source sets (1,196 vs 1,474 kt files on `:app`). The per-compilation tasks
+(`detektDebug`, `detektDebugUnitTest`, `detektDebugAndroidTest` on Android modules; `detektMain`,
+`detektTest` on JVM ones) run `full` with the compilation's classpath. Until the hook names them, an
+activated rule 3 — and the androidTest half of all four — is a gate that cannot fire.
+
+Repaired where it was measured: the `detekt` hook's entry names the thirteen per-compilation tasks
+verbatim (`:app:detektDebug`, `:app:detektDebugUnitTest`, `:app:detektDebugAndroidTest` and their
+siblings on `extension-api`, `extensions/git`, `extensions/ai`, plus `detekt-rules`' and
+`call-graph`'s `detektMain` and `detektTest`), and `check_gradle_hook_scope.py` refuses any
+`detekt` task token that is not one of them — an aggregate or `*SourceSet` name can no longer slip the gate back into light mode. The
+repair widened what the gate sees before it added the four rules: the full run reports **315
+default-ruleset findings the light mode had always dropped** (`LongParameterList` 106, `LongMethod`
+79 — mostly in `src/androidTest`, which no task had ever analyzed — plus the other
+`RequiresAnalysisApi` rules: `InjectDispatcher`, `SuspendFunWithFlowReturnType`,
+`UnsafeCallOnNullableType`, `HasPlatformType` and their like). Those join the calisthenics tail in
+each module's generated `detekt-baseline-<compilation>.xml`: the ratchet holds the gate green while
+only violations written after adoption fail.
+
+### GAP-219 — A start leaves the last sessions' files in `run/` on the installed release
+
+`SpaceDirs.clearRuntime()` empties `run/` and `JupyterServerLauncher.start` calls it before a server
+is built (`app/src/main/java/com/jupydroid/app/data/space/SpaceDirs.kt`,
+`JupyterServerLauncher.kt`), and the installed 0.8.0 APK's own `classes2.dex` contains that call.
+The tablet's installed release contradicts it: across five server starts `run/` held **340
+`kernel-*-ipc-*` entries that never fell to a session's own set** (340/340/340/340/345), the count
+grew by five on the force-stopped cycle, and only the graceful Stop's kernel cleanup removed its
+own five. The kernel IPC sockets are
+zero-byte, so `du` stays at 132–136 KiB while the entry count is what grows. The repair starts by
+proving which start path the shipped build takes — a debuggable arm64 build or an instrumented
+assertion in the launcher — then making a start leave only the new session's files; a second fix of
+the same code before the cause is established would be a guess.
+
+### GAP-220 — The notebook renders every output on every recomposition, and some twice
+
+Every recomposition calls `EditorScreen.kt`'s `tableOfContentsHeadings`, which walks every cell and
+calls `render()` on every output (`CellHeadings.kt`'s `outputHeadingsOf`), so base64 image payloads
+are decoded and discarded even for cells off screen. `CellOutputsView.kt` draws the whole list at
+`:81` and the drawn prefix again at `:89` under the output cap; `SearchHit.kt:88` and
+`CellHeadings.kt:95` render a third and a fourth time; `OutputImage` remembers the bitmap decode,
+not the base64 one. The measured cost is a keystroke whose price does not depend on the cell being
+edited — 270 ms in the image cell and 310 ms in the text cell — and 3,390 ms of CPU (69.5% of a
+core) to scroll. The repair is one render per output, cached by content and mime, and the headings
+read from that render rather than producing another.
+
+### GAP-221 — The notebook has no windowing, so off-screen outputs cost what on-screen ones do
+
+The whole document is composed: scrolling the fixture costs 125,038 kB PSS and 69.5% of a core,
+and the per-keystroke walk above is the same off screen as on. JupyterLab's notebook has a
+`windowingMode` (`packages/notebook/src/widget.ts`: `full`/`defer`/`contentVisibility`/`none`, with
+placeholders for off-screen cells) and VS Code a virtual scrolling engine, so the vocabulary is the
+references' and the home is the notebook's `LazyColumn`. The repair composes an off-screen cell's
+placeholder, not its output, and composes the output when it enters the viewport.
+
+### GAP-222 — A long session keeps its memory, binders and shells after its tabs close
+
+Ten terminal tabs open from a 105,529 kB workspace, cost about 1 MB each, and closing all ten
+leaves **+5,507 / +5,136 / +8,953 kB against the workspace baseline across three cycles**, with
+local binders up from 27–29 to 60–72. The Running panel still lists the shells after every tab is
+closed: the close is a detach, not a shutdown, and nothing disposes the per-tab state. Intellij's
+`Disposer` and vscode-jupyter's controller lifetimes are the references' shape; the repair ends the
+tab's shell and disposes its state, and the binder count returns to the baseline.
+
+### GAP-223 — The shipped APK is 74.5% assets and 24.4% unminified dex, and carries three non-arm64 ABIs
+
+The installed 0.8.0 base APK is 222,349,289 bytes: assets 139 entries / 165.6 MB stored (the base
+rootfs 104.1 MB and the gnu 61.2 MB), dex 54.2 MB across four files with `isMinifyEnabled = false`,
+and `lib/x86`, `lib/x86_64` and `lib/armeabi-v7a` two entries each (685 KB) beside `lib/arm64-v8a`
+even though the runtime is arm64-only (ADR-0003). The built debug APK is 244.5 MB and the unsigned
+release 221.9 MB; the release's own assets carry `space-tools`' test files. The repair keeps every
+feature — arm64 only, minified, one rootfs delivery — and is measured by the built sizes and an
+install that still runs ([`JD-117` in the backlog](backlog.md)).
+
+### GAP-224 — The rootfs and the APK ship development materials
+
+The base rootfs extracts to 490 MB and the gnu to 281 MB, with debugpy's Windows PDBs and C sources
+and nbdime's source map inside; the APK's assets carry `space-tools`' `docker_test.py`,
+`jupydroid_proot_test.py` and `ruff.toml`. The installed image's two blobs also differ from the
+working tree's (the installed reading is the shipped one; a rebuild ships the tree's). The repair
+strips what no runtime needs at image build and at packaging, and re-measures the tarballs and the
+APK's assets group; every feature stays.
+
+### GAP-225 — The Space's scratch and workspace are unbounded and unsurfaced
+
+A Space's tree is 3,222.0 MB over 22 top-level paths: the app's own dirs 1,677.8 MB
+(`/home/jupydroid` 1,510.2, `/tmp` 163.4, `/pkgs` 3.0, `/server-logs` 1.1, `/run` 0.1) and the
+extracted image 1,544.1 MB. `SpaceDirs.clearRuntime` clears `run/`, not `tmp/`, and across five
+cycles `/tmp` grew 159,859 → 159,876 KiB; the workspace grew by the notebook save. Nothing on
+screen says how big a Space is (`GAP-147`), and `dumpsys diskstats` reported 2,129.6 MB app data,
+1,092.3 MB below the tree on a tablet up 21 days, so the platform's figure is not a live reading.
+The repair bounds or clears the scratch and shows the Space's own size on the lifecycle surface
+([`JD-118` in the backlog](backlog.md)).
+
+### GAP-226 — Stop ends the server, kernel and terminal but not the language server
+
+Every one of three measured cycles' Stop left the pylsp pair (~49.7 MB) running; a 60 s
+backgrounded Space did not end it either, against the idle stopper's stated grace, and only a
+force-stop ended it because its pipes closed. `Stop` is the Space's own control and has no
+language-server half. VS Code's Jupyter extension ties a language server to its notebook/controller
+lifetime; the repair does the same, so Stop leaves no Space process and the process count is the
+measurement ([`JD-119` in the backlog](backlog.md)).
+
+### GAP-227 — A notebook opens with none of its diagnostics drawn
+
+On `SM-X216B`, opening a three-cell notebook and running only its warm-up cell draws no gutter
+mark and announces no `diagnostic on line 1: …` description for either cell that was not run,
+while a cell that has just been run draws its own mark in the same frame (`%pip install numpy`
+carries a red one, the `Real Kernel` fixture's import line a yellow one). The server is not the
+missing half: `pylsp --version` answers `pylsp v1.15.0` in the Space's terminal, `pyflakes 3.2.0`
+and `pycodestyle 2.12.1` import there, and `virtual-document` completes across cells in the same
+session. **Reproduced on `HEAD` as well as on a working tree four commits later**, so it predates
+the editor-rendering slice, whose changes only choose a span for a mark that already exists.
+`.maestro/diagnostics.yaml` is the reproduction: its first assertion is the one that fails.
+
+The Space's script scratch is why the language-server *device tests* used to read red on the same
+device without the feature being broken: they scanned the cumulative `tmp/sigsys.log` for any line
+outside `{syscall=235, syscall=425}`, and a `syscall=439` (`faccessat2`) line an earlier guest wrote
+there is answered `ENOSYS` by the patched proot rather than killed. Each assertion now reads from a
+mark taken before its own run ([ADR-0191](adr/0191-a-refusal-assertion-reads-the-log-from-its-runs-mark.md)),
+so the stale line no longer fails it; `pylsp --version` appends nothing to it (31 lines before and
+after), and `/tmp` is never cleared ([`GAP-225`](#gap-225--the-spaces-scratch-and-workspace-are-unbounded-and-unsurfaced)).
+
+### GAP-228 — `cell-selection` cannot pass on the tablet at either width
+
+`.maestro/cell-selection.yaml` describes a notebook bar whose *"Back to files"* arrow both exists
+while a run is being marked and comes back when the run collapses. Neither holds on `SM-X216B`, in
+either orientation, and both failures reproduce on `HEAD` (built from `c0421e377`) as well as on a
+working tree carrying the cell-menu slice:
+
+| Window | Window class | The assertion that fails | What the frame shows |
+|---|---|---|---|
+| 1920×1200, 1280dp, two panes | expanded | `assertVisible: "Back to files"`, after *Extend to top* collapses the run | the notebook bar is back, with `Code ▾`, the kernel and the overflow — and no arrow anywhere, because the arrow lives on the tab strip and the tab strip is only drawn below two panes |
+| 1200×1920, 800dp, one pane | medium | `assertNotVisible: "Back to files"`, while `1 cell selected` is up | the tab strip keeps its leading ← `Back` and its tab above the selection bar, so the arrow stays while the run is marked |
+
+The rule the arrow follows is `MainAreaTabStrip`'s own and is asserted by
+`.maestro/back-at-one-pane.yaml`: below 840dp the document is the window, so the tab strip carries
+the way back. The selection flow's two assertions predate that placement and describe a bar
+shape no width has today. A driver reproduces it in either orientation — `scripts/cell-selection-driver.sh`
+after `settings put system user_rotation 1` (landscape) or `0` (portrait) — and its
+`step-0NN-assertCondition-Back_to_files.png` is the frame above. The flow is otherwise green up to
+its failing assertion in both runs, so nothing in the selection model is implicated.
+
+### GAP-229 — The kernel indicator's *Starting* state is shorter than a screen poll
+
+`KernelStatus.STARTING` is derived from "a run has work and no session is open yet"
+(`app/src/main/java/com/jupydroid/app/ui/editor/KernelStatus.kt`), and on an installed Space that
+window is 18–54 ms, because the Space pre-warms a spare kernel and the first run binds it instead
+of spawning one. Logcat from `.maestro/kernel-indicator-states.yaml`'s own run:
+`kernel.session.requested` at 00:29:34.864 and `kernel.spare.bound`/`kernel.session.opened` at
+:34.882 (18 ms); after a *Shut Down Kernel* and a second run, requested :56.602 → opened :56.656
+(54 ms), with `kernel.socket.connected` 2.0 s later. No Maestro poll is that quick, so the flow's
+second assertion cannot pass on a device whose Space is already installed — it was written for the
+cold case, where the install, the server and the kernel all happen inside the window (its own
+comment calls it "the fourteen seconds"). The arms are pinned on the JVM by `KernelStatusTest`, and
+*No Kernel*, *Busy*, *Idle* and the picker's open are on screen in the same run. Two repairs are
+`JD-NNN`-sized: derive the state from the socket's connection rather than from the session object
+(the connect is 2 s, so *Busy* is currently claimed while nothing can execute), or run the
+assertion in a state where a kernel really is being spawned.
+
+### GAP-230 — The debugger flows arm a breakpoint left of the number column
+
+Every debugger flow arms a breakpoint with `point: "39%,30%"` — a point tap because the gutter
+draws on a canvas and carries no semantics node — and on `SM-X216B`'s 1920×1200 two-pane layout
+39% is 749 px, inside the explorer's file list: the number column sits at 45% and the code field
+starts at 46%. The tap arms nothing, the cell runs through to `42`, and the flow's own `[*]:`
+assertion refuses it. Measured on `debugger-frame-reselection`'s `step-018-assertCondition-[_]`
+frame (a finished cell, an empty gutter) and on the variables-panel driver's first run of
+`.maestro/debugger-stops-at-breakpoint.yaml`. With `45%` for the column and `30%` kept for the
+second line's row, the dot turns red and the kernel pauses at line 2;
+`.maestro/debugger-stops-at-breakpoint.yaml` carries that fix and the variables-panel driver is
+green through it (the panel shows `<module> — line 2` and `x: int = 41`), while
+`debugger-arms-and-runs`, `debugger-evaluate`, `debugger-frame-reselection`,
+`debugger-reattach-after-clear` and `conditional-breakpoint` still carry `39%`.
+
+### GAP-231 — `kernel-history-setting` asserts a notebook-menu row the app does not have
+
+`accessKernelHistory` is a `SettingsToggleRow` on the Settings screen
+(`app/src/main/java/com/jupydroid/app/ui/settings/SettingsScreen.kt:144`), and no "Enable kernel
+history access" or "Disable kernel history access" string exists anywhere under `app/src/main` —
+`grep -rn "Enable kernel history access" app/src` answers nothing. `.maestro/kernel-history-setting.yaml`
+taps "Notebook actions" and then asserts that row, so it fails at its first assertion:
+`Assertion is false: "Enable kernel history access" is visible`, on the open notebook with the
+overflow menu drawn (measured while closing the editor's no-`else` slices). The repair is not a
+selector change: the flow's whole shape — the label flipping between Enable and Disable, and the
+same row read back after the app dies — rests on a menu row that never existed, so it needs
+rewriting against the Settings toggle and whatever state a flow can read there. The sibling
+`.maestro/access-kernel-history.yaml` had the same step and was repaired to turn the setting on
+from Settings, which is what made it green.
+
+### GAP-232 — The signature card is composed but not displayed on `SM-X216B`
+
+`SignatureHelpPopupTest` fails 7 of its 9 cases on `SM-X216B` with *"Signature help … is not
+displayed"*; the two that pass are the ones asserting the card's absence, so every case that
+expects the card is red. `CompletionPopupAnchorTest` and `SymbolInfoPopupTest` are 8 of 8 green on
+the same device and the same build (`5f8de42fe`), and the field's popups are drawn through the same
+`Popup` anchor, so neither the popup pipeline nor the anchor is the missing half. The real app
+agrees: with the `base` Space's kernel up, a cell holding `os.path.join()` with the caret inside
+the parentheses draws no card in the frame. `dev36` has no reading — another repository's job held
+the host queue for the whole window (load 12–14, the emulator job `waiting`), so the emulator never
+booted. The last green run before the editor's Compose content blocks were flattened (`5f8de42fe`)
+was 198/199 with only `theCardsEdgeRestsOnItsCaret` red, so the six cases that fail now were green
+then. The repair builds the parent tree on an idle host, runs the class on both devices, and fixes
+the behavior red-first ([`JD-125` in the backlog](backlog.md)).
 
 ---
 

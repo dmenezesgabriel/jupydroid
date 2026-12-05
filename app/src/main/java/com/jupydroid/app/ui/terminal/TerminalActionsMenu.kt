@@ -38,37 +38,62 @@ fun TerminalActionsMenu(
   onPaste: () -> Unit,
 ) {
   var open by remember { mutableStateOf(false) }
+  // One font-size step, either way: the rows name the direction, the caller the store.
+  val onChangeFontSize: (Int) -> Unit = { step ->
+    when (step > 0) {
+      true -> onIncreaseFontSize()
+      false -> onDecreaseFontSize()
+    }
+  }
   Box {
     FocusRingIconButton(onClick = { open = true }) {
       Icon(Icons.Filled.MoreVert, contentDescription = "Terminal actions")
     }
-    DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-      FocusRingDropdownMenuItem(
-        text = { Text(INCREASE_TERMINAL_FONT_SIZE) },
-        enabled = fontSizeSp < TerminalFontSize.MAX,
-        onClick = {
-          open = false
-          onIncreaseFontSize()
-        },
-      )
-      FocusRingDropdownMenuItem(
-        text = { Text(DECREASE_TERMINAL_FONT_SIZE) },
-        enabled = fontSizeSp > TerminalFontSize.MIN,
-        onClick = {
-          open = false
-          onDecreaseFontSize()
-        },
-      )
-      // `terminal:paste` (`:717`) has no selection to need, so it is a row here as well as on the
-      // floating toolbar - the one way to paste while nothing is selected.
-      FocusRingDropdownMenuItem(
-        text = { Text(PASTE_INTO_TERMINAL) },
-        onClick = {
-          open = false
-          onPaste()
-        },
-      )
-    }
+    TerminalMenuRows(
+      open = open,
+      onDismiss = { open = false },
+      fontSizeSp = fontSizeSp,
+      onChangeFontSize = onChangeFontSize,
+      onPaste = onPaste,
+    )
+  }
+}
+
+/** The overflow's rows, each closing the menu before it asks - `onClick` then the command. */
+@Composable
+private fun TerminalMenuRows(
+  open: Boolean,
+  onDismiss: () -> Unit,
+  fontSizeSp: Int,
+  onChangeFontSize: (Int) -> Unit,
+  onPaste: () -> Unit,
+) {
+  DropdownMenu(expanded = open, onDismissRequest = onDismiss) {
+    FocusRingDropdownMenuItem(
+      text = { Text(INCREASE_TERMINAL_FONT_SIZE) },
+      enabled = fontSizeSp < TerminalFontSize.MAX,
+      onClick = {
+        onDismiss()
+        onChangeFontSize(TerminalFontSize.STEP)
+      },
+    )
+    FocusRingDropdownMenuItem(
+      text = { Text(DECREASE_TERMINAL_FONT_SIZE) },
+      enabled = fontSizeSp > TerminalFontSize.MIN,
+      onClick = {
+        onDismiss()
+        onChangeFontSize(-TerminalFontSize.STEP)
+      },
+    )
+    // `terminal:paste` (`:717`) has no selection to need, so it is a row here as well as on the
+    // floating toolbar - the one way to paste while nothing is selected.
+    FocusRingDropdownMenuItem(
+      text = { Text(PASTE_INTO_TERMINAL) },
+      onClick = {
+        onDismiss()
+        onPaste()
+      },
+    )
   }
 }
 

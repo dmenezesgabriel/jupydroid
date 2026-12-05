@@ -55,8 +55,6 @@ internal suspend fun OkHttpClient.callWithTokenOr(
 ): SpaceServerAnswer = try {
   callWithToken(server, ioDispatcher, shape)
 } catch (failure: Exception) {
-  throw when (failure) {
-    is CancellationException -> failure
-    else -> failureOf("${failure::class.java.simpleName}: ${failure.message}")
-  }
+  if (failure is CancellationException) throw failure
+  throw failureOf("${failure::class.java.simpleName}: ${failure.message}")
 }

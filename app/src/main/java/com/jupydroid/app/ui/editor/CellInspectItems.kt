@@ -21,17 +21,15 @@ import com.jupydroid.app.domain.model.CellKind
  * fifteen editing rows is an ask nobody finds (a flow's first run had the menu scroll
  * it off-screen entirely).
  */
-internal fun inspectingItems(cell: Cell, inspection: Boolean): List<Pair<String, CellAction>> =
-  if (inspection && cell.kind == CellKind.CODE) {
-    listOf(
-      GO_TO_DEFINITION to CellAction.GoToDefinition,
-      SYMBOL_INFO to CellAction.SymbolInfo,
-      RENAME_SYMBOL to CellAction.RenameSymbol,
-      FORMAT_CELL to CellAction.FormatCell,
-    )
-  } else {
-    emptyList()
-  }
+internal fun inspectingItems(cell: Cell, inspection: Boolean): List<Pair<String, CellAction>> {
+  if (!inspection || cell.kind != CellKind.CODE) return emptyList()
+  return listOf(
+    GO_TO_DEFINITION to CellAction.GoToDefinition,
+    SYMBOL_INFO to CellAction.SymbolInfo,
+    RENAME_SYMBOL to CellAction.RenameSymbol,
+    FORMAT_CELL to CellAction.FormatCell,
+  )
+}
 
 /**
  * `editor.action.goToDefinition`, in this app's sentence case. The jump lands

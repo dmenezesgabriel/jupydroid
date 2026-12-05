@@ -35,9 +35,10 @@ import com.jupydroid.app.data.fake.FakeWorkspaceRepository
 import com.jupydroid.app.data.fake.FakeWorkspaceSearcher
 import com.jupydroid.app.domain.model.BASE_SPACE
 import com.jupydroid.app.domain.model.ExplorerSettings
+import com.jupydroid.app.domain.model.MatchedFile
+import com.jupydroid.app.domain.model.MatchedLine
 import com.jupydroid.app.domain.model.RecentDocument
 import com.jupydroid.app.domain.model.WorkspaceEntryKind
-import com.jupydroid.app.theme.JupyterDroidTheme
 import com.jupydroid.app.ui.explorer.ENTRY_ROW_ICON_TAG
 import com.jupydroid.app.ui.explorer.ExplorerScreen
 import com.jupydroid.app.ui.explorer.RECENTS_TWISTIE_TAG
@@ -96,50 +97,57 @@ class ListGlyphFontScaleTest {
     ),
   )
 
+  /** A result row's press opens nothing here; these cases measure the glyph, not the navigation. */
+  private val ignoreMatch: (MatchedFile, MatchedLine) -> Unit = { _, _ -> }
+
   private fun showExplorer() {
     File(temp.root, ENTRY_NAME).writeText("x")
-    compose.setContent {
-      JupyterDroidTheme {
-        AtFontScale(fontScale) {
-          scaled = LocalDensity.current
-          ExplorerScreen(
-            workspaceRepository = DiskWorkspaceRepository(temp.root),
-            workspaceFiles = DiskWorkspaceFiles(temp.root),
-            notebookRepository = DiskNotebookRepository(temp.root),
-            kernelSpecs = FakeKernelSpecs(),
-            space = BASE_SPACE,
-            recentDocuments = FakeRecentDocumentsRepository(
-              listOf(RecentDocument(RECENT_PATH, WorkspaceEntryKind.FILE)),
-            ),
-            explorerSettings = FakeExplorerSettingsRepository(ExplorerSettings(recentsCollapsed = false)),
-            onOpenFile = {},
-          )
-        }
-      }
-    }
+    compose.setThemedContent { ShownExplorer() }
     compose.waitUntil(TIMEOUT_MILLIS) { compose.onAllNodes(hasText(RECENT_PATH)).fetchSemanticsNodes().isNotEmpty() }
+  }
+
+  /** The Explorer, in the environment [surfaceAt] re-scales between readings. */
+  @Composable
+  private fun ShownExplorer() {
+    AtFontScale(fontScale) {
+      scaled = LocalDensity.current
+      ExplorerScreen(
+        workspaceRepository = DiskWorkspaceRepository(temp.root),
+        workspaceFiles = DiskWorkspaceFiles(temp.root),
+        notebookRepository = DiskNotebookRepository(temp.root),
+        kernelSpecs = FakeKernelSpecs(),
+        space = BASE_SPACE,
+        recentDocuments = FakeRecentDocumentsRepository(
+          listOf(RecentDocument(RECENT_PATH, WorkspaceEntryKind.FILE)),
+        ),
+        explorerSettings = FakeExplorerSettingsRepository(ExplorerSettings(recentsCollapsed = false)),
+        onOpenFile = {},
+      )
+    }
   }
 
   /** [cutAt] hides what the panel lays out below it, as the soft keyboard hides the list's tail. */
   private fun showSearchWithOneMatch(cutAt: Dp = Dp.Unspecified) {
     val replace = WorkspaceReplace(OpenDocuments(), FakeNotebookRepository(), FakeWorkspaceRepository())
-    compose.setContent {
-      JupyterDroidTheme {
-        AtFontScale(fontScale) {
-          scaled = LocalDensity.current
-          CutAt(cutAt) {
-            SearchSidePanel(
-              searcher = FakeWorkspaceSearcher(mapOf(MATCHED_FILE to "cat")),
-              replace = replace,
-              onOpenMatch = { _, _ -> },
-            )
-          }
-        }
-      }
-    }
+    compose.setThemedContent { ShownSearch(cutAt, replace) }
     compose.onNodeWithContentDescription(SEARCH_WORKSPACE_BOX).performTextInput("cat")
     compose.waitUntil(TIMEOUT_MILLIS) {
       compose.onAllNodes(hasContentDescription(fileMatchLabel(MATCHED_FILE, 1))).fetchSemanticsNodes().isNotEmpty()
+    }
+  }
+
+  /** The search panel inside the cut, at the scale the readings are taken at. */
+  @Composable
+  private fun ShownSearch(cutAt: Dp, replace: WorkspaceReplace) {
+    AtFontScale(fontScale) {
+      scaled = LocalDensity.current
+      CutAt(cutAt) {
+        SearchSidePanel(
+          searcher = FakeWorkspaceSearcher(mapOf(MATCHED_FILE to "cat")),
+          replace = replace,
+          onOpenMatch = ignoreMatch,
+        )
+      }
     }
   }
 

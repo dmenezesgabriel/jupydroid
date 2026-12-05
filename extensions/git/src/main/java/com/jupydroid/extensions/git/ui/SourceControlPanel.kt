@@ -49,11 +49,19 @@ fun SourceControlPanel(reader: GitStatusReader, path: String, modifier: Modifier
   }
   val retry: () -> Unit = { attempt++ }
   Column(modifier = modifier.fillMaxWidth()) {
-    when (val shown = reading) {
-      StatusReading.Pending -> Text(READING_MESSAGE)
-      is StatusReading.Failed -> WithRetry(retry) { Text(shown.message, color = MaterialTheme.colorScheme.error) }
-      is StatusReading.Read -> StatusLines(shown.status, path, retry)
+    PanelBody(reading, path, retry)
+  }
+}
+
+/** What the panel shows for [reading]: the branch and its files, or why there are none. */
+@Composable
+private fun PanelBody(reading: StatusReading, path: String, onRetry: () -> Unit) {
+  when (reading) {
+    StatusReading.Pending -> Text(READING_MESSAGE)
+    is StatusReading.Failed -> WithRetry(onRetry) {
+      Text(reading.message, color = MaterialTheme.colorScheme.error)
     }
+    is StatusReading.Read -> StatusLines(reading.status, path, onRetry)
   }
 }
 

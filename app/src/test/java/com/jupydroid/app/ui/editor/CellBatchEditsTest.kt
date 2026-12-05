@@ -268,7 +268,7 @@ class CellBatchEditsTest {
     copy(outputs = outputs + (cellId to listOf(CellOutput.Stream(StreamName.STDOUT, text))))
 
   private fun EditorUiState.withScrolled(cellId: String) =
-    copy(cells = cells.map { if (it.id == cellId) it.copy(outputsScrolled = true) else it })
+    copy(cells = cells.withCellChanged(cellId) { it.copy(outputsScrolled = true) })
 
   private fun EditorUiState.withCount(cellId: String, count: Int) =
     copy(executionCounts = executionCounts + (cellId to count))

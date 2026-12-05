@@ -186,8 +186,8 @@ top_strip_differs() {
 import sys
 sys.path.insert(0, '$ROOT_DIR')
 from terminal_content_extent import terminal_top_strip_differs
-print(terminal_top_strip_differs(sys.argv[1], sys.argv[2], x_range=(int(sys.argv[3]), int(sys.argv[4]))))
-" "$1" "$2" "${3:-0}" "${4:-700}"
+print(terminal_top_strip_differs(sys.argv[1], sys.argv[2], x_range=(int(sys.argv[3]), int(sys.argv[4])), content_top_y=int(sys.argv[5])))
+" "$1" "$2" "${3:-0}" "${4:-700}" "${5:-175}"
 }
 
 # The width the app actually runs at, in dp - the same number `WindowSizeClass` reads.
@@ -388,26 +388,30 @@ clear_system_anr() {
 
 maestro_test() {
   local flow="$1"
+  shift
   require_installed_app || return 1
   require_unlocked_device || return 1
   clear_system_anr || return 1
   if [ -n "$MAESTRO_DEVICE" ]; then
-    "$MAESTRO" --device "$MAESTRO_DEVICE" test "$flow"
+    "$MAESTRO" --device "$MAESTRO_DEVICE" test "$@" "$flow"
   else
-    "$MAESTRO" test "$flow"
+    "$MAESTRO" test "$@" "$flow"
   fi
 }
 
-# Runs a flow and copies its screenshots and logcat into an evidence directory.
+# Runs a flow and copies its screenshots and logcat into an evidence directory. Any arguments
+# after [out] pass through to `maestro test` - the `-e NAME=value` a parameterized flow's env
+# takes (the web-framework driver's tap flow is the caller that needs it).
 run_flow() {
   local flow="$1" out="$2" status=0
+  shift 2
   mkdir -p "$out"
   # The status is captured rather than allowed to abort, because the evidence for a *failure* is
   # the evidence that matters and this used to throw it away: `set -e` killed the driver at the
   # failed assertion, before any of the copying below, so the output directory kept the artefacts
   # of the last run that passed. Chasing the third sighting of the execution stall, the captured
   # logcat turned out to be from a different run 84 minutes earlier.
-  maestro_test "$flow" 2>&1 | tee "$out/maestro.log" || status=$?
+  maestro_test "$flow" "$@" 2>&1 | tee "$out/maestro.log" || status=$?
 
   local run_dir
   run_dir="$(newest_run_dir "$(basename "$flow" .yaml)")"

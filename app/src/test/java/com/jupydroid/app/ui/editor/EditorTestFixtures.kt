@@ -71,10 +71,25 @@ internal val markdownCell = Cell(id = "c2", kind = CellKind.MARKDOWN, source = "
 internal val secondCodeCell = Cell(id = "c3", kind = CellKind.CODE, source = "print(2)")
 internal val rawCell = Cell(id = "r1", kind = CellKind.RAW, source = "\\begin{equation}")
 
+/**
+ * The cells with the one named [cellId] passed through [change], every other cell untouched.
+ *
+ * ```
+ * notebook.cells.withCellChanged("h2") { it.copy(headingCollapsed = true) }
+ * ```
+ */
+internal fun List<Cell>.withCellChanged(cellId: String, change: (Cell) -> Cell): List<Cell> = map { cell ->
+  when (cell.id == cellId) {
+    true -> change(cell)
+    false -> cell
+  }
+}
+
 /** Records what the editor asked of a kernel, and can make a cell raise on demand. */
 internal class RecordingKernelGateway(
   private val raiseOn: String? = null,
   private val runsUntilInterrupted: Boolean = false,
+  private val interruptFailure: Throwable? = null,
   private val delegate: KernelGateway = FakeKernelGateway(),
 ) : KernelGateway by delegate {
   val executed = mutableListOf<String>()
@@ -133,6 +148,13 @@ internal class RecordingKernelGateway(
 
   override suspend fun interrupt(session: KernelSession) {
     interruptCount++
+    // A refused interrupt releases nothing: the held run ends only through its own channel.
+    interruptFailure?.let { throw it }
+    interrupted.complete(Unit)
+  }
+
+  /** Lets every held run finish unanswered - how a detached run ends when its session is shut down elsewhere. */
+  fun endHeldRuns() {
     interrupted.complete(Unit)
   }
 
@@ -147,33 +169,6 @@ internal class RecordingKernelGateway(
   override suspend fun restart(session: KernelSession) {
     restarted += session
   }
-}
-
-/**
- * A kernel that takes its time coming up, which on a device is the ordinary case: installing the
- * Space, starting `jupyter_server` and starting the kernel is the slow part of a run, and the
- * tablet measured fourteen seconds of it.
- */
-internal class SlowToConnectKernelGateway : KernelGateway by FakeKernelGateway() {
-  private val connectable = CompletableDeferred<Unit>()
-
-  override suspend fun connect(
-    space: Space,
-    documentPath: String,
-    kernel: KernelChoice?,
-    sessionType: SessionType?,
-  ): KernelSession {
-    connectable.await()
-    return KernelSession(
-      id = "slow-${space.id}",
-      spaceId = space.id,
-      kernelId = "kernel-1",
-      kernelName = "python3",
-      serverSessionId = "server-session-1",
-    )
-  }
-
-  fun letItConnect() = connectable.complete(Unit)
 }
 
 /** A PATCH that holds until released, the way [SlowToConnectKernelGateway] gates a connect. */
@@ -365,10 +360,9 @@ internal class ThrowsIfUnattachedKernelDebugger(private val fake: FakeKernelDebu
     fake.attach(session)
   }
 
-  override fun events(session: KernelSession): Flow<DebugEvent> = if (session.id in attachedSessions) {
-    fake.events(session)
-  } else {
-    flow { throw StaleKernelSessionException(session.id) }
+  override fun events(session: KernelSession): Flow<DebugEvent> = when (session.id in attachedSessions) {
+    true -> fake.events(session)
+    false -> flow { throw StaleKernelSessionException(session.id) }
   }
 }
 
@@ -513,6 +507,8 @@ internal fun TestScope.loadedEditor(
   files: WorkspaceFiles = FakeWorkspaceFiles(),
   // Only the cases about a %pip miss PyPI can explain pass one; the rest never ask the network.
   wheelIndex: WheelIndex = FakeWheelIndex(),
+  // Only the cases about a run outliving its screen pass one; the rest retain into their own.
+  notebookExecutions: NotebookExecutions = NotebookExecutions(),
 ): EditorViewModel {
   launch { repository.saveNotebook(notebook ?: Notebook(notebookId, title, "python3", cells)) }
   advanceUntilIdle()
@@ -523,6 +519,7 @@ internal fun TestScope.loadedEditor(
       notebookId, repository, workspace, gateway, exporter, applicationScope, activeCellRuns,
       openDocuments, notebookBreakpoints, debugger, editorSettings, languageServer, kernelSessions, kernelSpecs,
       space, workspaceWatcher = watcher, workspaceFiles = files, wheelIndex = wheelIndex,
+      notebookExecutions = notebookExecutions,
     )
   advanceUntilIdle()
   return viewModel

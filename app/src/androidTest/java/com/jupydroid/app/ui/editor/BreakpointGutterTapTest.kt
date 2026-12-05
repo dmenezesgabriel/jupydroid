@@ -3,6 +3,7 @@ package com.jupydroid.app.ui.editor
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
@@ -16,7 +17,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jupydroid.app.domain.model.Breakpoint
-import com.jupydroid.app.theme.JupyterDroidTheme
+import com.jupydroid.app.ui.setThemedContent
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -135,19 +136,28 @@ class BreakpointGutterTapTest {
     onGutterTap: (Int) -> Unit = {},
     onGutterLongPress: (Int) -> Unit = {},
   ) {
-    compose.setContent {
-      JupyterDroidTheme {
-        Box(modifier = Modifier.width(FIELD_WIDTH)) {
-          CodeCellField(
-            state = rememberTextFieldState(text),
-            onSourceEdited = {},
-            breakpoints = breakpoints,
-            onGutterTap = onGutterTap,
-            onGutterLongPress = onGutterLongPress,
-            modifier = Modifier.testTag(FIELD_TAG),
-          )
-        }
-      }
+    compose.setThemedContent {
+      BreakpointField(text, breakpoints, onGutterTap, onGutterLongPress)
+    }
+  }
+
+  /** The field whose gutter the taps are aimed at, with the readings it hands back. */
+  @Composable
+  private fun BreakpointField(
+    text: String,
+    breakpoints: List<Breakpoint>,
+    onGutterTap: (Int) -> Unit,
+    onGutterLongPress: (Int) -> Unit,
+  ) {
+    Box(modifier = Modifier.width(FIELD_WIDTH)) {
+      CodeCellField(
+        state = rememberTextFieldState(text),
+        onSourceEdited = {},
+        breakpoints = breakpoints,
+        onGutterTap = onGutterTap,
+        onGutterLongPress = onGutterLongPress,
+        modifier = Modifier.testTag(FIELD_TAG),
+      )
     }
   }
 

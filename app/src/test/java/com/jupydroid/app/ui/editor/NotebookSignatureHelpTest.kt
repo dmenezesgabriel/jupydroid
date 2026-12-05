@@ -14,7 +14,6 @@ import com.jupydroid.app.domain.port.LanguageSignature
 import com.jupydroid.app.domain.port.LanguageSignatureHelp
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -126,9 +125,7 @@ class NotebookSignatureHelpTest {
     session.open()
     server.failure = CancellationException("the ask was superseded")
 
-    assertThrows(CancellationException::class.java) {
-      kotlinx.coroutines.runBlocking { signatureHelp.at(cells("cell-1"), "cell-1", "print(", 6) }
-    }
+    assertCancelsTheAsk { signatureHelp.at(cells("cell-1"), "cell-1", "print(", 6) }
   }
 
   private fun cells(vararg ids: String) = ids.map { Cell(it, CellKind.CODE, "x = 1") }

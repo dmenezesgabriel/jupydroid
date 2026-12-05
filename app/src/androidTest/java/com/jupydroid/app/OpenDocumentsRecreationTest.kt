@@ -1,7 +1,6 @@
 package com.jupydroid.app
 
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -20,7 +19,6 @@ import com.jupydroid.app.di.AppContainer
 import com.jupydroid.app.di.EnteredSpacePorts
 import com.jupydroid.app.domain.model.EditorSettings
 import com.jupydroid.app.domain.model.LauncherSettings
-import com.jupydroid.app.theme.JupyterDroidTheme
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -99,19 +97,15 @@ class OpenDocumentsRecreationTest {
 
   /** Through the activity rather than the rule: the relaunched activity is a new one to fill. */
   private fun showTheShell() {
-    compose.activityRule.scenario.onActivity { activity ->
-      activity.setContent {
-        JupyterDroidTheme {
-          MainNavigation(
-            appContainer = appContainer,
-            sharedNotebook = null,
-            onImportConsumed = {},
-            // Pinned for `NotebookNavigationTest`'s reason: the tablet's own rotation decides
-            // which side of the two-pane threshold this is on, and the close has a different name there.
-            twoPane = false,
-          )
-        }
-      }
+    compose.startAppAt {
+      MainNavigation(
+        appContainer = appContainer,
+        sharedNotebook = null,
+        onImportConsumed = {},
+        // Pinned for `NotebookNavigationTest`'s reason: the tablet's own rotation decides
+        // which side of the two-pane threshold this is on, and the close has a different name there.
+        twoPane = false,
+      )
     }
   }
 

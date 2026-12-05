@@ -1,13 +1,13 @@
 package com.jupydroid.extensions.ai.data.http
 
 import com.jupydroid.extension.api.ServerAddress
+import com.jupydroid.extensions.ai.collectWhileOpen
 import com.jupydroid.extensions.ai.domain.AgentChat
 import com.jupydroid.extensions.ai.domain.AgentModel
 import com.jupydroid.extensions.ai.domain.AgentModels
 import com.jupydroid.extensions.ai.domain.ChatTranscript
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ReceiveChannel
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
@@ -66,7 +66,8 @@ class OkHttpAgentChatModelsTest {
     withOpenChat(chat) { transcripts ->
       transcripts.selectedOpencode(chat)
       chat.ask("hello?", OPENCODE_PERSONA_ID)
-      assertEquals(MODELS, transcripts.until { it.messages.size == 2 }.agentModels)
+      val answered = transcripts.until(::showsTwoMessages)
+      assertEquals(MODELS, answered.agentModels)
     }
   }
 
@@ -79,7 +80,7 @@ class OkHttpAgentChatModelsTest {
     withOpenChat(chat) { transcripts ->
       transcripts.receive()
       chat.ask("hello?", OPENCODE_PERSONA_ID)
-      val answered = transcripts.until { it.messages.size == 2 }
+      val answered = transcripts.until(::showsTwoMessages)
       assertEquals(AgentModels(), answered.agentModels)
     }
   }
@@ -98,7 +99,7 @@ class OkHttpAgentChatModelsTest {
     withOpenChat(chat) { transcripts ->
       transcripts.receive()
       chat.select(CLAUDE_PERSONA_ID)
-      withTimeout(TIMEOUT_MILLIS) { while (events.emitted.isEmpty()) kotlinx.coroutines.delay(POLL_MILLIS) }
+      awaitEmitted(events)
     }
 
     val selected = events.emitted.single()
@@ -117,14 +118,14 @@ class OkHttpAgentChatModelsTest {
 
   private suspend fun withOpenChat(chat: AgentChat, check: suspend (ReceiveChannel<ChatTranscript>) -> Unit) =
     withTimeout(TIMEOUT_MILLIS) {
-      val transcripts = Channel<ChatTranscript>(Channel.UNLIMITED)
-      val collecting = launch { chat.transcript().collect { transcripts.send(it) } }
-      try {
-        check(transcripts)
-      } finally {
-        collecting.cancel()
-      }
+      collectWhileOpen(chat) { _, transcripts -> check(transcripts) }
     }
+
+  private suspend fun awaitEmitted(events: PersonaEventsLikeTheTablets) {
+    withTimeout(TIMEOUT_MILLIS) {
+      while (events.emitted.isEmpty()) delay(POLL_MILLIS)
+    }
+  }
 
   private suspend fun ReceiveChannel<ChatTranscript>.until(test: (ChatTranscript) -> Boolean): ChatTranscript {
     while (true) receive().takeIf(test)?.let { return it }
@@ -147,4 +148,10 @@ class OkHttpAgentChatModelsTest {
       ),
     )
   }
+}
+
+/** A transcript holding the question and its answer; passed as a function so the wait stays at the allowed depth. */
+private fun showsTwoMessages(transcript: ChatTranscript): Boolean {
+  val messages = transcript.messages
+  return messages.size == 2
 }

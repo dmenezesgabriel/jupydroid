@@ -41,19 +41,21 @@ class ActivityManagerProcessExits(private val activityManager: ActivityManager, 
 }
 
 /** Anything this build does not name is [ProcessExitReason.UNKNOWN] and recorded, never silently dropped. */
-internal fun processExitReasonOf(platformReason: Int): ProcessExitReason = when (platformReason) {
-  ApplicationExitInfo.REASON_CRASH -> ProcessExitReason.CRASH
-  ApplicationExitInfo.REASON_CRASH_NATIVE -> ProcessExitReason.CRASH_NATIVE
-  ApplicationExitInfo.REASON_ANR -> ProcessExitReason.ANR
-  ApplicationExitInfo.REASON_LOW_MEMORY -> ProcessExitReason.LOW_MEMORY
-  ApplicationExitInfo.REASON_SIGNALED -> ProcessExitReason.SIGNALED
-  ApplicationExitInfo.REASON_INITIALIZATION_FAILURE -> ProcessExitReason.INITIALIZATION_FAILURE
-  ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE -> ProcessExitReason.EXCESSIVE_RESOURCE_USAGE
-  ApplicationExitInfo.REASON_DEPENDENCY_DIED -> ProcessExitReason.DEPENDENCY_DIED
-  ApplicationExitInfo.REASON_EXIT_SELF,
-  ApplicationExitInfo.REASON_USER_REQUESTED,
-  ApplicationExitInfo.REASON_USER_STOPPED,
-  ApplicationExitInfo.REASON_PERMISSION_CHANGE,
-  -> ProcessExitReason.DELIBERATE
-  else -> ProcessExitReason.UNKNOWN
-}
+internal fun processExitReasonOf(platformReason: Int): ProcessExitReason =
+  EXIT_REASONS[platformReason] ?: ProcessExitReason.UNKNOWN
+
+/** One row per platform reason this build names; a reason with no row reads as [ProcessExitReason.UNKNOWN]. */
+private val EXIT_REASONS: Map<Int, ProcessExitReason> = mapOf(
+  ApplicationExitInfo.REASON_CRASH to ProcessExitReason.CRASH,
+  ApplicationExitInfo.REASON_CRASH_NATIVE to ProcessExitReason.CRASH_NATIVE,
+  ApplicationExitInfo.REASON_ANR to ProcessExitReason.ANR,
+  ApplicationExitInfo.REASON_LOW_MEMORY to ProcessExitReason.LOW_MEMORY,
+  ApplicationExitInfo.REASON_SIGNALED to ProcessExitReason.SIGNALED,
+  ApplicationExitInfo.REASON_INITIALIZATION_FAILURE to ProcessExitReason.INITIALIZATION_FAILURE,
+  ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE to ProcessExitReason.EXCESSIVE_RESOURCE_USAGE,
+  ApplicationExitInfo.REASON_DEPENDENCY_DIED to ProcessExitReason.DEPENDENCY_DIED,
+  ApplicationExitInfo.REASON_EXIT_SELF to ProcessExitReason.DELIBERATE,
+  ApplicationExitInfo.REASON_USER_REQUESTED to ProcessExitReason.DELIBERATE,
+  ApplicationExitInfo.REASON_USER_STOPPED to ProcessExitReason.DELIBERATE,
+  ApplicationExitInfo.REASON_PERMISSION_CHANGE to ProcessExitReason.DELIBERATE,
+)

@@ -42,7 +42,7 @@ data class ToolCall(
   val shownStatus: ToolCallStatus
     get() {
       val rejected = (permission as? ToolCallPermission.Resolved)?.chosen?.rejects == true
-      return if (rejected) ToolCallStatus.Failed else status
+      return ToolCallStatus.Failed.takeIf { rejected } ?: status
     }
 }
 
@@ -106,7 +106,8 @@ data class ChatTranscript(
       val shown = messagesShown
       return shown.mapIndexed { index, message ->
         val before = shown.getOrNull(index - 1)
-        if (before != null && !before.fromMe && before.sender == message.sender) null else senderName(message)
+        val stacked = before != null && !before.fromMe && before.sender == message.sender
+        senderName(message).takeIf { !stacked }
       }
     }
 

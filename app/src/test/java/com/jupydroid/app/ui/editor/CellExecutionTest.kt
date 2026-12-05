@@ -6,6 +6,7 @@ import com.jupydroid.app.domain.model.KernelInputRequest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.time.Duration
 import java.time.Instant
 
 /**
@@ -67,6 +68,37 @@ class CellExecutionTest {
     val done = notebook.startingRun("c1", at = start).finishedRun("c1", at = start, failed = true)
 
     assertEquals(ExecutionStatus.STOPPED_ERROR, done.statusOf("c1"))
+  }
+
+  /** A finished run's duration is what its own two stamps say, and nothing else. */
+  @Test
+  fun aFinishedRunKnowsHowLongItTook() {
+    val running = notebook.startingRun("c1", at = start)
+    val done = running.finishedRun("c1", at = start.plusMillis(1200), failed = false)
+
+    val execution = done.executionOf("c1")
+    assertEquals(Duration.ofMillis(1200), execution?.took)
+  }
+
+  /** Until both ends exist there is no duration to report, rather than a zero one. */
+  @Test
+  fun aRunWithOneStampHasNoDuration() {
+    val running = notebook.startingRun("c1", at = start)
+
+    val execution = running.executionOf("c1")
+    assertNull(execution?.took)
+  }
+
+  /** A run ends one way or the other; which one is the whole of the difference. */
+  @Test
+  fun aStoppedRunEndsCancelledAndARaisedOneEndsInError() {
+    val running = notebook.startingRun("c1", at = start)
+
+    val stopped = running.endingRun("c1", at = start, cancelled = true, raised = false)
+    val raised = running.endingRun("c1", at = start, cancelled = false, raised = true)
+
+    assertEquals(ExecutionStatus.CANCELLED, stopped.statusOf("c1"))
+    assertEquals(ExecutionStatus.STOPPED_ERROR, raised.statusOf("c1"))
   }
 
   /**

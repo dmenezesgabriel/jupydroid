@@ -16,6 +16,17 @@ import java.time.Instant
 val EditorUiState.runningCellId: String?
   get() = executions.entries.firstOrNull { it.value.status == ExecutionStatus.RUNNING }?.key
 
+/**
+ * A run the kernel still owes an answer to - queued for it, or being executed.
+ *
+ * The question a closing screen asks before it lets go of its kernel: a run in flight is the
+ * one thing `SessionContext.dispose()` never ends either - the client connection drops and the
+ * kernel keeps working server-side (`sessioncontext.tsx:679-709`), which is only survivable
+ * because the run's collection, not the screen, owns it from there.
+ */
+val EditorUiState.runInFlight: Boolean
+  get() = executions.values.any { it.status == ExecutionStatus.RUNNING || it.status == ExecutionStatus.QUEUED }
+
 fun EditorUiState.executionOf(cellId: String): CellExecution? = executions[cellId]
 
 /** Never null, so callers do not have to spell out what "no record" means every time. */
@@ -36,12 +47,28 @@ fun EditorUiState.startingRun(cellId: String, at: Instant): EditorUiState = copy
   outputs = outputs - cellId,
 ).withSearchedOutputsRecomputed()
 
-fun EditorUiState.finishedRun(cellId: String, at: Instant, failed: Boolean): EditorUiState =
-  stopping(cellId, at, if (failed) ExecutionStatus.STOPPED_ERROR else ExecutionStatus.STOPPED_OK)
+fun EditorUiState.finishedRun(cellId: String, at: Instant, failed: Boolean): EditorUiState {
+  val status = when (failed) {
+    true -> ExecutionStatus.STOPPED_ERROR
+    false -> ExecutionStatus.STOPPED_OK
+  }
+  return stopping(cellId, at, status)
+}
 
 /** The Stop button. See [ExecutionStatus.CANCELLED] for why this is not a failure. */
 fun EditorUiState.cancellingRun(cellId: String, at: Instant): EditorUiState =
   stopping(cellId, at, ExecutionStatus.CANCELLED)
+
+/**
+ * The run's last transition, whichever way it ended: a Stop ends it [ExecutionStatus.CANCELLED],
+ * and a run that raised ends it in error - see [ExecutionStatus.CANCELLED] for why the two are not
+ * the same report.
+ */
+fun EditorUiState.endingRun(cellId: String, at: Instant, cancelled: Boolean, raised: Boolean): EditorUiState =
+  when (cancelled) {
+    true -> cancellingRun(cellId, at)
+    false -> finishedRun(cellId, at, failed = raised)
+  }
 
 /**
  * Turns whatever is still queued into [ExecutionStatus.SKIPPED], which is what a Run All that
@@ -49,7 +76,8 @@ fun EditorUiState.cancellingRun(cellId: String, at: Instant): EditorUiState =
  */
 fun EditorUiState.skippingQueued(): EditorUiState = copy(
   executions = executions.mapValues { (_, execution) ->
-    if (execution.status == ExecutionStatus.QUEUED) execution.copy(status = ExecutionStatus.SKIPPED) else execution
+    val skipped = execution.copy(status = ExecutionStatus.SKIPPED)
+    skipped.takeIf { execution.status == ExecutionStatus.QUEUED } ?: execution
   },
 )
 

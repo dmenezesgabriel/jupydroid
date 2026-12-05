@@ -24,31 +24,42 @@ class CellStyleTest {
     CellStyle.DIM,
   )
 
+  private val channels = intArrayOf(255, 240, 127, 1, 0)
+
   @Test
   fun everyIndexedColourPairAndEffectRoundTrips() {
     for (effect in allEffects) {
       for (foreground in 0 until CellStyle.INDEXED_COLOR_COUNT) {
-        for (background in 0 until CellStyle.INDEXED_COLOR_COUNT) {
-          val encoded = CellStyle.encode(foreground, background, effect)
-          assertEquals(foreground, encoded.foreColor)
-          assertEquals(background, encoded.backColor)
-          assertEquals(effect, encoded.effect)
-        }
+        assertEveryBackgroundRoundTrips(foreground, effect)
       }
+    }
+  }
+
+  /** One foreground and effect against every background index: `encode` reads each field back. */
+  private fun assertEveryBackgroundRoundTrips(foreground: Int, effect: Int) {
+    for (background in 0 until CellStyle.INDEXED_COLOR_COUNT) {
+      val encoded = CellStyle.encode(foreground, background, effect)
+      assertEquals(foreground, encoded.foreColor)
+      assertEquals(background, encoded.backColor)
+      assertEquals(effect, encoded.effect)
     }
   }
 
   @Test
   fun twentyFourBitColoursRoundTripOnBothSides() {
-    val channels = intArrayOf(255, 240, 127, 1, 0)
     for (red in channels) {
       for (green in channels) {
-        for (blue in channels) {
-          val argb = OPAQUE or (red shl 16) or (green shl 8) or blue
-          assertEquals(argb, CellStyle.encode(argb, 0, 0).foreColor)
-          assertEquals(argb, CellStyle.encode(0, argb, 0).backColor)
-        }
+        assertEveryChannelRoundTrips(red, green)
       }
+    }
+  }
+
+  /** One red and green channel against every blue: the 24-bit marker survives on either side. */
+  private fun assertEveryChannelRoundTrips(red: Int, green: Int) {
+    for (blue in channels) {
+      val argb = OPAQUE or (red shl 16) or (green shl 8) or blue
+      assertEquals(argb, CellStyle.encode(argb, 0, 0).foreColor)
+      assertEquals(argb, CellStyle.encode(0, argb, 0).backColor)
     }
   }
 

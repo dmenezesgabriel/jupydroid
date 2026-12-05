@@ -109,19 +109,39 @@ private fun BlockQuoteText(block: RichBlock.BlockQuote, codeBlockActions: @Compo
 
 @Composable
 private fun ListBlockText(block: RichBlock.ListBlock, codeBlockActions: @Composable (code: String) -> Unit) {
+  val items = block.items
   Column(verticalArrangement = Arrangement.spacedBy(BLOCK_GAP)) {
-    block.items.forEachIndexed { index, item ->
-      Row {
-        Text(
-          text = if (block.ordered) "${block.startFrom + index}." else "•",
-          style = richTextProseStyle(),
-          modifier = Modifier.width(MARKER_WIDTH),
-        )
-        Column(verticalArrangement = Arrangement.spacedBy(BLOCK_GAP)) {
-          item.forEach { RichBlockText(it, codeBlockActions) }
-        }
-      }
+    items.forEachIndexed { index, item ->
+      ListItemRow(marker = listMarker(block, index), item = item, codeBlockActions = codeBlockActions)
     }
+  }
+}
+
+/** The marker a number or a bullet draws, in the fixed column beside the item's own blocks. */
+private fun listMarker(block: RichBlock.ListBlock, index: Int): String {
+  val number = block.startFrom + index
+  val ordered = block.ordered
+  return "$number.".takeIf { ordered } ?: "•"
+}
+
+/** One item of a list: its marker, and the blocks it holds beside it. */
+@Composable
+private fun ListItemRow(marker: String, item: List<RichBlock>, codeBlockActions: @Composable (code: String) -> Unit) {
+  Row {
+    Text(
+      text = marker,
+      style = richTextProseStyle(),
+      modifier = Modifier.width(MARKER_WIDTH),
+    )
+    ItemBlocks(blocks = item, codeBlockActions = codeBlockActions)
+  }
+}
+
+/** An item's own blocks, stacked - a list item may hold paragraphs, sub-lists and code. */
+@Composable
+private fun ItemBlocks(blocks: List<RichBlock>, codeBlockActions: @Composable (code: String) -> Unit) {
+  Column(verticalArrangement = Arrangement.spacedBy(BLOCK_GAP)) {
+    blocks.forEach { RichBlockText(it, codeBlockActions) }
   }
 }
 
@@ -134,12 +154,10 @@ private fun ListBlockText(block: RichBlock.ListBlock, codeBlockActions: @Composa
  * stay identical to `packages/rendermime/style/base.css`. One `when` is that, kept honest.
  */
 @Composable
-internal fun headingStyle(level: Int): TextStyle = when (level) {
-  HEADING_1 -> MaterialTheme.typography.headlineSmall
-  HEADING_2 -> MaterialTheme.typography.titleLarge
-  HEADING_3 -> MaterialTheme.typography.titleMedium
-  else -> MaterialTheme.typography.titleSmall
-}
+internal fun headingStyle(level: Int): TextStyle = MaterialTheme.typography.headlineSmall.takeIf { level == HEADING_1 }
+  ?: MaterialTheme.typography.titleLarge.takeIf { level == HEADING_2 }
+  ?: MaterialTheme.typography.titleMedium.takeIf { level == HEADING_3 }
+  ?: MaterialTheme.typography.titleSmall
 
 private const val HEADING_1 = 1
 private const val HEADING_2 = 2

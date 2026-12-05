@@ -24,16 +24,27 @@ package com.jupydroid.app.terminal
  * ```
  */
 class ColorCommands(private val colors: TerminalColors, private val replies: TerminalReplies) {
+  /**
+   * What each number this class answers does. A number with no row is not one of ours, so [apply]
+   * says so and leaves the string to whoever else wants it.
+   */
+  private val commands: Map<Int, (Int, String, String) -> Unit> = buildMap {
+    this[SET_INDEXED] = { _, textParameter, _ -> setIndexed(textParameter) }
+    SET_DYNAMIC.forEach { number ->
+      this[number] = { _, textParameter, terminator -> setDynamic(number, textParameter, terminator) }
+    }
+    this[RESET_INDEXED] = { _, textParameter, _ -> resetIndexed(textParameter) }
+    RESET_DYNAMIC.forEach { number ->
+      this[number] = { _, _, _ -> colors.reset(CellStyle.COLOR_INDEX_FOREGROUND + number - RESET_DYNAMIC.first) }
+    }
+    // Resetting the highlight colour this terminal does not have is accepted and does nothing.
+    this[RESET_HIGHLIGHT] = { _, _, _ -> }
+  }
+
   /** Says whether [value] was one of these numbers; [terminator] is echoed back by a query. */
   fun apply(value: Int, textParameter: String, terminator: String): Boolean {
-    when (value) {
-      SET_INDEXED -> setIndexed(textParameter)
-      in SET_DYNAMIC -> setDynamic(value, textParameter, terminator)
-      RESET_INDEXED -> resetIndexed(textParameter)
-      in RESET_DYNAMIC -> colors.reset(CellStyle.COLOR_INDEX_FOREGROUND + value - RESET_DYNAMIC.first)
-      RESET_HIGHLIGHT -> Unit
-      else -> return false
-    }
+    val command = commands[value] ?: return false
+    command(value, textParameter, terminator)
     return true
   }
 
@@ -73,9 +84,15 @@ class ColorCommands(private val colors: TerminalColors, private val replies: Ter
     var index = CellStyle.COLOR_INDEX_FOREGROUND + value - SET_DYNAMIC.first
     for (spec in tokens) {
       if (index > CellStyle.COLOR_INDEX_CURSOR) return
-      if (spec == QUERY) reportColor(value, index, terminator) else colors.tryParse(index, spec)
+      applySpec(value, index, spec, terminator)
       index++
     }
+  }
+
+  /** One spec of a dynamic colour: `?` asks and is answered, anything else is a colour to parse. */
+  private fun applySpec(value: Int, index: Int, spec: String, terminator: String) {
+    if (spec == QUERY) return reportColor(value, index, terminator)
+    colors.tryParse(index, spec)
   }
 
   /**

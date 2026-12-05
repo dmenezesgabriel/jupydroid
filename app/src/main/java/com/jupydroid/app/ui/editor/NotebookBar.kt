@@ -54,7 +54,17 @@ internal fun NotebookBar(
   // The two restarts **this bar's own buttons** ask for. [KernelMenu] holds the pending state for
   // its own two rows, which are different controls asking the same question about other commands.
   var confirming by remember { mutableStateOf<RestartRequest?>(null) }
-  var kernelMenuOpen by remember { mutableStateOf(false) }
+  // What a confirmed restart means, named here rather than inside the dialog's callback, so the
+  // callback is one call and the choice of command is readable on its own.
+  val confirmRestart = { request: RestartRequest ->
+    confirming = null
+    when (request) {
+      RestartRequest.RESTART -> onRestart()
+      RestartRequest.RESTART_AND_RUN_ALL -> onRestartAndRunAll()
+      // [KernelMenu]'s rows ask these, and they never reach this bar's own dialog.
+      RestartRequest.RESTART_AND_CLEAR, RestartRequest.RESTART_AND_RUN_TO_SELECTED -> Unit
+    }
+  }
 
   BottomAppBar(modifier = modifier.imePadding()) {
     // Disabled while a cell runs: a second Run All would queue every cell again behind the one
@@ -83,31 +93,33 @@ internal fun NotebookBar(
     // Boxed with its menu, which anchors to its parent layout node: left in the bar's own Row a
     // DropdownMenu opens at the far left, a whole bar away from the button that was tapped. The
     // same lesson `CellHeader` records.
-    Box {
-      FocusRingIconButton(onClick = { kernelMenuOpen = true }) {
-        Icon(Icons.Filled.MoreVert, contentDescription = "Kernel actions")
-      }
-      KernelMenu(
-        expanded = kernelMenuOpen,
-        onDismiss = { kernelMenuOpen = false },
-        commands = commands,
-      )
-    }
+    KernelActionsButton(commands = commands)
   }
 
   confirming?.let { request ->
     RestartDialog(
       request = request,
       onDismiss = { confirming = null },
-      onConfirm = {
-        confirming = null
-        when (request) {
-          RestartRequest.RESTART -> onRestart()
-          RestartRequest.RESTART_AND_RUN_ALL -> onRestartAndRunAll()
-          // [KernelMenu]'s rows ask these, and they never reach this bar's own dialog.
-          RestartRequest.RESTART_AND_CLEAR, RestartRequest.RESTART_AND_RUN_TO_SELECTED -> Unit
-        }
-      },
+      onConfirm = { confirmRestart(request) },
+    )
+  }
+}
+
+/**
+ * The bar's own way into [KernelMenu]: the `⋮` and the menu it opens, in one `Box` so the menu
+ * anchors under the button rather than at the far left of the bar.
+ */
+@Composable
+private fun KernelActionsButton(commands: NotebookKernelCommands) {
+  var kernelMenuOpen by remember { mutableStateOf(false) }
+  Box {
+    FocusRingIconButton(onClick = { kernelMenuOpen = true }) {
+      Icon(Icons.Filled.MoreVert, contentDescription = "Kernel actions")
+    }
+    KernelMenu(
+      expanded = kernelMenuOpen,
+      onDismiss = { kernelMenuOpen = false },
+      commands = commands,
     )
   }
 }

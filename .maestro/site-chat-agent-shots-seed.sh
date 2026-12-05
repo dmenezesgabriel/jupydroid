@@ -2,7 +2,7 @@
 # What .maestro/site-chat-agent-shots.yaml needs that no tap makes: an installed chat harness.
 # The Space's Space Settings offers the install, but it downloads inside proot for minutes; the
 # harness is one static binary, so this seed fetches the same pinned tarball the shipped install
-# script names (app/src/main/assets/chat-harnesses/opencode.sh) and drops the binary where that
+# script names (app/src/main/assets/install-scripts/opencode.sh) and drops the binary where that
 # script would leave it - the Space rootfs is app-private storage run-as can write.
 #
 # Pushed rather than installed through the UI because the picker's own install is a Space

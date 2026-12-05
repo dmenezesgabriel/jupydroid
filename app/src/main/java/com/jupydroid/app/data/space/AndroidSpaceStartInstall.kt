@@ -2,6 +2,8 @@ package com.jupydroid.app.data.space
 
 import android.content.Context
 import com.jupydroid.app.domain.model.BASE_SPACE
+import com.jupydroid.app.domain.model.spaceWithId
+import java.io.File
 
 /**
  * What the Space [id]'s start installs before its server: base's versioned image
@@ -9,8 +11,15 @@ import com.jupydroid.app.domain.model.BASE_SPACE
  * which is how a restore leaves it ([SpaceImageInstaller.extractIfAbsent]) - and then the gnu
  * interpreter payload ([SpaceGnuImageInstaller.ensureInstalled]), which every Space gains
  * additively: an existing one keeps its image and gets the second interpreter over it
- * (ADR-0166). The kernelspec and the gnu pip.conf are rewritten on every start, not only at
- * extract: a Space whose image predates the glibc kernel still gets today's spec.
+ * (ADR-0166). The kernelspec, the gnu pip.conf, the `jupydroid-env` helper and the gnu
+ * console-script bridge are rewritten on every start, not only at extract: a Space whose image
+ * predates the glibc kernel still gets today's spec, and one whose APK update carried a newer
+ * helper script gets it too. The `jupydroid-proot` shim and the `docker` front ride the same
+ * rewrite, and proot-distro itself arrives by pip - fs-guarded, so a Space that has it pays
+ * nothing, and log-not-fail so an offline start still opens the Space
+ * ([ProotDistroInstall.ensureInstalled]). A non-base Space's writable dirs are provisioned
+ * here too: nothing else has run them yet, and the pip install's proot binds fail without
+ * `tmp`/`dev-shm`.
  *
  * ```
  * SpaceServer(space, installSpace = installOnStartOf(context, space.id), …)
@@ -18,15 +27,43 @@ import com.jupydroid.app.domain.model.BASE_SPACE
  */
 internal fun installOnStartOf(context: Context, id: String): suspend () -> Unit {
   val spaceDir = spaceDirIn(spacesDir(context), id)
-  val installImage: suspend () -> Unit = if (id == BASE_SPACE.id) {
-    { baseSpaceInstaller(context).installIfNeeded() }
-  } else {
-    { spaceImageInstaller(context).extractIfAbsent(spaceDir) }
-  }
   return {
-    installImage()
+    installImage(context, id, spaceDir)
     gnuSpaceImageInstaller(context).ensureInstalled(spaceDir)
     GnuPipConfig.ensure(spaceDir)
     SpaceKernelSpec.install(spaceDir)
+    JupydroidEnvHelper.install(spaceDir, openAsset = { context.assets.open(it) })
+    JupydroidProotShim.install(spaceDir, openAsset = { context.assets.open(it) })
+    JupydroidDockerFront.install(spaceDir, openAsset = { context.assets.open(it) })
+    SpaceDirs(spaceDir).ensure()
+    ensureProotDistro(context, id, spaceDir)
+    GnuConsoleScriptBridge(SpaceDirs(spaceDir)).sync()
   }
 }
+
+/** Base runs its versioned install; any other Space extracts the image only where a restore left none. */
+private suspend fun installImage(context: Context, id: String, spaceDir: File) {
+  if (id == BASE_SPACE.id) {
+    baseSpaceInstaller(context).installIfNeeded()
+    return
+  }
+  spaceImageInstaller(context).extractIfAbsent(spaceDir)
+}
+
+/**
+ * proot-distro arrives by pip through the Space's own bounded shell - `SpaceDirs.ensure` has run
+ * by here, because the pip install's proot binds fail without `tmp`/`dev-shm`.
+ */
+private suspend fun ensureProotDistro(context: Context, id: String, spaceDir: File) =
+  ProotDistroInstall.ensureInstalled(
+    spaceDir,
+    run = {
+      boundedShellOutcome(
+        spaceRuntime(context, spaceWithId(id)),
+        "proot-distro-install",
+        it,
+        STARTUP_SCRIPT_TIMEOUT,
+      )
+    },
+    log = LogcatSpaceLifecycleLog,
+  )

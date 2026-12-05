@@ -37,8 +37,11 @@ appId: com.jupydroid.app
 # The gutter draws on a canvas and carries no semantics node, so this is a point tap rather than a
 # text one, the same limit BreakpointGutterTapTest works around - measured on this tablet's own
 # 1920x1200 layout: the second line's row, inside the reserved number column, short of the code.
+# 45% is the number column (the code field starts at its right edge, 46%), and a tap left of it
+# lands on the execution-count column, which arms nothing and let the cell run through. 30% is the
+# second line's row; higher arms the first, which pauses before `x = 41` and stops one line early.
 - tapOn:
-    point: "39%,30%"
+    point: "45%,30%"
 - takeScreenshot: 02-breakpoint-armed-unverified
 - tapOn:
     text: "Run cell"

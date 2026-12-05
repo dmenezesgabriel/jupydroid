@@ -52,6 +52,7 @@ class ApkInstallDeviceTest {
    */
   @Test(timeout = 120_000)
   fun anApkInstallLandsInThatSpaceAlone() {
+    val mark = seccompLogMark(privateRoot.dir)
     val whereApk = runInSpace(SPACE_SHELL, "-c", "command -v apk", runtime = runtime)
     assertEquals("apk does not resolve on the Space's PATH: ${whereApk.output}", "/sbin/apk", whereApk.output.trim())
 
@@ -63,7 +64,39 @@ class ApkInstallDeviceTest {
     assertEquals("jq installed but did not run: ${answer.output}", "1", answer.output.trim())
 
     assertFalse("the install reached base's rootfs", File(baseDir, "usr/bin/jq").isFile)
-    assertEquals(emptyList<String>(), seccompRefusalsIn(privateRoot.dir))
+    assertEquals(emptyList<String>(), seccompRefusalsSince(privateRoot.dir, mark))
+  }
+
+  /**
+   * **`apk add zsh` proves guest hardlinks land** - zsh's package ships `bin/zsh-5.9` as a
+   * hardlink to `bin/zsh`, and Android's sepolicy denies `link()` in the app dir. proot's
+   * link2symlink extension answers it; the package's install is the device evidence that a
+   * linkat()-staging commit survives both the arm64 syscall rewrite and the staging name's
+   * rename (see tools/proot/patches/link2symlink-symlinkat.patch).
+   */
+  @Test(timeout = 300_000)
+  fun anApkPackageWithHardlinksInstallsAndRuns() {
+    // zsh may already sit in base (a Space settings install puts it there), so the leak check
+    // is that this add does not touch whatever base holds - snapshot before, compare after.
+    val baseZshBefore = File(baseDir, "bin/zsh").takeIf { it.isFile }?.lastModified()
+
+    val install = runInSpace(SPACE_SHELL, "-c", "apk add zsh", runtime = runtime)
+    assertEquals("apk add zsh failed: ${install.output.take(OUTPUT_EXCERPT)}", 0, install.exitCode)
+
+    assertTrue("no ${privateRoot.dir}/bin/zsh after a clean add", File(privateRoot.dir, "bin/zsh").exists())
+    assertTrue(
+      "bin/zsh-5.9 does not resolve to the shared content",
+      File(privateRoot.dir, "bin/zsh-5.9").exists(),
+    )
+
+    val version = runInSpace(SPACE_SHELL, "-c", "zsh --version", runtime = runtime)
+    assertTrue("zsh installed but did not run: ${version.output}", version.output.trim().startsWith("zsh 5.9"))
+
+    assertEquals(
+      "the install reached base's rootfs",
+      baseZshBefore,
+      File(baseDir, "bin/zsh").takeIf { it.isFile }?.lastModified(),
+    )
   }
 
   private companion object {

@@ -57,6 +57,9 @@ ktlint {
 }
 
 dependencies {
+    // The repository's own ruleset, loaded onto detekt's classpath via ServiceLoader.
+    detektPlugins(project(":detekt-rules"))
+
     implementation(project(":extension-api"))
     implementation(libs.androidx.compose.material3)
     // `Chat`, the rail's icon. Already in the APK through `:app`, so it costs nothing more.

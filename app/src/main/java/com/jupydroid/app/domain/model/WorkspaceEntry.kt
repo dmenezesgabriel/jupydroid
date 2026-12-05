@@ -90,18 +90,17 @@ private fun compareNaturally(left: String, right: String): Int {
 
 private fun runsOf(name: String): List<String> = RUNS.findAll(name).map { it.value }.toList()
 
-private fun compareRuns(left: String, right: String): Int =
-  if (left[0].isDigit() && right[0].isDigit()) compareNumbers(left, right) else COLLATOR.compare(left, right)
+private fun compareRuns(left: String, right: String): Int {
+  if (!(left[0].isDigit() && right[0].isDigit())) return COLLATOR.compare(left, right)
+  return compareNumbers(left, right)
+}
 
 /** Leading zeros carry no value, so `007` and `7` are the same number and the longer run is larger. */
 private fun compareNumbers(left: String, right: String): Int {
   val leftDigits = left.trimStart('0')
   val rightDigits = right.trimStart('0')
-  return if (leftDigits.length != rightDigits.length) {
-    leftDigits.length - rightDigits.length
-  } else {
-    leftDigits.compareTo(rightDigits)
-  }
+  if (leftDigits.length != rightDigits.length) return leftDigits.length - rightDigits.length
+  return leftDigits.compareTo(rightDigits)
 }
 
 private val RUNS = Regex("""\d+|\D+""")
