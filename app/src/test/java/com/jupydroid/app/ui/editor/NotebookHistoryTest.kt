@@ -8,16 +8,25 @@ import com.jupydroid.app.domain.port.KernelGateway
 import com.jupydroid.app.domain.port.KernelSession
 import com.jupydroid.app.domain.port.StaleKernelSessionException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExecutorCoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
 
 /**
  * `notebook:access-previous-history-entry` and `notebook:access-next-history-entry`, from the cell
@@ -318,11 +327,73 @@ class NotebookHistoryTest {
     assertEquals(listOf(10, 20, 10), held.batches)
   }
 
+  /**
+   * The reset has to be atomic with the **write**, not only with the cursor and the tail.
+   *
+   * The defect this pins: `NotebookHistory.commit` took the generation under the monitor and then
+   * handed the entry to the caller's field code. That code resolves the focused field when it runs
+   * (`FocusedCellInput`'s `replaceAll`), so a reset landing between the check and the write could
+   * have the old walk put its entry into the cell focus moved to. The gate holds the write open, the
+   * reset arrives in that window, and the cell the reset's focus moved to must stay untouched.
+   *
+   * A reset cannot return while the write is under way: the monitor the generation is checked under
+   * is the one that makes the pair one step. The one-second wait is only the red measurement - on the
+   * green path the reset is blocked until the write gate opens.
+   */
+  @Test
+  fun aResetDuringTheWriteCannotMoveItIntoTheNextCell() = walkWhileResetArrives()
+
+  private fun walkWhileResetArrives() {
+    val gate = GatedWrite()
+    val dispatcher = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
+    try {
+      walkOn(dispatcher, gate)
+    } finally {
+      gate.releaseWrite()
+      dispatcher.close()
+    }
+    gate.assertOnlyTheFirstCellWasWritten()
+  }
+
+  private fun walkOn(dispatcher: ExecutorCoroutineDispatcher, gate: GatedWrite) = runBlocking {
+    val walk = historyOver(listOf("x = 1", "x + 1"), CoroutineScope(dispatcher))
+    walk.recallPrevious("") { entry -> gate.write(entry) }
+    driveResetDuringTheWrite(walk, gate)
+  }
+
+  /** The window itself: the walk is in `into`, and the reset must wait for it rather than move it. */
+  private fun driveResetDuringTheWrite(walk: NotebookHistory, gate: GatedWrite) {
+    assertTrue("the walk never reached the write", gate.awaitWriteStarted())
+    val reset = gate.startReset(walk)
+    try {
+      assertFalse(
+        "a reset returned while the walk was still writing, so the entry can land in the next cell",
+        gate.resetReturnedBeforeTheWrite(),
+      )
+    } finally {
+      gate.releaseWrite()
+    }
+    assertTrue("the reset never finished", gate.awaitResetFinished())
+    assertTrue("the write never finished", gate.awaitWriteFinished())
+    reset.join(RESET_JOIN_MILLIS)
+  }
+
   // --- the doubles -------------------------------------------------------------------------
 
   private suspend fun TestScope.historyOver(entries: List<String>, withAnOpenKernel: Boolean = true) {
     gateway = ScriptedHistoryGateway(entries)
     historyOverGateway(gateway, withAnOpenKernel)
+  }
+
+  /**
+   * The same walk on a real dispatcher, for the one test that needs a second thread: the ordering
+   * between `reset()` and the caller's write is only observable when they do not share a scheduler.
+   */
+  private suspend fun historyOver(entries: List<String>, scope: CoroutineScope): NotebookHistory {
+    gateway = ScriptedHistoryGateway(entries)
+    val session = NotebookKernelSession(gateway, space) { "n.ipynb" }
+    session.open()
+    return NotebookHistory(session, gateway, scope)
   }
 
   private suspend fun TestScope.historyOverGateway(answering: KernelGateway, withAnOpenKernel: Boolean = true) {
@@ -391,8 +462,64 @@ class NotebookHistoryTest {
     }
   }
 
+  /**
+   * A cell write held open, so a reset can arrive between the generation check and the write.
+   *
+   * [write] is the caller's `into`: it signals that the walk reached the field, waits for the test
+   * to let it proceed, then resolves the focused cell at that moment - the behaviour of
+   * `FocusedCellInput.replaceAll`, which reads whichever field is attached when it runs.
+   * [startReset] models the cell change in the order the screen makes it (`cellFocusChanged`):
+   * `reset()` first, then focus in the other cell.
+   */
+  private class GatedWrite {
+    private val entered = CountDownLatch(1)
+    private val mayProceed = CountDownLatch(1)
+    private val writeFinished = CountDownLatch(1)
+    private val resetFinished = CountDownLatch(1)
+    private var focusedCell = "first"
+    private val cells = mutableMapOf<String, String>()
+
+    fun write(entry: String) {
+      entered.countDown()
+      mayProceed.await()
+      cells[focusedCell] = entry
+      writeFinished.countDown()
+    }
+
+    fun awaitWriteStarted(): Boolean = entered.await(AWAIT_MILLIS, TimeUnit.MILLISECONDS)
+
+    fun startReset(history: NotebookHistory): Thread = thread {
+      history.reset()
+      focusedCell = "second"
+      resetFinished.countDown()
+    }
+
+    fun resetReturnedBeforeTheWrite(): Boolean = resetFinished.await(RED_WAIT_MILLIS, TimeUnit.MILLISECONDS)
+
+    fun awaitResetFinished(): Boolean = resetFinished.await(AWAIT_MILLIS, TimeUnit.MILLISECONDS)
+
+    fun awaitWriteFinished(): Boolean = writeFinished.await(AWAIT_MILLIS, TimeUnit.MILLISECONDS)
+
+    fun releaseWrite() {
+      mayProceed.countDown()
+    }
+
+    fun assertOnlyTheFirstCellWasWritten() {
+      assertEquals("x + 1", cells["first"])
+      assertFalse("the reset's cell must be untouched, got ${cells["second"]}", cells.containsKey("second"))
+    }
+  }
+
   private companion object {
     /** One tap onto the newest entry, then ten more - the eleventh runs off the first batch of ten. */
     const val WALKS_PAST_THE_FIRST_BATCH = 11
+
+    /** Bounds a hung walk, write or reset; every one of them finishes in milliseconds when green. */
+    const val AWAIT_MILLIS = 5_000L
+
+    /** How long the old ordering is given to let `reset()` return; it did so at once. */
+    const val RED_WAIT_MILLIS = 1_000L
+
+    const val RESET_JOIN_MILLIS = 5_000L
   }
 }

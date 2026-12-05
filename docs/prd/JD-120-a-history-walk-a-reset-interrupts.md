@@ -141,7 +141,7 @@ reading its code.
 
 One TDD unit each (red → green → refactor), one conventional commit each.
 
-- [ ] T1 — The write is inside the monitor: a red test that starts `reset()` while the walk is inside
+- [x] T1 — The write is inside the monitor: a red test that starts `reset()` while the walk is inside
   `into`, asserts the reset cannot return before the write finishes, and asserts the entry reached the
   cell that held the caret and not the one focus moved to; then the minimal `commit` change and the
   corrected KDoc.

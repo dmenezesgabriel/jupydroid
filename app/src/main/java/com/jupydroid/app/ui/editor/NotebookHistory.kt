@@ -31,7 +31,8 @@ class NotebookHistory(
   private val scope: CoroutineScope,
 ) {
   /**
-   * Guards [cursor], [entries], [batch], [generation] and [wrote]'s ordering against them.
+   * Guards [cursor], [entries], [batch], [generation] and [wrote]'s ordering against them, and the
+   * cell write that ends a walk.
    *
    * The walk runs on the notebook's kernel scope - `applicationScope`, a `Dispatchers.IO` pool -
    * while [reset] arrives on the screen's thread (a keystroke's debounced report, a caret leaving
@@ -176,23 +177,26 @@ class NotebookHistory(
   }
 
   /**
-   * Hands the entry to the cell, unless a reset landed while this tap awaited its answer.
+   * Hands the entry to the cell as the last step of the monitor that checked the generation.
    *
-   * [into] runs after the monitor rather than under it because it is the caller's own field code;
-   * the reset it could race with is a keystroke on the same screen, and the cursor and tail it
-   * would otherwise undo are already settled by then.
+   * The write is inside [state] rather than after it because the caller's field code resolves the
+   * focused field when it runs: `FocusedCellInput.replaceAll` edits whichever state is attached, so
+   * a reset landing between the check and the write could move the old walk's entry into the cell
+   * focus moved to. A reset that arrives first bumps the generation and this drops the entry; one
+   * that arrives during the write waits for it to finish, so the entry only ever reaches the cell
+   * that held the caret when the walk committed. [into] is a field's own `edit` and never suspends,
+   * so no suspension is held under the monitor.
    */
   private fun commit(at: NotebookHistoryCursor, mine: Int, into: (String) -> Unit) {
     // Read before the monitor: the cursor belongs to this walk alone, and taking `state` first
     // would put one of the cursor's own reads under a lock the others are not under - which reads
     // as a race in the race survey, where the ownership it cannot see is the answer.
     val entry = at.current
-    val published = synchronized(state) {
+    synchronized(state) {
       if (generation != mine) return
       wrote.set(entry)
-      true
+      into(entry)
     }
-    if (published) into(entry)
   }
 
   /** The walk in progress, or a new one over a fresh tail - and null when no kernel is open. */
