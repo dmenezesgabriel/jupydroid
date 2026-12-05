@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertHeightIsAtLeast
@@ -32,6 +33,7 @@ import com.jupydroid.app.ui.AtFontScale
 import com.jupydroid.app.ui.breaksInsideAWord
 import com.jupydroid.app.ui.isCut
 import com.jupydroid.app.ui.launcher.LAUNCHER_CARD_TAG
+import com.jupydroid.app.ui.launcher.LaunchedDocument
 import com.jupydroid.app.ui.launcher.LauncherCommand
 import com.jupydroid.app.ui.launcher.LauncherItem
 import com.jupydroid.app.ui.launcher.LauncherScreen
@@ -61,11 +63,33 @@ class LauncherScreenTest {
     BASE_SPACE,
   ) { 1 }
 
+  /**
+   * No test in this file observes a launch: a card tap is asserted through the ViewModel's own
+   * outcome or the error it surfaces, so the callback is one named no-op rather than a lambda.
+   */
+  private val launchNothing: (LaunchedDocument) -> Unit = {}
+
+  @Composable
+  private fun LauncherAtScale(scale: Float, viewModel: LauncherViewModel) {
+    AtFontScale(scale) {
+      LauncherScreen(cwd = "", viewModel = viewModel, onLaunched = launchNothing)
+    }
+  }
+
+  @Composable
+  private fun LauncherAtTabletWidthAtTwiceTheScale(viewModel: LauncherViewModel) {
+    Box(Modifier.requiredWidth(TABLET_ONE_PANE_WIDTH)) {
+      AtFontScale(2f) {
+        LauncherScreen(cwd = "", viewModel = viewModel, onLaunched = launchNothing)
+      }
+    }
+  }
+
   @Test
   fun showsTheCwdAndEverySectionInRankOrder() {
     val viewModel = viewModel()
     compose.setContent {
-      LauncherScreen(cwd = "reports", viewModel = viewModel, onLaunched = {})
+      LauncherScreen(cwd = "reports", viewModel = viewModel, onLaunched = launchNothing)
     }
     compose.waitUntil(TIMEOUT_MILLIS) { viewModel.items.value.isNotEmpty() }
 
@@ -78,7 +102,7 @@ class LauncherScreenTest {
   @Test
   fun leavesTheRootCwdHeadingEmpty() {
     compose.setContent {
-      LauncherScreen(cwd = "", viewModel = viewModel(), onLaunched = {})
+      LauncherScreen(cwd = "", viewModel = viewModel(), onLaunched = launchNothing)
     }
 
     // The reference renders the h3 with `cwd` verbatim - empty at the root. A bare "/" was our
@@ -93,7 +117,7 @@ class LauncherScreenTest {
     val viewModel = viewModel()
     compose.setContent {
       Box(Modifier.consumeWindowInsets(WindowInsets.statusBars)) {
-        LauncherScreen(cwd = "", viewModel = viewModel, onLaunched = {})
+        LauncherScreen(cwd = "", viewModel = viewModel, onLaunched = launchNothing)
       }
     }
     compose.waitUntil(TIMEOUT_MILLIS) { viewModel.items.value.isNotEmpty() }
@@ -108,7 +132,7 @@ class LauncherScreenTest {
   fun showsKernelCardsAsLetterTiles() {
     val viewModel = viewModel()
     compose.setContent {
-      LauncherScreen(cwd = "", viewModel = viewModel, onLaunched = {})
+      LauncherScreen(cwd = "", viewModel = viewModel, onLaunched = launchNothing)
     }
     compose.waitUntil(TIMEOUT_MILLIS) { viewModel.items.value.isNotEmpty() }
 
@@ -127,7 +151,7 @@ class LauncherScreenTest {
   fun tappingACardLaunchesItsCommand() {
     val viewModel = viewModel()
     compose.setContent {
-      LauncherScreen(cwd = "reports", viewModel = viewModel, onLaunched = {})
+      LauncherScreen(cwd = "reports", viewModel = viewModel, onLaunched = launchNothing)
     }
     compose.waitUntil(TIMEOUT_MILLIS) { viewModel.items.value.isNotEmpty() }
 
@@ -142,7 +166,7 @@ class LauncherScreenTest {
   @Test
   fun everyCardKeepsItsWholeLabelAtTwiceTheFontScale() {
     val viewModel = viewModel()
-    compose.setContent { AtFontScale(2f) { LauncherScreen(cwd = "", viewModel = viewModel, onLaunched = {}) } }
+    compose.setContent { LauncherAtScale(2f, viewModel) }
     compose.waitUntil(TIMEOUT_MILLIS) { viewModel.items.value.isNotEmpty() }
 
     viewModel.items.value.forEach { item ->
@@ -157,11 +181,7 @@ class LauncherScreenTest {
     // The tablet's one-pane width, which puts the four cards of the Other section in one row. The bounds
     // are the unclipped ones: the window cuts the row's foot, and a clipped height reads the same for all.
     val viewModel = viewModel()
-    compose.setContent {
-      Box(Modifier.requiredWidth(TABLET_ONE_PANE_WIDTH)) {
-        AtFontScale(2f) { LauncherScreen(cwd = "", viewModel = viewModel, onLaunched = {}) }
-      }
-    }
+    compose.setContent { LauncherAtTabletWidthAtTwiceTheScale(viewModel) }
     compose.waitUntil(TIMEOUT_MILLIS) { viewModel.items.value.isNotEmpty() }
 
     val rows = viewModel.items.value
@@ -176,7 +196,7 @@ class LauncherScreenTest {
   @Test
   fun aCardIsASquareAtTheDefaultFontScale() {
     val viewModel = viewModel()
-    compose.setContent { AtFontScale(1f) { LauncherScreen(cwd = "", viewModel = viewModel, onLaunched = {}) } }
+    compose.setContent { LauncherAtScale(1f, viewModel) }
     compose.waitUntil(TIMEOUT_MILLIS) { viewModel.items.value.isNotEmpty() }
 
     viewModel.items.value.forEach { item ->

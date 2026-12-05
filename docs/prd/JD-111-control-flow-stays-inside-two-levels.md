@@ -197,7 +197,7 @@ removes the last of them.
   becomes one `startAppAt` fixture — the environment is one, as the theme fixture already is —
   and the two test bodies past the limit (`openingAConsoleFromTheKernelMenu…`, `openTwoFiles`) hand
   their arrange block to a named unit.
-- [ ] T15c — `app/src/androidTest` root, the screen tests that compose no app container (21
+- [x] T15c — `app/src/androidTest` root, the screen tests that compose no app container (21
   findings, 10 files): `TerminalCanvasTest` (6), `LauncherScreenTest` (4),
   `InotifyWorkspaceWatcherTest` (3), `TerminalExtraKeysRowTest` (2), and the six singles
   (`AppWindowTest`, `ShellSidePaneTest`, `TerminalActionsMenuTest`, `TerminalLinkTapTest`,
