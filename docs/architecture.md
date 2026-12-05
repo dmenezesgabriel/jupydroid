@@ -2414,12 +2414,13 @@ session. **Reproduced on `HEAD` as well as on a working tree four commits later*
 the editor-rendering slice, whose changes only choose a span for a mark that already exists.
 `.maestro/diagnostics.yaml` is the reproduction: its first assertion is the one that fails.
 
-The Space's script scratch is why the language-server *device tests* read red on the same device
-without the feature being broken: `LanguageServerDeviceTest.nothingWasRefusedWhilePylspRan` scans
-the cumulative `tmp/sigsys.log` for any line outside `{syscall=235, syscall=425}`, and a
-`syscall=439` (`faccessat2`) line an earlier guest wrote there is answered `ENOSYS` by the patched
-proot rather than killed. `pylsp --version` appends nothing to it (31 lines before and after), and
-`/tmp` is never cleared ([`GAP-225`](#gap-225--the-spaces-scratch-and-workspace-are-unbounded-and-unsurfaced)).
+The Space's script scratch is why the language-server *device tests* used to read red on the same
+device without the feature being broken: they scanned the cumulative `tmp/sigsys.log` for any line
+outside `{syscall=235, syscall=425}`, and a `syscall=439` (`faccessat2`) line an earlier guest wrote
+there is answered `ENOSYS` by the patched proot rather than killed. Each assertion now reads from a
+mark taken before its own run ([ADR-0191](adr/0191-a-refusal-assertion-reads-the-log-from-its-runs-mark.md)),
+so the stale line no longer fails it; `pylsp --version` appends nothing to it (31 lines before and
+after), and `/tmp` is never cleared ([`GAP-225`](#gap-225--the-spaces-scratch-and-workspace-are-unbounded-and-unsurfaced)).
 
 ### GAP-228 — `cell-selection` cannot pass on the tablet at either width
 

@@ -85,12 +85,13 @@ class ProotRuntimeProbeDeviceTest {
    */
   @Test(timeout = 180_000)
   fun theSigsysReporterIsArmedFromInsideTheRoot() {
+    val mark = seccompLogMark(root.dir)
     assertTrue(
       "the glibc kernel kept a musl preload: ${kernelAnswer.text("kernel_sigsys_handler")}",
       "SIG_DFL" in kernelAnswer.text("kernel_sigsys_handler"),
     )
     assertEquals(kernelAnswer.toString(), "None", kernelAnswer.text("musl_sigsys_handler"))
-    assertEquals(emptyList<String>(), seccompRefusalsIn(root.dir))
+    assertEquals(emptyList<String>(), seccompRefusalsSince(root.dir, mark))
   }
 
   /** A kernel no websocket holds is culled after [CULL_IDLE_SECONDS], as the shipped server's are. */

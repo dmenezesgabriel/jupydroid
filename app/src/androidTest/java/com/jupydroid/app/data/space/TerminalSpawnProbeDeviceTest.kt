@@ -83,11 +83,12 @@ if p.isalive():
     }
     check(script.isFile) { "pty_probe.py did not land" }
 
+    val mark = seccompLogMark(privateRoot.dir)
     val run = runInSpace(SPACE_SHELL, "-c", "python3 /tmp/pty_probe.py", runtime = runtime)
     assertTrue("spawned zsh did not stay alive: ${run.output}", "alive= True" in run.output)
 
     assertFalse(
-      "a setfsuid/setfsgid trap was still delivered: ${seccompRefusalsIn(privateRoot.dir)}",
+      "a setfsuid/setfsgid trap was still delivered: ${seccompRefusalsSince(privateRoot.dir, mark)}",
       File(privateRoot.dir, "tmp/sigsys.log").takeIf { it.isFile }
         ?.readText().orEmpty().lines().any { "syscall=151" in it || "syscall=152" in it },
     )

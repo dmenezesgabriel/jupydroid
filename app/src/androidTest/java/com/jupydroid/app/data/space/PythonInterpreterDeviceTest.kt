@@ -72,12 +72,13 @@ class PythonInterpreterDeviceTest {
   /** A refusal the SIGSYS handler swallowed would leave the interpreter working and the log dirty. */
   @Test
   fun nothingWasRefusedWhileTheInterpreterRan() {
+    val mark = seccompLogMark(baseDir)
     runInSpace(SPACE_SHELL, "-c", "python3 -c 'import json'")
 
     assertEquals(
       "seccomp refused a syscall outside the tolerated set while the interpreter ran",
       emptyList<String>(),
-      seccompRefusalsIn(baseDir),
+      seccompRefusalsSince(baseDir, mark),
     )
   }
 

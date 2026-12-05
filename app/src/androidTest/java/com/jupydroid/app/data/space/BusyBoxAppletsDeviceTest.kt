@@ -81,19 +81,21 @@ class BusyBoxAppletsDeviceTest {
    *
    * The log is shared by every Space process and appended to, so any suite that has touched Python
    * puts lines in it - which is how this test first went red, running beside [PtySupportTest]
-   * after passing alone. [seccompRefusalsIn] is where the tolerated refusals are named.
+   * after passing alone. The mark taken before the run bounds it to this test's own refusals
+   * ([seccompLogMark]); [seccompRefusalsSince] is where the tolerated ones are named.
    *
    * It covers the interpreter side only: busybox carries no SIGSYS handler of its own, so a
    * refusal *there* kills it rather than being logged. That half is what the other tests assert.
    */
   @Test
   fun nothingWasRefusedWhileTheAppletsRan() {
+    val mark = seccompLogMark(baseDir)
     runInSpace(SPACE_SHELL, "-c", "ls -d / && echo done")
 
     assertEquals(
       "seccomp refused a syscall outside the tolerated set while an applet ran",
       emptyList<String>(),
-      seccompRefusalsIn(baseDir),
+      seccompRefusalsSince(baseDir, mark),
     )
   }
 

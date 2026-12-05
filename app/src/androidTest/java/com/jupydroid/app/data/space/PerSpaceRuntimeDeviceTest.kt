@@ -121,6 +121,7 @@ class PerSpaceRuntimeDeviceTest {
   /** A shell process in space-1's root resolves space-1's user base, and nothing was refused. */
   @Test
   fun aShellInTheSpaceResolvesItsOwnUserBase() {
+    val mark = seccompLogMark(spaceOneDir)
     val run = runInSpace(
       SPACE_SHELL,
       "-c",
@@ -130,7 +131,7 @@ class PerSpaceRuntimeDeviceTest {
 
     assertEquals("${run.command} exited ${run.exitCode}: ${run.output}", 0, run.exitCode)
     assertEquals("/pkgs", run.output.trim())
-    assertEquals(emptyList<String>(), seccompRefusalsIn(spaceOneDir))
+    assertEquals(emptyList<String>(), seccompRefusalsSince(spaceOneDir, mark))
   }
 
   /** `pylsp` started for space-1, as the port starts it, serves a session and exits cleanly. */

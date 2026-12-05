@@ -21,6 +21,7 @@ import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -321,12 +322,27 @@ class StdioLanguageServerDeviceTest {
   }
 
   /** No syscall was refused while the adapter ran a session - [LanguageServerDeviceTest]'s bar. */
-  @Test
-  fun nothingWasRefusedWhileTheAdapterRan() {
+  @Test(timeout = 120_000)
+  fun nothingWasRefusedWhileTheAdapterRan() = runBlocking {
+    // A line an earlier guest left; this run must not be blamed for it.
+    File(baseDir, SIGSYS_LOG_PATH).appendText(STALE_REFUSAL)
+    val mark = seccompLogMark(baseDir)
+    val languageServer = baseSpaceLanguageServerPort(context, spaceRepository)!!
+    try {
+      assertPylspCompletesJoin(languageServer)
+    } finally {
+      languageServer.stopAll()
+    }
+
     assertEquals(
       "seccomp refused a syscall outside the tolerated set while pylsp ran",
       emptyList<String>(),
-      seccompRefusalsIn(baseDir),
+      seccompRefusalsSince(baseDir, mark),
     )
+  }
+
+  private companion object {
+    /** A refusal an earlier guest made; a run-scoped read must never return it. */
+    const val STALE_REFUSAL = "SIGSYS seccomp-refused syscall=439 arch=0xc00000b7 at=0x770c05f894\n"
   }
 }
