@@ -231,7 +231,7 @@ jobs:
 
       # The driver is stdlib-only but written for the Python that `pyproject.toml` pins (3.14), which
       # the runner's own interpreter is not.
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           version: "0.11.8"
           checksum: "56dd1b66701ecb62fe896abb919444e4b83c5e8645cca953e6ddd496ff8a0feb"
