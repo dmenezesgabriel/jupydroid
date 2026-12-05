@@ -42,7 +42,7 @@ class KernelPipDeviceTest {
   fun onlyWhereASpaceCanRun() {
     assumeTrue(
       "no rootfs ships for ${Build.SUPPORTED_ABIS.first()}, so there is no Space to run",
-      runCatching { SpaceAbi.of(Build.SUPPORTED_ABIS.first()) }.isSuccess,
+      spaceRunsHere(),
     )
     runBlocking {
       baseSpaceInstaller(context).installIfNeeded()
@@ -53,8 +53,21 @@ class KernelPipDeviceTest {
     uninstallProbe()
   }
 
+  /**
+   * The cleanup runs only where the test did.
+   *
+   * JUnit runs `@After` for a test its `@Before` assumption skipped, so the unguarded
+   * [uninstallProbe] called [runInSpace] on a device with no rootfs for its own abi and every skip
+   * became a failure: `Cannot run program .../lib/x86_64/libproot.so` on `dev36`, where this class
+   * must skip rather than pass (a fake gateway would echo the install).
+   */
   @After
-  fun removeWhatTheProbeInstalled() = uninstallProbe()
+  fun removeWhatTheProbeInstalled() {
+    if (spaceRunsHere()) uninstallProbe()
+  }
+
+  /** Whether a Space's rootfs ships for this device's abi - the one condition [onlyWhereASpaceCanRun] assumes. */
+  private fun spaceRunsHere(): Boolean = runCatching { SpaceAbi.of(Build.SUPPORTED_ABIS.first()) }.isSuccess
 
   /**
    * The install lands where the kernel reads: `pip show` answers from the glibc user base, the
