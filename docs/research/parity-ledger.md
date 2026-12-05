@@ -4784,13 +4784,13 @@ from 55 confinement paths.
 | **total** | **924** | **42,752** | **16,956** | **43,683** | |
 
 `summary walked=924 edges=42752 leaves=16956 opaque=43683`. Distinct graph: **6,148 unique edges,
-4,035 unique nodes, 926 unique leaf names, 3,917 unique opaque sites**. Every one of the 924
+4,035 unique nodes, 926 unique leaf names, 3,976 unique opaque sites**. Every one of the 924
 entries rooted — zero walks found no declaration.
 
 - **The classpath is the wall the opaque share measures.** The session carries one library
   module, `kotlin-stdlib` (`CallGraphSession.over`): stdlib calls resolve to qualified leaf
   names, but Compose, coroutines and androidx calls resolve to *opaque* — `resolveToCall()`
-  returns nothing where the callee's jar is absent. 50.5% of call occurrences (3,917 unique
+  returns nothing where the callee's jar is absent. 50.5% of call occurrences (3,976 unique
   sites) are opaque, dominated by Compose DSL (`Text`, `remember`, `Column`, `padding`,
   `mutableStateOf`) — framework calls whose nodes were never ours to walk. The walk *through
   our declarations* is complete; a third-party classpath would only attach library nodes to it.
@@ -4809,7 +4809,7 @@ per-element work on each reachable path, and whether it runs per event, per fram
 message. The report's `node` lines carry `loops=` and `loopCalls=`; a self-edge is recursion or
 a dispatch back to the caller's own declaration.
 
-- **105 unique nodes own loops** (663 of 28,814 node-visits own exactly one; 53 own two). The
+- **105 unique nodes own loops** (663 of 29,530 node-visits own exactly one; 53 own two). The
   unbounded ones are the runtime's pumps: `ProotSiblingLauncher.pump` and
   `SiblingSpawnSession.pumpFramesIn` (per pipe frame), `ApiActivityHeartbeat.beat` (per
   interval), `IdleServerStopper.awaitIdle` (per tick), `DiagnosticTaps.awaitTapRelease` (per
@@ -4852,10 +4852,11 @@ grep -c "^entry PLATFORM_CALLBACK " "$R"                        # per-family cou
 grep "^  edge " "$R" | sort -u | wc -l                          # 6148
 grep "^  node " "$R" | sed -E 's/ loops=.*//' | sort -u | wc -l # 4035
 grep "^  leaf " "$R" | sort -u | wc -l                          # 926
-grep "^  opaque " "$R" | sed -E 's/.* at (.*)/\1/' | sort -u | wc -l   # 3917
-# the cost read: loop-owning nodes, their per-loop calls, recursion as self-edges
+grep "^  opaque " "$R" | sed -E 's/.* at (.*)/\1/' | sort -u | wc -l   # 3976
+# the cost read: node-visits, loop-owning nodes, their per-loop calls, recursion as self-edges
+grep -c "^  node " "$R"                                         # 29530
 grep "^  node " "$R" | grep -vE "loops=0 " | sed -E 's/^  node //' | sort -u | wc -l   # 105
-grep -oE "loops=[0-9]+" "$R" | sort | uniq -c                   # 0:28814 1:663 2:53
+grep -oE "loops=[0-9]+" "$R" | sort | uniq -c                   # 28814 loops=0, 663 loops=1, 53 loops=2
 grep "^  edge " "$R" | awk '{l=$0; sub(/^  edge /,"",l); split(l,p," -> "); if(p[1]==p[2]) print}' | sort -u   # 42 self-edges
 # per-family aggregates — edges=0 entries and the biggest walks
 grep -c "^entry .* edges=0 " "$R"                             # 208
