@@ -108,13 +108,8 @@
     <ID>MayBeConstant:ChatSidePanelTest.kt:ChatSidePanelTest.Companion$/** A heading, a list and a fenced block: the three things an agent's answer is most made of. */ val MARKDOWN_ANSWER = "## Result\n\n- one\n\n```python\nx = 1\n```"</ID>
     <ID>MayBeConstant:PipImportProbeDeviceTest.kt:PipImportProbeDeviceTest.Companion$/** The kernel's own account of its path, before anything is installed in it. */ val KERNEL_DIAGNOSTICS = "import os, site, sys; user_site = site.getusersitepackages(); " + "print('user_site:', user_site); print('user_site_exists:', os.path.isdir(user_site)); " + "print('user_site_on_path:', user_site in sys.path)"</ID>
     <ID>MayBeConstant:SpaceSettingsDialogHarnessesTest.kt:SpaceSettingsDialogHarnessesTest.Companion$val settingsThesis = "Settings Thesis (space-1)"</ID>
-    <ID>NestedControlFlowDepth:AiGlyphFontScaleTest.kt:AiGlyphFontScaleTest$show</ID>
     <ID>NestedControlFlowDepth:AppWindowTest.kt:AppWindowTest$theWindowBackgroundMatchesTheEditorBackgroundOfTheThemeInForce</ID>
     <ID>NestedControlFlowDepth:ButtonGlyphFontScaleTest.kt:ButtonGlyphFontScaleTest$show</ID>
-    <ID>NestedControlFlowDepth:ChatListFontScaleTest.kt:ChatListFontScaleTest$showOnAPhoneAt</ID>
-    <ID>NestedControlFlowDepth:ChatListSidePanelTest.kt:ChatListSidePanelTest$show</ID>
-    <ID>NestedControlFlowDepth:ChatSidePanelTest.kt:ChatSidePanelTest$showBesideAPane</ID>
-    <ID>NestedControlFlowDepth:ChatSidePanelTest.kt:ChatSidePanelTest$showOnAClipboard</ID>
     <ID>NestedControlFlowDepth:ConsoleNavigationTest.kt:ConsoleNavigationTest$openingAConsoleFromTheKernelMenuSharesTheNotebooksKernel</ID>
     <ID>NestedControlFlowDepth:ConsoleNavigationTest.kt:ConsoleNavigationTest$startAppWithOneNotebook</ID>
     <ID>NestedControlFlowDepth:ConsoleRecreationTest.kt:ConsoleRecreationTest$showTheShell</ID>
@@ -145,19 +140,11 @@
     <ID>NestedControlFlowDepth:LauncherScreenTest.kt:LauncherScreenTest$anEmptyCwdHeadingLeavesOneMarginRatherThanALineBetweenTwo</ID>
     <ID>NestedControlFlowDepth:LauncherScreenTest.kt:LauncherScreenTest$cardsInOneRowAreAsTallAsTheTallestAtTwiceTheFontScale</ID>
     <ID>NestedControlFlowDepth:LauncherScreenTest.kt:LauncherScreenTest$everyCardKeepsItsWholeLabelAtTwiceTheFontScale</ID>
-    <ID>NestedControlFlowDepth:LeaveWorkspaceControlTest.kt:LeaveWorkspaceControlTest$strip</ID>
     <ID>NestedControlFlowDepth:ListGlyphFontScaleTest.kt:ListGlyphFontScaleTest$showExplorer</ID>
     <ID>NestedControlFlowDepth:ListGlyphFontScaleTest.kt:ListGlyphFontScaleTest$showSearchWithOneMatch</ID>
     <ID>NestedControlFlowDepth:LspSurfaceProbeTest.kt:LspSurfaceProbeTest$codeActionContext</ID>
     <ID>NestedControlFlowDepth:LspSurfaceProbeTest.kt:LspSurfaceProbeTest$probeEveryAdvertisedMethodAndMeasureSync</ID>
     <ID>NestedControlFlowDepth:LspSurfaceProbeTest.kt:LspSurfaceProbeTest$request</ID>
-    <ID>NestedControlFlowDepth:MainAreaCloseGateTest.kt:MainAreaCloseGateTest$show</ID>
-    <ID>NestedControlFlowDepth:MainAreaTabFontScaleTest.kt:MainAreaTabFontScaleTest$showTab</ID>
-    <ID>NestedControlFlowDepth:MainAreaTabReloadTest.kt:MainAreaTabReloadTest$strip</ID>
-    <ID>NestedControlFlowDepth:MainAreaTabSaveTest.kt:MainAreaTabSaveTest$strip</ID>
-    <ID>NestedControlFlowDepth:MainAreaTabStripRevealTest.kt:MainAreaTabStripRevealTest$stripAtPhoneWidth</ID>
-    <ID>NestedControlFlowDepth:MainAreaTabStripTest.kt:MainAreaTabStripTest$strip</ID>
-    <ID>NestedControlFlowDepth:MoreRailFontScaleTest.kt:MoreRailFontScaleTest$showRow</ID>
     <ID>NestedControlFlowDepth:MultiDocumentNavigationTest.kt:MultiDocumentNavigationTest$startAppWithTwoNotebooks</ID>
     <ID>NestedControlFlowDepth:MustListDemoDeviceTest.kt:MustListDemoDeviceTest$runPackage</ID>
     <ID>NestedControlFlowDepth:NotebookNavigationTest.kt:NotebookNavigationTest$startAppWithTwoNotebooks</ID>
@@ -172,42 +159,22 @@
     <ID>NestedControlFlowDepth:RenameFileDialogTest.kt:RenameFileDialogTest$showDialog</ID>
     <ID>NestedControlFlowDepth:RenameFileDialogTest.kt:RenameFileDialogTest$showNamingDialog</ID>
     <ID>NestedControlFlowDepth:RenamedTabBeneathTest.kt:RenamedTabBeneathTest$startApp</ID>
-    <ID>NestedControlFlowDepth:RunningPanelGlyphFontScaleTest.kt:RunningPanelGlyphFontScaleTest$showPanel</ID>
-    <ID>NestedControlFlowDepth:RunningSidePanelFontScaleTest.kt:RunningSidePanelFontScaleTest$showOnAPhoneAt2x</ID>
-    <ID>NestedControlFlowDepth:RunningSidePanelTest.kt:RunningSidePanelTest$show</ID>
     <ID>NestedControlFlowDepth:SaveBeforeCloseDialogTest.kt:SaveBeforeCloseDialogTest$show</ID>
     <ID>NestedControlFlowDepth:SaveFailureBannerTest.kt:SaveFailureBannerTest$startAppWithANotebookNothingCanWrite</ID>
     <ID>NestedControlFlowDepth:ScreenBounds.kt:selfAndDescendants</ID>
     <ID>NestedControlFlowDepth:ScrollUntilFound.kt:scrollUntilFound</ID>
-    <ID>NestedControlFlowDepth:SearchReplaceAllTest.kt:SearchReplaceAllTest$show</ID>
-    <ID>NestedControlFlowDepth:SearchSidePanelTest.kt:SearchSidePanelTest$show</ID>
-    <ID>NestedControlFlowDepth:SearchSidePanelTest.kt:SearchSidePanelTest$whatWasFoundSurvivesThePanelLeavingComposition</ID>
     <ID>NestedControlFlowDepth:ServerBootProbeDeviceTest.kt:ServerBootProbeDeviceTest$repairRows</ID>
     <ID>NestedControlFlowDepth:SettingsNavigationTest.kt:SettingsNavigationTest$startApp</ID>
     <ID>NestedControlFlowDepth:ShellSidePaneTest.kt:ShellSidePaneTest$startSidePane</ID>
     <ID>NestedControlFlowDepth:SiblingProotServiceDeviceTest.kt:SiblingProotServiceDeviceTest$aRefusedSpawnAnswersInBand</ID>
     <ID>NestedControlFlowDepth:SiblingProotServiceDeviceTest.kt:SiblingProotServiceDeviceTest$aSpawnedGuestPrintsBack</ID>
-    <ID>NestedControlFlowDepth:SideBarForegroundTest.kt:SideBarForegroundTest$show</ID>
     <ID>NestedControlFlowDepth:SidePaneNavigationTest.kt:SidePaneNavigationTest$startApp</ID>
-    <ID>NestedControlFlowDepth:SidePanelBarTest.kt:SidePanelBarTest$show</ID>
-    <ID>NestedControlFlowDepth:SidePanelBarTest.kt:SidePanelBarTest$showAt</ID>
-    <ID>NestedControlFlowDepth:SidePanelRailFocusRingTest.kt:SidePanelRailFocusRingTest$showRail</ID>
-    <ID>NestedControlFlowDepth:SidePanelRailTest.kt:SidePanelRailTest$aRailTooShortForItsItemsKeepsTheFootReachable</ID>
-    <ID>NestedControlFlowDepth:SidePanelRailTest.kt:SidePanelRailTest$show</ID>
     <ID>NestedControlFlowDepth:SpacesHomeNavigationTest.kt:SpacesHomeNavigationTest$startApp</ID>
     <ID>NestedControlFlowDepth:StdioLanguageServerDeviceTest.kt:StdioLanguageServerDeviceTest$publishDiagnosticsFromRealPylsp_arrivesOnThePortStream</ID>
     <ID>NestedControlFlowDepth:StdioLanguageServerDeviceTest.kt:StdioLanguageServerDeviceTest$rangeFormattingOnSloppySpacing_answersAutopep8sWholeDocumentEdit</ID>
     <ID>NestedControlFlowDepth:StdioLanguageServerDeviceTest.kt:StdioLanguageServerDeviceTest$renameOnACallSite_answersTheWholeDocumentEdit</ID>
     <ID>NestedControlFlowDepth:StdioLanguageServerDeviceTest.kt:StdioLanguageServerDeviceTest$thePortDrivesARealPylspSession</ID>
-    <ID>NestedControlFlowDepth:TabCloseSiblingsTest.kt:TabCloseSiblingsTest$strip</ID>
-    <ID>NestedControlFlowDepth:TabCloseTouchAreaTest.kt:TabCloseTouchAreaTest$showStrip</ID>
-    <ID>NestedControlFlowDepth:TabDeleteTest.kt:TabDeleteTest$strip</ID>
-    <ID>NestedControlFlowDepth:TabDuplicateTest.kt:TabDuplicateTest$strip</ID>
-    <ID>NestedControlFlowDepth:TabMiddlePressTest.kt:TabMiddlePressTest$stripOf</ID>
-    <ID>NestedControlFlowDepth:TabRevertToCheckpointTest.kt:TabRevertToCheckpointTest$strip</ID>
-    <ID>NestedControlFlowDepth:TabSaveAsTest.kt:TabSaveAsTest$strip</ID>
     <ID>NestedControlFlowDepth:TabStripRecreationTest.kt:TabStripRecreationTest$showTheShell</ID>
-    <ID>NestedControlFlowDepth:TabbedDocumentPaneInsetsTest.kt:TabbedDocumentPaneInsetsTest$mountUnderTheStrip</ID>
     <ID>NestedControlFlowDepth:TerminalActionsMenuTest.kt:TerminalActionsMenuTest$showBar</ID>
     <ID>NestedControlFlowDepth:TerminalCanvasTest.kt:TerminalCanvasTest$aLargerTextStyleMeasuresAWiderCell</ID>
     <ID>NestedControlFlowDepth:TerminalCanvasTest.kt:TerminalCanvasTest$aNonZeroTopRowRendersTheScrolledBackRowInstead</ID>
@@ -228,10 +195,6 @@
     <ID>NestedControlFlowDepth:TwoSpacesAtOnceDeviceTest.kt:TwoSpacesAtOnceDeviceTest$launcherStopTakesTheWholeTreeAndLeavesTheOtherSpace</ID>
     <ID>NestedControlFlowDepth:TwoSpacesAtOnceDeviceTest.kt:TwoSpacesAtOnceDeviceTest$spaceServersRunBothAndAStopLeavesTheOtherRunning</ID>
     <ID>NestedControlFlowDepth:TwoSpacesAtOnceDeviceTest.kt:TwoSpacesAtOnceDeviceTest.Companion$bootKernel</ID>
-    <ID>NestedControlFlowDepth:UntitledChatPanel.kt:UntitledChatPanel$show</ID>
-    <ID>NestedControlFlowDepth:WindowKeyRowTest.kt:WindowKeyRowTest$aRowPublishedFromANarrowPaneSpansTheWindow</ID>
-    <ID>NestedControlFlowDepth:WindowKeyRowTest.kt:WindowKeyRowTest$theRowGoesWhenItsPublisherLeaves</ID>
-    <ID>NestedControlFlowDepth:WindowKeyRowTest.kt:WindowKeyRowTest$withoutAHostTheRowIsDrawnWhereItWasPublished</ID>
     <ID>NoAbbreviatedNames:DockerFrontDeviceTest.kt:DockerFrontDeviceTest$args</ID>
     <ID>NoAbbreviatedNames:KernelRegisterDeviceTest.kt:KernelRegisterDeviceTest$noArgs</ID>
     <ID>NoAbbreviatedNames:LspStdioSession.kt:LspStdioSession$paramsAndMethod</ID>

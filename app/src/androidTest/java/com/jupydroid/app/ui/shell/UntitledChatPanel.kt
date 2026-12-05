@@ -10,7 +10,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.Dp
 import com.jupydroid.app.RecordingNotebookCells
 import com.jupydroid.app.RecordingWorkspaceFileOpener
-import com.jupydroid.app.theme.JupydroidTheme
+import com.jupydroid.app.ui.setThemedContent
 import com.jupydroid.extension.api.SidePanelContribution
 import com.jupydroid.extension.api.SidePanelHost
 import com.jupydroid.extensions.ai.AiExtension
@@ -33,11 +33,9 @@ import com.jupydroid.extensions.ai.domain.QueuedQuestionsStore
 class UntitledChatPanel(private val compose: ComposeContentTestRule, private val width: Dp = Dp.Unspecified) {
   /** The panel alone, answered by [answering] and keeping its waiting questions in [kept], open on the chat. */
   fun show(answering: AgentChat, kept: QueuedQuestionsStore = FakeQueuedQuestionsStore()) {
-    compose.setContent {
-      JupydroidTheme {
-        Box(panelWidthModifier(width)) {
-          ContributedSidePanel(contribution = contribution(answering, kept), host = HOST)
-        }
+    compose.setThemedContent {
+      Box(panelWidthModifier(width)) {
+        ContributedSidePanel(contribution = contribution(answering, kept), host = HOST)
       }
     }
     open()

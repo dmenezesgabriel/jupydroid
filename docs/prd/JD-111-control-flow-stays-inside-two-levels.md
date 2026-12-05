@@ -186,7 +186,7 @@ removes the last of them.
   two shared fixtures the instrumented tree needs: `saveEvidenceScreenshot` for the PNG-then-`/sdcard`
   stack four console tests each spelled out, and `AtPhoneWidth` for the width-then-font-scale window four
   font-scale tests each spelled out. Each fixture gets its own instrumented test.
-- [ ] T14b — `app/src/androidTest` shell (37 findings, 31 files): the two-pane and key-row arrangements
+- [x] T14b — `app/src/androidTest` shell (37 findings, 31 files): the two-pane and key-row arrangements
   (`WindowKeyRowTest`, `ChatSidePanelTest.showBesideAPane`) and the three font-scale helpers that draw
   their own theme.
 - [ ] T15 — `app/src/androidTest` data/space, root, theme and the remaining screen tests (86).
