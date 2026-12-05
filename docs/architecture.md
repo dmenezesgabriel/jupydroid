@@ -2504,6 +2504,33 @@ was 198/199 with only `theCardsEdgeRestsOnItsCaret` red, so the six cases that f
 then. The repair builds the parent tree on an idle host, runs the class on both devices, and fixes
 the behavior red-first ([`JD-125` in the backlog](backlog.md)).
 
+### GAP-233 — A Stop and a Run in one sitting can kill the app on an already-bound spawn socket
+
+The first run of `.maestro/cold-start-first-request.yaml` on `SM-X216B` (the installed debug build,
+1.0) died at the flow's `Stop Base (base)` then `Run Base (base)` step: the process went away, the
+window was reported `EXITING` with a `DeadObjectException`, and the frame Maestro captured was the
+launcher. Logcat holds the cause:
+
+```
+E/AndroidRuntime: Process: com.jupydroid.app, PID: 29876
+E/AndroidRuntime: java.io.IOException: Address already in use
+    at android.net.LocalServerSocket.<init>(LocalServerSocket.java:49)
+    at com.jupydroid.app.data.space.SocketProotLauncherService.listenIn$default(SocketProotLauncherService.kt:74)
+    at com.jupydroid.app.data.space.SocketProotLauncherServiceKt.syncSpawnServices(SocketProotLauncherService.kt:42)
+    at com.jupydroid.app.data.space.SocketProotLauncherServiceKt$watchSiblingProotSpawns$1$1.emit(SocketProotLauncherService.kt:25)
+```
+
+Two things make a bind failure fatal rather than a refused start: `LocalServerSocket(socketName)` is
+constructed as `listenIn`'s default argument, and its throw reaches the `running` collector on
+`Dispatchers.IO` with nothing to catch it, so the whole process exits. The abstract name
+`jupydroid-proot-<spaceId>` belongs to the process, so it is still bound when the previous service
+for that Space was not closed - and `AutoCloseable`'s `runCatching { server.close() }` swallows a
+close that fails, leaving the name held with no record of it. Two later runs of the same flow, and
+the flow's deletion half alone, bound the name fresh and passed, so the state needs an earlier
+Start-then-Stop-then-Start inside one process to reappear. The repair first reproduces that sequence
+(a Stop and a Run in one process), then makes a bind that finds the name held a refusal it reports
+and retries rather than an exception that ends the app.
+
 ---
 
 ## 12. Glossary
