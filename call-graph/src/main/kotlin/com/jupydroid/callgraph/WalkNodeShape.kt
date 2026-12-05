@@ -2,8 +2,6 @@ package com.jupydroid.callgraph
 
 import com.intellij.psi.PsiElement
 import com.intellij.psi.util.PsiTreeUtil
-import org.jetbrains.kotlin.psi.KtCallExpression
-import org.jetbrains.kotlin.psi.KtCallableReferenceExpression
 import org.jetbrains.kotlin.psi.KtClassOrObject
 import org.jetbrains.kotlin.psi.KtElement
 import org.jetbrains.kotlin.psi.KtFile
@@ -44,16 +42,13 @@ internal class WalkNodeShape {
 
   /**
    * The call sites [node] owns: a call expression or a `::` reference whose innermost callable
-   * boundary is [node] itself. A reference names a body whoever holds it may invoke, so it is a
-   * site like a call — the census and both walkers read this one list, so they cannot disagree on
-   * what a site is.
+   * boundary is [node] itself. Both shapes come from `CallSiteShape.sitesIn`, the one predicate the
+   * census also reads; both walkers read this list, so they cannot disagree on what a site is.
    */
   fun ownedSitesOf(node: KtElement): List<KtElement> = ownedSites.getOrPut(node) { sitesOf(node) }
 
   private fun sitesOf(node: KtElement): List<KtElement> {
-    val calls = node.collectDescendantsOfType<KtCallExpression>()
-    val references = node.collectDescendantsOfType<KtCallableReferenceExpression>()
-    val sites = calls + references
+    val sites = CallSiteShape.sitesIn(node)
     return sites.filter { site -> ownerOf(site) === node }
   }
 

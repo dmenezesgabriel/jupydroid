@@ -22,9 +22,11 @@ census and the walk separately would leave the definition in two places still.
 
 A call site is any expression that names a callable: a call (`KtCallExpression`) or a callable
 reference (`KtCallableReferenceExpression`). One front end resolves both —
-`CallGraphSession.resolveCallsite` caches the symbol per expression — and one node-shape list,
-`WalkNodeShape.ownedSitesOf`, is read by the census and by both walkers (`CallGraphWalk`,
-`ContextWalk`), so the graph and the contexts cannot disagree on what a site is. A reference inside
+`CallGraphSession.resolveCallsite` caches the symbol per expression — and one predicate,
+`CallSiteShape.sitesIn`, decides what a site is: the census collects each file's sites with it, and
+`WalkNodeShape.ownedSitesOf` filters it to the sites one node owns, which both walkers
+(`CallGraphWalk`, `ContextWalk`) read, so the graph and the contexts cannot disagree on what a site
+is. A reference inside
 a `@Composable` to a public method whose owner ends in `ViewModel` is a UI-event entry point,
 exactly as a call is. A reference the front end cannot resolve is an opaque edge, never dropped
 (ADR-0184); a property reference has no body and lands where an unresolved callee does.

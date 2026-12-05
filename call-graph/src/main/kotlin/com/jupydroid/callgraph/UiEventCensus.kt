@@ -1,13 +1,10 @@
 package com.jupydroid.callgraph
 
 import com.intellij.psi.util.PsiTreeUtil
-import org.jetbrains.kotlin.psi.KtCallExpression
-import org.jetbrains.kotlin.psi.KtCallableReferenceExpression
 import org.jetbrains.kotlin.psi.KtClass
 import org.jetbrains.kotlin.psi.KtElement
 import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtNamedFunction
-import org.jetbrains.kotlin.psi.psiUtil.collectDescendantsOfType
 
 /**
  * [EntryPointFamily.UI_EVENT]: a call or a `::` reference inside a `@Composable` function that
@@ -22,18 +19,11 @@ import org.jetbrains.kotlin.psi.psiUtil.collectDescendantsOfType
  */
 internal class UiEventCensus(private val session: CallGraphSession) : FamilyCensus {
   override fun entriesIn(files: List<KtFile>): List<EntryPoint> {
-    val sites = sitesIn(files)
+    val sites = files.flatMap { file -> CallSiteShape.sitesIn(file) }
     val composableSites = sites.filter { site -> SourceShape.isInsideComposable(site) }
     val methods = composableSites.mapNotNull { site -> viewModelMethod(site) }
     val distinctMethods = methods.distinct()
     return distinctMethods.map { function -> entryOf(function) }
-  }
-
-  /** The two shapes that name a callable: a call, and a `::` reference. */
-  private fun sitesIn(files: List<KtFile>): List<KtElement> {
-    val calls = files.flatMap { file -> file.collectDescendantsOfType<KtCallExpression>() }
-    val references = files.flatMap { file -> file.collectDescendantsOfType<KtCallableReferenceExpression>() }
-    return calls + references
   }
 
   private fun viewModelMethod(site: KtElement): KtNamedFunction? {
