@@ -2,12 +2,11 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>NestedControlFlowDepth:FocusRingGuardTest.kt:FocusRingGuardTest$theContractNamesNoMaterialIconButtonOrTextButton</ID>
     <ID>OneDotPerExpression:FocusRingGuardTest.kt:FocusRingGuardTest$source.readLines() .filter { it.trim() == "import androidx.compose.material3.AlertDialog" } .map { "${source.name}: ${it.trim()}" }</ID>
-    <ID>OneDotPerExpression:FocusRingGuardTest.kt:FocusRingGuardTest$source.readLines() .filter { line -&gt; RAW_BUTTONS.any { line.trim() == "import androidx.compose.material3.$it" } } .map { "${source.name}: ${it.trim()}" }</ID>
+    <ID>OneDotPerExpression:FocusRingGuardTest.kt:FocusRingGuardTest$source.readLines() .filter { line -&gt; namesARawButton(line) } .map { "${source.name}: ${it.trim()}" }</ID>
     <ID>OneDotPerExpression:FocusRingGuardTest.kt:FocusRingGuardTest$sourceRoot.walkTopDown() .filter { it.extension == "kt" &amp;&amp; it.name != "MarginedAlertDialog.kt" } .flatMap { source -&gt; source.readLines() .filter { it.trim() == "import androidx.compose.material3.AlertDialog" } .map { "${source.name}: ${it.trim()}" } }.toList()</ID>
     <ID>OneDotPerExpression:FocusRingGuardTest.kt:FocusRingGuardTest$sourceRoot.walkTopDown().filter { it.extension == "kt" }.toList()</ID>
-    <ID>OneDotPerExpression:FocusRingGuardTest.kt:FocusRingGuardTest$sources.filterNot { it.name in wrappers }.flatMap { source -&gt; source.readLines() .filter { line -&gt; RAW_BUTTONS.any { line.trim() == "import androidx.compose.material3.$it" } } .map { "${source.name}: ${it.trim()}" } }</ID>
+    <ID>OneDotPerExpression:FocusRingGuardTest.kt:FocusRingGuardTest$sources.filterNot { it.name in wrappers }.flatMap { source -&gt; source.readLines() .filter { line -&gt; namesARawButton(line) } .map { "${source.name}: ${it.trim()}" } }</ID>
     <ID>OneDotPerExpression:GlyphScaleTest.kt:GlyphScaleTest$24.sp.toDp()</ID>
     <ID>OneDotPerExpression:GlyphScaleTest.kt:GlyphScaleTest$Density(density = 2f, fontScale = 1f).glyphBesideText(glyph, label).value</ID>
     <ID>OneDotPerExpression:GlyphScaleTest.kt:GlyphScaleTest$density.glyphBesideText(glyph).value</ID>

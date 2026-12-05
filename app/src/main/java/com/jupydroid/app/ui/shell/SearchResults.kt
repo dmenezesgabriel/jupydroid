@@ -31,6 +31,7 @@ import com.jupydroid.app.theme.Spacing
 import com.jupydroid.app.ui.Twistie
 import com.jupydroid.app.ui.editor.codeTextStyle
 import com.jupydroid.app.ui.editor.searchMatchStyles
+import com.jupydroid.app.ui.pluralOf
 
 /**
  * What the walk found, grouped by the file it was found in - the reference's result tree, two
@@ -60,17 +61,24 @@ fun LazyListScope.searchResults(
   onToggleFile: (String) -> Unit,
   onOpenMatch: (MatchedFile, MatchedLine) -> Unit,
 ) {
-  results.forEach { file ->
-    item(key = file.path) {
-      FileMatchHeader(file = file, folded = file.path in collapsed, onToggle = { onToggleFile(file.path) })
-    }
-    // `search.collapseResults` is `alwaysExpand` by default (`search.contribution.ts:215`), so a
-    // file arrives open and the header is what folds it.
-    if (file.path !in collapsed) {
-      items(items = file.matches, key = { "${file.path}:${it.line}:${it.range.first}" }) { match ->
-        MatchRow(match = match, onOpen = { onOpenMatch(file, match) })
-      }
-    }
+  results.forEach { file -> fileMatches(file, collapsed, onToggleFile, onOpenMatch) }
+}
+
+/** One file's header and, unless it is folded, its matches - the tree's two levels. */
+private fun LazyListScope.fileMatches(
+  file: MatchedFile,
+  collapsed: Set<String>,
+  onToggleFile: (String) -> Unit,
+  onOpenMatch: (MatchedFile, MatchedLine) -> Unit,
+) {
+  item(key = file.path) {
+    FileMatchHeader(file = file, folded = file.path in collapsed, onToggle = { onToggleFile(file.path) })
+  }
+  // `search.collapseResults` is `alwaysExpand` by default (`search.contribution.ts:215`), so a
+  // file arrives open and the header is what folds it.
+  if (file.path in collapsed) return
+  items(items = file.matches, key = { "${file.path}:${it.line}:${it.range.first}" }) { match ->
+    MatchRow(match = match, onOpen = { onOpenMatch(file, match) })
   }
 }
 
@@ -109,15 +117,7 @@ private fun FileMatchHeader(file: MatchedFile, folded: Boolean, onToggle: () -> 
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
       )
-      if (folder.isNotEmpty()) {
-        Text(
-          text = folder,
-          style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-          maxLines = 1,
-          overflow = TextOverflow.Ellipsis,
-        )
-      }
+      FileMatchFolder(folder)
     }
     // `CountBadge` - the number of matches in this file, which is what tells a one-hit file from a
     // hundred-hit one without opening it.
@@ -128,6 +128,21 @@ private fun FileMatchHeader(file: MatchedFile, folded: Boolean, onToggle: () -> 
       modifier = Modifier.padding(start = Spacing.sm),
     )
   }
+}
+
+/**
+ * The file's folder above its name - absent at the workspace root, where there is no folder to name.
+ */
+@Composable
+private fun FileMatchFolder(folder: String) {
+  if (folder.isEmpty()) return
+  Text(
+    text = folder,
+    style = MaterialTheme.typography.bodySmall,
+    color = MaterialTheme.colorScheme.onSurfaceVariant,
+    maxLines = 1,
+    overflow = TextOverflow.Ellipsis,
+  )
 }
 
 /**
@@ -200,7 +215,7 @@ internal val MINIMUM_TAP_TARGET: Dp = 48.dp
  * otherwise be one string to a flow and to a screen reader alike.
  */
 internal fun fileMatchLabel(path: String, matches: Int): String =
-  "$path, " + if (matches == 1) "1 match found" else "$matches matches found"
+  "$path, $matches ${pluralOf(matches, "match", "matches")} found"
 
 internal const val SEARCH_TWISTIE_TAG = "Search file twistie"
 

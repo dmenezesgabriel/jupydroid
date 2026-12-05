@@ -25,7 +25,7 @@ import com.jupydroid.app.domain.model.BASE_SPACE
 import com.jupydroid.app.domain.model.KernelSessionRegistry
 import com.jupydroid.app.domain.port.KernelSessionModel
 import com.jupydroid.app.domain.port.TerminalSession
-import com.jupydroid.app.theme.JupydroidTheme
+import com.jupydroid.app.ui.setThemedContent
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -143,9 +143,9 @@ class RunningSidePanelTest {
     compose.onNodeWithContentDescription("Shut Down All: Kernel Sessions").performClick()
 
     compose.onNodeWithText("Shut Down All?").assertIsDisplayed()
-    compose.onNodeWithText(
-      "Are you sure you want to permanently shut down the 2 running kernel sessions?",
-    ).assertIsDisplayed()
+    val message =
+      compose.onNodeWithText("Are you sure you want to permanently shut down 2 running kernel sessions?")
+    message.assertIsDisplayed()
     compose.onNodeWithText("a.ipynb", substring = true).assertIsDisplayed()
 
     compose.onNodeWithContentDescription("Confirm Shut Down All").performClick()
@@ -312,21 +312,19 @@ class RunningSidePanelTest {
 
   private fun show(tabs: List<RunningTab> = emptyList(), saveAllEnabled: Boolean = false) {
     viewModel = RunningPanelViewModel(kernelSessions, terminalGateway)
-    compose.setContent {
-      JupydroidTheme {
-        RunningSidePanel(
-          kernelSessions = kernelSessions,
-          terminalGateway = terminalGateway,
-          openTabs = tabs,
-          onActivateTab = { activated += it },
-          onCloseTab = { closed += it },
-          saveAllEnabled = saveAllEnabled,
-          onSaveAllTabs = { saveAllPresses++ },
-          onOpenSession = { opened += it },
-          onOpenTerminal = { reattached += it },
-          viewModel = viewModel,
-        )
-      }
+    compose.setThemedContent {
+      RunningSidePanel(
+        kernelSessions = kernelSessions,
+        terminalGateway = terminalGateway,
+        openTabs = tabs,
+        onActivateTab = { activated += it },
+        onCloseTab = { closed += it },
+        saveAllEnabled = saveAllEnabled,
+        onSaveAllTabs = { saveAllPresses++ },
+        onOpenSession = { opened += it },
+        onOpenTerminal = { reattached += it },
+        viewModel = viewModel,
+      )
     }
   }
 

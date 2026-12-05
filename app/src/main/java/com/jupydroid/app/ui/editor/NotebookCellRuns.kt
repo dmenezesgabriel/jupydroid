@@ -7,18 +7,17 @@ import com.jupydroid.app.domain.model.CellOutput
 import com.jupydroid.app.domain.port.KernelEvent
 import com.jupydroid.app.domain.port.KernelGateway
 import com.jupydroid.app.domain.port.KernelPickRequiredException
+import com.jupydroid.app.domain.port.KernelSession
 import com.jupydroid.app.domain.port.SteppingCommand
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.emitAll
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Clock
@@ -97,11 +96,13 @@ internal class NotebookCellRuns(
    * long-running one shows what it has printed rather than nothing until it finishes.
    */
   fun runCell(cell: Cell) {
-    uiState.update {
-      if (cell.id in it.selectedCellIds) {
-        it.withCellSelected(cell.id)
-      } else {
-        it.withSelectionCollapsed().withCellSelected(cell.id)
+    uiState.update { state ->
+      when (cell.id in state.selectedCellIds) {
+        true -> state.withCellSelected(cell.id)
+        false -> {
+          val collapsed = state.withSelectionCollapsed()
+          collapsed.withCellSelected(cell.id)
+        }
       }
     }
     scope.launch { runCells(listOf(cell)) }
@@ -147,7 +148,8 @@ internal class NotebookCellRuns(
    * of cell does when it is run.
    */
   suspend fun runCells(cells: List<Cell>) {
-    _inFlight.counted {
+    /** The queue: markdown rendered up front, code cells in order. */
+    suspend fun runQueue() {
       renderMarkdownIn(cells)
       val queue = cells.filter { it.kind == CellKind.CODE }
       // Claimed up front so every waiting cell says so, rather than looking un-run until its turn
@@ -158,6 +160,7 @@ internal class NotebookCellRuns(
       }
       uiState.update { it.skippingQueued() }
     }
+    _inFlight.counted { runQueue() }
   }
 
   /**
@@ -189,7 +192,8 @@ internal class NotebookCellRuns(
     // report a KeyboardInterrupt through the ordinary output path. This is what tells the stop
     // apart from the user's own code raising.
     interrupting.set(running)
-    scope.launch {
+    // The interrupt itself: best-effort, and a refused POST is a non-event.
+    suspend fun interruptKernel() {
       try {
         session.whileOpen { open -> kernelGateway.interrupt(open) }
       } catch (cancelled: CancellationException) {
@@ -201,6 +205,7 @@ internal class NotebookCellRuns(
         // actually did; `interrupting` stays the kept ask until the run's epilogue reads it.
       }
     }
+    scope.launch { interruptKernel() }
   }
 
   /**
@@ -236,9 +241,13 @@ internal class NotebookCellRuns(
   private suspend fun execute(cell: Cell): Boolean = activeCellRuns.whileRunning { run(cell) }
 
   private suspend fun run(cell: Cell): Boolean {
+    // One kernel event folded into the document's state.
+    fun applyEvent(event: KernelEvent) {
+      uiState.update { state -> state.after(event) }
+    }
     uiState.update { it.startingRun(cell.id, at = clock.instant()) }
     try {
-      eventsFor(cell).collect { event -> uiState.update { state -> state.after(event) } }
+      eventsFor(cell).collect(::applyEvent)
     } catch (_: KernelPickRequiredException) {
       uiState.update { it.withoutExecution(cell.id).copy(kernelPickRequired = it.kernelPickRequired + 1) }
       return false
@@ -246,10 +255,7 @@ internal class NotebookCellRuns(
 
     val raised = uiState.value.outputs[cell.id].orEmpty().any { it is CellOutput.Error }
     val cancelled = interrupting.getAndSet(null) == cell.id
-    uiState.update { state ->
-      val at = clock.instant()
-      if (cancelled) state.cancellingRun(cell.id, at) else state.finishedRun(cell.id, at, failed = raised)
-    }
+    uiState.update { state -> state.endingRun(cell.id, clock.instant(), cancelled = cancelled, raised = raised) }
     checkpoint()
     explainMiss(cell)
     // A cancelled cell stops the queue too: the user asked for the run to stop, not for the
@@ -266,13 +272,14 @@ internal class NotebookCellRuns(
    * run's was written before PyPI was asked.
    */
   private fun explainMiss(cell: Cell) {
-    scope.launch {
-      _inFlight.counted {
-        val note = explanation.noteFor(uiState.value.outputs[cell.id].orEmpty()) ?: return@counted
-        uiState.update { it.withOutput(cell.id, note) }
-        checkpoint()
-      }
+    // The note itself, once PyPI has answered; a cell with no miss has nothing to append.
+    suspend fun appendExplanation() {
+      val outputs = uiState.value.outputs[cell.id]
+      val note = explanation.noteFor(outputs.orEmpty()) ?: return
+      uiState.update { it.withOutput(cell.id, note) }
+      checkpoint()
     }
+    scope.launch { _inFlight.counted { appendExplanation() } }
   }
 
   /**
@@ -282,7 +289,7 @@ internal class NotebookCellRuns(
    * ahead of `execute_request`, which is why [NotebookDebugger.startSession] runs first, inside
    * the same [NotebookKernelSession.reopeningIfStale] block that resolves the session [KernelGateway.execute]
    * itself uses. The debug-event watcher started beside it follows that same session for exactly
-   * as long as the execute flow is being collected - [Flow.onCompletion] is what cancels it the
+   * as long as the execute flow is being collected - the `finally` is what cancels it the
    * instant that stops being true, whether the cell finished or the run was interrupted.
    *
    * **The watcher is launched only when [NotebookDebugger.startSession] actually attached.** A
@@ -292,23 +299,40 @@ internal class NotebookCellRuns(
    * coroutine [scope] launches, which crashed the app on every ordinary run before this guard
    * (found on a tablet, in a Maestro run).
    */
-  private fun eventsFor(cell: Cell): Flow<KernelEvent> = flow {
-    emitAll(
-      session.reopeningIfStale { open ->
-        // A Stop pressed while `open` was connecting found no session for `whileOpen` to ask;
-        // `interrupting` is the kept ask, honored at the one point that sees both it and the
-        // resolved session. The empty flow leaves the kernel idle - no interrupt POST is owed -
-        // and lets the run's own epilogue report the cell CANCELLED.
-        if (interrupting.get() == cell.id) return@reopeningIfStale emptyFlow()
-        val attached = debugger.startSession(open, cell)
-        val watcher = if (attached) scope.launch { debugger.watchForStop(open, cell) } else null
-        kernelGateway.execute(open, cell.id, cell.source).onCompletion { watcher?.cancel() }
-      },
-    )
-    // A kernel that cannot be picked is not a cell failure - it is the picker's cue, so it
-    // passes the failure lane by rather than landing as an error output the cell never earned.
-  }.catch { failure ->
-    if (failure is KernelPickRequiredException) throw failure else emit(kernelFailure(cell.id, failure))
+  private fun eventsFor(cell: Cell): Flow<KernelEvent> {
+    /** The debug-event watcher, launched only when [attached] a session to watch. */
+    fun watcherFor(open: KernelSession, attached: Boolean): Job? {
+      if (!attached) return null
+      return scope.launch { debugger.watchForStop(open, cell) }
+    }
+
+    /** [cell]'s events on one already-resolved session, with its debugger armed first. */
+    suspend fun eventsOnSession(open: KernelSession, emit: suspend (KernelEvent) -> Unit) {
+      // A Stop pressed while `open` was connecting found no session for `whileOpen` to ask;
+      // `interrupting` is the kept ask, honored at the one point that sees both it and the
+      // resolved session. Returning here leaves the kernel idle - no interrupt POST is owed -
+      // and lets the run's own epilogue report the cell CANCELLED.
+      if (interrupting.get() == cell.id) return
+      val attached = debugger.startSession(open, cell)
+      // Only the arm taken may launch: `takeIf` would start the watcher of a cell with no
+      // session for it to watch.
+      val watcher = watcherFor(open, attached)
+      try {
+        val events = kernelGateway.execute(open, cell.id, cell.source)
+        events.collect(emit)
+      } finally {
+        watcher?.cancel()
+      }
+    }
+    return flow {
+      val collector = this
+      session.reopeningIfStale { open -> eventsOnSession(open, collector::emit) }
+      // A kernel that cannot be picked is not a cell failure - it is the picker's cue, so it
+      // passes the failure lane by rather than landing as an error output the cell never earned.
+    }.catch { failure ->
+      if (failure is KernelPickRequiredException) throw failure
+      emit(kernelFailure(cell.id, failure))
+    }
   }
 }
 

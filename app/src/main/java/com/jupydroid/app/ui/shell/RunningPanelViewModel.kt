@@ -58,7 +58,12 @@ class RunningPanelViewModel(private val kernelSessions: KernelSessions, private 
    * server never saw emits no end.
    */
   fun shutdownSession(session: KernelSessionModel) {
-    viewModelScope.launch { ignoringFailure { kernelSessions.shutdown(session.serverSessionId) } }
+    viewModelScope.launch { endSession(session.serverSessionId) }
+  }
+
+  /** One DELETE, refused quietly - `ended`, not the call's return, is what removes a row. */
+  private suspend fun endSession(serverSessionId: String) {
+    ignoringFailure { kernelSessions.shutdown(serverSessionId) }
   }
 
   /**
@@ -70,22 +75,29 @@ class RunningPanelViewModel(private val kernelSessions: KernelSessions, private 
    */
   fun shutdownAllSessions() {
     viewModelScope.launch {
-      _uiState.value.sessions.forEach { ignoringFailure { kernelSessions.shutdown(it.serverSessionId) } }
+      val state = _uiState.value
+      for (session in state.sessions) endSession(session.serverSessionId)
     }
   }
 
   /** `terminal:close` - `DELETE api/terminals/<name>` on the row's own control. */
   fun closeTerminal(session: TerminalSession) {
     viewModelScope.launch {
-      ignoringFailure { terminalGateway.close(session) }
+      endTerminal(session)
       relist()
     }
+  }
+
+  /** One DELETE, refused quietly - the row is dropped by the relist that follows. */
+  private suspend fun endTerminal(session: TerminalSession) {
+    ignoringFailure { terminalGateway.close(session) }
   }
 
   /** The section toolbar's `shutdown-all` - `manager.shutdownAll()`, one DELETE per terminal. */
   fun shutdownAllTerminals() {
     viewModelScope.launch {
-      _uiState.value.terminals.forEach { ignoringFailure { terminalGateway.close(it) } }
+      val state = _uiState.value
+      for (terminal in state.terminals) endTerminal(terminal)
       relist()
     }
   }

@@ -44,6 +44,17 @@ internal fun EditorBottomBars(
   // leaves composition, so a toggle held here survives the same step that closed it when it lived
   // one level down - caught live on the tablet, not guessed.
   var variablesOpen by remember { mutableStateOf(false) }
+  // The history pair's callbacks, named here rather than written inside the row's own arguments:
+  // both read the *field* rather than the notebook, for [CellEditorText]'s reason - an edit reaches
+  // the model on a 150ms debounce, so the model can be behind what the user is looking at.
+  // `focusedText` is null between a cell losing focus and the mode leaving EDIT, and a tap in that
+  // frame does nothing.
+  val recallPrevious: () -> Unit = {
+    cellInput.focusedText?.let { typed -> viewModel.kernel.history.recallPrevious(typed, cellInput::replaceAll) }
+  }
+  val recallNext: () -> Unit = {
+    cellInput.focusedText?.let { typed -> viewModel.kernel.history.recallNext(typed, cellInput::replaceAll) }
+  }
   when (
     editorBottomBar(
       state.selecting,
@@ -67,20 +78,8 @@ internal fun EditorBottomBars(
       SymbolRow(
         input = cellInput,
         accessKernelHistory = editorSettings.accessKernelHistory,
-        // The placeholder is read off the *field* rather than the notebook, for
-        // [CellEditorText]'s reason: an edit reaches the model on a 150ms debounce, so the model
-        // can be behind what the user is looking at. `focusedText` is null between a cell
-        // losing focus and the mode leaving EDIT, and a tap in that frame does nothing.
-        onRecallPreviousEntry = {
-          cellInput.focusedText?.let { typed ->
-            viewModel.kernel.history.recallPrevious(typed, cellInput::replaceAll)
-          }
-        },
-        onRecallNextEntry = {
-          cellInput.focusedText?.let { typed ->
-            viewModel.kernel.history.recallNext(typed, cellInput::replaceAll)
-          }
-        },
+        onRecallPreviousEntry = recallPrevious,
+        onRecallNextEntry = recallNext,
       )
     }
     EditorBottomBar.KERNEL -> NotebookBar(
@@ -135,7 +134,7 @@ private fun DebuggerBottomBar(
         viewModel.debugger.clearStop()
         viewModel.kernel.restart()
       },
-      onToggleVariables = if (twoPane) null else onToggleVariables,
+      onToggleVariables = onToggleVariables.takeIf { !twoPane },
     )
   }
 }

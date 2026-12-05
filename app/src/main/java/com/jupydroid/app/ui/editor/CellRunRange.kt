@@ -49,8 +49,14 @@ fun EditorUiState.cellsToRun(range: RunRange): List<Cell> {
     // `Private.runSelected` filters `isSelectedOrActive` (`actions.tsx:3009-3040`), which is what
     // [selectedCellIds] already is - so an unmarked notebook gives the head alone, exactly as
     // every cell command already behaves.
-    RunRange.MARKED -> selectedCellIds.toSet().let { marked -> cells.filter { it.id in marked } }
+    RunRange.MARKED -> markedSelection()
   }
+}
+
+/** The marked run's cells in document order - an unmarked notebook gives the head alone. */
+private fun EditorUiState.markedSelection(): List<Cell> {
+  val marked = selectedCellIds.toSet()
+  return cells.filter { it.id in marked }
 }
 
 /**
@@ -71,8 +77,18 @@ fun EditorUiState.cellsToRun(range: RunRange): List<Cell> {
  * points for the same reason.
  */
 fun EditorUiState.withRunStarted(range: RunRange): EditorUiState {
-  val last = if (range == RunRange.ABOVE) null else cellsToRun(range).lastOrNull()
+  val last = cellTheCaretLandsOn(range)
   return copy(selectedCellId = last?.id ?: selectedCellId, anchorCellId = null)
+}
+
+/**
+ * The cell the caret follows [range] to: the last one it ran, except for [RunRange.ABOVE], which
+ * the reference keeps the head where it was for - *"The currently active cell will remain
+ * selected"* (`actions.tsx:999`).
+ */
+private fun EditorUiState.cellTheCaretLandsOn(range: RunRange): Cell? {
+  if (range == RunRange.ABOVE) return null
+  return cellsToRun(range).lastOrNull()
 }
 
 /**
@@ -94,20 +110,27 @@ fun EditorUiState.withRunAdvanced(newId: String): EditorUiState {
   val head = started.cells.indexOfFirst { it.id == started.selectedCellId }
   // `!notebook.activeCell` bails before any of it (`actions.tsx:820-822`).
   if (head < 0) return this
-  val next = started.cells.getOrNull(head + 1)
-  // `if (activeCellIndex === lastIndex) append else activeCellIndex++` (`actions.tsx:830-852`).
-  return if (next != null) {
-    started.withCellSelected(next.id).withCellRevealed(next.id).copy(mode = CellMode.COMMAND)
-  } else {
-    started.copy(
-      cells = started.cells + Cell(newId, CellKind.CODE, ""),
-      selectedCellId = newId,
-      cellTakingCaret = newId,
-      mode = CellMode.COMMAND,
-      dirty = true,
-    )
-  }
+  return started.withNextCellFrom(head, newId)
 }
+
+/**
+ * `if (activeCellIndex === lastIndex) append else activeCellIndex++` (`actions.tsx:830-852`): the
+ * next cell when there is one, and a new code cell to land on when there is not.
+ */
+private fun EditorUiState.withNextCellFrom(head: Int, newId: String): EditorUiState {
+  val next = cells.getOrNull(head + 1) ?: return appendingAtTheEnd(newId)
+  val selected = withCellSelected(next.id)
+  val revealed = selected.withCellRevealed(next.id)
+  return revealed.copy(mode = CellMode.COMMAND)
+}
+
+private fun EditorUiState.appendingAtTheEnd(newId: String): EditorUiState = copy(
+  cells = cells + Cell(newId, CellKind.CODE, ""),
+  selectedCellId = newId,
+  cellTakingCaret = newId,
+  mode = CellMode.COMMAND,
+  dirty = true,
+)
 
 /**
  * The document half of `notebook:run-and-insert` - `Alt`+`Enter`

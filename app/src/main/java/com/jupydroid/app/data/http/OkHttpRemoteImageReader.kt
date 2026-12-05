@@ -38,13 +38,16 @@ class OkHttpRemoteImageReader(
   override suspend fun imageBytes(url: String): ByteArray? = withContext(ioDispatcher) {
     val request = runCatching { Request.Builder().url(url).header("User-Agent", userAgent).build() }.getOrNull()
       ?: return@withContext null
-    try {
-      val call = client.newCall(request)
-      val response = call.execute()
-      response.use { it.imageBytesOrNull() }
-    } catch (_: IOException) {
-      null
-    }
+    request.fetchImageBytes()
+  }
+
+  /** The response's bytes, or none when the call itself failed. */
+  private fun Request.fetchImageBytes(): ByteArray? = try {
+    val call = client.newCall(this)
+    val response = call.execute()
+    response.use { it.imageBytesOrNull() }
+  } catch (_: IOException) {
+    null
   }
 
   /** The bytes a successful answer carries; a 403 or a 404 carries none. */

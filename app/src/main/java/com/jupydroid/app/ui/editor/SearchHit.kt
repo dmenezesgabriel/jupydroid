@@ -76,11 +76,14 @@ fun EditorUiState.searchHits(
  * [CellOutputs] draws and so what a highlight has to line up with.
  */
 private fun EditorUiState.outputHitsOf(cellId: String, regex: Regex): List<SearchHit> =
-  renderedOutputsOf(cellId).flatMapIndexed { at, output ->
-    (output as? RenderedOutput.Text)?.let { text ->
-      regex.findAll(text.text).map { SearchHit(cellId, it.range, outputAt = at) }.toList()
-    }.orEmpty()
-  }
+  renderedOutputsOf(cellId).flatMapIndexed { at, output -> hitsIn(at, output, cellId, regex) }
+
+private fun hitsIn(at: Int, output: RenderedOutput, cellId: String, regex: Regex): List<SearchHit> {
+  val text = output as? RenderedOutput.Text ?: return emptyList()
+  val matches = regex.findAll(text.text)
+  val hits = matches.map { SearchHit(cellId, it.range, outputAt = at) }
+  return hits.toList()
+}
 
 /**
  * What [CellOutputs] will draw for this cell, in its order - one derivation, so a hit's index and

@@ -4,8 +4,10 @@ import com.jupydroid.app.domain.model.ErrorLogCaps
 import com.jupydroid.app.domain.model.ErrorLogEntry
 import com.jupydroid.app.domain.model.ErrorLogKind
 import com.jupydroid.app.domain.model.ErrorLogSummary
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
@@ -91,12 +93,16 @@ class DiskErrorLogTest {
   fun concurrentAppendsEachLeaveAWholeLine() = runTest {
     val log = diskLog()
 
-    (1..20).map { index -> async { log.append(entry(message = "m$index")) } }.awaitAll()
+    appendEach(log, (1..20).map { "m$it" }).awaitAll()
 
     val decoded = lines(File(logDir, "errors-2023-11-14.jsonl"))
       .map { Json.decodeFromString(ErrorLogEntry.serializer(), it).message }
     assertEquals((1..20).map { "m$it" }.sorted(), decoded.sorted())
   }
+
+  /** Starts one append per message on the test's clock, so the caller awaits them together. */
+  private fun TestScope.appendEach(log: DiskErrorLog, messages: List<String>): List<Deferred<Unit>> =
+    messages.map { message -> async { log.append(entry(message = message)) } }
 
   @Test
   fun pruningDeletesADayOlderThanTheAgeCapAndKeepsOneInsideIt() = runTest {
@@ -132,8 +138,9 @@ class DiskErrorLogTest {
 
   @Test
   fun aFileThatIsNotADaysLogIsNeverTouched() = runTest {
+    val dir = logDir.also { it.mkdirs() }
     listOf("notes.txt", "errors-latest.jsonl", "errors-2023-13-45.jsonl").forEach {
-      File(logDir.also { dir -> dir.mkdirs() }, it).writeText("x".repeat(5_000))
+      File(dir, it).writeText("x".repeat(5_000))
     }
 
     diskLog(ErrorLogCaps(maxBytes = 1_000, maxAgeDays = 1)).prune()

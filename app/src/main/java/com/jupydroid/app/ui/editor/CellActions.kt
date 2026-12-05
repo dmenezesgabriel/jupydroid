@@ -155,15 +155,29 @@ private fun CellActionMenu(
   onDismiss: () -> Unit,
   onChoose: (() -> Unit) -> Unit,
 ) {
+  val rows = chosenRows(items, onChoose)
   DropdownMenu(expanded = true, onDismissRequest = onDismiss) {
-    items.forEach { (label, act) ->
-      FocusRingDropdownMenuItem(
-        modifier = Modifier.semantics { contentDescription = cellMenuDescription(label) },
-        text = { Text(label) },
-        onClick = { onChoose(act) },
-      )
-    }
+    rows.forEach { (label, onClick) -> CellActionRow(label = label, onClick = onClick) }
   }
+}
+
+/** The rows with each action already chosen through [onChoose], so the loops hold one call each. */
+private fun chosenRows(
+  items: List<Pair<String, () -> Unit>>,
+  onChoose: (() -> Unit) -> Unit,
+): List<Pair<String, () -> Unit>> = items.map { (label, act) -> label to { onChoose(act) } }
+
+/**
+ * One row on either surface, labelled for the accessibility tree as well as the eye - the height
+ * and the naming the sheet and the menu share, so the two cannot drift.
+ */
+@Composable
+private fun CellActionRow(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+  FocusRingDropdownMenuItem(
+    modifier = modifier.semantics { contentDescription = cellMenuDescription(label) },
+    text = { Text(label) },
+    onClick = onClick,
+  )
 }
 
 /**
@@ -194,22 +208,33 @@ private fun CellActionSheet(
     sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
   ) {
     SheetStatusBarFollowsTheme()
-    Column(
-      modifier = Modifier
-        .fillMaxWidth()
-        .verticalScroll(rememberScrollState())
-        .navigationBarsPadding(),
-    ) {
-      items.forEach { (label, act) ->
-        // A DropdownMenuItem outside a menu: it is the Material row for exactly this - a label
-        // that runs an action - and using it keeps the two surfaces' rows the same height and
-        // the same shape.
-        FocusRingDropdownMenuItem(
-          modifier = Modifier.fillMaxWidth().semantics { contentDescription = cellMenuDescription(label) },
-          text = { Text(label) },
-          onClick = { onChoose(act) },
-        )
-      }
+    CellActionSheetRows(items = items, onChoose = onChoose)
+  }
+}
+
+/**
+ * The sheet's scrollable body.
+ *
+ * Scrollable, and the test is what said so: thirteen rows do not fit a phone-height sheet, and a
+ * plain `Column` inside one simply clips them - which is the same "the action is on screen but out
+ * of reach" bug this surface exists to fix, reintroduced one layer down. A `Column` with
+ * `verticalScroll` rather than a `LazyColumn`: the rows are few and short, and keeping every one in
+ * the semantics tree is what lets a screen reader and a test walk the whole list.
+ */
+@Composable
+private fun CellActionSheetRows(items: List<Pair<String, () -> Unit>>, onChoose: (() -> Unit) -> Unit) {
+  Column(
+    modifier = Modifier
+      .fillMaxWidth()
+      .verticalScroll(rememberScrollState())
+      .navigationBarsPadding(),
+  ) {
+    val rows = chosenRows(items, onChoose)
+    rows.forEach { (label, onClick) ->
+      // A DropdownMenuItem outside a menu: it is the Material row for exactly this - a label that
+      // runs an action - and using it keeps the two surfaces' rows the same height and the same
+      // shape.
+      CellActionRow(label = label, onClick = onClick, modifier = Modifier.fillMaxWidth())
     }
   }
 }

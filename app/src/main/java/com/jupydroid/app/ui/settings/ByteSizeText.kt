@@ -12,10 +12,13 @@ private const val BYTES_PER_STEP = 1024.0
  * byteSizeText(2_970) // "2.9 KB"
  * ```
  */
-internal fun byteSizeText(bytes: Long): String = when {
-  bytes < BYTES_PER_STEP -> "$bytes B"
-  bytes < BYTES_PER_STEP * BYTES_PER_STEP -> oneDecimal(bytes / BYTES_PER_STEP, "KB")
-  else -> oneDecimal(bytes / (BYTES_PER_STEP * BYTES_PER_STEP), "MB")
+internal fun byteSizeText(bytes: Long): String {
+  if (bytes < BYTES_PER_STEP) return "$bytes B"
+  val (divisor, unit) = when (bytes < BYTES_PER_STEP * BYTES_PER_STEP) {
+    true -> BYTES_PER_STEP to "KB"
+    false -> BYTES_PER_STEP * BYTES_PER_STEP to "MB"
+  }
+  return oneDecimal(bytes / divisor, unit)
 }
 
 private fun oneDecimal(value: Double, unit: String): String = String.format(Locale.ROOT, "%.1f %s", value, unit)

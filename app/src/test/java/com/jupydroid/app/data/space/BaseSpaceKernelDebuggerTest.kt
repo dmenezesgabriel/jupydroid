@@ -128,7 +128,10 @@ class BaseSpaceKernelDebuggerTest {
 
     override suspend fun stop() = Unit
 
-    override fun isRunning(): Boolean = startCount > if (diesAfterFirstStart) 1 else 0
+    override fun isRunning(): Boolean = startCount > when (diesAfterFirstStart) {
+      true -> 1
+      false -> 0
+    }
 
     override suspend fun awaitExit() = Unit
   }

@@ -1,7 +1,5 @@
 package com.jupydroid.app
 
-import androidx.compose.ui.test.DeviceConfigurationOverride
-import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -20,7 +18,6 @@ import com.jupydroid.app.data.fake.FakeLauncherSettingsRepository
 import com.jupydroid.app.di.AppContainer
 import com.jupydroid.app.di.EnteredSpacePorts
 import com.jupydroid.app.domain.model.LauncherSettings
-import com.jupydroid.app.theme.JupydroidTheme
 import com.jupydroid.app.ui.launcher.LAUNCHER_CARD_TAG
 import com.jupydroid.app.ui.launcher.LauncherCommand
 import kotlinx.coroutines.flow.first
@@ -123,26 +120,22 @@ class LauncherAutoCreateTest {
   ) {
     val repository = DiskNotebookRepository(tempFolder.root)
     File(tempFolder.root, "report.txt").writeText("a file for the listing")
-    compose.setContent {
-      DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(windowFor(twoPane))) {
-        JupydroidTheme {
-          MainNavigation(
-            appContainer = AppContainer(
-              enteredSpacePorts = { _, _ ->
-                EnteredSpacePorts(
-                  notebookRepository = repository,
-                  workspaceRepository = DiskWorkspaceRepository(tempFolder.root),
-                  workspaceFiles = DiskWorkspaceFiles(tempFolder.root),
-                )
-              },
-              launcherSettings = settings,
-            ),
-            sharedNotebook = null,
-            onImportConsumed = {},
-            twoPane = twoPane,
-          )
-        }
-      }
+    compose.startAppAt(windowFor(twoPane)) {
+      MainNavigation(
+        appContainer = AppContainer(
+          enteredSpacePorts = { _, _ ->
+            EnteredSpacePorts(
+              notebookRepository = repository,
+              workspaceRepository = DiskWorkspaceRepository(tempFolder.root),
+              workspaceFiles = DiskWorkspaceFiles(tempFolder.root),
+            )
+          },
+          launcherSettings = settings,
+        ),
+        sharedNotebook = null,
+        onImportConsumed = {},
+        twoPane = twoPane,
+      )
     }
     compose.enterBaseSpace()
   }

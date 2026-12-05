@@ -93,6 +93,8 @@ class DiskErrorLogOnDeviceTest {
 
   private fun stackOf(failure: Throwable): String = Log.getStackTraceString(failure)
 
-  private fun thrownAtDepth(depth: Int): Throwable =
-    if (depth > 0) thrownAtDepth(depth - 1) else IllegalStateException("boom")
+  private fun thrownAtDepth(depth: Int): Throwable {
+    if (depth <= 0) return IllegalStateException("boom")
+    return thrownAtDepth(depth - 1)
+  }
 }

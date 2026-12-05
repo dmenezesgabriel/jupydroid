@@ -63,10 +63,6 @@ fun SelectionTopBar(
   /** `notebook:run-cell` over the whole run - see [RUN_MARKED_CELLS] for why it is on the bar. */
   onRunMarked: () -> Unit = {},
 ) {
-  var menuOpen by remember { mutableStateOf(false) }
-  // The overflow's second step, exactly as [CellActions] has it - the run is what changes type, so
-  // the picker belongs to both surfaces or to neither, including why each dismisses when it does.
-  var pickingLevel by remember { mutableStateOf(false) }
   TopAppBar(
     // Tinted, so it reads as a mode the notebook is in rather than as the notebook's own bar with
     // different buttons on it. Material's own contextual-bar treatment.
@@ -116,34 +112,65 @@ fun SelectionTopBar(
       }
       // Boxed for the reason CellHeader's is: a DropdownMenu anchors to its parent layout node,
       // and left in the actions Row it opens against the whole row rather than under the button.
-      Box {
-        FocusRingIconButton(
-          onClick = { menuOpen = true },
-          modifier = Modifier.semantics { contentDescription = SELECTED_CELL_ACTIONS },
-        ) {
-          Icon(Icons.Filled.MoreVert, contentDescription = null)
-        }
-        CellActionSurface(
-          expanded = menuOpen && !pickingLevel,
-          items = reachItems(onExtend) +
-            cellActionRows(
-              items = cellActionItems(headCell, canPaste, selecting = true, count = selectedCount),
-              openHeadingPicker = { pickingLevel = true },
-              onAction = onCellAction,
-            ),
-          onDismiss = { if (!pickingLevel) menuOpen = false },
-        )
-        HeadingLevelSurface(
-          expanded = menuOpen && pickingLevel,
-          onDismiss = {
-            pickingLevel = false
-            menuOpen = false
-          },
-          onAction = onCellAction,
-        )
-      }
+      SelectionOverflow(
+        headCell = headCell,
+        selectedCount = selectedCount,
+        canPaste = canPaste,
+        onExtend = onExtend,
+        onCellAction = onCellAction,
+      )
     },
   )
+}
+
+/**
+ * The bar's overflow: the four `extend-marked-cells-*` reaches, the run's own actions, and the
+ * heading-level picker's second step.
+ *
+ * **The second step is exactly as [CellActions] has it** - the run is what changes type, so the
+ * picker belongs to both surfaces or to neither, including why each dismisses when it does.
+ */
+@Composable
+private fun SelectionOverflow(
+  headCell: Cell,
+  selectedCount: Int,
+  canPaste: Boolean,
+  onExtend: (SelectionReach) -> Unit,
+  onCellAction: (CellAction) -> Unit,
+) {
+  var menuOpen by remember { mutableStateOf(false) }
+  var pickingLevel by remember { mutableStateOf(false) }
+  // Leaving the second step alone closes the menu; leaving the picker leaves both - so the list's
+  // own dismissal is a rule, named rather than written inside the surface's arguments.
+  val dismissList = {
+    if (!pickingLevel) menuOpen = false
+  }
+  Box {
+    FocusRingIconButton(
+      onClick = { menuOpen = true },
+      modifier = Modifier.semantics { contentDescription = SELECTED_CELL_ACTIONS },
+    ) {
+      Icon(Icons.Filled.MoreVert, contentDescription = null)
+    }
+    CellActionSurface(
+      expanded = menuOpen && !pickingLevel,
+      items = reachItems(onExtend) +
+        cellActionRows(
+          items = cellActionItems(headCell, canPaste, selecting = true, count = selectedCount),
+          openHeadingPicker = { pickingLevel = true },
+          onAction = onCellAction,
+        ),
+      onDismiss = dismissList,
+    )
+    HeadingLevelSurface(
+      expanded = menuOpen && pickingLevel,
+      onDismiss = {
+        pickingLevel = false
+        menuOpen = false
+      },
+      onAction = onCellAction,
+    )
+  }
 }
 
 /**

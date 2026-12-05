@@ -1,24 +1,24 @@
 package com.jupydroid.callgraph
 
 import org.jetbrains.kotlin.analysis.api.symbols.KaCallableSymbol
-import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtElement
 
-/** One resolved call: [caller] names [callee] at a source location. */
+/** One resolved call site: [caller] names [callee] at a source location. */
 data class CallEdge(val caller: String, val callee: String, val path: String, val line: Int)
 
-/** A call the front end could not resolve statically — recorded, never silently dropped. */
+/** A call site the front end could not resolve statically — recorded, never silently dropped. */
 data class OpaqueEdge(val caller: String, val callText: String, val path: String, val line: Int)
 
-/** A node the walk visited: its id, how many loops it owns, and how many of its calls sit inside them. */
+/** A node the walk visited: its id, how many loops it owns, and how many of its sites sit inside them. */
 data class WalkNode(val id: String, val loops: Int, val loopCalls: Int)
 
 /**
- * The walk from one entry point to its leaves: every call reachable through our own declarations,
- * the edges it crosses, the leaves it ends at, and the calls it could not resolve.
+ * The walk from one entry point to its leaves: every call and every `::` reference reachable
+ * through our own declarations, the edges it crosses, the leaves it ends at, and the sites it could
+ * not resolve.
  *
- * A walk node is one callable body — `WalkNodeShape` owns what counts as a boundary, which calls
- * and loops a node owns, and what it is called; `EntryPointRoots` owns where each family's walk
+ * A walk node is one callable body — `WalkNodeShape` owns what counts as a boundary, which call
+ * sites and loops a node owns, and what it is called; `EntryPointRoots` owns where each family's walk
  * starts. A `launch { work() }` body's calls are charged to the lambda — the runtime invokes it —
  * never to the declaration that spawned it.
  *
@@ -48,26 +48,26 @@ class CallGraphWalk(private val session: CallGraphSession) {
     val nodeId = shape.nodeIdOf(node)
     val visited = state.visited
     if (!visited.add(nodeId)) return
-    val calls = shape.ownedCallsOf(node)
+    val sites = shape.ownedSitesOf(node)
     val nodes = state.nodes
-    nodes += shape.nodeInfo(node, nodeId, calls)
-    if (calls.isEmpty()) {
+    nodes += shape.nodeInfo(node, nodeId, sites)
+    if (sites.isEmpty()) {
       val leaves = state.leaves
       leaves += shape.leafLabel(node, nodeId)
       return
     }
-    calls.forEach { call -> visitCall(call, nodeId, state) }
+    sites.forEach { site -> visitSite(site, nodeId, state) }
   }
 
-  private fun visitCall(call: KtCallExpression, callerId: String, state: WalkState) {
-    val symbol = session.resolveCallee(call)
+  private fun visitSite(site: KtElement, callerId: String, state: WalkState) {
+    val symbol = session.resolveCallsite(site)
     val reached = targets.of(symbol)
     if (reached.isEmpty()) {
-      recordUnresolved(call, symbol, callerId, state)
+      recordUnresolved(site, symbol, callerId, state)
       return
     }
-    val site = callSiteOf(call)
-    reached.forEach { target -> cross(target, callerId, site, state) }
+    val location = callSiteOf(site)
+    reached.forEach { target -> cross(target, callerId, location, state) }
   }
 
   private fun cross(target: KtElement, callerId: String, site: CallSite, state: WalkState) {
@@ -76,20 +76,20 @@ class CallGraphWalk(private val session: CallGraphSession) {
     visit(target, state)
   }
 
-  private fun recordUnresolved(call: KtCallExpression, symbol: KaCallableSymbol?, callerId: String, state: WalkState) {
-    val site = callSiteOf(call)
+  private fun recordUnresolved(site: KtElement, symbol: KaCallableSymbol?, callerId: String, state: WalkState) {
+    val location = callSiteOf(site)
     val callableId = symbol?.callableId
     val calleeName = callableId?.toString()
     if (calleeName == null) {
-      state.opaque += OpaqueEdge(callerId, call.text, site.path, site.line)
+      state.opaque += OpaqueEdge(callerId, site.text, location.path, location.line)
       return
     }
     state.leaves += calleeName
   }
 
-  private fun callSiteOf(call: KtCallExpression): CallSite {
-    val path = SourceLocations.pathOf(call)
-    val line = SourceLocations.lineOf(call)
+  private fun callSiteOf(site: KtElement): CallSite {
+    val path = SourceLocations.pathOf(site)
+    val line = SourceLocations.lineOf(site)
     return CallSite(path, line)
   }
 
@@ -104,7 +104,7 @@ class CallGraphWalk(private val session: CallGraphSession) {
   }
 }
 
-/** What one walk found: the edges crossed, the leaves reached, the calls left unresolved, the nodes visited. */
+/** What one walk found: the edges crossed, the leaves reached, the sites left unresolved, the nodes visited. */
 data class WalkResult(
   val entryPoint: EntryPoint,
   val edges: List<CallEdge>,

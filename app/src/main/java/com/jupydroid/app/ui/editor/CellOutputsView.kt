@@ -175,18 +175,27 @@ private fun OutputColumn(
   onShowMoreOutputs: (() -> Unit)?,
   modifier: Modifier = Modifier,
 ) {
+  val searchAt = { at: Int -> search.getOrElse(at) { CellSearchHighlight.NONE } }
   Column(modifier = modifier.semantics { contentDescription = "Cell output" }) {
     rendered.forEachIndexed { at, output ->
-      when (output) {
-        is RenderedOutput.Text -> OutputText(output, search.getOrElse(at) { CellSearchHighlight.NONE }, lineCut)
-        is RenderedOutput.Image -> OutputImage(output)
-        // The same renderer a markdown cell uses: `text/html` parses to the same blocks.
-        is RenderedOutput.Document -> RichText(output.blocks, Modifier.fillMaxWidth())
-      }
+      OutputEntry(output = output, search = searchAt(at), lineCut = lineCut)
     }
     // Inside the column, where JupyterLab's `TrimmedOutputs` sits in the output area, so a scrolled
     // box scrolls to it.
     onShowMoreOutputs?.let { HiddenItemsRow(SHOW_MORE_OUTPUTS, onExpand = it) }
+  }
+}
+
+/**
+ * One rendered output, by the shape it took: text with its find-bar hits, an image, or the same
+ * document renderer a markdown cell uses - `text/html` parses to the same blocks.
+ */
+@Composable
+private fun OutputEntry(output: RenderedOutput, search: CellSearchHighlight, lineCut: (String) -> OutputLineWindow?) {
+  when (output) {
+    is RenderedOutput.Text -> OutputText(output, search, lineCut)
+    is RenderedOutput.Image -> OutputImage(output)
+    is RenderedOutput.Document -> RichText(output.blocks, Modifier.fillMaxWidth())
   }
 }
 

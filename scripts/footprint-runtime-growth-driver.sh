@@ -18,12 +18,14 @@
 # (ADR-0132). Nothing on screen changes, so there is no Maestro flow; the app is driven with real
 # `adb` input and every state is captured as a screenshot and a UI dump.
 #
-# `<cycles>` is the number of graceful measured cycles before the kill (default 3). A kill cycle and
-# a recovery cycle follow, so the output holds `<cycles>+2` readings: the killed cycle's own
-# directories, then what `SpaceDirs.clearRuntime()` leaves for the next start. The fixture is
-# imported once; the cell prints when its run started, so the output a previous cycle saved in the
-# notebook is never read as this cycle's. No device is rebooted, powered off or wiped: the tablet is
-# the user's own.
+# `<cycles>` is the number of cycles the series opens with (default 3, and it must be odd). The
+# cycles alternate: an odd one ends with the Space's own Stop, an even one with a force-stop that
+# kills the server, so every start after a kill reads what `SpaceDirs.clearRuntime()` left it
+# (ADR-0128). A kill cycle and the recovery cycle follow, so the output holds `<cycles>+2` readings
+# and the last two are always a kill and the start that proves its clear. The fixture is imported
+# once; the cell prints when its run started, so the output a previous cycle saved in the notebook is
+# never read as this cycle's. No device is rebooted, powered off or wiped: the tablet is the user's
+# own.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -41,6 +43,7 @@ RUN_TIMEOUT_SECONDS="${RUN_TIMEOUT_SECONDS:-600}"
 
 [ -n "$LABEL" ] || { echo "usage: $0 <label> [cycles]" >&2; exit 2; }
 [[ "$CYCLES" =~ ^[1-9][0-9]*$ ]] || { echo "cycles must be a positive integer, got '$CYCLES'" >&2; exit 2; }
+[ $((CYCLES % 2)) -eq 1 ] || { echo "cycles must be odd so the series ends on the Space's own Stop, got '$CYCLES'" >&2; exit 2; }
 [ -f "$FIXTURE" ] || { echo "no fixture at $FIXTURE; expected scripts/make_footprint_growth_notebook.py to have written it" >&2; exit 1; }
 
 ADB_DEVICE=("$ADB")
@@ -59,7 +62,6 @@ OUT="${EVIDENCE_ROOT:-$ROOT/evidence/footprint}/runtime-growth-$SERIAL-$LABEL"
 WORK="$OUT/.work"
 # Every cycle profiles the interpreter; the last graceful cycle's third run is the steady table.
 IMPORT_CYCLE="$CYCLES"
-KILL_CYCLE=$((CYCLES + 1))
 mkdir -p "$OUT" "$WORK"
 
 {
@@ -218,7 +220,8 @@ run_cycle() { # run_cycle <n> - one runtime, its directories read, then the Spac
   read_profiles "$dir"
   adb_shell dumpsys diskstats >"$dir/diskstats.txt"
   adb_shell logcat -d >"$dir/logcat.txt" 2> /dev/null || true
-  if [ "$number" = "$KILL_CYCLE" ]; then
+  # Even cycles end killed, so the next start is the reading that proves the clear.
+  if [ $((number % 2)) -eq 0 ]; then
     echo "force-stop" >"$dir/ended.txt"
     echo "=== cycle $number: a killed server (force-stop) ===" >&2
     kill_base

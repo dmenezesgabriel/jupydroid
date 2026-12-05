@@ -7,7 +7,7 @@ import androidx.compose.ui.platform.InterceptPlatformTextInput
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.performClick
-import com.jupydroid.app.theme.JupydroidTheme
+import com.jupydroid.app.ui.setThemedContent
 import kotlinx.coroutines.awaitCancellation
 
 private const val KEYBOARD_REQUEST_TIMEOUT_MS = 5_000L
@@ -20,21 +20,25 @@ private const val KEYBOARD_REQUEST_TIMEOUT_MS = 5_000L
  * val asked = compose.inputTypeAskedBy { CodeCellField(state = rememberTextFieldState(), onSourceEdited = {}) }
  * ```
  */
-@OptIn(ExperimentalComposeUiApi::class)
 fun ComposeContentTestRule.inputTypeAskedBy(field: @Composable () -> Unit): Int {
   var asked: EditorInfo? = null
 
-  setContent {
-    JupydroidTheme {
-      InterceptPlatformTextInput(
-        interceptor = { request, _ ->
-          asked = EditorInfo().also { request.createInputConnection(it) }
-          awaitCancellation()
-        },
-      ) { field() }
-    }
+  setThemedContent {
+    InterceptingField(field) { asked = it }
   }
   onNode(hasSetTextAction()).performClick()
   waitUntil(KEYBOARD_REQUEST_TIMEOUT_MS) { asked != null }
   return requireNotNull(asked).inputType
+}
+
+/** The field behind the interceptor: the keyboard request it creates is the answer the probe reads. */
+@Composable
+@OptIn(ExperimentalComposeUiApi::class)
+private fun InterceptingField(field: @Composable () -> Unit, onEditorInfo: (EditorInfo) -> Unit) {
+  InterceptPlatformTextInput(
+    interceptor = { request, _ ->
+      onEditorInfo(EditorInfo().also { request.createInputConnection(it) })
+      awaitCancellation()
+    },
+  ) { field() }
 }

@@ -55,15 +55,16 @@ abstract class KernelGatewayContract {
 
     assertTrue(
       "every non-terminal event must name cell-42, got $events",
-      events.all {
-        when (it) {
-          is KernelEvent.Output -> it.cellId == "cell-42"
-          is KernelEvent.ExecutionCount -> it.cellId == "cell-42"
-          is KernelEvent.InputRequested -> it.cellId == "cell-42"
-          KernelEvent.Idle -> true
-        }
-      },
+      events.all { it.names("cell-42") },
     )
+  }
+
+  /** Whether this event was reported for [cellId]; Idle belongs to the session, not a cell. */
+  private fun KernelEvent.names(cellId: String): Boolean = when (this) {
+    is KernelEvent.Output -> this.cellId == cellId
+    is KernelEvent.ExecutionCount -> this.cellId == cellId
+    is KernelEvent.InputRequested -> this.cellId == cellId
+    KernelEvent.Idle -> true
   }
 
   @Test

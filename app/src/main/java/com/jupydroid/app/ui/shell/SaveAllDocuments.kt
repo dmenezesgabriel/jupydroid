@@ -48,7 +48,7 @@ suspend fun saveAllOpenDocuments(tabs: List<NavKey>, openDocuments: OpenDocument
 @Composable
 fun anyOpenDocumentDirty(openDocuments: OpenDocuments): Boolean {
   val documents = openDocuments.all
-  val anyDirty = remember(documents) { combine(documents.map { it.dirty }) { flags -> flags.any { it } } }
+  val anyDirty = remember(documents) { combine(documents.map { it.dirty }) { flags -> flags.contains(true) } }
   val dirty by anyDirty.collectAsStateWithLifecycle(initialValue = false)
   return dirty
 }

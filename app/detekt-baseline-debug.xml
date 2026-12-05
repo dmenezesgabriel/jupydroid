@@ -33,7 +33,7 @@
     <ID>LongParameterList:EditorTopBars.kt:@Composable private fun DocumentTopBar</ID>
     <ID>LongParameterList:EditorViewModel.kt:EditorViewModel</ID>
     <ID>LongParameterList:EnteredSpacePorts.kt:EnteredSpacePorts</ID>
-    <ID>LongParameterList:EnvironmentsSidePanel.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun EnvironmentsSidePanel</ID>
+    <ID>LongParameterList:EnvironmentsSidePanel.kt:@Composable fun EnvironmentsSidePanel</ID>
     <ID>LongParameterList:ExplorerScreen.kt:@Composable fun ExplorerScreen</ID>
     <ID>LongParameterList:ExplorerScreen.kt:@Composable private fun EntryRow</ID>
     <ID>LongParameterList:FileEditorScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun FileEditorScreen</ID>
@@ -55,7 +55,7 @@
     <ID>LongParameterList:LineNumbers.kt:GutterMetrics</ID>
     <ID>LongParameterList:MainAreaTab.kt:@Composable internal fun MainAreaTab</ID>
     <ID>LongParameterList:MainAreaTabStrip.kt:@Composable fun TabbedDocumentPane</ID>
-    <ID>LongParameterList:MainAreaTabStrip.kt:@Composable private fun MainAreaTabStrip</ID>
+    <ID>LongParameterList:MainAreaTabRow.kt:@Composable internal fun MainAreaTabStrip</ID>
     <ID>LongParameterList:MarkdownCell.kt:@Composable fun MarkdownCell</ID>
     <ID>LongParameterList:MarkdownCell.kt:@Composable private fun MarkdownCellBody</ID>
     <ID>LongParameterList:MarkdownCellField.kt:@Composable fun MarkdownCellField</ID>
@@ -73,8 +73,8 @@
     <ID>LongParameterList:NotebookKernelSession.kt:NotebookKernelSession</ID>
     <ID>LongParameterList:NotebookSaveConflict.kt:NotebookSaveConflict</ID>
     <ID>LongParameterList:RawCellField.kt:@Composable fun RawCellField</ID>
-    <ID>LongParameterList:RunningSidePanel.kt:@Composable private fun RunningRow</ID>
-    <ID>LongParameterList:RunningSidePanel.kt:@Composable private fun RunningSection</ID>
+    <ID>LongParameterList:RunningRows.kt:@Composable internal fun RunningRow</ID>
+    <ID>LongParameterList:RunningRows.kt:@Composable internal fun RunningSection</ID>
     <ID>LongParameterList:RunningSidePanel.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun RunningSidePanel</ID>
     <ID>LongParameterList:SaveBeforeCloseGate.kt:@Composable fun SaveBeforeCloseGate: () -&gt; Unit</ID>
     <ID>LongParameterList:SearchReplaceRow.kt:@Composable fun SearchReplaceRow</ID>
@@ -100,245 +100,6 @@
     <ID>LongParameterList:TerminalPaneScreen.kt:@Composable fun TerminalPaneScreen</ID>
     <ID>LongParameterList:TerminalSelectionHandles.kt:@Composable fun TerminalSelectionHandles</ID>
     <ID>LongParameterList:WorkspaceLinkUriHandler.kt:@Composable internal fun WorkspaceLinksFollowed</ID>
-    <ID>NestedControlFlowDepth:ActiveTabSave.kt:ActiveTabSave</ID>
-    <ID>NestedControlFlowDepth:AndroidBaseSpace.kt:watchGnuConsoleScripts</ID>
-    <ID>NestedControlFlowDepth:AppIconRow.kt:AppIconPreview</ID>
-    <ID>NestedControlFlowDepth:AppIconRow.kt:AppIconRow</ID>
-    <ID>NestedControlFlowDepth:AssetInstallScripts.kt:AssetInstallScripts$installScript</ID>
-    <ID>NestedControlFlowDepth:BaseSpaceInstaller.kt:BaseSpaceInstaller$sweepStaleScriptLinks</ID>
-    <ID>NestedControlFlowDepth:BaseSpaceTerminalGateway.kt:BaseSpaceTerminalGateway$attach</ID>
-    <ID>NestedControlFlowDepth:BracketPair.kt:insideUnclosedParen</ID>
-    <ID>NestedControlFlowDepth:BracketPair.kt:partnerOf</ID>
-    <ID>NestedControlFlowDepth:Breadcrumb.kt:Breadcrumb</ID>
-    <ID>NestedControlFlowDepth:BreakpointConditionDialog.kt:BreakpointConditionDialog</ID>
-    <ID>NestedControlFlowDepth:CatalogInstallArea.kt:FailedInstall</ID>
-    <ID>NestedControlFlowDepth:CatalogInstallsSection.kt:CatalogDetails</ID>
-    <ID>NestedControlFlowDepth:CatalogInstallsSection.kt:CatalogRowHeader</ID>
-    <ID>NestedControlFlowDepth:CatalogInstallsViewModel.kt:CatalogInstallsViewModel$collectInstall</ID>
-    <ID>NestedControlFlowDepth:CatalogInstallsViewModel.kt:CatalogInstallsViewModel$dismiss</ID>
-    <ID>NestedControlFlowDepth:CatalogInstallsViewModel.kt:CatalogInstallsViewModel$updateRow</ID>
-    <ID>NestedControlFlowDepth:CellActions.kt:CellActionMenu</ID>
-    <ID>NestedControlFlowDepth:CellActions.kt:CellActionSheet</ID>
-    <ID>NestedControlFlowDepth:CellActions.kt:CellActions</ID>
-    <ID>NestedControlFlowDepth:CellCompletions.kt:CompletionPopup</ID>
-    <ID>NestedControlFlowDepth:CellCompletions.kt:rememberCellCompletions</ID>
-    <ID>NestedControlFlowDepth:CellCustomActions.kt:cellCustomActions</ID>
-    <ID>NestedControlFlowDepth:CellFrameFocus.kt:cellChromeTap</ID>
-    <ID>NestedControlFlowDepth:CellHeader.kt:CellHeader</ID>
-    <ID>NestedControlFlowDepth:CellHeadings.kt:tableOfContentsHeadings</ID>
-    <ID>NestedControlFlowDepth:CellOutputsView.kt:OutputColumn</ID>
-    <ID>NestedControlFlowDepth:CellRestructure.kt:withClipboardPasted</ID>
-    <ID>NestedControlFlowDepth:CellReveal.kt:withCellRevealed</ID>
-    <ID>NestedControlFlowDepth:CellRunRange.kt:cellsToRun</ID>
-    <ID>NestedControlFlowDepth:CellSignatureHelp.kt:SignatureHelpPopup</ID>
-    <ID>NestedControlFlowDepth:CellSignatureHelp.kt:rememberCellSignatureHelp</ID>
-    <ID>NestedControlFlowDepth:CellSourceTracking.kt:reportCellEdits</ID>
-    <ID>NestedControlFlowDepth:CellTypeControl.kt:CellTypePicker</ID>
-    <ID>NestedControlFlowDepth:ChoiceSegments.kt:ChoiceSegments</ID>
-    <ID>NestedControlFlowDepth:CodeCellField.kt:CodeCellField</ID>
-    <ID>NestedControlFlowDepth:ConsoleActionsMenu.kt:ConsoleActionsMenu</ID>
-    <ID>NestedControlFlowDepth:ConsoleInputRow.kt:ConsoleInputRow</ID>
-    <ID>NestedControlFlowDepth:ConsoleTranscriptView.kt:ConsoleTranscript</ID>
-    <ID>NestedControlFlowDepth:ContributedDocument.kt:contributedDocumentEntry</ID>
-    <ID>NestedControlFlowDepth:DebuggerControlBar.kt:DebuggerControlBar</ID>
-    <ID>NestedControlFlowDepth:DebuggerPanel.kt:DebugStackRows</ID>
-    <ID>NestedControlFlowDepth:DebuggerPanel.kt:VariableRow</ID>
-    <ID>NestedControlFlowDepth:DeletedDocumentSessions.kt:DeletedDocumentSessions$watchIn</ID>
-    <ID>NestedControlFlowDepth:DiagnosticMarks.kt:DiagnosticDetailPopup</ID>
-    <ID>NestedControlFlowDepth:DiagnosticMarks.kt:DiagnosticDetailRow</ID>
-    <ID>NestedControlFlowDepth:DiagnosticSquiggles.kt:diagnosticSquiggles</ID>
-    <ID>NestedControlFlowDepth:DiagnosticSquiggles.kt:normalizeDiagnosticRange</ID>
-    <ID>NestedControlFlowDepth:DiagnosticTaps.kt:diagnosticTaps</ID>
-    <ID>NestedControlFlowDepth:DiskErrorLog.kt:DiskErrorLog$append</ID>
-    <ID>NestedControlFlowDepth:DiskErrorLog.kt:DiskErrorLog$clear</ID>
-    <ID>NestedControlFlowDepth:DiskErrorLog.kt:DiskErrorLog$summary</ID>
-    <ID>NestedControlFlowDepth:DiskRecentDocumentsFile.kt:DiskRecentDocumentsFile$update</ID>
-    <ID>NestedControlFlowDepth:DiskRecentDocumentsRepository.kt:DiskRecentDocumentsRepository$revalidate</ID>
-    <ID>NestedControlFlowDepth:DiskSpaceRepository.kt:DiskSpaceRepository$create</ID>
-    <ID>NestedControlFlowDepth:DiskWorkspaceFiles.kt:DiskWorkspaceFiles$copy</ID>
-    <ID>NestedControlFlowDepth:DiskWorkspaceFiles.kt:DiskWorkspaceFiles$overwrite</ID>
-    <ID>NestedControlFlowDepth:DiskWorkspaceSearcher.kt:DiskWorkspaceSearcher$pathsUnder</ID>
-    <ID>NestedControlFlowDepth:DocumentOpeners.kt:ImportedNotebookEffect</ID>
-    <ID>NestedControlFlowDepth:DocumentOpeners.kt:rememberDocumentOpener</ID>
-    <ID>NestedControlFlowDepth:DocumentOpeners.kt:rememberNewTerminal</ID>
-    <ID>NestedControlFlowDepth:EditorBottomBars.kt:EditorBottomBars</ID>
-    <ID>NestedControlFlowDepth:EditorCell.kt:EditorCell</ID>
-    <ID>NestedControlFlowDepth:EditorCell.kt:cellAct</ID>
-    <ID>NestedControlFlowDepth:EditorContent.kt:EditorContent</ID>
-    <ID>NestedControlFlowDepth:EditorScreen.kt:EditorScreen</ID>
-    <ID>NestedControlFlowDepth:EditorTopBar.kt:EditorTopBar</ID>
-    <ID>NestedControlFlowDepth:EnvironmentRow.kt:EnvironmentRow</ID>
-    <ID>NestedControlFlowDepth:EnvironmentsSidePanel.kt:EnvironmentsSidePanel</ID>
-    <ID>NestedControlFlowDepth:ExplorerBar.kt:FilesBar</ID>
-    <ID>NestedControlFlowDepth:ExplorerBar.kt:NewMenu</ID>
-    <ID>NestedControlFlowDepth:ExplorerScreen.kt:EntryRow</ID>
-    <ID>NestedControlFlowDepth:ExplorerScreen.kt:ExplorerScreen</ID>
-    <ID>NestedControlFlowDepth:ExplorerScreen.kt:KeepTheListingFresh</ID>
-    <ID>NestedControlFlowDepth:ExplorerViewModel.kt:ExplorerViewModel$goTo</ID>
-    <ID>NestedControlFlowDepth:ExplorerViewModel.kt:ExplorerViewModel$move</ID>
-    <ID>NestedControlFlowDepth:ExplorerViewModel.kt:ExplorerViewModel$relistAfter</ID>
-    <ID>NestedControlFlowDepth:FileChangedDialog.kt:FileChangedDialog</ID>
-    <ID>NestedControlFlowDepth:FileEditorScreen.kt:FileEditorScreen</ID>
-    <ID>NestedControlFlowDepth:FileEditorWrites.kt:FileEditorWrites$persist</ID>
-    <ID>NestedControlFlowDepth:FindTopBar.kt:FindTopBar</ID>
-    <ID>NestedControlFlowDepth:FindTopBar.kt:ReplaceRow</ID>
-    <ID>NestedControlFlowDepth:FindTopBar.kt:SearchOptionsMenu</ID>
-    <ID>NestedControlFlowDepth:HeadingAnchors.kt:headingsOnScreen</ID>
-    <ID>NestedControlFlowDepth:HeadingCollapser.kt:HeadingCollapser</ID>
-    <ID>NestedControlFlowDepth:HoverPopup.kt:HoverPopup</ID>
-    <ID>NestedControlFlowDepth:IPythonSyntax.kt:IPythonSyntax.LineMagicScan$firstAssignAtTopLevel</ID>
-    <ID>NestedControlFlowDepth:IPythonSyntax.kt:IPythonSyntax.LineMagicScan$run</ID>
-    <ID>NestedControlFlowDepth:IdleServerStopper.kt:IdleServerStopper$onAppStopped</ID>
-    <ID>NestedControlFlowDepth:InotifyWorkspaceWatcher.kt:InotifyWorkspaceWatcher$writesTo</ID>
-    <ID>NestedControlFlowDepth:IntentErrorLogSharer.kt:IntentErrorLogSharer$writeBundle</ID>
-    <ID>NestedControlFlowDepth:JsonRpcChannel.kt:JsonRpcChannel$request</ID>
-    <ID>NestedControlFlowDepth:JsonSyntax.kt:addString</ID>
-    <ID>NestedControlFlowDepth:JupyterServerLauncher.kt:JupyterServerLauncher$awaitConnection</ID>
-    <ID>NestedControlFlowDepth:JupyterSpaceServers.kt:JupyterSpaceServers$server</ID>
-    <ID>NestedControlFlowDepth:KernelHistoryEntries.kt:KernelHistoryEntries$of</ID>
-    <ID>NestedControlFlowDepth:KernelLifecycle.kt:SessionRest$get</ID>
-    <ID>NestedControlFlowDepth:KernelMenu.kt:KernelMenu</ID>
-    <ID>NestedControlFlowDepth:KernelPicker.kt:markSelected</ID>
-    <ID>NestedControlFlowDepth:KernelPickerDialog.kt:KernelPickerDialog</ID>
-    <ID>NestedControlFlowDepth:LandingOnAMatch.kt:LandingOnAMatch</ID>
-    <ID>NestedControlFlowDepth:LandingOnDefinition.kt:LandingOnDefinition</ID>
-    <ID>NestedControlFlowDepth:LauncherNavigation.kt:rememberLaunchHandler</ID>
-    <ID>NestedControlFlowDepth:LauncherScreen.kt:LauncherCard</ID>
-    <ID>NestedControlFlowDepth:LauncherScreen.kt:LauncherScreen</ID>
-    <ID>NestedControlFlowDepth:LauncherScreen.kt:LauncherSection</ID>
-    <ID>NestedControlFlowDepth:LauncherViewModel.kt:LauncherViewModel$launch</ID>
-    <ID>NestedControlFlowDepth:LicencesScreen.kt:LicenceList</ID>
-    <ID>NestedControlFlowDepth:LicencesScreen.kt:LicenceReader</ID>
-    <ID>NestedControlFlowDepth:LicencesScreen.kt:LicencesScreen</ID>
-    <ID>NestedControlFlowDepth:LineNumbers.kt:detectGutterTap</ID>
-    <ID>NestedControlFlowDepth:LineNumbers.kt:gutterDrawing</ID>
-    <ID>NestedControlFlowDepth:LineNumbers.kt:gutterGestures</ID>
-    <ID>NestedControlFlowDepth:LspWire.kt:LspWire$didChangeParams</ID>
-    <ID>NestedControlFlowDepth:LspWire.kt:LspWire$initializeParams</ID>
-    <ID>NestedControlFlowDepth:LspWire.kt:LspWire$rangeFormattingParams</ID>
-    <ID>NestedControlFlowDepth:MainActivity.kt:MainActivity$onCreate</ID>
-    <ID>NestedControlFlowDepth:MainAreaCloseGate.kt:rememberMainAreaCloseGate</ID>
-    <ID>NestedControlFlowDepth:MainAreaTab.kt:MainAreaTab</ID>
-    <ID>NestedControlFlowDepth:MainAreaTabStrip.kt:MainAreaTabStrip</ID>
-    <ID>NestedControlFlowDepth:MainAreaTabStrip.kt:TabbedDocumentPane</ID>
-    <ID>NestedControlFlowDepth:MarkdownCellField.kt:MarkdownCellField</ID>
-    <ID>NestedControlFlowDepth:MimeBundleLines.kt:splitLines</ID>
-    <ID>NestedControlFlowDepth:ModeSwitching.kt:ModeSwitching$applyPrivate</ID>
-    <ID>NestedControlFlowDepth:MoreRail.kt:MoreRail</ID>
-    <ID>NestedControlFlowDepth:Navigation.kt:MainNavigation</ID>
-    <ID>NestedControlFlowDepth:NotebookActionsMenu.kt:ExportPicker</ID>
-    <ID>NestedControlFlowDepth:NotebookActionsMenu.kt:NotebookActionsMenu</ID>
-    <ID>NestedControlFlowDepth:NotebookBar.kt:NotebookBar</ID>
-    <ID>NestedControlFlowDepth:NotebookCellRuns.kt:NotebookCellRuns$eventsFor</ID>
-    <ID>NestedControlFlowDepth:NotebookCellRuns.kt:NotebookCellRuns$explainMiss</ID>
-    <ID>NestedControlFlowDepth:NotebookCellRuns.kt:NotebookCellRuns$run</ID>
-    <ID>NestedControlFlowDepth:NotebookCellRuns.kt:NotebookCellRuns$runCells</ID>
-    <ID>NestedControlFlowDepth:NotebookCellRuns.kt:NotebookCellRuns$stopRunningCell</ID>
-    <ID>NestedControlFlowDepth:NotebookDiagnostics.kt:NotebookDiagnostics$keepSynced</ID>
-    <ID>NestedControlFlowDepth:NotebookExport.kt:NotebookExport$exportAs</ID>
-    <ID>NestedControlFlowDepth:NotebookHistory.kt:NotebookHistory$walk</ID>
-    <ID>NestedControlFlowDepth:NotebookJsonWriter.kt:jupyterNamespace</ID>
-    <ID>NestedControlFlowDepth:NotebookJsonWriter.kt:metadataJson</ID>
-    <ID>NestedControlFlowDepth:NotebookJsonWriter.kt:toCellJson</ID>
-    <ID>NestedControlFlowDepth:NotebookKernel.kt:NotebookKernel$restart</ID>
-    <ID>NestedControlFlowDepth:NotebookKernelPicker.kt:NotebookKernelPicker$pick</ID>
-    <ID>NestedControlFlowDepth:NotebookOutputWriter.kt:toErrorJson</ID>
-    <ID>NestedControlFlowDepth:NotebookOutputWriter.kt:toJsonLines</ID>
-    <ID>NestedControlFlowDepth:NotebookPersistence.kt:NotebookPersistence$persist</ID>
-    <ID>NestedControlFlowDepth:NotebookRename.kt:NotebookRename$renameAnswerOn</ID>
-    <ID>NestedControlFlowDepth:NotebookVirtualDocument.kt:NotebookVirtualDocument$cellSourceAfterEdits</ID>
-    <ID>NestedControlFlowDepth:NotebookVirtualDocument.kt:virtualOffset</ID>
-    <ID>NestedControlFlowDepth:NotebookVirtualDocument.kt:withEditsApplied</ID>
-    <ID>NestedControlFlowDepth:OkHttpRemoteImageReader.kt:OkHttpRemoteImageReader$imageBytes</ID>
-    <ID>NestedControlFlowDepth:PackageReleases.kt:platformRefusal</ID>
-    <ID>NestedControlFlowDepth:PathGlob.kt:segmentRegex</ID>
-    <ID>NestedControlFlowDepth:ProotSiblingLauncher.kt:ProotSiblingProcess$events</ID>
-    <ID>NestedControlFlowDepth:ProotSpaceShell.kt:ProotSpaceShell$drain</ID>
-    <ID>NestedControlFlowDepth:ProotSpaceShell.kt:ProotSpaceShell$run</ID>
-    <ID>NestedControlFlowDepth:PyPiWheelIndex.kt:PyPiWheelIndex$releasesOf</ID>
-    <ID>NestedControlFlowDepth:RealKernelDebugger.kt:RealKernelDebugger$events</ID>
-    <ID>NestedControlFlowDepth:RealKernelDebugger.kt:setBreakpointsArgs</ID>
-    <ID>NestedControlFlowDepth:RealTerminalGateway.kt:RealTerminalGateway$attach</ID>
-    <ID>NestedControlFlowDepth:RecentsActionsMenu.kt:RecentsActionsMenu</ID>
-    <ID>NestedControlFlowDepth:RecentsSection.kt:RecentsHeading</ID>
-    <ID>NestedControlFlowDepth:RecentsSection.kt:recentsSection</ID>
-    <ID>NestedControlFlowDepth:RectangularAreas.kt:RectangularAreas$paint</ID>
-    <ID>NestedControlFlowDepth:RenameSymbolDialog.kt:RenameSymbolDialog</ID>
-    <ID>NestedControlFlowDepth:RichInlineStyles.kt:appendInlines</ID>
-    <ID>NestedControlFlowDepth:RichTable.kt:RichTable</ID>
-    <ID>NestedControlFlowDepth:RichText.kt:ListBlockText</ID>
-    <ID>NestedControlFlowDepth:RowText.kt:RowText$findStartOfColumn</ID>
-    <ID>NestedControlFlowDepth:RowText.kt:RowText$startsWideCharacterAt</ID>
-    <ID>NestedControlFlowDepth:RunningPanelViewModel.kt:RunningPanelViewModel$shutdownAllSessions</ID>
-    <ID>NestedControlFlowDepth:RunningPanelViewModel.kt:RunningPanelViewModel$shutdownAllTerminals</ID>
-    <ID>NestedControlFlowDepth:RunningSidePanel.kt:RunningRow</ID>
-    <ID>NestedControlFlowDepth:RunningSidePanel.kt:RunningSection</ID>
-    <ID>NestedControlFlowDepth:RunningSidePanel.kt:RunningSidePanel</ID>
-    <ID>NestedControlFlowDepth:SaveAllDocuments.kt:anyOpenDocumentDirty</ID>
-    <ID>NestedControlFlowDepth:SaveBeforeCloseDialog.kt:SaveBeforeCloseDialog</ID>
-    <ID>NestedControlFlowDepth:ScriptActArea.kt:FailedAct</ID>
-    <ID>NestedControlFlowDepth:ScriptActRunner.kt:ScriptActRunner$collectAct</ID>
-    <ID>NestedControlFlowDepth:SearchHit.kt:outputHitsOf</ID>
-    <ID>NestedControlFlowDepth:SearchHit.kt:searchHits</ID>
-    <ID>NestedControlFlowDepth:SearchQuery.kt:escapedUnlessRegex</ID>
-    <ID>NestedControlFlowDepth:SearchReplaceReport.kt:SearchReplaceReport</ID>
-    <ID>NestedControlFlowDepth:SearchReplaceRow.kt:SearchReplaceRow</ID>
-    <ID>NestedControlFlowDepth:SearchResults.kt:FileMatchHeader</ID>
-    <ID>NestedControlFlowDepth:SearchResults.kt:searchResults</ID>
-    <ID>NestedControlFlowDepth:SearchScopeBoxes.kt:SearchScopeBoxes</ID>
-    <ID>NestedControlFlowDepth:SearchSidePanel.kt:SearchSidePanel</ID>
-    <ID>NestedControlFlowDepth:SelectionTopBar.kt:SelectionTopBar</ID>
-    <ID>NestedControlFlowDepth:SelectiveErasing.kt:SelectiveErasing$eraseCells</ID>
-    <ID>NestedControlFlowDepth:SettingsScreen.kt:SettingsScreen</ID>
-    <ID>NestedControlFlowDepth:SettingsScreen.kt:SettingsStepperRow</ID>
-    <ID>NestedControlFlowDepth:ShellSidePane.kt:ShellSidePane</ID>
-    <ID>NestedControlFlowDepth:ShellSyntax.kt:ShellScan$doubleQuoted</ID>
-    <ID>NestedControlFlowDepth:ShellSyntax.kt:ShellScan$expansion</ID>
-    <ID>NestedControlFlowDepth:SiblingLaunchCodec.kt:SiblingLaunchCodec$writeRequest</ID>
-    <ID>NestedControlFlowDepth:SiblingProotTranslation.kt:SiblingProotTranslation.ArgvOption$asBind</ID>
-    <ID>NestedControlFlowDepth:SiblingSpawnSession.kt:SiblingSpawnSession$pumpFramesIn</ID>
-    <ID>NestedControlFlowDepth:SiblingSpawnSession.kt:SiblingSpawnSession$serve</ID>
-    <ID>NestedControlFlowDepth:SidePanelBar.kt:SidePanelBar</ID>
-    <ID>NestedControlFlowDepth:SidePanelRail.kt:SidePanelRail</ID>
-    <ID>NestedControlFlowDepth:SocketProotLauncherService.kt:SocketProotLauncherService$listenIn</ID>
-    <ID>NestedControlFlowDepth:SocketProotLauncherService.kt:SocketProotLauncherService$ptySlaveOf</ID>
-    <ID>NestedControlFlowDepth:SocketProotLauncherService.kt:watchSiblingProotSpawns</ID>
-    <ID>NestedControlFlowDepth:SpaceDefaultKernelField.kt:SpaceDefaultKernelField</ID>
-    <ID>NestedControlFlowDepth:SpaceDefaultShellField.kt:SpaceDefaultShellField</ID>
-    <ID>NestedControlFlowDepth:SpaceEnvironmentsSection.kt:SpaceEnvironmentsSection</ID>
-    <ID>NestedControlFlowDepth:SpaceKernelSpec.kt:SpaceKernelSpec$kernelSpecJson</ID>
-    <ID>NestedControlFlowDepth:SpaceSettingsDialog.kt:SpaceSettingsDialog</ID>
-    <ID>NestedControlFlowDepth:SpaceVariablesEditor.kt:SpaceVariableRowFields</ID>
-    <ID>NestedControlFlowDepth:SpaceVariablesEditor.kt:SpaceVariablesEditor</ID>
-    <ID>NestedControlFlowDepth:SpacesHomeScreen.kt:SpacesHomeScreen</ID>
-    <ID>NestedControlFlowDepth:SpacesViewModel.kt:SpacesViewModel$create</ID>
-    <ID>NestedControlFlowDepth:SpacesViewModel.kt:SpacesViewModel$readSpaceSettings</ID>
-    <ID>NestedControlFlowDepth:StdioLanguageServer.kt:StdioLanguageServer.RunningServer$shutDown</ID>
-    <ID>NestedControlFlowDepth:StdioLanguageServer.kt:StdioLanguageServer.ServerPool$startServer</ID>
-    <ID>NestedControlFlowDepth:StreamFold.kt:streamTokensOf</ID>
-    <ID>NestedControlFlowDepth:SymbolRow.kt:SymbolRow</ID>
-    <ID>NestedControlFlowDepth:TabDelete.kt:rememberTabDelete</ID>
-    <ID>NestedControlFlowDepth:TabDuplicate.kt:rememberTabDuplicate</ID>
-    <ID>NestedControlFlowDepth:TabRevertToCheckpoint.kt:rememberTabRevertToCheckpoint</ID>
-    <ID>NestedControlFlowDepth:TabSaveAs.kt:rememberTabSaveAs</ID>
-    <ID>NestedControlFlowDepth:TableOfContentsSidePanel.kt:TableOfContentsSidePanel</ID>
-    <ID>NestedControlFlowDepth:TarEntryWriter.kt:TarEntryWriter$apply</ID>
-    <ID>NestedControlFlowDepth:TarZstdExtractor.kt:TarZstdExtractor$decode</ID>
-    <ID>NestedControlFlowDepth:TarZstdExtractor.kt:TarZstdExtractor$extract</ID>
-    <ID>NestedControlFlowDepth:Terminal.kt:terminalEntry</ID>
-    <ID>NestedControlFlowDepth:TerminalActionsMenu.kt:TerminalActionsMenu</ID>
-    <ID>NestedControlFlowDepth:TerminalCanvas.kt:TerminalCanvas</ID>
-    <ID>NestedControlFlowDepth:TerminalExtraKeysRow.kt:TerminalExtraKeysRow</ID>
-    <ID>NestedControlFlowDepth:TerminalLongPress.kt:detectTerminalLongPress</ID>
-    <ID>NestedControlFlowDepth:TerminalPaneScreen.kt:TerminalPaneScreen</ID>
-    <ID>NestedControlFlowDepth:TerminalPaneViewModel.kt:TerminalPaneViewModel$attach</ID>
-    <ID>NestedControlFlowDepth:TerminalReporting.kt:TerminalReporting$replyModeState</ID>
-    <ID>NestedControlFlowDepth:TerminalScrollDrag.kt:detectTerminalScrollDrag</ID>
-    <ID>NestedControlFlowDepth:TerminalSelectionHandles.kt:SelectionHandle</ID>
-    <ID>NestedControlFlowDepth:TerminalSelectionToolbar.kt:TerminalSelectionToolbar</ID>
-    <ID>NestedControlFlowDepth:TerminalSelectionToolbar.kt:rememberTerminalClipboardPaste</ID>
-    <ID>NestedControlFlowDepth:TocNumbering.kt:prefixFor</ID>
-    <ID>NestedControlFlowDepth:WorkspaceLinkUriHandler.kt:WorkspaceLinksFollowed</ID>
     <ID>NoAbbreviatedNames:BaseSpaceInstaller.kt:BaseSpaceInstaller.Companion$SHEBANG_EXEC_PATH</ID>
     <ID>NoAbbreviatedNames:BoundedSpaceShell.kt:boundedShellArgs</ID>
     <ID>NoAbbreviatedNames:CellCodeId.kt:CellCodeId$str</ID>
@@ -416,201 +177,19 @@
     <ID>NoAbbreviatedNames:SpaceRuntime.kt:SpaceRuntime$execProcessBuilder</ID>
     <ID>NoAbbreviatedNames:SpaceStartupScript.kt:startupScriptArgs</ID>
     <ID>NoAbbreviatedNames:StdioLanguageServer.kt:StdioLanguageServer.PositionRequests$params</ID>
-    <ID>NoElse:ActiveTabReload.kt:else</ID>
-    <ID>NoElse:ActiveTabSave.kt:else</ID>
-    <ID>NoElse:AppIconRow.kt:else</ID>
-    <ID>NoElse:ByteSizeText.kt:else -&gt; oneDecimal(bytes / (BYTES_PER_STEP * BYTES_PER_STEP), "MB")</ID>
-    <ID>NoElse:CatalogInstallsSection.kt:else</ID>
-    <ID>NoElse:CatalogInstallsSection.kt:else -&gt; "$INSTALLED_LABEL · $version - not a version ${entry.consumerName} accepts"</ID>
-    <ID>NoElse:CatalogInstallsViewModel.kt:CatalogInstallsViewModel$else</ID>
-    <ID>NoElse:CellCompletions.kt:else</ID>
-    <ID>NoElse:CellExecution.kt:CellExecution$else</ID>
-    <ID>NoElse:CellExecutions.kt:else</ID>
-    <ID>NoElse:CellReveal.kt:else</ID>
-    <ID>NoElse:CellReveal.kt:else -&gt; it</ID>
-    <ID>NoElse:CellRunRange.kt:else</ID>
-    <ID>NoElse:CellSignatureHelp.kt:else</ID>
-    <ID>NoElse:CharacterPlacement.kt:CharacterPlacement$else</ID>
-    <ID>NoElse:CharacterWidth.kt:CharacterWidth$else</ID>
-    <ID>NoElse:CharacterWidth.kt:CharacterWidth$else -&gt; 1</ID>
-    <ID>NoElse:CharacterWidth.kt:CharacterWidth$else -&gt; return true</ID>
-    <ID>NoElse:ChoiceSegments.kt:else</ID>
-    <ID>NoElse:ColorCommands.kt:ColorCommands$else</ID>
-    <ID>NoElse:ColorCommands.kt:ColorCommands$else -&gt; return false</ID>
-    <ID>NoElse:CompletionPopupPosition.kt:CompletionPopupPosition$else -&gt; above</ID>
-    <ID>NoElse:CompletionQuery.kt:else</ID>
-    <ID>NoElse:ConsoleOutputArrival.kt:else</ID>
-    <ID>NoElse:ConsoleViewModel.kt:else -&gt; ExecutionStatus.STOPPED_OK</ID>
-    <ID>NoElse:CursorAddressing.kt:CursorAddressing$else -&gt; return false</ID>
-    <ID>NoElse:DebuggerPanel.kt:else</ID>
-    <ID>NoElse:DeviceControlString.kt:DeviceControlString$else -&gt; Unit</ID>
-    <ID>NoElse:DeviceControlString.kt:DeviceControlString$else -&gt; collectOrOverflow(codePoint)</ID>
-    <ID>NoElse:DiagnosticsSection.kt:else</ID>
-    <ID>NoElse:DiagnosticsViewModel.kt:DiagnosticsViewModel$else</ID>
-    <ID>NoElse:DocumentOpeners.kt:else</ID>
-    <ID>NoElse:EditorBottomBar.kt:else</ID>
-    <ID>NoElse:EditorBottomBar.kt:else -&gt; EditorBottomBar.KERNEL</ID>
-    <ID>NoElse:EditorBottomBars.kt:else</ID>
-    <ID>NoElse:EditorContent.kt:else</ID>
-    <ID>NoElse:EditorContent.kt:else -&gt; { // Computed once for the whole list rather than per cell: `selectedCellIds` walks the cells // to find both ends, and asking it inside the item lambda would make drawing the notebook // quadratic in its length. val marked = state.selectedCellIds.toSet() // Walks the whole notebook, so it is computed once for the list rather than per item - // asking inside the item lambda would make drawing a notebook quadratic in its length. val onScreen = state.cellsOnScreen // Numbered once for the whole notebook rather than per cell, for the reason the two above // are: the numbers are the *document's* - one running counter over every heading - so asking // inside the item lambda would be both wrong and quadratic. Keyed by cell, so a heading a // code cell printed is counted but leaves no prefix for a markdown cell to draw. val headingPrefixes = tocHeadings.map { it.cellId }.zip(tocHeadings.tocPrefixes(tocNumbering)).toMap() // The `.jp-Cell:focus` selector as a flag: whether the head cell's frame itself owns focus, // rather than one of its descendants - a `⋮` focused inside it also surfaces chord events // here, and upstream's `Enter` binding means the frame alone (`tracker.json:447`). var frameOwnsFocus by remember { mutableStateOf(false) } // `focusActiveCell`'s precondition as the one function: `requestFocus` throws on a requester // nothing has attached, so the ask stands down on a head the list has not composed. val requestHeadFocus = { if (listState.composesCell(state.selectedCellId)) headFocus.requestFocus() } // The remembered halves of the key dispatch - see [NotebookKeyState]. val keyState = remember { NotebookKeyState() } // `focusActiveCell` (`packages/notebook/src/actions.tsx:2585`): the head moves and focus // follows it, so command mode's keys always have their owner. `selecting` is also a key, // so the frame takes focus back the moment marking ends. The scroll half rides with it, // `handleState`'s `scrollToItem` on every active-cell change: a run's advance can land the // head on a cell the list has not composed, where the bare ask would find no frame to aim // at - and unlike a keyed move, no `headMovesByKey` count re-asks it afterwards. LaunchedEffect(state.selectedCellId, state.mode, state.selecting) { if (state.commandFocusMayMove()) { state.scrollKeyMovedHead(onScreen, listState) { requestHeadFocus() } } } // `handleState`'s scroll half (`actions.tsx`'s `NotebookActions.handleState` → // `scrollToItem(…, 'auto', …)`): a *key* moved the head, so it is scrolled in if not // already fully on screen - 'auto' is a minimal align, which is the same `isFullyVisible` // guard the search scroll keeps. The refocus then asks *after* the scroll resolves: the // far jumps (`Shift End`, a heading leap) land on a cell the list had not composed when // the focus-following effect above ran, which left every later key landing nowhere. LaunchedEffect(state.headMovesByKey) { state.scrollKeyMovedHead(onScreen, listState) { requestHeadFocus() } } // **Beside the notebook, never instead of it** - see [EditorUiState.saveFailure]. A failure to // save is a state that goes on being true, so it is a banner over the document rather than // the snackbar an export's outcome gets, and there is nothing to remember having shown. Column(modifier = modifier.fillMaxSize()) { state.saveFailure?.let { SaveFailureBanner(it) } LazyColumn( state = listState, // `testTagsAsResourceId` on the list, as the launcher and terminal surfaces set it: // the head frame's tag rides the accessibility dump a flow or a `uiautomator` capture // reads, which is how the focus owner is named from outside the app. modifier = Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }.onPreviewKeyEvent { event -&gt; // The row's selector as the site answers it: the mode, `.jp-Cell:focus` as // `frameOwnsFocus`, and the head cell's kind for `.jp-MarkdownCell:focus` - the head // frame is the only focusable cell in command mode, so its kind is the focused // cell's kind whenever `frameOwnsFocus` holds. val context = NotebookKeyContext( state.mode, frameOwnsFocus, state.cells.firstOrNull { it.id == state.selectedCellId }?.kind, ) dispatchNotebookKey(event, context, keyState, requestHeadFocus, onNotebookChord) }, ) { // contentType as well as key: a code cell and a markdown cell compose to very different // trees, and telling the list so lets it reuse each kind against its own pool instead of // rebuilding whenever the two alternate. itemsIndexed(onScreen, key = { _, cell -&gt; cell.id }, contentType = { _, cell -&gt; cell.kind }) { at, cell -&gt; EditorCell( cell = cell, outputs = state.outputs[cell.id].orEmpty(), inputRequest = state.inputRequests[cell.id], executionCount = state.executionCounts[cell.id], sourceRevision = state.sourceRevisions[cell.id] ?: 0, execution = state.executionOf(cell.id), canPaste = state.clipboard.isNotEmpty(), selected = state.selectedCellId == cell.id, // Null unless a run is being marked, which is what keeps the tick and the `⋮` from // ever being on screen together. The position is 1-based and is the screen reader's, // not the eye's - see [CellMark]. mark = if (state.selecting) CellMark(cell.id in marked, position = at + 1) else null, markedCount = marked.size, // The reference's rule, read literally: the tint is on the cell node and the active // cell only joins it once the run holds more than one - `jp-mod-multiSelected` is // added at `count &gt; 1` (`packages/notebook/src/widget.ts:2763-2765`). tinted = marked.size &gt; 1 &amp;&amp; cell.id in marked, mode = state.mode, onRun = { onRunCell(cell) }, onStop = onStopCell, onAnswerInput = { answer -&gt; onAnswerInput(cell.id, answer) }, onSourceEdited = { source -&gt; onEditCell(cell.id, source) }, completionsAt = completionsAt, hoverAt = hoverAt, signatureHelpAt = signatureHelpAt, // The asks can only answer while a session stands - `cellActionItems`'s own rule // about promising nothing that cannot come back. inspectionOffered = state.kernelConnected, onCellAction = { action, editor -&gt; onCellAction(cell.id, action, editor) }, onFocusChanged = { focused -&gt; onCellFocusChanged(cell.id, focused) }, onToggleSelected = { onToggleSelected(cell.id) }, // Rendered unless somebody opened this one - see [MarkdownEditing]. Read from the state // rather than remembered in the cell, because a run has to be able to close the editor. markdownRendered = state.isMarkdownRendered(cell.id), // Only the cell a tap asked for - a command that unrenders leaves the caret alone. markdownTakesCaret = state.markdownTakingCaret == cell.id, onMarkdownEditRequested = { onMarkdownEditRequested(cell.id) }, // Only ever non-zero on a collapsed heading, which is the reference's own condition for // drawing the row at all (`packages/cells/src/widget.ts:2424-2427`). hiddenBelow = if (cell.headingCollapsed) state.headingSectionOf(cell.id).size else 0, // One flag for the whole notebook and all three cell types, which is what the command // is: `toggleAllLineNumbers` writes code, markdown and raw together. lineNumbersShown = lineNumbersShown, codeFontSizeSp = codeFontSizeSp, wrapEnabled = wrapEnabled, completionEnabled = completionEnabled, breakpoints = state.breakpointsByCellId[cell.id].orEmpty(), // The language server's own marks - see [EditorUiState.diagnosticsByCellId]. diagnostics = state.diagnosticsByCellId[cell.id].orEmpty(), onGutterTap = { line -&gt; onToggleBreakpoint(cell.id, line) }, onGutterLongPress = { line -&gt; conditionPrompt = cell.id to line }, stoppedLine = state.stoppedLineOf(cell.id), headingPrefix = headingPrefixes[cell.id].orEmpty(), // Per cell rather than sliced once for the list, unlike the numbers above: a cell's // matches depend only on that cell - see [searchHighlightOf]. search = state.searchHighlightOf(cell.id), outputSearch = state.outputSearchHighlightsOf(cell.id), autoClosingBrackets = autoClosingBrackets, indentUnit = indentUnit, cellInput = cellInput, // A pending jump names exactly one cell, so the state's landing is filtered to it // before it is handed down - every other cell's field sees null and does nothing. caretLanding = state.caretLanding?.takeIf { it.cellId == cell.id }, onCaretLanded = onCaretLanded, // The chord's caret ask names exactly one cell, filtered the way `caretLanding` is. takesCaret = state.cellTakingCaret == cell.id, onCaretTaken = onCaretTaken, modifier = Modifier // `tabIndex="0"` on the active cell alone (`widget.ts:2734-2750`): only the head's // frame is a focus target, so the keyboard's focus walk reaches one surface. .then( if (cell.id == state.selectedCellId) { Modifier.headCellFrame( headFocus, onFocus = { self -&gt; frameOwnsFocus = self }, // `_evtFocusIn`: focus entering the cell selects it into command mode. onEnter = { onCellFrameFocused(cell.id) }, ) } else { Modifier }, ) // `_evtMouseDown` (`widget.ts:3565-3600`): a press the children did not take lands // on the cell, which is the same activate the focus report makes - except the // tap on the already-head's chrome asks the focus directly, there being no // selection change left to follow. .cellChromeTap(enabled = !state.selecting, cellId = cell.id) { if (cell.id == state.selectedCellId) requestHeadFocus() else onCellFrameFocused(cell.id) }, ) } item(key = ADD_CELL_FOOTER_KEY, contentType = ADD_CELL_FOOTER_KEY) { AddCellFooter(onAdd = onAddCell) } } } }</ID>
-    <ID>NoElse:EditorModalBacks.kt:else</ID>
-    <ID>NoElse:EditorNotebookKeys.kt:else</ID>
-    <ID>NoElse:EditorScreen.kt:else</ID>
-    <ID>NoElse:EditorTopBars.kt:else</ID>
-    <ID>NoElse:EditorUiState.kt:else</ID>
-    <ID>NoElse:EditorViewModel.kt:EditorViewModel$else</ID>
-    <ID>NoElse:EditorViewModel.kt:EditorViewModel$else -&gt; state</ID>
-    <ID>NoElse:EnvironmentRow.kt:else</ID>
-    <ID>NoElse:EnvironmentsSidePanel.kt:else</ID>
-    <ID>NoElse:EnvironmentsSidePanel.kt:else -&gt; EnvironmentGroups(environments, projects, state.create, viewModel)</ID>
-    <ID>NoElse:EscapeDispatch.kt:EscapeDispatch$else</ID>
-    <ID>NoElse:EscapeDispatch.kt:EscapeDispatch$else -&gt; Unit</ID>
-    <ID>NoElse:EscapeDispatch.kt:EscapeDispatch$else -&gt; { applyCommand(codePoint) EscapeState.Ground }</ID>
-    <ID>NoElse:EscapeParameters.kt:EscapeParameters$else</ID>
-    <ID>NoElse:EscapeParameters.kt:EscapeParameters$else -&gt; false</ID>
-    <ID>NoElse:EscapeParser.kt:EscapeParser$else</ID>
-    <ID>NoElse:EscapeParser.kt:EscapeParser$else -&gt; EscapeState.Ground</ID>
-    <ID>NoElse:EscapeParser.kt:EscapeParser$else -&gt; Unit</ID>
-    <ID>NoElse:EscapeParser.kt:EscapeParser$else -&gt; applyFinalByte(codePoint)</ID>
-    <ID>NoElse:EscapeParser.kt:EscapeParser$else -&gt; edits.apply(codePoint, parameters)</ID>
-    <ID>NoElse:EscapeParser.kt:EscapeParser$else -&gt; { if (codePoint == SECONDARY_ATTRIBUTES) reporting.replySecondaryAttributes() EscapeState.Ground }</ID>
-    <ID>NoElse:EscapeParser.kt:EscapeParser$else -&gt; { switches.applyPrivate(codePoint, parameters) EscapeState.Ground }</ID>
-    <ID>NoElse:ExplorerScreen.kt:else</ID>
-    <ID>NoElse:ExplorerViewModel.kt:ExplorerViewModel$else</ID>
-    <ID>NoElse:FileEditorScreen.kt:else</ID>
-    <ID>NoElse:FileSaveConflict.kt:else</ID>
-    <ID>NoElse:GlyphStyle.kt:else</ID>
-    <ID>NoElse:GlyphStyle.kt:else -&gt; null</ID>
-    <ID>NoElse:GraphicRendition.kt:RenditionWalk$else</ID>
-    <ID>NoElse:GraphicRendition.kt:RenditionWalk$else -&gt; Unit</ID>
-    <ID>NoElse:GraphicRendition.kt:RenditionWalk$else -&gt; effect</ID>
-    <ID>NoElse:GraphicRendition.kt:RenditionWalk$else -&gt; effect = effectAfter(code)</ID>
-    <ID>NoElse:GridReflow.kt:GridReflow$else</ID>
-    <ID>NoElse:GridSelection.kt:GridSelection$else</ID>
-    <ID>NoElse:GutterPress.kt:else</ID>
-    <ID>NoElse:InterpreterRow.kt:else</ID>
-    <ID>NoElse:KernelIndicator.kt:else</ID>
-    <ID>NoElse:KernelPickerDialog.kt:else</ID>
-    <ID>NoElse:KernelStatus.kt:else</ID>
-    <ID>NoElse:KernelStatus.kt:else -&gt; KernelStatus.NO_KERNEL</ID>
-    <ID>NoElse:LauncherScreen.kt:else</ID>
-    <ID>NoElse:LauncherViewModel.kt:LauncherViewModel$else</ID>
-    <ID>NoElse:LicencesScreen.kt:else</ID>
-    <ID>NoElse:LicencesViewModel.kt:LicencesViewModel$else</ID>
-    <ID>NoElse:LineDrawingCharset.kt:LineDrawingCharset$else</ID>
-    <ID>NoElse:MainActivity.kt:MainActivity$else</ID>
-    <ID>NoElse:MainAreaCloseGate.kt:else</ID>
-    <ID>NoElse:MainAreaTab.kt:else</ID>
-    <ID>NoElse:MainAreaTab.kt:else -&gt; Icons.AutoMirrored.Filled.InsertDriveFile</ID>
-    <ID>NoElse:MainAreaTabStrip.kt:else</ID>
-    <ID>NoElse:MainAreaTabStrip.kt:else -&gt; "Back to " + ( beneath.documentIn(openDocuments)?.path?.substringAfterLast('/') ?: liveTabTitles[beneath] ?: beneath.mainAreaTabTitle(liveDocumentPaths) )</ID>
-    <ID>NoElse:MainAreaTabs.kt:else -&gt; error( "mainAreaTabTitle: $this is not a main-area key " + "(Editor|FileEditor|ContributedDocument|Terminal|Console|Launcher|Settings|Licences)", )</ID>
-    <ID>NoElse:MainAreaTabs.kt:else -&gt; null</ID>
-    <ID>NoElse:MatchPreview.kt:else</ID>
-    <ID>NoElse:ModeSwitching.kt:ModeSwitching$else</ID>
-    <ID>NoElse:ModeSwitching.kt:ModeSwitching$else -&gt; Unit</ID>
-    <ID>NoElse:Navigation.kt:else</ID>
-    <ID>NoElse:NotebookCellRuns.kt:NotebookCellRuns$else</ID>
-    <ID>NoElse:NotebookCollapsibleRegion.kt:else -&gt; (scrolledPx / stripPx).coerceIn(0f, 1f)</ID>
-    <ID>NoElse:NotebookCompletion.kt:else</ID>
-    <ID>NoElse:NotebookExport.kt:NotebookExport$else -&gt; "Could not export: ${failure.message ?: failure::class.simpleName}"</ID>
-    <ID>NoElse:NotebookExport.kt:else</ID>
-    <ID>NoElse:NotebookKernel.kt:NotebookKernel$else</ID>
-    <ID>NoElse:NotebookKernelPicker.kt:NotebookKernelPicker$else</ID>
-    <ID>NoElse:NotebookKeymap.kt:NotebookChord$else</ID>
-    <ID>NoElse:NotebookKeymap.kt:else</ID>
-    <ID>NoElse:NotebookRename.kt:NotebookRename$else -&gt; synced.cellSourcesAfterEdits(edits) ?.let { RenameAnswer.Renamed(it, live.associate { cell -&gt; cell.id to cell.source }) } ?: RenameAnswer.Refused(NOT_APPLIED)</ID>
-    <ID>NoElse:NotebookSaveConflict.kt:else</ID>
-    <ID>NoElse:OperatingSystemCommand.kt:OperatingSystemCommand$else</ID>
-    <ID>NoElse:OperatingSystemCommand.kt:OperatingSystemCommand$else -&gt; EscapeState.Ground</ID>
-    <ID>NoElse:OperatingSystemCommand.kt:OperatingSystemCommand$else -&gt; Unit</ID>
-    <ID>NoElse:PackedText.kt:else</ID>
-    <ID>NoElse:PartBorder.kt:else</ID>
-    <ID>NoElse:PathCrumbs.kt:else</ID>
-    <ID>NoElse:RecentsSection.kt:else</ID>
-    <ID>NoElse:RecentsSection.kt:else -&gt; recents + HEADING_AND_DIVIDER</ID>
-    <ID>NoElse:RecentsViewModel.kt:RecentsViewModel$else</ID>
-    <ID>NoElse:RectangularAreas.kt:RectangularAreas$else</ID>
-    <ID>NoElse:RectangularAreas.kt:RectangularAreas$else -&gt; Unit</ID>
-    <ID>NoElse:RectangularAttributes.kt:RectangularAttributes$else</ID>
-    <ID>NoElse:RelativeTime.kt:else -&gt; updatedAt.atZone(zone).format(dayFormatter)</ID>
-    <ID>NoElse:RenameSymbolDialog.kt:else</ID>
-    <ID>NoElse:ReplaceAllMessages.kt:else</ID>
-    <ID>NoElse:RowRing.kt:RowRing$else</ID>
-    <ID>NoElse:RowRing.kt:RowRing$else -&gt; shift</ID>
-    <ID>NoElse:RowText.kt:RowText$else</ID>
-    <ID>NoElse:RunningSidePanel.kt:else</ID>
-    <ID>NoElse:RunningSidePanel.kt:else -&gt; Icons.AutoMirrored.Filled.InsertDriveFile</ID>
-    <ID>NoElse:SaveBeforeCloseGate.kt:else</ID>
-    <ID>NoElse:ScreenBuffers.kt:ScreenBuffers$else</ID>
-    <ID>NoElse:ScreenEditing.kt:ScreenEditing$else -&gt; Unit</ID>
-    <ID>NoElse:ScreenEditing.kt:ScreenEditing$else -&gt; return false</ID>
-    <ID>NoElse:ScrollMargins.kt:ScrollMargins$else</ID>
-    <ID>NoElse:ScrollMargins.kt:ScrollMargins$else -&gt; Unit</ID>
-    <ID>NoElse:SearchOptionToggles.kt:else</ID>
-    <ID>NoElse:SearchReplaceReport.kt:else</ID>
-    <ID>NoElse:SearchReplaceRow.kt:else</ID>
-    <ID>NoElse:SearchResults.kt:else</ID>
-    <ID>NoElse:SearchScopeBoxes.kt:else</ID>
-    <ID>NoElse:SearchSidePanel.kt:else</ID>
-    <ID>NoElse:SelectiveErasing.kt:SelectiveErasing$else</ID>
-    <ID>NoElse:SelectiveErasing.kt:SelectiveErasing$else -&gt; Unit</ID>
-    <ID>NoElse:SelectiveErasing.kt:SelectiveErasing$else -&gt; return</ID>
-    <ID>NoElse:SgrText.kt:SgrReader$else</ID>
-    <ID>NoElse:SheetStatusBarFollowsTheme.kt:else</ID>
-    <ID>NoElse:ShellSidePane.kt:else</ID>
-    <ID>NoElse:SidePanel.kt:else</ID>
-    <ID>NoElse:SidePanelBar.kt:else</ID>
-    <ID>NoElse:SignatureHelpQuery.kt:else</ID>
-    <ID>NoElse:SpaceDefaultKernelField.kt:else -&gt; choices.firstOrNull { it.name == selected }?.displayName ?: missingKernelLabel(selected)</ID>
-    <ID>NoElse:SpaceDefaultShellField.kt:else -&gt; choices.firstOrNull { it.id == selected }?.name ?: missingShellLabel(catalogNameOf(selected))</ID>
-    <ID>NoElse:SpaceEnvironmentsSection.kt:else -&gt; environments.forEach { EnvironmentRow(it, onRegister) }</ID>
-    <ID>NoElse:SpaceSettingsDialog.kt:else -&gt; Result.failure(IllegalArgumentException("thread cap '$trimmed'; expected $THREAD_CAP_RANGE or blank"))</ID>
-    <ID>NoElse:SpaceVariableRow.kt:else</ID>
-    <ID>NoElse:SpacesHome.kt:else</ID>
-    <ID>NoElse:SpacesHomeScreen.kt:else</ID>
-    <ID>NoElse:SymbolRow.kt:else</ID>
-    <ID>NoElse:TableOfContentsSidePanel.kt:else</ID>
-    <ID>NoElse:Terminal.kt:else</ID>
-    <ID>NoElse:TerminalCanvas.kt:else</ID>
-    <ID>NoElse:TerminalColors.kt:TerminalColors.Companion$else</ID>
-    <ID>NoElse:TerminalColors.kt:TerminalColors.Companion$else -&gt; return PARSE_FAILED</ID>
-    <ID>NoElse:TerminalCursor.kt:TerminalCursor$else</ID>
-    <ID>NoElse:TerminalEmulator.kt:TerminalEmulator$else</ID>
-    <ID>NoElse:TerminalEmulator.kt:TerminalEmulator$else -&gt; parser.start()</ID>
-    <ID>NoElse:TerminalEmulator.kt:TerminalEmulator$else -&gt; return false</ID>
-    <ID>NoElse:TerminalEmulator.kt:TerminalEmulator.Companion$else</ID>
-    <ID>NoElse:TerminalExtraKeysRow.kt:else</ID>
-    <ID>NoElse:TerminalExtraKeysRow.kt:else -&gt; label</ID>
-    <ID>NoElse:TerminalGrid.kt:GridCursor.Companion$else</ID>
-    <ID>NoElse:TerminalGrid.kt:TerminalGrid$else</ID>
-    <ID>NoElse:TerminalGrid.kt:TerminalGrid$else -&gt; style.effect and bits.inv()</ID>
-    <ID>NoElse:TerminalKeyEncoding.kt:else</ID>
-    <ID>NoElse:TerminalKeyEncoding.kt:else -&gt; char.toString()</ID>
-    <ID>NoElse:TerminalKeyEncoding.kt:else -&gt; null</ID>
-    <ID>NoElse:TerminalKeyEncoding.kt:else -&gt; return null</ID>
-    <ID>NoElse:TerminalLongPress.kt:else -&gt; null</ID>
-    <ID>NoElse:TerminalModifierLatch.kt:TerminalModifierLatch$else</ID>
-    <ID>NoElse:TerminalPaneScreen.kt:else</ID>
-    <ID>NoElse:TerminalPaneViewModel.kt:TerminalPaneViewModel$else</ID>
-    <ID>NoElse:TerminalPaneViewModel.kt:TerminalPaneViewModel$else -&gt; moveTopRow()</ID>
-    <ID>NoElse:TerminalReporting.kt:TerminalReporting$else</ID>
-    <ID>NoElse:TerminalReporting.kt:TerminalReporting$else -&gt; DecMode.ofCode(mode)?.let { if (screen.modes.isSet(it)) SET else RESET } ?: UNRECOGNISED</ID>
-    <ID>NoElse:TerminalReporting.kt:TerminalReporting$else -&gt; Unit</ID>
-    <ID>NoElse:TerminalReporting.kt:TerminalReporting$else -&gt; return false</ID>
-    <ID>NoElse:TerminalRow.kt:TerminalRow$else</ID>
-    <ID>NoElse:TerminalScrollDrag.kt:else</ID>
-    <ID>NoElse:TerminalSelectionHandles.kt:else</ID>
-    <ID>NoElse:TerminalSelectionToolbar.kt:else</ID>
-    <ID>NoElse:TerminalTextSelection.kt:TerminalTextSelection$else</ID>
-    <ID>NoElse:TerminalTextSelection.kt:TerminalTextSelection$else -&gt; row != endRow || column &lt;= endColumn</ID>
-    <ID>NoElse:TerminalTextSelection.kt:TerminalTextSelector$else</ID>
-    <ID>NoElse:Twistie.kt:else</ID>
-    <ID>NoElse:Utf8Decoder.kt:Utf8Decoder$else</ID>
-    <ID>NoElse:Utf8Decoder.kt:Utf8Decoder$else -&gt; 0</ID>
-    <ID>NoElse:Utf8Decoder.kt:Utf8Decoder$else -&gt; Utf8Result.Decoded(codePoint)</ID>
-    <ID>NoElse:WorkspaceReplace.kt:WorkspaceReplace$else</ID>
-    <ID>NoElse:WorkspaceReplaceAll.kt:else</ID>
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
     <ID>NoNameShadowing:ContributedDocument.kt:{ ContributedDocumentPane(it, document.path, host) }</ID>
     <ID>NoNameShadowing:ContributedDocument.kt:{ it.id == document.contributionId }</ID>
     <ID>NoNameShadowing:Navigation.kt:{ backStack.openRunningSession(it, orderedTabs, openDocument) }</ID>
@@ -621,7 +200,6 @@
     <ID>NoNameShadowing:SpaceSettingsDialog.kt:{ it == null }</ID>
     <ID>OneDotPerExpression:ActionRowPlacement.kt:currentWindowAdaptiveInfoV2().windowSizeClass.isWidthAtLeastBreakpoint(MEDIUM_WIDTH_DP)</ID>
     <ID>OneDotPerExpression:ActiveTabReload.kt:document?.dirty?.value</ID>
-    <ID>OneDotPerExpression:ActiveTabReload.kt:modifier .size(width = TRAILING_SLOT_WIDTH, height = height) .semantics { contentDescription = "Reload tab: $title" } .clickable(enabled = document != null, role = Role.Button) { if (document?.dirty?.value == true) asking = true else document?.reloadFromDisk() }</ID>
     <ID>OneDotPerExpression:ActiveTabSave.kt:document?.dirty?.collectAsStateWithLifecycle()</ID>
     <ID>OneDotPerExpression:ActiveTabSave.kt:modifier .size(width = TRAILING_SLOT_WIDTH, height = height) .semantics { contentDescription = "Save tab: $title" } .clickable(enabled = dirty, role = Role.Button) { document?.let { it.saveNow { onSaved(it) } } }</ID>
     <ID>OneDotPerExpression:ActiveTerminals.kt:ActiveTerminals$liveBySpace.map { spaces -&gt; spaces.values.sumOf { it.size } }.distinctUntilChanged()</ID>
@@ -708,8 +286,6 @@
     <ID>OneDotPerExpression:CatalogInstallsViewModel.kt:CatalogInstallsViewModel$row.entry.id</ID>
     <ID>OneDotPerExpression:CatalogInstallsViewModel.kt:CatalogInstallsViewModel$spaceShell.run(spaceId, entry.probeScript(), CATALOG_PROBE_TIMEOUT) .filterIsInstance&lt;SpaceShellEvent.Output&gt;() .map { it.line } .toList()</ID>
     <ID>OneDotPerExpression:CatalogInstallsViewModel.kt:CatalogInstallsViewModel$spaceShell.run(spaceId, script, CATALOG_INSTALL_TIMEOUT).collect { event -&gt; when (event) { is SpaceShellEvent.Output -&gt; { lines += event.line updateRow(entryId) { it.copy(install = CatalogInstallState.Running(lines.toList())) } } is SpaceShellEvent.Finished -&gt; exitCode = event.exitCode } }</ID>
-    <ID>OneDotPerExpression:CatalogInstallsViewModel.kt:CatalogInstallsViewModel$state.rows.map { row -&gt; if (row.entry.id == entryId) change(row) else row }</ID>
-    <ID>OneDotPerExpression:CatalogInstallsViewModel.kt:CatalogInstallsViewModel$state.rows.map { row -&gt; if (row.install is CatalogInstallState.Running) row.copy(install = CatalogInstallState.Idle) else row }</ID>
     <ID>OneDotPerExpression:CellActionPresentation.kt:currentWindowAdaptiveInfoV2().windowSizeClass.isWidthAtLeastBreakpoint(MEDIUM_WIDTH_DP)</ID>
     <ID>OneDotPerExpression:CellCompletions.kt:completions.query.code</ID>
     <ID>OneDotPerExpression:CellCompletions.kt:completions.result.matches</ID>
@@ -718,7 +294,6 @@
     <ID>OneDotPerExpression:CellCompletions.kt:match.insert.length</ID>
     <ID>OneDotPerExpression:CellCompletions.kt:palette.syntax.plain</ID>
     <ID>OneDotPerExpression:CellCompletions.kt:result.matches.isEmpty()</ID>
-    <ID>OneDotPerExpression:CellCompletions.kt:snapshotFlow { if (focused.value) queryFor(state) else null } .distinctUntilChanged() .collectLatest { query -&gt; completions.value = null if (query == null) return@collectLatest // The debounce, and cancelled by the next keystroke rather than racing it. delay(SETTLE_MILLIS) val result = askKernel(query.code, query.cursorOffset) completions.value = if (result.matches.isEmpty()) null else CellCompletions(query, result) }</ID>
     <ID>OneDotPerExpression:CellCompletions.kt:state.text.length</ID>
     <ID>OneDotPerExpression:CellCompletions.kt:state.text.toString()</ID>
     <ID>OneDotPerExpression:CellDiagnostic.kt:diagnostic.source?.let { "$at ($it)" }</ID>
@@ -794,11 +369,11 @@
     <ID>OneDotPerExpression:CellRevealScroll.kt:state.search?.currentHitCellId</ID>
     <ID>OneDotPerExpression:CellRevealScroll.kt:state.search?.hits</ID>
     <ID>OneDotPerExpression:CellRunRange.kt:selectedCellIds.toSet().let { marked -&gt; cells.filter { it.id in marked } }</ID>
-    <ID>OneDotPerExpression:CellRunRange.kt:started.cells.getOrNull(head + 1)</ID>
+    
     <ID>OneDotPerExpression:CellRunRange.kt:started.cells.indexOfFirst { it.id == started.selectedCellId }</ID>
     <ID>OneDotPerExpression:CellRunRange.kt:started.cells.toMutableList().apply { add(head + 1, Cell(newId, CellKind.CODE, "")) }</ID>
     <ID>OneDotPerExpression:CellRunRange.kt:started.copy( cells = started.cells.toMutableList().apply { add(head + 1, Cell(newId, CellKind.CODE, "")) }, selectedCellId = newId, cellTakingCaret = newId, mode = CellMode.COMMAND, dirty = true, // A cell inserted under a collapsed heading lands inside the folded section - `expandParent` // follows every active-cell change (`notebook-extension/src/index.ts:2871-2873`). ).withCellRevealed(newId)</ID>
-    <ID>OneDotPerExpression:CellRunRange.kt:started.withCellSelected(next.id).withCellRevealed(next.id).copy(mode = CellMode.COMMAND)</ID>
+    
     <ID>OneDotPerExpression:CellScrollTarget.kt:cellsOnScreen.indexOfFirst { it.id == selectedCellId }.takeIf { it &gt;= 0 }</ID>
     <ID>OneDotPerExpression:CellSearchHighlight.kt:marks.current?.let { addStyle(styles.current, it.first, it.last + 1) }</ID>
     <ID>OneDotPerExpression:CellSearchHighlight.kt:marks.matches.forEach { addStyle(styles.match, it.first, it.last + 1) }</ID>
@@ -821,7 +396,6 @@
     <ID>OneDotPerExpression:CellSignatureHelp.kt:signature.label.substring(offsets.second)</ID>
     <ID>OneDotPerExpression:CellSignatureHelp.kt:signature.parameters.getOrNull(paramIndex) ?.let { parameter -&gt; parameter.labelRange ?: regexOffsets(signature.label, parameter.label) }</ID>
     <ID>OneDotPerExpression:CellSignatureHelp.kt:signature.parameters.getOrNull(signature.activeParameter ?: help.activeParameter) ?.documentation?.let { MarkupBody(it) }</ID>
-    <ID>OneDotPerExpression:CellSignatureHelp.kt:snapshotFlow { if (focused.value) state.text.toString() to state.selection.end else null }.distinctUntilChanged().collectLatest { frame -&gt; if (frame == null) { armed = false previous = null signatureHelp.value = null return@collectLatest } val (code, caret) = frame val typedChar = previous?.let { typedCharBetween(it, code, caret) } val query = signatureHelpQueryAt( code, caret, highlighter.spansOf(code), armed, typedChar, ) previous = code if (query == null) { armed = false signatureHelp.value = null return@collectLatest } armed = true // `parameterHintsModel.DEFAULT_DELAY` - the measured 120ms between keystroke and ask. delay(ASK_DELAY_MILLIS) val help = askServer(query.code, query.cursorOffset) signatureHelp.value = help?.let { CellSignatureHelp(query, it) } // `doTrigger`'s own rule: an empty reply cancels the hints - the next char must re-arm. if (help == null) armed = false }</ID>
     <ID>OneDotPerExpression:CellSignatureHelp.kt:state.selection.end</ID>
     <ID>OneDotPerExpression:CellSignatureHelp.kt:state.text.toString()</ID>
     <ID>OneDotPerExpression:CellSourceTracking.kt:snapshotFlow { state.text.toString() } .drop(1) .debounce(EDIT_REPORT_MILLIS) .collect(report)</ID>
@@ -899,7 +473,7 @@
     <ID>OneDotPerExpression:DebuggerPanel.kt:modifier.fillMaxWidth().fillMaxHeight(SHEET_HEIGHT_FRACTION)</ID>
     <ID>OneDotPerExpression:DebuggerPanel.kt:modifier.fillMaxWidth().padding(Spacing.lg)</ID>
     <ID>OneDotPerExpression:DebuggerPanel.kt:stack.frames.firstOrNull()?.id</ID>
-    <ID>OneDotPerExpression:DebuggerPanel.kt:stack.frames.forEach { frame -&gt; Text( text = "${frame.name} — line ${frame.line}", style = MaterialTheme.typography.bodyMedium, color = if (frame.id == selectedFrameId) MaterialTheme.colorScheme.primary else Color.Unspecified, modifier = Modifier .fillMaxWidth() .clickable { selectedFrameId = frame.id scope.launch { onSelectFrame(frame.id) } } .padding(horizontal = Spacing.md, vertical = Spacing.xs), ) }</ID>
+    <ID>OneDotPerExpression:DebuggerPanel.kt:stack.frames.forEach { frame -&gt; Text( text = "${frame.name} — line ${frame.line}", style = MaterialTheme.typography.bodyMedium, color = when (frame.id == selectedFrameId) { true -&gt; MaterialTheme.colorScheme.primary false -&gt; Color.Unspecified }, modifier = Modifier .fillMaxWidth() .clickable { selectedFrameId = frame.id scope.launch { onSelectFrame(frame.id) } } .padding(horizontal = Spacing.md, vertical = Spacing.xs), ) }</ID>
     <ID>OneDotPerExpression:DebuggerPanel.kt:stack.groups.forEach { group -&gt; Text( text = group.scope, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs).padding(top = Spacing.sm), ) group.variables.forEach { variable -&gt; VariableRow(variable, depth = 0, onExpand = onExpand) } }</ID>
     <ID>OneDotPerExpression:DebuggerPanel.kt:variable.type?.let { "${variable.name}: $it = ${variable.value}" }</ID>
     <ID>OneDotPerExpression:DeletedDocumentSessions.kt:DeletedDocumentSessions$changes.filterIsInstance&lt;WorkspaceChange.Deleted&gt;().collect { launch { stopIfNeeded(it.path) } }</ID>
@@ -998,7 +572,6 @@
     <ID>OneDotPerExpression:EditorContent.kt:state.caretLanding?.takeIf { it.cellId == cell.id }</ID>
     <ID>OneDotPerExpression:EditorContent.kt:state.cells.firstOrNull { it.id == state.selectedCellId }?.kind</ID>
     <ID>OneDotPerExpression:EditorContent.kt:state.clipboard.isNotEmpty()</ID>
-    <ID>OneDotPerExpression:EditorContent.kt:state.headingSectionOf(cell.id).size</ID>
     <ID>OneDotPerExpression:EditorContent.kt:state.saveFailure?.let { SaveFailureBanner(it) }</ID>
     <ID>OneDotPerExpression:EditorContent.kt:state.selectedCellIds.toSet()</ID>
     <ID>OneDotPerExpression:EditorContent.kt:tocHeadings.map { it.cellId }.zip(tocHeadings.tocPrefixes(tocNumbering)).toMap()</ID>
@@ -1060,7 +633,6 @@
     <ID>OneDotPerExpression:EditorViewModel.kt:EditorViewModel$read.notebook.toEditorUiState(defaultCellId = newCellId())</ID>
     <ID>OneDotPerExpression:EditorViewModel.kt:EditorViewModel$retainedExecution?.uiState?.value?.let { fresh.withRetainedRunFrom(it) }</ID>
     <ID>OneDotPerExpression:EditorViewModel.kt:EditorViewModel$settings.value.indentUnit.formattingOptions()</ID>
-    <ID>OneDotPerExpression:EditorViewModel.kt:EditorViewModel$state.withCellSelected(cellId).withMode(CellMode.EDIT)</ID>
     <ID>OneDotPerExpression:EnvironmentRow.kt:environment.registeredAs.orEmpty()</ID>
     <ID>OneDotPerExpression:EnvironmentRow.kt:environment.registeredAs?.let { Text(registeredLabel(it), style = MaterialTheme.typography.bodySmall) return@Column }</ID>
     <ID>OneDotPerExpression:EnvironmentsPanelViewModel.kt:EnvironmentsPanelViewModel$it.name.isProjectFolderName()</ID>
@@ -1102,7 +674,6 @@
     <ID>OneDotPerExpression:ExplorerViewModel.kt:ExplorerViewModel$kernelSpecs.specs(space).defaultSpec</ID>
     <ID>OneDotPerExpression:ExplorerViewModel.kt:ExplorerViewModel$notebookRepository.createNotebook( untitledNotebookIn(directory), kernelSpecs.specs(space).defaultSpec, ).id</ID>
     <ID>OneDotPerExpression:ExplorerViewModel.kt:ExplorerViewModel$runCatching { changing() } // Named so the listing can bring it into view - the reference does the same by other // means: `_createNew` hands the result to `rename()`, which selects and scrolls to it. // Cleared by the next plain `goTo`, which builds a fresh state, so nothing has to // remember to put it down again. // `browsing`, like `refresh` reads it: a navigation can be in flight while the act // lands, and re-listing the path on screen would cancel it and stand the browser back // in the folder just left - `aDeleteFinishedMidNavigationRelistsWhereWeAreGoing`. .onSuccess { created -&gt; goTo(browsing, justCreated = created) } .onFailure { failure -&gt; _uiState.update { it.copy(error = failure.message) } }</ID>
-    <ID>OneDotPerExpression:ExplorerViewModel.kt:ExplorerViewModel$runCatching { moving() } // `browsing`, the same reason [relistAfter] reads it: a rename that lands while a // navigation is in flight re-lists where the user is going, not the directory still on // screen - `aRenameFinishedMidNavigationRelistsWhereWeAreGoing`. .onSuccess { goTo(browsing) } .onFailure { failure -&gt; _uiState.update { if (failure is FileNameTakenException) { it.copy(nameTaken = name) } else { it.copy(error = failure.message) } } }</ID>
     <ID>OneDotPerExpression:ExplorerViewModel.kt:ExplorerViewModel$runCatching { workspaceRepository.list(path) } .onSuccess { entries -&gt; // `nameTaken` is carried rather than rebuilt fresh: it is an unanswered question, not // stale state - the poll ticks while the dialog is up, and a landing listing must not // retract an ask nobody answered (`aPollDoesNotRetractTheOverwriteQuestion`). Nothing // else can drop it while it is up, because the dialog is modal. _uiState.value = listingOf(path, entries, rootLabel, justCreated, _uiState.value.nameTaken) } .onFailure { failure -&gt; // **A cancellation is not a failure to report, and `runCatching` cannot tell them // apart.** The `cancel()` above is this ViewModel's own doing - the newer navigation // winning - so the browser drew *"StandaloneCoroutine was cancelled"* in // `colorScheme.error` over a listing that was perfectly correct. Late, too, which is why // it was visible rather than transient: `DiskWorkspaceRepository.list` is a // `withContext(ioDispatcher)` (`:39`), which raises the cancellation when its block // *finishes* - by then the newer listing has written a clean state and this `copy` puts // the banner back on top of it. Found by looking at a frame the flow that captured it // had reported green. if (failure is CancellationException) throw failure _uiState.value = _uiState.value.copy(error = failure.message ?: "could not open '$path'") }</ID>
     <ID>OneDotPerExpression:ExportStatus.kt:modifier .fillMaxWidth() // Named for what is happening and for which format, because that is what a screen reader has // to say and what a flow has to wait for - an indeterminate bar carries no text of its own. .semantics { contentDescription = exportingLabel(format) }</ID>
     <ID>OneDotPerExpression:FakeAppIconRepository.kt:FakeAppIconRepository$this.icon.value</ID>
@@ -1449,7 +1020,6 @@
     <ID>OneDotPerExpression:MainAreaTabStrip.kt:active?.runningTabTitle(openDocuments, liveDocumentPaths, liveTabTitles).orEmpty()</ID>
     <ID>OneDotPerExpression:MainAreaTabStrip.kt:backStack.dropLast(1).lastOrNull()</ID>
     <ID>OneDotPerExpression:MainAreaTabStrip.kt:backStack.lastOrNull()?.takeIf { it in tabs }</ID>
-    <ID>OneDotPerExpression:MainAreaTabStrip.kt:beneath.documentIn(openDocuments)?.path?.substringAfterLast('/')</ID>
     <ID>OneDotPerExpression:MainAreaTabStrip.kt:documentContributions.sidePanelMoveOf(document)?.let { move -&gt; { backStack.moveToSidePanel(document, move, twoPane, onShowSidePanel, onCloseTab) } }</ID>
     <ID>OneDotPerExpression:MainAreaTabStrip.kt:key.documentIn(openDocuments)?.let { delete(key, it) }</ID>
     <ID>OneDotPerExpression:MainAreaTabStrip.kt:key.documentIn(openDocuments)?.let { saveAs(key, it) }</ID>
@@ -1544,7 +1114,7 @@
     <ID>OneDotPerExpression:NotebookCellEdits.kt:sources.keys.any { id -&gt; before.cells.firstOrNull { it.id == id }?.source != askedSources[id] }</ID>
     <ID>OneDotPerExpression:NotebookCellEdits.kt:uiState.value.cells.size</ID>
     <ID>OneDotPerExpression:NotebookCellRuns.kt:NotebookCellRuns$cells.filter { it.kind == CellKind.MARKDOWN }.map { it.id }</ID>
-    <ID>OneDotPerExpression:NotebookCellRuns.kt:NotebookCellRuns$it.withSelectionCollapsed().withCellSelected(cell.id)</ID>
+    
     <ID>OneDotPerExpression:NotebookCellRuns.kt:NotebookCellRuns$it.withoutExecution(cell.id).copy(kernelPickRequired = it.kernelPickRequired + 1)</ID>
     <ID>OneDotPerExpression:NotebookCellRuns.kt:NotebookCellRuns$kernelGateway.execute(open, cell.id, cell.source).onCompletion { watcher?.cancel() }</ID>
     <ID>OneDotPerExpression:NotebookCellRuns.kt:NotebookCellRuns$uiState.value.cells</ID>
@@ -1596,7 +1166,6 @@
     <ID>OneDotPerExpression:NotebookExecution.kt:NotebookExecution$uiState.value.notebookId</ID>
     <ID>OneDotPerExpression:NotebookExecutions.kt:NotebookExecutions$it.key.opening.ordinal</ID>
     <ID>OneDotPerExpression:NotebookExecutions.kt:NotebookExecutions$retained.values .filter { it.speaksFor(key) } .minByOrNull { it.key.opening.ordinal }</ID>
-    <ID>OneDotPerExpression:NotebookExport.kt:NotebookExport$failure.message.orEmpty()</ID>
     <ID>OneDotPerExpression:NotebookExport.kt:NotebookExport$it.export.copy( loadingFormats = false, offered = offered.getOrDefault(emptyList()), report = offered.exceptionOrNull()?.let(::refusal), )</ID>
     <ID>OneDotPerExpression:NotebookExport.kt:NotebookExport$it.export.copy(converting = format, report = null)</ID>
     <ID>OneDotPerExpression:NotebookExport.kt:NotebookExport$it.export.copy(converting = null, report = written.getOrElse(::refusal))</ID>
@@ -1604,12 +1173,10 @@
     <ID>OneDotPerExpression:NotebookExport.kt:NotebookExport$it.export.copy(loadingFormats = true, report = null)</ID>
     <ID>OneDotPerExpression:NotebookExport.kt:NotebookExport$it.export.copy(report = null)</ID>
     <ID>OneDotPerExpression:NotebookExport.kt:NotebookExport$offered.exceptionOrNull()?.let(::refusal)</ID>
-    <ID>OneDotPerExpression:NotebookExport.kt:notebookId.substringBeforeLast('/', missingDelimiterValue = "") .let { folder -&gt; if (folder.isEmpty()) fileName else "$folder/$fileName" }</ID>
     <ID>OneDotPerExpression:NotebookFile.kt:MultiLineSourceSerializer$it.jsonPrimitive.content</ID>
     <ID>OneDotPerExpression:NotebookFile.kt:metadata.kernelspec?.name</ID>
     <ID>OneDotPerExpression:NotebookFileName.kt:path.split('/').all(::isValidFileName)</ID>
     <ID>OneDotPerExpression:NotebookFormat.kt:NotebookFormat$synced.rangeOf(cellId) ?.let { range -&gt; languageServer.rangeFormatting(document.space, synced.uri, range, formattingOptions()) } ?.let { edits -&gt; synced.cellSourceAfterEdits(cellId, edits) }</ID>
-    <ID>OneDotPerExpression:NotebookHistory.kt:NotebookHistory$session.opened?.let { open -&gt; batch = FIRST_BATCH entries = kernelGateway.executionHistory(open, batch) NotebookHistoryCursor(entries, placeholder).also { cursor = it } }</ID>
     <ID>OneDotPerExpression:NotebookHistoryCursor.kt:text.indexOf('\n').takeIf { it &gt;= 0 }</ID>
     <ID>OneDotPerExpression:NotebookHover.kt:NotebookHover$synced.positionOf(cellId, cursorOffset) ?.let { languageServer.hover(document.space, synced.uri, it) }</ID>
     <ID>OneDotPerExpression:NotebookJsonWriter.kt:preserved.objectAt("metadata") .filterKeys { it != JUPYDROID_METADATA } .forEach { (key, value) -&gt; put(key, value) }</ID>
@@ -1866,7 +1433,6 @@
     <ID>OneDotPerExpression:SearchHit.kt:state.cells.withIndex().associate { (at, cell) -&gt; cell.id to at }</ID>
     <ID>OneDotPerExpression:SearchQuery.kt:text.map { if (it in ESCAPED) "\\$it" else "$it" }.joinToString("")</ID>
     <ID>OneDotPerExpression:SearchReplace.kt:compiled.regex.replace(this, replaceText)</ID>
-    <ID>OneDotPerExpression:SearchReplaceReport.kt:report.lines.forEach { line -&gt; PanelMessage( text = line, color = if (refused) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant, ) }</ID>
     <ID>OneDotPerExpression:SearchResults.kt:file.matches.size</ID>
     <ID>OneDotPerExpression:SearchResults.kt:file.path.parentDirectory()</ID>
     <ID>OneDotPerExpression:SearchResults.kt:it.range.first</ID>
@@ -2154,7 +1720,6 @@
     <ID>OneDotPerExpression:WorkspaceListing.kt:it.name.startsWith(".")</ID>
     <ID>OneDotPerExpression:WorkspaceReplace.kt:WorkspaceReplace$it.first.path</ID>
     <ID>OneDotPerExpression:WorkspaceReplace.kt:WorkspaceReplace$it.matches.size</ID>
-    <ID>OneDotPerExpression:WorkspaceReplace.kt:WorkspaceReplace$notebook.cells.mapIndexed { at, existing -&gt; if (at == cell) existing.copy(source = edits.rewritten()) else existing }</ID>
     <ID>OneDotPerExpression:WorkspaceReplace.kt:WorkspaceReplace$notebookRepository.readNotebook(path).cells.getOrNull(cell)?.source</ID>
     <ID>OneDotPerExpression:WorkspaceReplace.kt:WorkspaceReplace$planned.filter { it.second == null }.map { it.first.path }</ID>
     <ID>OneDotPerExpression:WorkspaceReplace.kt:WorkspaceReplace$resource.matches.editsAgainst(source, replaceText, query, preserveCase) ?.let { ResourceEdits(resource.path, resource.cell, source, it) }</ID>

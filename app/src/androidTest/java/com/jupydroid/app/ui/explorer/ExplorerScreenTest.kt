@@ -538,7 +538,13 @@ class ExplorerScreenTest {
   private fun given(vararg paths: String) {
     paths.forEach { path ->
       val file = File(temp.root, path)
-      if (path.endsWith("/")) file.mkdirs() else file.apply { parentFile?.mkdirs() }.writeText("x")
+      if (path.endsWith("/")) {
+        file.mkdirs()
+        return@forEach
+      }
+      val parent = file.parentFile
+      parent?.mkdirs()
+      file.writeText("x")
     }
   }
 

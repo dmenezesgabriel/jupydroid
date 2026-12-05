@@ -31,8 +31,9 @@ class EntryPointCensusTest {
       listOf(
         EntryPoint(EntryPointFamily.PLATFORM_CALLBACK, "PlatformEntry.compareTo", fixturePath, 4),
         EntryPoint(EntryPointFamily.UI_EVENT, "ScreenModel.runIt", fixturePath, 18),
-        EntryPoint(EntryPointFamily.RECOMPOSITION, "Screen", fixturePath, 25),
-        EntryPoint(EntryPointFamily.RUNTIME_BODY, "launch at Screen", fixturePath, 27),
+        EntryPoint(EntryPointFamily.UI_EVENT, "ScreenModel.runItByReference", fixturePath, 19),
+        EntryPoint(EntryPointFamily.RECOMPOSITION, "Screen", fixturePath, 28),
+        EntryPoint(EntryPointFamily.RUNTIME_BODY, "launch at Screen", fixturePath, 32),
       ),
       entries,
     )
@@ -50,6 +51,14 @@ class EntryPointCensusTest {
     val names = entries.map { it.name }
 
     assertEquals(false, names.contains("ScreenModel.hidden"))
+    assertEquals(false, names.contains("ScreenModel.hiddenByReference"))
+  }
+
+  @Test
+  fun aReferenceOutsideAComposableIsNotAUIEvent() {
+    val names = entries.map { it.name }
+
+    assertEquals(false, names.contains("ScreenModel.runAway"))
   }
 
   @Test

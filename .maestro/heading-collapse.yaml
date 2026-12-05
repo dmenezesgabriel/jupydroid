@@ -80,7 +80,14 @@ appId: com.jupydroid.app
 # dump proved it - `jp-MarkdownHeadingCollapsed` on Part A, which had a screenshot's worth of time,
 # and nothing on Chapter one. Leaving the notebook is what a user does and what runs the flush, so
 # the kill below tests what it is here to test rather than the length of a timer.
-- tapOn: "Back to files"
+#
+# Optional, because the pane count decides whether there is anywhere to go back *from*: at one pane
+# this arrow returns to Files, and at two the Files pane is already beside the editor and the arrow
+# does not exist. The driver dumps the saved file after the kill, which is what says the collapse
+# still reached disk on either layout.
+- tapOn:
+    text: "Back to files"
+    optional: true
 - waitForAnimationToEnd:
     timeout: 5000
 # stopApp is a real kill, so anything held only in the ViewModel is gone by the relaunch. Only the

@@ -1,7 +1,5 @@
 package com.jupydroid.app
 
-import androidx.compose.ui.test.DeviceConfigurationOverride
-import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
@@ -26,7 +24,6 @@ import com.jupydroid.app.domain.model.LauncherSettings
 import com.jupydroid.app.domain.model.Notebook
 import com.jupydroid.app.domain.model.WorkspaceEntry
 import com.jupydroid.app.domain.model.WorkspaceEntryKind
-import com.jupydroid.app.theme.JupydroidTheme
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
@@ -193,28 +190,24 @@ class TwoPaneLayoutTest {
       repository.saveNotebook(notebook(ALPHA_TITLE, ALPHA_SOURCE))
       repository.saveNotebook(notebook(BETA_TITLE, BETA_SOURCE))
     }
-    compose.setContent {
-      DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(windowFor(twoPane))) {
-        JupydroidTheme {
-          MainNavigation(
-            appContainer = AppContainer(
-              launcherSettings = FakeLauncherSettingsRepository(LauncherSettings(launcherSeen = true)),
-              enteredSpacePorts = { _, _ ->
-                EnteredSpacePorts(
-                  notebookRepository = repository,
-                  workspaceRepository = DiskWorkspaceRepository(tempFolder.root),
-                  workspaceFiles = DiskWorkspaceFiles(tempFolder.root),
-                )
-              },
-              // The list pane is the explorer, and it lists the *workspace* - a fake
-              // one would leave both panes' rows empty and every assertion here vacuous.
-            ),
-            sharedNotebook = null,
-            onImportConsumed = {},
-            twoPane = twoPane,
-          )
-        }
-      }
+    compose.startAppAt(windowFor(twoPane)) {
+      MainNavigation(
+        appContainer = AppContainer(
+          launcherSettings = FakeLauncherSettingsRepository(LauncherSettings(launcherSeen = true)),
+          enteredSpacePorts = { _, _ ->
+            EnteredSpacePorts(
+              notebookRepository = repository,
+              workspaceRepository = DiskWorkspaceRepository(tempFolder.root),
+              workspaceFiles = DiskWorkspaceFiles(tempFolder.root),
+            )
+          },
+          // The list pane is the explorer, and it lists the *workspace* - a fake
+          // one would leave both panes' rows empty and every assertion here vacuous.
+        ),
+        sharedNotebook = null,
+        onImportConsumed = {},
+        twoPane = twoPane,
+      )
     }
     compose.enterBaseSpace()
   }
@@ -226,25 +219,21 @@ class TwoPaneLayoutTest {
       ),
       textByPath = mapOf(FILE_NAME to FILE_TEXT),
     )
-    compose.setContent {
-      DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(windowFor(twoPane))) {
-        JupydroidTheme {
-          MainNavigation(
-            appContainer = AppContainer(
-              launcherSettings = FakeLauncherSettingsRepository(LauncherSettings(launcherSeen = true)),
-              enteredSpacePorts = { _, _ ->
-                EnteredSpacePorts(
-                  notebookRepository = DiskNotebookRepository(tempFolder.root),
-                  workspaceRepository = workspace,
-                )
-              },
-            ),
-            sharedNotebook = null,
-            onImportConsumed = {},
-            twoPane = twoPane,
-          )
-        }
-      }
+    compose.startAppAt(windowFor(twoPane)) {
+      MainNavigation(
+        appContainer = AppContainer(
+          launcherSettings = FakeLauncherSettingsRepository(LauncherSettings(launcherSeen = true)),
+          enteredSpacePorts = { _, _ ->
+            EnteredSpacePorts(
+              notebookRepository = DiskNotebookRepository(tempFolder.root),
+              workspaceRepository = workspace,
+            )
+          },
+        ),
+        sharedNotebook = null,
+        onImportConsumed = {},
+        twoPane = twoPane,
+      )
     }
     compose.enterBaseSpace()
   }

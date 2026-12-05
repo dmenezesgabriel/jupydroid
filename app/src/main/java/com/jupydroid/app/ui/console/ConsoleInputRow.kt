@@ -103,38 +103,76 @@ fun ConsoleInputRow(
   input.indentUnit = indentUnit
   Column(modifier = modifier) {
     Row(modifier = Modifier.padding(vertical = Spacing.xs), verticalAlignment = Alignment.Bottom) {
-      FocusRingIconButton(onClick = onRecallPreviousEntry) {
-        Icon(Icons.Filled.KeyboardArrowUp, contentDescription = RECALL_PREVIOUS_ENTRY)
-      }
-      FocusRingIconButton(onClick = onRecallNextEntry) {
-        Icon(Icons.Filled.KeyboardArrowDown, contentDescription = RECALL_NEXT_ENTRY)
-      }
-      // The weighted node `Row` actually reads parent data from - see this function's own doc
-      // comment for why `CodeCellField`'s modifier could not carry `weight` itself.
-      var focused by remember { mutableStateOf(false) }
-      Box(modifier = Modifier.weight(1f)) {
-        CodeCellField(
-          state = state,
-          onSourceEdited = onSourceEdited,
-          // `RenameFileDialog`'s own reason: an empty field with no placeholder has nothing a
-          // Maestro flow can tap by visible text, unlike a notebook cell that always has `[ ]:` or
-          // a source line to land on.
-          modifier = Modifier.fillMaxWidth()
-            .cellEditorBox(editing = focused)
-            .onFocusChanged { focused = it.isFocused }
-            .semantics { testTagsAsResourceId = true }
-            .testTag(CONSOLE_INPUT_FIELD_TAG),
-          lineNumbersShown = false,
-          autoClosingBrackets = autoClosingBrackets,
-          indentUnit = indentUnit,
-          input = input,
-          fieldName = CONSOLE_INPUT_NAME,
-        )
-      }
-      FocusRingIconButton(onClick = onSubmit, enabled = !running) {
-        Icon(cellRunIcon, contentDescription = "Run")
-      }
+      ConsoleRecallKeys(onPrevious = onRecallPreviousEntry, onNext = onRecallNextEntry)
+      ConsolePromptField(
+        state = state,
+        onSourceEdited = onSourceEdited,
+        input = input,
+        // The weighted node `Row` actually reads parent data from - see this row's own doc
+        // comment for why `CodeCellField`'s modifier could not carry `weight` itself.
+        modifier = Modifier.weight(1f),
+      )
+      ConsoleRunKey(running = running, onSubmit = onSubmit)
     }
     SymbolRowWhileTyping(input, symbolRowShown)
+  }
+}
+
+/** The history pair: unconditional, as a console prompt's history is (`console/src/history.ts:103-110`). */
+@Composable
+private fun ConsoleRecallKeys(onPrevious: () -> Unit, onNext: () -> Unit) {
+  FocusRingIconButton(onClick = onPrevious) {
+    Icon(Icons.Filled.KeyboardArrowUp, contentDescription = RECALL_PREVIOUS_ENTRY)
+  }
+  FocusRingIconButton(onClick = onNext) {
+    Icon(Icons.Filled.KeyboardArrowDown, contentDescription = RECALL_NEXT_ENTRY)
+  }
+}
+
+/**
+ * The prompt itself, in the border the notebook's cells draw: **wrapped in its own weighted [Box],
+ * not handed `Modifier.weight(1f)` directly.** `CodeCellField`'s own root is an unmodified `Box`
+ * around the field it measures - the caller's modifier reaches the
+ * [androidx.compose.foundation.text.BasicTextField] three layers down, not the node
+ * `RowScope.weight` reads parent data from, so a weight passed straight through was silently
+ * inert: the field measured to its own intrinsic (near-zero, empty) width and every pixel past it
+ * sat unclaimed between the caret and Run - visible in a screenshot taken before this row existed
+ * to explain it.
+ */
+@Composable
+private fun ConsolePromptField(
+  state: TextFieldState,
+  onSourceEdited: (String) -> Unit,
+  input: FocusedCellInput,
+  modifier: Modifier = Modifier,
+) {
+  var focused by remember { mutableStateOf(false) }
+  Box(modifier) {
+    CodeCellField(
+      state = state,
+      onSourceEdited = onSourceEdited,
+      // `RenameFileDialog`'s own reason: an empty field with no placeholder has nothing a
+      // Maestro flow can tap by visible text, unlike a notebook cell that always has `[ ]:` or
+      // a source line to land on.
+      modifier = Modifier.fillMaxWidth()
+        .cellEditorBox(editing = focused)
+        .onFocusChanged { focused = it.isFocused }
+        .semantics { testTagsAsResourceId = true }
+        .testTag(CONSOLE_INPUT_FIELD_TAG),
+      lineNumbersShown = false,
+      // The row set both on the input it hands down - one source, not a second copy of each.
+      autoClosingBrackets = input.autoClosingBrackets,
+      indentUnit = input.indentUnit,
+      input = input,
+      fieldName = CONSOLE_INPUT_NAME,
+    )
+  }
+}
+
+/** Run, standing in for `Shift Enter` - disabled while the last entry still runs. */
+@Composable
+private fun ConsoleRunKey(running: Boolean, onSubmit: () -> Unit) {
+  FocusRingIconButton(onClick = onSubmit, enabled = !running) {
+    Icon(cellRunIcon, contentDescription = "Run")
   }
 }

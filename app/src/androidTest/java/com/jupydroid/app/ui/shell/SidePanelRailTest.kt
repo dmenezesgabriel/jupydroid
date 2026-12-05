@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountTree
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
@@ -18,7 +19,7 @@ import androidx.compose.ui.unit.height
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jupydroid.app.ShownPanel
 import com.jupydroid.app.SidePanel
-import com.jupydroid.app.theme.JupydroidTheme
+import com.jupydroid.app.ui.setThemedContent
 import com.jupydroid.extension.api.SidePanelContribution
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -212,25 +213,27 @@ class SidePanelRailTest {
    */
   @Test
   fun aRailTooShortForItsItemsKeepsTheFootReachable() {
-    compose.setContent {
-      JupydroidTheme {
-        Box(Modifier.height(SHORT_RAIL)) {
-          SidePanelRail(
-            selected = ShownPanel.Shell(SidePanel.FILES),
-            onChoose = { chosen += it },
-            onOpenLauncher = {},
-            onOpenSettings = { settingsOpened++ },
-            onLeaveWorkspace = { workspaceLeft++ },
-            contributions = manyPanels(),
-          )
-        }
-      }
-    }
+    compose.setThemedContent { ShortRail() }
 
     compose.onNodeWithContentDescription(SPACES).assertIsDisplayed()
     compose.onNodeWithContentDescription(SETTINGS).assertIsDisplayed().performClick()
 
     compose.runOnIdle { assertEquals(1, settingsOpened) }
+  }
+
+  /** The rail in a window shorter than its items, which is what makes it scroll its panels. */
+  @Composable
+  private fun ShortRail() {
+    Box(Modifier.height(SHORT_RAIL)) {
+      SidePanelRail(
+        selected = ShownPanel.Shell(SidePanel.FILES),
+        onChoose = { chosen += it },
+        onOpenLauncher = {},
+        onOpenSettings = { settingsOpened++ },
+        onLeaveWorkspace = { workspaceLeft++ },
+        contributions = manyPanels(),
+      )
+    }
   }
 
   private fun manyPanels(): List<SidePanelContribution> =
@@ -239,17 +242,15 @@ class SidePanelRailTest {
   private fun show(selected: SidePanel?) = show(selected?.let { ShownPanel.Shell(it) })
 
   private fun show(selected: ShownPanel?) {
-    compose.setContent {
-      JupydroidTheme {
-        SidePanelRail(
-          selected = selected,
-          onChoose = { chosen += it },
-          onOpenLauncher = {},
-          onOpenSettings = { settingsOpened++ },
-          onLeaveWorkspace = { workspaceLeft++ },
-          contributions = listOf(SidePanelContribution(SOURCE_CONTROL_ID, SOURCE_CONTROL, Icons.Filled.AccountTree) {}),
-        )
-      }
+    compose.setThemedContent {
+      SidePanelRail(
+        selected = selected,
+        onChoose = { chosen += it },
+        onOpenLauncher = {},
+        onOpenSettings = { settingsOpened++ },
+        onLeaveWorkspace = { workspaceLeft++ },
+        contributions = listOf(SidePanelContribution(SOURCE_CONTROL_ID, SOURCE_CONTROL, Icons.Filled.AccountTree) {}),
+      )
     }
   }
 

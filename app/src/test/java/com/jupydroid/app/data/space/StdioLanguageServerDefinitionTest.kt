@@ -2,16 +2,17 @@ package com.jupydroid.app.data.space
 
 import com.jupydroid.app.domain.model.BASE_SPACE
 import com.jupydroid.app.domain.port.LanguagePosition
+import com.jupydroid.app.domain.port.LanguageRange
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
-import kotlinx.serialization.json.putJsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -76,9 +77,7 @@ class StdioLanguageServerDefinitionTest {
   @Test
   fun definitionProvider_absent_sendsNoRequest() = runBlocking {
     val server = ScriptedLanguageServer().also(servers::add)
-    server.initializeResult = buildJsonObject {
-      putJsonObject("capabilities") { put("hoverProvider", true) }
-    }
+    server.initializeResult = initializeReply("hoverProvider" to JsonPrimitive(true))
     val languageServer = languageServer { server }
 
     assertTrue(languageServer.definition(BASE_SPACE, URI, LanguagePosition(0, 0)).isEmpty())
@@ -89,19 +88,7 @@ class StdioLanguageServerDefinitionTest {
   @Test
   fun definition_answeredASingleLocationObject_parsesAsOne() = runBlocking {
     val server = ScriptedLanguageServer().also(servers::add)
-    server.definitionResult = buildJsonObject {
-      put("uri", URI)
-      putJsonObject("range") {
-        putJsonObject("start") {
-          put("line", 4)
-          put("character", 4)
-        }
-        putJsonObject("end") {
-          put("line", 4)
-          put("character", 17)
-        }
-      }
-    }
+    server.definitionResult = locationJson(URI, LanguageRange(LanguagePosition(4, 4), LanguagePosition(4, 17)))
     val languageServer = languageServer { server }
 
     val location = languageServer.definition(BASE_SPACE, URI, LanguagePosition(0, 0)).single()
@@ -149,16 +136,7 @@ class StdioLanguageServerDefinitionTest {
   /** A `LocationLink`-shaped entry - `targetUri`/`targetRange` rather than `uri`/`range`. */
   private fun locationLink() = buildJsonObject {
     put("targetUri", URI)
-    putJsonObject("targetRange") {
-      putJsonObject("start") {
-        put("line", 4)
-        put("character", 4)
-      }
-      putJsonObject("end") {
-        put("line", 4)
-        put("character", 17)
-      }
-    }
+    put("targetRange", rangeJson(LanguageRange(LanguagePosition(4, 4), LanguagePosition(4, 17))))
   }
 
   private val JsonObject.textDocument: JsonObject

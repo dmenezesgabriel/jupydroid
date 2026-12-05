@@ -31,8 +31,10 @@ class JupyterSpaceServers(private val serverFor: (spaceId: String, reportRunning
 
   /** [spaceId]'s entry - the one every client of that Space must share. */
   fun server(spaceId: String): SpaceServer = synchronized(servers) {
-    servers.getOrPut(spaceId) { serverFor(spaceId) { up -> report(spaceId, up) } }
+    servers.getOrPut(spaceId) { newServer(spaceId) }
   }
+
+  private fun newServer(spaceId: String): SpaceServer = serverFor(spaceId) { up -> report(spaceId, up) }
 
   override suspend fun run(spaceId: String) {
     server(spaceId).connection()

@@ -113,4 +113,27 @@ class SpacesHomeBackStackTest {
 
     assertEquals(listOf(SpacesHome, Editor("nb-1"), Explorer("space-1")), backStack)
   }
+
+  /** A one-pane window over a document backs to the Files panel rather than out of the workspace. */
+  @Test
+  fun backWithTheBrowserUnderADocumentSelectsFiles() {
+    val backStack = mutableListOf<NavKey>(SpacesHome, Explorer(BASE_SPACE.id), Editor("nb-1"))
+    var selected = 0
+
+    goBack(selectsFiles = true, twoPane = false, backStack = backStack) { selected++ }
+
+    assertEquals(1, selected)
+    assertEquals(listOf<NavKey>(SpacesHome, Explorer(BASE_SPACE.id), Editor("nb-1")), backStack)
+  }
+
+  @Test
+  fun backWithNothingToSelectPopsTheTopEntry() {
+    val backStack = mutableListOf<NavKey>(SpacesHome, Explorer(BASE_SPACE.id), Editor("nb-1"))
+    var selected = 0
+
+    goBack(selectsFiles = false, twoPane = false, backStack = backStack) { selected++ }
+
+    assertEquals(0, selected)
+    assertEquals(listOf(SpacesHome, Explorer(BASE_SPACE.id)), backStack)
+  }
 }

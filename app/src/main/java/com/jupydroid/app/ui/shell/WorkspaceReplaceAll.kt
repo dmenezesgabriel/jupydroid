@@ -46,10 +46,9 @@ data class UndoableReplace(val undo: ReplaceUndo, val cleared: List<MatchedFile>
  * emptiness [WorkspaceSearchUiState.replaceAllEnabled] disables the button on, checked again here
  * because a disabled control is not a guarantee.
  */
-internal fun WorkspaceSearchUiState.replaceAllQuestion(): ReplaceAllRequest? = if (results.isEmpty()) {
-  null
-} else {
-  ReplaceAllRequest(results.sumOf { it.matches.size }, results.size, replaceText)
+internal fun WorkspaceSearchUiState.replaceAllQuestion(): ReplaceAllRequest? {
+  if (results.isEmpty()) return null
+  return ReplaceAllRequest(results.sumOf { it.matches.size }, results.size, replaceText)
 }
 
 /**

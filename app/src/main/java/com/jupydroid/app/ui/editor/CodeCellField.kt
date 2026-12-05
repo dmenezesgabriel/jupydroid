@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.sp
@@ -205,80 +206,66 @@ fun CodeCellField(
   // of the wrap/no-wrap split, since both branches want the same one - and `symbolFlash` lands
   // on the same `TextLayoutResult` coordinates `diagnosticSquiggles` draws in.
   val fieldModifier = modifier.focusRequester(landingFocus).semantics { contentDescription = fieldName }
+  // Hoisted above the field rather than written in its arguments: under the box and the keyboard
+  // wrapper, a `when` there put the wrap/no-wrap split and the decorator three levels down.
+  val lineTapped = { line: Int -> detailLine = line }
+  // The squiggle sits after `lineNumbers`: its own trailing `.padding(start = gutter)` makes this
+  // `drawBehind` the innermost one, so its draw scope starts at the code's left edge - the
+  // `TextLayoutResult` coordinates `drawSquiggleSpan` resolves, one-to-one.
+  val lined = fieldModifier.lineNumbers(
+    state.text,
+    layout,
+    numberStyle,
+    gutter,
+    breakpoints,
+    diagnostics,
+    onGutterTap,
+    onGutterLongPress,
+    stoppedLine,
+  )
+  val squiggled = lined.diagnosticSquiggles(diagnostics, layout)
+  val tapped = squiggled.diagnosticTaps(diagnostics, layout, onTap = lineTapped)
+  val wrapped = tapped.symbolFlash(symbolFlash, layout)
+  val scrolled = fieldModifier.horizontalScroll(scroll)
+  val padded = scrolled.padding(start = gutter)
+  val squiggledUnwrapped = padded.diagnosticSquiggles(diagnostics, layout)
+  val tappedUnwrapped = squiggledUnwrapped.diagnosticTaps(diagnostics, layout, onTap = lineTapped)
+  val unwrapped = tappedUnwrapped.symbolFlash(symbolFlash, layout)
+  val fieldLayout = when (wrapEnabled) {
+    true -> wrapped
+    false -> unwrapped
+  }
+  // The four popups ride the field's own layout node - see [CellPopups] - and are named here for
+  // [fieldLayout]'s reason.
+  val textLaidOut: Density.(() -> TextLayoutResult?) -> Unit = { result ->
+    layout = result()?.also(onLayoutMeasured)
+  }
+  val highlight = remember(highlighter, styles, matched, searchStyles) {
+    HighlightTransformation(highlighter, styles, focused, matched, searching, searchStyles)
+  }
+  val settledAt = { value: String? -> settled = value }
+  val dismissDetail = { detailLine = null }
+  val dismissHover = { hover = null }
+  val popups: @Composable () -> Unit = {
+    CellPopups(
+      state = state,
+      layout = layout,
+      gutter = gutter,
+      diagnostics = diagnostics,
+      completions = completions,
+      settled = settled,
+      onSettled = settledAt,
+      detailLine = detailLine,
+      onDetailDismissed = dismissDetail,
+      hover = hover,
+      onHoverDismissed = dismissHover,
+      signatureHelp = signatureHelp,
+    )
+  }
 
-  Box {
-    SourceKeyboard {
-      BasicTextField(
-        state = state,
-        // The gutter's width comes from the line *count*, so it never depends on the layout this
-        // callback publishes - which is what keeps writing state from here out of a measure loop.
-        // Wrapping off reaches the gutter through GutterOverlay below rather than through this
-        // chain - its own finding that a gutter scrolled inside the same
-        // modifiers as the field it decorates scrolls away with it.
-        modifier = when (wrapEnabled) {
-          // The squiggle sits after `lineNumbers`: its own trailing `.padding(start = gutter)` makes
-          // this `drawBehind` the innermost one, so its draw scope starts at the code's left edge -
-          // the `TextLayoutResult` coordinates `drawSquiggleSpan` resolves, one-to-one.
-          true ->
-            fieldModifier
-              .lineNumbers(
-                state.text,
-                layout,
-                numberStyle,
-                gutter,
-                breakpoints,
-                diagnostics,
-                onGutterTap,
-                onGutterLongPress,
-                stoppedLine,
-              )
-              .diagnosticSquiggles(diagnostics, layout)
-              .diagnosticTaps(diagnostics, layout) { detailLine = it }
-              .symbolFlash(symbolFlash, layout)
-          false ->
-            fieldModifier
-              .horizontalScroll(scroll)
-              .padding(start = gutter)
-              .diagnosticSquiggles(diagnostics, layout)
-              .diagnosticTaps(diagnostics, layout) { detailLine = it }
-              .symbolFlash(symbolFlash, layout)
-        },
-        onTextLayout = { getResult -> layout = getResult()?.also(onLayoutMeasured) },
-        textStyle = codeStyle,
-        // Source is not prose, so the keyboard must not correct it. Clearing the flag alone did not
-        // stop Gboard splitting `getpass` into `get pass`; [SourceKeyboard] asks for the rest.
-        // CodeCellFieldKeyboardTest reads both off the EditorInfo.
-        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
-        interactionSource = interactions,
-        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-        inputTransformation = typing,
-        // The highlight is read through a `State` rather than closed over, so a search moving does
-        // not rebuild the transformation - see [HighlightTransformation].
-        outputTransformation = remember(highlighter, styles, matched, searchStyles) {
-          HighlightTransformation(highlighter, styles, focused, matched, searching, searchStyles)
-        },
-        decorator = { innerTextField ->
-          Box {
-            innerTextField()
-            CellPopups(
-              state = state,
-              layout = layout,
-              gutter = gutter,
-              diagnostics = diagnostics,
-              completions = completions,
-              settled = settled,
-              onSettled = { settled = it },
-              detailLine = detailLine,
-              onDetailDismissed = { detailLine = null },
-              hover = hover,
-              onHoverDismissed = { hover = null },
-              signatureHelp = signatureHelp,
-            )
-          }
-        },
-      )
-    }
-    if (!wrapEnabled) {
+  CodeCellArea(
+    wrapEnabled = wrapEnabled,
+    gutter = {
       GutterOverlay(
         text = state.text,
         layout = layout,
@@ -290,7 +277,65 @@ fun CodeCellField(
         onGutterLongPress = onGutterLongPress,
         stoppedLine = stoppedLine,
       )
-    }
+    },
+    field = {
+      BasicTextField(
+        state = state,
+        // The gutter's width comes from the line *count*, so it never depends on the layout this
+        // callback publishes - which is what keeps writing state from here out of a measure loop.
+        // Wrapping off reaches the gutter through [CodeCellArea] rather than through this chain -
+        // its own finding that a gutter scrolled inside the same modifiers as the field it
+        // decorates scrolls away with it.
+        modifier = fieldLayout,
+        onTextLayout = textLaidOut,
+        textStyle = codeStyle,
+        // Source is not prose, so the keyboard must not correct it. Clearing the flag alone did not
+        // stop Gboard splitting `getpass` into `get pass`; [SourceKeyboard] asks for the rest.
+        // CodeCellFieldKeyboardTest reads both off the EditorInfo.
+        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
+        interactionSource = interactions,
+        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+        inputTransformation = typing,
+        // The highlight is read through a `State` rather than closed over, so a search moving does
+        // not rebuild the transformation - see [HighlightTransformation].
+        outputTransformation = highlight,
+        // Written inline rather than named above: a local whose declared type takes a composable
+        // lambda (`@Composable (innerField: @Composable () -> Unit) -> Unit`) is miscompiled - the
+        // Compose runtime casts the field's lambda to a plain `Function1` and crashes on every
+        // notebook open. The no-argument slot above and the named wrapper keep this one level.
+        decorator = { innerField -> FieldWithPopups(innerField = innerField, popups = popups) },
+      )
+    },
+  )
+}
+
+/**
+ * The field's area: the source field inside [SourceKeyboard], with the gutter stacked beside it
+ * when wrapping is off.
+ *
+ * The field arrives as a slot because the caller owns its state and transformations; where the
+ * keyboard wrapper and the gutter sit are this composable's decisions.
+ */
+@Composable
+private fun CodeCellArea(wrapEnabled: Boolean, gutter: @Composable () -> Unit, field: @Composable () -> Unit) {
+  Box {
+    SourceKeyboard(content = field)
+    if (!wrapEnabled) gutter()
+  }
+}
+
+/**
+ * The field with its popups drawn over it - the `decorator` `BasicTextField` asks for, named so
+ * the call site is one level deep.
+ *
+ * The popups arrive as a slot rather than as a dozen parameters: they capture the field's state,
+ * layout and callbacks, and a pass-through parameter list would only repeat [CellPopups]'s own.
+ */
+@Composable
+private fun FieldWithPopups(innerField: @Composable () -> Unit, popups: @Composable () -> Unit) {
+  Box {
+    innerField()
+    popups()
   }
 }
 

@@ -176,13 +176,21 @@ class ScrollRegionTest {
       .enterString("\r\n\r\n\r\n\r\n\r\n")
     for (row in 0 until size) {
       for (column in 0 until size) {
-        val style = styleAt(fixture, row, column)
-        val expectedFore = if (column == 0) CellStyle.COLOR_INDEX_FOREGROUND else 2
-        val expectedBack = if (column == 0) CellStyle.COLOR_INDEX_BACKGROUND else 3
-        assertEquals("foreground at $row,$column", expectedFore, style.foreColor)
-        assertEquals("background at $row,$column", expectedBack, style.backColor)
+        assertMarginColumnKeepsTheTerminalsColours(fixture, row, column)
       }
     }
+  }
+
+  /**
+   * One cell of the scrolled grid: column 0 sits outside the left margin, so it keeps the
+   * terminal's own colours where every column inside takes the style in force.
+   */
+  private fun assertMarginColumnKeepsTheTerminalsColours(fixture: EmulatorFixture, row: Int, column: Int) {
+    val style = styleAt(fixture, row, column)
+    val expectedFore = CellStyle.COLOR_INDEX_FOREGROUND.takeIf { column == 0 } ?: 2
+    val expectedBack = CellStyle.COLOR_INDEX_BACKGROUND.takeIf { column == 0 } ?: 3
+    assertEquals("foreground at $row,$column", expectedFore, style.foreColor)
+    assertEquals("background at $row,$column", expectedBack, style.backColor)
   }
 
   /**

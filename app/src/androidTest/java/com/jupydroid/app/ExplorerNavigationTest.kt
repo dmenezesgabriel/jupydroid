@@ -19,7 +19,6 @@ import com.jupydroid.app.domain.model.Cell
 import com.jupydroid.app.domain.model.CellKind
 import com.jupydroid.app.domain.model.LauncherSettings
 import com.jupydroid.app.domain.model.Notebook
-import com.jupydroid.app.theme.JupydroidTheme
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -139,27 +138,25 @@ class ExplorerNavigationTest {
         ),
       )
     }
-    compose.setContent {
-      JupydroidTheme {
-        MainNavigation(
-          appContainer = AppContainer(
-            launcherSettings = FakeLauncherSettingsRepository(LauncherSettings(launcherSeen = true)),
-            enteredSpacePorts = { _, _ ->
-              EnteredSpacePorts(
-                notebookRepository = repository,
-                workspaceRepository = DiskWorkspaceRepository(temp.root),
-                workspaceFiles = DiskWorkspaceFiles(temp.root),
-                recentDocuments = recentDocuments,
-              )
-            },
-          ),
-          sharedNotebook = null,
-          onImportConsumed = {},
-          // Single pane, or the explorer and the editor would share the window and "reached it"
-          // would be true before anything was tapped.
-          twoPane = false,
-        )
-      }
+    compose.startAppAt {
+      MainNavigation(
+        appContainer = AppContainer(
+          launcherSettings = FakeLauncherSettingsRepository(LauncherSettings(launcherSeen = true)),
+          enteredSpacePorts = { _, _ ->
+            EnteredSpacePorts(
+              notebookRepository = repository,
+              workspaceRepository = DiskWorkspaceRepository(temp.root),
+              workspaceFiles = DiskWorkspaceFiles(temp.root),
+              recentDocuments = recentDocuments,
+            )
+          },
+        ),
+        sharedNotebook = null,
+        onImportConsumed = {},
+        // Single pane, or the explorer and the editor would share the window and "reached it"
+        // would be true before anything was tapped.
+        twoPane = false,
+      )
     }
     compose.enterBaseSpace()
   }

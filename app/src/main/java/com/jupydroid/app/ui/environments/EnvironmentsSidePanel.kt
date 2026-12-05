@@ -1,6 +1,7 @@
 package com.jupydroid.app.ui.environments
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -60,7 +61,6 @@ import kotlin.time.Duration.Companion.seconds
  *   appContainer.spaceKernelRegistration, spacePorts.workspaceRepository, spacePorts.space.id)
  * ```
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EnvironmentsSidePanel(
   spaceEnvironments: SpaceEnvironments,
@@ -92,44 +92,60 @@ fun EnvironmentsSidePanel(
   val acting = creating || state.interpreterRegister is ScriptActState.Running
   SideBarScaffold(
     modifier = modifier,
-    topBar = {
-      TopAppBar(
-        colors = sideBarTopAppBarColors(),
-        title = { Text(SidePanel.ENVIRONMENTS.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        actions = {
-          FocusRingIconButton(
-            onClick = viewModel::refresh,
-            modifier = Modifier.semantics { contentDescription = "Refresh list" },
-          ) {
-            Icon(Icons.Filled.Refresh, contentDescription = null)
-          }
-        },
-      )
-    },
+    topBar = { EnvironmentsTopBar(onRefresh = viewModel::refresh) },
   ) { padding ->
-    Column(
-      Modifier
-        .padding(padding)
-        .padding(Spacing.md)
-        .fillMaxWidth()
-        .verticalScroll(rememberScrollState())
-        .then(if (acting) Modifier.keepScreenOn() else Modifier),
-    ) {
-      if (acting) {
-        Text(CREATE_KEEP_OPEN_HINT, style = MaterialTheme.typography.bodySmall)
+    EnvironmentsPanelList(state, acting, viewModel, padding)
+  }
+}
+
+/** The panel's chrome: its title, and the one action the list is re-read by. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun EnvironmentsTopBar(onRefresh: () -> Unit) {
+  TopAppBar(
+    colors = sideBarTopAppBarColors(),
+    title = { Text(SidePanel.ENVIRONMENTS.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+    actions = {
+      FocusRingIconButton(
+        onClick = onRefresh,
+        modifier = Modifier.semantics { contentDescription = "Refresh list" },
+      ) {
+        Icon(Icons.Filled.Refresh, contentDescription = null)
       }
-      state.refusal?.let {
-        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-      }
-      state.create?.let {
-        ScriptActArea(it, "Creating environment for ${it.subject}", "Create failed for ${it.subject}")
-      }
-      state.interpreterRegister?.let {
-        ScriptActArea(it, "Registering kernel for ${it.subject}", "Register failed for ${it.subject}")
-      }
-      EnvironmentsBody(state, viewModel)
-      InterpretersSection(state, viewModel)
+    },
+  )
+}
+
+/** The scrolling column: what the panel says about itself, then the read states and their rows. */
+@Composable
+private fun EnvironmentsPanelList(
+  state: EnvironmentsPanelState,
+  acting: Boolean,
+  viewModel: EnvironmentsPanelViewModel,
+  padding: PaddingValues,
+) {
+  Column(
+    Modifier
+      .padding(padding)
+      .padding(Spacing.md)
+      .fillMaxWidth()
+      .verticalScroll(rememberScrollState())
+      .then(Modifier.keepScreenOn().takeIf { acting } ?: Modifier),
+  ) {
+    if (acting) {
+      Text(CREATE_KEEP_OPEN_HINT, style = MaterialTheme.typography.bodySmall)
     }
+    state.refusal?.let {
+      Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+    }
+    state.create?.let {
+      ScriptActArea(it, "Creating environment for ${it.subject}", "Create failed for ${it.subject}")
+    }
+    state.interpreterRegister?.let {
+      ScriptActArea(it, "Registering kernel for ${it.subject}", "Register failed for ${it.subject}")
+    }
+    EnvironmentsBody(state, viewModel)
+    InterpretersSection(state, viewModel)
   }
 }
 
@@ -138,13 +154,11 @@ fun EnvironmentsSidePanel(
 private fun EnvironmentsBody(state: EnvironmentsPanelState, viewModel: EnvironmentsPanelViewModel) {
   val environments = state.environments
   val projects = state.projects
-  when {
-    environments == null || projects == null ->
-      Text("Reading…", style = MaterialTheme.typography.bodySmall)
-    environments.isEmpty() && projects.isEmpty() ->
-      Text(NO_ENVIRONMENTS, style = MaterialTheme.typography.bodySmall)
-    else -> EnvironmentGroups(environments, projects, state.create, viewModel)
+  if (environments == null || projects == null) return Text("Reading…", style = MaterialTheme.typography.bodySmall)
+  if (environments.isEmpty() && projects.isEmpty()) {
+    return Text(NO_ENVIRONMENTS, style = MaterialTheme.typography.bodySmall)
   }
+  EnvironmentGroups(environments, projects, state.create, viewModel)
 }
 
 /**

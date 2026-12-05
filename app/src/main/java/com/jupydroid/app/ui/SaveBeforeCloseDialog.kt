@@ -31,13 +31,17 @@ fun SaveBeforeCloseDialog(name: String, onSave: () -> Unit, onDiscard: () -> Uni
     // The reference's own order: Cancel and the warn Discard on the dismiss side, the accepting
     // Save last - `Dialog.cancelButton()`, `Dialog.warnButton(Discard)`, `Dialog.okButton(Save)`.
     confirmButton = { FocusRingTextButton(onClick = onSave) { Text("Save") } },
-    dismissButton = {
-      Row {
-        FocusRingTextButton(onClick = onCancel) { Text("Cancel") }
-        FocusRingTextButton(onClick = onDiscard) {
-          Text("Discard", color = MaterialTheme.colorScheme.error)
-        }
-      }
-    },
+    dismissButton = { CloseFileAnswers(onCancel = onCancel, onDiscard = onDiscard) },
   )
+}
+
+/** Cancel and the warn Discard, the reference's own dismiss side of the dialog. */
+@Composable
+private fun CloseFileAnswers(onCancel: () -> Unit, onDiscard: () -> Unit) {
+  Row {
+    FocusRingTextButton(onClick = onCancel) { Text("Cancel") }
+    FocusRingTextButton(onClick = onDiscard) {
+      Text("Discard", color = MaterialTheme.colorScheme.error)
+    }
+  }
 }

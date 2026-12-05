@@ -90,7 +90,7 @@ select = ["E", "F", "I", "B", "UP", "S"]
 
 # S314: the XML parsed is this build's own detekt report and the repository's own baseline files, both
 # generated or committed here; no untrusted document is on the path.
-"scripts/read_no_else_census.py" = ["S314"]
+"scripts/read_calisthenics_census.py" = ["S314"]
 # S108: the Space's guest tree has its own /tmp, which the size reading names; no host temp path is built.
 "scripts/read_space_dirs.py" = ["S108"]
 "scripts/read_space_dirs_test.py" = ["S108"]
@@ -144,6 +144,8 @@ select = ["E", "F", "I", "B", "UP", "S"]
 "scripts/check_evidence_citations_test.py" = ["S607"]
 "scripts/check_markdown_links.py" = ["S607"]
 "scripts/check_markdown_links_test.py" = ["S607"]
+"scripts/check_backlog_ship.py" = ["S603", "S607"]
+"scripts/check_backlog_ship_test.py" = ["S603", "S607"]
 "scripts/quince_mcp_fixture_test.py" = ["S603"]
 # S314: these parse `adb uiautomator dump` of our own app on our own device, not untrusted XML.
 "scripts/read_gutter_x.py" = ["S314"]

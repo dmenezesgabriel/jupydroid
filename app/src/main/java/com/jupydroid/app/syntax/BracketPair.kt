@@ -75,13 +75,12 @@ fun insideUnclosedParen(source: String, cursor: Int, spans: List<SyntaxSpan>): B
   // on, so the scan can keep the rest of the prefix without that changing the answer.
   var inside = false
   for (i in cursor - 1 downTo 0) {
-    if (!literal[i]) {
-      when (source[i]) {
-        ')' -> depth++
-        '(' -> {
-          if (depth == 0) inside = true
-          if (depth > 0) depth--
-        }
+    if (literal[i]) continue
+    when (source[i]) {
+      ')' -> depth++
+      '(' -> {
+        inside = inside || depth == 0
+        depth = (depth - 1).coerceAtLeast(0)
       }
     }
   }

@@ -45,14 +45,18 @@ class ScreenBuffers(columns: Int, rows: Int, totalRows: Int) {
    * cursor across: upstream `saveCursor`/`restoreCursor` pick their `SavedScreenState` the same way.
    */
   var savedCursor: SavedCursor
-    get() = if (isAlternateLive) savedForAlternate else savedForMain
+    get() = savedForAlternate.takeIf { isAlternateLive } ?: savedForMain
     set(value) {
-      if (isAlternateLive) savedForAlternate = value else savedForMain = value
+      if (isAlternateLive) {
+        savedForAlternate = value
+        return
+      }
+      savedForMain = value
     }
 
   /** Make the alternate screen live, or the main one. Says nothing about the cursor - see [ModeSwitching]. */
   fun makeAlternateLive(on: Boolean) {
-    live = if (on) alternate else main
+    live = alternate.takeIf { on } ?: main
   }
 
   /**
@@ -69,7 +73,7 @@ class ScreenBuffers(columns: Int, rows: Int, totalRows: Int) {
    * `ModeSwitching.kt` once named unreachable.
    */
   fun resizeLiveGrid(columns: Int, rows: Int, cursorRow: Int, cursorColumn: Int, style: CellStyle): GridCursor {
-    val newTotalRows = if (isAlternateLive) rows else live.totalRows
+    val newTotalRows = rows.takeIf { isAlternateLive } ?: live.totalRows
     return live.resize(columns, rows, newTotalRows, cursorRow, cursorColumn, style)
   }
 

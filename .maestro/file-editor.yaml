@@ -10,10 +10,15 @@ appId: com.jupydroid.app
 # stopped being a screen and became a section of this one.
 - assertVisible: "Files"
 - tapOn: "file_editor.py"
-# "Back to files" is the FileEditor's own toolbar action - the notebook editor labels its back
-# arrow "Back to files" (see explorer-browse), so seeing it proves the file did NOT open as a
-# notebook. The content itself is one node spanning the whole file, hence the spanning regex.
-- assertVisible: "Back to files"
+# The handle is the **tab**, not the one-pane back arrow: "Back to files" is `upDestinationLabel`'s
+# label for the strip's Up affordance, which the strip draws only while the window holds one pane
+# (`MainAreaTabStrip`'s `if (!twoPane)`) - so a two-pane window has no such control. The tab is
+# drawn in both layouts, and a notebook's tab is named the same way, so the file's *kind* is what
+# the content below proves: a notebook draws cell editors, a plain file draws its lines.
+# The content itself is one node spanning the whole file, hence the spanning regex.
+- extendedWaitUntil:
+    visible: "Tab: file_editor.py"
+    timeout: 10000
 - extendedWaitUntil:
     visible: ".*the file editor.*"
     timeout: 10000
@@ -34,7 +39,11 @@ appId: com.jupydroid.app
 # The screenshot is the yield point: saving is debounced at 500ms, so by the time it is taken the
 # debounced write has gone through. The driver then proves it on disk with `run-as cat`.
 - takeScreenshot: 02-typed-and-saved
-- tapOn: "Back to files"
+# Optional, for the same reason the handle above is a tab: one pane has an Up affordance to tap and
+# two panes keep the browser beside the file, where it is already the answer.
+- tapOn:
+    text: "Back to files"
+    optional: true
 - assertVisible: "Files"
 - assertVisible: "file_editor.py"
 - takeScreenshot: 03-back-to-the-explorer

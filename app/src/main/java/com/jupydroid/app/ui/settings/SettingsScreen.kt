@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -112,73 +113,104 @@ fun SettingsScreen(
     // strip already consumed the status-bar insets, so the content needs no spacer either.
   ) { padding ->
     Column(modifier = Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState())) {
-      ThemeOverrideRow(themeSettings.override, ::updateTheme)
-      AppIconRow(appIcon, appIconRepository::select)
-      SettingsToggleRow(SHOW_LINE_NUMBERS, settings.lineNumbersShown) {
-        update(settings.copy(lineNumbersShown = it))
-      }
-      SettingsToggleRow(SYMBOL_ROW, settings.symbolRowShown) {
-        update(settings.copy(symbolRowShown = it))
-      }
-      SettingsStepperRow(
-        label = CODE_FONT_SIZE,
-        value = settings.codeFontSizeSp,
-        unit = "sp",
-        minimum = CodeFontSize.MIN,
-        maximum = CodeFontSize.MAX,
-        decreaseDescription = DECREASE_CODE_FONT_SIZE,
-        increaseDescription = INCREASE_CODE_FONT_SIZE,
-        onIncrease = { changeCodeFontSize(CodeFontSize.STEP) },
-        onDecrease = { changeCodeFontSize(-CodeFontSize.STEP) },
-      )
-      SettingsToggleRow(WRAP_CODE_LINES, settings.codeWrapEnabled) {
-        update(settings.copy(codeWrapEnabled = it))
-      }
-      SettingsToggleRow(AUTO_CLOSING_BRACKETS, settings.autoClosingBrackets) {
-        update(settings.copy(autoClosingBrackets = it))
-      }
-      IndentUnitRow(settings.indentUnit) { update(settings.copy(indentUnit = it)) }
-      SettingsToggleRow(CODE_COMPLETION, settings.completionEnabled) {
-        update(settings.copy(completionEnabled = it))
-      }
-      SettingsToggleRow(KERNEL_HISTORY_ACCESS, settings.accessKernelHistory) {
-        update(settings.copy(accessKernelHistory = it))
-      }
-      SettingsToggleRow(AUTOSAVE_DOCUMENTS, settings.autosaveEnabled) {
-        update(settings.copy(autosaveEnabled = it))
-      }
-      // Stays visible with autosave off: the schema's own pair both show in its settings editor,
-      // and an interval set ahead of the toggle is still the interval it starts with.
-      SettingsStepperRow(
-        label = AUTOSAVE_INTERVAL,
-        value = settings.autosaveIntervalSeconds,
-        unit = "s",
-        minimum = AutosaveInterval.MIN,
-        maximum = AutosaveInterval.MAX,
-        decreaseDescription = DECREASE_AUTOSAVE_INTERVAL,
-        increaseDescription = INCREASE_AUTOSAVE_INTERVAL,
-        onIncrease = { changeAutosaveInterval(AutosaveInterval.STEP) },
-        onDecrease = { changeAutosaveInterval(-AutosaveInterval.STEP) },
-      )
-      SettingsToggleRow(SHUTDOWN_KERNEL_ON_CLOSE, settings.shutdownKernelOnClose) {
-        update(settings.copy(shutdownKernelOnClose = it))
-      }
-      SettingsToggleRow(HEADING_NUMBERS, settings.tocNumberHeaders) {
-        update(settings.copy(tocNumberHeaders = it))
-      }
-      // Only while there are numbers for it to change - `NotebookActionsMenu`'s own rule for the
-      // same row, moved here with it: with numbering off, both states of this row look identical.
-      if (settings.tocNumberHeaders) {
-        SettingsToggleRow(NUMBER_TOP_LEVEL_HEADINGS, settings.tocNumberingH1) {
-          update(settings.copy(tocNumberingH1 = it))
-        }
-      }
-      SettingsToggleRow(OUTPUT_HEADINGS, settings.tocIncludeOutput) {
-        update(settings.copy(tocIncludeOutput = it))
-      }
+      AppearanceRows(themeSettings.override, appIcon, ::updateTheme, appIconRepository::select)
+      EditorRows(settings, ::update, ::changeCodeFontSize)
+      DocumentsRows(settings, ::update, ::changeAutosaveInterval)
       DiagnosticsSection(diagnostics)
       LicencesLinkRow(onOpenLicences)
     }
+  }
+}
+
+/** The two rows that decide what the app looks like: the theme, then the launcher icon. */
+@Composable
+private fun AppearanceRows(
+  theme: ThemeOverride,
+  appIcon: AppIcon,
+  onThemeSelected: (ThemeOverride) -> Unit,
+  onAppIconSelected: (AppIcon) -> Unit,
+) {
+  ThemeOverrideRow(theme, onThemeSelected)
+  AppIconRow(appIcon, onAppIconSelected)
+}
+
+/** Every preference the code cells read, in the order the notebook's own View menu listed them. */
+@Composable
+private fun EditorRows(
+  settings: EditorSettings,
+  update: (EditorSettings) -> Unit,
+  onChangeCodeFontSize: (Int) -> Unit,
+) {
+  SettingsToggleRow(SHOW_LINE_NUMBERS, settings.lineNumbersShown) {
+    update(settings.copy(lineNumbersShown = it))
+  }
+  SettingsToggleRow(SYMBOL_ROW, settings.symbolRowShown) {
+    update(settings.copy(symbolRowShown = it))
+  }
+  SettingsStepperRow(
+    label = CODE_FONT_SIZE,
+    value = settings.codeFontSizeSp,
+    unit = "sp",
+    minimum = CodeFontSize.MIN,
+    maximum = CodeFontSize.MAX,
+    decreaseDescription = DECREASE_CODE_FONT_SIZE,
+    increaseDescription = INCREASE_CODE_FONT_SIZE,
+    onIncrease = { onChangeCodeFontSize(CodeFontSize.STEP) },
+    onDecrease = { onChangeCodeFontSize(-CodeFontSize.STEP) },
+  )
+  SettingsToggleRow(WRAP_CODE_LINES, settings.codeWrapEnabled) {
+    update(settings.copy(codeWrapEnabled = it))
+  }
+  SettingsToggleRow(AUTO_CLOSING_BRACKETS, settings.autoClosingBrackets) {
+    update(settings.copy(autoClosingBrackets = it))
+  }
+  IndentUnitRow(settings.indentUnit) { update(settings.copy(indentUnit = it)) }
+  SettingsToggleRow(CODE_COMPLETION, settings.completionEnabled) {
+    update(settings.copy(completionEnabled = it))
+  }
+  SettingsToggleRow(KERNEL_HISTORY_ACCESS, settings.accessKernelHistory) {
+    update(settings.copy(accessKernelHistory = it))
+  }
+}
+
+/** What happens to a document: saving it, and what its table of contents says. */
+@Composable
+private fun DocumentsRows(
+  settings: EditorSettings,
+  update: (EditorSettings) -> Unit,
+  onChangeAutosaveInterval: (Int) -> Unit,
+) {
+  SettingsToggleRow(AUTOSAVE_DOCUMENTS, settings.autosaveEnabled) {
+    update(settings.copy(autosaveEnabled = it))
+  }
+  // Stays visible with autosave off: the schema's own pair both show in its settings editor,
+  // and an interval set ahead of the toggle is still the interval it starts with.
+  SettingsStepperRow(
+    label = AUTOSAVE_INTERVAL,
+    value = settings.autosaveIntervalSeconds,
+    unit = "s",
+    minimum = AutosaveInterval.MIN,
+    maximum = AutosaveInterval.MAX,
+    decreaseDescription = DECREASE_AUTOSAVE_INTERVAL,
+    increaseDescription = INCREASE_AUTOSAVE_INTERVAL,
+    onIncrease = { onChangeAutosaveInterval(AutosaveInterval.STEP) },
+    onDecrease = { onChangeAutosaveInterval(-AutosaveInterval.STEP) },
+  )
+  SettingsToggleRow(SHUTDOWN_KERNEL_ON_CLOSE, settings.shutdownKernelOnClose) {
+    update(settings.copy(shutdownKernelOnClose = it))
+  }
+  SettingsToggleRow(HEADING_NUMBERS, settings.tocNumberHeaders) {
+    update(settings.copy(tocNumberHeaders = it))
+  }
+  // Only while there are numbers for it to change - `NotebookActionsMenu`'s own rule for the
+  // same row, moved here with it: with numbering off, both states of this row look identical.
+  if (settings.tocNumberHeaders) {
+    SettingsToggleRow(NUMBER_TOP_LEVEL_HEADINGS, settings.tocNumberingH1) {
+      update(settings.copy(tocNumberingH1 = it))
+    }
+  }
+  SettingsToggleRow(OUTPUT_HEADINGS, settings.tocIncludeOutput) {
+    update(settings.copy(tocIncludeOutput = it))
   }
 }
 
@@ -227,16 +259,30 @@ private fun SettingsStepperRow(
     headlineContent = { Text(label) },
     trailingContent = {
       Row(verticalAlignment = Alignment.CenterVertically) {
-        FocusRingIconButton(onClick = onDecrease, enabled = value > minimum) {
-          Icon(Icons.Filled.Remove, contentDescription = decreaseDescription)
-        }
+        StepperKey(
+          icon = Icons.Filled.Remove,
+          description = decreaseDescription,
+          enabled = value > minimum,
+          onClick = onDecrease,
+        )
         Text("$value$unit")
-        FocusRingIconButton(onClick = onIncrease, enabled = value < maximum) {
-          Icon(Icons.Filled.Add, contentDescription = increaseDescription)
-        }
+        StepperKey(
+          icon = Icons.Filled.Add,
+          description = increaseDescription,
+          enabled = value < maximum,
+          onClick = onIncrease,
+        )
       }
     },
   )
+}
+
+/** One end of a stepper: its own icon, its own bound, its own accessible name. */
+@Composable
+private fun StepperKey(icon: ImageVector, description: String, enabled: Boolean, onClick: () -> Unit) {
+  FocusRingIconButton(onClick = onClick, enabled = enabled) {
+    Icon(icon, contentDescription = description)
+  }
 }
 
 /**

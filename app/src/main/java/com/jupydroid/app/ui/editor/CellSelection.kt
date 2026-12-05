@@ -102,6 +102,32 @@ fun EditorUiState.withCellActivated(cellId: String): EditorUiState {
 }
 
 /**
+ * A cell's editor took or lost focus - the only report that moves this notebook between its two
+ * modes, and JupyterLab's `_evtFocusIn`/`_evtFocusOut` under different names
+ * (`packages/notebook/src/widget.ts:3541-3599`). It follows both closely.
+ *
+ * **Gained: select, then edit — in that order, and it is load-bearing.** JupyterLab sets
+ * `activeCellIndex` before calling `setMode` and says why in as many words: *"Cell index needs
+ * to be updated before changing mode, otherwise the previous cell may get un-rendered"*. Editing
+ * is done *to* the selected cell, so selecting second would apply it to whichever cell was
+ * selected before.
+ *
+ * **Lost: only if [cellId] is still the selected cell.** If focus went straight to another cell,
+ * that cell has already selected itself and this is a stale report from the one it left. The
+ * guard is JupyterLab's `relatedTarget` check under a different name - both are asking "did focus
+ * go somewhere that still counts as editing?" - and without it a cell scrolling out of a
+ * `LazyColumn` and being disposed would drop the notebook out of edit mode while the user is
+ * typing in a different one.
+ */
+internal fun EditorUiState.withFocusReported(cellId: String, focused: Boolean): EditorUiState = when (focused) {
+  true -> withCellSelected(cellId).withMode(CellMode.EDIT)
+  false -> when (selectedCellId == cellId) {
+    true -> withMode(CellMode.COMMAND)
+    false -> this
+  }
+}
+
+/**
  * `notebook:move-cursor-{up,down}` - the head stepping one *visible* cell, `ArrowUp`/`K` and
  * `ArrowDown`/`J` in command mode.
  *

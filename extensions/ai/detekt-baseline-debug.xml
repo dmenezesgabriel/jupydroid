@@ -7,58 +7,9 @@
     <ID>LongParameterList:ChatsPanel.kt:@Composable fun ChatsPanel</ID>
     <ID>LongParameterList:FakeAgentChat.kt:FakeAgentChat</ID>
     <ID>LongParameterList:OkHttpAgentChat.kt:OkHttpAgentChat</ID>
-    <ID>NestedControlFlowDepth:AgentControls.kt:AgentChoiceChip</ID>
-    <ID>NestedControlFlowDepth:AgentControls.kt:ChipRow</ID>
-    <ID>NestedControlFlowDepth:AgentControls.kt:ChoiceList</ID>
-    <ID>NestedControlFlowDepth:AgentControls.kt:ChoiceRows</ID>
-    <ID>NestedControlFlowDepth:AgentControls.kt:selectedAgent</ID>
-    <ID>NestedControlFlowDepth:ChatFrames.kt:ChatFrames$ask</ID>
-    <ID>NestedControlFlowDepth:ChatKeyRow.kt:ChatKeyRow</ID>
-    <ID>NestedControlFlowDepth:ChatList.kt:ChatList</ID>
-    <ID>NestedControlFlowDepth:ChatList.kt:ChatRow</ID>
-    <ID>NestedControlFlowDepth:ChatList.kt:ChatRows</ID>
-    <ID>NestedControlFlowDepth:ChatPanel.kt:ChatPanel</ID>
-    <ID>NestedControlFlowDepth:ChatPanel.kt:FollowTheNewest</ID>
-    <ID>NestedControlFlowDepth:ChatPanel.kt:MessageRow</ID>
-    <ID>NestedControlFlowDepth:ChatPanel.kt:Messages</ID>
-    <ID>NestedControlFlowDepth:ChatPanel.kt:QuestionField</ID>
-    <ID>NestedControlFlowDepth:ChatReading.kt:readings</ID>
-    <ID>NestedControlFlowDepth:ControlsChip.kt:ControlsChip</ID>
-    <ID>NestedControlFlowDepth:ControlsChip.kt:ControlsList</ID>
-    <ID>NestedControlFlowDepth:DiskQueuedQuestionsStore.kt:DiskQueuedQuestionsStore$rewrite</ID>
-    <ID>NestedControlFlowDepth:NotebookLabCommands.kt:NotebookLabCommands$notebookInfo</ID>
-    <ID>NestedControlFlowDepth:OkHttpAgentChat.kt:OkHttpAgentChat$opening</ID>
-    <ID>NestedControlFlowDepth:QueuedQuestions.kt:QueuedQuestions</ID>
-    <ID>NestedControlFlowDepth:SlashCommands.kt:SlashCommands</ID>
-    <ID>NestedControlFlowDepth:ToolCallRows.kt:PermissionButtons</ID>
-    <ID>NestedControlFlowDepth:ToolCallRows.kt:ToolCallRow</ID>
     <ID>NoAbbreviatedNames:LabCommandFrames.kt:LabCommand$args</ID>
     <ID>NoAbbreviatedNames:LabCommandFrames.kt:WireLabCommand$args</ID>
     <ID>NoAbbreviatedNames:NotebookLabCommands.kt:NotebookLabCommands$args</ID>
-    <ID>NoElse:AgentControls.kt:else</ID>
-    <ID>NoElse:ChatFiles.kt:ChatFile.Companion$else</ID>
-    <ID>NoElse:ChatFrames.kt:ChatFrames$else -&gt; throw AgentChatException( "the chat sent a frame that is not jupyterlab-chat's: ${text.take(FRAME_EXCERPT)}", )</ID>
-    <ID>NoElse:ChatFrames.kt:WireToolCall$else -&gt; ToolCallStatus.Running</ID>
-    <ID>NoElse:ChatFrames.kt:WireToolCall$else -&gt; null</ID>
-    <ID>NoElse:ChatPanel.kt:else</ID>
-    <ID>NoElse:ChatTranscript.kt:ChatTranscript$else</ID>
-    <ID>NoElse:ChatTranscript.kt:ToolCall$else</ID>
-    <ID>NoElse:CodeBlockActions.kt:else</ID>
-    <ID>NoElse:DiskQueuedQuestionsStore.kt:DiskQueuedQuestionsStore$else</ID>
-    <ID>NoElse:FakeAgentChat.kt:FakeAgentChat$else</ID>
-    <ID>NoElse:FakeChatFiles.kt:FakeChatFiles$else</ID>
-    <ID>NoElse:FakeQueuedQuestionsStore.kt:FakeQueuedQuestionsStore$else</ID>
-    <ID>NoElse:NotebookLabCommands.kt:NotebookLabCommands$else</ID>
-    <ID>NoElse:NotebookLabCommands.kt:NotebookLabCommands$else -&gt; LabCommandOutcome.Failed("$name is not a command this app answers")</ID>
-    <ID>NoElse:NotebookLabCommands.kt:else -&gt; kept.addLast(segment)</ID>
-    <ID>NoElse:OkHttpAgentChat.kt:OkHttpAgentChat$else -&gt; AgentChatException( "the chat could not be opened: ${failure::class.java.simpleName}: ${failure.message}", )</ID>
-    <ID>NoElse:OkHttpAgentChat.kt:OkHttpAgentChat.TranscriptListener$else</ID>
-    <ID>NoElse:PersonaStateFrames.kt:WireCommandOption$else</ID>
-    <ID>NoElse:QuestionQueue.kt:QuestionQueue$else</ID>
-    <ID>NoElse:QueuedQuestions.kt:else</ID>
-    <ID>NoElse:SpaceServerAnswer.kt:else -&gt; failureOf("${failure::class.java.simpleName}: ${failure.message}")</ID>
-    <ID>NoElse:ToolCallRows.kt:else</ID>
-    <ID>NoNameShadowing:ChatPanel.kt:{ !it }</ID>
     <ID>NoNameShadowing:FakeAgentChat.kt:FakeAgentChat${ it.id == persona }</ID>
     <ID>OneDotPerExpression:AgentChoice.kt:AgentChoice$it.id.contains(wanted, ignoreCase = true)</ID>
     <ID>OneDotPerExpression:AgentChoice.kt:AgentChoice$it.name.contains(wanted, ignoreCase = true)</ID>
@@ -67,9 +18,6 @@
     <ID>OneDotPerExpression:AgentCommand.kt:it.name.startsWith(question)</ID>
     <ID>OneDotPerExpression:AgentControls.kt:LocalDensity.current.glyphBesideText(CHIP_ARROW, MaterialTheme.typography.labelLarge.fontSize)</ID>
     <ID>OneDotPerExpression:AgentControls.kt:LocalWindowInfo.current.containerSize.height</ID>
-    <ID>OneDotPerExpression:AgentControls.kt:control.chip.tag</ID>
-    <ID>OneDotPerExpression:AgentControls.kt:control.choice.inUse(control.picked)</ID>
-    <ID>OneDotPerExpression:AgentControls.kt:control.choice.listing(control.picked, query)</ID>
     <ID>OneDotPerExpression:AgentPersonas.kt:AgentPersonas.Companion$listed.singleOrNull()?.id</ID>
     <ID>OneDotPerExpression:AgentPersonas.kt:AgentPersonas.Companion$messages.lastOrNull { it.fromMe &amp;&amp; it.askedOf != null }?.askedOf</ID>
     <ID>OneDotPerExpression:AgentPick.kt:AgentPick$transcript.agents.inUse(agent)</ID>
@@ -85,19 +33,13 @@
     <ID>OneDotPerExpression:ChatFrames.kt:IncomingFrame$users.values.filterNot { it.bot }.mapTo(mutableSetOf()) { it.username }</ID>
     <ID>OneDotPerExpression:ChatFrames.kt:WireMessage$metadata.toolCalls.map(WireToolCall::toToolCall)</ID>
     <ID>OneDotPerExpression:ChatList.kt:LocalDensity.current.glyphBesideText(ButtonDefaults.IconSize, labelSize)</ID>
-    <ID>OneDotPerExpression:ChatList.kt:LocalDensity.current.glyphBesideText(CHAT_ROW_ICON, MaterialTheme.typography.bodyLarge.fontSize)</ID>
     <ID>OneDotPerExpression:ChatList.kt:failure.message.orEmpty()</ID>
     <ID>OneDotPerExpression:ChatList.kt:files.list().byName()</ID>
     <ID>OneDotPerExpression:ChatList.kt:modifier.fillMaxSize().testTag("chat-list")</ID>
     <ID>OneDotPerExpression:ChatList.kt:shown.chats.isEmpty()</ID>
-    <ID>OneDotPerExpression:ChatList.kt:shown.notice?.let { Text(it, color = MaterialTheme.colorScheme.error) }</ID>
     <ID>OneDotPerExpression:ChatPanel.kt:chat.readings().collect { reading = it }</ID>
     <ID>OneDotPerExpression:ChatPanel.kt:failure.message.orEmpty()</ID>
     <ID>OneDotPerExpression:ChatPanel.kt:it.typed.length</ID>
-    <ID>OneDotPerExpression:ChatPanel.kt:list.interactionSource.interactions .filter { it is DragInteraction.Stop || it is DragInteraction.Cancel } .collectLatest { // A frame first, so a fling the drag ends in has begun before its end is awaited. withFrameNanos {} snapshotFlow { list.isScrollInProgress }.first { !it } following = !list.canScrollForward }</ID>
-    <ID>OneDotPerExpression:ChatPanel.kt:list.layoutInfo.viewportSize.height</ID>
-    <ID>OneDotPerExpression:ChatPanel.kt:message.toolCalls.isNotEmpty()</ID>
-    <ID>OneDotPerExpression:ChatPanel.kt:modifier.fillMaxWidth().testTag("chat-messages")</ID>
     <ID>OneDotPerExpression:ChatPanel.kt:open?.agentCommands.orEmpty()</ID>
     <ID>OneDotPerExpression:ChatPanel.kt:pick.selection.listedIn(transcript.agentSettings)</ID>
     <ID>OneDotPerExpression:ChatPanel.kt:question.text.isNotBlank()</ID>
@@ -110,8 +52,6 @@
     <ID>OneDotPerExpression:ChatTranscript.kt:ChatTranscript$messages.toMutableList().apply { set(index, message) }</ID>
     <ID>OneDotPerExpression:ChatTranscript.kt:ToolCall$(permission as? ToolCallPermission.Resolved)?.chosen?.rejects</ID>
     <ID>OneDotPerExpression:ControlsChip.kt:control.chip.searchable</ID>
-    <ID>OneDotPerExpression:ControlsChip.kt:controls.sortedBy { it.chip.searchable }.forEach { control -&gt; ControlSection(control, query, onQuery = { query = it }) { onPicked() control.onPick(it) } }</ID>
-    <ID>OneDotPerExpression:ControlsChip.kt:it.chip.searchable</ID>
     <ID>OneDotPerExpression:DiskQueuedQuestionsStore.kt:DiskQueuedQuestionsStore$AtomicFile(file).readFully().decodeToString()</ID>
     <ID>OneDotPerExpression:DiskQueuedQuestionsStore.kt:DiskQueuedQuestionsStore$all.remove(chat.path).orEmpty()</ID>
     <ID>OneDotPerExpression:DiskQueuedQuestionsStore.kt:DiskQueuedQuestionsStore$file.parentFile?.mkdirs()</ID>

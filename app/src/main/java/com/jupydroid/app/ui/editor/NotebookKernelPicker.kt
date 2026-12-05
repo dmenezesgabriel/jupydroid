@@ -42,12 +42,13 @@ class NotebookKernelPicker(
    */
   fun open() {
     scope.launch {
+      val boundName = uiState.value.kernelDisplayName
       val groups = kernelPickerGroups(
         specs = kernelSpecs.specs(space),
         running = kernelSessions.running(),
         preference = session.kernelPreference ?: KernelPreference(),
         kernelId = session.opened?.kernelId,
-        kernelDisplayName = if (session.opened != null) uiState.value.kernelDisplayName else null,
+        kernelDisplayName = boundName.takeIf { session.opened != null },
       )
       uiState.update { it.copy(kernelPicker = groups) }
     }
@@ -68,13 +69,16 @@ class NotebookKernelPicker(
       onShutdown()
       return
     }
-    scope.launch {
-      uiState.update { it.copy(kernelChanging = true) }
-      try {
-        session.changeKernel(choice)
-      } finally {
-        uiState.update { it.copy(kernelChanging = false) }
-      }
+    scope.launch { changeKernelTo(choice) }
+  }
+
+  /** The change itself, with the indicator held for the whole PATCH. */
+  private suspend fun changeKernelTo(choice: KernelChoice) {
+    uiState.update { it.copy(kernelChanging = true) }
+    try {
+      session.changeKernel(choice)
+    } finally {
+      uiState.update { it.copy(kernelChanging = false) }
     }
   }
 

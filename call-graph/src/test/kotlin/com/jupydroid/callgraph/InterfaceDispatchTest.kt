@@ -9,7 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.nio.file.Path
 
-// The resolution semantics AUD-016 pinned: a call through our own interface resolves to the
+// The resolution semantics this test pins: a call through our own interface resolves to the
 // declaration, and the walk expands to every implementation, so the code that actually runs is on
 // the graph and a context reaches it.
 class InterfaceDispatchTest {

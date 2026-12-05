@@ -2,6 +2,7 @@ package com.jupydroid.app.data.space
 
 import com.jupydroid.app.domain.model.Space
 import com.jupydroid.app.domain.port.KernelEvent
+import com.jupydroid.app.domain.port.KernelSession
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
@@ -57,13 +58,17 @@ class KernelRequestWaitsForTheSocketTest {
     val gateway = RealKernelGateway(KernelSockets(opener, FakeKernelLifecycle()))
     val session = gateway.connect(SPACE, "Analysis.ipynb")
 
-    val running = async { runCatching { gateway.execute(session, "cell-1", "2 + 2").toList() } }
+    val running = async { executeFailure(gateway, session) }
     yield()
     opener.failHandshake("Failed to connect (http 404)")
 
-    val failure = running.await().exceptionOrNull()
+    val failure = running.await()
     assertTrue("expected the cell to fail, got $failure", failure is KernelChannelException)
   }
+
+  /** The refusal a cell's execution raises when the socket never opens, or null if it never failed. */
+  private suspend fun executeFailure(gateway: RealKernelGateway, session: KernelSession): Throwable? =
+    runCatching { gateway.execute(session, "cell-1", "2 + 2").toList() }.exceptionOrNull()
 
   /** A second cell on a socket already open must not wait for an event that has been and gone. */
   @Test

@@ -15,9 +15,11 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -287,22 +289,27 @@ class RealKernelDebuggerTest : KernelDebuggerContract() {
     return KernelFrames.debugReply(parent, command, body = echoedBody(command, args))
   }
 
-  private fun echoedBody(command: String, args: JsonObject): JsonObject = when (command) {
-    "dumpCell" -> buildJsonObject { put("sourcePath", "/fake/debug-cells/${args.codeArgument().hashCode()}.py") }
-    "setBreakpoints" -> buildJsonObject { put("breakpoints", echoedBreakpoints(args)) }
-    else -> buildJsonObject { }
+  private fun echoedBody(command: String, args: JsonObject): JsonObject = buildJsonObject {
+    when (command) {
+      "dumpCell" -> put("sourcePath", "/fake/debug-cells/${args.codeArgument().hashCode()}.py")
+      "setBreakpoints" -> put("breakpoints", echoedBreakpoints(args))
+    }
   }
 
   private fun echoedBreakpoints(args: JsonObject) = buildJsonArray {
-    args["breakpoints"]?.jsonArray.orEmpty().forEach { requested ->
-      val line = requested.jsonObject["line"]!!.jsonPrimitive.content.toInt()
-      add(
-        buildJsonObject {
-          put("line", line)
-          put("verified", true)
-        },
-      )
-    }
+    breakpointsOf(args).forEach { add(breakpointJson(it.jsonObject)) }
+  }
+
+  private fun breakpointsOf(args: JsonObject): JsonArray {
+    val element = args["breakpoints"] ?: return JsonArray(emptyList())
+    return element.jsonArray
+  }
+
+  private fun breakpointJson(requested: JsonObject) = buildJsonObject {
+    val element = requested["line"]!!
+    val line = element.jsonPrimitive
+    put("line", line.int)
+    put("verified", true)
   }
 
   /** Succeeds every command except `attach`, which fails with [attachFailureMessage] instead. */
@@ -315,10 +322,9 @@ class RealKernelDebuggerTest : KernelDebuggerContract() {
   ): String {
     val command = Json.parseToJsonElement(opener.sent.last()).jsonObject["content"]!!.jsonObject["command"]!!
       .jsonPrimitive.content
-    return if (command == failingCommand) {
-      KernelFrames.debugReply(parent, command, success = false, message = failureMessage)
-    } else {
-      KernelFrames.debugReply(parent, command)
+    return when (command == failingCommand) {
+      true -> KernelFrames.debugReply(parent, command, success = false, message = failureMessage)
+      false -> KernelFrames.debugReply(parent, command)
     }
   }
 

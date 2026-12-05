@@ -1,6 +1,5 @@
 package com.jupydroid.app
 
-import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -19,7 +18,6 @@ import com.jupydroid.app.domain.port.TerminalGateway
 import com.jupydroid.app.domain.port.WorkspaceRepository
 import com.jupydroid.app.import.SharedNotebook
 import com.jupydroid.extension.api.DocumentContribution
-import kotlinx.coroutines.launch
 
 /**
  * `docmanager:open` on a path: the editor kind the suffix names, revealed rather than pushed a
@@ -48,16 +46,13 @@ internal fun MutableList<NavKey>.openDocument(
   openDocuments: OpenDocuments,
   documentContributions: List<DocumentContribution> = emptyList(),
 ) {
-  val contributed = documentContributions.claiming(path)
-  if (contributed != null) return openInMainArea(ContributedDocument(contributed.id, path))
-  val open = firstOrNull { it.livePathIn(openDocuments) == path }
+  val contribution = documentContributions.claiming(path)
+  val contributed = contribution?.let { ContributedDocument(it.id, path) }
+  val open = contributed ?: firstOrNull { it.livePathIn(openDocuments) == path }
   if (open != null) return openInMainArea(open)
   val opening = unusedOpeningOf(path)
-  if (path.endsWith(NOTEBOOK_SUFFIX, ignoreCase = true)) {
-    openNotebook(path, opening)
-  } else {
-    openFile(path, opening)
-  }
+  if (path.endsWith(NOTEBOOK_SUFFIX, ignoreCase = true)) return openNotebook(path, opening)
+  openFile(path, opening)
 }
 
 /** The lowest ordinal no tab on this stack opened [path] under - a new tab's [DocumentOpening]. */
@@ -106,12 +101,7 @@ internal fun rememberDocumentOpener(
   appContainer: AppContainer,
   openDocuments: OpenDocuments,
 ): (String) -> Unit = remember(backStack, appContainer, openDocuments) {
-  { path ->
-    backStack.openDocument(path, openDocuments, appContainer.documentContributions)
-    val ports = appContainer.portsOf(backStack.enteredSpaceId())
-    appContainer.applicationScope.launch { ports.recentDocuments.recordOpening(path) }
-    appContainer.applicationScope.launch { ports.documentCheckpoints.checkpointIfNone(path) }
-  }
+  { path -> openAndRecord(path, backStack, openDocuments, appContainer) }
 }
 
 /**
@@ -130,7 +120,7 @@ internal fun rememberDocumentOpener(
 internal fun rememberNewTerminal(backStack: MutableList<NavKey>, terminalGateway: TerminalGateway): (String) -> Unit {
   val scope = rememberCoroutineScope()
   return remember(backStack, terminalGateway, scope) {
-    { cwd -> scope.launch { backStack.openNewTerminal(terminalGateway, cwd) } }
+    { cwd -> openNewTerminalIn(scope, backStack, terminalGateway, cwd) }
   }
 }
 
@@ -179,15 +169,13 @@ internal fun ImportedNotebookEffect(
   val reportScope = rememberCoroutineScope()
   LaunchedEffect(sharedNotebook) {
     sharedNotebook?.let { shared ->
-      backStack.importNotebook(
+      backStack.importSharedNotebook(
         shared,
-        appContainer::portsOf,
-        appContainer.spaceServers,
-        appContainer.sharedDocumentReader,
-        { message -> reportScope.launch { importReports.showSnackbar(message, duration = SnackbarDuration.Long) } },
+        appContainer,
+        openDocument,
+        onImportConsumed,
+        importReports.showLater(reportScope),
       )
-        ?.let(openDocument)
-      onImportConsumed()
     }
   }
 }
@@ -225,7 +213,10 @@ internal suspend fun MutableList<NavKey>.importNotebook(
 /** What the user is told, with the limit in the unit a person counts a file in. */
 private fun SharedDocumentTooLarge.refusalMessage(fileName: String): String {
   val mebibyte = 1024 * 1024
-  val limit = if (limitBytes % mebibyte == 0) "${limitBytes / mebibyte} MiB" else "$limitBytes B"
+  val limit = when (limitBytes % mebibyte == 0) {
+    true -> "${limitBytes / mebibyte} MiB"
+    false -> "$limitBytes B"
+  }
   return "$fileName is over the $limit limit for an import"
 }
 
@@ -262,12 +253,11 @@ internal fun browseToFolder(
   bringBrowserForward: () -> Unit,
 ): (String) -> Unit = { folder ->
   onBrowse(folder)
-  if (twoPane) {
-    onShowFiles()
-  } else {
+  when (twoPane) {
+    true -> onShowFiles()
     // One pane, and the browser is only ever shown as the top entry: bring it forward rather
     // than popping the document - the entries beneath are still-open tabs, so Back
     // from the browser returns to the document exactly as activating a tab would.
-    bringBrowserForward()
+    false -> bringBrowserForward()
   }
 }

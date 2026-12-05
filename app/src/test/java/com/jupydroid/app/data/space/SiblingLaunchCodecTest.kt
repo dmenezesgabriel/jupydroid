@@ -126,7 +126,7 @@ class SiblingLaunchCodecTest {
     is SiblingFrame.Stdin -> assertArrayEquals(sent.bytes, (got as SiblingFrame.Stdin).bytes)
     is SiblingFrame.Stdout -> assertArrayEquals(sent.bytes, (got as SiblingFrame.Stdout).bytes)
     is SiblingFrame.Stderr -> assertArrayEquals(sent.bytes, (got as SiblingFrame.Stderr).bytes)
-    else -> assertEquals(sent, got)
+    SiblingFrame.StdinEof, is SiblingFrame.Signal, is SiblingFrame.Exited -> assertEquals(sent, got)
   }
 
   private fun writeRaw(out: ByteArrayOutputStream, header: String) {

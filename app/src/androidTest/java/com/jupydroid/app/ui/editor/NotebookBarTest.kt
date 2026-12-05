@@ -8,7 +8,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.jupydroid.app.theme.JupydroidTheme
+import com.jupydroid.app.ui.setThemedContent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -183,24 +183,22 @@ class NotebookBarTest {
     canRestartAndRunTo: Boolean = true,
     onPickKernel: () -> Unit = {},
   ) {
-    compose.setContent {
-      JupydroidTheme {
-        NotebookBar(
-          busy = busy,
-          onRunAll = {},
-          onInterrupt = {},
-          onRestart = { restarts += "restart" },
-          onRestartAndRunAll = { restarts += "restart-and-run-all" },
-          // The shutdown half is `NotebookBarShutdownTest`'s; this suite is about the restarts.
-          commands = NotebookKernelCommands(
-            onClearAllOutputs = onClearAllOutputs,
-            onRestartAndClear = { restarts += "restart-and-clear" },
-            onRestartAndRunTo = { restarts += "restart-and-run-to" },
-            canRestartAndRunTo = canRestartAndRunTo,
-            onPickKernel = onPickKernel,
-          ),
-        )
-      }
+    compose.setThemedContent {
+      NotebookBar(
+        busy = busy,
+        onRunAll = {},
+        onInterrupt = {},
+        onRestart = { restarts += "restart" },
+        onRestartAndRunAll = { restarts += "restart-and-run-all" },
+        // The shutdown half is `NotebookBarShutdownTest`'s; this suite is about the restarts.
+        commands = NotebookKernelCommands(
+          onClearAllOutputs = onClearAllOutputs,
+          onRestartAndClear = { restarts += "restart-and-clear" },
+          onRestartAndRunTo = { restarts += "restart-and-run-to" },
+          canRestartAndRunTo = canRestartAndRunTo,
+          onPickKernel = onPickKernel,
+        ),
+      )
     }
   }
 }

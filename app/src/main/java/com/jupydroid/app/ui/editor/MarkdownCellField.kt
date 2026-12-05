@@ -21,6 +21,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
 import com.jupydroid.app.domain.model.CodeFontSize
 import com.jupydroid.app.syntax.MarkdownSyntax
@@ -124,20 +125,26 @@ fun MarkdownCellField(
       outputTransformation = remember(highlighter, styles, searchStyles) {
         HighlightTransformation(highlighter, styles, focused, null, searching, searchStyles)
       },
-      decorator = { field ->
-        // Dimmed and italic, the way JupyterLab marks an empty markdown cell
-        // (packages/cells/style/widget.css, jp-mod-emptyMarkdownPlaceholder).
-        if (empty) {
-          Text(
-            text = MARKDOWN_PLACEHOLDER,
-            modifier = Modifier.padding(start = gutter),
-            style = MaterialTheme.typography.bodyMedium,
-            fontStyle = FontStyle.Italic,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-          )
-        }
-        field()
-      },
+      decorator = { field -> MarkdownPlaceholder(shown = empty, gutter = gutter, field = field) },
     )
   }
+}
+
+/**
+ * The dimmed, italic hint inside an empty markdown cell, and the field it sits under - "the way
+ * JupyterLab marks an empty markdown cell" (`packages/cells/style/widget.css`,
+ * `jp-mod-emptyMarkdownPlaceholder`).
+ */
+@Composable
+private fun MarkdownPlaceholder(shown: Boolean, gutter: Dp, field: @Composable () -> Unit) {
+  if (shown) {
+    Text(
+      text = MARKDOWN_PLACEHOLDER,
+      modifier = Modifier.padding(start = gutter),
+      style = MaterialTheme.typography.bodyMedium,
+      fontStyle = FontStyle.Italic,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+  }
+  field()
 }

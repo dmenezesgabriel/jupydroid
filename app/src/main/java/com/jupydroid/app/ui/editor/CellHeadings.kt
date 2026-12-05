@@ -73,15 +73,22 @@ data class TocHeading(
  * headings marked `jp-toc-ignore`/`tocSkip` (`packages/toc/src/utils/common.ts:44-60,104-106`), and
  * neither bound exists here - `docs/architecture.md` §11's `GAP-043` records it.
  */
-fun EditorUiState.tableOfContentsHeadings(includeOutput: Boolean = true): List<TocHeading> = cells.flatMap { cell ->
-  when (cell.kind) {
-    CellKind.MARKDOWN -> listOfNotNull(
-      MarkdownDocument.heading(cell.source)?.let { TocHeading(cell.id, it.level, it.inlines.plainText()) },
-    )
+fun EditorUiState.tableOfContentsHeadings(includeOutput: Boolean = true): List<TocHeading> {
+  // A markdown cell's own heading, or null when it heads nothing.
+  fun markdownEntryOf(cell: Cell): TocHeading? {
+    val heading = MarkdownDocument.heading(cell.source) ?: return null
+    val inlines = heading.inlines
+    return TocHeading(cell.id, heading.level, inlines.plainText())
+  }
+
+  // One cell's entries: a markdown cell's own heading, a code cell's printed ones, a raw cell's none.
+  fun entriesOf(cell: Cell): List<TocHeading> = when (cell.kind) {
+    CellKind.MARKDOWN -> listOfNotNull(markdownEntryOf(cell))
     CellKind.CODE -> outputHeadingsOf(cell.id, includeOutput)
     // `runCell` never reaches a raw cell and nothing renders one, so it has neither half.
     CellKind.RAW -> emptyList()
   }
+  return cells.flatMap { entriesOf(it) }
 }
 
 /**

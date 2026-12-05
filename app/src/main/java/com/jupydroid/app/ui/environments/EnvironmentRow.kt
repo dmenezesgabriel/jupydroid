@@ -17,6 +17,9 @@ import com.jupydroid.extension.api.FocusRingTextButton
 /** Said under an environment a kernel can start in. */
 internal const val HAS_IPYKERNEL = "ipykernel installed"
 
+/** Said under one a kernel cannot, with the command that adds the missing piece below it. */
+internal const val NO_IPYKERNEL_NOTE = "No ipykernel, so no kernel can start in it. Add it with:"
+
 /** Said when the workspace holds no environment where the scan looks. */
 internal const val NO_ENVIRONMENTS = "None found in ~, a folder like ~/envs, or a project folder"
 
@@ -48,16 +51,10 @@ internal fun EnvironmentRow(environment: PythonEnvironment, onRegister: (String)
   Column(Modifier.padding(top = Spacing.xs)) {
     Text(environment.path, style = MaterialTheme.typography.bodyMedium)
     if (environment.isMissing) {
-      Text(goneLabel(environment.registeredAs.orEmpty()), style = MaterialTheme.typography.bodySmall)
-      SelectionContainer { Text(environment.kernelRemoveCommand, style = codeTextStyle()) }
+      MissingEnvironmentRow(environment)
       return@Column
     }
-    if (environment.hasIpykernel) {
-      Text(HAS_IPYKERNEL, style = MaterialTheme.typography.bodySmall)
-    } else {
-      Text("No ipykernel, so no kernel can start in it. Add it with:", style = MaterialTheme.typography.bodySmall)
-      SelectionContainer { Text(environment.ipykernelInstallCommand, style = codeTextStyle()) }
-    }
+    IpykernelNote(environment)
     environment.registeredAs?.let {
       Text(registeredLabel(it), style = MaterialTheme.typography.bodySmall)
       return@Column
@@ -70,4 +67,25 @@ internal fun EnvironmentRow(environment: PythonEnvironment, onRegister: (String)
       Text("Register as kernel")
     }
   }
+}
+
+/**
+ * A registered environment deleted since: its spec still names it, which the catalogue no longer
+ * offers - so the row says so with the command that removes the kernel instead of a Register.
+ */
+@Composable
+private fun MissingEnvironmentRow(environment: PythonEnvironment) {
+  Text(goneLabel(environment.registeredAs.orEmpty()), style = MaterialTheme.typography.bodySmall)
+  SelectionContainer { Text(environment.kernelRemoveCommand, style = codeTextStyle()) }
+}
+
+/**
+ * Whether a kernel can start in the environment, and for one that cannot, the command that adds
+ * the missing piece - selectable, so it can be pasted into the Space's terminal.
+ */
+@Composable
+private fun IpykernelNote(environment: PythonEnvironment) {
+  if (environment.hasIpykernel) return Text(HAS_IPYKERNEL, style = MaterialTheme.typography.bodySmall)
+  Text(NO_IPYKERNEL_NOTE, style = MaterialTheme.typography.bodySmall)
+  SelectionContainer { Text(environment.ipykernelInstallCommand, style = codeTextStyle()) }
 }

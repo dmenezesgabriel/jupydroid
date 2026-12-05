@@ -35,9 +35,9 @@ class DeviceControlString(private val replies: TerminalReplies) {
    * the reference's own off-by-one from [OperatingSystemCommand]'s cap: it bails once the buffer is
    * already *past* [MAX_STRING_LENGTH], not at it.
    */
-  fun collect(codePoint: Int): EscapeState = when (codePoint) {
-    TERMINATOR -> applyAndFinish()
-    else -> collectOrOverflow(codePoint)
+  fun collect(codePoint: Int): EscapeState {
+    if (codePoint == TERMINATOR) return applyAndFinish()
+    return collectOrOverflow(codePoint)
   }
 
   private fun collectOrOverflow(codePoint: Int): EscapeState {
@@ -51,15 +51,13 @@ class DeviceControlString(private val replies: TerminalReplies) {
 
   /**
    * The string is over. `$q` is DECRQSS, `+q` is the termcap/terminfo query; anything else is the
-   * reference's own "unrecognized device control string" - logged upstream, dropped here too.
+   * reference's own "unrecognized device control string" - logged upstream, dropped here too. The
+   * two prefixes share no first byte, so neither can claim a string the other owns.
    */
   private fun applyAndFinish(): EscapeState {
     val body = argument.toString()
-    when {
-      body.startsWith(REQUEST_STATUS_STRING) -> applyRequestStatusString(body.removePrefix(REQUEST_STATUS_STRING))
-      body.startsWith(TERMCAP_QUERY) -> applyTermcapQuery(body.removePrefix(TERMCAP_QUERY))
-      else -> Unit
-    }
+    if (body.startsWith(REQUEST_STATUS_STRING)) applyRequestStatusString(body.removePrefix(REQUEST_STATUS_STRING))
+    if (body.startsWith(TERMCAP_QUERY)) applyTermcapQuery(body.removePrefix(TERMCAP_QUERY))
     return EscapeState.Ground
   }
 

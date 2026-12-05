@@ -2306,11 +2306,11 @@ aggregate task's source sets (1,196 vs 1,474 kt files on `:app`). The per-compil
 `detektTest` on JVM ones) run `full` with the compilation's classpath. Until the hook names them, an
 activated rule 3 — and the androidTest half of all four — is a gate that cannot fire.
 
-Repaired where it was measured: the `detekt` hook's entry names the eleven per-compilation tasks
+Repaired where it was measured: the `detekt` hook's entry names the thirteen per-compilation tasks
 verbatim (`:app:detektDebug`, `:app:detektDebugUnitTest`, `:app:detektDebugAndroidTest` and their
-siblings on `extension-api`, `extensions/git`, `extensions/ai`, plus `detekt-rules`' `detektMain` and
-`detektTest`), and `check_gradle_hook_scope.py` refuses any `detekt` task token that is not one of
-them — an aggregate or `*SourceSet` name can no longer slip the gate back into light mode. The
+siblings on `extension-api`, `extensions/git`, `extensions/ai`, plus `detekt-rules`' and
+`call-graph`'s `detektMain` and `detektTest`), and `check_gradle_hook_scope.py` refuses any
+`detekt` task token that is not one of them — an aggregate or `*SourceSet` name can no longer slip the gate back into light mode. The
 repair widened what the gate sees before it added the four rules: the full run reports **315
 default-ruleset findings the light mode had always dropped** (`LongParameterList` 106, `LongMethod`
 79 — mostly in `src/androidTest`, which no task had ever analyzed — plus the other
@@ -2369,7 +2369,7 @@ The installed 0.8.0 base APK is 222,349,289 bytes: assets 139 entries / 165.6 MB
 rootfs 104.1 MB and the gnu 61.2 MB), dex 54.2 MB across four files with `isMinifyEnabled = false`,
 and `lib/x86`, `lib/x86_64` and `lib/armeabi-v7a` two entries each (685 KB) beside `lib/arm64-v8a`
 even though the runtime is arm64-only (ADR-0003). The built debug APK is 244.5 MB and the unsigned
-release 159.3 MB; the release's own assets carry `space-tools`' test files. The repair keeps every
+release 221.9 MB; the release's own assets carry `space-tools`' test files. The repair keeps every
 feature — arm64 only, minified, one rootfs delivery — and is measured by the built sizes and an
 install that still runs ([`JD-117` in the backlog](backlog.md)).
 
@@ -2414,12 +2414,13 @@ session. **Reproduced on `HEAD` as well as on a working tree four commits later*
 the editor-rendering slice, whose changes only choose a span for a mark that already exists.
 `.maestro/diagnostics.yaml` is the reproduction: its first assertion is the one that fails.
 
-The Space's script scratch is why the language-server *device tests* read red on the same device
-without the feature being broken: `LanguageServerDeviceTest.nothingWasRefusedWhilePylspRan` scans
-the cumulative `tmp/sigsys.log` for any line outside `{syscall=235, syscall=425}`, and a
-`syscall=439` (`faccessat2`) line an earlier guest wrote there is answered `ENOSYS` by the patched
-proot rather than killed. `pylsp --version` appends nothing to it (31 lines before and after), and
-`/tmp` is never cleared ([`GAP-225`](#gap-225--the-spaces-scratch-and-workspace-are-unbounded-and-unsurfaced)).
+The Space's script scratch is why the language-server *device tests* used to read red on the same
+device without the feature being broken: they scanned the cumulative `tmp/sigsys.log` for any line
+outside `{syscall=235, syscall=425}`, and a `syscall=439` (`faccessat2`) line an earlier guest wrote
+there is answered `ENOSYS` by the patched proot rather than killed. Each assertion now reads from a
+mark taken before its own run ([ADR-0191](adr/0191-a-refusal-assertion-reads-the-log-from-its-runs-mark.md)),
+so the stale line no longer fails it; `pylsp --version` appends nothing to it (31 lines before and
+after), and `/tmp` is never cleared ([`GAP-225`](#gap-225--the-spaces-scratch-and-workspace-are-unbounded-and-unsurfaced)).
 
 ### GAP-228 — `cell-selection` cannot pass on the tablet at either width
 
@@ -2440,6 +2441,68 @@ shape no width has today. A driver reproduces it in either orientation — `scri
 after `settings put system user_rotation 1` (landscape) or `0` (portrait) — and its
 `step-0NN-assertCondition-Back_to_files.png` is the frame above. The flow is otherwise green up to
 its failing assertion in both runs, so nothing in the selection model is implicated.
+
+### GAP-229 — The kernel indicator's *Starting* state is shorter than a screen poll
+
+`KernelStatus.STARTING` is derived from "a run has work and no session is open yet"
+(`app/src/main/java/com/jupydroid/app/ui/editor/KernelStatus.kt`), and on an installed Space that
+window is 18–54 ms, because the Space pre-warms a spare kernel and the first run binds it instead
+of spawning one. Logcat from `.maestro/kernel-indicator-states.yaml`'s own run:
+`kernel.session.requested` at 00:29:34.864 and `kernel.spare.bound`/`kernel.session.opened` at
+:34.882 (18 ms); after a *Shut Down Kernel* and a second run, requested :56.602 → opened :56.656
+(54 ms), with `kernel.socket.connected` 2.0 s later. No Maestro poll is that quick, so the flow's
+second assertion cannot pass on a device whose Space is already installed — it was written for the
+cold case, where the install, the server and the kernel all happen inside the window (its own
+comment calls it "the fourteen seconds"). The arms are pinned on the JVM by `KernelStatusTest`, and
+*No Kernel*, *Busy*, *Idle* and the picker's open are on screen in the same run. Two repairs are
+`JD-NNN`-sized: derive the state from the socket's connection rather than from the session object
+(the connect is 2 s, so *Busy* is currently claimed while nothing can execute), or run the
+assertion in a state where a kernel really is being spawned.
+
+### GAP-230 — The debugger flows arm a breakpoint left of the number column
+
+Every debugger flow arms a breakpoint with `point: "39%,30%"` — a point tap because the gutter
+draws on a canvas and carries no semantics node — and on `SM-X216B`'s 1920×1200 two-pane layout
+39% is 749 px, inside the explorer's file list: the number column sits at 45% and the code field
+starts at 46%. The tap arms nothing, the cell runs through to `42`, and the flow's own `[*]:`
+assertion refuses it. Measured on `debugger-frame-reselection`'s `step-018-assertCondition-[_]`
+frame (a finished cell, an empty gutter) and on the variables-panel driver's first run of
+`.maestro/debugger-stops-at-breakpoint.yaml`. With `45%` for the column and `30%` kept for the
+second line's row, the dot turns red and the kernel pauses at line 2;
+`.maestro/debugger-stops-at-breakpoint.yaml` carries that fix and the variables-panel driver is
+green through it (the panel shows `<module> — line 2` and `x: int = 41`), while
+`debugger-arms-and-runs`, `debugger-evaluate`, `debugger-frame-reselection`,
+`debugger-reattach-after-clear` and `conditional-breakpoint` still carry `39%`.
+
+### GAP-231 — `kernel-history-setting` asserts a notebook-menu row the app does not have
+
+`accessKernelHistory` is a `SettingsToggleRow` on the Settings screen
+(`app/src/main/java/com/jupydroid/app/ui/settings/SettingsScreen.kt:144`), and no "Enable kernel
+history access" or "Disable kernel history access" string exists anywhere under `app/src/main` —
+`grep -rn "Enable kernel history access" app/src` answers nothing. `.maestro/kernel-history-setting.yaml`
+taps "Notebook actions" and then asserts that row, so it fails at its first assertion:
+`Assertion is false: "Enable kernel history access" is visible`, on the open notebook with the
+overflow menu drawn (measured while closing the editor's no-`else` slices). The repair is not a
+selector change: the flow's whole shape — the label flipping between Enable and Disable, and the
+same row read back after the app dies — rests on a menu row that never existed, so it needs
+rewriting against the Settings toggle and whatever state a flow can read there. The sibling
+`.maestro/access-kernel-history.yaml` had the same step and was repaired to turn the setting on
+from Settings, which is what made it green.
+
+### GAP-232 — The signature card is composed but not displayed on `SM-X216B`
+
+`SignatureHelpPopupTest` fails 7 of its 9 cases on `SM-X216B` with *"Signature help … is not
+displayed"*; the two that pass are the ones asserting the card's absence, so every case that
+expects the card is red. `CompletionPopupAnchorTest` and `SymbolInfoPopupTest` are 8 of 8 green on
+the same device and the same build (`5f8de42fe`), and the field's popups are drawn through the same
+`Popup` anchor, so neither the popup pipeline nor the anchor is the missing half. The real app
+agrees: with the `base` Space's kernel up, a cell holding `os.path.join()` with the caret inside
+the parentheses draws no card in the frame. `dev36` has no reading — another repository's job held
+the host queue for the whole window (load 12–14, the emulator job `waiting`), so the emulator never
+booted. The last green run before the editor's Compose content blocks were flattened (`5f8de42fe`)
+was 198/199 with only `theCardsEdgeRestsOnItsCaret` red, so the six cases that fail now were green
+then. The repair builds the parent tree on an idle host, runs the class on both devices, and fixes
+the behavior red-first ([`JD-125` in the backlog](backlog.md)).
 
 ---
 

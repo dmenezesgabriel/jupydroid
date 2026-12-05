@@ -46,9 +46,15 @@ internal fun ControlsChip(controls: List<ChatControl>) {
     ChipButton(controlsName(controls), Modifier.testTag(CONTROLS_TAG).semantics { contentDescription = label }) {
       listed = true
     }
-    DropdownMenu(expanded = listed, onDismissRequest = { listed = false }) {
-      ControlsList(controls, tallest) { listed = false }
-    }
+    ControlsMenu(controls, tallest, expanded = listed, onDismiss = { listed = false })
+  }
+}
+
+/** The one section-per-control menu, [expanded] while the chip is open; a pick closes it. */
+@Composable
+private fun ControlsMenu(controls: List<ChatControl>, tallest: Dp, expanded: Boolean, onDismiss: () -> Unit) {
+  DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
+    ControlsList(controls, tallest, onPicked = onDismiss)
   }
 }
 
@@ -60,12 +66,26 @@ internal fun ControlsChip(controls: List<ChatControl>) {
 private fun ControlsList(controls: List<ChatControl>, tallest: Dp, onPicked: () -> Unit) {
   var query by remember { mutableStateOf("") }
   Column(Modifier.heightIn(max = tallest).verticalScroll(rememberScrollState()).testTag("$CONTROLS_TAG-list")) {
-    controls.sortedBy { it.chip.searchable }.forEach { control ->
-      ControlSection(control, query, onQuery = { query = it }) {
-        onPicked()
-        control.onPick(it)
-      }
-    }
+    Sections(controls, query, onQuery = { query = it }, onPicked)
+  }
+}
+
+/** One section per control, the model's last; a pick closes the menu and takes the value. */
+@Composable
+private fun Sections(controls: List<ChatControl>, query: String, onQuery: (String) -> Unit, onPicked: () -> Unit) {
+  val ordered = controls.sortedBy { it.searchable }
+  ordered.forEach { control -> Section(control, query, onQuery, onPicked) }
+}
+
+/** Whether [control]'s chip opens on a search field, which puts it after the chips that do not. */
+private val ChatControl.searchable: Boolean get() = chip.searchable
+
+/** [control]'s section: its values, under a search field too where a chip asks for one. */
+@Composable
+private fun Section(control: ChatControl, query: String, onQuery: (String) -> Unit, onPicked: () -> Unit) {
+  ControlSection(control, query, onQuery) { option ->
+    onPicked()
+    control.onPick(option)
   }
 }
 

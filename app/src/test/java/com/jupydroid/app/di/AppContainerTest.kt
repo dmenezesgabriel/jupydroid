@@ -87,7 +87,8 @@ class AppContainerTest {
     val workspaces = mutableMapOf<String, AnnouncingWorkspaceFiles>()
     val container = AppContainer(
       enteredSpacePorts = { spaceId, _ ->
-        val workspace = AnnouncingWorkspaceFiles().also { workspaces[spaceId] = it }
+        val workspace = AnnouncingWorkspaceFiles()
+        workspaces[spaceId] = workspace
         EnteredSpacePorts(FakeNotebookRepository(), workspaceFiles = workspace)
       },
       applicationScope = backgroundScope,

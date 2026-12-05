@@ -53,10 +53,10 @@ class RectangularAttributes(private val screen: TerminalScreen) {
   private fun writeRegion(bits: Int, setOrClear: Boolean, reverse: Boolean, parameters: EscapeParameters) {
     val origin = screen.modes.isSet(DecMode.ORIGIN)
     val cursor = screen.cursor
-    val topMargin = if (origin) cursor.topMargin else 0
-    val leftMargin = if (origin) cursor.leftMargin else 0
-    val bottomMargin = if (origin) cursor.bottomMargin else screen.rows
-    val rightMargin = if (origin) cursor.rightMargin else screen.columns
+    val topMargin = marginInForce(origin, cursor.topMargin, 0)
+    val leftMargin = marginInForce(origin, cursor.leftMargin, 0)
+    val bottomMargin = marginInForce(origin, cursor.bottomMargin, screen.rows)
+    val rightMargin = marginInForce(origin, cursor.rightMargin, screen.columns)
     val top = minOf(parameters.at(TOP, 1, treatZeroAsDefault = true) - 1, bottomMargin) + topMargin
     val left = minOf(parameters.at(LEFT, 1, treatZeroAsDefault = true) - 1, rightMargin) + leftMargin
     val bottom = minOf(parameters.at(BOTTOM, screen.rows, treatZeroAsDefault = true) + 1, bottomMargin - 1) + topMargin
@@ -66,6 +66,9 @@ class RectangularAttributes(private val screen: TerminalScreen) {
       leftMargin, rightMargin, top, left, bottom, right,
     )
   }
+
+  /** [margin] under origin mode, or [whole] when the coordinates are the screen's own. */
+  private fun marginInForce(origin: Boolean, margin: Int, whole: Int): Int = margin.takeIf { origin } ?: whole
 
   private companion object {
     /** DECCARA and DECRARA. */

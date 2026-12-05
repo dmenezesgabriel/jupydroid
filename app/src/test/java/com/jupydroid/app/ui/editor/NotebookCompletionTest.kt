@@ -16,7 +16,6 @@ import com.jupydroid.app.domain.port.LanguageRange
 import com.jupydroid.app.domain.port.LanguageServerPort
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -320,9 +319,7 @@ class NotebookCompletionTest {
     session.open()
     server.failure = CancellationException("the next keystroke arrived")
 
-    assertThrows(CancellationException::class.java) {
-      kotlinx.coroutines.runBlocking { completion.at(cells("cell-1"), "cell-1", "pri", 3) }
-    }
+    assertCancelsTheAsk { completion.at(cells("cell-1"), "cell-1", "pri", 3) }
   }
 
   private fun cells(vararg ids: String) = ids.map { Cell(it, CellKind.CODE, "x = 1") }

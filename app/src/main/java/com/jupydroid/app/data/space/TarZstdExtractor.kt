@@ -54,12 +54,17 @@ class TarZstdExtractor(private val ioDispatcher: CoroutineDispatcher = Dispatche
       val writing = async { TarEntryWriter(targetDir.canonicalFile).writeAll(steps, onProgress) }
       val raw = source.open()
       val total = raw.available().takeIf { it > 0 }?.toFloat()
+      val consumed = progressReader(raw, total)
       TarArchiveInputStream(ZstdCompressorInputStream(raw.buffered())).use { tar ->
-        decode(tar, steps) { total?.let { ((it - raw.available()) / it).coerceIn(0f, 1f) } }
+        decode(tar, steps, consumed)
       }
       steps.close()
       writing.await()
     }
+
+  /** The fraction of [raw] consumed so far, or null when the stream cannot state its length. */
+  private fun progressReader(raw: InputStream, total: Float?): () -> Float? =
+    { total?.let { ((it - raw.available()) / it).coerceIn(0f, 1f) } }
 
   private suspend fun decode(tar: TarArchiveInputStream, steps: SendChannel<TarStep>, consumed: () -> Float?) {
     while (true) {

@@ -90,9 +90,13 @@ class SpaceDirsTest {
     assertTrue(error.message!!, elsewhere.path in error.message!!)
   }
 
-  /** A killed server removes nothing, so each of these was left by one (ADR-0128). */
+  /**
+   * A killed server removes nothing, so each of these was left by one (ADR-0128). The sockets and
+   * the FIFO it also leaves are `SpaceRunClearDeviceTest`'s: a desktop JVM deletes them correctly,
+   * so a test here cannot fail on that half.
+   */
   @Test
-  fun clearRuntime_removesEveryEntryAFormerServerLeftAndKeepsTheDirectory() {
+  fun clearRuntime_removesTheRegularFilesAndDirectoriesAFormerServerLeftAndKeepsTheDirectory() {
     val dirs = SpaceDirs(configOnlySpace()).apply { ensure() }
     listOf("jpserver-9-open.html", "jpserver-mcp-9.json", "kernel-abc.json", "kernels/k1/conn.json").forEach { name ->
       File(dirs.runtime, name).apply { parentFile!!.mkdirs() }.writeText("stale")

@@ -52,6 +52,7 @@ class ApkInstallDeviceTest {
    */
   @Test(timeout = 120_000)
   fun anApkInstallLandsInThatSpaceAlone() {
+    val mark = seccompLogMark(privateRoot.dir)
     val whereApk = runInSpace(SPACE_SHELL, "-c", "command -v apk", runtime = runtime)
     assertEquals("apk does not resolve on the Space's PATH: ${whereApk.output}", "/sbin/apk", whereApk.output.trim())
 
@@ -63,7 +64,7 @@ class ApkInstallDeviceTest {
     assertEquals("jq installed but did not run: ${answer.output}", "1", answer.output.trim())
 
     assertFalse("the install reached base's rootfs", File(baseDir, "usr/bin/jq").isFile)
-    assertEquals(emptyList<String>(), seccompRefusalsIn(privateRoot.dir))
+    assertEquals(emptyList<String>(), seccompRefusalsSince(privateRoot.dir, mark))
   }
 
   /**

@@ -146,14 +146,16 @@ class NotebookVirtualDocument(notebookId: String, cells: List<Cell>) {
    * cell) - is byte-identical, then slice out the cell's new lines. Any touch past the block's
    * own edges is a refusal, because the alternative is rewriting a cell nobody asked about.
    */
-  fun cellSourceAfterEdits(cellId: String, edits: List<LanguageEdit>): String? =
-    blocks.firstOrNull { it.cellId == cellId }?.let { block ->
-      cellSpan(block)?.let { span ->
-        edits.takeIf { it.isNotEmpty() }
-          ?.let { text.withEditsApplied(it) }
-          ?.withCellSliceChecked(span)
-      }
+  fun cellSourceAfterEdits(cellId: String, edits: List<LanguageEdit>): String? {
+    /** [block]'s source after [edits], or null when the splice is not confined to the block. */
+    fun blockSourceAfterEdits(block: Block): String? = cellSpan(block)?.let { span ->
+      val nonEmpty = edits.takeIf { it.isNotEmpty() } ?: return@let null
+      val applied = text.withEditsApplied(nonEmpty) ?: return@let null
+      applied.withCellSliceChecked(span)
     }
+    val block = blocks.firstOrNull { it.cellId == cellId } ?: return null
+    return blockSourceAfterEdits(block)
+  }
 
   /**
    * Every code cell's source as [edits] leave it, keyed by cell id - the answer a
@@ -230,18 +232,24 @@ private fun String.lineCount(): Int = count { it == '\n' } + 1
  * File-level on `String` because it is pure text surgery: nothing it reads lives in the class.
  */
 private fun String.withEditsApplied(edits: List<LanguageEdit>): String? {
-  val located = edits.map { edit ->
-    virtualOffset(edit.range.start.line, edit.range.start.character)?.let { start ->
-      virtualOffset(edit.range.end.line, edit.range.end.character)
-        ?.takeIf { it >= start }
-        ?.let { Triple(start, it, edit.newText) }
-    }
-  }
+  val located = edits.map { locatedSplice(it) }
   if (null in located) return null
   val applied = StringBuilder(this)
-  located.filterNotNull().sortedByDescending { it.first }
-    .forEach { (start, end, newText) -> applied.replace(start, end, newText) }
+  val splices = located.filterNotNull()
+  val newestFirst = splices.sortedByDescending { it.first }
+  newestFirst.forEach { (start, end, newText) -> applied.replace(start, end, newText) }
   return applied.toString()
+}
+
+/** [edit]'s offsets in this document text, or null when either end is not a position it has. */
+private fun String.locatedSplice(edit: LanguageEdit): Triple<Int, Int, String>? {
+  val range = edit.range
+  val startPosition = range.start
+  val endPosition = range.end
+  val start = virtualOffset(startPosition.line, startPosition.character)
+  val end = virtualOffset(endPosition.line, endPosition.character)
+  if (start == null || end == null || end < start) return null
+  return Triple(start, end, edit.newText)
 }
 
 /**

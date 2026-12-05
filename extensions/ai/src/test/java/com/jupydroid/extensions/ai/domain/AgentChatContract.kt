@@ -1,8 +1,7 @@
 package com.jupydroid.extensions.ai.domain
 
-import kotlinx.coroutines.channels.Channel
+import com.jupydroid.extensions.ai.collectWhileOpen
 import kotlinx.coroutines.channels.ReceiveChannel
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
@@ -212,13 +211,7 @@ abstract class AgentChatContract {
   private fun withOpenChat(chat: AgentChat, check: suspend (AgentChat, ReceiveChannel<ChatTranscript>) -> Unit) =
     runBlocking {
       withTimeout(TIMEOUT_MILLIS) {
-        val transcripts = Channel<ChatTranscript>(Channel.UNLIMITED)
-        val collecting = launch { chat.transcript().collect { transcripts.send(it) } }
-        try {
-          check(chat, transcripts)
-        } finally {
-          collecting.cancel()
-        }
+        collectWhileOpen(chat, check)
       }
     }
 

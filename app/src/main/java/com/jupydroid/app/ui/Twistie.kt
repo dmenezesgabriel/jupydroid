@@ -38,7 +38,7 @@ fun Twistie(collapsed: Boolean, labelSize: TextUnit, modifier: Modifier = Modifi
     // AutoMirrored on the collapsed arm and not on the open one, which is Material's own split
     // rather than an inconsistency: a chevron pointing *into* the row flips in a right-to-left
     // locale and one pointing down does not. Same rule the rail's own icons follow.
-    imageVector = if (collapsed) Icons.AutoMirrored.Filled.KeyboardArrowRight else Icons.Filled.KeyboardArrowDown,
+    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight.takeIf { collapsed } ?: Icons.Filled.KeyboardArrowDown,
     contentDescription = null,
     tint = MaterialTheme.colorScheme.onSurfaceVariant,
     modifier = modifier.size(LocalDensity.current.glyphBesideText(TWISTIE_SIZE, labelSize)),

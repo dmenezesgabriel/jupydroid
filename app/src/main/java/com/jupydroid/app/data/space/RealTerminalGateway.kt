@@ -5,6 +5,7 @@ import com.jupydroid.app.domain.port.TerminalGateway
 import com.jupydroid.app.domain.port.TerminalSession
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emitAll
@@ -57,6 +58,11 @@ class RealTerminalGateway(
   override fun attach(session: TerminalSession): Flow<TerminalEvent> = flow {
     val terminal = AttachedTerminal(session.name)
     attached.update { it + (session.name to terminal) }
+    emitAttached(session, terminal)
+  }
+
+  /** The terminal's events until it ends, with the registration removed by identity on the way out. */
+  private suspend fun FlowCollector<TerminalEvent>.emitAttached(session: TerminalSession, terminal: AttachedTerminal) {
     try {
       emitAll(terminal.events.onSubscription { terminal.connect() }.upToEnd())
     } finally {

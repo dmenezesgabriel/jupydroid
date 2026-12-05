@@ -1,8 +1,9 @@
 #!/bin/sh
-# jupydroid-env - a Space's environments and kernels, made and registered.
+# jupydroid-env - a Space's environments, kernels and the kernel's own pip.
 #
 #   jupydroid-env create <project>
 #   jupydroid-env register <env-or-interpreter>
+#   jupydroid-env pip <pip arguments>
 #
 # create: <project> is a top-level folder of the workspace - the folders DiskSpaceEnvironments
 # scans (app/src/main/java/com/jupydroid/app/data/disk/DiskSpaceEnvironments.kt). The environment
@@ -15,6 +16,11 @@
 # created: ADR-0078's registration is the person's act, never an implicit discovery. A path that
 # is an environment's own interpreter - `…/bin/python` beside a pyvenv.cfg - registers the
 # environment, so both spellings land on one kernel name.
+#
+# pip: the Space's kernel pip, passed straight through - the one install a person can type in the
+# terminal that the notebook's next cell imports. Bare `pip` is the musl interpreter's and writes
+# the user base no glibc kernel reads (ADR-0166); this runs the kernelspec's own interpreter under
+# the spec's own environment, which is exactly what `%pip` does in a cell.
 #
 # The kernelspec written is the one SpaceKernelSpec.installEnvironment writes for the same
 # interpreter (app/src/main/java/com/jupydroid/app/data/space/SpaceKernelSpec.kt) - one shape, two
@@ -31,6 +37,7 @@ KERNELS_DIR=/usr/local/share/jupyter/kernels
 usage() {
   echo "usage: jupydroid-env create <project>" >&2
   echo "       jupydroid-env register <env-or-interpreter>" >&2
+  echo "       jupydroid-env pip <pip arguments>" >&2
   exit 2
 }
 
@@ -256,6 +263,48 @@ register() {
   echo "== registered ${env_dir:-$INTERPRETER}; kernel '$NAME'"
 }
 
+# jupydroid-env pip <pip arguments...>: the Space's kernel pip - the same install a cell's `%pip`
+# runs, under the same environment. The kernelspec names both the interpreter and its half of the
+# env split (PYTHONUSERBASE, the libc's preload, the tracer's ENOSYS flag), so running the
+# interpreter by path from this shell would carry the terminal's musl half into a glibc process:
+# ADR-0166 measured the wrong libc inside, and ADR-0182 the `ModuleNotFoundError` a user base
+# without the install gives. The spec is read, never restated - `SpaceKernelSpec.install` and
+# `write_spec` above are its two writers, so a change there reaches this verb unchanged.
+#
+# The kernel is the Space's own setting, exported as JUPYDROID_DEFAULT_KERNEL by
+# SpaceRuntime.environment; a name with no spec is refused rather than answered with `python3`.
+kernel_pip() {
+  name=${JUPYDROID_DEFAULT_KERNEL:-python3}
+  spec=$(kernel_spec_file "$name") ||
+    refuse "the Space's kernel '$name' is not in 'jupyter kernelspec list'; expected the kernelspec its notebooks start (JUPYDROID_DEFAULT_KERNEL)"
+  [ -f "$spec" ] ||
+    refuse "the kernelspec for '$name' names no file at '$spec'; expected jupyter's resource_dir to hold kernel.json"
+  python3 -c 'import json, os, sys
+with open(sys.argv[1]) as spec_file:
+    spec = json.load(spec_file)
+launch = spec["argv"][0]
+environment = {**os.environ, **spec.get("env", {})}
+try:
+    os.execve(launch, [launch, "-m", "pip"] + sys.argv[2:], environment)
+except OSError as error:
+    sys.exit("jupydroid-env: cannot start \"" + launch + "\" for pip; expected a kernelspec argv[0] that is an interpreter: " + str(error))' \
+    "$spec" "$@"
+}
+
+# The file backing a listed kernelspec, from the catalogue the server itself reads: `jupyter
+# kernelspec list --json` applies the search order (the workspace's, the user base's, the image's),
+# so the image's `python3` and a registered environment's spec are both found here without this
+# script knowing that order. Answers nothing and fails when no spec holds the name.
+kernel_spec_file() {
+  jupyter kernelspec list --json 2>/dev/null |
+    python3 -c 'import json, sys
+try:
+    spec = json.load(sys.stdin)["kernelspecs"][sys.argv[1]]
+except (KeyError, ValueError):
+    sys.exit(1)
+print(spec["resource_dir"] + "/kernel.json")' "$1"
+}
+
 case "${1:-}" in
   create)
     [ "$#" -eq 2 ] || usage
@@ -264,6 +313,10 @@ case "${1:-}" in
   register)
     [ "$#" -eq 2 ] || usage
     register "$2"
+    ;;
+  pip)
+    shift
+    kernel_pip "$@"
     ;;
   *) usage ;;
 esac

@@ -8,7 +8,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.jupydroid.app.theme.JupydroidTheme
+import com.jupydroid.app.ui.setThemedContent
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -99,22 +99,20 @@ class NotebookBarRangedRunsTest {
   }
 
   private fun showBar(canRunAllAbove: Boolean, canRunSelectedAndBelow: Boolean) {
-    compose.setContent {
-      JupydroidTheme {
-        NotebookBar(
-          busy = false,
-          onRunAll = { ran += RunRange.ALL },
-          onInterrupt = {},
-          // The restarts are `NotebookBarTest`'s and the shutdowns `NotebookBarShutdownTest`'s.
-          onRestart = {},
-          onRestartAndRunAll = {},
-          commands = NotebookKernelCommands(
-            onRun = { range -> ran += range },
-            canRunAllAbove = canRunAllAbove,
-            canRunSelectedAndBelow = canRunSelectedAndBelow,
-          ),
-        )
-      }
+    compose.setThemedContent {
+      NotebookBar(
+        busy = false,
+        onRunAll = { ran += RunRange.ALL },
+        onInterrupt = {},
+        // The restarts are `NotebookBarTest`'s and the shutdowns `NotebookBarShutdownTest`'s.
+        onRestart = {},
+        onRestartAndRunAll = {},
+        commands = NotebookKernelCommands(
+          onRun = { range -> ran += range },
+          canRunAllAbove = canRunAllAbove,
+          canRunSelectedAndBelow = canRunSelectedAndBelow,
+        ),
+      )
     }
   }
 }

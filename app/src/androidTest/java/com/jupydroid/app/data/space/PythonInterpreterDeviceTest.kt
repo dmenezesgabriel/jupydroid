@@ -72,12 +72,13 @@ class PythonInterpreterDeviceTest {
   /** A refusal the SIGSYS handler swallowed would leave the interpreter working and the log dirty. */
   @Test
   fun nothingWasRefusedWhileTheInterpreterRan() {
+    val mark = seccompLogMark(baseDir)
     runInSpace(SPACE_SHELL, "-c", "python3 -c 'import json'")
 
     assertEquals(
       "seccomp refused a syscall outside the tolerated set while the interpreter ran",
       emptyList<String>(),
-      seccompRefusalsIn(baseDir),
+      seccompRefusalsSince(baseDir, mark),
     )
   }
 
@@ -110,10 +111,11 @@ class PythonInterpreterDeviceTest {
   private fun assertRan(run: SpaceProcessRun) {
     // Java reports a signalled child as 128 + signal, so a seccomp kill is 159 - the same
     // encoding `JupyterServerLauncher.exitCode` documents. 126 is the SELinux exec refusal.
+    val refused = " (EACCES: is usr/bin/python3.12 still a plain file?)"
+      .takeIf { run.exitCode == EXEC_REFUSED }
+    val refusal = refused.orEmpty()
     assertEquals(
-      "${run.command} exited ${run.exitCode}" +
-        (if (run.exitCode == EXEC_REFUSED) " (EACCES: is usr/bin/python3.12 still a plain file?)" else "") +
-        "; output: ${run.output.take(OUTPUT_EXCERPT)}",
+      "${run.command} exited ${run.exitCode}$refusal; output: ${run.output.take(OUTPUT_EXCERPT)}",
       0,
       run.exitCode,
     )

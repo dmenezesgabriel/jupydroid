@@ -41,9 +41,9 @@ class LineDrawingCharset {
 
   /** What [codePoint] draws as, given whichever set is invoked. */
   fun substitute(codePoint: Int): Int {
-    val drawing = if (invokedIsG0) g0IsLineDrawing else g1IsLineDrawing
-    val drawable = drawing && codePoint in FIRST..LAST
-    return if (drawable) GRAPHICS[codePoint - FIRST].code else codePoint
+    val drawing = g0IsLineDrawing.takeIf { invokedIsG0 } ?: g1IsLineDrawing
+    if (!drawing || codePoint !in FIRST..LAST) return codePoint
+    return GRAPHICS[codePoint - FIRST].code
   }
 
   /** What DECSC puts away of this state, and [restore] puts back. */

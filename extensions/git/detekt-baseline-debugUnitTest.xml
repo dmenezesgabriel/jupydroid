@@ -2,15 +2,12 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>NestedControlFlowDepth:GitDomainPurityTest.kt:GitDomainPurityTest$theDomainHasSourcesAndImportsNothingButKotlin</ID>
-    <ID>NestedControlFlowDepth:OkHttpGitStatusReaderTest.kt:GitStatusLikeTheTabletsServer$statusOf</ID>
     <ID>OneDotPerExpression:GitDomainPurityTest.kt:GitDomainPurityTest$domainRoot.walkTopDown().filter { it.extension == "kt" }.toList()</ID>
     <ID>OneDotPerExpression:GitDomainPurityTest.kt:GitDomainPurityTest$line.removePrefix("import ").startsWith(it)</ID>
-    <ID>OneDotPerExpression:GitDomainPurityTest.kt:GitDomainPurityTest$source.readLines() .filter { line -&gt; line.startsWith("import ") &amp;&amp; forbidden.any { line.removePrefix("import ").startsWith(it) } } .map { "${source.name}: $it" }</ID>
+    <ID>OneDotPerExpression:GitDomainPurityTest.kt:GitDomainPurityTest$source.readLines() .filter { line -&gt; namesAForbiddenImport(line, forbidden) } .map { "${source.name}: $it" }</ID>
     <ID>OneDotPerExpression:GitStatusAnswerTest.kt:GitStatusAnswerTest$javaClass.classLoader?.getResource(name)</ID>
     <ID>OneDotPerExpression:OkHttpGitStatusReaderTest.kt:GitStatusLikeTheTabletsServer$file.index.toString()</ID>
     <ID>OneDotPerExpression:OkHttpGitStatusReaderTest.kt:GitStatusLikeTheTabletsServer$file.workTree.toString()</ID>
-    <ID>OneDotPerExpression:OkHttpGitStatusReaderTest.kt:GitStatusLikeTheTabletsServer$repository.changes.forEach { file -&gt; add( buildJsonObject { put("x", JsonPrimitive(file.index.toString())) put("y", JsonPrimitive(file.workTree.toString())) put("to", JsonPrimitive(file.path)) put("from", JsonPrimitive(file.path)) }, ) }</ID>
     <ID>OneDotPerExpression:OkHttpGitStatusReaderTest.kt:GitStatusLikeTheTabletsServer$request.url.pathSegments.drop(1).dropLast(1).joinToString("/")</ID>
     <ID>OneDotPerExpression:OkHttpGitStatusReaderTest.kt:OkHttpGitStatusReaderTest$serverRule.server.close()</ID>
     <ID>OneDotPerExpression:OkHttpGitStatusReaderTest.kt:OkHttpGitStatusReaderTest$serverRule.server.dispatcher</ID>

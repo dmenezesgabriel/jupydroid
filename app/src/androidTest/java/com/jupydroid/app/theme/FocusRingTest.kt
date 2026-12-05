@@ -23,6 +23,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.jupydroid.app.ui.setThemedContent
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -59,14 +60,12 @@ class FocusRingTest {
   private fun assertFocusDrawsTheRing(darkTheme: Boolean) {
     var ring = Color.Unspecified
     lateinit var inputMode: InputModeManager
-    compose.setContent {
-      JupydroidTheme(darkTheme = darkTheme) {
-        ring = chromePalette.focusBorder
-        inputMode = LocalInputModeManager.current
-        Box(
-          Modifier.size(96.dp).background(chromePalette.sideBarBackground).testTag(TARGET).clickable {},
-        )
-      }
+    compose.setThemedContent(darkTheme) {
+      ring = chromePalette.focusBorder
+      inputMode = LocalInputModeManager.current
+      Box(
+        Modifier.size(96.dp).background(chromePalette.sideBarBackground).testTag(TARGET).clickable {},
+      )
     }
     compose.waitForIdle()
     val untouched = capture()
