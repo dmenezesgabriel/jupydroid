@@ -82,15 +82,20 @@ if p.isalive():
       )
     }
     check(script.isFile) { "pty_probe.py did not land" }
+    // A `setfsuid` line an earlier guest left behind: the shared log is append-only and no start
+    // clears it, so any device a previous run touched already holds one. Written before the mark,
+    // it is history - the assertion reads only what this run appended (ADR-0191), and a whole-file
+    // read fails on it, which is what `SeccompRefusalLogTest` pins for the helper.
+    File(privateRoot.dir, "tmp/sigsys.log").appendText("SIGSYS seccomp-refused syscall=151 arch=0xc00000b7\n")
 
     val mark = seccompLogMark(privateRoot.dir)
     val run = runInSpace(SPACE_SHELL, "-c", "python3 /tmp/pty_probe.py", runtime = runtime)
     assertTrue("spawned zsh did not stay alive: ${run.output}", "alive= True" in run.output)
 
+    val refusals = seccompRefusalsSince(privateRoot.dir, mark)
     assertFalse(
-      "a setfsuid/setfsgid trap was still delivered: ${seccompRefusalsSince(privateRoot.dir, mark)}",
-      File(privateRoot.dir, "tmp/sigsys.log").takeIf { it.isFile }
-        ?.readText().orEmpty().lines().any { "syscall=151" in it || "syscall=152" in it },
+      "a setfsuid/setfsgid trap was still delivered: $refusals",
+      refusals.any { "syscall=151" in it || "syscall=152" in it },
     )
   }
 
