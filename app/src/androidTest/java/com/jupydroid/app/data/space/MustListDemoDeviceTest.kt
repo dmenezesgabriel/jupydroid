@@ -127,13 +127,17 @@ class MustListDemoDeviceTest {
       section.append(snippet).append('\n')
       // A limitation's signature can live in either cell - "No matching distribution" is pip's,
       // "JAVA_HOME is not set" is the snippet's - so it is matched against both.
-      val installText = install.takeIf { pkg.limitation != null }
-      val haystack = installText.orEmpty() + snippet
-      val expected = pkg.limitation ?: pkg.success
-      val verdict = "PASS\n".takeIf { expected.containsMatchIn(haystack) } ?: "FAIL: expected $expected\n"
-      section.append(verdict)
+      section.append(verdictFor(pkg, install, snippet))
     }
     section.toString()
+  }
+
+  /** PASS when the install's or the snippet's text matches what the package expects. */
+  private fun verdictFor(pkg: MustListPackage, install: String, snippet: String): String {
+    val installText = install.takeIf { pkg.limitation != null }
+    val haystack = installText.orEmpty() + snippet
+    val expected = pkg.limitation ?: pkg.success
+    return "PASS\n".takeIf { expected.containsMatchIn(haystack) } ?: "FAIL: expected $expected\n"
   }
 
   /** Runs [block] against one kernel session for [notebook]; the kernel is shut down after. */

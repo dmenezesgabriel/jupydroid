@@ -9,6 +9,7 @@ import com.jupydroid.app.domain.model.BASE_SPACE
 import com.jupydroid.app.domain.model.CellOutput
 import com.jupydroid.app.domain.model.DEFAULT_IDLE_SHUTDOWN_MINUTES
 import com.jupydroid.app.domain.port.KernelEvent
+import com.jupydroid.app.domain.port.KernelSession
 import com.jupydroid.app.domain.port.ServerConnection
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.map
@@ -202,14 +203,18 @@ class ProotRuntimeProbeDeviceTest {
       val gateway = RealKernelGateway(KernelSockets(OkHttpKernelSocketOpener(server), OkHttpKernelLifecycle(server)))
       val session = gateway.connect(BASE_SPACE, "proot-probe.ipynb")
       try {
-        withTimeout(KERNEL_TIMEOUT) {
-          gateway.execute(session, "probe", code).takeWhile { it !is KernelEvent.Idle }
-            .filterIsInstance<KernelEvent.Output>().map { it.output }.toList()
-        }.filterIsInstance<CellOutput.Stream>().joinToString("") { it.text }
+        probeStreamOf(gateway, session, code)
       } finally {
         gateway.shutdown(session)
       }
     }
+
+    /** The probe cell's streamed output, once its kernel idles. */
+    private suspend fun probeStreamOf(gateway: RealKernelGateway, session: KernelSession, code: String): String =
+      withTimeout(KERNEL_TIMEOUT) {
+        gateway.execute(session, "probe", code).takeWhile { it !is KernelEvent.Idle }
+          .filterIsInstance<KernelEvent.Output>().map { it.output }.toList()
+      }.filterIsInstance<CellOutput.Stream>().joinToString("") { it.text }
 
     /** `GET` [path], or `POST` [body] to it, with token auth; the status and the body. */
     fun ServerConnection.request(path: String, body: String? = null): Pair<Int, String> {

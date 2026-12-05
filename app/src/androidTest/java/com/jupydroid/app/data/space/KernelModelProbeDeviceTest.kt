@@ -101,9 +101,14 @@ class KernelModelProbeDeviceTest {
       assertKernelModel(lifecycle, connection, started)
     } finally {
       Log.i(SPACE_LOG_TAG, report.toString())
-      started.forEach { runCatching { lifecycle.shutdownSession(it.serverSessionId) } }
+      started.forEach { shutdownQuietly(lifecycle, it) }
       PROBE_NOTEBOOKS.forEach { File(dirs.workspace, it).delete() }
     }
+  }
+
+  /** One probe session, ended whether or not the server still answers. */
+  private suspend fun shutdownQuietly(lifecycle: KernelLifecycle, session: StartedKernelSession) {
+    runCatching { lifecycle.shutdownSession(session.serverSessionId) }
   }
 
   private suspend fun collectKernelModel(

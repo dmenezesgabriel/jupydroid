@@ -189,7 +189,22 @@ removes the last of them.
 - [x] T14b — `app/src/androidTest` shell (37 findings, 31 files): the two-pane and key-row arrangements
   (`WindowKeyRowTest`, `ChatSidePanelTest.showBesideAPane`) and the three font-scale helpers that draw
   their own theme.
-- [ ] T15 — `app/src/androidTest` data/space, root, theme and the remaining screen tests (86).
+- [x] T15a — `app/src/androidTest` `data/space` (23 findings, 12 files): the probes' `use {
+  while { if { … } } }` walks, the `coroutineScope`/`launch`/`for` writer fan-out, and the one
+  collection lambda inside each `runBlocking { try { … } }` — each block handed to a named unit.
+- [ ] T15b — `app/src/androidTest` root, the tests behind the app's start (24 findings, 22 files):
+  the repeated `[ForcedSize] { JupydroidTheme { MainNavigation(AppContainer(…), twoPane) } }` stack
+  becomes one `startAppAt` fixture — the environment is one, as the theme fixture already is —
+  and the two test bodies past the limit (`openingAConsoleFromTheKernelMenu…`, `openTwoFiles`) hand
+  their arrange block to a named unit.
+- [ ] T15c — `app/src/androidTest` root, the screen tests that compose no app container (21
+  findings, 10 files): `TerminalCanvasTest` (6), `LauncherScreenTest` (4),
+  `InotifyWorkspaceWatcherTest` (3), `TerminalExtraKeysRowTest` (2), and the six singles
+  (`AppWindowTest`, `ShellSidePaneTest`, `TerminalActionsMenuTest`, `TerminalLinkTapTest`,
+  `TerminalPaneScreenTest`, `TerminalSelectionTest`).
+- [ ] T15d — `app/src/androidTest` `ui`, `ui/explorer` and `theme` (19 findings, 15 files): the
+  dialog and font-scale frames become named private composables, and `ScreenBounds`/
+  `ScrollUntilFound`'s walks become named predicates.
 - [ ] T16 — Extension test sources: `extensions/ai` (31), `extension-api` (1), `extensions/git` (2).
 - [ ] T17 — Close: no `NestedControlFlowDepth:` id remains in any baseline, the census is zero at
   `allowedDepth: 2` with the baselines aside, a throwaway depth-3 function fails the gate, and the

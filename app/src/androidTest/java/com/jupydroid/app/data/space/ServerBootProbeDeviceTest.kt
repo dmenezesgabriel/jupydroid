@@ -82,14 +82,20 @@ class ServerBootProbeDeviceTest {
   /** The repairs' rows, each start from an evicted page cache. */
   private fun repairRows(): String {
     val starts = listOf(
-      "start, evicted, pre-read first" to { probe.evicted { importServer() }.let { timedBoot() } },
-      "start, evicted, pre-read beside" to { probe.evicted { probe.besideImport(SERVER_MODULE) { timedBoot() } } },
+      "start, evicted, pre-read first" to { preReadFirst() },
+      "start, evicted, pre-read beside" to { preReadBeside() },
     )
     return starts.joinToString("") { (label, measure) -> bootRows(label, List(PROBE_RUNS) { measure() }) } +
       row("import, checkers blocked", runsOf { importWithoutCheckers() }) +
       row("import, evicted, blocked", runsOf { probe.evicted { importWithoutCheckers() } }) +
       idleRows("idle server", withSpare = false) + idleRows("idle server and spare", withSpare = true)
   }
+
+  /** The boot that follows an import already read - the pre-read's whole point. */
+  private fun preReadFirst(): ServerBootSplit = probe.evicted { importServer() }.let { timedBoot() }
+
+  /** The same pre-read begun beside the start, as a Run tapped the moment the start began. */
+  private fun preReadBeside(): ServerBootSplit = probe.evicted { probe.besideImport(SERVER_MODULE) { timedBoot() } }
 
   private companion object {
     const val SERVER_MODULE = "jupyter_server.serverapp"

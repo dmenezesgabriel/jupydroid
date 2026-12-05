@@ -11,6 +11,7 @@ import com.jupydroid.app.domain.model.DEFAULT_KERNEL_ID
 import com.jupydroid.app.domain.model.Space
 import com.jupydroid.app.domain.model.SpaceSettings
 import com.jupydroid.app.domain.port.KernelEvent
+import com.jupydroid.app.domain.port.KernelSession
 import com.jupydroid.app.domain.port.ServerConnection
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.map
@@ -161,14 +162,18 @@ class PerSpaceRuntimeDeviceTest {
     )
     val session = gateway.connect(SPACE_ONE, "per-space-probe.ipynb")
     try {
-      withTimeout(KERNEL_TIMEOUT) {
-        gateway.execute(session, "probe", code).takeWhile { it !is KernelEvent.Idle }
-          .filterIsInstance<KernelEvent.Output>().map { it.output }.toList()
-      }.filterIsInstance<CellOutput.Stream>().joinToString("") { it.text }
+      probeStreamOf(gateway, session, code)
     } finally {
       gateway.shutdown(session)
     }
   }
+
+  /** The probe cell's streamed output, once its kernel idles. */
+  private suspend fun probeStreamOf(gateway: RealKernelGateway, session: KernelSession, code: String): String =
+    withTimeout(KERNEL_TIMEOUT) {
+      gateway.execute(session, "probe", code).takeWhile { it !is KernelEvent.Idle }
+        .filterIsInstance<KernelEvent.Output>().map { it.output }.toList()
+    }.filterIsInstance<CellOutput.Stream>().joinToString("") { it.text }
 
   private companion object {
     const val HTTP_OK = 200

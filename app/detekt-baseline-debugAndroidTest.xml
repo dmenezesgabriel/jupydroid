@@ -123,17 +123,12 @@
     <ID>NestedControlFlowDepth:ExplorerNavigationTest.kt:ExplorerNavigationTest$startAppWithANotebookInAFolder</ID>
     <ID>NestedControlFlowDepth:ExplorerRowColourTest.kt:ExplorerRowColourTest$showDarkExplorer</ID>
     <ID>NestedControlFlowDepth:ExplorerScreenTest.kt:ExplorerScreenTest$given</ID>
-    <ID>NestedControlFlowDepth:ExtractProbeDeviceTest.kt:ExtractProbeDeviceTest$drainOnly</ID>
-    <ID>NestedControlFlowDepth:ExtractProbeDeviceTest.kt:ExtractProbeDeviceTest$largeBufferExtract</ID>
-    <ID>NestedControlFlowDepth:ExtractProbeDeviceTest.kt:ExtractProbeDeviceTest$parallelWrites</ID>
     <ID>NestedControlFlowDepth:FileChangedDialogTest.kt:FileChangedDialogTest$show</ID>
     <ID>NestedControlFlowDepth:FocusRingEdgeProbe.kt:FocusRingEdgeProbe$show</ID>
     <ID>NestedControlFlowDepth:FocusRingTest.kt:FocusRingTest$assertFocusDrawsTheRing</ID>
-    <ID>NestedControlFlowDepth:GnuConsoleScriptBridgeDeviceTest.kt:GnuConsoleScriptBridgeDeviceTest$aScriptWrittenWhileWatchingGetsMirrored</ID>
     <ID>NestedControlFlowDepth:InotifyWorkspaceWatcherTest.kt:InotifyWorkspaceWatcherTest$aFileRenamedOverTheNameIsHeard</ID>
     <ID>NestedControlFlowDepth:InotifyWorkspaceWatcherTest.kt:InotifyWorkspaceWatcherTest$aFileStillWatchedIsHeardAfterItsNeighbourStops</ID>
     <ID>NestedControlFlowDepth:InotifyWorkspaceWatcherTest.kt:InotifyWorkspaceWatcherTest$twoFilesWatchedInOneFolderAreEachHeard</ID>
-    <ID>NestedControlFlowDepth:KernelModelProbeDeviceTest.kt:KernelModelProbeDeviceTest$sessionKernelModelArm</ID>
     <ID>NestedControlFlowDepth:LauncherAutoCreateTest.kt:LauncherAutoCreateTest$startApp</ID>
     <ID>NestedControlFlowDepth:LauncherNavigationTest.kt:LauncherNavigationTest$startApp</ID>
     <ID>NestedControlFlowDepth:LauncherScreenTest.kt:LauncherScreenTest$aCardIsASquareAtTheDefaultFontScale</ID>
@@ -142,17 +137,11 @@
     <ID>NestedControlFlowDepth:LauncherScreenTest.kt:LauncherScreenTest$everyCardKeepsItsWholeLabelAtTwiceTheFontScale</ID>
     <ID>NestedControlFlowDepth:ListGlyphFontScaleTest.kt:ListGlyphFontScaleTest$showExplorer</ID>
     <ID>NestedControlFlowDepth:ListGlyphFontScaleTest.kt:ListGlyphFontScaleTest$showSearchWithOneMatch</ID>
-    <ID>NestedControlFlowDepth:LspSurfaceProbeTest.kt:LspSurfaceProbeTest$codeActionContext</ID>
-    <ID>NestedControlFlowDepth:LspSurfaceProbeTest.kt:LspSurfaceProbeTest$probeEveryAdvertisedMethodAndMeasureSync</ID>
-    <ID>NestedControlFlowDepth:LspSurfaceProbeTest.kt:LspSurfaceProbeTest$request</ID>
     <ID>NestedControlFlowDepth:MultiDocumentNavigationTest.kt:MultiDocumentNavigationTest$startAppWithTwoNotebooks</ID>
-    <ID>NestedControlFlowDepth:MustListDemoDeviceTest.kt:MustListDemoDeviceTest$runPackage</ID>
     <ID>NestedControlFlowDepth:NotebookNavigationTest.kt:NotebookNavigationTest$startAppWithTwoNotebooks</ID>
     <ID>NestedControlFlowDepth:OpenDocumentMarkingTest.kt:OpenDocumentMarkingTest$startAppWithNotebook</ID>
     <ID>NestedControlFlowDepth:OpenDocumentsNavigationTest.kt:OpenDocumentsNavigationTest$startAppWithOneNotebook</ID>
     <ID>NestedControlFlowDepth:OpenDocumentsRecreationTest.kt:OpenDocumentsRecreationTest$showTheShell</ID>
-    <ID>NestedControlFlowDepth:PerSpaceRuntimeDeviceTest.kt:PerSpaceRuntimeDeviceTest$runInSpaceOneKernel</ID>
-    <ID>NestedControlFlowDepth:ProotRuntimeProbeDeviceTest.kt:ProotRuntimeProbeDeviceTest.Companion$runInKernel</ID>
     <ID>NestedControlFlowDepth:RecreatedPathTabTest.kt:RecreatedPathTabTest$startApp</ID>
     <ID>NestedControlFlowDepth:RenameFileDialogKeyboardTest.kt:RenameFileDialogKeyboardTest$assertButtonsAreAboveTheKeyboard</ID>
     <ID>NestedControlFlowDepth:RenameFileDialogKeyboardTest.kt:RenameFileDialogKeyboardTest$showFolderRenameAt2x</ID>
@@ -163,17 +152,10 @@
     <ID>NestedControlFlowDepth:SaveFailureBannerTest.kt:SaveFailureBannerTest$startAppWithANotebookNothingCanWrite</ID>
     <ID>NestedControlFlowDepth:ScreenBounds.kt:selfAndDescendants</ID>
     <ID>NestedControlFlowDepth:ScrollUntilFound.kt:scrollUntilFound</ID>
-    <ID>NestedControlFlowDepth:ServerBootProbeDeviceTest.kt:ServerBootProbeDeviceTest$repairRows</ID>
     <ID>NestedControlFlowDepth:SettingsNavigationTest.kt:SettingsNavigationTest$startApp</ID>
     <ID>NestedControlFlowDepth:ShellSidePaneTest.kt:ShellSidePaneTest$startSidePane</ID>
-    <ID>NestedControlFlowDepth:SiblingProotServiceDeviceTest.kt:SiblingProotServiceDeviceTest$aRefusedSpawnAnswersInBand</ID>
-    <ID>NestedControlFlowDepth:SiblingProotServiceDeviceTest.kt:SiblingProotServiceDeviceTest$aSpawnedGuestPrintsBack</ID>
     <ID>NestedControlFlowDepth:SidePaneNavigationTest.kt:SidePaneNavigationTest$startApp</ID>
     <ID>NestedControlFlowDepth:SpacesHomeNavigationTest.kt:SpacesHomeNavigationTest$startApp</ID>
-    <ID>NestedControlFlowDepth:StdioLanguageServerDeviceTest.kt:StdioLanguageServerDeviceTest$publishDiagnosticsFromRealPylsp_arrivesOnThePortStream</ID>
-    <ID>NestedControlFlowDepth:StdioLanguageServerDeviceTest.kt:StdioLanguageServerDeviceTest$rangeFormattingOnSloppySpacing_answersAutopep8sWholeDocumentEdit</ID>
-    <ID>NestedControlFlowDepth:StdioLanguageServerDeviceTest.kt:StdioLanguageServerDeviceTest$renameOnACallSite_answersTheWholeDocumentEdit</ID>
-    <ID>NestedControlFlowDepth:StdioLanguageServerDeviceTest.kt:StdioLanguageServerDeviceTest$thePortDrivesARealPylspSession</ID>
     <ID>NestedControlFlowDepth:TabStripRecreationTest.kt:TabStripRecreationTest$showTheShell</ID>
     <ID>NestedControlFlowDepth:TerminalActionsMenuTest.kt:TerminalActionsMenuTest$showBar</ID>
     <ID>NestedControlFlowDepth:TerminalCanvasTest.kt:TerminalCanvasTest$aLargerTextStyleMeasuresAWiderCell</ID>
@@ -184,17 +166,12 @@
     <ID>NestedControlFlowDepth:TerminalCanvasTest.kt:TerminalCanvasTest$theGridShrinksWhenTheImeInsetOpens</ID>
     <ID>NestedControlFlowDepth:TerminalExtraKeysRowTest.kt:TerminalExtraKeysRowTest$aHostedRowSpansTheWindowAndItsCtrlStillArmsAndLocks</ID>
     <ID>NestedControlFlowDepth:TerminalExtraKeysRowTest.kt:TerminalExtraKeysRowTest$openTerminalScreenAtFontScale</ID>
-    <ID>NestedControlFlowDepth:TerminalGatewayDeviceTest.kt:TerminalGatewayDeviceTest$endWhatThisTestOpened</ID>
-    <ID>NestedControlFlowDepth:TerminalGatewayDeviceTest.kt:TerminalGatewayDeviceTest$outputAfterTyping</ID>
     <ID>NestedControlFlowDepth:TerminalLinkTapTest.kt:TerminalLinkTapTest$showTheTerminal</ID>
     <ID>NestedControlFlowDepth:TerminalNavigationTest.kt:TerminalNavigationTest$startApp</ID>
     <ID>NestedControlFlowDepth:TerminalPaneScreenTest.kt:TerminalPaneScreenTest$theTerminalShrinksByRoughlyOneKeyboardsWorthOfRowsNotTwo</ID>
     <ID>NestedControlFlowDepth:TerminalSelectionTest.kt:TerminalSelectionTest$showTheTerminal</ID>
     <ID>NestedControlFlowDepth:TwoPaneLayoutTest.kt:TwoPaneLayoutTest$startAppWithAFileToBrowse</ID>
     <ID>NestedControlFlowDepth:TwoPaneLayoutTest.kt:TwoPaneLayoutTest$startAppWithTwoNotebooks</ID>
-    <ID>NestedControlFlowDepth:TwoSpacesAtOnceDeviceTest.kt:TwoSpacesAtOnceDeviceTest$launcherStopTakesTheWholeTreeAndLeavesTheOtherSpace</ID>
-    <ID>NestedControlFlowDepth:TwoSpacesAtOnceDeviceTest.kt:TwoSpacesAtOnceDeviceTest$spaceServersRunBothAndAStopLeavesTheOtherRunning</ID>
-    <ID>NestedControlFlowDepth:TwoSpacesAtOnceDeviceTest.kt:TwoSpacesAtOnceDeviceTest.Companion$bootKernel</ID>
     <ID>NoAbbreviatedNames:DockerFrontDeviceTest.kt:DockerFrontDeviceTest$args</ID>
     <ID>NoAbbreviatedNames:KernelRegisterDeviceTest.kt:KernelRegisterDeviceTest$noArgs</ID>
     <ID>NoAbbreviatedNames:LspStdioSession.kt:LspStdioSession$paramsAndMethod</ID>
