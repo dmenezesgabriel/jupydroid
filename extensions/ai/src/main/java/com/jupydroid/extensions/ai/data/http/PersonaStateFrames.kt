@@ -143,5 +143,5 @@ private data class WireSettingConfiguration(
  */
 @Serializable
 private data class WireCommandOption(val name: String, val description: String? = null) {
-  fun toAgentCommand(): AgentCommand = AgentCommand(if (name.startsWith("/")) name else "/$name", description)
+  fun toAgentCommand(): AgentCommand = AgentCommand(name.takeIf { it.startsWith("/") } ?: "/$name", description)
 }

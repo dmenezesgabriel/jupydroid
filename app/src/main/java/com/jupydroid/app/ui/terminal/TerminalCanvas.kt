@@ -1,6 +1,7 @@
 package com.jupydroid.app.ui.terminal
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.imePadding
@@ -23,6 +24,7 @@ import com.jupydroid.app.terminal.TerminalColors
 import com.jupydroid.app.terminal.TerminalEmulator
 import com.jupydroid.app.terminal.TerminalGrid
 import com.jupydroid.app.terminal.TerminalRow
+import com.jupydroid.app.terminal.TerminalScreen
 import com.jupydroid.app.ui.editor.codeTextStyle
 
 /**
@@ -117,18 +119,41 @@ fun TerminalCanvas(
   BoxWithConstraints(modifier = modifier.imePadding()) {
     val gridSize = terminalGridSize(IntSize(constraints.maxWidth, constraints.maxHeight), cell)
     LaunchedEffect(gridSize, cell) { onGridSizeChanged(gridSize, cell) }
+    TerminalScreenCanvas(emulator, screen, topRow, renderer)
+    TerminalRowTexts(screen.grid, topRow, screen.rows, textStyle)
+  }
+}
 
-    Canvas(modifier = Modifier.matchParentSize()) {
-      drawRect(Color(renderer.colors.at(CellStyle.COLOR_INDEX_BACKGROUND)))
-      for (row in topRow until topRow + screen.rows) drawRow(screen.grid, row, topRow, screen.columns, renderer)
-      if (topRow == 0 && emulator.isCursorEnabled) {
-        drawCursor(screen.grid, screen.cursor.row, screen.cursor.column, renderer)
-      }
+/**
+ * The grid's glyphs and its block cursor, drawn in one [Canvas] layer: the caller
+ * [TerminalCanvas] has already resolved the cell metrics and the run renderer.
+ */
+@Composable
+private fun BoxScope.TerminalScreenCanvas(
+  emulator: TerminalEmulator,
+  screen: TerminalScreen,
+  topRow: Int,
+  renderer: GlyphRenderer,
+) {
+  Canvas(modifier = Modifier.matchParentSize()) {
+    drawRect(Color(renderer.colors.at(CellStyle.COLOR_INDEX_BACKGROUND)))
+    for (row in topRow until topRow + screen.rows) drawRow(screen.grid, row, topRow, screen.columns, renderer)
+    if (topRow == 0 && emulator.isCursorEnabled) {
+      drawCursor(screen.grid, screen.cursor.row, screen.cursor.column, renderer)
     }
-    Column {
-      for (row in topRow until topRow + screen.rows) {
-        Text(text = textOfRow(screen.grid.rowAt(row)), style = textStyle, color = Color.Transparent)
-      }
+  }
+}
+
+/**
+ * One transparent [Text] per live row, over the same grid - the semantics layer `Canvas` has none
+ * of, so a screen reader and `onNodeWithText` can still read the screen (`TerminalCanvas`'s own
+ * reason). Drawing nothing is the point: the canvas alone paints the pixels.
+ */
+@Composable
+private fun TerminalRowTexts(grid: TerminalGrid, topRow: Int, rows: Int, textStyle: TextStyle) {
+  Column {
+    for (row in topRow until topRow + rows) {
+      Text(text = textOfRow(grid.rowAt(row)), style = textStyle, color = Color.Transparent)
     }
   }
 }
@@ -209,7 +234,10 @@ private fun DrawScope.drawCursor(grid: TerminalGrid, row: Int, column: Int, rend
   val terminalRow = grid.rowAt(row)
   val glyphIndex = terminalRow.findStartOfColumn(column)
   val onSecondHalf = column > 0 && terminalRow.findStartOfColumn(column - 1) == glyphIndex
-  val glyphColumn = if (onSecondHalf) column - 1 else column
+  val glyphColumn = when (onSecondHalf) {
+    true -> column - 1
+    false -> column
+  }
   val glyphCells = CharacterWidth.at(terminalRow.text, glyphIndex)
   val topLeft = Offset(glyphColumn * renderer.cell.width, row * renderer.cell.height)
   val size = Size(glyphCells * renderer.cell.width, renderer.cell.height)

@@ -49,7 +49,10 @@ fun EditorUiState.withMarkdownRendered(cellIds: List<String>): EditorUiState {
     // The request goes with the editor it was made for, so opening the cell again asks afresh
     // rather than finding a request nobody withdrew.
     markdownTakingCaret = markdownTakingCaret?.takeUnless { it in rendering },
-    cells = cells.map { if (it.id in stillFolded) it.copy(sourceHidden = false) else it },
+    cells = cells.map { cell ->
+      if (cell.id !in stillFolded) return@map cell
+      cell.copy(sourceHidden = false)
+    },
     dirty = dirty || stillFolded.isNotEmpty(),
   )
 }

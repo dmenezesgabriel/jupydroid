@@ -139,6 +139,8 @@ fun EditorTopBar(
   // above it, it padded the *second* row down by the status bar's height while the first row was
   // drawn underneath the clock. Caught by looking at the screenshot and by nothing else - no
   // assertion in this suite sees a system inset, because the test environment has none.
+  // Moved, not copied: null once the bar above carries the control itself.
+  val cellTypeInMenu = activeCellKind?.takeUnless { cellTypeOnBar }
   Column(
     modifier = Modifier
       .background(TopAppBarDefaults.topAppBarColors().containerColor)
@@ -153,9 +155,11 @@ fun EditorTopBar(
       // out left to right by rank - so `cellType` at 40 belongs here, well before the spacer at
       // 100. Empty again where there is no room for it; see [labelsFitOnActionRow].
       title = {
-        if (cellTypeOnBar && activeCellKind != null) {
-          CellTypeControl(kind = activeCellKind, onPick = onChangeCellKind)
-        }
+        CellTypeSlot(
+          activeCellKind = activeCellKind,
+          cellTypeOnBar = cellTypeOnBar,
+          onChangeCellKind = onChangeCellKind,
+        )
       },
       // Already taken by the Column that holds both rows, just above.
       windowInsets = WindowInsets(0, 0, 0, 0),
@@ -168,9 +172,7 @@ fun EditorTopBar(
         // view toggle nor something asked of the kernel, and both Material and the reference put it
         // where a thumb can reach it in one tap - `documentsearch:start` is `Ctrl F` there, the
         // shortest binding in the app.
-        FocusRingIconButton(onClick = onFind, modifier = Modifier.semantics { contentDescription = FIND_ACTION }) {
-          Icon(Icons.Filled.Search, contentDescription = null)
-        }
+        FindAction(onFind = onFind)
         // **Between Find and the overflow, which is the reference's own far right.** JupyterLab
         // ranks `kernelName` 1000 and `executionProgress` 1002, after the spacer at 100 - but its
         // toolbar's last widget is the popup opener, which `ReactiveToolbar` inserts first and
@@ -187,12 +189,37 @@ fun EditorTopBar(
           tocNumbering = tocNumbering,
           onShowTableOfContentsPanel = onShowTableOfContentsPanel,
           onShowDebuggerPanel = onShowDebuggerPanel,
-          // Moved, not copied: null once the bar above carries the control itself.
-          cellTypeInMenu = activeCellKind?.takeUnless { cellTypeOnBar },
+          cellTypeInMenu = cellTypeInMenu,
           onChangeCellKind = onChangeCellKind,
         )
       },
     )
+  }
+}
+
+/**
+ * `documentsearch:start`'s button.
+ *
+ * On the bar rather than in the View menu, and that is what it is: searching is neither a view
+ * toggle nor something asked of the kernel, and both Material and the reference put it where a
+ * thumb can reach it in one tap - `documentsearch:start` is `Ctrl F` there, the shortest binding in
+ * the app.
+ */
+@Composable
+private fun FindAction(onFind: () -> Unit) {
+  FocusRingIconButton(onClick = onFind, modifier = Modifier.semantics { contentDescription = FIND_ACTION }) {
+    Icon(Icons.Filled.Search, contentDescription = null)
+  }
+}
+
+/**
+ * The bar's title slot: the active cell's type, where the row has room for it - see
+ * [labelsFitOnActionRow] and [NotebookActionsMenu], which carries the same control otherwise.
+ */
+@Composable
+private fun CellTypeSlot(activeCellKind: CellKind?, cellTypeOnBar: Boolean, onChangeCellKind: (CellKind) -> Unit) {
+  if (cellTypeOnBar && activeCellKind != null) {
+    CellTypeControl(kind = activeCellKind, onPick = onChangeCellKind)
   }
 }
 

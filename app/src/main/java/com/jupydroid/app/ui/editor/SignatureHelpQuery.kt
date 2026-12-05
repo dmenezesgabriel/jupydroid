@@ -33,7 +33,8 @@ fun signatureHelpQueryAt(
   typedChar: Char?,
 ): SignatureHelpQuery? {
   val asks = armed || typedChar in TRIGGER_CHARS
-  return if (asks && insideUnclosedParen(code, cursor, spans)) SignatureHelpQuery(code, cursor) else null
+  if (!asks) return null
+  return SignatureHelpQuery(code, cursor).takeIf { insideUnclosedParen(code, cursor, spans) }
 }
 
 /** pylsp's advertised `triggerCharacters` - measured on device by `LspSurfaceProbeTest`. */

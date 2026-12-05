@@ -1,8 +1,5 @@
 package com.jupydroid.app.ui.shell
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.requiredWidth
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -15,10 +12,9 @@ import com.jupydroid.app.data.fake.FakeKernelSessions
 import com.jupydroid.app.data.fake.FakeTerminalGateway
 import com.jupydroid.app.domain.model.BASE_SPACE
 import com.jupydroid.app.domain.model.KernelSessionRegistry
-import com.jupydroid.app.theme.JupydroidTheme
-import com.jupydroid.app.ui.AtFontScale
 import com.jupydroid.app.ui.PHONE_WIDTH
 import com.jupydroid.app.ui.isCut
+import com.jupydroid.app.ui.setThemedContentAtPhoneWidth
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -89,24 +85,18 @@ class RunningSidePanelFontScaleTest {
 
   private fun showOnAPhoneAt2x(tabTitles: List<String>) {
     val tabs = tabTitles.map { RunningTab(Editor(it), it) }
-    compose.setContent {
-      JupydroidTheme {
-        Box(Modifier.requiredWidth(PHONE_WIDTH)) {
-          AtFontScale(2f) {
-            RunningSidePanel(
-              kernelSessions = kernelSessions,
-              terminalGateway = terminalGateway,
-              openTabs = tabs,
-              onActivateTab = {},
-              onCloseTab = {},
-              saveAllEnabled = false,
-              onSaveAllTabs = {},
-              onOpenSession = {},
-              onOpenTerminal = {},
-            )
-          }
-        }
-      }
+    compose.setThemedContentAtPhoneWidth(2f) {
+      RunningSidePanel(
+        kernelSessions = kernelSessions,
+        terminalGateway = terminalGateway,
+        openTabs = tabs,
+        onActivateTab = {},
+        onCloseTab = {},
+        saveAllEnabled = false,
+        onSaveAllTabs = {},
+        onOpenSession = {},
+        onOpenTerminal = {},
+      )
     }
     compose.waitForIdle()
   }

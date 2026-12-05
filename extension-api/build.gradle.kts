@@ -59,6 +59,9 @@ ktlint {
 }
 
 dependencies {
+    // The repository's own ruleset, loaded onto detekt's classpath via ServiceLoader.
+    detektPlugins(project(":detekt-rules"))
+
     api(platform(libs.androidx.compose.bom))
     api(libs.androidx.compose.ui)
     // `RenameFileDialog` is a Material `AlertDialog` the contract hands out, as JupyterLab's apputils

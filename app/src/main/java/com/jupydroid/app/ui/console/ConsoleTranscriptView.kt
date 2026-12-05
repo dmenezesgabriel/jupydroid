@@ -38,10 +38,14 @@ fun ConsoleTranscript(
   modifier: Modifier = Modifier,
 ) {
   LazyColumn(modifier = modifier) {
-    items(entries, key = ConsoleEntry::id) { entry ->
-      ConsoleTranscriptEntry(entry, onAnswerInput = { answer -> onAnswerInput(entry.id, answer) })
-    }
+    items(entries, key = ConsoleEntry::id) { entry -> ConsoleEntryRow(entry, onAnswerInput) }
   }
+}
+
+/** One transcript row, binding its own id into the answer the field reports back up. */
+@Composable
+private fun ConsoleEntryRow(entry: ConsoleEntry, onAnswerInput: (String, String) -> Unit) {
+  ConsoleTranscriptEntry(entry, onAnswerInput = { answer -> onAnswerInput(entry.id, answer) })
 }
 
 @Composable

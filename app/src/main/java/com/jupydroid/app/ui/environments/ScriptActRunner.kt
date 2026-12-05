@@ -86,16 +86,18 @@ internal class ScriptActRunner(
     var exitCode: Int? = null
     events.collect { event ->
       when (event) {
-        is SpaceShellEvent.Output -> {
-          lines += event.line
-          state.update { slot.put(it, ScriptActState.Running(subject, lines.toList())) }
-        }
+        is SpaceShellEvent.Output -> showStreamedLine(event.line, slot, subject, lines)
         is SpaceShellEvent.Finished -> exitCode = event.exitCode
       }
     }
     val finished =
       exitCode ?: error("a script act ended without Finished; expected Output* then one Finished")
     return finished to lines
+  }
+
+  private fun showStreamedLine(line: String, slot: ActSlot, subject: String, lines: MutableList<String>) {
+    lines += line
+    state.update { slot.put(it, ScriptActState.Running(subject, lines.toList())) }
   }
 
   private companion object {

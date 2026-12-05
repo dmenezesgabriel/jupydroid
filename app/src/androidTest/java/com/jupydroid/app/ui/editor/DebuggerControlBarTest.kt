@@ -6,7 +6,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.jupydroid.app.theme.JupydroidTheme
+import com.jupydroid.app.ui.setThemedContent
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -126,18 +126,16 @@ class DebuggerControlBarTest {
   }
 
   private fun showBar(stepping: Boolean, onToggleVariables: (() -> Unit)? = null) {
-    compose.setContent {
-      JupydroidTheme {
-        DebuggerControlBar(
-          stepping = stepping,
-          onContinue = { calls += "continue" },
-          onNext = { calls += "next" },
-          onStepIn = { calls += "stepIn" },
-          onStepOut = { calls += "stepOut" },
-          onTerminate = { calls += "terminate" },
-          onToggleVariables = onToggleVariables,
-        )
-      }
+    compose.setThemedContent {
+      DebuggerControlBar(
+        stepping = stepping,
+        onContinue = { calls += "continue" },
+        onNext = { calls += "next" },
+        onStepIn = { calls += "stepIn" },
+        onStepOut = { calls += "stepOut" },
+        onTerminate = { calls += "terminate" },
+        onToggleVariables = onToggleVariables,
+      )
     }
   }
 }

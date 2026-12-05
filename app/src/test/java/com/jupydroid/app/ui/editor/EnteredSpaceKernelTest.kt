@@ -4,6 +4,7 @@ package com.jupydroid.app.ui.editor
 
 import com.jupydroid.app.MainDispatcherRule
 import com.jupydroid.app.data.fake.FakeKernelGateway
+import com.jupydroid.app.domain.model.KernelPickGroup
 import com.jupydroid.app.domain.model.KernelSpec
 import com.jupydroid.app.domain.model.Notebook
 import com.jupydroid.app.domain.model.Space
@@ -43,9 +44,12 @@ class EnteredSpaceKernelTest {
     viewModel.kernel.picker.open()
     advanceUntilIdle()
 
-    val rows = viewModel.uiState.value.kernelPicker!!.flatMap { group -> group.options.map { it.text } }
+    val rows = viewModel.uiState.value.kernelPicker!!.flatMap(::optionTexts)
     assertEquals(true, "Thesis Python" in rows)
   }
+
+  /** What one picker group draws, in the order it draws it. */
+  private fun optionTexts(group: KernelPickGroup): List<String> = group.options.map { it.text }
 
   /** The saved spec resolves against the entered Space's catalogue, so a Thesis notebook owes no pick there. */
   @Test

@@ -7,6 +7,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.rememberCoroutineScope
@@ -72,13 +73,19 @@ class AppendedCellRevealTest {
     compose.setContent {
       listState = rememberLazyListState()
       scope = rememberCoroutineScope()
-      LazyColumn(state = listState, modifier = Modifier.height(VIEWPORT_DP.dp)) {
-        items(rows, key = { it }) { Box(Modifier.fillMaxWidth().height(ROW_DP.dp)) }
-        item(key = "footer") { Box(Modifier.fillMaxWidth().height(FOOTER_DP.dp)) }
-      }
+      FooterRowList(listState, rows)
     }
     compose.runOnIdle { scope.launch { listState.scrollToItem(LAST_OLD_ROW) } }
     compose.waitForIdle()
+  }
+
+  /** Tall rows and the footer an appended cell lands under, in the viewport that cuts it off. */
+  @Composable
+  private fun FooterRowList(listState: LazyListState, rows: Int) {
+    LazyColumn(state = listState, modifier = Modifier.height(VIEWPORT_DP.dp)) {
+      items(rows, key = { it }) { Box(Modifier.fillMaxWidth().height(ROW_DP.dp)) }
+      item(key = "footer") { Box(Modifier.fillMaxWidth().height(FOOTER_DP.dp)) }
+    }
   }
 
   private companion object {

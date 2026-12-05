@@ -10,7 +10,7 @@ import com.jupydroid.app.data.fake.FakeNotebookRepository
 import com.jupydroid.app.di.AppContainer
 import com.jupydroid.app.di.EnteredSpacePorts
 import com.jupydroid.app.theme.DarkChromePalette
-import com.jupydroid.app.theme.JupydroidTheme
+import com.jupydroid.app.ui.setThemedContent
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -61,39 +61,37 @@ class ShellSidePaneTest {
    * from the container, so the frame is settled the moment it composes.
    */
   private fun startSidePane(twoPane: Boolean) {
-    compose.setContent {
-      JupydroidTheme(darkTheme = true) {
-        ShellSidePane(
-          showingPanel = ShownPanel.Shell(SidePanel.TABLE_OF_CONTENTS),
-          onePanePanel = ShownPanel.Shell(SidePanel.TABLE_OF_CONTENTS),
-          twoPane = twoPane,
-          onChoosePanel = {},
-          appContainer = AppContainer(),
-          spacePorts = EnteredSpacePorts(FakeNotebookRepository()),
-          outline = OpenDocumentOutline(),
-          debugStack = OpenDebugStack(),
-          notebookCells = OpenNotebookCells(),
-          openDocuments = OpenDocuments(),
-          openDocument = {},
-          openDocumentPath = null,
-          openTabs = emptyList(),
-          onActivateTab = {},
-          onCloseTab = {},
-          saveAllEnabled = false,
-          onSaveAllTabs = {},
-          onOpenSession = {},
-          onOpenTerminal = {},
-          browseRequest = null,
-          onBrowseRequestHandled = {},
-          onRevealMatch = {},
-          onNewTerminal = {},
-          onOpenSettings = {},
-          onLeaveWorkspace = {},
-          onOpenLauncher = {},
-          onBrowsedDirectory = {},
-          browsedDirectory = "",
-        )
-      }
+    compose.setThemedContent(darkTheme = true) {
+      ShellSidePane(
+        showingPanel = ShownPanel.Shell(SidePanel.TABLE_OF_CONTENTS),
+        onePanePanel = ShownPanel.Shell(SidePanel.TABLE_OF_CONTENTS),
+        twoPane = twoPane,
+        onChoosePanel = {},
+        appContainer = AppContainer(),
+        spacePorts = EnteredSpacePorts(FakeNotebookRepository()),
+        outline = OpenDocumentOutline(),
+        debugStack = OpenDebugStack(),
+        notebookCells = OpenNotebookCells(),
+        openDocuments = OpenDocuments(),
+        openDocument = {},
+        openDocumentPath = null,
+        openTabs = emptyList(),
+        onActivateTab = {},
+        onCloseTab = {},
+        saveAllEnabled = false,
+        onSaveAllTabs = {},
+        onOpenSession = {},
+        onOpenTerminal = {},
+        browseRequest = null,
+        onBrowseRequestHandled = {},
+        onRevealMatch = {},
+        onNewTerminal = {},
+        onOpenSettings = {},
+        onLeaveWorkspace = {},
+        onOpenLauncher = {},
+        onBrowsedDirectory = {},
+        browsedDirectory = "",
+      )
     }
   }
 }

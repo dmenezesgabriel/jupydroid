@@ -44,7 +44,7 @@ class BaseSpaceInstaller(
 ) {
   suspend fun installIfNeeded(): InstalledSpace {
     val alreadyInstalled = isInstalled()
-    val written = if (alreadyInstalled) 0 else replaceImage()
+    val written = imageBytesFor(alreadyInstalled)
     sweepStaleScriptLinks()
     SpaceKernelSpec.install(baseDir, ioDispatcher)
     withContext(ioDispatcher) {
@@ -78,9 +78,10 @@ class BaseSpaceInstaller(
    */
   private suspend fun sweepStaleScriptLinks() = withContext(ioDispatcher) {
     File(baseDir, SHEBANG_EXEC_PATH).delete()
-    File(baseDir, CONSOLE_SCRIPT_DIR).listFiles().orEmpty().forEach { entry ->
-      if (entry.isUnresolvedOrExternalLink()) entry.delete()
-    }
+    val scriptDirectory = File(baseDir, CONSOLE_SCRIPT_DIR)
+    val entries = scriptDirectory.listFiles() ?: emptyArray()
+    val stale = entries.filter { it.isUnresolvedOrExternalLink() }
+    stale.forEach { it.delete() }
   }
 
   /** A symlink whose target is gone or points out of the Space - the two shapes the surgery left. */
@@ -107,6 +108,12 @@ class BaseSpaceInstaller(
     return extractor.extract(archive, baseDir)
   }
 
+  /** What a fresh extract wrote, or none when the Space already carries [bundledVersion]. */
+  private suspend fun imageBytesFor(alreadyInstalled: Boolean): Int {
+    if (alreadyInstalled) return 0
+    return replaceImage()
+  }
+
   private suspend fun installedVersion(): Int? = withContext(ioDispatcher) {
     stampFile().takeIf { it.isFile }?.readText()?.trim()?.toIntOrNull()
   }
@@ -130,6 +137,6 @@ class BaseSpaceInstaller(
     const val CONSOLE_SCRIPT_DIR = "usr/local/bin"
 
     /** Bump when the bundled rootfs changes so installed Spaces are re-extracted. */
-    const val BUNDLED_ROOTFS_VERSION = 24
+    const val BUNDLED_ROOTFS_VERSION = 25
   }
 }

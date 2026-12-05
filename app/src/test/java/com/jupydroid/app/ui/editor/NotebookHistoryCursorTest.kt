@@ -34,7 +34,12 @@ class NotebookHistoryCursorTest {
   fun back_walksTheWholeTailOldestLast() {
     val cursor = NotebookHistoryCursor(listOf("first", "second", "third"), placeholder = "")
 
-    val walked = generateSequence { if (cursor.back()) cursor.current else null }.toList()
+    val walked = generateSequence {
+      when (cursor.back()) {
+        true -> cursor.current
+        false -> null
+      }
+    }.toList()
 
     assertEquals(listOf("third", "second", "first"), walked)
   }
@@ -62,7 +67,12 @@ class NotebookHistoryCursorTest {
   fun back_keepsARepeatThatIsNotContiguous() {
     val cursor = NotebookHistoryCursor(listOf("run()", "check()", "run()"), placeholder = "")
 
-    val walked = generateSequence { if (cursor.back()) cursor.current else null }.toList()
+    val walked = generateSequence {
+      when (cursor.back()) {
+        true -> cursor.current
+        false -> null
+      }
+    }.toList()
 
     assertEquals(listOf("run()", "check()", "run()"), walked)
   }

@@ -123,22 +123,40 @@ class TerminalEmulator(
     if (codePoint >= FIRST_PRINTABLE) screen.writeCodePoint(codePoint)
   }
 
+  /**
+   * The C0 controls this state acts on, and what each does to the screen. **[NUL] is here to be
+   * swallowed**, and a byte with no row is not a control character of ours - the caller draws what
+   * it is.
+   */
+  private val controlCharacters: Map<Int, () -> Unit> = mapOf(
+    NUL to {},
+    CAN to ::abandonSequence,
+    SUB to ::abandonSequence,
+    BEL to ::bell,
+    BS to screen::backspace,
+    HT to screen::horizontalTab,
+    LF to screen::newLine,
+    VT to screen::newLine,
+    FF to screen::newLine,
+    CR to screen::carriageReturn,
+    SO to { screen.charset.mapToGL(1) },
+    SI to { screen.charset.mapToGL(0) },
+    ESC to ::onEscape,
+  )
+
   /** The C0 controls this state acts on; false means "not a control character of ours". */
   private fun handleControlCharacter(codePoint: Int): Boolean {
-    when (codePoint) {
-      NUL -> Unit
-      CAN, SUB -> abandonSequence()
-      BEL -> if (parser.isCollectingString) parser.accept(BEL) else notices.onBell()
-      BS -> screen.backspace()
-      HT -> screen.horizontalTab()
-      LF, VT, FF -> screen.newLine()
-      CR -> screen.carriageReturn()
-      SO -> screen.charset.mapToGL(1)
-      SI -> screen.charset.mapToGL(0)
-      ESC -> onEscape()
-      else -> return false
-    }
+    val control = controlCharacters[codePoint] ?: return false
+    control()
     return true
+  }
+
+  /** `BEL`: it ends a string being collected, and rings anywhere else. */
+  private fun bell() {
+    when (parser.isCollectingString) {
+      true -> parser.accept(BEL)
+      false -> notices.onBell()
+    }
   }
 
   /**
@@ -148,11 +166,11 @@ class TerminalEmulator(
    * detekt's cyclomatic-complexity cap - the branch count did not change, only where it is counted.
    */
   private fun onEscape() {
-    when {
-      parser.isCollectingString -> parser.accept(ESC)
-      parser.isDeviceControlString -> Unit
-      else -> parser.start()
+    if (parser.isCollectingString) {
+      parser.accept(ESC)
+      return
     }
+    if (!parser.isDeviceControlString) parser.start()
   }
 
   /**
@@ -207,6 +225,6 @@ class TerminalEmulator(
     private const val FIRST_PRINTABLE = 32
 
     private fun totalRowsFor(transcriptRows: Int): Int =
-      if (transcriptRows in MIN_TRANSCRIPT_ROWS..MAX_TRANSCRIPT_ROWS) transcriptRows else DEFAULT_TRANSCRIPT_ROWS
+      transcriptRows.takeIf { it in MIN_TRANSCRIPT_ROWS..MAX_TRANSCRIPT_ROWS } ?: DEFAULT_TRANSCRIPT_ROWS
   }
 }

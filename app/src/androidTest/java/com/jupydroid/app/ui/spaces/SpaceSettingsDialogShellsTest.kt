@@ -20,7 +20,7 @@ import com.jupydroid.app.domain.model.SpaceConfig
 import com.jupydroid.app.domain.model.SpaceSettings
 import com.jupydroid.app.domain.model.TERMINAL_SHELL_CATALOG
 import com.jupydroid.app.domain.model.TerminalShell
-import com.jupydroid.app.theme.JupydroidTheme
+import com.jupydroid.app.ui.setThemedContent
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -182,17 +182,15 @@ class SpaceSettingsDialogShellsTest {
     shellChoices: List<TerminalShell>? = TERMINAL_SHELL_CATALOG,
     shells: CatalogInstallsState? = null,
   ) {
-    compose.setContent {
-      JupydroidTheme {
-        SpaceSettingsDialog(
-          space,
-          shellChoices = shellChoices,
-          shells = shells,
-          onShellInstall = { installs += it },
-          onSave = { saved = it },
-          onDismiss = {},
-        )
-      }
+    compose.setThemedContent {
+      SpaceSettingsDialog(
+        space,
+        shellChoices = shellChoices,
+        shells = shells,
+        onShellInstall = { installs += it },
+        onSave = { saved = it },
+        onDismiss = {},
+      )
     }
   }
 

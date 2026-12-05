@@ -16,8 +16,12 @@ import com.jupydroid.app.richtext.isWebImageSource
  */
 class RemoteImageResolver(private val remoteImageReader: RemoteImageReader, private val outer: RichImageResolver) :
   RichImageResolver {
-  override suspend fun imageBytes(source: String): ByteArray? =
-    if (source.isWebImageSource()) remoteImageReader.imageBytes(source) else outer.imageBytes(source)
+  override suspend fun imageBytes(source: String): ByteArray? = when (source.isWebImageSource()) {
+    true -> remoteImageReader.imageBytes(source)
+    // Only the branch taken may run: the reader fetches over the network, so an eager `takeIf`
+    // receiver would fetch an address that is not the web's.
+    false -> outer.imageBytes(source)
+  }
 }
 
 /**

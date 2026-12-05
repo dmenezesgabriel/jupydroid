@@ -1,40 +1,32 @@
 package com.jupydroid.app.ui.console
 
-import android.content.Context
-import android.graphics.Bitmap
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
-import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import com.jupydroid.app.domain.model.CellOutput
 import com.jupydroid.app.domain.model.KernelInputRequest
 import com.jupydroid.app.domain.model.StreamName
-import com.jupydroid.app.theme.JupydroidTheme
+import com.jupydroid.app.ui.captureEvidencePng
 import com.jupydroid.app.ui.editor.ExecutionStatus
 import com.jupydroid.app.ui.editor.INPUT_PROMPT_DESCRIPTION
 import com.jupydroid.app.ui.editor.OUTPUT_COUNT_LIMIT
 import com.jupydroid.app.ui.editor.OUTPUT_LINE_LIMIT
 import com.jupydroid.app.ui.editor.SHOW_MORE_OUTPUTS
 import com.jupydroid.app.ui.editor.hiddenLinesLabel
+import com.jupydroid.app.ui.setThemedContent
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.File
-import java.io.FileOutputStream
 
 /**
  * Read-only transcript rendering, against a fake/static list - `ConsoleTranscript` reuses
@@ -48,7 +40,7 @@ class ConsoleTranscriptViewTest {
 
   @Test
   fun eachEntrysInputIsDisplayed() {
-    compose.setContent { JupydroidTheme { ConsoleTranscript(ENTRIES, onAnswerInput = { _, _ -> }) } }
+    compose.setThemedContent { ConsoleTranscript(ENTRIES, onAnswerInput = { _, _ -> }) }
 
     compose.onNodeWithText("1 + 1").assertIsDisplayed()
     compose.onNodeWithText("raise ValueError('boom')").assertIsDisplayed()
@@ -58,7 +50,7 @@ class ConsoleTranscriptViewTest {
   /** Bracket notation, not the `>>>` REPL style - see the plan's own design decision. */
   @Test
   fun eachEntrysPromptShowsItsPositionInTheTranscript() {
-    compose.setContent { JupydroidTheme { ConsoleTranscript(ENTRIES, onAnswerInput = { _, _ -> }) } }
+    compose.setThemedContent { ConsoleTranscript(ENTRIES, onAnswerInput = { _, _ -> }) }
 
     compose.onNodeWithText("[1]:").assertIsDisplayed()
     compose.onNodeWithText("[2]:").assertIsDisplayed()
@@ -73,34 +65,20 @@ class ConsoleTranscriptViewTest {
    */
   @Test
   fun outputsRenderThroughTheReusedCellOutputsComposable() {
-    compose.setContent { JupydroidTheme { ConsoleTranscript(ENTRIES, onAnswerInput = { _, _ -> }) } }
+    compose.setThemedContent { ConsoleTranscript(ENTRIES, onAnswerInput = { _, _ -> }) }
 
     compose.onAllNodesWithContentDescription("Cell output").assertCountEquals(2)
   }
 
   /**
-   * Real on-device evidence: a PNG of the fixture transcript.
-   *
-   * Written first to the app's own external-files dir (writable with no permission grant), then
-   * `cp`'d to `/sdcard` **as the shell user**, via `UiAutomation.executeShellCommand` -
-   * `connectedDebugAndroidTest` uninstalls both the app and the test APK the moment the task
-   * finishes, which deletes the app-private copy along with it; `/sdcard` is not app-owned
-   * storage, so a copy placed there by shell survives long enough for `adb pull` afterward.
+   * Real on-device evidence: a PNG of the fixture transcript, captured by the suite's own
+   * `captureEvidencePng` - an app-private copy for the assertion, a `/sdcard` copy to pull.
    */
   @Test
   fun capturesATranscriptScreenshotForEvidence() {
-    compose.setContent { JupydroidTheme { ConsoleTranscript(ENTRIES, onAnswerInput = { _, _ -> }) } }
+    compose.setThemedContent { ConsoleTranscript(ENTRIES, onAnswerInput = { _, _ -> }) }
 
-    val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
-    val context = ApplicationProvider.getApplicationContext<Context>()
-    val file = File(context.getExternalFilesDir(null), EVIDENCE_FILE_NAME)
-    FileOutputStream(file).use { out -> bitmap.compress(Bitmap.CompressFormat.PNG, PNG_QUALITY, out) }
-    assertEquals("expected a non-empty screenshot at ${file.absolutePath}", true, file.length() > 0)
-
-    val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
-    automation.executeShellCommand("cp ${file.absolutePath} /sdcard/$EVIDENCE_FILE_NAME").use {
-      it.fileDescriptor.let { fd -> java.io.FileInputStream(fd).use { stream -> stream.readBytes() } }
-    }
+    compose.captureEvidencePng(EVIDENCE_FILE_NAME)
   }
 
   /** An entry blocked in `input()` is answered from the transcript, as a notebook cell is. */
@@ -114,10 +92,8 @@ class ConsoleTranscriptViewTest {
       status = ExecutionStatus.RUNNING,
       inputRequest = KernelInputRequest(prompt = "Again?", password = false, requestHeader = "{}"),
     )
-    compose.setContent {
-      JupydroidTheme {
-        ConsoleTranscript(listOf(asking), onAnswerInput = { id, answer -> answered += id to answer })
-      }
+    compose.setThemedContent {
+      ConsoleTranscript(listOf(asking), onAnswerInput = { id, answer -> answered += id to answer })
     }
 
     compose.onNodeWithText("Again?").assertIsDisplayed()
@@ -153,11 +129,10 @@ class ConsoleTranscriptViewTest {
 
   private fun showEntry(outputs: List<CellOutput>) {
     val entry = ConsoleEntry("e1", "runaway()", outputs, ExecutionStatus.STOPPED_OK, executionCount = 1)
-    compose.setContent { JupydroidTheme { ConsoleTranscript(listOf(entry), onAnswerInput = { _, _ -> }) } }
+    compose.setThemedContent { ConsoleTranscript(listOf(entry), onAnswerInput = { _, _ -> }) }
   }
 
   private companion object {
-    private const val PNG_QUALITY = 100
     private const val HUNDRED = 100
     private const val RUNAWAY_OUTPUTS = 300
     private const val EVIDENCE_FILE_NAME = "console-transcript.png"

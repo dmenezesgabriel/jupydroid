@@ -5,10 +5,11 @@ import com.jupydroid.app.domain.model.DEFAULT_KERNEL_DISPLAY_NAME
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.add
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 import java.io.File
 
@@ -99,8 +100,11 @@ object SpaceKernelSpec {
    * preload can reach and Android denies, so `libshm_sem_shim.so` interposes `sem_open` itself
    * (tools/rootfs/gnu/shm_sem_shim.c).
    */
-  internal fun gnuKernelEnv(spaceDir: File): Map<String, String> = DEFAULT_KERNEL_ENV +
-    ("LD_PRELOAD" to if (File(spaceDir, GNU_SHM_SEM_SHIM).isFile) "/$GNU_SHM_SEM_SHIM" else "")
+  internal fun gnuKernelEnv(spaceDir: File): Map<String, String> {
+    val shim = File(spaceDir, GNU_SHM_SEM_SHIM)
+    val preload = "/$GNU_SHM_SEM_SHIM".takeIf { shim.isFile }
+    return DEFAULT_KERNEL_ENV + ("LD_PRELOAD" to preload.orEmpty())
+  }
 
   /** A musl venv kernel stays musl: it inherits the server's preloads and handler, needing only faulthandler. */
   private val ENVIRONMENT_KERNEL_ENV = mapOf("PYTHONFAULTHANDLER" to "1")
@@ -142,17 +146,23 @@ object SpaceKernelSpec {
       kernelSpecJson(
         listOf(interpreter, "-c", RUN_KERNEL_MODULE_BY_PATH),
         displayName,
-        if (isGnu) gnuKernelEnv(spaceDir) else ENVIRONMENT_KERNEL_ENV,
+        environmentFor(isGnu, spaceDir),
       ),
     )
   }
 
+  /** A glibc environment's kernel gets the shm-sem preload; a musl one only faulthandler. */
+  private fun environmentFor(isGnu: Boolean, spaceDir: File): Map<String, String> {
+    if (!isGnu) return ENVIRONMENT_KERNEL_ENV
+    return gnuKernelEnv(spaceDir)
+  }
+
   private fun kernelSpecJson(launch: List<String>, displayName: String, env: Map<String, String>): String =
     buildJsonObject {
-      putJsonArray("argv") { (launch + listOf("-f", "{connection_file}", KERNEL_LOG_LEVEL)).forEach(::add) }
+      put("argv", JsonArray((launch + listOf("-f", "{connection_file}", KERNEL_LOG_LEVEL)).map { JsonPrimitive(it) }))
       put("display_name", displayName)
       put("language", "python")
-      putJsonObject("env") { env.forEach { (name, value) -> put(name, value) } }
+      put("env", JsonObject(env.mapValues { JsonPrimitive(it.value) }))
       putJsonObject("metadata") { put("debugger", true) }
     }.toString()
 }

@@ -1,0 +1,86 @@
+appId: com.jupydroid.app
+---
+# **A cold-started Space answers its first request.** Run Base, create a notebook through the UI and
+# run a cell whose output only the interpreter can produce: `42` appears nowhere in
+# `print(6 * 7)`, so a fake gateway's echo of the source cannot satisfy the wait. The gate that
+# matters is `JupyterServerLauncher.start`: it returns when `GET api/status` has answered, so the
+# kernel's first `POST /api/sessions` lands on a server whose event loop is free (ADR-0193).
+#
+# TABLET ONLY (`SM-X216B`): on the x86_64 emulator `MainActivity` falls back to `FakeKernelGateway`,
+# which echoes the source back and never starts a kernel.
+#
+# Then the same claim warm: Stop Base, Run it again, open the notebook and run the cell once more.
+- launchApp
+- waitForAnimationToEnd:
+    timeout: 10000
+- takeScreenshot: 01-home
+- runFlow: open-base-space.yaml
+- takeScreenshot: 02-base-open
+- tapOn: "New"
+- extendedWaitUntil:
+    visible: "New notebook"
+    timeout: 30000
+- tapOn: "New notebook"
+- extendedWaitUntil:
+    visible: "Untitled.ipynb"
+    timeout: 60000
+- tapOn: "Untitled.ipynb"
+- extendedWaitUntil:
+    visible: "\\[ \\]:"
+    timeout: 60000
+- runFlow:
+    file: focus-cell.yaml
+    env:
+      CELL_INDEX: 0
+- inputText: "print(6 * 7)"
+- hideKeyboard
+- takeScreenshot: 03-cell-typed
+- tapOn:
+    text: "Run cell"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      text: "42"
+      childOf:
+        text: "Cell output"
+    timeout: 300000
+- takeScreenshot: 04-first-cell-answered
+
+# Back to the home, a Stop and a Run: the second start is warm, and its first request must be
+# answered just the same.
+- repeat:
+    while:
+      notVisible: "Stop Base \\(base\\)"
+    times: 4
+    commands:
+      - back
+- extendedWaitUntil:
+    visible: "Stop Base \\(base\\)"
+    timeout: 10000
+- tapOn: "Stop Base \\(base\\)"
+- extendedWaitUntil:
+    visible: "Run Base \\(base\\)"
+    timeout: 60000
+- tapOn: "Run Base \\(base\\)"
+- extendedWaitUntil:
+    visible: "Stop Base \\(base\\)"
+    timeout: 300000
+- takeScreenshot: 05-stopped-and-run-again
+- tapOn: "Open Base \\(base\\)"
+- extendedWaitUntil:
+    visible: "Files"
+    timeout: 60000
+- tapOn: "Untitled.ipynb"
+- extendedWaitUntil:
+    visible: "print\\(6 \\* 7\\)"
+    timeout: 60000
+- tapOn:
+    text: "Run cell"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      text: "42"
+      childOf:
+        text: "Cell output"
+    timeout: 300000
+- takeScreenshot: 06-ran-again

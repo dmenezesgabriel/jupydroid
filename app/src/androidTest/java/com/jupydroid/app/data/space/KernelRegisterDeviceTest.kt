@@ -210,9 +210,9 @@ class KernelRegisterDeviceTest {
     val env = File(dirs.workspace, path)
     File(env, "bin").mkdirs()
     File(env, "pyvenv.cfg").writeText(
-      "home = $home\ninclude-system-site-packages = ${if (withSystemSite) "true" else "false"}\n",
+      "home = $home\ninclude-system-site-packages = ${"true".takeIf { withSystemSite } ?: "false"}\n",
     )
-    val target = if (home.startsWith("/opt/gnu/")) GNU_INTERPRETER else SPACE_INTERPRETER
+    val target = GNU_INTERPRETER.takeIf { home.startsWith("/opt/gnu/") } ?: SPACE_INTERPRETER
     Files.createSymbolicLink(File(env, "bin/python").toPath(), Paths.get(target))
     return dirs.inRoot(env) + "/bin/python"
   }

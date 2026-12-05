@@ -107,12 +107,14 @@ private fun JupyterSpaceServers.watchSpaceServices(
 private fun JupyterSpaceServers.watchGnuConsoleScripts(context: Context, watchScope: CoroutineScope) {
   val watches = mutableMapOf<String, Job>()
   watchScope.launch {
-    running.collect { ids ->
+    /** One bridge per Space that came up, and none for a Space that went down. */
+    fun syncWatches(ids: Set<String>) {
       watches.keys.filter { it !in ids }.forEach { watches.remove(it)?.cancel() }
       ids.filter { it !in watches }.forEach { id ->
         watches[id] = GnuConsoleScriptBridge(SpaceDirs(spaceDirIn(spacesDir(context), id))).watchIn(this)
       }
     }
+    running.collect { ids -> syncWatches(ids) }
   }
 }
 

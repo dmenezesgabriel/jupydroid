@@ -28,6 +28,8 @@ class TerminalReporting(
   private var cellWidthPixels: Int,
   private var cellHeightPixels: Int,
 ) {
+  private val modes get() = screen.modes
+
   /**
    * What `CSI 14/16 t` answer after a real cell is measured - `TerminalEmulator.resize`'s
    * own entry point, forwarded here rather than reconstructing this class on every layout.
@@ -39,15 +41,17 @@ class TerminalReporting(
 
   /** The ANSI reports: `CSI c`, `CSI n` and `CSI t`. Says whether [finalByte] was one of them. */
   fun apply(finalByte: Int, parameters: EscapeParameters): Boolean {
-    val what = parameters.at(0, default = 0, treatZeroAsDefault = true)
-    when (finalByte) {
-      DEVICE_ATTRIBUTES -> if (what == 0) replies.reply(PRIMARY_ATTRIBUTES)
-      STATUS_REPORT -> reportStatus(what)
-      WINDOW_OPERATION -> reportWindow(what)
-      else -> return false
-    }
+    val report = ansiReports[finalByte] ?: return false
+    report(parameters.at(0, default = 0, treatZeroAsDefault = true))
     return true
   }
+
+  /** What each ANSI report does with the sequence's first parameter. */
+  private val ansiReports: Map<Int, (Int) -> Unit> = mapOf(
+    DEVICE_ATTRIBUTES to ::reportDeviceAttributes,
+    STATUS_REPORT to ::reportStatus,
+    WINDOW_OPERATION to ::reportWindow,
+  )
 
   /** `CSI > c`, secondary device attributes: xterm's own answer, which some programs feature-check. */
   fun replySecondaryAttributes() = replies.reply(SECONDARY_ATTRIBUTES)
@@ -70,20 +74,35 @@ class TerminalReporting(
    */
   fun replyModeState(parameters: EscapeParameters) {
     val mode = parameters.at(0, default = 0, treatZeroAsDefault = true)
-    val state = when (mode) {
-      in ALTERNATE_SCREEN_MODES -> if (screen.buffers.isAlternateLive) SET else RESET
-      else -> DecMode.ofCode(mode)?.let { if (screen.modes.isSet(it)) SET else RESET } ?: UNRECOGNISED
-    }
-    replies.reply(CSI + "?$mode;$state\$y")
+    replies.reply(CSI + "?$mode;${reportedState(mode)}\$y")
   }
+
+  /**
+   * What DECRQM says [mode] is: the alternate-screen three read which buffer is live, every other
+   * mode its DECSET flag, and a number with neither is `0`.
+   */
+  private fun reportedState(mode: Int): Int {
+    if (mode in ALTERNATE_SCREEN_MODES) return SET.takeIf { screen.buffers.isAlternateLive } ?: RESET
+    return DecMode.ofCode(mode)?.let(::flagState) ?: UNRECOGNISED
+  }
+
+  /** `1` when [decMode] is set and `2` when it is not. */
+  private fun flagState(decMode: DecMode): Int = SET.takeIf { modes.isSet(decMode) } ?: RESET
 
   /** `CSI Pn n`. Anything but `5` and `6` is silent. */
   private fun reportStatus(what: Int) {
-    when (what) {
-      TERMINAL_OK -> replies.reply(CSI + "0n")
-      CURSOR_POSITION -> replies.reply(CSI + "${screen.cursor.row + 1};${screen.cursor.column + 1}R")
-      else -> Unit
-    }
+    statusReports[what]?.invoke()
+  }
+
+  /** What each of `CSI Pn n`'s two answers is. */
+  private val statusReports: Map<Int, () -> Unit> = mapOf(
+    TERMINAL_OK to { replies.reply(CSI + "0n") },
+    CURSOR_POSITION to { replies.reply(CSI + "${screen.cursor.row + 1};${screen.cursor.column + 1}R") },
+  )
+
+  /** DA1 answers only for parameter `0` or an absent one - `CSI 1 c` is silent. */
+  private fun reportDeviceAttributes(what: Int) {
+    if (what == 0) replies.reply(PRIMARY_ATTRIBUTES)
   }
 
   /**
@@ -93,20 +112,23 @@ class TerminalReporting(
    * stack operations take a parameter and ignore it: `22;0`, `22;1` and `22;2` reach one arm.
    */
   private fun reportWindow(what: Int) {
-    when (what) {
-      WINDOW_STATE -> replies.reply(CSI + "1t")
-      WINDOW_POSITION -> replies.reply(CSI + "3;0;0t")
-      WINDOW_PIXELS -> replies.reply(CSI + "4;${screen.rows * cellHeightPixels};${screen.columns * cellWidthPixels}t")
-      CELL_PIXELS -> replies.reply(CSI + "6;$cellHeightPixels;${cellWidthPixels}t")
-      TEXT_AREA_CELLS -> replies.reply(CSI + "8;${screen.rows};${screen.columns}t")
-      SCREEN_CELLS -> replies.reply(CSI + "9;${screen.rows};${screen.columns}t")
-      ICON_LABEL -> replies.reply(OSC + "LIconLabel" + STRING_TERMINATOR)
-      WINDOW_LABEL -> replies.reply(OSC + "l" + STRING_TERMINATOR)
-      PUSH_TITLE -> title.push()
-      POP_TITLE -> title.pop()
-      else -> Unit
-    }
+    windowReports[what]?.invoke()
   }
+
+  /** What each `CSI Pn t` operation answers. */
+  private val windowReports: Map<Int, () -> Unit> = mapOf(
+    WINDOW_STATE to { replies.reply(CSI + "1t") },
+    WINDOW_POSITION to { replies.reply(CSI + "3;0;0t") },
+    WINDOW_PIXELS to
+      { replies.reply(CSI + "4;${screen.rows * cellHeightPixels};${screen.columns * cellWidthPixels}t") },
+    CELL_PIXELS to { replies.reply(CSI + "6;$cellHeightPixels;${cellWidthPixels}t") },
+    TEXT_AREA_CELLS to { replies.reply(CSI + "8;${screen.rows};${screen.columns}t") },
+    SCREEN_CELLS to { replies.reply(CSI + "9;${screen.rows};${screen.columns}t") },
+    ICON_LABEL to { replies.reply(OSC + "LIconLabel" + STRING_TERMINATOR) },
+    WINDOW_LABEL to { replies.reply(OSC + "l" + STRING_TERMINATOR) },
+    PUSH_TITLE to title::push,
+    POP_TITLE to title::pop,
+  )
 
   private companion object {
     const val CSI = "\u001B["

@@ -21,15 +21,20 @@ package com.jupydroid.app.ui.editor
 fun EditorUiState.withHeadingAboveOrCollapsed(): EditorUiState {
   val at = cells.indexOfFirst { it.id == selectedCellId }
   if (at < 0) return this
+  return foldedOrJumpedAbove(at).copy(anchorCellId = null, headMovesByKey = headMovesByKey + 1)
+}
+
+private fun EditorUiState.foldedOrJumpedAbove(at: Int): EditorUiState {
   val head = cells[at]
-  val moved = if (head.headingLevel != null && !head.headingCollapsed) {
-    withHeadingCollapsed(head.id, collapsed = true)
-  } else {
-    val base = sectionLevelAt(at)
-    val target = cells.take(at).indexOfLast { (it.headingLevel ?: NOT_A_BOUNDARY) <= base }
-    if (target < 0) this else withCellRevealed(cells[target].id).copy(selectedCellId = cells[target].id)
-  }
-  return moved.copy(anchorCellId = null, headMovesByKey = headMovesByKey + 1)
+  if (head.headingLevel != null && !head.headingCollapsed) return withHeadingCollapsed(head.id, collapsed = true)
+  return jumpedAbove(at)
+}
+
+private fun EditorUiState.jumpedAbove(at: Int): EditorUiState {
+  val base = sectionLevelAt(at)
+  val target = cells.take(at).indexOfLast { (it.headingLevel ?: NOT_A_BOUNDARY) <= base }
+  if (target < 0) return this
+  return withCellRevealed(cells[target].id).copy(selectedCellId = cells[target].id)
 }
 
 /**
@@ -44,13 +49,17 @@ fun EditorUiState.withHeadingAboveOrCollapsed(): EditorUiState {
 fun EditorUiState.withHeadingBelowOrExpanded(): EditorUiState {
   val at = cells.indexOfFirst { it.id == selectedCellId }
   if (at < 0) return this
+  return expandedOrJumpedBelow(at).copy(anchorCellId = null, headMovesByKey = headMovesByKey + 1)
+}
+
+private fun EditorUiState.expandedOrJumpedBelow(at: Int): EditorUiState {
   val head = cells[at]
-  val moved = if (head.headingLevel != null && head.headingCollapsed) {
-    withHeadingCollapsed(head.id, collapsed = false)
-  } else {
-    val below = cells.drop(at + 1).indexOfFirst { it.headingLevel != null }
-    val target = if (below < 0) -1 else at + 1 + below
-    if (target < 0) this else withCellRevealed(cells[target].id).copy(selectedCellId = cells[target].id)
-  }
-  return moved.copy(anchorCellId = null, headMovesByKey = headMovesByKey + 1)
+  if (head.headingLevel != null && head.headingCollapsed) return withHeadingCollapsed(head.id, collapsed = false)
+  return jumpedBelow(at)
+}
+
+private fun EditorUiState.jumpedBelow(at: Int): EditorUiState {
+  val below = cells.drop(at + 1).indexOfFirst { it.headingLevel != null }
+  if (below < 0) return this
+  return withCellRevealed(cells[at + 1 + below].id).copy(selectedCellId = cells[at + 1 + below].id)
 }

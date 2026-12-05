@@ -186,8 +186,8 @@ top_strip_differs() {
 import sys
 sys.path.insert(0, '$ROOT_DIR')
 from terminal_content_extent import terminal_top_strip_differs
-print(terminal_top_strip_differs(sys.argv[1], sys.argv[2], x_range=(int(sys.argv[3]), int(sys.argv[4]))))
-" "$1" "$2" "${3:-0}" "${4:-700}"
+print(terminal_top_strip_differs(sys.argv[1], sys.argv[2], x_range=(int(sys.argv[3]), int(sys.argv[4])), content_top_y=int(sys.argv[5])))
+" "$1" "$2" "${3:-0}" "${4:-700}" "${5:-175}"
 }
 
 # The width the app actually runs at, in dp - the same number `WindowSizeClass` reads.

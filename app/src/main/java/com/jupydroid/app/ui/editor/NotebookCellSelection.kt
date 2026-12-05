@@ -29,9 +29,10 @@ class NotebookCellSelection(private val uiState: MutableStateFlow<EditorUiState>
    * Unlike a touch extend, a key moves the *head's focus owner* with it, which is what
    * [EditorUiState.headMovesByKey] counts and the screen's scroll-and-refocus effect answers.
    */
-  fun extendMarkedByKey(reach: SelectionReach) = uiState.update {
-    val after = it.withSelectionExtended(reach)
-    if (after == it) it else after.copy(headMovesByKey = after.headMovesByKey + 1)
+  fun extendMarkedByKey(reach: SelectionReach) = uiState.update { before ->
+    val after = before.withSelectionExtended(reach)
+    if (after == before) return@update before
+    after.copy(headMovesByKey = after.headMovesByKey + 1)
   }
 
   /** `notebook:move-cursor-{up,down}` - `ArrowUp`/`K`, `ArrowDown`/`J`. */

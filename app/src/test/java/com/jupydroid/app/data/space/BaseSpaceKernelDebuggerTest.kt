@@ -7,10 +7,13 @@ import com.jupydroid.app.domain.port.KernelSession
 import com.jupydroid.app.domain.port.ServerConnection
 import com.jupydroid.app.domain.port.ServerLauncher
 import com.jupydroid.app.domain.port.StaleKernelSessionException
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.concurrent.CountDownLatch
+import kotlin.concurrent.thread
 
 /**
  * Mirrors [BaseSpaceKernelGatewayTest]'s stale-session coverage: the debugger has no `connect()`
@@ -73,6 +76,31 @@ class BaseSpaceKernelDebuggerTest {
     assertEquals(1, launcher.startCount)
   }
 
+  /**
+   * `attach` runs on the run's own `kernelScope` and the screen's calls run beside it, so two
+   * attaches reach the set and the sockets at once. Clearing the set and swapping the sockets is
+   * one step, and a session attached while another thread resets them is one the next `step` is
+   * refused for.
+   */
+  @Test
+  fun concurrentAttachesStayAttached() {
+    val debugger = debugger(RecordingServerLauncher())
+    val start = CountDownLatch(1)
+    val workers = (0 until THREAD_COUNT).map { threadIndex -> thread { attachMany(debugger, threadIndex, start) } }
+    start.countDown()
+    workers.forEach(Thread::join)
+
+    // Every attach must survive the set's concurrent writes; a lost one is refused here.
+    repeat(THREAD_COUNT * PER_THREAD) { index -> runBlocking { debugger.configurationDone(session(index)) } }
+  }
+
+  private fun attachMany(debugger: BaseSpaceKernelDebugger, threadIndex: Int, start: CountDownLatch) = runBlocking {
+    start.await()
+    repeat(PER_THREAD) { index -> debugger.attach(session(threadIndex * PER_THREAD + index)) }
+  }
+
+  private fun session(index: Int) = SESSION.copy(id = "session-$index", serverSessionId = "s-$index")
+
   private fun debugger(launcher: RecordingServerLauncher): BaseSpaceKernelDebugger {
     val server = clientTestSpaceServer(launcher)
     return BaseSpaceKernelDebugger(
@@ -100,12 +128,18 @@ class BaseSpaceKernelDebuggerTest {
 
     override suspend fun stop() = Unit
 
-    override fun isRunning(): Boolean = startCount > if (diesAfterFirstStart) 1 else 0
+    override fun isRunning(): Boolean = startCount > when (diesAfterFirstStart) {
+      true -> 1
+      false -> 0
+    }
 
     override suspend fun awaitExit() = Unit
   }
 
   private companion object {
+    const val THREAD_COUNT = 8
+    const val PER_THREAD = 100
+
     val SPACE = Space(id = "base", name = "Base", kernels = emptyList())
     val SESSION = KernelSession(
       id = "session-1",

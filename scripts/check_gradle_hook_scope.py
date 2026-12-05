@@ -10,6 +10,10 @@ A path rule is only as safe as its list, and a list nobody checks goes stale the
 So this gate fails closed, the way `check_doc_citations.py` does for a file type with no scanner:
 
 - the five hooks must share one `files` pattern and none may keep `always_run`;
+- the detekt hook may name only per-compilation tasks: the `detekt` aggregate and the `*SourceSet`
+  tasks run `--analysis-mode light`, which drops `RequiresAnalysisApi` rules without a word, and no
+  light task reads `src/androidTest` — a gate that covered less while passing (ADR-0016's failure
+  mode), so the entry's task names are checked rather than trusted;
 - every tracked file must either match that pattern or be named in [NOT_GRADLE_INPUTS] with the reason no
   Gradle task reads it, so a new module or a new root file cannot arrive unclassified;
 - every path a Gradle build script names outside its own module (`$rootDir/...`, `dir("../...")`) must
@@ -62,6 +66,7 @@ NOT_GRADLE_INPUTS: tuple[tuple[str, str], ...] = (
     ("commitlint.config.mjs", "the commit tooling"),
     ("commitlint.config.test.mjs", "the commit tooling's test"),
     ("npmrc.test.mjs", "the commit tooling's test"),
+    ("osv-scanner.toml", "osv-scanner's rules for the Security workflow's lockfile scan"),
     ("package-lock.json", "the commit tooling's lock"),
     ("package.json", "the commit tooling"),
     ("prompt-execution.md", "the execution session's prompt"),
@@ -171,6 +176,40 @@ def unmatched_references(scripts: dict[str, str], pattern: str) -> list[str]:
     )
 
 
+#: A Gradle-task token that runs detekt: an optional `:module:` prefix plus a name starting with
+#: `detekt`. `config/detekt/detekt.yml` cannot match — `/` is not in a segment — and a flag like
+#: `--build-cache` never starts a segment with `detekt`.
+DETEKT_TASK_TOKEN = re.compile(r"(?::[\w-]+)*:?detekt[\w-]*\Z")
+
+#: The per-compilation tasks, the only ones that run `full` analysis with the compilation's
+#: classpath: `detektDebug`/`detektDebugUnitTest`/`detektDebugAndroidTest` on Android modules and
+#: `detektMain`/`detektTest` on JVM ones. A baseline task generates rather than checks, so it is
+#: refused here too.
+FULL_DETEKT_TASK = re.compile(r"(?::[\w-]+)+:detekt(?:Debug|DebugUnitTest|DebugAndroidTest|Main|Test)\Z")
+
+
+def light_detekt_tasks(config_text: str) -> list[str]:
+    """One message per detekt task in the `detekt` hook's entry that is not a per-compilation task.
+
+    Args:
+        config_text: the contents of `.pre-commit-config.yaml`.
+
+    Returns:
+        Messages naming the offending tokens; empty when the entry names only full-analysis tasks.
+    """
+    hook = _hooks_by_id(config_text).get("detekt", {})
+    entry = hook.get("entry")
+    if not isinstance(entry, str):
+        return ["hook 'detekt' has no `entry`; expected the per-compilation tasks"]
+    return [
+        f"the detekt hook names {token!r}: only per-compilation tasks run full analysis - "
+        "an aggregate or *SourceSet task runs light, dropping RequiresAnalysisApi rules "
+        "and never seeing src/androidTest"
+        for token in entry.split()
+        if DETEKT_TASK_TOKEN.fullmatch(token) and not FULL_DETEKT_TASK.fullmatch(token)
+    ]
+
+
 def find_problems(config_text: str, tracked: Iterable[str], scripts: dict[str, str]) -> list[str]:
     """Everything this gate refuses, as messages: a bad config, an unclassified file, an unmatched reference.
 
@@ -190,7 +229,7 @@ def find_problems(config_text: str, tracked: Iterable[str], scripts: dict[str, s
         f"{path}: tracked, and neither a Gradle input nor in NOT_GRADLE_INPUTS"
         for path in unclassified(tracked, pattern)
     ]
-    return unknown + unmatched_references(scripts, pattern)
+    return unknown + unmatched_references(scripts, pattern) + light_detekt_tasks(config_text)
 
 
 def main() -> int:

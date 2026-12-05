@@ -4,6 +4,7 @@ import com.jupydroid.app.domain.model.Space
 import com.jupydroid.app.domain.model.SpaceSettings
 import com.jupydroid.app.domain.model.spaceProcessVariables
 import kotlinx.coroutines.runBlocking
+import mockwebserver3.junit4.MockWebServerRule
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -13,6 +14,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.net.ServerSocket
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -28,6 +32,19 @@ import kotlin.time.Duration.Companion.seconds
  */
 class JupyterServerLauncherSpaceTest {
   @get:Rule val tempFolder = TemporaryFolder()
+
+  @get:Rule val serverRule = MockWebServerRule()
+
+  /** The port the fake server reports, held by a real HTTP server that answers `api/status`: a start
+   * is complete only when the server it names is serving, so a fake that names a silent port could
+   * not stand in for a started one.
+   */
+  private val servingPort: Int
+    get() {
+      val server = serverRule.server
+      server.dispatcher = AnsweringMockServer()
+      return server.port
+    }
 
   private val spacesDir by lazy { tempFolder.newFolder("spaces") }
   private val baseDir by lazy { spaceDirIn(spacesDir, "base").apply { mkdirs() } }
@@ -61,7 +78,7 @@ class JupyterServerLauncherSpaceTest {
    */
   @Test
   fun eachStartReadsTheSpacesIdleShutdownAsItIsThen() = runBlocking {
-    val launcher = launcherWith { FakeJupyterServerScript.listening(it, port = 4321) }
+    val launcher = launcherWith { FakeJupyterServerScript.listening(it, port = servingPort) }
     spaceOneSettings = SpaceSettings(idleShutdownMinutes = 2)
     launcher.start(spaceOne)
     val first = serverArgs()
@@ -77,7 +94,7 @@ class JupyterServerLauncherSpaceTest {
   /** The default is read at each start, as the settings are: Settings may pick another while stopped. */
   @Test
   fun eachStartGivesTheServerTheSpacesDefaultKernelAsItIsThen() = runBlocking {
-    val launcher = launcherWith { FakeJupyterServerScript.listening(it, port = 4321) }
+    val launcher = launcherWith { FakeJupyterServerScript.listening(it, port = servingPort) }
     launcher.start(spaceOne)
     val first = serverArgs()
     killSpaceOnesServer()
@@ -95,7 +112,7 @@ class JupyterServerLauncherSpaceTest {
    */
   @Test
   fun eachStartGivesTheMcpServerThePortPickedThen() = runBlocking {
-    val launcher = launcherWith { FakeJupyterServerScript.listening(it, port = 4321) }
+    val launcher = launcherWith { FakeJupyterServerScript.listening(it, port = servingPort) }
     launcher.start(spaceOne)
     val first = serverArgs()
     killSpaceOnesServer()
@@ -114,7 +131,7 @@ class JupyterServerLauncherSpaceTest {
    */
   @Test
   fun eachStartGivesTheServerTheSpacesVariablesAsTheyAreThen() = runBlocking {
-    val launcher = launcherWith { FakeJupyterServerScript.listening(it, port = 4321) }
+    val launcher = launcherWith { FakeJupyterServerScript.listening(it, port = servingPort) }
     spaceOneSettings = SpaceSettings(environmentVariables = mapOf("GREETING" to "hello"))
     launcher.start(spaceOne)
     val first = serverEnv()
@@ -133,7 +150,7 @@ class JupyterServerLauncherSpaceTest {
    */
   @Test
   fun aThreadCapGivesTheServerBothNamesAndNoCapGivesNeither() = runBlocking {
-    val launcher = launcherWith { FakeJupyterServerScript.listening(it, port = 4321) }
+    val launcher = launcherWith { FakeJupyterServerScript.listening(it, port = servingPort) }
     spaceOneSettings = SpaceSettings(threadCap = 1)
     launcher.start(spaceOne)
     val capped = serverEnv()
@@ -154,7 +171,7 @@ class JupyterServerLauncherSpaceTest {
    */
   @Test
   fun eachStartResolvesTheSpacesTerminalShellOnTheDiskAsItIsThen() = runBlocking {
-    val launcher = launcherWith { FakeJupyterServerScript.listening(it, port = 4321) }
+    val launcher = launcherWith { FakeJupyterServerScript.listening(it, port = servingPort) }
     File(spaceOneDir(), "bin/zsh").apply { parentFile!!.mkdirs() }.writeText("fake")
     spaceOneSettings = SpaceSettings(terminalShell = "zsh")
     launcher.start(spaceOne)
@@ -177,7 +194,7 @@ class JupyterServerLauncherSpaceTest {
    */
   @Test
   fun aStartupScriptRunsBeforeTheServerInTheWorkspaceWithTheSpacesVariables() = runBlocking {
-    val launcher = launcherWith { FakeJupyterServerScript.listening(it, port = 4321) }
+    val launcher = launcherWith { FakeJupyterServerScript.listening(it, port = servingPort) }
     spaceOneSettings = SpaceSettings(
       environmentVariables = mapOf("GREETING" to "hello"),
       startupScript = """echo "${'$'}GREETING" > startup.txt
@@ -194,7 +211,7 @@ class JupyterServerLauncherSpaceTest {
   /** A failed script fails the start in words the home shows: its status and what it printed last. */
   @Test
   fun aFailingStartupScriptFailsTheStartWithItsStatusAndOutputAndStartsNoServer() {
-    val launcher = launcherWith { FakeJupyterServerScript.listening(it, port = 4321) }
+    val launcher = launcherWith { FakeJupyterServerScript.listening(it, port = servingPort) }
     spaceOneSettings = SpaceSettings(startupScript = "echo nope\nexit 3")
 
     val error = assertThrows(IllegalStateException::class.java) { runBlocking { launcher.start(spaceOne) } }
@@ -205,7 +222,7 @@ class JupyterServerLauncherSpaceTest {
 
   @Test
   fun aBlankStartupScriptRunsNothing() = runBlocking {
-    launcherWith { FakeJupyterServerScript.listening(it, port = 4321) }.start(spaceOne)
+    launcherWith { FakeJupyterServerScript.listening(it, port = servingPort) }.start(spaceOne)
 
     assertFalse(File(spaceOneDir(), "run/startup.log").exists())
   }
@@ -222,13 +239,21 @@ class JupyterServerLauncherSpaceTest {
   /** A killed server removes nothing, so a start begins from an empty `run/` (ADR-0128). */
   @Test
   fun start_clearsWhatAKilledServerLeftInRun() = runBlocking {
-    val launcher = launcherWith { FakeJupyterServerScript.listening(it, port = 4321) }
+    val launcher = launcherWith { FakeJupyterServerScript.listening(it, port = servingPort) }
     val stale = listOf("jpserver-9-open.html", "jpserver-mcp-9.json", "kernel-abc.json")
-      .map { File(spaceOneDir(), "run/$it").apply { parentFile!!.mkdirs() }.also { f -> f.writeText("stale") } }
+      .map { staleRunEntry(it) }
 
     launcher.start(spaceOne)
 
     assertEquals(emptyList<File>(), stale.filter(File::exists))
+  }
+
+  /** One file the previous run left in `run/`, the way a killed server leaves it. */
+  private fun staleRunEntry(name: String): File {
+    val file = File(spaceOneDir(), "run/$name")
+    file.parentFile!!.mkdirs()
+    file.writeText("stale")
+    return file
   }
 
   /**
@@ -238,7 +263,7 @@ class JupyterServerLauncherSpaceTest {
    */
   @Test
   fun start_archivesThePreviousRunsServerLog() = runBlocking {
-    val launcher = launcherWith { FakeJupyterServerScript.listening(it, port = 4321) }
+    val launcher = launcherWith { FakeJupyterServerScript.listening(it, port = servingPort) }
     File(spaceOneDir(), "run").mkdirs()
     File(spaceOneDir(), "run/jupyter_server.log").writeText("the run that crashed\n")
 
@@ -255,16 +280,16 @@ class JupyterServerLauncherSpaceTest {
 
   @Test
   fun start_connectsToTheServerTheSpaceItWasHandedReported() = runBlocking {
-    val connection = launcherWith { FakeJupyterServerScript.listening(it, port = 4321) }.start(spaceOne)
+    val connection = launcherWith { FakeJupyterServerScript.listening(it, port = servingPort) }.start(spaceOne)
 
-    assertEquals(4321, connection.port)
+    assertEquals(servingPort, connection.port)
     assertTrue(File(spaceOneDir(), "run/jpserver-1.json").isFile)
     assertFalse("base's run/ must stay untouched", File(baseDir, "run").exists())
   }
 
   @Test
   fun start_provisionsASpaceThatHoldsOnlyItsConfig() = runBlocking {
-    launcherWith { FakeJupyterServerScript.listening(it, port = 4321) }.start(spaceOne)
+    launcherWith { FakeJupyterServerScript.listening(it, port = servingPort) }.start(spaceOne)
 
     listOf("home/jupydroid", "tmp", "pkgs", "pkgs-gnu").forEach { relative ->
       assertTrue("expected $relative under ${spaceOneDir()}", File(spaceOneDir(), relative).isDirectory)
@@ -274,7 +299,7 @@ class JupyterServerLauncherSpaceTest {
   /** A Space extracted before the file existed gets it on its next start, not only at creation. */
   @Test
   fun start_writesTheSpacesPipConf() = runBlocking {
-    launcherWith { FakeJupyterServerScript.listening(it, port = 4321) }.start(spaceOne)
+    launcherWith { FakeJupyterServerScript.listening(it, port = servingPort) }.start(spaceOne)
 
     assertTrue(File(spaceOneDir(), "usr/pip.conf").isFile)
   }
@@ -286,14 +311,16 @@ class JupyterServerLauncherSpaceTest {
    */
   @Test
   fun start_writesTheSpacesGnuResolvConf() = runBlocking {
-    launcherWith(dnsServers = listOf("8.8.8.8")) { FakeJupyterServerScript.listening(it, port = 4321) }.start(spaceOne)
+    launcherWith(dnsServers = listOf("8.8.8.8")) {
+      FakeJupyterServerScript.listening(it, port = servingPort)
+    }.start(spaceOne)
 
     assertEquals("nameserver 8.8.8.8\n", File(spaceOneDir(), "etc/resolv.conf").readText())
   }
 
   @Test
   fun start_runsTheServerInTheSpacesOwnWorkspace() = runBlocking {
-    launcherWith { FakeJupyterServerScript.listening(it, port = 4321) }.start(spaceOne)
+    launcherWith { FakeJupyterServerScript.listening(it, port = servingPort) }.start(spaceOne)
 
     assertEquals("/home/jupydroid", File(spaceOneDir(), "run/cwd").readText().trim())
   }
@@ -307,6 +334,23 @@ class JupyterServerLauncherSpaceTest {
     assertTrue(error.message!!, "space-1 went down" in error.message!!)
   }
 
+  /**
+   * A port the server reported but never answers is not a start. `jupyter_server` writes its runtime
+   * file before the extension start hooks finish, so a client that trusts the file sends its first
+   * request into a blocked event loop and waits out its read timeout (ADR-0193).
+   */
+  @Test
+  fun start_failsWhenTheReportedPortNeverAnswers() {
+    val silentPort = ServerSocket(0).use { it.localPort }
+    val launcher = launcherWith(startTimeout = 1.seconds, stopTimeout = 100.milliseconds) {
+      FakeJupyterServerScript.listening(it, port = silentPort)
+    }
+
+    val error = assertThrows(IllegalStateException::class.java) { runBlocking { launcher.start(spaceOne) } }
+
+    assertTrue(error.message!!, "api/status" in error.message!!)
+  }
+
   private fun spaceOneDir(): File = spaceDirIn(spacesDir, spaceOne.id).apply {
     mkdirs()
     File(this, "config.json").takeUnless { it.exists() }?.writeText("{}")
@@ -315,25 +359,35 @@ class JupyterServerLauncherSpaceTest {
   /** [installInterpreter] puts the fake server into space-1's root, where the launcher runs it. */
   private fun launcherWith(
     dnsServers: List<String> = emptyList(),
+    startTimeout: Duration = 10.seconds,
+    stopTimeout: Duration = 10.seconds,
     installInterpreter: (File) -> File,
   ): JupyterServerLauncher {
     installInterpreter(spaceOneDir())
     FakeSpaceShellScript.installIn(spaceOneDir())
-    return JupyterServerLauncher(
-      runtimeFor = { space, settings ->
-        SpaceRuntime(
-          spaceDirIn(spacesDir, space.id),
-          nativeDir,
-          dnsServers = DnsServerSource { dnsServers },
-          variables = settings.spaceProcessVariables(),
-          terminalShell = settings.terminalShell,
-        )
-      },
-      dirsFor = { space -> SpaceDirs(spaceDirIn(spacesDir, space.id)) },
-      settingsFor = { spaceOneSettings },
-      defaultKernelFor = { spaceOneDefaultKernel },
-      mcpPortFor = { spaceOneMcpPort },
-      startTimeout = 10.seconds,
-    )
+    return launcherFor(dnsServers, startTimeout, stopTimeout)
   }
+
+  /** The launcher those fakes run under; a test names only what it varies. */
+  private fun launcherFor(
+    dnsServers: List<String>,
+    startTimeout: Duration,
+    stopTimeout: Duration,
+  ): JupyterServerLauncher = JupyterServerLauncher(
+    runtimeFor = { space, settings ->
+      SpaceRuntime(
+        spaceDirIn(spacesDir, space.id),
+        nativeDir,
+        dnsServers = DnsServerSource { dnsServers },
+        variables = settings.spaceProcessVariables(),
+        terminalShell = settings.terminalShell,
+      )
+    },
+    dirsFor = { space -> SpaceDirs(spaceDirIn(spacesDir, space.id)) },
+    settingsFor = { spaceOneSettings },
+    defaultKernelFor = { spaceOneDefaultKernel },
+    mcpPortFor = { spaceOneMcpPort },
+    startTimeout = startTimeout,
+    stopTimeout = stopTimeout,
+  )
 }

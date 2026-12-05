@@ -19,7 +19,7 @@ import com.jupydroid.app.domain.model.BASE_SPACE
 import com.jupydroid.app.domain.model.TextEdit
 import com.jupydroid.app.mainAreaTabs
 import com.jupydroid.app.orderedAsOpened
-import com.jupydroid.app.theme.JupydroidTheme
+import com.jupydroid.app.ui.setThemedContent
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.junit.Assert.assertEquals
@@ -164,17 +164,15 @@ class MainAreaCloseGateTest {
 
   /** The gate mounted the way `MainNavigation` mounts it - over a real stack of documents. */
   private fun show() {
-    compose.setContent {
-      JupydroidTheme {
-        val tabs = backStack.mainAreaTabs().orderedAsOpened(order)
-        LaunchedEffect(tabs) {
-          order.clear()
-          order.addAll(tabs)
-        }
-        val gate = rememberMainAreaCloseGate(backStack, tabs, open, paths)
-        closeTab = gate.closeTab
-        leaveWorkspace = gate.leaveWorkspace
+    compose.setThemedContent {
+      val tabs = backStack.mainAreaTabs().orderedAsOpened(order)
+      LaunchedEffect(tabs) {
+        order.clear()
+        order.addAll(tabs)
       }
+      val gate = rememberMainAreaCloseGate(backStack, tabs, open, paths)
+      closeTab = gate.closeTab
+      leaveWorkspace = gate.leaveWorkspace
     }
   }
 

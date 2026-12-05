@@ -9,6 +9,7 @@ import com.jupydroid.app.domain.model.BASE_SPACE
 import com.jupydroid.app.domain.model.CellOutput
 import com.jupydroid.app.domain.model.DEFAULT_IDLE_SHUTDOWN_MINUTES
 import com.jupydroid.app.domain.port.KernelEvent
+import com.jupydroid.app.domain.port.KernelSession
 import com.jupydroid.app.domain.port.ServerConnection
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.map
@@ -84,12 +85,13 @@ class ProotRuntimeProbeDeviceTest {
    */
   @Test(timeout = 180_000)
   fun theSigsysReporterIsArmedFromInsideTheRoot() {
+    val mark = seccompLogMark(root.dir)
     assertTrue(
       "the glibc kernel kept a musl preload: ${kernelAnswer.text("kernel_sigsys_handler")}",
       "SIG_DFL" in kernelAnswer.text("kernel_sigsys_handler"),
     )
     assertEquals(kernelAnswer.toString(), "None", kernelAnswer.text("musl_sigsys_handler"))
-    assertEquals(emptyList<String>(), seccompRefusalsIn(root.dir))
+    assertEquals(emptyList<String>(), seccompRefusalsSince(root.dir, mark))
   }
 
   /** A kernel no websocket holds is culled after [CULL_IDLE_SECONDS], as the shipped server's are. */
@@ -147,25 +149,29 @@ class ProotRuntimeProbeDeviceTest {
         .redirectErrorStream(true)
         .redirectOutput(jupyterServerLogFile(hostRuntimeDir))
         .start()
-      val port = awaitPort()
+      val server = awaitServing()
       Log.i(
         PrivateRootUnderTest.PROBE_TAG,
-        "server under proot port=$port ms=${begin.elapsedNow().inWholeMilliseconds}",
+        "server under proot port=${server.port} ms=${begin.elapsedNow().inWholeMilliseconds}",
       )
-      return ServerConnection(baseUrl = "http://127.0.0.1:$port/", port = port, token = TOKEN)
+      return server
     }
 
     /**
      * The shipped command line, read inside the root, with the cull shortened so a test can watch it.
      */
-    fun serverArgs(): List<String> = jupyterServerArgs(IN_ROOT_HOME, TOKEN, DEFAULT_IDLE_SHUTDOWN_MINUTES).map {
-      // traitlets refuses a flag given twice, so the shipped value is replaced rather than overridden.
-      when (it.substringBefore("=")) {
-        "--MappingKernelManager.cull_idle_timeout" -> "--MappingKernelManager.cull_idle_timeout=$CULL_IDLE_SECONDS"
-        "--MappingKernelManager.cull_interval" -> "--MappingKernelManager.cull_interval=$CULL_INTERVAL_SECONDS"
-        else -> it
-      }
-    }
+    fun serverArgs(): List<String> =
+      jupyterServerArgs(IN_ROOT_HOME, TOKEN, DEFAULT_IDLE_SHUTDOWN_MINUTES).map(::withCullShortened)
+
+    // traitlets refuses a flag given twice, so the shipped value is replaced rather than overridden.
+    private fun withCullShortened(argument: String): String =
+      CULL_SHORTENINGS[argument.substringBefore("=")] ?: argument
+
+    /** One row per cull flag the shipped command line carries, with the value a test can watch. */
+    private val CULL_SHORTENINGS = mapOf(
+      "--MappingKernelManager.cull_idle_timeout" to "--MappingKernelManager.cull_idle_timeout=$CULL_IDLE_SECONDS",
+      "--MappingKernelManager.cull_interval" to "--MappingKernelManager.cull_interval=$CULL_INTERVAL_SECONDS",
+    )
 
     /** Every path is the in-root one: inside the translated root `/usr/bin/python3` is simply itself. */
     fun inRootEnvironment(): Map<String, String> = mapOf(
@@ -179,15 +185,33 @@ class ProotRuntimeProbeDeviceTest {
       "JUPYDROID_SIGSYS_LOG" to "/tmp/sigsys.log",
     )
 
-    fun awaitPort(): Int {
+    /**
+     * The server the runtime file names, once it answers `api/status` - the file is written before
+     * the extension start hooks finish, so its existence is a port announcement, never readiness
+     * (ADR-0193).
+     */
+    fun awaitServing(): ServerConnection {
+      val probe = ServingProbe(OkHttpClient())
+
+      /** The server the runtime file names, once it answers; null while the file is absent or it does not. */
+      fun reportedServing(): ServerConnection? {
+        val reported = JupyterRuntimeFile.read(hostRuntimeDir) ?: return null
+        val server = reported.toConnection()
+        return server.takeIf { runBlocking { probe.answers(server) } }
+      }
+
       val begin = TimeSource.Monotonic.markNow()
       while (begin.elapsedNow() < START_DEADLINE) {
-        JupyterRuntimeFile.read(hostRuntimeDir)?.let { return it.port }
+        val serving = reportedServing()
+        if (serving != null) return serving
         check(process?.isAlive == true) { "server under proot exited: ${serverLogTail()}" }
         Thread.sleep(POLL_MS / 10)
       }
-      error("server under proot reported no port within $START_DEADLINE: ${serverLogTail()}")
+      error("server under proot did not answer api/status within $START_DEADLINE: ${serverLogTail()}")
     }
+
+    fun JupyterRuntimeFile.toConnection() =
+      ServerConnection(baseUrl = url.ifBlank { "http://127.0.0.1:$port/" }, port = port, token = TOKEN)
 
     fun serverLogTail(): String = jupyterServerLogFile(hostRuntimeDir).takeIf {
       it.isFile
@@ -198,14 +222,18 @@ class ProotRuntimeProbeDeviceTest {
       val gateway = RealKernelGateway(KernelSockets(OkHttpKernelSocketOpener(server), OkHttpKernelLifecycle(server)))
       val session = gateway.connect(BASE_SPACE, "proot-probe.ipynb")
       try {
-        withTimeout(KERNEL_TIMEOUT) {
-          gateway.execute(session, "probe", code).takeWhile { it !is KernelEvent.Idle }
-            .filterIsInstance<KernelEvent.Output>().map { it.output }.toList()
-        }.filterIsInstance<CellOutput.Stream>().joinToString("") { it.text }
+        probeStreamOf(gateway, session, code)
       } finally {
         gateway.shutdown(session)
       }
     }
+
+    /** The probe cell's streamed output, once its kernel idles. */
+    private suspend fun probeStreamOf(gateway: RealKernelGateway, session: KernelSession, code: String): String =
+      withTimeout(KERNEL_TIMEOUT) {
+        gateway.execute(session, "probe", code).takeWhile { it !is KernelEvent.Idle }
+          .filterIsInstance<KernelEvent.Output>().map { it.output }.toList()
+      }.filterIsInstance<CellOutput.Stream>().joinToString("") { it.text }
 
     /** `GET` [path], or `POST` [body] to it, with token auth; the status and the body. */
     fun ServerConnection.request(path: String, body: String? = null): Pair<Int, String> {

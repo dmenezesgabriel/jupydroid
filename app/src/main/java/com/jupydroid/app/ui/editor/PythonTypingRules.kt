@@ -66,12 +66,15 @@ class PythonTypingRules(
   }
 
   /** The character the typed one was pushed in front of, or null at the end of the cell. */
-  private fun TextFieldBuffer.charAfter(at: Int): Char? = if (at + 1 < length) charAt(at + 1) else null
+  private fun TextFieldBuffer.charAfter(at: Int): Char? {
+    if (at + 1 >= length) return null
+    return charAt(at + 1)
+  }
 
   private fun TextFieldBuffer.continueIndent(at: Int) {
     val broken = asCharSequence().substring(lineStartBefore(at), at)
     val indent = broken.takeWhile { it == ' ' || it == '\t' }
-    val opened = if (broken.trimEnd().endsWith(':')) indentUnitFor(indent) else ""
+    val opened = openedBlockIndent(broken, indent)
     if (indent.isEmpty() && opened.isEmpty()) return
     insert(at + 1, indent + opened)
     placeCursorBeforeCharAt(at + 1 + indent.length + opened.length)
@@ -88,8 +91,16 @@ class PythonTypingRules(
    * `TabError` - and every other line gets the configured unit (`indentUnit.of`, the schema's
    * own semantics: what an indent *is*, not a heuristic over the line).
    */
-  private fun indentUnitFor(indent: String): String =
-    if (indent.isNotEmpty() && indent.all { it == '\t' }) "\t" else indentUnit.text
+  /** The level a `:` line adds, once there is one to add. */
+  private fun openedBlockIndent(broken: String, indent: String): String {
+    if (!broken.trimEnd().endsWith(':')) return ""
+    return indentUnitFor(indent)
+  }
+
+  private fun indentUnitFor(indent: String): String {
+    if (indent.isNotEmpty() && indent.all { it == '\t' }) return "\t"
+    return indentUnit.text
+  }
 
   /** Drops the typed character and moves past the one already there, so `)` never doubles. */
   private fun TextFieldBuffer.stepOverPartner(at: Int) {

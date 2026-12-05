@@ -71,28 +71,31 @@ internal class JsonRpcChannel(
     val reply = CompletableDeferred<JsonObject>()
     pending[id] = reply
     try {
-      send(rpc(id, method, params))
+      send(rpcFrame(id, method, params))
       val body = withTimeout(timeout) { reply.await() }
       body["error"]?.let { throw refusalOf(method, it) }
       return body
     } catch (e: CancellationException) {
       // `TimeoutCancellationException` is a `CancellationException`, so this is both walks away
       // in one catch. `NonCancellable` because this block may already be running cancelled.
-      withContext(NonCancellable) { runCatching { cancel(id) } }
+      cancelQuietly(id)
       throw e
     } finally {
       pending.remove(id)
     }
   }
 
-  /** A `method` with no `id` - LSP notifications like `initialized`, `didOpen`, `exit`. */
-  suspend fun notify(method: String, params: JsonObject) = send(rpc(null, method, params))
-
   /**
-   * `$/cancelRequest` for [id] - whether a server honours it is its business, but a timed-out
-   * call owes it this courtesy before walking away.
+   * `$/cancelRequest` for [id] without letting its own failure replace the one being walked away
+   * from - whether a server honours it is its business, but a timed-out call owes it the courtesy.
    */
-  private suspend fun cancel(id: Int) = send(rpc(null, "$/cancelRequest", buildJsonObject { put("id", id) }))
+  private suspend fun cancelQuietly(id: Int) {
+    val request = buildJsonObject { put("id", id) }
+    withContext(NonCancellable) { runCatching { notify("$/cancelRequest", request) } }
+  }
+
+  /** A `method` with no `id` - LSP notifications like `initialized`, `didOpen`, `exit`. */
+  suspend fun notify(method: String, params: JsonObject) = send(rpcFrame(null, method, params))
 
   /**
    * An `error` reply as the typed refusal - the server's own `code`/`message` carried on
@@ -119,13 +122,6 @@ internal class JsonRpcChannel(
     LspFraming.writeFrame(output, body.toString())
   }
 
-  private fun rpc(id: Int?, method: String, params: JsonObject) = buildJsonObject {
-    put("jsonrpc", "2.0")
-    id?.let { put("id", it) }
-    put("method", method)
-    put("params", params)
-  }
-
   private fun drain() {
     try {
       while (true) {
@@ -148,11 +144,17 @@ internal class JsonRpcChannel(
         return
       }
     val id = msg["id"]?.jsonPrimitive?.intOrNull
-    when {
-      msg.containsKey("method") && id != null -> answerServerRequest(id)
-      id != null -> pending[id]?.complete(msg) ?: log.reached("lsp.late_reply", mapOf("id" to "$id"))
-      else -> _notifications.tryEmit(msg)
+    if (id == null) {
+      _notifications.tryEmit(msg)
+      return
     }
+    answerOrComplete(id, msg)
+  }
+
+  /** A reply to the request, a late reply to one already answered, or a request the client declines. */
+  private fun answerOrComplete(id: Int, msg: JsonObject) {
+    if (msg.containsKey("method")) return answerServerRequest(id)
+    pending[id]?.complete(msg) ?: log.reached("lsp.late_reply", mapOf("id" to "$id"))
   }
 
   /**
@@ -173,4 +175,16 @@ internal class JsonRpcChannel(
     pending.values.forEach { it.completeExceptionally(cause) }
     pending.clear()
   }
+}
+
+/**
+ * The request object as the wire carries it - `2.0`, the id when there is one, the method, and its
+ * params. File-level rather than a [JsonRpcChannel] member the way `LspWire`'s `textEditFrom` is:
+ * detekt's `TooManyFunctions` asked, and it reads no channel state.
+ */
+private fun rpcFrame(id: Int?, method: String, parameters: JsonObject): JsonObject = buildJsonObject {
+  put("jsonrpc", "2.0")
+  id?.let { put("id", it) }
+  put("method", method)
+  put("params", parameters)
 }

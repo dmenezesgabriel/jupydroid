@@ -25,11 +25,9 @@ class PythonSyntax : SyntaxHighlighter {
       // INDENT and DEDENT are synthetic and zero-width, carrying inverted ranges like
       // [33..32]; emitting those would make negative-length spans.
       val end = token.stopIndex + 1
-      if (kind == null || token.startIndex < 0 || end <= token.startIndex) {
-        null
-      } else {
-        SyntaxSpan(token.startIndex, minOf(end, source.length), kind)
-      }
+      val span = kind?.let { SyntaxSpan(token.startIndex, minOf(end, source.length), it) }
+      val insideSource = token.startIndex >= 0 && end > token.startIndex
+      span?.takeIf { insideSource }
     }
   }
 
@@ -50,13 +48,14 @@ class PythonSyntax : SyntaxHighlighter {
    * takes to colour a definition's name, which no lexer can know on its own: a `NAME` is only
    * a function because `def` came before it.
    */
-  private fun kindOf(type: Int, previous: Int): SyntaxKind? = when {
-    type == PythonLexer.NAME && previous in DEFINES -> SyntaxKind.FUNCTION
-    type in KEYWORDS -> SyntaxKind.KEYWORD
-    type == PythonLexer.COMMENT || type == PythonLexer.TYPE_COMMENT -> SyntaxKind.COMMENT
-    type == PythonLexer.NUMBER -> SyntaxKind.NUMBER
-    type in STRINGS -> SyntaxKind.STRING
-    else -> null
+  private fun kindOf(type: Int, previous: Int): SyntaxKind? {
+    val function = type == PythonLexer.NAME && previous in DEFINES
+    val comment = type == PythonLexer.COMMENT || type == PythonLexer.TYPE_COMMENT
+    return SyntaxKind.FUNCTION.takeIf { function }
+      ?: SyntaxKind.KEYWORD.takeIf { type in KEYWORDS }
+      ?: SyntaxKind.COMMENT.takeIf { comment }
+      ?: SyntaxKind.NUMBER.takeIf { type == PythonLexer.NUMBER }
+      ?: SyntaxKind.STRING.takeIf { type in STRINGS }
   }
 
   private companion object {

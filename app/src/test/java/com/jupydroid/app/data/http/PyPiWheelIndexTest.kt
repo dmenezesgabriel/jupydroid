@@ -6,6 +6,8 @@ import com.jupydroid.app.domain.port.WheelIndex
 import com.jupydroid.app.domain.port.WheelIndexContract
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -113,15 +115,18 @@ class PyPiWheelIndexTest : WheelIndexContract() {
   /** PyPI's own shape, as far as this app reads it: `info.version`, and `releases` of files by name. */
   private fun indexDocument(releases: PackageReleases): String = buildJsonObject {
     put("info", buildJsonObject { put("version", releases.latestVersion) })
-    put(
-      "releases",
-      buildJsonObject {
-        releases.wheelNamesByVersion.forEach { (version, names) ->
-          put(version, buildJsonArray { names.forEach { add(buildJsonObject { put("filename", it) }) } })
-        }
-      },
-    )
+    put("releases", releasesJson(releases.wheelNamesByVersion))
   }.toString()
+
+  private fun releasesJson(wheelNamesByVersion: Map<String, List<String>>): JsonObject = buildJsonObject {
+    wheelNamesByVersion.forEach { (version, names) -> put(version, filesJson(names)) }
+  }
+
+  private fun filesJson(names: List<String>): JsonArray = buildJsonArray {
+    names.forEach { add(filenameJson(it)) }
+  }
+
+  private fun filenameJson(name: String): JsonObject = buildJsonObject { put("filename", name) }
 
   /** Serves each path's document; 404 otherwise, which is what PyPI answers for an unknown name. */
   private class PyPiHost(private val documentByPath: Map<String, String>) : Dispatcher() {

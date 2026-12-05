@@ -43,7 +43,7 @@ appId: com.jupydroid.app
 - extendedWaitUntil:
     visible: "Completions"
     timeout: 60000
-- assertVisible: "Completion join"
+- assertVisible: ".*Completion join.*"
 - takeScreenshot: 02-attribute-completion-across-cells
 
 # The discriminating ask: a name only the shared document knows - never run, so the kernel

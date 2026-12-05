@@ -55,14 +55,11 @@ fun EditorUiState.withCellRevealed(cellId: String): EditorUiState {
   // what it ends up expanding is exactly the collapsed ancestors of this cell - and nothing else,
   // which is what leaves a collapsed heading elsewhere in the document alone.
   val hiding = cells.filter { it.headingCollapsed && cellId in headingSectionOf(it.id) }.map { it.id }.toSet()
-  return if (hiding.isEmpty()) {
-    this
-  } else {
-    copy(
-      cells = cells.map { if (it.id in hiding) it.copy(headingCollapsed = false) else it },
-      dirty = true,
-    )
-  }
+  if (hiding.isEmpty()) return this
+  return copy(
+    cells = cells.map { it.copy(headingCollapsed = it.headingCollapsed && it.id !in hiding) },
+    dirty = true,
+  )
 }
 
 /**
@@ -81,12 +78,18 @@ fun EditorUiState.withMatchRevealed(hit: SearchHit): EditorUiState {
   val cell = cells.firstOrNull { it.id == hit.cellId } ?: return this
   val folds = cell.foldsOver(hit, markdownBeingEdited)
   val expanded = withCellRevealed(cell.id)
-  return if (folds.none) expanded else expanded.opening(cell.id, folds)
+  return expanded.takeIf { folds.none } ?: expanded.opening(cell.id, folds)
 }
 
 /** Which of the three things a landing has to undo are actually in the way of *this* match. */
 private data class MatchFolds(val source: Boolean, val outputs: Boolean, val prose: Boolean) {
   val none: Boolean get() = !source && !outputs && !prose
+
+  /** The cell with the one half this match is behind opened; the other half is left as it was. */
+  fun openedOn(cell: Cell): Cell = cell.copy(
+    sourceHidden = cell.sourceHidden && !source,
+    outputsHidden = cell.outputsHidden && !outputs,
+  )
 }
 
 /**
@@ -103,18 +106,11 @@ private fun Cell.foldsOver(hit: SearchHit, beingEdited: Set<String>): MatchFolds
 }
 
 private fun EditorUiState.opening(cellId: String, folds: MatchFolds): EditorUiState = copy(
-  cells = cells.map {
-    when {
-      it.id != cellId -> it
-      folds.source -> it.copy(sourceHidden = false)
-      folds.outputs -> it.copy(outputsHidden = false)
-      else -> it
-    }
-  },
+  cells = cells.map { cell -> cell.takeUnless { it.id == cellId } ?: folds.openedOn(cell) },
   // Opened, and **not** asked to take the caret: a command that unrenders is not a tap asking to
   // type in it, a distinction that cost a soft keyboard over an untouched notebook to learn
   // (`EditorUiState.markdownTakingCaret`).
-  markdownBeingEdited = if (folds.prose) markdownBeingEdited + cellId else markdownBeingEdited,
+  markdownBeingEdited = markdownBeingEdited + setOfNotNull(cellId.takeIf { folds.prose }),
   // Which markdown cells are open is not the document's; both collapse flags are.
   dirty = dirty || folds.source || folds.outputs,
 )

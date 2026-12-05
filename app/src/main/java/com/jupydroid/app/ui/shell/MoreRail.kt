@@ -70,6 +70,31 @@ fun MoreRail(
     scope.launch { state.collapse() }
     Unit
   }
+
+  /** One destination: its row chosen, marked while the panel it names fills the pane. */
+  @Composable
+  fun PanelRow(label: String, icon: ImageVector, shown: ShownPanel) {
+    MoreRailRow(label, icon, selected = shown == selected) { actThenClose { onChoose(shown) } }
+  }
+
+  /** Every row above the foot, then the foot: Spaces and Settings pinned where the two-pane rail has them. */
+  @Composable
+  fun MoreRailRows() {
+    Column {
+      MoreRailRow(NEW_TERMINAL, Icons.Filled.Terminal) { actThenClose(onNewTerminal) }
+      contributions.forEach { panel ->
+        PanelRow(panel.label, panel.icon, ShownPanel.Contributed(panel.id))
+      }
+      onePaneOverflow.forEach { panel ->
+        PanelRow(panel.label, panel.icon, ShownPanel.Shell(panel))
+      }
+    }
+    Column {
+      MoreRailRow(LEAVE_WORKSPACE, Icons.Filled.Home) { actThenClose(onLeaveWorkspace) }
+      MoreRailRow(OPEN_SETTINGS, Icons.Filled.Settings) { actThenClose(onOpenSettings) }
+    }
+  }
+
   ModalWideNavigationRail(
     state = state,
     // Hidden until More expands it: collapsed, the bar is the one-pane activity bar, not this.
@@ -82,21 +107,7 @@ fun MoreRail(
     // groups above it keep theirs together in a `Column`.
     arrangement = Arrangement.SpaceBetween,
   ) {
-    Column {
-      MoreRailRow(NEW_TERMINAL, Icons.Filled.Terminal) { actThenClose(onNewTerminal) }
-      contributions.forEach { panel ->
-        val shown = ShownPanel.Contributed(panel.id)
-        MoreRailRow(panel.label, panel.icon, selected = shown == selected) { actThenClose { onChoose(shown) } }
-      }
-      onePaneOverflow.forEach { panel ->
-        val shown = ShownPanel.Shell(panel)
-        MoreRailRow(panel.label, panel.icon, selected = shown == selected) { actThenClose { onChoose(shown) } }
-      }
-    }
-    Column {
-      MoreRailRow(LEAVE_WORKSPACE, Icons.Filled.Home) { actThenClose(onLeaveWorkspace) }
-      MoreRailRow(OPEN_SETTINGS, Icons.Filled.Settings) { actThenClose(onOpenSettings) }
-    }
+    MoreRailRows()
   }
 }
 

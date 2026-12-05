@@ -29,7 +29,7 @@ data class KernelInputRequest(
    * ```
    */
   fun echoOf(value: String): CellOutput.Stream =
-    CellOutput.Stream(StreamName.STDIN, "$prompt ${if (password) PASSWORD_MASK else value}\n")
+    CellOutput.Stream(StreamName.STDIN, "$prompt ${PASSWORD_MASK.takeIf { password } ?: value}\n")
 }
 
 /** What JupyterLab writes in place of a `getpass()` answer. */

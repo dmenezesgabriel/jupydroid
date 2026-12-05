@@ -68,7 +68,8 @@ private fun Notebook.kernelspecJson(): JsonObject = buildJsonObject {
  * markdown cell has no `outputs`, so a stale value copied first could survive.
  */
 private fun Cell.toCellJson(): JsonObject = buildJsonObject {
-  preserved.forEach { (key, value) -> if (key !in OWNED_CELL_KEYS) put(key, value) }
+  val unowned = preserved.filterKeys { it !in OWNED_CELL_KEYS }
+  unowned.forEach { (key, value) -> put(key, value) }
   put("id", id)
   put("cell_type", kind.cellType())
   put("source", source)
@@ -79,9 +80,12 @@ private fun Cell.toCellJson(): JsonObject = buildJsonObject {
   // neither survives a cell changing kind.
   if (kind == CellKind.CODE) {
     put("outputs", outputsJson())
-    put("execution_count", executionCount?.let { JsonPrimitive(it) } ?: JsonNull)
+    put("execution_count", executionCount?.asJsonPrimitive() ?: JsonNull)
   }
 }
+
+/** An execution count as JSON. A named unit, so writing it adds no lambda to its caller's depth. */
+private fun Int.asJsonPrimitive(): JsonPrimitive = JsonPrimitive(this)
 
 /** nbformat's own spelling of each kind - the value of `cell_type`. */
 private fun CellKind.cellType(): String = when (this) {
@@ -91,7 +95,9 @@ private fun CellKind.cellType(): String = when (this) {
 }
 
 private fun Cell.metadataJson(): JsonObject = buildJsonObject {
-  preserved.objectAt("metadata").forEach { (key, value) -> if (key !in OWNED_METADATA_KEYS) put(key, value) }
+  val metadata = preserved.objectAt("metadata")
+  val unowned = metadata.filterKeys { it !in OWNED_METADATA_KEYS }
+  unowned.forEach { (key, value) -> put(key, value) }
   jupyterNamespace()?.let { put("jupyter", it) }
   if (outputsHidden) put("collapsed", true)
   if (headingCollapsed) put(HEADING_COLLAPSED_KEY, true)
@@ -105,8 +111,10 @@ private fun Cell.metadataJson(): JsonObject = buildJsonObject {
  */
 private fun Cell.jupyterNamespace(): JsonObject? {
   val namespace = buildJsonObject {
-    preserved.objectAt("metadata").objectAt("jupyter")
-      .forEach { (key, value) -> if (key != "source_hidden") put(key, value) }
+    val metadata = preserved.objectAt("metadata")
+    val jupyter = metadata.objectAt("jupyter")
+    val kept = jupyter.filterKeys { it != "source_hidden" }
+    kept.forEach { (key, value) -> put(key, value) }
     if (sourceHidden) put("source_hidden", true)
   }
   return namespace.takeIf { it.isNotEmpty() }

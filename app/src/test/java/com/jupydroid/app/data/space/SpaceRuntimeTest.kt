@@ -59,6 +59,37 @@ class SpaceRuntimeTest {
   }
 
   /**
+   * The kernel a Space's notebooks start by default, on every process: the terminal's
+   * `jupydroid-env pip` reads it to install for the interpreter the notebooks run on. The server
+   * receives the same value as a CLI argument (`JupyterServerLauncher`), which no child sees, so
+   * the environment is how a terminal can answer it.
+   */
+  @Test
+  fun environment_namesTheKernelASpacesNotebooksStart() {
+    assertEquals("python3", runtime.environment()["JUPYDROID_DEFAULT_KERNEL"])
+  }
+
+  /**
+   * A Space whose settings store another kernel names the stored one **only while its spec is on
+   * disk**, `SHELL`'s rule: a spec deleted since falls back to `python3`, so the verb never installs
+   * for a kernel nothing can start.
+   */
+  @Test
+  fun environment_resolvesTheStoredKernelAgainstTheSpecsOnDisk() {
+    val dir = tempFolder.newFolder("space-with-a-default")
+    val specDir = tempFolder.newFolder("space-with-a-default", "usr", "local", "share", "jupyter", "kernels", "stats")
+    File(specDir, "kernel.json").writeText(
+      """{"argv": ["/opt/gnu/python/bin/python3.12", "-m", "jupydroid_kernel"], "display_name": "Python (stats)"}""",
+    )
+
+    val holding = SpaceRuntime(dir, nativeDir, defaultKernel = "stats")
+    val fallenBack = SpaceRuntime(dir, nativeDir, defaultKernel = "deleted")
+
+    assertEquals("stats", holding.environment()["JUPYDROID_DEFAULT_KERNEL"])
+    assertEquals("python3", fallenBack.environment()["JUPYDROID_DEFAULT_KERNEL"])
+  }
+
+  /**
    * Nothing a Space process is handed may name a host path: proot would translate it into the root,
    * where it does not exist. This is also what retires `PYTHONHOME`, `LD_LIBRARY_PATH` and
    * `JUPYDROID_SPACE_ROOT`, which existed only because the image was not mounted at `/`.

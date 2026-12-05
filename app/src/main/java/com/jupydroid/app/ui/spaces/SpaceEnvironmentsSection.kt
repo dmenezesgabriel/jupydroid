@@ -37,10 +37,14 @@ internal fun SpaceEnvironmentsSection(
   Column(Modifier.padding(top = Spacing.sm).semantics { testTagsAsResourceId = true }.testTag(SPACE_ENVIRONMENTS_TAG)) {
     Text("Environments", style = MaterialTheme.typography.labelLarge)
     refusal?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
-    when {
-      environments == null -> Text("Reading…", style = MaterialTheme.typography.bodySmall)
-      environments.isEmpty() -> Text(NO_ENVIRONMENTS, style = MaterialTheme.typography.bodySmall)
-      else -> environments.forEach { EnvironmentRow(it, onRegister) }
-    }
+    EnvironmentsSectionBody(environments, onRegister)
   }
+}
+
+/** The read's three answers: still reading, none found, or a row each. */
+@Composable
+private fun EnvironmentsSectionBody(environments: List<PythonEnvironment>?, onRegister: (String) -> Unit) {
+  if (environments == null) return Text("Reading…", style = MaterialTheme.typography.bodySmall)
+  if (environments.isEmpty()) return Text(NO_ENVIRONMENTS, style = MaterialTheme.typography.bodySmall)
+  environments.forEach { EnvironmentRow(it, onRegister) }
 }

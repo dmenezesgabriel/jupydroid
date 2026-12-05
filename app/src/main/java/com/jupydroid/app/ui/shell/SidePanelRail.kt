@@ -2,6 +2,7 @@ package com.jupydroid.app.ui.shell
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -14,6 +15,7 @@ import androidx.compose.material3.NavigationRailItem
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -72,44 +74,7 @@ fun SidePanelRail(
     // inside the rail's own height rather than the rail asking for more: a window shorter than
     // the items would otherwise lay the foot out below it, still in the semantics tree and
     // unreachable to a press. The foot's two stay direct children, pinned where they were.
-    Column(
-      Modifier
-        .weight(1f)
-        .verticalScroll(rememberScrollState()),
-      horizontalAlignment = Alignment.CenterHorizontally,
-      verticalArrangement = Arrangement.spacedBy(RAIL_ITEM_GAP),
-    ) {
-      railOrder(contributions.map { it.id }).forEach { panel ->
-        val (label, icon) = when (panel) {
-          is ShownPanel.Shell -> panel.panel.label to panel.panel.icon
-          is ShownPanel.Contributed -> contributed.getValue(panel.id).let { it.label to it.icon }
-        }
-        NavigationRailItem(
-          selected = panel == selected,
-          onClick = { onChoose(panel) },
-          icon = { Icon(icon, contentDescription = null) },
-          // **Icon-only, which is the reference's own activity bar**: a 32px-wide tab strip carrying a
-          // 20px icon and no text (`--jp-private-sidebar-tab-width: 32px`,
-          // `packages/application/style/sidepanel.css:10,41-44`). Measured before it
-          // was chosen: "Table of contents" is wider than the rail and spilled across the panel
-          // beside it (the run before this). Material allows a rail
-          // item with no label, and the name is still on the item for a screen reader and a flow.
-          // The name on the item rather than on the icon inside it, so a screen reader and a Maestro
-          // flow address one string (ADR-0143).
-          modifier = Modifier.semantics { contentDescription = label }.focusRing(),
-        )
-      }
-      // `launcher:create` as the tab strip's `+` - JupyterLab's own reach point for a launcher,
-      // after the panels the way the tab strip's add button sits after the last tab. Always
-      // unselected: it opens a document, and the document owns its selection state.
-      NavigationRailItem(
-        selected = false,
-        onClick = onOpenLauncher,
-        icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-        label = null,
-        modifier = Modifier.semantics { contentDescription = NEW_LAUNCHER }.focusRing(),
-      )
-    }
+    RailPanelItems(contributions, contributed, selected, onChoose, onOpenLauncher)
     // **VS Code's Manage**: the gear is the global activity, drawn after the view containers at the
     // activity bar's foot (`vscode@3f3380c6 src/vs/workbench/browser/parts/globalCompositeBar.ts`,
     // `GLOBAL_ACTIVITY_ID` in `src/vs/workbench/common/activity.ts`), so it is on screen whatever
@@ -139,6 +104,77 @@ fun SidePanelRail(
  * reader and a Maestro flow address Settings the same way at either width.
  */
 const val OPEN_SETTINGS = "Settings"
+
+/**
+ * The panel region: every destination in `railOrder`, then the launcher's `+` - scrolled inside the
+ * rail's own height rather than asking the rail for more.
+ */
+@Composable
+private fun ColumnScope.RailPanelItems(
+  contributions: List<SidePanelContribution>,
+  contributed: Map<String, SidePanelContribution>,
+  selected: ShownPanel?,
+  onChoose: (ShownPanel) -> Unit,
+  onOpenLauncher: () -> Unit,
+) {
+  Column(
+    Modifier
+      .weight(1f)
+      .verticalScroll(rememberScrollState()),
+    horizontalAlignment = Alignment.CenterHorizontally,
+    verticalArrangement = Arrangement.spacedBy(RAIL_ITEM_GAP),
+  ) {
+    railOrder(contributions.map { it.id }).forEach { panel ->
+      RailPanelItem(panel, contributed, selected, onChoose)
+    }
+    // `launcher:create` as the tab strip's `+` - JupyterLab's own reach point for a launcher,
+    // after the panels the way the tab strip's add button sits after the last tab. Always
+    // unselected: it opens a document, and the document owns its selection state.
+    NavigationRailItem(
+      selected = false,
+      onClick = onOpenLauncher,
+      icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+      label = null,
+      modifier = Modifier.semantics { contentDescription = NEW_LAUNCHER }.focusRing(),
+    )
+  }
+}
+
+/**
+ * One panel destination. **Icon-only, which is the reference's own activity bar**: a 32px-wide tab
+ * strip carrying a 20px icon and no text (`--jp-private-sidebar-tab-width: 32px`,
+ * `packages/application/style/sidepanel.css:10,41-44`). Measured before it was chosen: "Table of
+ * contents" is wider than the rail and spilled across the panel beside it (the run before this).
+ * Material allows a rail item with no label, and the name is still on the item for a screen reader
+ * and a flow. The name on the item rather than on the icon inside it, so a screen reader and a
+ * Maestro flow address one string (ADR-0143).
+ */
+@Composable
+private fun RailPanelItem(
+  panel: ShownPanel,
+  contributed: Map<String, SidePanelContribution>,
+  selected: ShownPanel?,
+  onChoose: (ShownPanel) -> Unit,
+) {
+  val (label, icon) = panel.labelAndIcon(contributed)
+  NavigationRailItem(
+    selected = panel == selected,
+    onClick = { onChoose(panel) },
+    icon = { Icon(icon, contentDescription = null) },
+    modifier = Modifier.semantics { contentDescription = label }.focusRing(),
+  )
+}
+
+/** A panel's own label and icon: the shell's from its enum, a contribution's from its extension. */
+private fun ShownPanel.labelAndIcon(contributed: Map<String, SidePanelContribution>): Pair<String, ImageVector> {
+  val shell = this as? ShownPanel.Shell
+  if (shell != null) {
+    val panel = shell.panel
+    return panel.label to panel.icon
+  }
+  val contribution = contributed.getValue((this as ShownPanel.Contributed).id)
+  return contribution.label to contribution.icon
+}
 
 /**
  * The way back to the Spaces list's name, on the strip's control, the rail's item and the modal rail's row

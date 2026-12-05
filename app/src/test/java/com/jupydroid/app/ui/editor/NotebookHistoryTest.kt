@@ -7,15 +7,27 @@ import com.jupydroid.app.domain.model.Space
 import com.jupydroid.app.domain.port.KernelGateway
 import com.jupydroid.app.domain.port.KernelSession
 import com.jupydroid.app.domain.port.StaleKernelSessionException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExecutorCoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
+import java.lang.management.ManagementFactory
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import kotlin.concurrent.thread
 
 /**
  * `notebook:access-previous-history-entry` and `notebook:access-next-history-entry`, from the cell
@@ -242,14 +254,150 @@ class NotebookHistoryTest {
     assertEquals("x = 1", inCell)
   }
 
+  /**
+   * A cell change or a keystroke landing while the tail is being fetched must beat the answer.
+   *
+   * `reset()` arrives on the screen's thread; `executionHistory` is a websocket round trip on the
+   * run's scope, so the two interleave. If the answer is allowed to publish afterwards it re-seats
+   * a cursor over a tail nobody re-read and writes the old cell's entry into the cell that has the
+   * caret now - the walk would then continue with a placeholder belonging to a cell the user left.
+   * The next tap asking for the first batch again is what says the reset survived the answer.
+   */
+  @Test
+  fun aResetWhileTheTailIsBeingFetchedIsNotUndoneByItsAnswer() = runTest {
+    val held = HeldHistoryGateway(listOf("x = 1", "x + 1"))
+    historyOverGateway(held)
+    held.holdNextFetch()
+    history.recallPrevious("") { inCell = it }
+    // The walk is now suspended inside `executionHistory`, which is the only moment the race is
+    // possible: a reset before it started would simply be the one it starts under.
+    runCurrent()
+    history.reset()
+    held.release()
+    advanceUntilIdle()
+
+    assertNull("a walk a reset interrupted must write nothing into the cell, got $inCell", inCell)
+    // The next tap is a fresh session: it asks for the first batch again, and filters against the
+    // text this cell holds rather than the placeholder of the cell the walk was left in.
+    assertEquals("x = 1", previous(placeholder = "x + 1"))
+    assertEquals(listOf(10, 10), held.batches)
+  }
+
+  /** The same window reached by typing, which is `sourceReported` -> `reset` (`history.ts:313`). */
+  @Test
+  fun typingWhileTheTailIsBeingFetchedWritesNothingIntoTheCell() = runTest {
+    val held = HeldHistoryGateway(listOf("x = 1", "x + 1"))
+    historyOverGateway(held)
+    held.holdNextFetch()
+    history.recallPrevious("") { inCell = it }
+    runCurrent()
+    history.sourceReported("z")
+    held.release()
+    advanceUntilIdle()
+
+    assertNull("typing over a walk must not be undone by its answer, got $inCell", inCell)
+    // The next tap filters against the text the cell holds now, which is the fresh walk's own.
+    assertEquals("x + 1", previous(placeholder = "z"))
+    assertEquals(listOf(10, 10), held.batches)
+  }
+
+  /**
+   * And the grown tail goes with it: a reset mid-`fetchBatch` must not leave the batch it replaced,
+   * or the next tap would ask for a tail sized for a walk that no longer exists.
+   */
+  @Test
+  fun aResetWhileALongerTailIsBeingFetchedLosesTheBatchItReplaced() = runTest {
+    val held = HeldHistoryGateway(listOf("only"))
+    historyOverGateway(held)
+    history.recallPrevious("") { inCell = it }
+    advanceUntilIdle()
+    assertEquals("only", inCell)
+
+    inCell = null
+    held.holdNextFetch()
+    history.recallPrevious("") { inCell = it }
+    // Past the oldest entry, so the tap refuses to move and asks for a longer tail - and holds there.
+    runCurrent()
+    history.reset()
+    held.release()
+    advanceUntilIdle()
+
+    assertNull("the abandoned walk's longer tail must not write, got $inCell", inCell)
+    assertEquals(listOf(10, 20), held.batches)
+    previous()
+    assertEquals(listOf(10, 20, 10), held.batches)
+  }
+
+  /**
+   * The reset has to be atomic with the **write**, not only with the cursor and the tail.
+   *
+   * The defect this pins: `NotebookHistory.commit` took the generation under the monitor and then
+   * handed the entry to the caller's field code. That code resolves the focused field when it runs
+   * (`FocusedCellInput`'s `replaceAll`), so a reset landing between the check and the write could
+   * have the old walk put its entry into the cell focus moved to. The gate holds the write open, the
+   * reset arrives in that window, and the cell the reset's focus moved to must stay untouched.
+   *
+   * A reset cannot return while the write is under way: the monitor the generation is checked under
+   * is the one that makes the pair one step. The proof is the reset thread's own state - seen parked
+   * on that monitor while the write is held - never a wait for a duration, which measures the host.
+   */
+  @Test
+  fun aResetDuringTheWriteCannotMoveItIntoTheNextCell() = walkWhileResetArrives()
+
+  private fun walkWhileResetArrives() {
+    val gate = GatedWrite()
+    val dispatcher = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
+    try {
+      walkOn(dispatcher, gate)
+    } finally {
+      gate.releaseWrite()
+      dispatcher.close()
+    }
+    gate.assertOnlyTheFirstCellWasWritten()
+  }
+
+  private fun walkOn(dispatcher: ExecutorCoroutineDispatcher, gate: GatedWrite) = runBlocking {
+    val walk = historyOver(listOf("x = 1", "x + 1"), CoroutineScope(dispatcher))
+    walk.recallPrevious("") { entry -> gate.write(entry) }
+    driveResetDuringTheWrite(walk, gate)
+  }
+
+  /** The window itself: the walk is in `into`, and the reset must wait for it rather than move it. */
+  private fun driveResetDuringTheWrite(walk: NotebookHistory, gate: GatedWrite) {
+    gate.awaitWriteStarted()
+    val reset = gate.startReset(walk)
+    try {
+      gate.awaitResetParkedOnTheHistoryMonitor(reset)
+    } finally {
+      gate.releaseWrite()
+    }
+    gate.awaitWriteFinished()
+    reset.join()
+  }
+
   // --- the doubles -------------------------------------------------------------------------
 
   private suspend fun TestScope.historyOver(entries: List<String>, withAnOpenKernel: Boolean = true) {
     gateway = ScriptedHistoryGateway(entries)
+    historyOverGateway(gateway, withAnOpenKernel)
+  }
+
+  /**
+   * The same walk on a real dispatcher, for the one test that needs a second thread: the ordering
+   * between `reset()` and the caller's write is only observable when they do not share a scheduler.
+   */
+  private suspend fun historyOver(entries: List<String>, scope: CoroutineScope): NotebookHistory {
+    gateway = ScriptedHistoryGateway(entries)
     val session = NotebookKernelSession(gateway, space) { "n.ipynb" }
+    session.open()
+    return NotebookHistory(session, gateway, scope)
+  }
+
+  private suspend fun TestScope.historyOverGateway(answering: KernelGateway, withAnOpenKernel: Boolean = true) {
+    val session = NotebookKernelSession(answering, space) { "n.ipynb" }
     // What running a cell would already have done. History never opens one itself.
     if (withAnOpenKernel) session.open()
-    history = NotebookHistory(session, gateway, this)
+    history = NotebookHistory(session, answering, this)
   }
 
   /** Taps the key and settles, since the fetch and the write happen on a launched job. */
@@ -285,8 +433,110 @@ class NotebookHistoryTest {
     }
   }
 
+  /**
+   * Answers a fixed history, and can hold the next fetch open so a reset can land mid-walk.
+   *
+   * A `CompletableDeferred` rather than a delay, because what is being tested is the interleaving
+   * the test controls - not how long the fetch takes.
+   */
+  private class HeldHistoryGateway(private val recorded: List<String>) : KernelGateway by FakeKernelGateway() {
+    val batches = mutableListOf<Int>()
+    private var gate: CompletableDeferred<Unit>? = null
+
+    fun holdNextFetch() {
+      gate = CompletableDeferred()
+    }
+
+    fun release() {
+      gate?.complete(Unit)
+      gate = null
+    }
+
+    override suspend fun executionHistory(session: KernelSession, entries: Int): List<String> {
+      batches += entries
+      gate?.await()
+      return recorded.takeLast(entries)
+    }
+  }
+
+  /**
+   * A cell write held open, so a reset can arrive between the generation check and the write.
+   *
+   * [write] is the caller's `into`: it records the thread that holds the history's monitor, signals
+   * that the walk reached the field, waits for the test to let it proceed, then resolves the focused
+   * cell at that moment - the behaviour of `FocusedCellInput.replaceAll`, which reads whichever field
+   * is attached when it runs. [startReset] models the cell change in the order the screen makes it
+   * (`cellFocusChanged`): `reset()` first, then focus in the other cell.
+   */
+  private class GatedWrite {
+    private val entered = CountDownLatch(1)
+    private val mayProceed = CountDownLatch(1)
+    private val writeFinished = CountDownLatch(1)
+    private var focusedCell = "first"
+    private val cells = mutableMapOf<String, String>()
+
+    /** The thread inside [write]'s `into`, which is the thread holding the history's monitor. */
+    @Volatile private var writingOn: Thread? = null
+
+    fun write(entry: String) {
+      writingOn = Thread.currentThread()
+      entered.countDown()
+      mayProceed.await()
+      cells[focusedCell] = entry
+      writeFinished.countDown()
+    }
+
+    fun awaitWriteStarted() = entered.await()
+
+    fun startReset(history: NotebookHistory): Thread = thread {
+      history.reset()
+      focusedCell = "second"
+    }
+
+    /**
+     * Polls the platform's record of the reset thread until it is parked on the monitor the walk
+     * holds. A reset that returns instead is the defect: its thread is gone before it ever blocked,
+     * which an earlier one-second wait used to guess at and could miss on a loaded host.
+     *
+     * `getId()` rather than JDK 19's `threadId()`: the unit-test worker runs on Java 17, where it is
+     * the same value.
+     */
+    @Suppress("DEPRECATION")
+    fun awaitResetParkedOnTheHistoryMonitor(reset: Thread) {
+      val walk = checkNotNull(writingOn) { "the write never started" }
+      val threads = ManagementFactory.getThreadMXBean()
+      val pollUntil = threads.currentThreadCpuTime + PARK_CPU_BUDGET_NANOS
+      while (threads.currentThreadCpuTime < pollUntil) {
+        val observed = threads.getThreadInfo(reset.id) ?: throw AssertionError(
+          "the reset returned while the walk still held the write, so the entry can land in the next cell",
+        )
+        val parked = observed.threadState == Thread.State.BLOCKED && observed.lockOwnerId == walk.id
+        if (parked) return
+        Thread.yield()
+      }
+      fail("the reset neither parked on the history's monitor nor returned; the write and the reset are not one step")
+    }
+
+    fun awaitWriteFinished() = writeFinished.await()
+
+    fun releaseWrite() {
+      mayProceed.countDown()
+    }
+
+    fun assertOnlyTheFirstCellWasWritten() {
+      assertEquals("x + 1", cells["first"])
+      assertFalse("the reset's cell must be untouched, got ${cells["second"]}", cells.containsKey("second"))
+    }
+  }
+
   private companion object {
     /** One tap onto the newest entry, then ten more - the eleventh runs off the first batch of ten. */
     const val WALKS_PAST_THE_FIRST_BATCH = 11
+
+    /**
+     * Bounds the state poll by this thread's CPU time, never the host's wall clock; the pass
+     * condition is the observed state, and this only turns a hang into a failure.
+     */
+    const val PARK_CPU_BUDGET_NANOS = 5_000_000_000L
   }
 }

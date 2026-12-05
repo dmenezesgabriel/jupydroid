@@ -35,11 +35,14 @@ appId: com.jupydroid.app
 # Matched by contentDescription, never by the bare word: the Samsung keyboard offers "print"
 # in its own suggestion bar, and an earlier version of this flow passed green against that
 # instead of against the popup. Only this app writes "Completion print".
+#
+# The kernel labels the match with its signature - "Completion print(values, sep, end, file,
+# flush)" - so the pattern is a prefix, which is still only this app's row for `print`.
 - extendedWaitUntil:
     visible: "Completions"
     timeout: 60000
-- assertVisible: "Completion print"
+- assertVisible: "Completion print.*"
 - takeScreenshot: 02-popup-from-the-real-kernel
-- tapOn: "Completion print"
+- tapOn: "Completion print.*"
 - assertVisible: "(?s).*1 \\+ 1\nprint.*"
 - takeScreenshot: 03-completion-applied

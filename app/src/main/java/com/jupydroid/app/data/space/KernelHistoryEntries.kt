@@ -2,6 +2,8 @@ package com.jupydroid.app.data.space
 
 import com.jupydroid.app.data.space.JupyterFrame.content
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 
@@ -27,12 +29,27 @@ import kotlinx.serialization.json.jsonArray
  */
 internal object KernelHistoryEntries {
   fun of(frame: String, requestMsgId: String): List<String>? =
-    JupyterFrame.ofType(frame, requestMsgId, "history_reply")?.let { reply ->
-      // Absent on an error reply, which has no history to offer rather than something to report -
-      // the same reading `KernelCompletions` gives an error `complete_reply`.
-      val entries = reply.content()?.get("history")?.jsonArray ?: return@let emptyList()
-      entries.mapNotNull { entry -> (entry as? JsonArray)?.getOrNull(INPUT)?.let { it as? JsonPrimitive }?.content }
-    }
+    JupyterFrame.ofType(frame, requestMsgId, "history_reply")?.historyInputs()
+
+  /**
+   * The reply's inputs, oldest first. Absent on an error reply, which has no history to offer
+   * rather than something to report - the same reading `KernelCompletions` gives an error
+   * `complete_reply`.
+   */
+  private fun JsonObject.historyInputs(): List<String> {
+    val content = content() ?: return emptyList()
+    val history = content["history"]
+    val entries = history?.jsonArray
+    val triples = entries.orEmpty()
+    return triples.mapNotNull(::inputAt)
+  }
+
+  /** The third element of one triple, when it is the string this app asked for. */
+  private fun inputAt(entry: JsonElement): String? {
+    val triple = entry as? JsonArray
+    val input = triple?.getOrNull(INPUT)
+    return (input as? JsonPrimitive)?.content
+  }
 
   /** `[session, line, input]` - the reference reads the third and nothing else. */
   private const val INPUT = 2

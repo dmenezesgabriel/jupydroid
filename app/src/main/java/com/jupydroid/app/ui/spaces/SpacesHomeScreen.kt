@@ -12,17 +12,14 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -137,48 +134,27 @@ fun SpacesHomeScreen(
   var renaming by remember { mutableStateOf<SpaceConfig?>(null) }
   var deleting by remember { mutableStateOf<SpaceConfig?>(null) }
   var configuring by remember { mutableStateOf<SpaceConfig?>(null) }
+  val failure = state.failure
+  val acts = SpaceRowActs(
+    onOpen = { onOpen(it.id) },
+    onRun = { viewModel.run(it.id) },
+    onStop = { viewModel.stop(it.id) },
+    onSettings = { configuring = it },
+    onRename = { renaming = it },
+    onDelete = { deleting = it },
+  )
+  fun startCreating() {
+    creating = true
+  }
   Scaffold(
     modifier = modifier.fillMaxSize(),
-    topBar = {
-      TopAppBar(
-        title = { Text(SPACES_TITLE, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        actions = {
-          FocusRingIconButton(onClick = { creating = true }, enabled = !state.busy) {
-            Icon(Icons.Filled.Add, contentDescription = NEW_SPACE)
-          }
-        },
-      )
-    },
+    topBar = { SpacesTopBar(busy = state.busy, onCreateSpace = ::startCreating) },
   ) { padding ->
     // A `Column` rather than a `LazyColumn`: a device holds a handful of Spaces.
     Column(modifier = Modifier.padding(padding).fillMaxWidth().verticalScroll(rememberScrollState())) {
-      if (state.busy) {
-        // Determinate while the act can say how far it is - a create's copy reports its fraction
-        // (SpaceRepository.create); rename and delete land in milliseconds and report nothing.
-        state.progress?.let { fraction ->
-          LinearProgressIndicator(
-            progress = { fraction },
-            modifier = Modifier.fillMaxWidth().semantics { contentDescription = SPACES_BUSY },
-          )
-        } ?: LinearProgressIndicator(
-          modifier = Modifier.fillMaxWidth().semantics { contentDescription = SPACES_BUSY },
-        )
-      }
-      state.failure?.let { SpacesFailure(it) }
-      SpaceRows(
-        state.spaces,
-        state.running,
-        state.defaultKernelNotes,
-        actsEnabled = !state.busy,
-        SpaceRowActs(
-          onOpen = { onOpen(it.id) },
-          onRun = { viewModel.run(it.id) },
-          onStop = { viewModel.stop(it.id) },
-          onSettings = { configuring = it },
-          onRename = { renaming = it },
-          onDelete = { deleting = it },
-        ),
-      )
+      SpacesProgress(state.progress, visible = state.busy)
+      SpacesFailure(failure)
+      SpaceRows(state.spaces, state.running, state.defaultKernelNotes, actsEnabled = !state.busy, acts = acts)
     }
   }
   if (creating) {
@@ -191,32 +167,32 @@ fun SpacesHomeScreen(
       viewModel.rename(space.id, it)
     }
   }
-  configuring?.let { space ->
-    LaunchedEffect(space.id) { viewModel.openSpaceSettings(space.id) }
+  val configured = configuring
+  if (configured != null) {
+    LaunchedEffect(configured.id) { viewModel.openSpaceSettings(configured.id) }
     // The catalogs' probes and installs live exactly as long as the dialog: open() re-asks
     // every catalog entry in this Space's shell, and dismiss() ends whatever is in flight.
-    LaunchedEffect(space.id) {
-      harnessesViewModel.open(space.id)
-      shellsViewModel.open(space.id)
+    LaunchedEffect(configured.id) {
+      harnessesViewModel.open(configured.id)
+      shellsViewModel.open(configured.id)
     }
-    DisposableEffect(space.id) {
-      onDispose {
-        harnessesViewModel.dismiss()
-        shellsViewModel.dismiss()
-      }
+    val dismissCatalogs: () -> Unit = {
+      harnessesViewModel.dismiss()
+      shellsViewModel.dismiss()
     }
+    DisposableEffect(configured.id) { onDispose(dismissCatalogs) }
     SpaceSettingsDialog(
-      space = space,
+      space = configured,
       environments = state.environments,
       kernelChoices = state.kernelChoices,
       shellChoices = installedShells(shellsState),
       onSave = {
         configuring = null
-        viewModel.configure(space.id, it)
+        viewModel.configure(configured.id, it)
       },
       onDismiss = { configuring = null },
-      onRegister = { viewModel.registerEnvironment(space.id, it) },
-      refusal = state.failure,
+      onRegister = { viewModel.registerEnvironment(configured.id, it) },
+      refusal = failure,
       harnesses = harnessesState,
       onHarnessInstall = harnessesViewModel::install,
       shells = shellsState,
@@ -368,9 +344,14 @@ private fun SpaceRowControls(space: SpaceConfig, isRunning: Boolean, actsEnabled
 /** The one of Run and Stop that applies; named with the id, as Open is, so same-named rows differ. */
 @Composable
 private fun RunOrStopButton(space: SpaceConfig, isRunning: Boolean, actsEnabled: Boolean, acts: SpaceRowActs) {
-  val label = if (isRunning) "Stop" else "Run"
+  val label = "Stop".takeIf { isRunning } ?: "Run"
   FocusRingTextButton(
-    onClick = { if (isRunning) acts.onStop(space) else acts.onRun(space) },
+    onClick = {
+      when (isRunning) {
+        true -> acts.onStop(space)
+        false -> acts.onRun(space)
+      }
+    },
     enabled = actsEnabled,
     modifier = Modifier.semantics { contentDescription = "$label ${space.name} (${space.id})" },
   ) {
@@ -401,9 +382,12 @@ private fun SpaceRowText(space: SpaceConfig, now: Instant, status: RowStatus, mo
     )
     // A line of its own rather than a third field on the id's: it is the one that changes.
     Text(
-      text = if (isRunning) RUNNING else STOPPED,
+      text = RUNNING.takeIf { isRunning } ?: STOPPED,
       style = MaterialTheme.typography.labelMedium,
-      color = if (isRunning) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+      color = when (isRunning) {
+        true -> MaterialTheme.colorScheme.primary
+        false -> MaterialTheme.colorScheme.onSurfaceVariant
+      },
     )
     // Said on the row, before any notebook records the kernel the server falls back to.
     status.defaultKernelNote?.let {
@@ -414,7 +398,8 @@ private fun SpaceRowText(space: SpaceConfig, now: Instant, status: RowStatus, mo
 
 /** The last refusal, verbatim - the port's messages name the id or path at fault. */
 @Composable
-private fun SpacesFailure(message: String) {
+private fun SpacesFailure(message: String?) {
+  if (message == null) return
   Text(
     text = message,
     style = MaterialTheme.typography.bodyMedium,
@@ -422,15 +407,6 @@ private fun SpacesFailure(message: String) {
     modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm),
   )
 }
-
-/** The screen's title. */
-private const val SPACES_TITLE = "Spaces"
-
-/** The add action's accessible name, and the heading of the dialog it opens. */
-internal const val NEW_SPACE = "New Space"
-
-/** The bar's accessible name: a progress indicator carries no text of its own to find it by. */
-internal const val SPACES_BUSY = "Working on Spaces"
 
 /** A row's state while its Space's server is alive. */
 internal const val RUNNING = "Running"

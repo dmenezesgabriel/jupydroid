@@ -173,6 +173,24 @@ class NotebookExportTest {
     assertEquals(emptyList<String>(), workspace.paths())
   }
 
+  /**
+   * A failure the server did not explain is still reported in the app's own words: a thrown
+   * `IllegalStateException` from the wire has no sentence a reader can act on, so the report says
+   * what did not happen and carries the exception's message after it.
+   */
+  @Test
+  fun exportAs_reportsAFailureTheServerNeverExplained() = runTest {
+    val export = export(exporter = ExporterWhoseWireBreaks())
+
+    export.exportAs("markdown")
+
+    assertEquals(
+      ExportReport.Refused("Could not export: nbconvert exited 1"),
+      state.value.export.report,
+    )
+    assertEquals(emptyList<String>(), workspace.paths())
+  }
+
   @Test
   fun exportAs_namesTheFormatItIsConvertingWhileItIsConverting() {
     val export = export(scope = TestScope())
@@ -251,6 +269,13 @@ class NotebookExportTest {
 
     override suspend fun export(documentPath: String, format: String) =
       throw NotebookExportException(format, "the Space is not running")
+  }
+
+  /** A wire that dies on the first conversion, with nothing the server itself said. */
+  private class ExporterWhoseWireBreaks : NotebookExporter {
+    override suspend fun formats() = FakeNotebookExporter().formats()
+
+    override suspend fun export(documentPath: String, format: String): ExportedDocument = error("nbconvert exited 1")
   }
 
   /** The fake with its writes visible, since [FakeWorkspaceRepository] lists a fixed tree. */

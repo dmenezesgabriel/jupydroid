@@ -14,13 +14,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.Measurable
-import androidx.compose.ui.layout.MeasureResult
-import androidx.compose.ui.layout.MeasureScope
-import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.jupydroid.app.richtext.CellAlignment
 import com.jupydroid.app.richtext.RichBlock
@@ -52,17 +47,38 @@ fun RichTable(table: RichBlock.Table, modifier: Modifier = Modifier) {
     // table, because every cell is measured to fill its slot exactly - so they tile into
     // full-width stripes with no second pass over the geometry.
     content = {
-      table.rows.forEachIndexed { row, cells ->
-        // Under `thead`, not under every `th`: a pandas index cell is a header cell in a body
-        // row, and ruling each one draws a line across the middle of the table.
-        val underlined = cells.isHeaderRow()
-        cells.forEach {
-          CellText(it, if (row in striped) stripe else Color.Transparent, rule, underlined)
-        }
-      }
+      TableRows(table = table, stripe = stripe, rule = rule, striped = striped)
     },
     measurePolicy = { measurables, _ -> measureGrid(measurables, columnCount) },
   )
+}
+
+/**
+ * Every row of the table, the stripes taken from [striped] - each row under `thead` or in the body
+ * it belongs to.
+ */
+@Composable
+private fun TableRows(table: RichBlock.Table, stripe: Color, rule: Color, striped: Set<Int>) {
+  val rows = table.rows
+  rows.forEachIndexed { row, cells ->
+    val background = when (row in striped) {
+      true -> stripe
+      false -> TRANSPARENT
+    }
+    TableRow(cells = cells, background = background, rule = rule)
+  }
+}
+
+/**
+ * One row's cells.
+ *
+ * The underlining is a header-row fact, not a per-`th` one: a pandas index cell is a header cell in
+ * a body row, and ruling each one draws a line across the middle of the table.
+ */
+@Composable
+private fun TableRow(cells: List<TableCell>, background: Color, rule: Color) {
+  val underlined = cells.isHeaderRow()
+  cells.forEach { CellText(it, background, rule, underlined) }
 }
 
 /**
@@ -81,52 +97,17 @@ internal fun List<List<TableCell>>.stripedRows(): Set<Int> {
 private fun List<TableCell>.isHeaderRow(): Boolean = isNotEmpty() && all { it.isHeader }
 
 /**
- * Columns as wide as their widest cell, rows as tall as their tallest. Incoming constraints
- * are ignored on purpose: the caller wraps this in a horizontal scroll, so the width to fit
- * is the content's own.
- */
-private fun MeasureScope.measureGrid(measurables: List<Measurable>, columnCount: Int): MeasureResult {
-  val grid = measurables.chunked(columnCount)
-  val columnWidths = grid.columnWidths(columnCount)
-  val rowHeights = grid.rowHeights(columnWidths)
-  val placeables = grid.mapIndexed { row, cells ->
-    cells.mapIndexed { column, cell ->
-      cell.measure(Constraints.fixed(columnWidths[column], rowHeights[row]))
-    }
-  }
-  return layout(columnWidths.sum(), rowHeights.sum()) { placeGrid(placeables, rowHeights) }
-}
-
-private fun List<List<Measurable>>.columnWidths(columnCount: Int): IntArray =
-  IntArray(columnCount) { column -> maxOf { it[column].maxIntrinsicWidth(Int.MAX_VALUE) } }
-
-private fun List<List<Measurable>>.rowHeights(columnWidths: IntArray): List<Int> =
-  map { row -> row.mapIndexed { column, cell -> cell.maxIntrinsicHeight(columnWidths[column]) }.max() }
-
-private fun Placeable.PlacementScope.placeGrid(grid: List<List<Placeable>>, rowHeights: List<Int>) {
-  var y = 0
-  grid.forEachIndexed { row, cells ->
-    var x = 0
-    cells.forEach { cell ->
-      cell.placeRelative(x, y)
-      x += cell.width
-    }
-    y += rowHeights[row]
-  }
-}
-
-/**
  * The rule under a header cell is drawn rather than composed, for the reason a block quote's
  * is: a divider would need a row of its own and a width nobody knows until the cell is laid out.
  */
 @Composable
 private fun CellText(cell: TableCell, background: Color, rule: Color, underlined: Boolean) {
-  val underline = if (underlined) Modifier.drawBehind { drawHeaderRule(rule) } else Modifier
+  val underline = Modifier.drawBehind { drawHeaderRule(rule) }.takeIf { underlined } ?: Modifier
   Text(
     text = cell.inlines.toAnnotatedString(richInlineStyles()),
     style = MaterialTheme.typography.bodySmall,
     color = MaterialTheme.colorScheme.onSurface,
-    fontWeight = if (cell.isHeader) FontWeight.Bold else null,
+    fontWeight = FontWeight.Bold.takeIf { cell.isHeader },
     textAlign = cell.alignment.asTextAlign(),
     modifier = Modifier.background(background).then(underline).padding(CELL_PADDING),
   )
@@ -143,6 +124,9 @@ private fun DrawScope.drawHeaderRule(color: Color) {
   val y = size.height - width / 2
   drawLine(color, Offset(0f, y), Offset(size.width, y), width)
 }
+
+/** No stripe: the table draws on whatever it was placed on. */
+private val TRANSPARENT = Color.Transparent
 
 private val CELL_PADDING = Spacing.sm
 

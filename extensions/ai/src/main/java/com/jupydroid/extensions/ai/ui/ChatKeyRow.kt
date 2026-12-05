@@ -45,13 +45,28 @@ internal fun ChatKeyRow(onType: (String) -> Unit, onMoveCaret: (Int) -> Unit) {
     color = MaterialTheme.colorScheme.surfaceContainerHigh,
     modifier = Modifier.fillMaxWidth().semantics { testTagsAsResourceId = true }.testTag(CHAT_KEY_ROW_TAG),
   ) {
-    // Scrolls rather than wraps, as the symbol row does: every key stays in the semantics tree.
-    Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).navigationBarsPadding()) {
-      SymbolRowKeys.forEach { key -> ChatKey(label = key) { onType(key) } }
-      ChatKey(label = "←") { onMoveCaret(-1) }
-      ChatKey(label = "→") { onMoveCaret(1) }
-    }
+    KeysRow(onType, onMoveCaret)
   }
+}
+
+/**
+ * The shared symbols, each typing itself, then the two caret keys.
+ *
+ * Scrolls rather than wraps, as the symbol row does: every key stays in the semantics tree.
+ */
+@Composable
+private fun KeysRow(onType: (String) -> Unit, onMoveCaret: (Int) -> Unit) {
+  Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).navigationBarsPadding()) {
+    SymbolRowKeys.forEach { key -> TypedKey(key, onType) }
+    ChatKey(label = "←") { onMoveCaret(-1) }
+    ChatKey(label = "→") { onMoveCaret(1) }
+  }
+}
+
+/** The symbol [key] types [key]. */
+@Composable
+private fun TypedKey(key: String, onType: (String) -> Unit) {
+  ChatKey(label = key) { onType(key) }
 }
 
 /**

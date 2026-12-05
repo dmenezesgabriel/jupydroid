@@ -25,13 +25,23 @@ fun bracketPairAround(source: String, cursor: Int, spans: List<SyntaxSpan>): Bra
 private fun pairAt(source: String, at: Int, literal: BooleanArray): BracketPair? {
   if (at !in source.indices || literal[at]) return null
   val here = source[at]
-  return when (here) {
-    in CLOSER_OF -> partnerOf(source, at..source.lastIndex, here, CLOSER_OF.getValue(here), literal)
-      ?.let { BracketPair(open = at, close = it) }
-    in OPENER_OF -> partnerOf(source, at downTo 0, here, OPENER_OF.getValue(here), literal)
-      ?.let { BracketPair(open = it, close = at) }
-    else -> null
-  }
+  return closingPairAt(source, at, here, literal) ?: openingPairAt(source, at, here, literal)
+}
+
+/** The bracket behind the cursor closes: walk forward to its partner. */
+private fun closingPairAt(source: String, at: Int, here: Char, literal: BooleanArray): BracketPair? {
+  val partner = CLOSER_OF[here]
+  if (partner == null) return null
+  val found = partnerOf(source, at..source.lastIndex, here, partner, literal)
+  return found?.let { BracketPair(open = at, close = it) }
+}
+
+/** The bracket behind the cursor opens: walk back to its partner. */
+private fun openingPairAt(source: String, at: Int, here: Char, literal: BooleanArray): BracketPair? {
+  val partner = OPENER_OF[here]
+  if (partner == null) return null
+  val found = partnerOf(source, at downTo 0, here, partner, literal)
+  return found?.let { BracketPair(open = it, close = at) }
 }
 
 /**
@@ -42,11 +52,8 @@ private fun partnerOf(source: String, scan: IntProgression, same: Char, partner:
   var depth = 0
   for (i in scan) {
     if (literal[i]) continue
-    if (source[i] == same) {
-      depth++
-    } else if (source[i] == partner && --depth == 0) {
-      return i
-    }
+    if (source[i] == same) depth++
+    if (source[i] == partner && --depth == 0) return i
   }
   return null
 }
@@ -68,10 +75,12 @@ fun insideUnclosedParen(source: String, cursor: Int, spans: List<SyntaxSpan>): B
   // on, so the scan can keep the rest of the prefix without that changing the answer.
   var inside = false
   for (i in cursor - 1 downTo 0) {
-    if (!literal[i]) {
-      when (source[i]) {
-        ')' -> depth++
-        '(' -> if (depth == 0) inside = true else depth--
+    if (literal[i]) continue
+    when (source[i]) {
+      ')' -> depth++
+      '(' -> {
+        inside = inside || depth == 0
+        depth = (depth - 1).coerceAtLeast(0)
       }
     }
   }

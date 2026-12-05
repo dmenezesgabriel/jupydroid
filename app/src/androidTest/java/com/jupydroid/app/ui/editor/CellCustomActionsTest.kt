@@ -9,7 +9,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jupydroid.app.domain.model.Cell
 import com.jupydroid.app.domain.model.CellKind
-import com.jupydroid.app.theme.JupydroidTheme
+import com.jupydroid.app.ui.setThemedContent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -46,14 +46,9 @@ class CellCustomActionsTest {
     // has eighteen rows already and a fold to run out of; this list has neither, and a submenu is
     // the worst shape there is to operate with TalkBack. See [headingLevelItems].
     val menu = cellActionItems(CODE_CELL, canPaste = false, selecting = false).map { it.first }
-    val expanded = menu.flatMap {
-      if (it ==
-        CHANGE_TO_HEADING
-      ) {
-        headingLevelItems().map { l -> l.first }
-      } else {
-        listOf(it)
-      }
+    val expanded = menu.flatMap { label ->
+      if (label != CHANGE_TO_HEADING) return@flatMap listOf(label)
+      headingLevelItems().map { it.first }
     }
     assertEquals(expanded, labels)
     assertTrue("the picker's own row must not be here", CHANGE_TO_HEADING !in labels)
@@ -105,14 +100,12 @@ class CellCustomActionsTest {
     compose.onNodeWithTag(CELL).fetchSemanticsNode().config[SemanticsActions.CustomActions]
 
   private fun showCell(cell: Cell) {
-    compose.setContent {
-      JupydroidTheme {
-        Column(
-          modifier = androidx.compose.ui.Modifier
-            .testTag(CELL)
-            .cellCustomActions(cell = cell, canPaste = false, selecting = false, count = 1, onAction = { taken += it }),
-        ) {}
-      }
+    compose.setThemedContent {
+      Column(
+        modifier = androidx.compose.ui.Modifier
+          .testTag(CELL)
+          .cellCustomActions(cell = cell, canPaste = false, selecting = false, count = 1, onAction = { taken += it }),
+      ) {}
     }
   }
 

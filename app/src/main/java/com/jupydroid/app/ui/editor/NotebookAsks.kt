@@ -81,7 +81,8 @@ class NotebookAsks(
   private fun modelCaughtUpTo(cellId: String, code: String) {
     uiState.update { state ->
       val cell = state.cells.firstOrNull { it.id == cellId } ?: return@update state
-      if (cell.source == code) state else state.withSource(cellId, code)
+      if (cell.source == code) return@update state
+      state.withSource(cellId, code)
     }
   }
 }

@@ -6,6 +6,7 @@ import com.jupydroid.app.domain.port.TerminalGateway
 import com.jupydroid.app.domain.port.TerminalSession
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 
@@ -50,16 +51,19 @@ class BaseSpaceTerminalGateway(server: SpaceServer, gatewayFor: (ServerConnectio
    * KDoc gives `TermSocket.get`'s 404: `Ended` is the pane's error channel, where an exception
    * escaping the flow would arrive as a crash on the collect's `repeatOnLifecycle` launch.
    */
-  @Suppress("TooGenericExceptionCaught") // a boot refusal's type is the launcher's to choose
   override fun attach(session: TerminalSession): Flow<TerminalEvent> = flow {
-    val gateway = try {
-      live.get()
-    } catch (refused: Exception) {
-      if (refused is CancellationException) throw refused
-      emit(TerminalEvent.Ended(refused.message ?: "the server did not start"))
-      return@flow
-    }
+    val gateway = liveGatewayOrEnded() ?: return@flow
     emitAll(gateway.attach(session))
+  }
+
+  /** The running gateway, or null after [TerminalEvent.Ended] carried the reason there is none. */
+  @Suppress("TooGenericExceptionCaught") // a boot refusal's type is the launcher's to choose
+  private suspend fun FlowCollector<TerminalEvent>.liveGatewayOrEnded(): TerminalGateway? = try {
+    live.get()
+  } catch (refused: Exception) {
+    if (refused is CancellationException) throw refused
+    emit(TerminalEvent.Ended(refused.message ?: "the server did not start"))
+    null
   }
 
   override suspend fun send(session: TerminalSession, text: String) = live.get().send(session, text)

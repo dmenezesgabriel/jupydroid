@@ -6,7 +6,6 @@ import com.jupydroid.app.domain.model.Space
 import com.jupydroid.app.domain.model.WorkspaceEntry
 import com.jupydroid.app.domain.model.WorkspaceEntryKind
 import com.jupydroid.app.domain.model.untitledNotebookIn
-import com.jupydroid.app.domain.port.FileNameTakenException
 import com.jupydroid.app.domain.port.KernelSpecs
 import com.jupydroid.app.domain.port.NotebookRepository
 import com.jupydroid.app.domain.port.WorkspaceFiles
@@ -90,7 +89,8 @@ class ExplorerViewModel(
    * selects to spend, so picking a row is the long press and the row's other acts ride it.
    */
   fun open(entry: WorkspaceEntry, onOpenFile: (WorkspaceEntry) -> Unit = {}) {
-    if (entry.kind == WorkspaceEntryKind.DIRECTORY) goTo(entry.path) else onOpenFile(entry)
+    if (entry.kind != WorkspaceEntryKind.DIRECTORY) return onOpenFile(entry)
+    goTo(entry.path)
   }
 
   /**
@@ -117,27 +117,15 @@ class ExplorerViewModel(
     browsing = path
     listing?.cancel()
     listing = viewModelScope.launch {
-      runCatching { workspaceRepository.list(path) }
-        .onSuccess { entries ->
-          // `nameTaken` is carried rather than rebuilt fresh: it is an unanswered question, not
-          // stale state - the poll ticks while the dialog is up, and a landing listing must not
-          // retract an ask nobody answered (`aPollDoesNotRetractTheOverwriteQuestion`). Nothing
-          // else can drop it while it is up, because the dialog is modal.
-          _uiState.value = listingOf(path, entries, rootLabel, justCreated, _uiState.value.nameTaken)
-        }
-        .onFailure { failure ->
-          // **A cancellation is not a failure to report, and `runCatching` cannot tell them
-          // apart.** The `cancel()` above is this ViewModel's own doing - the newer navigation
-          // winning - so the browser drew *"StandaloneCoroutine was cancelled"* in
-          // `colorScheme.error` over a listing that was perfectly correct. Late, too, which is why
-          // it was visible rather than transient: `DiskWorkspaceRepository.list` is a
-          // `withContext(ioDispatcher)` (`:39`), which raises the cancellation when its block
-          // *finishes* - by then the newer listing has written a clean state and this `copy` puts
-          // the banner back on top of it. Found by looking at a frame the flow that captured it
-          // had reported green.
-          if (failure is CancellationException) throw failure
-          _uiState.value = _uiState.value.copy(error = failure.message ?: "could not open '$path'")
-        }
+      val listed = runCatching { workspaceRepository.list(path) }
+      listed.onSuccess { entries ->
+        // `nameTaken` is carried rather than rebuilt fresh: it is an unanswered question, not
+        // stale state - the poll ticks while the dialog is up, and a landing listing must not
+        // retract an ask nobody answered (`aPollDoesNotRetractTheOverwriteQuestion`). Nothing
+        // else can drop it while it is up, because the dialog is modal.
+        _uiState.value = listingOf(path, entries, rootLabel, justCreated, _uiState.value.nameTaken)
+      }
+      listed.onFailure { failure -> _uiState.reportListingFailure(path, failure) }
     }
   }
 
@@ -241,16 +229,16 @@ class ExplorerViewModel(
    */
   private fun relistAfter(changing: suspend () -> String) {
     viewModelScope.launch {
-      runCatching { changing() }
-        // Named so the listing can bring it into view - the reference does the same by other
-        // means: `_createNew` hands the result to `rename()`, which selects and scrolls to it.
-        // Cleared by the next plain `goTo`, which builds a fresh state, so nothing has to
-        // remember to put it down again.
-        // `browsing`, like `refresh` reads it: a navigation can be in flight while the act
-        // lands, and re-listing the path on screen would cancel it and stand the browser back
-        // in the folder just left - `aDeleteFinishedMidNavigationRelistsWhereWeAreGoing`.
-        .onSuccess { created -> goTo(browsing, justCreated = created) }
-        .onFailure { failure -> _uiState.update { it.copy(error = failure.message) } }
+      val changed = runCatching { changing() }
+      // Named so the listing can bring it into view - the reference does the same by other
+      // means: `_createNew` hands the result to `rename()`, which selects and scrolls to it.
+      // Cleared by the next plain `goTo`, which builds a fresh state, so nothing has to
+      // remember to put it down again.
+      // `browsing`, like `refresh` reads it: a navigation can be in flight while the act
+      // lands, and re-listing the path on screen would cancel it and stand the browser back
+      // in the folder just left - `aDeleteFinishedMidNavigationRelistsWhereWeAreGoing`.
+      changed.onSuccess { created -> goTo(browsing, justCreated = created) }
+      changed.onFailure { failure -> _uiState.reportRelistFailure(failure) }
     }
   }
 
@@ -265,20 +253,12 @@ class ExplorerViewModel(
   private fun move(from: String, name: String, moving: suspend () -> String) {
     renamingPath = from
     viewModelScope.launch {
-      runCatching { moving() }
-        // `browsing`, the same reason [relistAfter] reads it: a rename that lands while a
-        // navigation is in flight re-lists where the user is going, not the directory still on
-        // screen - `aRenameFinishedMidNavigationRelistsWhereWeAreGoing`.
-        .onSuccess { goTo(browsing) }
-        .onFailure { failure ->
-          _uiState.update {
-            if (failure is FileNameTakenException) {
-              it.copy(nameTaken = name)
-            } else {
-              it.copy(error = failure.message)
-            }
-          }
-        }
+      val moved = runCatching { moving() }
+      // `browsing`, the same reason [relistAfter] reads it: a rename that lands while a
+      // navigation is in flight re-lists where the user is going, not the directory still on
+      // screen - `aRenameFinishedMidNavigationRelistsWhereWeAreGoing`.
+      moved.onSuccess { goTo(browsing) }
+      moved.onFailure { failure -> _uiState.reportFailedMove(failure, name) }
     }
   }
 }
@@ -314,3 +294,28 @@ private fun listingOf(
   nameTaken = nameTaken,
   justCreated = justCreated,
 )
+
+/**
+ * **A cancellation is not a failure to report, and `runCatching` cannot tell them apart.** The
+ * `cancel()` in [ExplorerViewModel.goTo] is the ViewModel's own doing - the newer navigation
+ * winning - so the browser drew *"StandaloneCoroutine was cancelled"* in `colorScheme.error` over a
+ * listing that was perfectly correct. Late, too, which is why it was visible rather than transient:
+ * `DiskWorkspaceRepository.list` is a `withContext(ioDispatcher)` (`:39`), which raises the
+ * cancellation when its block *finishes* - by then the newer listing has written a clean state and
+ * this `copy` puts the banner back on top of it. Found by looking at a frame the flow that captured
+ * it had reported green.
+ */
+private fun MutableStateFlow<ExplorerUiState>.reportListingFailure(path: String, failure: Throwable) {
+  if (failure is CancellationException) throw failure
+  update { it.copy(error = failure.message ?: "could not open '$path'") }
+}
+
+/** A creation, rename or delete that landed re-lists, so only its refusal reaches the screen. */
+private fun MutableStateFlow<ExplorerUiState>.reportRelistFailure(failure: Throwable) {
+  update { it.copy(error = failure.message) }
+}
+
+/** A rename's refusal keeps [name] when it was the name that was taken - see [afterFailedMove]. */
+private fun MutableStateFlow<ExplorerUiState>.reportFailedMove(failure: Throwable, name: String) {
+  update { it.afterFailedMove(failure, name) }
+}

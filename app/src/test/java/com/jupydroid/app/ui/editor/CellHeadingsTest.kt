@@ -2,6 +2,10 @@ package com.jupydroid.app.ui.editor
 
 import com.jupydroid.app.domain.model.Cell
 import com.jupydroid.app.domain.model.CellKind
+import com.jupydroid.app.domain.model.EditorSettings
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -533,4 +537,38 @@ class CellHeadingsTest {
   fun aCellThatIsNotAHeadingCannotBeCollapsed() {
     assertEquals(notebook, notebook.withHeadingCollapsed("a", collapsed = true))
   }
+
+  /**
+   * `notebook:collapse-all-headings` and `notebook:expand-all-headings` are one method because
+   * they differ in exactly the direction - [NotebookCellEdits.setAllHeadingsCollapsed] picks the
+   * transform, and either direction is one undoable entry like every other cell operation.
+   */
+  @Test
+  fun collapsingEveryHeadingThroughTheEditsCollapsesThemAsOneEntry() = runTest {
+    val state = MutableStateFlow(notebook)
+    editsOf(state).setAllHeadingsCollapsed(collapsed = true)
+
+    val after = state.value
+    val cells = after.cells
+    val collapsed = cells.filter { it.headingCollapsed }
+    assertEquals(listOf("h1", "h2", "h1b"), collapsed.map { it.id })
+    val undoable = after.undoable
+    assertEquals(1, undoable.size)
+  }
+
+  @Test
+  fun expandingEveryHeadingThroughTheEditsExpandsThem() = runTest {
+    val state = MutableStateFlow(notebook.withAllHeadingsCollapsed())
+
+    editsOf(state).setAllHeadingsCollapsed(collapsed = false)
+
+    val after = state.value
+    val cells = after.cells
+    assertTrue(cells.none { it.headingCollapsed })
+  }
+
+  private fun TestScope.editsOf(state: MutableStateFlow<EditorUiState>) = NotebookCellEdits(
+    state,
+    DocumentAutosave(TestScope(testScheduler), MutableStateFlow(EditorSettings()), { false }) {},
+  )
 }

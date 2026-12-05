@@ -95,29 +95,61 @@ internal fun TerminalExtraKeysRow(
         .imePadding()
         .navigationBarsPadding(),
     ) {
-      ExtraKey(label = "Esc") { onKey(sendableKey(Key.Escape, applicationCursorKeys())) }
-      ExtraKey(label = "Tab") { onKey(sendableKey(Key.Tab, applicationCursorKeys())) }
-      ModifierExtraKey(
-        label = "Ctrl",
-        latch = latches.ctrl,
-        onTap = { onTapModifier(TerminalModifierKey.CTRL) },
-        onLongPress = { onLongPressModifier(TerminalModifierKey.CTRL) },
-      )
-      ModifierExtraKey(
-        label = "Alt",
-        latch = latches.alt,
-        onTap = { onTapModifier(TerminalModifierKey.ALT) },
-        onLongPress = { onLongPressModifier(TerminalModifierKey.ALT) },
-      )
-      ARROW_KEYS.forEach { (label, key) ->
-        ExtraKey(label = label) { onKey(sendableKey(key, applicationCursorKeys())) }
-      }
-      NAVIGATION_KEYS.forEach { (label, key) ->
-        ExtraKey(label = label) { onKey(sendableKey(key, applicationCursorKeys())) }
-      }
-      SymbolRowKeys.forEach { key -> ExtraKey(label = key) { onTypeText(key) } }
+      PlainTerminalKeys(applicationCursorKeys, onKey)
+      ModifierKeys(latches, onTapModifier, onLongPressModifier)
+      ArrowKeys(applicationCursorKeys, onKey)
+      NavigationKeys(applicationCursorKeys, onKey)
+      SymbolKeys(onTypeText)
     }
   }
+}
+
+/** Esc and Tab, as the bytes a hardware key of the same name sends. */
+@Composable
+private fun PlainTerminalKeys(applicationCursorKeys: () -> Boolean, onKey: (String) -> Unit) {
+  ExtraKey(label = "Esc") { onKey(sendableKey(Key.Escape, applicationCursorKeys())) }
+  ExtraKey(label = "Tab") { onKey(sendableKey(Key.Tab, applicationCursorKeys())) }
+}
+
+/** Ctrl and Alt, which latch rather than emit - [TerminalModifierLatch]'s own pair. */
+@Composable
+private fun ModifierKeys(
+  latches: TerminalModifierLatches,
+  onTapModifier: (TerminalModifierKey) -> Unit,
+  onLongPressModifier: (TerminalModifierKey) -> Unit,
+) {
+  ModifierExtraKey(
+    label = "Ctrl",
+    latch = latches.ctrl,
+    onTap = { onTapModifier(TerminalModifierKey.CTRL) },
+    onLongPress = { onLongPressModifier(TerminalModifierKey.CTRL) },
+  )
+  ModifierExtraKey(
+    label = "Alt",
+    latch = latches.alt,
+    onTap = { onTapModifier(TerminalModifierKey.ALT) },
+    onLongPress = { onLongPressModifier(TerminalModifierKey.ALT) },
+  )
+}
+
+/** The four arrows, each pre-encoded by [terminalKeystroke] rather than routed through a latch. */
+@Composable
+private fun ArrowKeys(applicationCursorKeys: () -> Boolean, onKey: (String) -> Unit) {
+  ARROW_KEYS.forEach { (label, key) -> ExtraKey(label = label) { onKey(sendableKey(key, applicationCursorKeys())) } }
+}
+
+/** Home, End and the two page keys, encoded exactly as [ArrowKeys] encodes its own. */
+@Composable
+private fun NavigationKeys(applicationCursorKeys: () -> Boolean, onKey: (String) -> Unit) {
+  NAVIGATION_KEYS.forEach { (label, key) ->
+    ExtraKey(label = label) { onKey(sendableKey(key, applicationCursorKeys())) }
+  }
+}
+
+/** The shared symbol set, typed into the field so an armed latch applies to it. */
+@Composable
+private fun SymbolKeys(onTypeText: (String) -> Unit) {
+  SymbolRowKeys.forEach { key -> ExtraKey(label = key) { onTypeText(key) } }
 }
 
 /** [terminalKeystroke] always encodes one of this row's own keys - `ctrlPressed`/`keyCode` are unused by them. */
@@ -165,7 +197,8 @@ private fun ExtraKey(label: String, onClick: () -> Unit) {
  */
 @Composable
 private fun ModifierExtraKey(label: String, latch: TerminalModifierLatch, onTap: () -> Unit, onLongPress: () -> Unit) {
-  val contentColor = if (latch.isActive) MaterialTheme.colorScheme.primary else LocalContentColor.current
+  val idleColor = LocalContentColor.current
+  val contentColor = MaterialTheme.colorScheme.primary.takeIf { latch.isActive } ?: idleColor
   val minimumTouchTarget = LocalMinimumInteractiveComponentSize.current
   Box(
     contentAlignment = Alignment.Center,
@@ -183,8 +216,7 @@ private fun ModifierExtraKey(label: String, latch: TerminalModifierLatch, onTap:
   }
 }
 
-private fun describedAs(label: String, latch: TerminalModifierLatch): String = when {
-  latch.isLocked -> "$label, locked"
-  latch.isActive -> "$label, active"
-  else -> label
+private fun describedAs(label: String, latch: TerminalModifierLatch): String {
+  if (latch.isLocked) return "$label, locked"
+  return "$label, active".takeIf { latch.isActive } ?: label
 }

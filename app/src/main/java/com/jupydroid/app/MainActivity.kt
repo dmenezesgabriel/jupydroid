@@ -47,12 +47,24 @@ class MainActivity : ComponentActivity() {
     enableEdgeToEdge()
     setContent {
       val themeSettings by appContainer.themeSettings.observeSettings().collectAsStateWithLifecycle(ThemeSettings())
-      JupydroidTheme(darkTheme = themeSettings.override.resolvesToDark(isSystemInDarkTheme())) {
-        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-          RenderedDocumentsServed { AppWindow() }
-        }
+      ActivityTheme(themeSettings) { DocumentServingWindow() }
+    }
+  }
+
+  /** The app's theme around the whole window, and the surface it draws on. */
+  @Composable
+  private fun ActivityTheme(themeSettings: ThemeSettings, content: @Composable () -> Unit) {
+    JupydroidTheme(darkTheme = themeSettings.override.resolvesToDark(isSystemInDarkTheme())) {
+      Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        content()
       }
     }
+  }
+
+  /** Every screen, with what a rendered document reaches past itself. */
+  @Composable
+  private fun DocumentServingWindow() {
+    RenderedDocumentsServed { AppWindow() }
   }
 
   /**
@@ -98,8 +110,11 @@ class MainActivity : ComponentActivity() {
     return sharedNotebookFrom(uri.toString(), displayNameOf(uri))
   }
 
-  private fun displayNameOf(uri: Uri): String? = contentResolver
-    .query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
-    ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
-    ?: uri.lastPathSegment
+  private fun displayNameOf(uri: Uri): String? {
+    val row = contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+    return row?.use { cursor ->
+      if (!cursor.moveToFirst()) return@use null
+      cursor.getString(0)
+    } ?: uri.lastPathSegment
+  }
 }

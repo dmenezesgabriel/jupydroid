@@ -8,6 +8,7 @@ import com.jupydroid.app.domain.port.SiblingProotProcess
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.channels.ProducerScope
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -93,6 +94,15 @@ private class ProotSiblingProcess(private val process: Process, argv: List<Strin
   override fun destroy() = process.destroy()
 
   override fun events(): Flow<SiblingProotEvent> = callbackFlow {
+    pumpUntilExit()
+    awaitClose { process.destroy() }
+  }
+
+  /**
+   * The guest's pipes and its exit as one flow of events. A named unit, so the pumps' own lambdas
+   * sit one level inside it rather than three inside [events].
+   */
+  private fun ProducerScope<SiblingProotEvent>.pumpUntilExit() {
     val pumps = listOf(
       async(Dispatchers.IO) { pump(process.inputStream) { trySend(SiblingProotEvent.Stdout(it)) } },
       async(Dispatchers.IO) { pump(process.errorStream) { trySend(SiblingProotEvent.Stderr(it)) } },
@@ -104,7 +114,6 @@ private class ProotSiblingProcess(private val process: Process, argv: List<Strin
       trySend(SiblingProotEvent.Exited(code))
       close()
     }
-    awaitClose { process.destroy() }
   }
 
   /** A destroyed process closes its pipes under the drain; that reads as its EOF, not a fault. */

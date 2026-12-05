@@ -24,12 +24,15 @@ package com.jupydroid.app.syntax
  * ```
  */
 class IPythonSyntax : SyntaxHighlighter {
-  override fun spansOf(source: String): List<SyntaxSpan> = when {
-    source.isEmpty() -> emptyList()
-    // `%%` fires on lines[0] column zero, and position zero cannot sit inside a string or
-    // comment - so a source that opens with `%%` is a cell magic and nothing else.
-    source.startsWith("%%") -> cellMagic(source)
-    else -> pythonWithLineMagics(source)
+  override fun spansOf(source: String): List<SyntaxSpan> {
+    if (source.isEmpty()) return emptyList()
+    return nonEmptySpans(source)
+  }
+
+  /** A non-empty source is a `%%` cell only at column zero, and ordinary IPython otherwise. */
+  private fun nonEmptySpans(source: String): List<SyntaxSpan> {
+    if (source.startsWith("%%")) return cellMagic(source)
+    return pythonWithLineMagics(source)
   }
 
   /**
@@ -50,11 +53,9 @@ class IPythonSyntax : SyntaxHighlighter {
   /** `(\w+)` in the reference, plus `%%!`, which its own table delegates to `BashLexer`. */
   private fun cellMagicName(source: String): String {
     val end = wordEnd(source, 2)
-    return when {
-      end > 2 -> source.substring(2, end)
-      source.getOrNull(2) == '!' -> "!"
-      else -> ""
-    }
+    if (end > 2) return source.substring(2, end)
+    val bang = "!".takeIf { source.getOrNull(2) == '!' }
+    return bang.orEmpty()
   }
 
   private fun pythonWithLineMagics(source: String): List<SyntaxSpan> {
@@ -74,11 +75,16 @@ class IPythonSyntax : SyntaxHighlighter {
    * `pypy` and `!` are the reference's own rows (`ipython_pygments_lexers.py`'s `%%pypy` and
    * `%%!` entries); everything else unknown is plain, as the reference leaves it `Text`.
    */
-  private fun bodyLanguage(name: String): SyntaxHighlighter = when {
-    name in SHELL_BODIES -> ShellSyntax()
-    name in MARKDOWN_BODIES -> MarkdownSyntax()
-    name in PYTHON_BODIES || name.startsWith("python") -> PythonSyntax()
-    else -> PlainText
+  private fun bodyLanguage(name: String): SyntaxHighlighter {
+    if (name in SHELL_BODIES) return ShellSyntax()
+    return markdownOrPython(name)
+  }
+
+  /** The non-shell bodies: markdown, the Python family, and plain for anything else. */
+  private fun markdownOrPython(name: String): SyntaxHighlighter {
+    if (name in MARKDOWN_BODIES) return MarkdownSyntax()
+    val python = name in PYTHON_BODIES || name.startsWith("python")
+    return PythonSyntax().takeIf { python } ?: PlainText
   }
 
   private companion object {
@@ -101,10 +107,12 @@ class IPythonSyntax : SyntaxHighlighter {
     fun run() {
       var lineStart = 0
       while (lineStart < source.length) {
-        val lineEnd = source.indexOf('\n', lineStart).let { if (it < 0) source.length else it }
+        val newline = source.indexOf('\n', lineStart)
+        val lineEnd = newline.takeIf { it >= 0 } ?: source.length
         val sigil = lineMagicSigil(lineStart, lineEnd)
         if (sigil >= 0) paintLineMagic(sigil, lineEnd)
-        updateDepth(lineStart, if (sigil >= 0) sigil else lineEnd)
+        val depthEnd = sigil.takeIf { it >= 0 } ?: lineEnd
+        updateDepth(lineStart, depthEnd)
         lineStart = lineEnd + 1
       }
     }
@@ -131,11 +139,9 @@ class IPythonSyntax : SyntaxHighlighter {
       var level = depth
       for (at in lineStart until lineEnd) {
         if (maskedCovers(at)) continue
-        when (source[at]) {
-          '(', '[', '{' -> level++
-          ')', ']', '}' -> level--
-          '=' -> if (level == 0 && isBareAssign(at)) return at
-        }
+        val character = source[at]
+        if (character == '=' && level == 0 && isBareAssign(at)) return at
+        level += BRACKET_DEPTH_STEPS[character] ?: 0
       }
       return null
     }
@@ -173,6 +179,16 @@ class IPythonSyntax : SyntaxHighlighter {
 
 /** Chars that may precede an `=` without making it an assignment - `+=`, `:=`, `==` and kin. */
 private const val ASSIGN_PREFIXES = "=<>!+-*/%&|^~:@"
+
+/** One character's effect on the bracket depth the assignment scan keeps - a table, not branches. */
+private val BRACKET_DEPTH_STEPS = mapOf(
+  '(' to 1,
+  '[' to 1,
+  '{' to 1,
+  ')' to -1,
+  ']' to -1,
+  '}' to -1,
+)
 
 /** The reference's `(\w+)` run: a magic's name is letters, digits and `_`. */
 private fun wordEnd(source: String, from: Int): Int {

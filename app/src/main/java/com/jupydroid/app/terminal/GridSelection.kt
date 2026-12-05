@@ -22,8 +22,10 @@ internal class GridSelection(private val grid: TerminalGrid) {
     val lastRow = minOf(y2, grid.screenRows - 1)
     val builder = StringBuilder()
     for (row in firstRow..lastRow) {
-      val fromColumn = if (row == firstRow) x1 else 0
-      val toColumn = if (row == lastRow) minOf(x2 + 1, grid.columns) else grid.columns
+      var fromColumn = 0
+      if (row == firstRow) fromColumn = x1
+      var toColumn = grid.columns
+      if (row == lastRow) toColumn = minOf(x2 + 1, grid.columns)
       val fillsWidth = appendRow(builder, row, fromColumn, toColumn)
       val wrapped = grid.rowAt(row).lineWrap
       val joined = (joinBackLines && wrapped) || (joinFullLines && fillsWidth)
@@ -36,12 +38,14 @@ internal class GridSelection(private val grid: TerminalGrid) {
   private fun appendRow(builder: StringBuilder, row: Int, fromColumn: Int, toColumn: Int): Boolean {
     val line = grid.rowAt(row)
     val start = line.findStartOfColumn(fromColumn)
-    var end = if (toColumn < grid.columns) line.findStartOfColumn(toColumn) else line.spaceUsed
+    var end = line.spaceUsed
+    if (toColumn < grid.columns) end = line.findStartOfColumn(toColumn)
     // An empty span means the selection ended on the first half of a wide character.
     if (end == start) end = line.findStartOfColumn(toColumn + 1)
 
-    val lastPrinting =
-      if (line.lineWrap && toColumn == grid.columns) end - 1 else lastPrintingIndex(line.text, start, end)
+    val reachesRightEdge = line.lineWrap && toColumn == grid.columns
+    var lastPrinting = end - 1
+    if (!reachesRightEdge) lastPrinting = lastPrintingIndex(line.text, start, end)
     if (lastPrinting >= start) builder.appendRange(line.text, start, lastPrinting + 1)
     return lastPrinting == end - 1
   }

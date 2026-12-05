@@ -27,7 +27,10 @@ class TerminalRowTest {
     var charIndex = 0
     for ((position, expected) in codePoints.withIndex()) {
       val first = row.text[charIndex++]
-      val actual = if (first.isHighSurrogate()) Character.toCodePoint(first, row.text[charIndex++]) else first.code
+      val actual = when (first.isHighSurrogate()) {
+        true -> Character.toCodePoint(first, row.text[charIndex++])
+        false -> first.code
+      }
       assertEquals("code point at position $position", expected, actual)
     }
   }
@@ -227,18 +230,27 @@ class TerminalRowTest {
 
   @Test
   fun aWholeRowOfNarrowSurrogatePairsMapsBackToOneColumnEachAndUnpacksAgain() {
-    for (column in 0 until COLUMNS) row.setChar(column, if (column % 2 == 0) G_CLEF else G_CLEF_OTTAVA, CellStyle(0L))
+    for (column in 0 until COLUMNS) {
+      row.setChar(column, clefAt(column), CellStyle(0L))
+    }
     for (column in 0 until COLUMNS) {
       val at = row.findStartOfColumn(column)
-      val expected = if (column % 2 == 0) G_CLEF else G_CLEF_OTTAVA
-      assertEquals(expected, Character.toCodePoint(row.text[at], row.text[at + 1]))
+      assertEquals(clefAt(column), Character.toCodePoint(row.text[at], row.text[at + 1]))
     }
-    for (column in 0 until COLUMNS) row.setChar(column, if (column % 2 == 0) 'a'.code else 'b'.code, CellStyle(0L))
+    for (column in 0 until COLUMNS) {
+      row.setChar(column, narrowGlyphAt(column), CellStyle(0L))
+    }
     for (column in 0 until COLUMNS) {
       assertEquals(column, row.findStartOfColumn(column))
-      assertEquals(if (column % 2 == 0) 'a' else 'b', row.text[column])
+      assertEquals('a'.takeIf { column % 2 == 0 } ?: 'b', row.text[column])
     }
   }
+
+  /** The clef a column of the pair row holds: the single one on an even column, the ottava on an odd. */
+  private fun clefAt(column: Int): Int = G_CLEF.takeIf { column % 2 == 0 } ?: G_CLEF_OTTAVA
+
+  /** The narrow code point a column holds: `a` on an even column, `b` on an odd. */
+  private fun narrowGlyphAt(column: Int): Int = listOf('a'.code, 'b'.code)[column % 2]
 
   @Test
   fun overwritingEitherHalfOfAWideCharacterWithANarrowOneLeavesASpace() {

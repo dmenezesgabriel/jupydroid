@@ -6,15 +6,27 @@ import com.jupydroid.app.domain.model.RecentDocument
 import com.jupydroid.app.domain.model.WorkspaceEntryKind
 import com.jupydroid.app.domain.port.RecentDocumentsRepository
 import com.jupydroid.app.domain.port.RecentDocumentsRepositoryContract
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
+import kotlin.concurrent.thread
+import kotlin.coroutines.CoroutineContext
 
 /** The disk store owes the port's contract, plus what only a real filesystem can be asked. */
 class DiskRecentDocumentsRepositoryTest : RecentDocumentsRepositoryContract() {
@@ -33,12 +45,40 @@ class DiskRecentDocumentsRepositoryTest : RecentDocumentsRepositoryContract() {
   private fun openThesis(file: DiskRecentDocumentsFile = DiskRecentDocumentsFile(stateDir)) =
     DiskRecentDocumentsRepository(file, THESIS, thesisWorkspaceDir)
 
+  private fun storeOnInlineDispatcher(gated: File) = DiskRecentDocumentsRepository(
+    DiskRecentDocumentsFile(gated),
+    BASE_SPACE.id,
+    workspaceDir,
+    ioDispatcher = InlineDispatcher,
+  )
+
+  /**
+   * Starts [path]'s record on its own thread, undispatched: entered through the unconfined event
+   * loop instead, the `withContext` would hold the loop open across the write and queue the second
+   * record's resume behind it, hiding the race this test exists to pin.
+   */
+  private fun startUndispatchedRecord(
+    store: RecentDocumentsRepository,
+    path: String,
+    failure: AtomicReference<Throwable>,
+  ): Thread = thread(name = "recents-first") {
+    CoroutineScope(InlineDispatcher + CoroutineExceptionHandler { _, thrown -> failure.set(thrown) })
+      .launch(start = CoroutineStart.UNDISPATCHED) {
+        store.record(RecentDocument(path, WorkspaceEntryKind.FILE))
+      }
+  }
+
   private fun givenInWorkspace(vararg paths: String) = givenIn(workspaceDir, *paths)
 
   private fun givenIn(root: File, vararg paths: String) {
     paths.forEach { path ->
       val file = File(root, path)
-      if (path.endsWith("/")) file.mkdirs() else file.apply { parentFile?.mkdirs() }.writeText("x")
+      val directory = file.parentFile
+      directory?.mkdirs()
+      when (path.endsWith("/")) {
+        true -> file.mkdirs()
+        false -> file.writeText("x")
+      }
     }
   }
 
@@ -206,6 +246,36 @@ class DiskRecentDocumentsRepositoryTest : RecentDocumentsRepositoryContract() {
   }
 
   /**
+   * Two records that overlap keep both entries, in the flow and in the file.
+   *
+   * A record reads the list it extends from the published flow, inside
+   * [DiskRecentDocumentsFile]'s write lock, and used to publish the result after that lock was
+   * released: a second record then read the list before the first published it, wrote the first's
+   * entry away, and the first published a flow missing the second's. [GatedStateDir] holds the
+   * first record inside its write while the second arrives, and [InlineDispatcher] lets the second
+   * resume on the unlocking thread - the scheduling the defect needs. The first record starts
+   * undispatched on its own thread, because a `withContext` entered through the unconfined event
+   * loop would queue the second's resume behind it and hide the race.
+   */
+  @Test
+  fun concurrentRecordsKeepBothEntries() = runBlocking {
+    givenInWorkspace("first.ipynb", "second.ipynb")
+    val gated = GatedStateDir(File(temp.root, "state"))
+    val store = storeOnInlineDispatcher(gated)
+    val firstFailure = AtomicReference<Throwable>()
+    val first = startUndispatchedRecord(store, "first.ipynb", firstFailure)
+    assertTrue("the first record never reached its write", gated.awaitWriteEntered())
+    val second = launch(InlineDispatcher) { store.record(RecentDocument("second.ipynb", WorkspaceEntryKind.FILE)) }
+    gated.letWriteProceed()
+    first.join()
+    second.join()
+
+    assertNull("the first record failed", firstFailure.get())
+    assertEquals(listOf("second.ipynb", "first.ipynb"), store.observeRecents().first().map { it.path })
+    assertEquals(listOf("second.ipynb", "first.ipynb"), openStore().observeRecents().first().map { it.path })
+  }
+
+  /**
    * One file holds every Space's recents, and each Space is shown its own: JupyterLab keeps one
    * `docmanager:recents` store and tags each entry with the server root it was opened under
    * (`jupyterlab@7f0e690 packages/docmanager/src/recents.ts`, `addRecent`).
@@ -303,4 +373,37 @@ class DiskRecentDocumentsRepositoryTest : RecentDocumentsRepositoryContract() {
   private companion object {
     const val THESIS = "space-1"
   }
+}
+
+/**
+ * A state directory whose creation waits to be released, so a record is held inside its write
+ * while a second arrives. [DiskRecentDocumentsFile] creates the directory inside the lock that
+ * serialises its writes, which is the window a publish outside that lock lost an entry in; the
+ * gate makes that window certain rather than timing-dependent.
+ */
+private class GatedStateDir(directory: File) : File(directory.path) {
+  private val writeEntered = CountDownLatch(1)
+  private val writeMayProceed = CountDownLatch(1)
+
+  override fun mkdirs(): Boolean {
+    writeEntered.countDown()
+    writeMayProceed.await()
+    return super.mkdirs()
+  }
+
+  fun awaitWriteEntered(): Boolean = writeEntered.await(5, TimeUnit.SECONDS)
+
+  fun letWriteProceed() = writeMayProceed.countDown()
+}
+
+/**
+ * Runs every continuation on the calling thread, so the second record resumes inside the unlock
+ * that released the first - the scheduling the publish-after-lock defect needs.
+ * [kotlinx.coroutines.Dispatchers.Unconfined] cannot stand in: its event loop queues the resume
+ * behind the first record's own `withContext` and hides the race.
+ */
+private object InlineDispatcher : CoroutineDispatcher() {
+  override fun dispatch(context: CoroutineContext, block: Runnable) = block.run()
+
+  override fun isDispatchNeeded(context: CoroutineContext): Boolean = false
 }

@@ -10,12 +10,12 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jupydroid.app.domain.model.PythonEnvironment
 import com.jupydroid.app.domain.model.SpaceConfig
-import com.jupydroid.app.theme.JupydroidTheme
 import com.jupydroid.app.ui.environments.HAS_IPYKERNEL
 import com.jupydroid.app.ui.environments.NO_ENVIRONMENTS
 import com.jupydroid.app.ui.environments.goneLabel
 import com.jupydroid.app.ui.environments.registerLabel
 import com.jupydroid.app.ui.environments.registeredLabel
+import com.jupydroid.app.ui.setThemedContent
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -124,17 +124,15 @@ class SpaceSettingsDialogEnvironmentsTest {
     onRegister: (String) -> Unit = {},
     refusal: String? = null,
   ) {
-    compose.setContent {
-      JupydroidTheme {
-        SpaceSettingsDialog(
-          thesis,
-          environments,
-          onSave = {},
-          onDismiss = {},
-          onRegister = onRegister,
-          refusal = refusal,
-        )
-      }
+    compose.setThemedContent {
+      SpaceSettingsDialog(
+        thesis,
+        environments,
+        onSave = {},
+        onDismiss = {},
+        onRegister = onRegister,
+        refusal = refusal,
+      )
     }
   }
 

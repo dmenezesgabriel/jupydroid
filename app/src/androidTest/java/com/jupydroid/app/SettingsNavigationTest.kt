@@ -21,7 +21,6 @@ import com.jupydroid.app.di.AppContainer
 import com.jupydroid.app.di.EnteredSpacePorts
 import com.jupydroid.app.domain.model.BASE_SPACE
 import com.jupydroid.app.domain.model.LauncherSettings
-import com.jupydroid.app.theme.JupydroidTheme
 import com.jupydroid.app.ui.settings.LICENCES
 import com.jupydroid.app.ui.settings.LICENCES_SCREEN_TAG
 import com.jupydroid.app.ui.settings.SETTINGS_SCREEN_TAG
@@ -106,31 +105,29 @@ class SettingsNavigationTest {
   }
 
   private fun startApp(twoPane: Boolean = false) {
-    compose.setContent {
-      JupydroidTheme {
-        MainNavigation(
-          appContainer = AppContainer(
-            launcherSettings = FakeLauncherSettingsRepository(LauncherSettings(launcherSeen = true)),
-            enteredSpacePorts = { _, _ ->
-              EnteredSpacePorts(
-                notebookRepository = DiskNotebookRepository(temp.root),
-                workspaceRepository = DiskWorkspaceRepository(temp.root),
-                workspaceFiles = DiskWorkspaceFiles(temp.root),
-                recentDocuments = DiskRecentDocumentsRepository(
-                  DiskRecentDocumentsFile(state.root),
-                  BASE_SPACE.id,
-                  temp.root,
-                ),
-              )
-            },
-          ),
-          sharedNotebook = null,
-          onImportConsumed = {},
-          // Single pane by default: the explorer and Settings share the window otherwise, and
-          // "opened" would already be true before the tap.
-          twoPane = twoPane,
-        )
-      }
+    compose.startAppAt {
+      MainNavigation(
+        appContainer = AppContainer(
+          launcherSettings = FakeLauncherSettingsRepository(LauncherSettings(launcherSeen = true)),
+          enteredSpacePorts = { _, _ ->
+            EnteredSpacePorts(
+              notebookRepository = DiskNotebookRepository(temp.root),
+              workspaceRepository = DiskWorkspaceRepository(temp.root),
+              workspaceFiles = DiskWorkspaceFiles(temp.root),
+              recentDocuments = DiskRecentDocumentsRepository(
+                DiskRecentDocumentsFile(state.root),
+                BASE_SPACE.id,
+                temp.root,
+              ),
+            )
+          },
+        ),
+        sharedNotebook = null,
+        onImportConsumed = {},
+        // Single pane by default: the explorer and Settings share the window otherwise, and
+        // "opened" would already be true before the tap.
+        twoPane = twoPane,
+      )
     }
     compose.enterBaseSpace()
   }

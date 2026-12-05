@@ -15,6 +15,7 @@ import com.jupydroid.app.domain.port.SteppingCommand
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.update
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * The gutter half of the debugger, plus the handshake that gets a cell's breakpoints in
@@ -108,11 +109,13 @@ class NotebookDebugger(
 
   /**
    * Which session [watchForStop] last saw stop, for [step] to resume - `null` while nothing is
-   * stopped. A plain var rather than [uiState]'s own state, the same "remembered rather than
+   * stopped. A plain reference rather than [uiState]'s own state, the same "remembered rather than
    * applied now" shape [NotebookCellRuns.interrupting] already uses: a session is not domain
-   * state a screen renders, only bookkeeping for the next port call.
+   * state a screen renders, only bookkeeping for the next port call. Atomic because the watcher
+   * writes it on the run's scope while the panel's [step]/[expand]/[evaluate]/[selectFrame] read
+   * it on the screen's thread (ADR-0185).
    */
-  private var stoppedSession: KernelSession? = null
+  private val stoppedSession = AtomicReference<KernelSession?>(null)
 
   /**
    * Follows [session]'s debug events for as long as this is collected, reflecting a [DebugEvent.Stopped]
@@ -122,9 +125,10 @@ class NotebookDebugger(
    * flow: [NotebookCellRuns] owns how long "for the length of this run" is.
    */
   suspend fun watchForStop(session: KernelSession, cell: Cell) {
-    kernelDebugger.events(session).collect { event ->
+    val events = kernelDebugger.events(session)
+    events.collect { event ->
       val resolved = resolvedStop(session, cell, event)
-      stoppedSession = resolved?.let { session }
+      stoppedSession.set(resolved?.let { session })
       uiState.update { it.copy(stoppedAt = resolved?.first, debugStack = resolved?.second, stepping = false) }
     }
   }
@@ -140,7 +144,7 @@ class NotebookDebugger(
    * the kernel reports where it landed.
    */
   suspend fun step(command: SteppingCommand) {
-    val session = stoppedSession ?: return
+    val session = stoppedSession.get() ?: return
     val threadId = uiState.value.stoppedAt?.threadId ?: return
     uiState.update { it.copy(stepping = true) }
     kernelDebugger.step(session, threadId, command)
@@ -154,7 +158,7 @@ class NotebookDebugger(
    * collaborator owns, the same split [step]/[watchForStop] already keep.
    */
   fun clearStop() {
-    stoppedSession = null
+    stoppedSession.set(null)
     uiState.update { it.copy(stoppedAt = null, debugStack = null, stepping = false) }
   }
 
@@ -166,7 +170,7 @@ class NotebookDebugger(
    * met" shape [step] itself already uses.
    */
   suspend fun expand(variablesReference: Int): List<DebugVariable> {
-    val session = stoppedSession ?: return emptyList()
+    val session = stoppedSession.get() ?: return emptyList()
     return kernelDebugger.variables(session, variablesReference)
   }
 
@@ -180,7 +184,7 @@ class NotebookDebugger(
    * "no-op when the precondition isn't met" shape [expand] itself already uses.
    */
   suspend fun evaluate(expression: String): DebugVariable? {
-    val session = stoppedSession
+    val session = stoppedSession.get()
     val frameId = uiState.value.debugStack?.frames?.firstOrNull()?.id
     if (session == null || frameId == null) return null
     return kernelDebugger.evaluate(session, expression, frameId)
@@ -199,7 +203,7 @@ class NotebookDebugger(
    * moved on must not invent a stop.
    */
   suspend fun selectFrame(frameId: Int) {
-    val session = stoppedSession ?: return
+    val session = stoppedSession.get() ?: return
     val current = uiState.value
     val stop = current.stoppedAt
     val stack = current.debugStack

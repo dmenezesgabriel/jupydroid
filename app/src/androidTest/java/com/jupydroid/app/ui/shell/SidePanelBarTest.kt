@@ -3,8 +3,6 @@ package com.jupydroid.app.ui.shell
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.AccountTree
-import androidx.compose.ui.test.DeviceConfigurationOverride
-import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
@@ -20,7 +18,8 @@ import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jupydroid.app.ShownPanel
 import com.jupydroid.app.SidePanel
-import com.jupydroid.app.theme.JupydroidTheme
+import com.jupydroid.app.ui.setThemedContent
+import com.jupydroid.app.ui.setThemedContentAt
 import com.jupydroid.extension.api.SidePanelContribution
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -331,18 +330,16 @@ class SidePanelBarTest {
   private fun show(selected: SidePanel) = show(ShownPanel.Shell(selected))
 
   private fun show(selected: ShownPanel) {
-    compose.setContent {
-      JupydroidTheme {
-        SidePanelBar(
-          selected = selected,
-          onChoose = { chosen += it },
-          onOpenLauncher = {},
-          onNewTerminal = { terminals += "terminal" },
-          onOpenSettings = { settingsOpened++ },
-          onLeaveWorkspace = { workspaceLeft++ },
-          contributions = CONTRIBUTIONS,
-        )
-      }
+    compose.setThemedContent {
+      SidePanelBar(
+        selected = selected,
+        onChoose = { chosen += it },
+        onOpenLauncher = {},
+        onNewTerminal = { terminals += "terminal" },
+        onOpenSettings = { settingsOpened++ },
+        onLeaveWorkspace = { workspaceLeft++ },
+        contributions = CONTRIBUTIONS,
+      )
     }
   }
 
@@ -368,20 +365,16 @@ class SidePanelBarTest {
    * (`ActionRowPlacement`).
    */
   private fun showAt(size: DpSize) {
-    compose.setContent {
-      DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(size)) {
-        JupydroidTheme {
-          SidePanelBar(
-            selected = ShownPanel.Shell(SidePanel.FILES),
-            onChoose = { chosen += it },
-            onOpenLauncher = {},
-            onNewTerminal = { terminals += "terminal" },
-            onOpenSettings = { settingsOpened++ },
-            onLeaveWorkspace = { workspaceLeft++ },
-            contributions = CONTRIBUTIONS,
-          )
-        }
-      }
+    compose.setThemedContentAt(size) {
+      SidePanelBar(
+        selected = ShownPanel.Shell(SidePanel.FILES),
+        onChoose = { chosen += it },
+        onOpenLauncher = {},
+        onNewTerminal = { terminals += "terminal" },
+        onOpenSettings = { settingsOpened++ },
+        onLeaveWorkspace = { workspaceLeft++ },
+        contributions = CONTRIBUTIONS,
+      )
     }
   }
 

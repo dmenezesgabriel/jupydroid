@@ -244,7 +244,8 @@ private class TerminalsApi(private val connection: ServerConnection) {
 
   fun request(method: String, path: String): Pair<Int, String> {
     val url = connection.baseUrl.toHttpUrl().newBuilder().addPathSegments("api/terminals$path").build()
-    val body = if (method == "POST") "{}".toRequestBody(JSON) else null
+    val post = "{}".takeIf { method == "POST" }
+    val body = post?.toRequestBody(JSON)
     val request = Request.Builder().url(url).method(method, body)
       // Token auth rather than a cookie: `check_xsrf_cookie` returns early for a token-authenticated
       // request (`jupyter_server/base/handlers.py:530-538`), which is what lets this POST through.

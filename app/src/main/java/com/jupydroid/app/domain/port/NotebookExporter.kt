@@ -39,7 +39,7 @@ data class ExportedDocument(val fileName: String, val mediaType: String, val byt
  * failing is still a failure to export, and there is nothing to name yet.
  */
 class NotebookExportException(val format: String?, reason: String) :
-  IllegalStateException(if (format == null) reason else "cannot export to '$format': $reason")
+  IllegalStateException(reason.takeIf { format == null } ?: "cannot export to '$format': $reason")
 
 /**
  * `notebook:export-to-format`, over the server's nbconvert endpoints.

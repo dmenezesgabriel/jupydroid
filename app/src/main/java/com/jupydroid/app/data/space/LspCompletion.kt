@@ -18,12 +18,15 @@ import kotlinx.serialization.json.jsonPrimitive
 internal object LspCompletion {
   /** `CompletionItem[]` or `{isIncomplete, items}` - LSP allows either; pylsp sends the list. */
   fun completionItems(result: JsonElement?): List<LanguageCompletion> {
-    val items = when (result) {
-      is JsonArray -> result
-      is JsonObject -> result["items"] as? JsonArray
-      else -> null
-    } ?: return emptyList()
+    val items = completionArrayOf(result) ?: return emptyList()
     return items.mapNotNull { (it as? JsonObject)?.let(::completionItem) }
+  }
+
+  /** `CompletionItem[]` or `{isIncomplete, items}` - LSP allows either; pylsp sends the list. */
+  private fun completionArrayOf(result: JsonElement?): JsonArray? {
+    val objectResult = result as? JsonObject
+    if (result is JsonArray) return result
+    return objectResult?.get("items") as? JsonArray
   }
 
   /** `insertText`, else `textEdit.newText`, else `label` - LSP's own insertion precedence. */

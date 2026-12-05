@@ -42,11 +42,16 @@ class OperatingSystemCommand(
    * byte that would overflow the buffer **abandons the sequence** - which is why the `BEL` after an
    * over-long string rings instead of setting a title.
    */
-  fun collect(codePoint: Int): EscapeState = when {
-    codePoint == BELL -> applyAndFinish(BELL_TERMINATOR)
-    codePoint == ESCAPE -> EscapeState.OperatingSystemCommandEscape
-    collectArgument(codePoint) -> EscapeState.OperatingSystemCommand
-    else -> EscapeState.Ground
+  fun collect(codePoint: Int): EscapeState {
+    if (codePoint == BELL) return applyAndFinish(BELL_TERMINATOR)
+    return EscapeState.OperatingSystemCommandEscape.takeIf { codePoint == ESCAPE }
+      ?: stateAfterCollecting(codePoint)
+  }
+
+  /** The string goes on while there is room for the byte, and is abandoned at its cap. */
+  private fun stateAfterCollecting(codePoint: Int): EscapeState {
+    val hasRoom = collectArgument(codePoint)
+    return EscapeState.OperatingSystemCommand.takeIf { hasRoom } ?: EscapeState.Ground
   }
 
   /**
@@ -80,10 +85,11 @@ class OperatingSystemCommand(
   private fun applyAndFinish(terminator: String): EscapeState {
     val body = argument.toString()
     val separator = body.indexOf(PARAMETER_SEPARATOR)
-    val digits = if (separator < 0) body else body.substring(0, separator)
+    val split = separator.takeIf { it >= 0 }
+    val digits = body.substring(0, split ?: body.length)
     if (digits.any { it !in '0'..'9' }) return EscapeState.Ground
-    val textParameter = if (separator < 0) "" else body.substring(separator + 1)
-    apply(leadingValue(digits), textParameter, terminator)
+    val text = split?.let { body.substring(it + 1) }
+    apply(leadingValue(digits), text.orEmpty(), terminator)
     return EscapeState.Ground
   }
 
@@ -92,13 +98,19 @@ class OperatingSystemCommand(
    * of them claims is logged upstream and lost.
    */
   private fun apply(value: Int, textParameter: String, terminator: String) {
-    when {
-      value in SET_TITLE_CODES -> title.set(textParameter)
-      colorCommands.apply(value, textParameter, terminator) -> Unit
-      value == CLIPBOARD -> clipboardCommand.apply(textParameter)
-      value == HYPERLINK -> hyperlinkCommand.apply(textParameter)
-      else -> Unit
+    if (value in SET_TITLE_CODES) {
+      title.set(textParameter)
+      return
     }
+    if (!colorCommands.apply(value, textParameter, terminator)) {
+      applyTextCommand(value, textParameter)
+    }
+  }
+
+  /** The two commands whose whole parameter is the text after the separator. */
+  private fun applyTextCommand(value: Int, textParameter: String) {
+    if (value == CLIPBOARD) clipboardCommand.apply(textParameter)
+    if (value == HYPERLINK) hyperlinkCommand.apply(textParameter)
   }
 
   /**
@@ -107,7 +119,7 @@ class OperatingSystemCommand(
    */
   private fun leadingValue(digits: String): Int {
     var value = NO_VALUE
-    for (digit in digits) value = (if (value < 0) 0 else value * DECIMAL) + (digit - '0')
+    for (digit in digits) value = value.coerceAtLeast(0) * DECIMAL + (digit - '0')
     return value
   }
 
