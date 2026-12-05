@@ -5,8 +5,6 @@ import androidx.compose.material.icons.filled.AccountTree
 import androidx.compose.material3.Text
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.test.DeviceConfigurationOverride
-import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -31,7 +29,6 @@ import com.jupydroid.app.domain.model.Cell
 import com.jupydroid.app.domain.model.CellKind
 import com.jupydroid.app.domain.model.LauncherSettings
 import com.jupydroid.app.domain.model.Notebook
-import com.jupydroid.app.theme.JupydroidTheme
 import com.jupydroid.app.ui.shell.MORE
 import com.jupydroid.app.ui.shell.SEARCH_WORKSPACE_BOX
 import com.jupydroid.extension.api.Extension
@@ -378,28 +375,24 @@ class SidePaneNavigationTest {
   private fun startApp(twoPane: MutableState<Boolean>) {
     val repository = DiskNotebookRepository(tempFolder.root)
     runBlocking { repository.saveNotebook(notebook()) }
-    compose.setContent {
-      DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(windowFor(twoPane.value))) {
-        JupydroidTheme {
-          MainNavigation(
-            appContainer = AppContainer(
-              launcherSettings = FakeLauncherSettingsRepository(LauncherSettings(launcherSeen = true)),
-              extensions = listOf(FakePanelExtension()),
-              enteredSpacePorts = { _, _ ->
-                EnteredSpacePorts(
-                  notebookRepository = repository,
-                  workspaceRepository = DiskWorkspaceRepository(tempFolder.root),
-                  workspaceFiles = DiskWorkspaceFiles(tempFolder.root),
-                  workspaceSearcher = FakeWorkspaceSearcher(mapOf(SEARCHABLE_FILE to SEARCHED_LINE)),
-                )
-              },
-            ),
-            sharedNotebook = null,
-            onImportConsumed = {},
-            twoPane = twoPane.value,
-          )
-        }
-      }
+    compose.startAppAt(windowFor(twoPane.value)) {
+      MainNavigation(
+        appContainer = AppContainer(
+          launcherSettings = FakeLauncherSettingsRepository(LauncherSettings(launcherSeen = true)),
+          extensions = listOf(FakePanelExtension()),
+          enteredSpacePorts = { _, _ ->
+            EnteredSpacePorts(
+              notebookRepository = repository,
+              workspaceRepository = DiskWorkspaceRepository(tempFolder.root),
+              workspaceFiles = DiskWorkspaceFiles(tempFolder.root),
+              workspaceSearcher = FakeWorkspaceSearcher(mapOf(SEARCHABLE_FILE to SEARCHED_LINE)),
+            )
+          },
+        ),
+        sharedNotebook = null,
+        onImportConsumed = {},
+        twoPane = twoPane.value,
+      )
     }
     compose.enterBaseSpace()
   }

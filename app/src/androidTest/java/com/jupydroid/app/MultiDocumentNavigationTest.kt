@@ -1,7 +1,5 @@
 package com.jupydroid.app
 
-import androidx.compose.ui.test.DeviceConfigurationOverride
-import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -25,7 +23,6 @@ import com.jupydroid.app.domain.port.KernelChoice
 import com.jupydroid.app.domain.port.KernelGateway
 import com.jupydroid.app.domain.port.KernelSession
 import com.jupydroid.app.domain.port.SessionType
-import com.jupydroid.app.theme.JupydroidTheme
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -139,30 +136,26 @@ class MultiDocumentNavigationTest {
       repository.saveNotebook(notebook(ALPHA_TITLE, ALPHA_SOURCE))
       repository.saveNotebook(notebook(BETA_TITLE, BETA_SOURCE))
     }
-    compose.setContent {
-      DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(windowFor(twoPane = true))) {
-        JupydroidTheme {
-          MainNavigation(
-            appContainer = AppContainer(
-              launcherSettings = FakeLauncherSettingsRepository(LauncherSettings(launcherSeen = true)),
-              enteredSpacePorts = { _, _ ->
-                EnteredSpacePorts(
-                  notebookRepository = repository,
-                  workspaceRepository = DiskWorkspaceRepository(tempFolder.root),
-                  workspaceFiles = DiskWorkspaceFiles(tempFolder.root),
-                  kernelGateway = gateway,
-                )
-              },
-            ),
-            sharedNotebook = null,
-            onImportConsumed = {},
-            openDocuments = open,
-            // Two panes on purpose: the list has to stay beside the editor for the second tap to
-            // stack a document instead of leaving the first behind on Back.
-            twoPane = true,
-          )
-        }
-      }
+    compose.startAppAt(windowFor(twoPane = true)) {
+      MainNavigation(
+        appContainer = AppContainer(
+          launcherSettings = FakeLauncherSettingsRepository(LauncherSettings(launcherSeen = true)),
+          enteredSpacePorts = { _, _ ->
+            EnteredSpacePorts(
+              notebookRepository = repository,
+              workspaceRepository = DiskWorkspaceRepository(tempFolder.root),
+              workspaceFiles = DiskWorkspaceFiles(tempFolder.root),
+              kernelGateway = gateway,
+            )
+          },
+        ),
+        sharedNotebook = null,
+        onImportConsumed = {},
+        openDocuments = open,
+        // Two panes on purpose: the list has to stay beside the editor for the second tap to
+        // stack a document instead of leaving the first behind on Back.
+        twoPane = true,
+      )
     }
     compose.enterBaseSpace()
   }

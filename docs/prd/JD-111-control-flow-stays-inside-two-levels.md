@@ -192,7 +192,7 @@ removes the last of them.
 - [x] T15a — `app/src/androidTest` `data/space` (23 findings, 12 files): the probes' `use {
   while { if { … } } }` walks, the `coroutineScope`/`launch`/`for` writer fan-out, and the one
   collection lambda inside each `runBlocking { try { … } }` — each block handed to a named unit.
-- [ ] T15b — `app/src/androidTest` root, the tests behind the app's start (24 findings, 22 files):
+- [x] T15b — `app/src/androidTest` root, the tests behind the app's start (24 findings, 22 files):
   the repeated `[ForcedSize] { JupydroidTheme { MainNavigation(AppContainer(…), twoPane) } }` stack
   becomes one `startAppAt` fixture — the environment is one, as the theme fixture already is —
   and the two test bodies past the limit (`openingAConsoleFromTheKernelMenu…`, `openTwoFiles`) hand

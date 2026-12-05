@@ -17,7 +17,6 @@ import com.jupydroid.app.domain.model.CellKind
 import com.jupydroid.app.domain.model.LauncherSettings
 import com.jupydroid.app.domain.model.Notebook
 import com.jupydroid.app.domain.model.TextEdit
-import com.jupydroid.app.theme.JupydroidTheme
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -88,28 +87,26 @@ class OpenDocumentsNavigationTest {
   private fun startAppWithOneNotebook() {
     val repository = DiskNotebookRepository(tempFolder.root)
     runBlocking { repository.saveNotebook(notebook()) }
-    compose.setContent {
-      JupydroidTheme {
-        MainNavigation(
-          appContainer = AppContainer(
-            launcherSettings = FakeLauncherSettingsRepository(LauncherSettings(launcherSeen = true)),
-            enteredSpacePorts = { _, _ ->
-              EnteredSpacePorts(
-                notebookRepository = repository,
-                workspaceRepository = DiskWorkspaceRepository(tempFolder.root),
-                workspaceFiles = DiskWorkspaceFiles(tempFolder.root),
-              )
-            },
-          ),
-          sharedNotebook = null,
-          onImportConsumed = {},
-          openDocuments = open,
-          // Pinned for `NotebookNavigationTest`'s reason: a physical tablet's own rotation puts
-          // this on either side of the two-pane threshold, where the strip's "Back to files"
-          // arrow disappears instead (`MainAreaTabStrip`).
-          twoPane = false,
-        )
-      }
+    compose.startAppAt {
+      MainNavigation(
+        appContainer = AppContainer(
+          launcherSettings = FakeLauncherSettingsRepository(LauncherSettings(launcherSeen = true)),
+          enteredSpacePorts = { _, _ ->
+            EnteredSpacePorts(
+              notebookRepository = repository,
+              workspaceRepository = DiskWorkspaceRepository(tempFolder.root),
+              workspaceFiles = DiskWorkspaceFiles(tempFolder.root),
+            )
+          },
+        ),
+        sharedNotebook = null,
+        onImportConsumed = {},
+        openDocuments = open,
+        // Pinned for `NotebookNavigationTest`'s reason: a physical tablet's own rotation puts
+        // this on either side of the two-pane threshold, where the strip's "Back to files"
+        // arrow disappears instead (`MainAreaTabStrip`).
+        twoPane = false,
+      )
     }
     compose.enterBaseSpace()
   }

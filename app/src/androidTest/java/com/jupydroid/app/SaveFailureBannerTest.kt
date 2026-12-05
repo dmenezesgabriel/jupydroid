@@ -18,7 +18,6 @@ import com.jupydroid.app.domain.model.FileStamp
 import com.jupydroid.app.domain.model.LauncherSettings
 import com.jupydroid.app.domain.model.Notebook
 import com.jupydroid.app.domain.port.NotebookRepository
-import com.jupydroid.app.theme.JupydroidTheme
 import com.jupydroid.app.ui.editor.COULD_NOT_SAVE
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -71,23 +70,21 @@ class SaveFailureBannerTest {
     runBlocking {
       readable.saveNotebook(Notebook(TITLE, TITLE, "python3", listOf(Cell("c1", CellKind.CODE, CELL_SOURCE))))
     }
-    compose.setContent {
-      JupydroidTheme {
-        MainNavigation(
-          appContainer = AppContainer(
-            launcherSettings = FakeLauncherSettingsRepository(LauncherSettings(launcherSeen = true)),
-            enteredSpacePorts = { _, _ ->
-              EnteredSpacePorts(
-                notebookRepository = VanishedNotebookRepository(readable),
-                workspaceRepository = DiskWorkspaceRepository(tempFolder.root),
-                workspaceFiles = DiskWorkspaceFiles(tempFolder.root),
-              )
-            },
-          ),
-          sharedNotebook = null,
-          onImportConsumed = {},
-        )
-      }
+    compose.startAppAt {
+      MainNavigation(
+        appContainer = AppContainer(
+          launcherSettings = FakeLauncherSettingsRepository(LauncherSettings(launcherSeen = true)),
+          enteredSpacePorts = { _, _ ->
+            EnteredSpacePorts(
+              notebookRepository = VanishedNotebookRepository(readable),
+              workspaceRepository = DiskWorkspaceRepository(tempFolder.root),
+              workspaceFiles = DiskWorkspaceFiles(tempFolder.root),
+            )
+          },
+        ),
+        sharedNotebook = null,
+        onImportConsumed = {},
+      )
     }
     compose.enterBaseSpace()
   }

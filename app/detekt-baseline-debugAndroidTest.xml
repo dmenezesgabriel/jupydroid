@@ -110,17 +110,10 @@
     <ID>MayBeConstant:SpaceSettingsDialogHarnessesTest.kt:SpaceSettingsDialogHarnessesTest.Companion$val settingsThesis = "Settings Thesis (space-1)"</ID>
     <ID>NestedControlFlowDepth:AppWindowTest.kt:AppWindowTest$theWindowBackgroundMatchesTheEditorBackgroundOfTheThemeInForce</ID>
     <ID>NestedControlFlowDepth:ButtonGlyphFontScaleTest.kt:ButtonGlyphFontScaleTest$show</ID>
-    <ID>NestedControlFlowDepth:ConsoleNavigationTest.kt:ConsoleNavigationTest$openingAConsoleFromTheKernelMenuSharesTheNotebooksKernel</ID>
-    <ID>NestedControlFlowDepth:ConsoleNavigationTest.kt:ConsoleNavigationTest$startAppWithOneNotebook</ID>
-    <ID>NestedControlFlowDepth:ConsoleRecreationTest.kt:ConsoleRecreationTest$showTheShell</ID>
-    <ID>NestedControlFlowDepth:ContributedDocumentTabTest.kt:ContributedDocumentTabTest$startApp</ID>
-    <ID>NestedControlFlowDepth:DeletedTabTest.kt:DeletedTabTest$openTwoFiles</ID>
     <ID>NestedControlFlowDepth:DiagnosticGlyphFontScaleTest.kt:DiagnosticGlyphFontScaleTest$showPopup</ID>
     <ID>NestedControlFlowDepth:DialogMarginTest.kt:DialogMarginTest$aWrappedDeleteDialogKeepsItsMarginToBothEdges</ID>
     <ID>NestedControlFlowDepth:DialogMarginTest.kt:DialogMarginTest$aWrappedDialogKeepsItsMarginToBothEdges</ID>
-    <ID>NestedControlFlowDepth:DocumentOutlineNavigationTest.kt:DocumentOutlineNavigationTest$startAppWithOneNotebook</ID>
     <ID>NestedControlFlowDepth:EditorGlyphFontScaleTest.kt:EditorGlyphFontScaleTest$show</ID>
-    <ID>NestedControlFlowDepth:ExplorerNavigationTest.kt:ExplorerNavigationTest$startAppWithANotebookInAFolder</ID>
     <ID>NestedControlFlowDepth:ExplorerRowColourTest.kt:ExplorerRowColourTest$showDarkExplorer</ID>
     <ID>NestedControlFlowDepth:ExplorerScreenTest.kt:ExplorerScreenTest$given</ID>
     <ID>NestedControlFlowDepth:FileChangedDialogTest.kt:FileChangedDialogTest$show</ID>
@@ -129,34 +122,20 @@
     <ID>NestedControlFlowDepth:InotifyWorkspaceWatcherTest.kt:InotifyWorkspaceWatcherTest$aFileRenamedOverTheNameIsHeard</ID>
     <ID>NestedControlFlowDepth:InotifyWorkspaceWatcherTest.kt:InotifyWorkspaceWatcherTest$aFileStillWatchedIsHeardAfterItsNeighbourStops</ID>
     <ID>NestedControlFlowDepth:InotifyWorkspaceWatcherTest.kt:InotifyWorkspaceWatcherTest$twoFilesWatchedInOneFolderAreEachHeard</ID>
-    <ID>NestedControlFlowDepth:LauncherAutoCreateTest.kt:LauncherAutoCreateTest$startApp</ID>
-    <ID>NestedControlFlowDepth:LauncherNavigationTest.kt:LauncherNavigationTest$startApp</ID>
     <ID>NestedControlFlowDepth:LauncherScreenTest.kt:LauncherScreenTest$aCardIsASquareAtTheDefaultFontScale</ID>
     <ID>NestedControlFlowDepth:LauncherScreenTest.kt:LauncherScreenTest$anEmptyCwdHeadingLeavesOneMarginRatherThanALineBetweenTwo</ID>
     <ID>NestedControlFlowDepth:LauncherScreenTest.kt:LauncherScreenTest$cardsInOneRowAreAsTallAsTheTallestAtTwiceTheFontScale</ID>
     <ID>NestedControlFlowDepth:LauncherScreenTest.kt:LauncherScreenTest$everyCardKeepsItsWholeLabelAtTwiceTheFontScale</ID>
     <ID>NestedControlFlowDepth:ListGlyphFontScaleTest.kt:ListGlyphFontScaleTest$showExplorer</ID>
     <ID>NestedControlFlowDepth:ListGlyphFontScaleTest.kt:ListGlyphFontScaleTest$showSearchWithOneMatch</ID>
-    <ID>NestedControlFlowDepth:MultiDocumentNavigationTest.kt:MultiDocumentNavigationTest$startAppWithTwoNotebooks</ID>
-    <ID>NestedControlFlowDepth:NotebookNavigationTest.kt:NotebookNavigationTest$startAppWithTwoNotebooks</ID>
-    <ID>NestedControlFlowDepth:OpenDocumentMarkingTest.kt:OpenDocumentMarkingTest$startAppWithNotebook</ID>
-    <ID>NestedControlFlowDepth:OpenDocumentsNavigationTest.kt:OpenDocumentsNavigationTest$startAppWithOneNotebook</ID>
-    <ID>NestedControlFlowDepth:OpenDocumentsRecreationTest.kt:OpenDocumentsRecreationTest$showTheShell</ID>
-    <ID>NestedControlFlowDepth:RecreatedPathTabTest.kt:RecreatedPathTabTest$startApp</ID>
     <ID>NestedControlFlowDepth:RenameFileDialogKeyboardTest.kt:RenameFileDialogKeyboardTest$assertButtonsAreAboveTheKeyboard</ID>
     <ID>NestedControlFlowDepth:RenameFileDialogKeyboardTest.kt:RenameFileDialogKeyboardTest$showFolderRenameAt2x</ID>
     <ID>NestedControlFlowDepth:RenameFileDialogTest.kt:RenameFileDialogTest$showDialog</ID>
     <ID>NestedControlFlowDepth:RenameFileDialogTest.kt:RenameFileDialogTest$showNamingDialog</ID>
-    <ID>NestedControlFlowDepth:RenamedTabBeneathTest.kt:RenamedTabBeneathTest$startApp</ID>
     <ID>NestedControlFlowDepth:SaveBeforeCloseDialogTest.kt:SaveBeforeCloseDialogTest$show</ID>
-    <ID>NestedControlFlowDepth:SaveFailureBannerTest.kt:SaveFailureBannerTest$startAppWithANotebookNothingCanWrite</ID>
     <ID>NestedControlFlowDepth:ScreenBounds.kt:selfAndDescendants</ID>
     <ID>NestedControlFlowDepth:ScrollUntilFound.kt:scrollUntilFound</ID>
-    <ID>NestedControlFlowDepth:SettingsNavigationTest.kt:SettingsNavigationTest$startApp</ID>
     <ID>NestedControlFlowDepth:ShellSidePaneTest.kt:ShellSidePaneTest$startSidePane</ID>
-    <ID>NestedControlFlowDepth:SidePaneNavigationTest.kt:SidePaneNavigationTest$startApp</ID>
-    <ID>NestedControlFlowDepth:SpacesHomeNavigationTest.kt:SpacesHomeNavigationTest$startApp</ID>
-    <ID>NestedControlFlowDepth:TabStripRecreationTest.kt:TabStripRecreationTest$showTheShell</ID>
     <ID>NestedControlFlowDepth:TerminalActionsMenuTest.kt:TerminalActionsMenuTest$showBar</ID>
     <ID>NestedControlFlowDepth:TerminalCanvasTest.kt:TerminalCanvasTest$aLargerTextStyleMeasuresAWiderCell</ID>
     <ID>NestedControlFlowDepth:TerminalCanvasTest.kt:TerminalCanvasTest$aNonZeroTopRowRendersTheScrolledBackRowInstead</ID>
@@ -167,11 +146,8 @@
     <ID>NestedControlFlowDepth:TerminalExtraKeysRowTest.kt:TerminalExtraKeysRowTest$aHostedRowSpansTheWindowAndItsCtrlStillArmsAndLocks</ID>
     <ID>NestedControlFlowDepth:TerminalExtraKeysRowTest.kt:TerminalExtraKeysRowTest$openTerminalScreenAtFontScale</ID>
     <ID>NestedControlFlowDepth:TerminalLinkTapTest.kt:TerminalLinkTapTest$showTheTerminal</ID>
-    <ID>NestedControlFlowDepth:TerminalNavigationTest.kt:TerminalNavigationTest$startApp</ID>
     <ID>NestedControlFlowDepth:TerminalPaneScreenTest.kt:TerminalPaneScreenTest$theTerminalShrinksByRoughlyOneKeyboardsWorthOfRowsNotTwo</ID>
     <ID>NestedControlFlowDepth:TerminalSelectionTest.kt:TerminalSelectionTest$showTheTerminal</ID>
-    <ID>NestedControlFlowDepth:TwoPaneLayoutTest.kt:TwoPaneLayoutTest$startAppWithAFileToBrowse</ID>
-    <ID>NestedControlFlowDepth:TwoPaneLayoutTest.kt:TwoPaneLayoutTest$startAppWithTwoNotebooks</ID>
     <ID>NoAbbreviatedNames:DockerFrontDeviceTest.kt:DockerFrontDeviceTest$args</ID>
     <ID>NoAbbreviatedNames:KernelRegisterDeviceTest.kt:KernelRegisterDeviceTest$noArgs</ID>
     <ID>NoAbbreviatedNames:LspStdioSession.kt:LspStdioSession$paramsAndMethod</ID>
@@ -638,7 +614,6 @@
     <ID>OneDotPerExpression:ConsoleNavigationTest.kt:ConsoleNavigationTest$compose.onNodeWithText(NOTEBOOK_SOURCE).assertIsDisplayed()</ID>
     <ID>OneDotPerExpression:ConsoleNavigationTest.kt:ConsoleNavigationTest$compose.onRoot().captureToImage().asAndroidBitmap()</ID>
     <ID>OneDotPerExpression:ConsoleNavigationTest.kt:ConsoleNavigationTest$it.fileDescriptor.let { fd -&gt; java.io.FileInputStream(fd).use { stream -&gt; stream.readBytes() } }</ID>
-    <ID>OneDotPerExpression:ConsoleRecreationTest.kt:ConsoleRecreationTest$compose.activityRule.scenario.onActivity { activity -&gt; activity.setContent { JupydroidTheme { MainNavigation( appContainer = appContainer, sharedNotebook = null, onImportConsumed = {}, twoPane = true, ) } } }</ID>
     <ID>OneDotPerExpression:ConsoleRecreationTest.kt:ConsoleRecreationTest$compose.activityRule.scenario.recreate()</ID>
     <ID>OneDotPerExpression:ConsoleRecreationTest.kt:ConsoleRecreationTest$compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()</ID>
     <ID>OneDotPerExpression:ConsoleRecreationTest.kt:ConsoleRecreationTest$compose.onNodeWithContentDescription(NEW_LAUNCHER).performClick()</ID>
@@ -1496,7 +1471,6 @@
     <ID>OneDotPerExpression:OpenDocumentsNavigationTest.kt:OpenDocumentsNavigationTest$compose.onNodeWithText(TITLE).performClick()</ID>
     <ID>OneDotPerExpression:OpenDocumentsNavigationTest.kt:OpenDocumentsNavigationTest$open.at(TITLE)?.applyEdits(cell = 0, edits = listOf(TextEdit(0..2, "dog")))</ID>
     <ID>OneDotPerExpression:OpenDocumentsNavigationTest.kt:OpenDocumentsNavigationTest$open.at(TITLE)?.path</ID>
-    <ID>OneDotPerExpression:OpenDocumentsRecreationTest.kt:OpenDocumentsRecreationTest$compose.activityRule.scenario.onActivity { activity -&gt; activity.setContent { JupydroidTheme { MainNavigation( appContainer = appContainer, sharedNotebook = null, onImportConsumed = {}, // Pinned for `NotebookNavigationTest`'s reason: the tablet's own rotation decides // which side of the two-pane threshold this is on, and the close has a different name there. twoPane = false, ) } } }</ID>
     <ID>OneDotPerExpression:OpenDocumentsRecreationTest.kt:OpenDocumentsRecreationTest$compose.activityRule.scenario.recreate()</ID>
     <ID>OneDotPerExpression:OpenDocumentsRecreationTest.kt:OpenDocumentsRecreationTest$compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()</ID>
     <ID>OneDotPerExpression:OpenDocumentsRecreationTest.kt:OpenDocumentsRecreationTest$compose.onNode(hasSetTextAction()).performTextInput("x")</ID>
@@ -2309,7 +2283,6 @@
     <ID>OneDotPerExpression:TabSaveAsTest.kt:TabSaveAsTest$compose.onNodeWithText("Save File As…").assertIsDisplayed()</ID>
     <ID>OneDotPerExpression:TabSaveAsTest.kt:TabSaveAsTest$compose.onNodeWithText("Save").performClick()</ID>
     <ID>OneDotPerExpression:TabSaveAsTest.kt:TabSaveAsTest$compose.onNodeWithText("no folder 'gone' in the workspace").assertIsDisplayed()</ID>
-    <ID>OneDotPerExpression:TabStripRecreationTest.kt:TabStripRecreationTest$compose.activityRule.scenario.onActivity { activity -&gt; activity.setContent { DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(windowFor(twoPane = true))) { JupydroidTheme { MainNavigation( appContainer = appContainer, sharedNotebook = null, onImportConsumed = {}, twoPane = true, ) } } } }</ID>
     <ID>OneDotPerExpression:TabStripRecreationTest.kt:TabStripRecreationTest$compose.activityRule.scenario.recreate()</ID>
     <ID>OneDotPerExpression:TabStripRecreationTest.kt:TabStripRecreationTest$compose.onAllNodes(hasContentDescription("Tab: ", substring = true)) .fetchSemanticsNodes() .sortedBy { it.boundsInRoot.left } .map { it.config[SemanticsProperties.ContentDescription].joinToString().removePrefix("Tab: ") } .filter { it.endsWith(".py") }</ID>
     <ID>OneDotPerExpression:TabStripRecreationTest.kt:TabStripRecreationTest$compose.onNodeWithContentDescription("Tab: $FIRST").performClick()</ID>

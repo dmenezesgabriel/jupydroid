@@ -16,7 +16,6 @@ import com.jupydroid.app.domain.model.Cell
 import com.jupydroid.app.domain.model.CellKind
 import com.jupydroid.app.domain.model.LauncherSettings
 import com.jupydroid.app.domain.model.Notebook
-import com.jupydroid.app.theme.JupydroidTheme
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -73,28 +72,26 @@ class DocumentOutlineNavigationTest {
   private fun startAppWithOneNotebook() {
     val repository = DiskNotebookRepository(tempFolder.root)
     runBlocking { repository.saveNotebook(notebook()) }
-    compose.setContent {
-      JupydroidTheme {
-        MainNavigation(
-          appContainer = AppContainer(
-            launcherSettings = FakeLauncherSettingsRepository(LauncherSettings(launcherSeen = true)),
-            enteredSpacePorts = { _, _ ->
-              EnteredSpacePorts(
-                notebookRepository = repository,
-                workspaceRepository = DiskWorkspaceRepository(tempFolder.root),
-                workspaceFiles = DiskWorkspaceFiles(tempFolder.root),
-              )
-            },
-          ),
-          sharedNotebook = null,
-          onImportConsumed = {},
-          outline = outline,
-          // Pinned narrow, the same pin OpenDocumentsNavigationTest carries: the strip's arrow
-          // reads "Back to files" only at one pane - an unpinned test on the tablet's wide
-          // window would hunt for it beside a browser that never draws it.
-          twoPane = false,
-        )
-      }
+    compose.startAppAt {
+      MainNavigation(
+        appContainer = AppContainer(
+          launcherSettings = FakeLauncherSettingsRepository(LauncherSettings(launcherSeen = true)),
+          enteredSpacePorts = { _, _ ->
+            EnteredSpacePorts(
+              notebookRepository = repository,
+              workspaceRepository = DiskWorkspaceRepository(tempFolder.root),
+              workspaceFiles = DiskWorkspaceFiles(tempFolder.root),
+            )
+          },
+        ),
+        sharedNotebook = null,
+        onImportConsumed = {},
+        outline = outline,
+        // Pinned narrow, the same pin OpenDocumentsNavigationTest carries: the strip's arrow
+        // reads "Back to files" only at one pane - an unpinned test on the tablet's wide
+        // window would hunt for it beside a browser that never draws it.
+        twoPane = false,
+      )
     }
     compose.enterBaseSpace()
   }
