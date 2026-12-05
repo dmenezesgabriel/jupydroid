@@ -111,30 +111,20 @@
     <ID>NestedControlFlowDepth:AddCellFooterTest.kt:AddCellFooterTest$bothLabelsStayWholeAndApartOnTheNarrowestPhoneAtTwiceTheFontSize</ID>
     <ID>NestedControlFlowDepth:AiGlyphFontScaleTest.kt:AiGlyphFontScaleTest$show</ID>
     <ID>NestedControlFlowDepth:AppWindowTest.kt:AppWindowTest$theWindowBackgroundMatchesTheEditorBackgroundOfTheThemeInForce</ID>
-    <ID>NestedControlFlowDepth:AppendedCellRevealTest.kt:AppendedCellRevealTest$showListScrolledToItsEnd</ID>
-    <ID>NestedControlFlowDepth:BreakpointGutterTapTest.kt:BreakpointGutterTapTest$setContent</ID>
     <ID>NestedControlFlowDepth:ButtonGlyphFontScaleTest.kt:ButtonGlyphFontScaleTest$show</ID>
-    <ID>NestedControlFlowDepth:CellEditorBoxTest.kt:CellEditorBoxTest$drawingTheBorderDoesNotMoveTheContentInsideIt</ID>
     <ID>NestedControlFlowDepth:CellHeaderTest.kt:CellHeaderTest$aHeadingsHeaderCarriesNothingAProseHeaderDoesNot</ID>
     <ID>NestedControlFlowDepth:CellHeaderTest.kt:CellHeaderTest$aMarkedRunKeepsEveryPromptInLine</ID>
     <ID>NestedControlFlowDepth:CellHeaderTest.kt:CellHeaderTest$everyCodePromptInOneFrameStartsAtTheSameX</ID>
     <ID>NestedControlFlowDepth:CellHeaderTest.kt:CellHeaderTest$neitherMarkdownNorRawCarriesAPrompt</ID>
     <ID>NestedControlFlowDepth:CellHeaderTest.kt:CellHeaderTest$theMenuButtonStaysOnScreenAt320dp</ID>
-    <ID>NestedControlFlowDepth:CellOutputImageTest.kt:CellOutputImageTest$showImage</ID>
-    <ID>NestedControlFlowDepth:CellOutputsViewTest.kt:CellOutputsViewTest$aLongOutputDrawnWholeIsAsTallAsOneText</ID>
-    <ID>NestedControlFlowDepth:CellOutputsViewTest.kt:CellOutputsViewTest$oneOutputLineIsAsTallAsALineOfCode</ID>
-    <ID>NestedControlFlowDepth:CellOutputsViewTest.kt:CellOutputsViewTest$showOutputs</ID>
-    <ID>NestedControlFlowDepth:CellSourceTrackingTest.kt:CellSourceTrackingTest$theAdoptionOutlivesTheFieldDrawnOverIt</ID>
     <ID>NestedControlFlowDepth:CellTypeControlTest.kt:CellTypeControlTest$theWidestLabelFitsTheBarAtTheNarrowestWidthThatOffersIt</ID>
     <ID>NestedControlFlowDepth:ChatListFontScaleTest.kt:ChatListFontScaleTest$showOnAPhoneAt</ID>
     <ID>NestedControlFlowDepth:ChatListSidePanelTest.kt:ChatListSidePanelTest$show</ID>
     <ID>NestedControlFlowDepth:ChatSidePanelTest.kt:ChatSidePanelTest$showBesideAPane</ID>
     <ID>NestedControlFlowDepth:ChatSidePanelTest.kt:ChatSidePanelTest$showOnAClipboard</ID>
     <ID>NestedControlFlowDepth:CodeCellFieldFontSizeTest.kt:CodeCellFieldFontSizeTest$aLargerCodeFontSizeMeasuresAWiderLine</ID>
-    <ID>NestedControlFlowDepth:CodeCellFieldMagicTest.kt:CodeCellFieldMagicTest$showCell</ID>
     <ID>NestedControlFlowDepth:CodeCellFieldNameTest.kt:CodeCellFieldNameTest$aCallerThatSaysNothingStillGetsAName</ID>
     <ID>NestedControlFlowDepth:CodeCellFieldWrapTest.kt:CodeCellFieldWrapTest$wrapDisabledKeepsALongLineOnOneVisualRowWhileWrapEnabledBreaksIt</ID>
-    <ID>NestedControlFlowDepth:CompletionPopupAnchorTest.kt:CompletionPopupAnchorTest$setContent</ID>
     <ID>NestedControlFlowDepth:ConsoleInputRowTest.kt:ConsoleInputRowTest$aKeyFromTheSymbolRowTypesIntoThePrompt</ID>
     <ID>NestedControlFlowDepth:ConsoleInputRowTest.kt:ConsoleInputRowTest$capturesAnInputRowScreenshotForEvidence</ID>
     <ID>NestedControlFlowDepth:ConsoleInputRowTest.kt:ConsoleInputRowTest$capturesTheHistoryButtonsScreenshotForEvidence</ID>
@@ -164,10 +154,6 @@
     <ID>NestedControlFlowDepth:ContributedDocumentTabTest.kt:ContributedDocumentTabTest$startApp</ID>
     <ID>NestedControlFlowDepth:DeletedTabTest.kt:DeletedTabTest$openTwoFiles</ID>
     <ID>NestedControlFlowDepth:DiagnosticGlyphFontScaleTest.kt:DiagnosticGlyphFontScaleTest$showPopup</ID>
-    <ID>NestedControlFlowDepth:DiagnosticMarkTapTest.kt:DiagnosticMarkTapTest$setContent</ID>
-    <ID>NestedControlFlowDepth:DiagnosticSquiggleDrawTest.kt:DiagnosticSquiggleDrawTest$firstX</ID>
-    <ID>NestedControlFlowDepth:DiagnosticSquiggleDrawTest.kt:DiagnosticSquiggleDrawTest$leftmostX</ID>
-    <ID>NestedControlFlowDepth:DiagnosticSquiggleDrawTest.kt:DiagnosticSquiggleDrawTest$setContent</ID>
     <ID>NestedControlFlowDepth:DiagnosticsSectionTest.kt:DiagnosticsSectionTest$show</ID>
     <ID>NestedControlFlowDepth:DialogMarginTest.kt:DialogMarginTest$aWrappedDeleteDialogKeepsItsMarginToBothEdges</ID>
     <ID>NestedControlFlowDepth:DialogMarginTest.kt:DialogMarginTest$aWrappedDialogKeepsItsMarginToBothEdges</ID>
@@ -196,8 +182,6 @@
     <ID>NestedControlFlowDepth:InotifyWorkspaceWatcherTest.kt:InotifyWorkspaceWatcherTest$twoFilesWatchedInOneFolderAreEachHeard</ID>
     <ID>NestedControlFlowDepth:KernelIndicatorTest.kt:KernelIndicatorTest$showTopBar</ID>
     <ID>NestedControlFlowDepth:KernelModelProbeDeviceTest.kt:KernelModelProbeDeviceTest$sessionKernelModelArm</ID>
-    <ID>NestedControlFlowDepth:KeyboardRequestProbe.kt:inputTypeAskedBy</ID>
-    <ID>NestedControlFlowDepth:LandingOnAMatchTest.kt:LandingOnAMatchTest$land</ID>
     <ID>NestedControlFlowDepth:LauncherAutoCreateTest.kt:LauncherAutoCreateTest$startApp</ID>
     <ID>NestedControlFlowDepth:LauncherNavigationTest.kt:LauncherNavigationTest$startApp</ID>
     <ID>NestedControlFlowDepth:LauncherScreenTest.kt:LauncherScreenTest$aCardIsASquareAtTheDefaultFontScale</ID>
@@ -217,7 +201,6 @@
     <ID>NestedControlFlowDepth:MainAreaTabSaveTest.kt:MainAreaTabSaveTest$strip</ID>
     <ID>NestedControlFlowDepth:MainAreaTabStripRevealTest.kt:MainAreaTabStripRevealTest$stripAtPhoneWidth</ID>
     <ID>NestedControlFlowDepth:MainAreaTabStripTest.kt:MainAreaTabStripTest$strip</ID>
-    <ID>NestedControlFlowDepth:MarkdownCellFieldTest.kt:MarkdownCellFieldTest$aMarkdownSourceLaysOutLikeARawCellsSource</ID>
     <ID>NestedControlFlowDepth:MarkdownCellTest.kt:MarkdownCellTest$anOpenHeadingsSourceStartsWhereProseDoes</ID>
     <ID>NestedControlFlowDepth:MarkdownCellTest.kt:MarkdownCellTest$tappingALinkFollowsItAndLeavesTheCellRendered</ID>
     <ID>NestedControlFlowDepth:MarkdownCellTest.kt:MarkdownCellTest$tappingBesideALinkStillAsksForTheEditor</ID>
@@ -240,8 +223,6 @@
     <ID>NestedControlFlowDepth:RenameFileDialogTest.kt:RenameFileDialogTest$showDialog</ID>
     <ID>NestedControlFlowDepth:RenameFileDialogTest.kt:RenameFileDialogTest$showNamingDialog</ID>
     <ID>NestedControlFlowDepth:RenamedTabBeneathTest.kt:RenamedTabBeneathTest$startApp</ID>
-    <ID>NestedControlFlowDepth:RichTextImageTest.kt:RichTextImageTest$show</ID>
-    <ID>NestedControlFlowDepth:RichTextImageTest.kt:RichTextImageTest$showBlocksFromWorkspace</ID>
     <ID>NestedControlFlowDepth:RunningPanelGlyphFontScaleTest.kt:RunningPanelGlyphFontScaleTest$showPanel</ID>
     <ID>NestedControlFlowDepth:RunningSidePanelFontScaleTest.kt:RunningSidePanelFontScaleTest$showOnAPhoneAt2x</ID>
     <ID>NestedControlFlowDepth:RunningSidePanelTest.kt:RunningSidePanelTest$show</ID>
@@ -265,7 +246,6 @@
     <ID>NestedControlFlowDepth:SidePanelRailFocusRingTest.kt:SidePanelRailFocusRingTest$showRail</ID>
     <ID>NestedControlFlowDepth:SidePanelRailTest.kt:SidePanelRailTest$aRailTooShortForItsItemsKeepsTheFootReachable</ID>
     <ID>NestedControlFlowDepth:SidePanelRailTest.kt:SidePanelRailTest$show</ID>
-    <ID>NestedControlFlowDepth:SignatureHelpPopupTest.kt:SignatureHelpPopupTest$setContent</ID>
     <ID>NestedControlFlowDepth:SpaceSettingsDialogDefaultKernelTest.kt:SpaceSettingsDialogDefaultKernelTest$show</ID>
     <ID>NestedControlFlowDepth:SpaceSettingsDialogEnvironmentsTest.kt:SpaceSettingsDialogEnvironmentsTest$show</ID>
     <ID>NestedControlFlowDepth:SpaceSettingsDialogHarnessesTest.kt:SpaceSettingsDialogHarnessesTest$show</ID>
@@ -281,7 +261,6 @@
     <ID>NestedControlFlowDepth:StdioLanguageServerDeviceTest.kt:StdioLanguageServerDeviceTest$rangeFormattingOnSloppySpacing_answersAutopep8sWholeDocumentEdit</ID>
     <ID>NestedControlFlowDepth:StdioLanguageServerDeviceTest.kt:StdioLanguageServerDeviceTest$renameOnACallSite_answersTheWholeDocumentEdit</ID>
     <ID>NestedControlFlowDepth:StdioLanguageServerDeviceTest.kt:StdioLanguageServerDeviceTest$thePortDrivesARealPylspSession</ID>
-    <ID>NestedControlFlowDepth:SymbolInfoPopupTest.kt:SymbolInfoPopupTest$setContent</ID>
     <ID>NestedControlFlowDepth:SymbolRowTest.kt:SymbolRowTest$aKeyTypesIntoAMarkdownCellToo</ID>
     <ID>NestedControlFlowDepth:SymbolRowTest.kt:SymbolRowTest$showFieldAndRow</ID>
     <ID>NestedControlFlowDepth:SymbolRowTest.kt:SymbolRowTest$theRowTypesEveryCharacterInTheSet</ID>
@@ -318,7 +297,6 @@
     <ID>NestedControlFlowDepth:WindowKeyRowTest.kt:WindowKeyRowTest$aRowPublishedFromANarrowPaneSpansTheWindow</ID>
     <ID>NestedControlFlowDepth:WindowKeyRowTest.kt:WindowKeyRowTest$theRowGoesWhenItsPublisherLeaves</ID>
     <ID>NestedControlFlowDepth:WindowKeyRowTest.kt:WindowKeyRowTest$withoutAHostTheRowIsDrawnWhereItWasPublished</ID>
-    <ID>NestedControlFlowDepth:WorkspaceLinksFollowedTest.kt:WorkspaceLinksFollowedTest$showCell</ID>
     <ID>NoAbbreviatedNames:DockerFrontDeviceTest.kt:DockerFrontDeviceTest$args</ID>
     <ID>NoAbbreviatedNames:KernelRegisterDeviceTest.kt:KernelRegisterDeviceTest$noArgs</ID>
     <ID>NoAbbreviatedNames:LspStdioSession.kt:LspStdioSession$paramsAndMethod</ID>

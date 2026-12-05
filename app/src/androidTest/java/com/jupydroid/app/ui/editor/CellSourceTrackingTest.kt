@@ -1,6 +1,7 @@
 package com.jupydroid.app.ui.editor
 
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -111,10 +112,7 @@ class CellSourceTrackingTest {
     var asMarkdown by mutableStateOf(false)
     compose.setThemedContent {
       adoptRewrittenSource(state, source, revision)
-      when (asMarkdown) {
-        true -> MarkdownCellField(state = state, onSourceEdited = {})
-        false -> CodeCellField(state = state, onSourceEdited = {})
-      }
+      AdoptedField(asMarkdown)
     }
 
     compose.runOnUiThread {
@@ -125,6 +123,15 @@ class CellSourceTrackingTest {
     compose.waitForIdle()
 
     compose.runOnIdle { assertEquals("## first", state.text.toString()) }
+  }
+
+  /** The same cell's text shown as markdown or as code - the field over it changes, the state does not. */
+  @Composable
+  private fun AdoptedField(asMarkdown: Boolean) {
+    when (asMarkdown) {
+      true -> MarkdownCellField(state = state, onSourceEdited = {})
+      false -> CodeCellField(state = state, onSourceEdited = {})
+    }
   }
 
   private fun showField() {

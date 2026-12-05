@@ -2,6 +2,7 @@ package com.jupydroid.app.ui.editor
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
@@ -67,9 +68,15 @@ class CodeCellFieldMagicTest {
 
   private fun showCell(source: String) {
     compose.setThemedContent(darkTheme = true) {
-      Box(Modifier.testTag(CELL_BOX)) {
-        CodeCellField(state = rememberTextFieldState(source), onSourceEdited = {})
-      }
+      TaggedCellField(source)
+    }
+  }
+
+  /** The field on the surface the pixel scan reads, tagged so the capture is the cell and nothing else. */
+  @Composable
+  private fun TaggedCellField(source: String) {
+    Box(Modifier.testTag(CELL_BOX)) {
+      CodeCellField(state = rememberTextFieldState(source), onSourceEdited = {})
     }
   }
 

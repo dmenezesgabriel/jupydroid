@@ -78,12 +78,7 @@ class CellEditorBoxTest {
     compose.setThemedContent(darkTheme = true) {
       when (bordered) {
         true -> BoxedField(editing = true)
-        false -> Box(
-          Modifier
-            .fillMaxWidth()
-            .background(Color.Black, MaterialTheme.shapes.small)
-            .padding(Spacing.sm),
-        ) { Box(Modifier.testTag(CONTENT).fillMaxWidth().height(FIELD_HEIGHT)) }
+        false -> UnborderedField()
       }
     }
     val plain = compose.onNodeWithTag(CONTENT).getUnclippedBoundsInRoot().left
@@ -106,6 +101,17 @@ class CellEditorBoxTest {
     Box(Modifier.testTag(BOX).fillMaxWidth().cellEditorBox(editing)) {
       Box(Modifier.testTag(CONTENT).fillMaxWidth().height(FIELD_HEIGHT))
     }
+  }
+
+  /** The same content box without the border `cellEditorBox` draws - the layout the border must not move. */
+  @Composable
+  private fun UnborderedField() {
+    Box(
+      Modifier
+        .fillMaxWidth()
+        .background(Color.Black, MaterialTheme.shapes.small)
+        .padding(Spacing.sm),
+    ) { Box(Modifier.testTag(CONTENT).fillMaxWidth().height(FIELD_HEIGHT)) }
   }
 
   private companion object {

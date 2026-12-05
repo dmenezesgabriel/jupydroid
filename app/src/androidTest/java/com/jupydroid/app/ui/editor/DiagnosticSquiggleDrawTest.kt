@@ -4,12 +4,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.captureToImage
@@ -58,8 +60,8 @@ class DiagnosticSquiggleDrawTest {
 
     val image = capture()
     val band = waveBand(image)
-    val errorX = leftmostX(image, band, DarkEditorPalette.diagnosticError)
-    val warningX = leftmostX(image, band, DarkEditorPalette.diagnosticWarning)
+    val errorX = firstX(image, waveRegion(image), DarkEditorPalette.diagnosticError)
+    val warningX = firstX(image, waveRegion(image), DarkEditorPalette.diagnosticWarning)
     assertNotNull(errorX)
     assertNotNull(warningX)
     assertTrue("warning span must paint right of the error span", warningX!! > errorX!!)
@@ -100,17 +102,23 @@ class DiagnosticSquiggleDrawTest {
 
   private fun setContent(text: String = TWO_LINES) {
     compose.setThemedContent(darkTheme = true) {
-      // The surface `cellEditorBox` paints in production (`EditorCell`) - without it the
-      // translucent hint (`0xB3`) composites over the window's own surface and is invisible.
-      Box(modifier = Modifier.width(FIELD_WIDTH).background(DarkEditorPalette.cellBackground).testTag(FIELD_TAG)) {
-        CodeCellField(
-          state = rememberTextFieldState(text),
-          onSourceEdited = {},
-          diagnostics = diagnostics,
-          onGutterTap = {},
-          onGutterLongPress = {},
-        )
-      }
+      SquiggleField(text)
+    }
+  }
+
+  /** The field on the surface `cellEditorBox` paints, with the findings the scan is looking for. */
+  @Composable
+  private fun SquiggleField(text: String) {
+    // The surface `cellEditorBox` paints in production (`EditorCell`) - without it the
+    // translucent hint (`0xB3`) composites over the window's own surface and is invisible.
+    Box(modifier = Modifier.width(FIELD_WIDTH).background(DarkEditorPalette.cellBackground).testTag(FIELD_TAG)) {
+      CodeCellField(
+        state = rememberTextFieldState(text),
+        onSourceEdited = {},
+        diagnostics = diagnostics,
+        onGutterTap = {},
+        onGutterLongPress = {},
+      )
     }
   }
 
@@ -134,23 +142,18 @@ class DiagnosticSquiggleDrawTest {
   private fun waveRegion(image: ImageBitmap): Region =
     Region(textLeftPx(), image.width, image.height - WAVE_BAND_PX, image.height)
 
-  /** The leftmost x inside the text-side wave [band] carrying [colour], or null. */
-  private fun leftmostX(image: ImageBitmap, band: IntRange, colour: Color): Int? {
-    val pixels = image.toPixelMap()
-    for (x in textLeftPx() until image.width) {
-      if (band.any { y -> near(pixels[x, y], colour) }) return x
-    }
-    return null
-  }
-
   /** The leftmost x inside [region] carrying [colour], or null. */
   private fun firstX(image: ImageBitmap, region: Region, colour: Color): Int? {
     val pixels = image.toPixelMap()
     for (x in region.x0 until region.x1) {
-      if ((region.y0 until region.y1).any { y -> near(pixels[x, y], colour) }) return x
+      if (carriesColour(pixels, x, region.y0 until region.y1, colour)) return x
     }
     return null
   }
+
+  /** Whether any pixel at [x] inside [rows] is within the tolerance of [colour]. */
+  private fun carriesColour(pixels: PixelMap, x: Int, rows: IntRange, colour: Color): Boolean =
+    rows.any { y -> near(pixels[x, y], colour) }
 
   /** The horizontal extent [colour] paints inside the text-side wave [band]. */
   private fun colourExtent(image: ImageBitmap, band: IntRange, colour: Color): Int {

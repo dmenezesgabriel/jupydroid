@@ -4,6 +4,7 @@ import android.view.KeyEvent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
@@ -206,26 +207,41 @@ class DiagnosticMarkTapTest {
     boxed: Boolean = false,
   ): TextFieldState {
     val state = TextFieldState(text)
+    val reading = GutterReading(breakpoints, diagnostics, onGutterTap, onGutterLongPress)
     compose.setThemedContent {
-      // The tag sits on the *wrapper*, not the field: the field's own semantics bounds start
-      // where the code does - past the start padding the gutter occupies - while `detectGutterTap`'s
-      // `down.position.x` is measured from the element's own left edge, one gutter width earlier.
-      // Clicks dispatched on the field node therefore land one gutter width right of where they
-      // aimed and miss the gutter entirely; on the wrapper both spaces share one origin and an
-      // offset here is the offset the gesture sees (found live on the tablet).
-      Box(modifier = Modifier.width(width).testTag(FIELD_TAG)) {
-        CodeCellField(
-          state = state,
-          onSourceEdited = {},
-          modifier = boxedFieldModifier(boxed),
-          breakpoints = breakpoints,
-          diagnostics = diagnostics,
-          onGutterTap = onGutterTap,
-          onGutterLongPress = onGutterLongPress,
-        )
-      }
+      DiagnosticField(state, width, reading, boxed)
     }
     return state
+  }
+
+  /** What the field draws beside its text: the breakpoints, the findings and the two gutter gestures. */
+  private data class GutterReading(
+    val breakpoints: List<Breakpoint>,
+    val diagnostics: List<CellDiagnostic>,
+    val onTap: (Int) -> Unit,
+    val onLongPress: (Int) -> Unit,
+  )
+
+  /** The tagged wrapper around the field, which is the space every gesture offset is measured in. */
+  @Composable
+  private fun DiagnosticField(state: TextFieldState, width: Dp, reading: GutterReading, boxed: Boolean) {
+    // The tag sits on the *wrapper*, not the field: the field's own semantics bounds start
+    // where the code does - past the start padding the gutter occupies - while `detectGutterTap`'s
+    // `down.position.x` is measured from the element's own left edge, one gutter width earlier.
+    // Clicks dispatched on the field node therefore land one gutter width right of where they
+    // aimed and miss the gutter entirely; on the wrapper both spaces share one origin and an
+    // offset here is the offset the gesture sees (found live on the tablet).
+    Box(modifier = Modifier.width(width).testTag(FIELD_TAG)) {
+      CodeCellField(
+        state = state,
+        onSourceEdited = {},
+        modifier = boxedFieldModifier(boxed),
+        breakpoints = reading.breakpoints,
+        diagnostics = reading.diagnostics,
+        onGutterTap = reading.onTap,
+        onGutterLongPress = reading.onLongPress,
+      )
+    }
   }
 
   /** The row's own height - the wrapper is the field's height, and the fixture is two lines. */

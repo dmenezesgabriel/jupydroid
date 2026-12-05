@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -116,18 +117,7 @@ class CellOutputsViewTest {
   @Test
   fun oneOutputLineIsAsTallAsALineOfCode() {
     compose.setThemedContent {
-      Box {
-        CellOutputs(
-          outputs = listOf(oneLine()),
-          hidden = false,
-          scrolled = false,
-          search = emptyList(),
-          onExpand = {},
-          inputRequest = null,
-          onAnswerInput = {},
-        )
-        Text(text = "one line", style = codeTextStyle(), modifier = Modifier.testTag(CODE_LINE))
-      }
+      OutputBesideCodeLine(oneLine(), "one line")
     }
 
     assertEquals(
@@ -172,18 +162,7 @@ class CellOutputsViewTest {
   fun aLongOutputDrawnWholeIsAsTallAsOneText() {
     val stream = linesOfOutput(CHUNKED)
     compose.setThemedContent {
-      Box {
-        CellOutputs(
-          outputs = listOf(stream),
-          hidden = false,
-          scrolled = false,
-          search = emptyList(),
-          onExpand = {},
-          inputRequest = null,
-          onAnswerInput = {},
-        )
-        Text(text = stream.text, style = codeTextStyle(), modifier = Modifier.testTag(CODE_LINE))
-      }
+      OutputBesideCodeLine(stream, stream.text)
     }
     compose.onNodeWithContentDescription("${CHUNKED - OUTPUT_LINE_LIMIT} lines hidden").performClick()
 
@@ -365,18 +344,41 @@ class CellOutputsViewTest {
   ) {
     compose.setThemedContent {
       CompositionLocalProvider(LocalUriHandler provides links) {
-        Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-          CellOutputs(
-            outputs = outputs,
-            hidden = false,
-            scrolled = scrolled,
-            search = search(),
-            onExpand = {},
-            inputRequest = null,
-            onAnswerInput = {},
-          )
-        }
+        ScrollingOutputs(outputs, scrolled, search)
       }
+    }
+  }
+
+  /** The cell's outputs in the scrolling column the editor's cell list puts them in. */
+  @Composable
+  private fun ScrollingOutputs(outputs: List<CellOutput>, scrolled: Boolean, search: () -> List<CellSearchHighlight>) {
+    Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+      CellOutputs(
+        outputs = outputs,
+        hidden = false,
+        scrolled = scrolled,
+        search = search(),
+        onExpand = {},
+        inputRequest = null,
+        onAnswerInput = {},
+      )
+    }
+  }
+
+  /** One output drawn beside the single line of code it is claimed to be as tall as. */
+  @Composable
+  private fun OutputBesideCodeLine(output: CellOutput, text: String) {
+    Box {
+      CellOutputs(
+        outputs = listOf(output),
+        hidden = false,
+        scrolled = false,
+        search = emptyList(),
+        onExpand = {},
+        inputRequest = null,
+        onAnswerInput = {},
+      )
+      Text(text = text, style = codeTextStyle(), modifier = Modifier.testTag(CODE_LINE))
     }
   }
 

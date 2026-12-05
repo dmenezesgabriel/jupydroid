@@ -167,9 +167,21 @@ removes the last of them.
   every fixture repeats, and every site whose overrun is only that stack flattens to the allowed
   depth. The wrapper is applied once because it is one environment, not 56 one-use private
   composables each naming the same two lines.
-- [ ] T13b — `app/src/androidTest` `ui/editor`, the residue the fixture cannot flatten: the sites
-  whose nesting is a decision (`when`, `forEach`, `waitUntil`, nested key lambdas) or a tree a
-  wrapper cannot shorten, each a named private `@Composable` or helper.
+- [x] T13b1 — `app/src/androidTest` `ui/editor`, the fixtures and measurement helpers the theme
+  fixture cannot flatten (22 findings, 17 files): `AppendedCellRevealTest`, `BreakpointGutterTapTest`,
+  `CellEditorBoxTest`, `CellOutputImageTest`, `CellOutputsViewTest` (3), `CellSourceTrackingTest`,
+  `CodeCellFieldMagicTest`, `CompletionPopupAnchorTest`, `DiagnosticMarkTapTest`,
+  `DiagnosticSquiggleDrawTest` (3), `KeyboardRequestProbe`, `LandingOnAMatchTest`,
+  `MarkdownCellFieldTest`, `RichTextImageTest` (2), `SignatureHelpPopupTest`, `SymbolInfoPopupTest`,
+  `WorkspaceLinksFollowedTest`. Each file's frame becomes a named private `@Composable`, and each
+  scan a named predicate.
+- [ ] T13b2 — `app/src/androidTest` `ui/editor`, the tests that compose their own frame inline
+  (22 findings, 12 files): `AddCellFooterTest`, `CellHeaderTest` (5), `CellTypeControlTest`,
+  `CodeCellFieldFontSizeTest`, `CodeCellFieldNameTest`, `CodeCellFieldWrapTest`,
+  `EditorCloseGateTest`, `KernelIndicatorTest`, `MarkdownCellTest` (4), `NotebookBreadcrumbTest`,
+  `NotebookLetterKeyTest` (2), `SymbolRowTest` (3). Each arrangement becomes a named private
+  `@Composable` whose callbacks are parameters; the two Ctrl+Shift key sites use
+  `withKeysDown(listOf(...))`.
 - [ ] T14 — `app/src/androidTest` shell, console, spaces, fileeditor, settings (80).
 - [ ] T15 — `app/src/androidTest` data/space, root, theme and the remaining screen tests (86).
 - [ ] T16 — Extension test sources: `extensions/ai` (31), `extension-api` (1), `extensions/git` (2).

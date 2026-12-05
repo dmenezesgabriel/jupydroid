@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.Modifier
@@ -153,18 +154,30 @@ class SymbolInfoPopupTest {
   ): TextFieldState {
     lateinit var field: TextFieldState
     compose.setThemedContent {
-      Box(modifier = Modifier.width(FIELD_WIDTH).testTag(FIELD_TAG)) {
-        field = rememberTextFieldState(CODE)
-        CodeCellField(
-          state = field,
-          onSourceEdited = {},
-          modifier = boxedFieldModifier(boxed),
-          hoverAt = hoverAt,
-          symbolAsk = symbolAsk.intValue,
-        )
-      }
+      SymbolField(symbolAsk.intValue, boxed, hoverAt) { field = it }
     }
     return field
+  }
+
+  /** The field on the surface the popup is read over, holding the ask that opens it. */
+  @Composable
+  private fun SymbolField(
+    symbolAsk: Int,
+    boxed: Boolean,
+    hoverAt: suspend (code: String, cursorOffset: Int) -> LanguageHover?,
+    onField: (TextFieldState) -> Unit,
+  ) {
+    Box(modifier = Modifier.width(FIELD_WIDTH).testTag(FIELD_TAG)) {
+      val field = rememberTextFieldState(CODE)
+      onField(field)
+      CodeCellField(
+        state = field,
+        onSourceEdited = {},
+        modifier = boxedFieldModifier(boxed),
+        hoverAt = hoverAt,
+        symbolAsk = symbolAsk,
+      )
+    }
   }
 
   private companion object {

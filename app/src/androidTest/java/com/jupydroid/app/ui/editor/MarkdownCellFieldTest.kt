@@ -3,6 +3,7 @@ package com.jupydroid.app.ui.editor
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
@@ -87,18 +88,7 @@ class MarkdownCellFieldTest {
   @Test
   fun aMarkdownSourceLaysOutLikeARawCellsSource() {
     compose.setThemedContent {
-      Column(modifier = Modifier.width(FIELD_WIDTH)) {
-        MarkdownCellField(
-          state = rememberTextFieldState(THREE_LINES),
-          onSourceEdited = {},
-          modifier = Modifier.testTag(MARKDOWN_FIELD),
-        )
-        RawCellField(
-          state = rememberTextFieldState(THREE_LINES),
-          onSourceEdited = {},
-          modifier = Modifier.testTag(RAW_FIELD),
-        )
-      }
+      MarkdownAndRawFields()
     }
 
     assertEquals(
@@ -106,6 +96,23 @@ class MarkdownCellFieldTest {
       compose.onNodeWithTag(MARKDOWN_FIELD).getUnclippedBoundsInRoot().height.value,
       HALF_A_PIXEL,
     )
+  }
+
+  /** The two editors over the same three lines, side by side in the width neither wraps at. */
+  @Composable
+  private fun MarkdownAndRawFields() {
+    Column(modifier = Modifier.width(FIELD_WIDTH)) {
+      MarkdownCellField(
+        state = rememberTextFieldState(THREE_LINES),
+        onSourceEdited = {},
+        modifier = Modifier.testTag(MARKDOWN_FIELD),
+      )
+      RawCellField(
+        state = rememberTextFieldState(THREE_LINES),
+        onSourceEdited = {},
+        modifier = Modifier.testTag(RAW_FIELD),
+      )
+    }
   }
 
   private companion object {

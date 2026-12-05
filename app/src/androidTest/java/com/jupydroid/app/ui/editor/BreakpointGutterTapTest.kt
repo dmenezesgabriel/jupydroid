@@ -3,6 +3,7 @@ package com.jupydroid.app.ui.editor
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
@@ -136,16 +137,27 @@ class BreakpointGutterTapTest {
     onGutterLongPress: (Int) -> Unit = {},
   ) {
     compose.setThemedContent {
-      Box(modifier = Modifier.width(FIELD_WIDTH)) {
-        CodeCellField(
-          state = rememberTextFieldState(text),
-          onSourceEdited = {},
-          breakpoints = breakpoints,
-          onGutterTap = onGutterTap,
-          onGutterLongPress = onGutterLongPress,
-          modifier = Modifier.testTag(FIELD_TAG),
-        )
-      }
+      BreakpointField(text, breakpoints, onGutterTap, onGutterLongPress)
+    }
+  }
+
+  /** The field whose gutter the taps are aimed at, with the readings it hands back. */
+  @Composable
+  private fun BreakpointField(
+    text: String,
+    breakpoints: List<Breakpoint>,
+    onGutterTap: (Int) -> Unit,
+    onGutterLongPress: (Int) -> Unit,
+  ) {
+    Box(modifier = Modifier.width(FIELD_WIDTH)) {
+      CodeCellField(
+        state = rememberTextFieldState(text),
+        onSourceEdited = {},
+        breakpoints = breakpoints,
+        onGutterTap = onGutterTap,
+        onGutterLongPress = onGutterLongPress,
+        modifier = Modifier.testTag(FIELD_TAG),
+      )
     }
   }
 

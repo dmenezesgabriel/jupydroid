@@ -30,7 +30,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jupydroid.app.domain.port.LanguageParameter
 import com.jupydroid.app.domain.port.LanguageSignature
 import com.jupydroid.app.domain.port.LanguageSignatureHelp
-import com.jupydroid.app.theme.JupydroidTheme
+import com.jupydroid.app.ui.setThemedContent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -264,11 +264,9 @@ class SignatureHelpPopupTest {
   ): TextFieldState {
     wearTheAppsWindow()
     lateinit var field: TextFieldState
-    compose.setContent {
+    compose.setThemedContent {
       keyboard = LocalSoftwareKeyboardController.current
-      JupydroidTheme {
-        signatureHelpField(boxed, signatureHelpAt) { field = it }
-      }
+      signatureHelpField(boxed, signatureHelpAt) { field = it }
     }
     return field
   }
