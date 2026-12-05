@@ -22,10 +22,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
+import java.lang.management.ManagementFactory
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
-import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
 /**
@@ -337,8 +338,8 @@ class NotebookHistoryTest {
    * reset arrives in that window, and the cell the reset's focus moved to must stay untouched.
    *
    * A reset cannot return while the write is under way: the monitor the generation is checked under
-   * is the one that makes the pair one step. The one-second wait is only the red measurement - on the
-   * green path the reset is blocked until the write gate opens.
+   * is the one that makes the pair one step. The proof is the reset thread's own state - seen parked
+   * on that monitor while the write is held - never a wait for a duration, which measures the host.
    */
   @Test
   fun aResetDuringTheWriteCannotMoveItIntoTheNextCell() = walkWhileResetArrives()
@@ -363,19 +364,15 @@ class NotebookHistoryTest {
 
   /** The window itself: the walk is in `into`, and the reset must wait for it rather than move it. */
   private fun driveResetDuringTheWrite(walk: NotebookHistory, gate: GatedWrite) {
-    assertTrue("the walk never reached the write", gate.awaitWriteStarted())
+    gate.awaitWriteStarted()
     val reset = gate.startReset(walk)
     try {
-      assertFalse(
-        "a reset returned while the walk was still writing, so the entry can land in the next cell",
-        gate.resetReturnedBeforeTheWrite(),
-      )
+      gate.awaitResetParkedOnTheHistoryMonitor(reset)
     } finally {
       gate.releaseWrite()
     }
-    assertTrue("the reset never finished", gate.awaitResetFinished())
-    assertTrue("the write never finished", gate.awaitWriteFinished())
-    reset.join(RESET_JOIN_MILLIS)
+    gate.awaitWriteFinished()
+    reset.join()
   }
 
   // --- the doubles -------------------------------------------------------------------------
@@ -465,40 +462,62 @@ class NotebookHistoryTest {
   /**
    * A cell write held open, so a reset can arrive between the generation check and the write.
    *
-   * [write] is the caller's `into`: it signals that the walk reached the field, waits for the test
-   * to let it proceed, then resolves the focused cell at that moment - the behaviour of
-   * `FocusedCellInput.replaceAll`, which reads whichever field is attached when it runs.
-   * [startReset] models the cell change in the order the screen makes it (`cellFocusChanged`):
-   * `reset()` first, then focus in the other cell.
+   * [write] is the caller's `into`: it records the thread that holds the history's monitor, signals
+   * that the walk reached the field, waits for the test to let it proceed, then resolves the focused
+   * cell at that moment - the behaviour of `FocusedCellInput.replaceAll`, which reads whichever field
+   * is attached when it runs. [startReset] models the cell change in the order the screen makes it
+   * (`cellFocusChanged`): `reset()` first, then focus in the other cell.
    */
   private class GatedWrite {
     private val entered = CountDownLatch(1)
     private val mayProceed = CountDownLatch(1)
     private val writeFinished = CountDownLatch(1)
-    private val resetFinished = CountDownLatch(1)
     private var focusedCell = "first"
     private val cells = mutableMapOf<String, String>()
 
+    /** The thread inside [write]'s `into`, which is the thread holding the history's monitor. */
+    @Volatile private var writingOn: Thread? = null
+
     fun write(entry: String) {
+      writingOn = Thread.currentThread()
       entered.countDown()
       mayProceed.await()
       cells[focusedCell] = entry
       writeFinished.countDown()
     }
 
-    fun awaitWriteStarted(): Boolean = entered.await(AWAIT_MILLIS, TimeUnit.MILLISECONDS)
+    fun awaitWriteStarted() = entered.await()
 
     fun startReset(history: NotebookHistory): Thread = thread {
       history.reset()
       focusedCell = "second"
-      resetFinished.countDown()
     }
 
-    fun resetReturnedBeforeTheWrite(): Boolean = resetFinished.await(RED_WAIT_MILLIS, TimeUnit.MILLISECONDS)
+    /**
+     * Polls the platform's record of the reset thread until it is parked on the monitor the walk
+     * holds. A reset that returns instead is the defect: its thread is gone before it ever blocked,
+     * which an earlier one-second wait used to guess at and could miss on a loaded host.
+     *
+     * `getId()` rather than JDK 19's `threadId()`: the unit-test worker runs on Java 17, where it is
+     * the same value.
+     */
+    @Suppress("DEPRECATION")
+    fun awaitResetParkedOnTheHistoryMonitor(reset: Thread) {
+      val walk = checkNotNull(writingOn) { "the write never started" }
+      val threads = ManagementFactory.getThreadMXBean()
+      val pollUntil = threads.currentThreadCpuTime + PARK_CPU_BUDGET_NANOS
+      while (threads.currentThreadCpuTime < pollUntil) {
+        val observed = threads.getThreadInfo(reset.id) ?: throw AssertionError(
+          "the reset returned while the walk still held the write, so the entry can land in the next cell",
+        )
+        val parked = observed.threadState == Thread.State.BLOCKED && observed.lockOwnerId == walk.id
+        if (parked) return
+        Thread.yield()
+      }
+      fail("the reset neither parked on the history's monitor nor returned; the write and the reset are not one step")
+    }
 
-    fun awaitResetFinished(): Boolean = resetFinished.await(AWAIT_MILLIS, TimeUnit.MILLISECONDS)
-
-    fun awaitWriteFinished(): Boolean = writeFinished.await(AWAIT_MILLIS, TimeUnit.MILLISECONDS)
+    fun awaitWriteFinished() = writeFinished.await()
 
     fun releaseWrite() {
       mayProceed.countDown()
@@ -514,12 +533,10 @@ class NotebookHistoryTest {
     /** One tap onto the newest entry, then ten more - the eleventh runs off the first batch of ten. */
     const val WALKS_PAST_THE_FIRST_BATCH = 11
 
-    /** Bounds a hung walk, write or reset; every one of them finishes in milliseconds when green. */
-    const val AWAIT_MILLIS = 5_000L
-
-    /** How long the old ordering is given to let `reset()` return; it did so at once. */
-    const val RED_WAIT_MILLIS = 1_000L
-
-    const val RESET_JOIN_MILLIS = 5_000L
+    /**
+     * Bounds the state poll by this thread's CPU time, never the host's wall clock; the pass
+     * condition is the observed state, and this only turns a hang into a failure.
+     */
+    const val PARK_CPU_BUDGET_NANOS = 5_000_000_000L
   }
 }
