@@ -23,6 +23,13 @@ agreement rather than two that drift.
   from there — never redefined locally.
 - No code duplication. Extract shared logic into a function/module.
 - Early returns over nested ifs. Max 2 levels of indentation.
+- One link per expression chain: at most one `.`/`?.` — ask the neighbour for
+  the outcome. A package or type head (`kotlin.collections.listOf`,
+  `LocalFoo.current`) is qualification, and a chain a `builderTypes` entry
+  heads is a fluent builder (`config/detekt/detekt.yml`).
+- No abbreviated tokens in declared names — spell the name out (`args` →
+  `arguments`). The enforced dictionary lives in `config/detekt/detekt.yml`;
+  the domain's own vocabulary (`KernelSpec`, `env`) is not an abbreviation.
 - Exception messages must include the offending value and expected shape.
 
 ## Comments
@@ -102,8 +109,9 @@ is skipped "for speed". A step is only finished when all of them hold.
   **arm64 tablet** (`SM-X216B`): only arm64 ships a rootfs, so on the x86_64 `dev36`
   emulator `MainActivity` falls back to `FakeKernelGateway`, which echoes the cell's
   source back as its output. A flow that runs a cell there proves nothing about the
-  kernel and can go green while the kernel has never started. The emulator is fine
-  for anything that does not run a cell.
+  kernel and can go green while the kernel has never started. The tablet is the
+  verification device: the emulator is a fallback for flows that run no cell, only
+  while the tablet is unreachable — the step-closing flow always runs on the tablet.
 - Capture **screenshots, snapshots and logs** of every flow into
   `evidence/<step>/`. `maestro.log` (and `logcat` where the step touches a process
   or the runtime) counts as evidence, not just PNGs.
@@ -113,8 +121,11 @@ is skipped "for speed". A step is only finished when all of them hold.
   whole device's log: home Wi-Fi BSSID/SSID, push tokens, other apps. The commit body names the
   flow and quotes the lines it relies on. A result someone must rerun ships as a tested script,
   and a frame a test asserts on is a fixture in `scripts/testdata/`.
-- **Look at the screenshots.** More than one flow in this repo's history has gone
-  green against the wrong thing; a green log is only half the evidence.
+- **Look at the screenshots — actually render them.** More than one flow in this
+  repo's history has gone green against the wrong thing; a green log is only half
+  the evidence. Shipping a screen requires the captures be viewed, not just
+  asserted non-blank; a session whose tools cannot render an image must say so in
+  the evidence and may not claim the visual check.
 - Unit tests alone are never sufficient to close a step.
 - **Two exceptions, and they are named:** an `AUD-NNN` audit item ships a measurement rather than a
   screen, so it runs no flow and closes on the command that reproduces what it measured
@@ -129,8 +140,12 @@ is skipped "for speed". A step is only finished when all of them hold.
   dependencies had been declared since Step 1. `CellHeaderTest` is the first, and
   earns it: whether there is something *visible to press* is not a question any
   JVM test can answer.
-- Run with `./gradlew :app:connectedDebugAndroidTest`; the emulator is enough,
-  since UI needs no Space runtime.
+- Build with `./gradlew :app:assembleDebug :app:assembleDebugAndroidTest` and run with
+  `ANDROID_SERIAL=<serial> scripts/instrumented-suite-driver.sh` (which installs with
+  `adb install -r` and runs `am instrument -w`, [ADR-0159](docs/adr/0159-the-instrumented-suite-is-closed-by-shards-on-one-build.md)).
+  The emulator is enough for UI tests, since UI needs no Space runtime. Never run
+  `connectedDebugAndroidTest` while a physical tablet is attached: AGP uninstalls the app from
+  every attached device and wipes its Spaces (`gradle/physical-device-guard.gradle.kts` refuses it).
 
 ### 3. Evidence-gated progression
 - A step is NOT complete — and the next step does NOT start — until:
@@ -147,6 +162,12 @@ is skipped "for speed". A step is only finished when all of them hold.
 - No hacks to force a test or build green. If a simpler approach exists, take it
   and say so.
 - Touch only what the task requires; leave pre-existing code alone unless asked.
+- **Native first.** Prefer the platform's real mechanism over shims, mocks, stubs
+  and patches — every time. A shim/interposer/patch is admissible only when
+  measurement proves the native path cannot exist on this Android/Proot stack
+  (as the sem_open interposers do), and then it must be the smallest measured
+  substitute, documented with the proof, never a convenience. Mocks live in
+  tests only, never in shipped code.
 
 ### 5. Formatting and linting are mandatory (automatic)
 - Wired into the Gradle build so they cannot be skipped:
@@ -192,7 +213,11 @@ step runs this loop start to finish; no stage is skipped or reordered.
 4. **Interact with the real app.** Maestro flows on the device rule 2 names:
    screenshots, snapshots and logs into the local `evidence/<step>/` (ADR-0132).
 5. **Commit semantically and atomically.** One coherent change per commit,
-   conventional-commit subject. No complex git, no reverts, no rewriting
+   conventional-commit subject. A `feat`, `fix` or `perf` subject is a line of the
+   published changelog — write a short description of the change for a release
+   reader, never a backlog id (`JD-`, `OPS-`, `AUD-`, `GAP-`); commitlint's
+   `subject-no-ephemeral-ids` enforces it, and `changelog.exclude_commit_patterns`
+   keeps every other type out of `CHANGELOG.md`. No complex git, no reverts, no rewriting
    history (the one exception, while the repository is private and shared with nobody, is
    `docs/adr/0015-*` and `docs/adr/0133-*`).
    Every commit is fully functional — never broken mid-series. Gate results go in the **commit
@@ -232,12 +257,15 @@ step runs this loop start to finish; no stage is skipped or reordered.
 | CI | the hooks above, verbatim, on every push to `main` and every pull request: `python-gate` for the Python and ShellCheck hooks, `gradle-gate` for the Gradle ones and `assembleDebug`; `commit-messages` on a pull request only, for its commits and its title | `.github/workflows/ci.yml` |
 | duplication gate | no Kotlin block of 150+ tokens is copied, tests included; PMD CPD, which Gradle's PMD plugin does not run | `:app:cpd` in `app/build.gradle.kts` (`cpdTool`, `libs.versions.toml` `pmd`) |
 | maestro-output gate | a post-Run wait must need a kernel | `scripts/check_maestro_output_assertions.py` (+ `_test.py`) |
+| runtime-freshness check | a start leaves only entries stamped after it in a Space's `run/` | `scripts/check_runtime_freshness.py` (+ `_test.py`) |
 | system-ANR clear | a stuck *system* dialog fails no flow but its own | `scripts/clear_system_anr.py` + `scripts/system_anr_dialog.py` (+ `_test.py`) |
 | device-secrets gate | no staged file, test fixtures included, describes the house a device run happened in | `scripts/check_device_secrets.py` (+ `_test.py`); local literals in gitignored `.sensitive-strings.local` |
 | monospace-home gate | what code looks like has one home | `scripts/check_monospace_home.py` (+ `_test.py`) |
 | doc-citations gate | a comment cites what still resolves in a fresh clone | `scripts/check_doc_citations.py` (+ `_test.py`); no allowlist, every file under `app/src/`+`tools/`+`scripts/`+`.maestro/`+each extension module's `src/` read (a notebook by its code cells' comments), an unknown type fails |
 | retired-doc gate | no file names a document ADR-0001 deleted | `scripts/check_retired_doc_citations.py` (+ `_test.py`); the three names, and the eight files whose job is to hold them |
 | evidence-citations gate | no tracked Markdown names a directory under the local `evidence/`; a placeholder or glob passes | `scripts/check_evidence_citations.py` (+ `_test.py`) |
+| backlog-ship gate | at most one open `← next` marker, no PRD left tracked after its item ships, and no row flipped to `shipped` without a PRD in git history | `scripts/check_backlog_ship.py` (+ `_test.py`), `.pre-commit-config.yaml` (`backlog-ship`) |
+| physical-device guard | refuses `connected*AndroidTest` whenever a physical device is attached via `adb`, preventing AGP from wiping Space data and sign-ins | `gradle/physical-device-guard.gradle.kts`, `scripts/physical_device_guard_test.py` |
 | comment scanners | one prose reader per comment syntax, shared by the gates | `scripts/kotlin_source.py` (`//`, `/* */`), `script_source.py` (`#`, docstrings), `xml_source.py` (`<!-- -->`) (+ `_test.py` each) |
 | busybox-seccomp gate | the shell asks Android for no syscall it refuses apps | `scripts/check_busybox_seccomp.py` (+ `_test.py`) |
 | palette-consumers gate | a palette states colours something draws | `scripts/check_palette_consumers.py` (+ `_test.py`) |
@@ -263,12 +291,28 @@ JAVA_HOME=<jdk> ./gradlew \
   :extension-api:ktlintMainSourceSetCheck :extension-api:ktlintTestSourceSetCheck \
   :extensions:git:ktlintMainSourceSetCheck :extensions:git:ktlintTestSourceSetCheck \
   :extensions:ai:ktlintMainSourceSetCheck :extensions:ai:ktlintTestSourceSetCheck \
-  detekt :extension-api:detekt :extensions:git:detekt :extensions:ai:detekt \
+  :detekt-rules:ktlintMainSourceSetCheck :detekt-rules:ktlintTestSourceSetCheck \
+  :call-graph:ktlintMainSourceSetCheck :call-graph:ktlintTestSourceSetCheck \
+  :app:detektDebug :app:detektDebugUnitTest :app:detektDebugAndroidTest \
+  :extension-api:detektDebug :extension-api:detektDebugUnitTest \
+  :extensions:git:detektDebug :extensions:git:detektDebugUnitTest \
+  :extensions:ai:detektDebug :extensions:ai:detektDebugUnitTest \
+  :detekt-rules:detektMain :detekt-rules:detektTest \
+  :call-graph:detektMain :call-graph:detektTest \
   :app:cpd \
   lintDebug :extension-api:lintDebug :extensions:git:lintDebug :extensions:ai:lintDebug \
   testDebugUnitTest :extension-api:testDebugUnitTest :extensions:git:testDebugUnitTest :extensions:ai:testDebugUnitTest \
+  :detekt-rules:test :call-graph:test \
   compileDebugAndroidTestKotlin assembleDebug
 ```
+
+**No aggregate detekt task is in the list.** `detekt` and the `*SourceSet` tasks run
+`--analysis-mode light`, which drops every `RequiresAnalysisApi` rule without a word and never
+reads `src/androidTest`, and they read no module's `detekt-baseline-<compilation>.xml` - so the
+aggregate reports the debt the per-compilation baselines already hold while the gate is green. The
+thirteen `detekt*` tasks above are the ones `.pre-commit-config.yaml`'s `detekt` hook names, and
+`scripts/check_gradle_hook_scope.py` refuses any other detekt token there
+([ADR-0016](docs/adr/0016-name-every-gate-task-explicitly.md)).
 
 **The source sets are named on purpose.** `ktlintCheck` alone is an aggregate over whatever tasks
 the plugin registered, and for months it registered none for Kotlin - so it checked the `.kts`
@@ -354,7 +398,8 @@ devjob git commit -F msg.txt                  # the whole hook gate: one job, on
 devjob ./gradlew testDebugUnitTest
 devjob scripts/<driver>.sh                    # one that starts the emulator or calls Gradle
 nice -n 10 timeout 3600 scripts/<driver>.sh   # one that only drives the external tablet
-DEVJOB_MAX_SEC=7200 devjob ./gradlew connectedDebugAndroidTest
+devjob ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest
+ANDROID_SERIAL=<serial> scripts/instrumented-suite-driver.sh  # installs with -r + am instrument (ADR-0159)
 devjob --status                               # slots in use, jobs running
 ```
 
@@ -372,7 +417,9 @@ devjob --status                               # slots in use, jobs running
 - **Never run Gradle on the host while a device flow runs**, and stop the emulator when its tests are
   done: `dev36` alone is 4 GB and 4 cores (its `config.ini`).
 - `connectedDebugAndroidTest` uninstalls the app from **every** attached device, `ANDROID_SERIAL`
-  or not, so reinstall on the tablet before its next flow.
+  or not, wiping the tablet's Spaces and sign-ins. `gradle/physical-device-guard.gradle.kts`
+  refuses `connected*AndroidTest` whenever a physical device is attached; use
+  `scripts/instrumented-suite-driver.sh` instead (or pass `-PallowConnectedOnPhysicalDevice=true`).
 - A test that bounds time bounds **thread CPU time**, never wall time: on a shared host a wall clock
   measures the neighbours (`StreamFoldTest.aRunawayPrintFoldsInLinearTime`).
 

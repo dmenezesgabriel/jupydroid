@@ -15,7 +15,6 @@ import com.jupydroid.app.domain.port.LanguageServerPort
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -169,9 +168,7 @@ class NotebookFormatTest {
     session.open()
     server.failure = CancellationException("the ask was superseded")
 
-    assertThrows(CancellationException::class.java) {
-      kotlinx.coroutines.runBlocking { format.formatted(cells(), "cell-2", "x=1") }
-    }
+    assertCancelsTheAsk { format.formatted(cells(), "cell-2", "x=1") }
   }
 
   /** cell-1 two lines, a markdown cell owning no block, and cell-2's own two lines. */

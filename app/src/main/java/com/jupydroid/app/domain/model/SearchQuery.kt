@@ -64,7 +64,7 @@ sealed interface CompiledQuery {
  */
 fun SearchQuery.compile(): CompiledQuery {
   if (text.isEmpty()) return CompiledQuery.Empty
-  val pattern = escapedUnlessRegex().let { if (wholeWords) "\\b$it\\b" else it }
+  val pattern = escapedUnlessRegex().let { "\\b$it\\b".takeIf { wholeWords } ?: it }
   return pattern.asSearchRegex(caseSensitive)
 }
 
@@ -87,7 +87,7 @@ private fun String.asSearchRegex(caseSensitive: Boolean): CompiledQuery {
     } catch (invalid: IllegalArgumentException) {
       return CompiledQuery.Invalid("cannot search for /$this/: ${invalid.message}")
     }
-  return if (regex.matchesNothing(this)) CompiledQuery.Empty else CompiledQuery.Matching(regex)
+  return CompiledQuery.Matching(regex).takeUnless { regex.matchesNothing(this) } ?: CompiledQuery.Empty
 }
 
 /**
@@ -113,8 +113,11 @@ private fun Regex.matchesNothing(pattern: String): Boolean =
  * contains `\E` itself**; the reference's escaping has no such seam, and matching its set exactly
  * is also what makes this readable against the line it came from.
  */
-private fun SearchQuery.escapedUnlessRegex(): String =
-  if (useRegex) text else text.map { if (it in ESCAPED) "\\$it" else "$it" }.joinToString("")
+private fun SearchQuery.escapedUnlessRegex(): String {
+  if (useRegex) return text
+  val escaped = text.map { character -> "\\$character".takeIf { character in ESCAPED } ?: "$character" }
+  return escaped.joinToString("")
+}
 
 /** The character class in `parseQuery`'s `replace`, as the set it denotes. */
 private val ESCAPED = "-[]/{}()*+?.\\^\$|".toSet()

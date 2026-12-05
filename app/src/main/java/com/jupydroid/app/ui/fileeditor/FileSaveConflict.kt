@@ -97,8 +97,10 @@ class FileSaveConflict(
  * The refusal marks the file dirty itself, so a cancelled question leaves a document the close
  * gate still asks about.
  */
-internal fun FileEditorUiState.reportingSave(failure: Throwable): FileEditorUiState =
-  if (failure is FileChangedOnDiskException) copy(saveConflict = true, dirty = true) else copy(error = failure.message)
+internal fun FileEditorUiState.reportingSave(failure: Throwable): FileEditorUiState {
+  if (failure is FileChangedOnDiskException) return copy(saveConflict = true, dirty = true)
+  return copy(error = failure.message)
+}
 
 /** The revision is bumped because the field cannot see a changed [FileEditorUiState.text] on its own. */
 private fun FileEditorUiState.revertedTo(onDisk: StampedText): FileEditorUiState =

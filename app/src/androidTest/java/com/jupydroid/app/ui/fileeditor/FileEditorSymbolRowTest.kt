@@ -13,8 +13,8 @@ import com.jupydroid.app.data.disk.DiskWorkspaceFiles
 import com.jupydroid.app.data.disk.DiskWorkspaceRepository
 import com.jupydroid.app.data.fake.FakeEditorSettingsRepository
 import com.jupydroid.app.domain.model.EditorSettings
-import com.jupydroid.app.theme.JupyterDroidTheme
 import com.jupydroid.app.ui.editor.SYMBOL_ROW_TAG
+import com.jupydroid.app.ui.setThemedContent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -77,17 +77,15 @@ class FileEditorSymbolRowTest {
 
   private fun open(path: String, settings: EditorSettings = EditorSettings()) {
     File(temp.root, path).writeText("")
-    compose.setContent {
-      JupyterDroidTheme {
-        FileEditorScreen(
-          path = path,
-          workspaceRepository = DiskWorkspaceRepository(temp.root),
-          workspaceFiles = DiskWorkspaceFiles(temp.root),
-          applicationScope = scope,
-          editorSettingsRepository = FakeEditorSettingsRepository(settings),
-          onBack = {},
-        )
-      }
+    compose.setThemedContent {
+      FileEditorScreen(
+        path = path,
+        workspaceRepository = DiskWorkspaceRepository(temp.root),
+        workspaceFiles = DiskWorkspaceFiles(temp.root),
+        applicationScope = scope,
+        editorSettingsRepository = FakeEditorSettingsRepository(settings),
+        onBack = {},
+      )
     }
     compose.waitUntil(LOAD_TIMEOUT_MILLIS) {
       compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty()

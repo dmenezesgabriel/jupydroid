@@ -60,3 +60,39 @@ appId: com.jupydroid.app
 
 # The card never stole typing: every char it floated over still landed in the cell.
 - assertVisible: "(?s)import os\nos\\.path\\.join\\(a,\\)"
+
+# Killed and relaunched, then asked again: the card draws for a new ask, not as the first half's
+# state. `stopApp` + `launchApp` is a fresh process, and `NotebookSignatureHelp.at` asks only with
+# a kernel session (`session.opened ?: return null`), so the reopened notebook runs its warmup
+# cell before any card can answer. The card is asserted absent first, so frame 06 shows this
+# ask's card and not one the earlier half left behind.
+- stopApp
+- launchApp
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow: open-base-space.yaml
+- tapOn: "Signature Help.ipynb"
+- extendedWaitUntil:
+    # The reopened notebook's first cell, read off its own source: the wait is for the notebook
+    # having loaded, before this half runs anything.
+    # matches-source: rendering the notebook's own first cell is the point here, not a kernel result.
+    visible: ".*lsp_warmup.*"
+    timeout: 15000
+- tapOn: "Run cell"
+- extendedWaitUntil:
+    visible: ".*ran in.*"
+    timeout: 180000
+- takeScreenshot: 05-relaunched-session-reopened
+- assertNotVisible: "Signature help"
+# The warmup cell, emptied and retyped: a fresh `import os` + `os.path.join(` is the ask under
+# the relaunched process, on the real kernel the run above just opened.
+- tapOn: ".*lsp_warmup.*"
+- eraseText
+- inputText: "import os"
+- pressKey: Enter
+- inputText: "os.path.join("
+- extendedWaitUntil:
+    visible: "Signature help"
+    timeout: 60000
+- assertVisible: ".*join\\(path.*"
+- takeScreenshot: 06-the-card-answers-after-a-relaunch

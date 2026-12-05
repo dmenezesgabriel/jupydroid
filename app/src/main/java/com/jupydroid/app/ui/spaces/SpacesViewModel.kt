@@ -88,9 +88,7 @@ class SpacesViewModel(
 
   /** Makes a Space called [name]; the port mints its id and reports the image copy's fraction. */
   fun create(name: String) = act {
-    spaceRepository.create(name) { fraction ->
-      _uiState.update { it.copy(progress = fraction) }
-    }
+    spaceRepository.create(name) { fraction -> _uiState.showCopyProgress(fraction) }
   }
 
   /** Renames the Space [id] to [name]; its directory keeps the id. */
@@ -132,18 +130,8 @@ class SpacesViewModel(
 
   /** Reads the Space [id]'s environments and kernel choices into the state, each as it arrives. */
   private fun readSpaceSettings(id: String) {
-    viewModelScope.launch {
-      _uiState.reportingFailure {
-        val found = spaceEnvironments.environments(id)
-        _uiState.update { it.copy(environments = found) }
-      }
-    }
-    viewModelScope.launch {
-      _uiState.reportingFailure {
-        val listed = stoppedKernelSpecs.specs(spaceWithId(id)).specs
-        _uiState.update { it.copy(kernelChoices = listed) }
-      }
-    }
+    viewModelScope.launch { _uiState.reportingFailure { _uiState.showEnvironments(spaceEnvironments, id) } }
+    viewModelScope.launch { _uiState.reportingFailure { _uiState.showKernelChoices(stoppedKernelSpecs, id) } }
   }
 
   /** Starts the Space [id]'s server; the act lasts until it serves. */
@@ -211,4 +199,21 @@ private suspend fun MutableStateFlow<SpacesPanelState>.reportingFailure(ask: sus
     if (refused is CancellationException) throw refused
     update { it.copy(failure = refused.message) }
   }
+}
+
+/** The in-flight create's copy fraction, as the port reports it. */
+private fun MutableStateFlow<SpacesPanelState>.showCopyProgress(fraction: Float) {
+  update { it.copy(progress = fraction) }
+}
+
+/** Settings' environment list, read off the Space's disk. */
+private suspend fun MutableStateFlow<SpacesPanelState>.showEnvironments(environments: SpaceEnvironments, id: String) {
+  val found = environments.environments(id)
+  update { it.copy(environments = found) }
+}
+
+/** Settings' kernel choices, read off the same disk - the stopped Space's kernelspecs. */
+private suspend fun MutableStateFlow<SpacesPanelState>.showKernelChoices(kernelSpecs: KernelSpecs, id: String) {
+  val choices = kernelSpecs.specs(spaceWithId(id))
+  update { it.copy(kernelChoices = choices.specs) }
 }

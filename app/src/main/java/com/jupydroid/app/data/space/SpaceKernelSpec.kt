@@ -5,10 +5,11 @@ import com.jupydroid.app.domain.model.DEFAULT_KERNEL_DISPLAY_NAME
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.add
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 import java.io.File
 
@@ -70,7 +71,7 @@ object SpaceKernelSpec {
     "import runpy; runpy.run_path('/usr/lib/python3.12/site-packages/$KERNEL_MODULE.py', run_name='__main__')"
 
   /** Where a registered environment's spec goes: `<sys.prefix>/local/share/jupyter`, never the workspace. */
-  private const val ENVIRONMENT_KERNELS_PATH = "usr/local/share/jupyter/kernels"
+  internal const val ENVIRONMENT_KERNELS_PATH = "usr/local/share/jupyter/kernels"
 
   /**
    * The env the default kernel's spec carries, merged over the server's by jupyter_client. The
@@ -89,7 +90,23 @@ object SpaceKernelSpec {
       "/$SPACE_GNU_PKGS_DIR/bin:/$SPACE_PKGS_DIR/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
   )
 
-  /** A venv kernel stays musl: it inherits the server's preloads and handler, needing only faulthandler. */
+  /** The gnu payload's shm-sem interposer, named the way a process in the Space names it. */
+  internal const val GNU_SHM_SEM_SHIM = "usr/lib/aarch64-linux-gnu/libshm_sem_shim.so"
+
+  /**
+   * [DEFAULT_KERNEL_ENV] plus the payload's shm-sem interposer preloaded where it is present -
+   * emptied rather than dangling where absent (the glibc loader warns on every exec over a
+   * missing preload). glibc's `sem_open` publishes its name by an intra-libc `link()` no
+   * preload can reach and Android denies, so `libshm_sem_shim.so` interposes `sem_open` itself
+   * (tools/rootfs/gnu/shm_sem_shim.c).
+   */
+  internal fun gnuKernelEnv(spaceDir: File): Map<String, String> {
+    val shim = File(spaceDir, GNU_SHM_SEM_SHIM)
+    val preload = "/$GNU_SHM_SEM_SHIM".takeIf { shim.isFile }
+    return DEFAULT_KERNEL_ENV + ("LD_PRELOAD" to preload.orEmpty())
+  }
+
+  /** A musl venv kernel stays musl: it inherits the server's preloads and handler, needing only faulthandler. */
   private val ENVIRONMENT_KERNEL_ENV = mapOf("PYTHONFAULTHANDLER" to "1")
 
   /** Written on every launch, so a Space extracted by an older version gets today's argv. */
@@ -97,7 +114,7 @@ object SpaceKernelSpec {
     val kernelJson = File(baseDir, KERNEL_PATH)
     kernelJson.parentFile?.mkdirs()
     kernelJson.writeTextAtomically(
-      kernelSpecJson(listOf(GNU_INTERPRETER, "-m", KERNEL_MODULE), DEFAULT_KERNEL_DISPLAY_NAME, DEFAULT_KERNEL_ENV),
+      kernelSpecJson(listOf(GNU_INTERPRETER, "-m", KERNEL_MODULE), DEFAULT_KERNEL_DISPLAY_NAME, gnuKernelEnv(baseDir)),
     )
   }
 
@@ -105,8 +122,14 @@ object SpaceKernelSpec {
    * Writes the spec [name] into the Space at [spaceDir], starting a kernel under [interpreter] - an
    * environment's own, as a process in the Space names it - so `sys.prefix` is that environment.
    *
+   * [isGnu] picks the kernel's environment: a glibc interpreter gets [gnuKernelEnv], the
+   * glibc half of the refusal split (ADR-0166) - no musl preload may enter it and the tracer
+   * answers its seccomp traps with ENOSYS - while a musl one keeps [ENVIRONMENT_KERNEL_ENV] and
+   * inherits the server's own.
+   *
    * ```
-   * SpaceKernelSpec.installEnvironment(spaceDir, "stats", "/home/jupydroid/envs/stats/bin/python", "Python (stats)")
+   * SpaceKernelSpec.installEnvironment(spaceDir, "stats", "/home/jupydroid/envs/stats/bin/python",
+   *   "Python (stats)", isGnu = false)
    * ```
    */
   suspend fun installEnvironment(
@@ -114,21 +137,32 @@ object SpaceKernelSpec {
     name: String,
     interpreter: String,
     displayName: String,
+    isGnu: Boolean,
     ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
   ) = withContext(ioDispatcher) {
     val kernelJson = File(spaceDir, "$ENVIRONMENT_KERNELS_PATH/$name/kernel.json")
     kernelJson.parentFile?.mkdirs()
     kernelJson.writeTextAtomically(
-      kernelSpecJson(listOf(interpreter, "-c", RUN_KERNEL_MODULE_BY_PATH), displayName, ENVIRONMENT_KERNEL_ENV),
+      kernelSpecJson(
+        listOf(interpreter, "-c", RUN_KERNEL_MODULE_BY_PATH),
+        displayName,
+        environmentFor(isGnu, spaceDir),
+      ),
     )
+  }
+
+  /** A glibc environment's kernel gets the shm-sem preload; a musl one only faulthandler. */
+  private fun environmentFor(isGnu: Boolean, spaceDir: File): Map<String, String> {
+    if (!isGnu) return ENVIRONMENT_KERNEL_ENV
+    return gnuKernelEnv(spaceDir)
   }
 
   private fun kernelSpecJson(launch: List<String>, displayName: String, env: Map<String, String>): String =
     buildJsonObject {
-      putJsonArray("argv") { (launch + listOf("-f", "{connection_file}", KERNEL_LOG_LEVEL)).forEach(::add) }
+      put("argv", JsonArray((launch + listOf("-f", "{connection_file}", KERNEL_LOG_LEVEL)).map { JsonPrimitive(it) }))
       put("display_name", displayName)
       put("language", "python")
-      putJsonObject("env") { env.forEach { (name, value) -> put(name, value) } }
+      put("env", JsonObject(env.mapValues { JsonPrimitive(it.value) }))
       putJsonObject("metadata") { put("debugger", true) }
     }.toString()
 }

@@ -36,7 +36,7 @@ import com.jupydroid.app.domain.model.EditorSettings
 import com.jupydroid.app.domain.model.Notebook
 import com.jupydroid.app.mainAreaTabs
 import com.jupydroid.app.orderedAsOpened
-import com.jupydroid.app.theme.JupyterDroidTheme
+import com.jupydroid.app.theme.JupydroidTheme
 import com.jupydroid.app.ui.shell.TabbedDocumentPane
 import com.jupydroid.app.ui.shell.rememberMainAreaCloseGate
 import kotlinx.coroutines.CoroutineScope
@@ -175,7 +175,7 @@ class EditorCloseGateTest {
         editorSettings = FakeEditorSettingsRepository(EditorSettings(autosaveEnabled = false)),
         openDocuments = open,
       )
-    compose.setContent { EditorScreenUnderTest(viewModel) }
+    compose.setContent { EditorScreenUnderTest(viewModel, onBack = { left += 1 }) }
     compose.waitUntil(LOAD_TIMEOUT_MILLIS) { viewModel.uiState.value.cells.isNotEmpty() }
   }
 
@@ -185,8 +185,12 @@ class EditorCloseGateTest {
    * reaches `closeTab` exactly as it does in `MainNavigation`.
    */
   @Composable
-  private fun EditorScreenUnderTest(viewModel: EditorViewModel) {
-    JupyterDroidTheme {
+  private fun EditorScreenUnderTest(
+    viewModel: EditorViewModel,
+    onBack: () -> Unit,
+    onGoToFolder: (String) -> Unit = {},
+  ) {
+    JupydroidTheme {
       val order = remember { mutableStateListOf<NavKey>() }
       val tabs = backStack.mainAreaTabs().orderedAsOpened(order)
       LaunchedEffect(tabs) {
@@ -225,8 +229,8 @@ class EditorCloseGateTest {
           notebookCells = OpenNotebookCells(),
           onShowDebugger = null,
           twoPane = false,
-          onGoToFolder = {},
-          onBack = { left += 1 },
+          onGoToFolder = onGoToFolder,
+          onBack = onBack,
           viewModel = viewModel,
         )
       }

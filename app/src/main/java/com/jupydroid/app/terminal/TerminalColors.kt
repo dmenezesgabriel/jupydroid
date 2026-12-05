@@ -78,17 +78,16 @@ class TerminalColors(private var palette: TerminalPalette, private val notices: 
      * `Int`. `TerminalColorsTest.aSpecThatNamesNoColourIsRefused` pins each.
      */
     fun parse(spec: String): Int {
-      val (skipInitial, skipBetween) = when {
-        spec.startsWith(HEX_PREFIX) -> HEX_PREFIX.length to 0
-        spec.startsWith(RGB_PREFIX) -> RGB_PREFIX.length to 1
-        else -> return PARSE_FAILED
-      }
+      val notation = NOTATIONS.firstOrNull { (prefix, _) -> spec.startsWith(prefix) } ?: return PARSE_FAILED
+      val (prefix, skipBetween) = notation
+      return colourIn(spec, prefix.length, skipBetween)
+    }
+
+    /** The channels of [spec], or [PARSE_FAILED] when the digits do not divide into three channels. */
+    private fun colourIn(spec: String, skipInitial: Int, skipBetween: Int): Int {
       val digits = spec.length - skipInitial - 2 * skipBetween
-      return if (digits <= 0 || digits % CHANNELS != 0) {
-        PARSE_FAILED
-      } else {
-        channels(spec, skipInitial, skipBetween, digits / CHANNELS)
-      }
+      if (digits <= 0 || digits % CHANNELS != 0) return PARSE_FAILED
+      return channels(spec, skipInitial, skipBetween, digits / CHANNELS)
     }
 
     /**
@@ -110,6 +109,10 @@ class TerminalColors(private var palette: TerminalPalette, private val notices: 
 
     private const val HEX_PREFIX = "#"
     private const val RGB_PREFIX = "rgb:"
+
+    /** XParseColor's two numeric forms, and how many separators sit between their channels. */
+    private val NOTATIONS = listOf(HEX_PREFIX to 0, RGB_PREFIX to 1)
+
     private const val CHANNELS = 3
     private const val BITS_PER_CHANNEL = 8
     private const val BITS_PER_HEX_DIGIT = 4

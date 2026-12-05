@@ -20,7 +20,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.jupydroid.app.data.fake.FakeHarnessScripts
+import com.jupydroid.app.data.fake.FakeInstallScripts
 import com.jupydroid.app.data.fake.FakeKernelSpecs
 import com.jupydroid.app.data.fake.FakeSpaceEnvironments
 import com.jupydroid.app.data.fake.FakeSpaceRepository
@@ -35,7 +35,9 @@ import com.jupydroid.app.domain.model.defaultSpaceConfig
 import com.jupydroid.app.domain.port.KernelSpecs
 import com.jupydroid.app.domain.port.SpaceEnvironments
 import com.jupydroid.app.domain.port.SpaceRepository
-import com.jupydroid.app.theme.JupyterDroidTheme
+import com.jupydroid.app.theme.JupydroidTheme
+import com.jupydroid.app.ui.environments.registerLabel
+import com.jupydroid.app.ui.environments.registeredLabel
 import com.jupydroid.extension.api.RENAME_FIELD_TAG
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
@@ -410,14 +412,14 @@ class SpacesHomeScreenTest {
   ): SpacesViewModel {
     val model = SpacesViewModel(repository, servers, environments, kernelSpecs)
     compose.setContent {
-      JupyterDroidTheme {
+      JupydroidTheme {
         SpacesHomeScreen(
           repository,
           servers,
           environments,
           kernelSpecs,
           spaceShell = FakeSpaceShell(),
-          harnessScripts = FakeHarnessScripts(),
+          installScripts = FakeInstallScripts(),
           onOpen = onOpen,
           viewModel = model,
         )

@@ -97,13 +97,14 @@ class OkHttpTerminalLifecycle(
    */
   private fun requireTerminalGone(response: Response, name: String) {
     val body = response.body.string()
-    when (response.code) {
-      TERMINAL_DELETED -> Unit
-      TERMINAL_ALREADY_GONE -> log.reached(TERMINAL_GONE_STAGE, mapOf("terminal" to name))
-      else -> throw TerminalLifecycleException(
-        "DELETE $TERMINALS/$name failed: HTTP ${response.code} $body; expected $TERMINAL_DELETED",
-      )
+    if (response.code == TERMINAL_DELETED) return
+    if (response.code == TERMINAL_ALREADY_GONE) {
+      log.reached(TERMINAL_GONE_STAGE, mapOf("terminal" to name))
+      return
     }
+    throw TerminalLifecycleException(
+      "DELETE $TERMINALS/$name failed: HTTP ${response.code} $body; expected $TERMINAL_DELETED",
+    )
   }
 
   /**

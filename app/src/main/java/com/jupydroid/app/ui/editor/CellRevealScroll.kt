@@ -3,6 +3,8 @@ package com.jupydroid.app.ui.editor
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 
 /**
  * The two scrolls that bring a cell in front of the reader - a search's current hit, and the cell
@@ -49,6 +51,16 @@ internal fun CellRevealScroll(state: EditorUiState, listState: LazyListState) {
       ?: return@LaunchedEffect
     if (!listState.isFullyVisible(index)) listState.animateScrollToItem(index)
   }
+  // **The caret-asked cell has to be on screen before its field exists to take the caret** -
+  // `runAndAdvance`/`runAndInsert` await `inViewportChanged` before `mode = 'edit'` for exactly
+  // this (`actions.tsx:839-848`, `:913-918`). The scroll brings it up, the field composes, and
+  // `EditorUiState.cellTakingCaret` does the rest - the same `isFullyVisible` guard, since a
+  // cell already in front of the reader must not be yanked either.
+  LaunchedEffect(state.cellTakingCaret) {
+    val asked = state.cellTakingCaret ?: return@LaunchedEffect
+    val index = state.cellsOnScreen.indexOfFirst { it.id == asked }
+    if (index >= 0 && !listState.isFullyVisible(index)) listState.animateScrollToItem(index)
+  }
 }
 
 /**
@@ -63,4 +75,37 @@ internal fun LazyListState.isFullyVisible(index: Int): Boolean {
   val item = layoutInfo.visibleItemsInfo.firstOrNull { it.index == index } ?: return false
   return item.offset >= layoutInfo.viewportStartOffset &&
     item.offset + item.size <= layoutInfo.viewportEndOffset
+}
+
+/**
+ * A table-of-contents jump: reveal the heading's cell, then scroll to where the revealed document
+ * put it.
+ *
+ * A heading is never hidden by its own section ([CellHeadings]), but one nested inside an ancestor's
+ * collapsed section is - and **the reference reveals it**, which an earlier reading had the other
+ * way round. `expandParent` is wired to every active-cell change
+ * (`packages/notebook-extension/src/index.ts:2871-2873`), so a jump there lands on a cell whose
+ * section has just been opened; without the reveal the listed entry was tapped and nothing happened.
+ *
+ * The index is asked of the *revealed* document rather than the one on screen: the transform is
+ * pure and the state update has not reached the composition yet. It answers the same document when
+ * nothing was hidden, so the ordinary jump is the computation it always was.
+ *
+ * ```
+ * TableOfContentsPanel(onHeadingSelected = { id -> jumpToHeadingIn(id, state, reveal, scope, listState) })
+ * ```
+ */
+internal fun jumpToHeadingIn(
+  cellId: String,
+  state: EditorUiState,
+  reveal: (String) -> Unit,
+  scope: CoroutineScope,
+  listState: LazyListState,
+) {
+  reveal(cellId)
+  val revealed = state.withCellRevealed(cellId)
+  val cells = revealed.cellsOnScreen
+  val index = cells.indexOfFirst { it.id == cellId }
+  if (index < 0) return
+  scope.launch { listState.animateScrollToItem(index) }
 }

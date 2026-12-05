@@ -1,5 +1,6 @@
 package com.jupydroid.app.ui.fileeditor
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -28,7 +29,7 @@ import com.jupydroid.app.domain.model.FileStamp
 import com.jupydroid.app.domain.port.WorkspaceRepository
 import com.jupydroid.app.mainAreaTabs
 import com.jupydroid.app.orderedAsOpened
-import com.jupydroid.app.theme.JupyterDroidTheme
+import com.jupydroid.app.ui.setThemedContent
 import com.jupydroid.app.ui.shell.TabbedDocumentPane
 import com.jupydroid.app.ui.shell.rememberMainAreaCloseGate
 import kotlinx.coroutines.CoroutineScope
@@ -186,34 +187,38 @@ class FileEditorCloseGateTest {
         open,
         editorSettings = FakeEditorSettingsRepository(EditorSettings(autosaveEnabled = false)),
       )
-    compose.setContent {
-      JupyterDroidTheme {
-        val order = remember { mutableStateListOf<NavKey>() }
-        val tabs = backStack.mainAreaTabs().orderedAsOpened(order)
-        LaunchedEffect(tabs) {
-          order.clear()
-          order.addAll(tabs)
-        }
-        val closeTab = rememberMainAreaCloseGate(backStack, tabs, open, paths).closeTab
-        TabbedDocumentPane(
-          backStack, open, paths, tabs, liveTitles, repository, FakeWorkspaceFiles(), twoPane = false, closeTab,
-          onOpenDocument = {},
-          documentCheckpoints = FakeDocumentCheckpoints(repository),
-        ) {
-          FileEditorScreen(
-            path = "notes.py",
-            workspaceRepository = repository,
-            applicationScope = scope,
-            editorSettingsRepository = FakeEditorSettingsRepository(EditorSettings(autosaveEnabled = false)),
-            onBack = { backStack.removeLastOrNull() },
-            viewModel = editor,
-          )
-        }
+    compose.setThemedContent {
+      val order = remember { mutableStateListOf<NavKey>() }
+      val tabs = backStack.mainAreaTabs().orderedAsOpened(order)
+      LaunchedEffect(tabs) {
+        order.clear()
+        order.addAll(tabs)
+      }
+      val closeTab = rememberMainAreaCloseGate(backStack, tabs, open, paths).closeTab
+      TabbedDocumentPane(
+        backStack, open, paths, tabs, liveTitles, repository, FakeWorkspaceFiles(), twoPane = false, closeTab,
+        onOpenDocument = {},
+        documentCheckpoints = FakeDocumentCheckpoints(repository),
+      ) {
+        DraftFilePane(repository)
       }
     }
     compose.waitUntil(LOAD_TIMEOUT_MILLIS) {
       compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty()
     }
+  }
+
+  /** The document under the strip: the draft this test types into, wired to the editor it gates. */
+  @Composable
+  private fun DraftFilePane(repository: WorkspaceRepository) {
+    FileEditorScreen(
+      path = "notes.py",
+      workspaceRepository = repository,
+      applicationScope = scope,
+      editorSettingsRepository = FakeEditorSettingsRepository(EditorSettings(autosaveEnabled = false)),
+      onBack = { backStack.removeLastOrNull() },
+      viewModel = editor,
+    )
   }
 }
 

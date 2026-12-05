@@ -45,7 +45,7 @@ class LicencesViewModel(private val licenceDocuments: LicenceDocuments) : ViewMo
 
   /** Returns from a document to the list. */
   fun close() = _uiState.update { state ->
-    if (state is LicencesUiState.Listed) state.copy(reading = null) else state
+    (state as? LicencesUiState.Listed)?.copy(reading = null) ?: state
   }
 
   // The adapter reports a missing asset as IllegalStateException naming the path; showing that text

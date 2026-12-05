@@ -1,7 +1,5 @@
 package com.jupydroid.app
 
-import androidx.compose.ui.test.DeviceConfigurationOverride
-import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
@@ -22,7 +20,6 @@ import com.jupydroid.app.domain.model.Cell
 import com.jupydroid.app.domain.model.CellKind
 import com.jupydroid.app.domain.model.LauncherSettings
 import com.jupydroid.app.domain.model.Notebook
-import com.jupydroid.app.theme.JupyterDroidTheme
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
@@ -105,28 +102,24 @@ class OpenDocumentMarkingTest {
         Notebook(name, name, "python3", listOf(Cell("$name-c1", CellKind.CODE, "print(1)"))),
       )
     }
-    compose.setContent {
-      DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(windowFor(twoPane = true))) {
-        JupyterDroidTheme {
-          MainNavigation(
-            appContainer = AppContainer(
-              launcherSettings = FakeLauncherSettingsRepository(LauncherSettings(launcherSeen = true)),
-              enteredSpacePorts = { _, _ ->
-                EnteredSpacePorts(
-                  notebookRepository = repository,
-                  workspaceRepository = DiskWorkspaceRepository(tempFolder.root),
-                  workspaceFiles = DiskWorkspaceFiles(tempFolder.root),
-                )
-              },
-            ),
-            sharedNotebook = null,
-            onImportConsumed = {},
-            // Two panes, because `openDocumentPath` is the list-pane marking and there is no list
-            // pane beside the document at one.
-            twoPane = true,
-          )
-        }
-      }
+    compose.startAppAt(windowFor(twoPane = true)) {
+      MainNavigation(
+        appContainer = AppContainer(
+          launcherSettings = FakeLauncherSettingsRepository(LauncherSettings(launcherSeen = true)),
+          enteredSpacePorts = { _, _ ->
+            EnteredSpacePorts(
+              notebookRepository = repository,
+              workspaceRepository = DiskWorkspaceRepository(tempFolder.root),
+              workspaceFiles = DiskWorkspaceFiles(tempFolder.root),
+            )
+          },
+        ),
+        sharedNotebook = null,
+        onImportConsumed = {},
+        // Two panes, because `openDocumentPath` is the list-pane marking and there is no list
+        // pane beside the document at one.
+        twoPane = true,
+      )
     }
     compose.enterBaseSpace()
   }

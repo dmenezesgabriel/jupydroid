@@ -40,13 +40,17 @@ class SelectiveErasing(private val screen: TerminalScreen) {
    */
   fun applyProtection(finalByte: Int, parameters: EscapeParameters) {
     if (finalByte != SET_PROTECTION) return
+    val parameter = parameters.at(0, default = 0, treatZeroAsDefault = true)
+    if (parameter !in PROTECTION_PARAMETERS) return
     val current = screen.currentStyle
-    val effect = when (parameters.at(0, default = 0, treatZeroAsDefault = true)) {
-      PROTECT -> current.effect or CellStyle.PROTECTED
-      UNPROTECT_ZERO, UNPROTECT_TWO -> current.effect and CellStyle.PROTECTED.inv()
-      else -> return
-    }
+    val effect = protectedEffect(current.effect, parameter == PROTECT)
     screen.currentStyle = CellStyle.encode(current.foreColor, current.backColor, effect)
+  }
+
+  /** The effect bits with the protection bit set for `1`, and cleared for `0` and `2`. */
+  private fun protectedEffect(effect: Int, protecting: Boolean): Int {
+    if (protecting) return effect or CellStyle.PROTECTED
+    return effect and CellStyle.PROTECTED.inv()
   }
 
   /**
@@ -55,13 +59,14 @@ class SelectiveErasing(private val screen: TerminalScreen) {
    * but the pending wrap is already gone by then, which is the asymmetry this class's header names.
    */
   private fun eraseUnprotected(mode: Int, justRow: Boolean) {
-    val firstRow = if (justRow) cursor.row else 0
-    val lastRow = if (justRow) cursor.row + 1 else screen.rows
+    var firstRow = 0
+    if (justRow) firstRow = cursor.row
+    var lastRow = screen.rows
+    if (justRow) lastRow = cursor.row + 1
     when (mode) {
       ERASE_TO_END -> eraseCells(cursor.column, cursor.row, screen.columns, lastRow)
       ERASE_TO_START -> eraseCells(0, firstRow, cursor.column + 1, cursor.row + 1)
       ERASE_EVERYTHING -> eraseCells(0, firstRow, screen.columns, lastRow)
-      else -> Unit
     }
   }
 
@@ -69,10 +74,17 @@ class SelectiveErasing(private val screen: TerminalScreen) {
   private fun eraseCells(fromColumn: Int, fromRow: Int, toColumn: Int, toRow: Int) {
     for (row in fromRow until toRow) {
       for (column in fromColumn until toColumn) {
-        if (screen.grid.styleAt(row, column).effect and CellStyle.PROTECTED != 0) continue
-        screen.grid.setChar(column, row, ' '.code, screen.currentStyle)
+        eraseCell(row, column)
       }
     }
+  }
+
+  /** One cell of an erase: a protected cell keeps its character and its style. */
+  private fun eraseCell(row: Int, column: Int) {
+    val grid = screen.grid
+    val found = grid.styleAt(row, column)
+    if (found.effect and CellStyle.PROTECTED != 0) return
+    grid.setChar(column, row, ' '.code, screen.currentStyle)
   }
 
   private companion object {
@@ -86,6 +98,9 @@ class SelectiveErasing(private val screen: TerminalScreen) {
     const val PROTECT = 1
     const val UNPROTECT_ZERO = 0
     const val UNPROTECT_TWO = 2
+
+    /** DECSCA's three known parameters; anything else is an unknown sequence that changes nothing. */
+    val PROTECTION_PARAMETERS = setOf(PROTECT, UNPROTECT_ZERO, UNPROTECT_TWO)
 
     /** The same three parameters ED and EL take, and the same meanings. */
     const val ERASE_TO_END = 0

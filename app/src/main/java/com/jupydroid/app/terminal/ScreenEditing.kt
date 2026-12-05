@@ -43,44 +43,49 @@ class ScreenEditing(private val screen: TerminalScreen) {
       SCROLL_DOWN -> if (parameters.count == 1) scrollDown(count)
       ERASE_CHARACTERS -> eraseCharacters(count)
       REPEAT -> repeatLastCharacter(count)
-      else -> Unit
     }
   }
 
   /**
    * ED. **Ignores the scrolling margins**, as the specification says it must, and `3` is xterm's
-   * non-standard "forget the scrollback". Returns false for a parameter nothing claims, which is
-   * what leaves the pending wrap alone.
+   * non-standard "forget the scrollback". A parameter nothing claims erases nothing, which is what
+   * leaves the pending wrap alone.
    */
   private fun eraseInDisplay(mode: Int): Boolean {
-    when (mode) {
-      ERASE_TO_END -> {
-        screen.blockClear(cursor.column, cursor.row, screen.columns - cursor.column)
-        screen.blockClear(0, cursor.row + 1, screen.columns, screen.rows - (cursor.row + 1))
-      }
-
-      ERASE_TO_START -> {
-        screen.blockClear(0, 0, screen.columns, cursor.row)
-        screen.blockClear(0, cursor.row, cursor.column + 1)
-      }
-
-      ERASE_EVERYTHING -> screen.blockClear(0, 0, screen.columns, screen.rows)
-      ERASE_SCROLLBACK -> screen.buffers.clearTranscript()
-      else -> return false
-    }
+    val erase = displayErases[mode] ?: return false
+    erase()
     return true
   }
 
-  /** EL, the same three halves for one row. */
+  /** Each parameter's region, one row per parameter ED takes; a mode with no row erases nothing. */
+  private val displayErases: Map<Int, () -> Unit> = mapOf(
+    ERASE_TO_END to {
+      screen.blockClear(cursor.column, cursor.row, screen.columns - cursor.column)
+      screen.blockClear(0, cursor.row + 1, screen.columns, screen.rows - (cursor.row + 1))
+    },
+    ERASE_TO_START to {
+      screen.blockClear(0, 0, screen.columns, cursor.row)
+      screen.blockClear(0, cursor.row, cursor.column + 1)
+    },
+    ERASE_EVERYTHING to { screen.blockClear(0, 0, screen.columns, screen.rows) },
+    ERASE_SCROLLBACK to {
+      val scrollback = screen.buffers
+      scrollback.clearTranscript()
+    },
+  )
+
+  /** EL, the same three halves for one row. `3` is ED's alone, so it has no row here. */
   private fun eraseInLine(mode: Int): Boolean {
-    when (mode) {
-      ERASE_TO_END -> screen.blockClear(cursor.column, cursor.row, screen.columns - cursor.column)
-      ERASE_TO_START -> screen.blockClear(0, cursor.row, cursor.column + 1)
-      ERASE_EVERYTHING -> screen.blockClear(0, cursor.row, screen.columns)
-      else -> return false
-    }
+    val erase = lineErases[mode] ?: return false
+    erase()
     return true
   }
+
+  private val lineErases: Map<Int, () -> Unit> = mapOf(
+    ERASE_TO_END to { screen.blockClear(cursor.column, cursor.row, screen.columns - cursor.column) },
+    ERASE_TO_START to { screen.blockClear(0, cursor.row, cursor.column + 1) },
+    ERASE_EVERYTHING to { screen.blockClear(0, cursor.row, screen.columns) },
+  )
 
   /** ICH: blanks open at the cursor and the rest of the row moves right, losing what falls off. */
   private fun insertCharacters(count: Int) {

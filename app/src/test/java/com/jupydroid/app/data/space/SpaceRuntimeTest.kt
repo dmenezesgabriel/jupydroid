@@ -59,6 +59,37 @@ class SpaceRuntimeTest {
   }
 
   /**
+   * The kernel a Space's notebooks start by default, on every process: the terminal's
+   * `jupydroid-env pip` reads it to install for the interpreter the notebooks run on. The server
+   * receives the same value as a CLI argument (`JupyterServerLauncher`), which no child sees, so
+   * the environment is how a terminal can answer it.
+   */
+  @Test
+  fun environment_namesTheKernelASpacesNotebooksStart() {
+    assertEquals("python3", runtime.environment()["JUPYDROID_DEFAULT_KERNEL"])
+  }
+
+  /**
+   * A Space whose settings store another kernel names the stored one **only while its spec is on
+   * disk**, `SHELL`'s rule: a spec deleted since falls back to `python3`, so the verb never installs
+   * for a kernel nothing can start.
+   */
+  @Test
+  fun environment_resolvesTheStoredKernelAgainstTheSpecsOnDisk() {
+    val dir = tempFolder.newFolder("space-with-a-default")
+    val specDir = tempFolder.newFolder("space-with-a-default", "usr", "local", "share", "jupyter", "kernels", "stats")
+    File(specDir, "kernel.json").writeText(
+      """{"argv": ["/opt/gnu/python/bin/python3.12", "-m", "jupydroid_kernel"], "display_name": "Python (stats)"}""",
+    )
+
+    val holding = SpaceRuntime(dir, nativeDir, defaultKernel = "stats")
+    val fallenBack = SpaceRuntime(dir, nativeDir, defaultKernel = "deleted")
+
+    assertEquals("stats", holding.environment()["JUPYDROID_DEFAULT_KERNEL"])
+    assertEquals("python3", fallenBack.environment()["JUPYDROID_DEFAULT_KERNEL"])
+  }
+
+  /**
    * Nothing a Space process is handed may name a host path: proot would translate it into the root,
    * where it does not exist. This is also what retires `PYTHONHOME`, `LD_LIBRARY_PATH` and
    * `JUPYDROID_SPACE_ROOT`, which existed only because the image was not mounted at `/`.
@@ -146,6 +177,20 @@ class SpaceRuntimeTest {
   }
 
   /**
+   * The shm-sem interposer joins the preload where the image carries it: it is what
+   * `sem_open`'s publish reaches for under Android's link() denial
+   * (`tools/rootfs/shm_sem_shim.c`).
+   */
+  @Test
+  fun environment_preloadsTheShmSemShimWhereTheImageCarriesIt() {
+    val installed = spaceWith("lib/libshm_sem_shim.so")
+
+    val preload = SpaceRuntime(installed, nativeDir).environment().getValue("LD_PRELOAD")
+
+    assertEquals("/lib/libshm_sem_shim.so", preload)
+  }
+
+  /**
    * Console scripts are not Python source: `/usr/bin/pylsp` is a `#!` script proot execs as the
    * kernel would. Running one through [SpaceRuntime.command] would produce `python3 <path>` - so the
    * direct-exec builder must not prepend the interpreter, while keeping the same environment
@@ -168,11 +213,15 @@ class SpaceRuntimeTest {
     assertEquals(File(nativeDir, ProotCommand.PROOT_LOADER).path, env["PROOT_LOADER"])
   }
 
-  /** Android's own PATH would leak toybox into the Space; the image supplies its own. */
+  /**
+   * Android's own PATH would leak toybox into the Space; the image supplies its own. `/gnu-bin`
+   * trails `/pkgs/bin`: the bridge's gnu-script wrappers live there, and a musl-side install still
+   * shadows a gnu one with the same name ([SpaceDirs.gnuBin]).
+   */
   @Test
   fun environment_confinesPathToTheImage() {
     assertEquals(
-      "/pkgs/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+      "/pkgs/bin:/gnu-bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
       runtime.environment()["PATH"],
     )
   }
@@ -196,6 +245,36 @@ class SpaceRuntimeTest {
   }
 
   /**
+   * The pick the Space's settings stored reaches `SHELL` when its binary is on the disk - the
+   * `sh` default's resolution is the fallback below, exercised every time nothing was picked.
+   */
+  @Test
+  fun environment_namesThePickedShellWhenTheDiskHasIt() {
+    val installed = spaceWith("bin/zsh")
+    val runtime = SpaceRuntime(installed, nativeDir, terminalShell = "zsh")
+
+    assertEquals("/bin/zsh", runtime.environment()["SHELL"])
+    assertEquals("zsh", runtime.terminalShell.id)
+  }
+
+  /** A stored pick `apk del` removed falls back to `sh` rather than exec a binary that is not there. */
+  @Test
+  fun environment_fallsBackToShWhenThePickedShellIsNotOnTheDisk() {
+    val runtime = SpaceRuntime(tempFolder.newFolder("space-no-shell"), nativeDir, terminalShell = "zsh")
+
+    assertEquals("/bin/sh", runtime.environment()["SHELL"])
+  }
+
+  /** An id the catalog does not hold resolves the same as a missing binary: `sh`. */
+  @Test
+  fun environment_fallsBackToShForAnIdTheCatalogDoesNotHold() {
+    val installed = spaceWith("bin/zsh")
+    val runtime = SpaceRuntime(installed, nativeDir, terminalShell = "fish")
+
+    assertEquals("/bin/sh", runtime.environment()["SHELL"])
+  }
+
+  /**
    * musl's own resolver cannot be redirected: this
    * joins the other two preloads exactly like they join each other, filtered by presence alone.
    */
@@ -206,6 +285,15 @@ class SpaceRuntimeTest {
     val preload = SpaceRuntime(installed, nativeDir).environment().getValue("LD_PRELOAD")
 
     assertEquals("/lib/libsigsys_report.so /lib/libgetaddrinfo_shim.so", preload)
+  }
+
+  /**
+   * The `jupydroid-proot` shim names its socket `jupydroid-proot-<id>` from this variable,
+   * and the id is the Space directory's own name: [spaceDirIn] files a Space under `spaces/<id>`.
+   */
+  @Test
+  fun environment_namesTheSpaceSoItsProotShimFindsItsService() {
+    assertEquals("space-1", userSpaceRuntime.environment()["JUPYDROID_SPACE_ID"])
   }
 
   /** Sourced from Android's ConnectivityManager, bypassing /etc/resolv.conf entirely. */
@@ -395,6 +483,16 @@ class SpaceRuntimeTest {
       DERIVED_VARIABLE_NAMES,
       runtime.processBuilder(listOf("-c", "pass")).environment().keys + SpaceKernelSpec.DEFAULT_KERNEL_ENV.keys,
     )
+  }
+
+  /**
+   * `docker` and the `pd`/`proot-distro` escape hatch resolve proot through PD_PROOT_BIN,
+   * which must name the app's shim or a direct `pd` call dies PATH-searching for `proot`
+   * (`app/src/main/assets/space-tools/docker_pd.py` sets the same for `docker`).
+   */
+  @Test
+  fun environment_pointsProotDistroAtTheAppsProotShim() {
+    assertEquals("/usr/local/bin/jupydroid-proot", runtime.environment()["PD_PROOT_BIN"])
   }
 
   private fun rootOf(command: List<String>): String = command[command.indexOf("-r") + 1]

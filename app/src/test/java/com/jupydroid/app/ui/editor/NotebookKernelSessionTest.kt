@@ -4,6 +4,8 @@ import com.jupydroid.app.data.fake.FakeKernelGateway
 import com.jupydroid.app.domain.model.KernelSpec
 import com.jupydroid.app.domain.model.Space
 import com.jupydroid.app.domain.port.KernelChoice
+import com.jupydroid.app.domain.port.KernelEvent
+import com.jupydroid.app.domain.port.KernelGateway
 import com.jupydroid.app.domain.port.KernelPickRequiredException
 import com.jupydroid.app.domain.port.KernelPreference
 import com.jupydroid.app.domain.port.KernelSession
@@ -145,7 +147,7 @@ class NotebookKernelSessionTest {
     val gateway = StaleSessionKernelGateway(refusals = 2)
     val session = NotebookKernelSession(gateway, space) { "Analysis.ipynb" }
 
-    val failure = runCatching { session.reopeningIfStale { open -> gateway.execute(open, "c1", "2 + 2") } }
+    val failure = secondRefusal(gateway, session)
 
     assertTrue(
       "expected the second refusal to reach the caller, got ${failure.exceptionOrNull()}",
@@ -476,5 +478,13 @@ class NotebookKernelSessionTest {
     session.forget()
 
     assertEquals(listOf(true, false), reported)
+  }
+
+  /** The retry a second refusal escapes, captured as a result so the caller can read what reached it. */
+  private suspend fun secondRefusal(
+    gateway: KernelGateway,
+    session: NotebookKernelSession,
+  ): Result<List<KernelEvent>> = runCatching {
+    session.reopeningIfStale { open -> gateway.execute(open, "c1", "2 + 2") }.toList()
   }
 }

@@ -1,8 +1,5 @@
 package com.jupydroid.app.ui.shell
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.requiredWidth
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
@@ -13,11 +10,10 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jupydroid.app.RecordingNotebookCells
 import com.jupydroid.app.RecordingWorkspaceFileOpener
-import com.jupydroid.app.theme.JupyterDroidTheme
-import com.jupydroid.app.ui.AtFontScale
 import com.jupydroid.app.ui.PHONE_WIDTH
 import com.jupydroid.app.ui.breaksInsideAWord
 import com.jupydroid.app.ui.isCut
+import com.jupydroid.app.ui.setThemedContentAtPhoneWidth
 import com.jupydroid.extension.api.SidePanelContribution
 import com.jupydroid.extension.api.SidePanelHost
 import com.jupydroid.extensions.ai.AiExtension
@@ -86,12 +82,8 @@ class ChatListFontScaleTest {
       chatFilesFor = { FakeChatFiles(chats) },
       queuesFor = { FakeQueuedQuestionsStore() },
     ).sidePanels.single()
-    compose.setContent {
-      JupyterDroidTheme {
-        Box(Modifier.requiredWidth(width)) {
-          AtFontScale(fontScale) { ContributedSidePanel(panel, host()) }
-        }
-      }
+    compose.setThemedContentAtPhoneWidth(fontScale, width) {
+      ContributedSidePanel(panel, host())
     }
     compose.waitUntil(TIMEOUT_MILLIS) { compose.onAllNodes(hasText(NEW_CHAT)).fetchSemanticsNodes().isNotEmpty() }
   }

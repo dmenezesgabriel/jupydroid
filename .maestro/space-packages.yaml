@@ -1,14 +1,15 @@
 appId: com.jupydroid.app
 ---
-# `pip install` grounds in the Space's own user base, unflagged - the user's report made
-# end to end. The terminal is the path the complaint named, the kernel cell is the proof the
-# install is reachable, and the driver-side reads are the proof of *where* it landed.
+# `jupydroid-env pip` installs for the Space's kernel: the command is typed in the terminal, the
+# kernelspec's own interpreter runs it under the kernelspec's own environment, and the cell below
+# imports what it wrote. Bare `pip` is the musl interpreter's - ADR-0166 split the two user bases,
+# so its install is invisible to a glibc kernel, and this flow is the one a person types instead.
 #
 # TABLET ONLY: no Space runs on the x86_64 emulator, so there is no pip to measure - and the
 # kernel cell would be answered by FakeKernelGateway echoing the source.
 #
-# Driven by scripts/space-packages-driver.sh, which rm -rf's pkgs/ first so "Requirement
-# already satisfied" can never fake the pass.
+# Driven by scripts/space-packages-driver.sh, which rm -rf's pkgs/ and pkgs-gnu/ first so
+# "Requirement already satisfied" can never fake the pass.
 - launchApp
 - waitForAnimationToEnd:
     timeout: 10000
@@ -45,7 +46,7 @@ appId: com.jupydroid.app
     id: "terminal-input"
 # The log file is the driver's oracle: the canvas's own Text column reads "" on this device
 # (`architecture/cross-cutting.md` §8.6), so the shell writes its answer where run-as can read it.
-- inputText: "pip install tabulate > pip-install.log 2>&1; echo rc=$? > pip-install.rc"
+- inputText: "jupydroid-env pip install tabulate > pip-install.log 2>&1; echo rc=$? > pip-install.rc"
 - pressKey: Enter
 - takeScreenshot: 01-pip-install-running
 # pip-install.rc exists only after pip exits, and the Files rail re-lists on its 10 s poll - the
@@ -72,7 +73,7 @@ appId: com.jupydroid.app
     timeout: 120000
 - extendedWaitUntil:
     visible:
-      text: "[\\s\\S]*pkgs/lib/python3\\.12/site-packages/tabulate/__init__\\.py"
+      text: "[\\s\\S]*pkgs-gnu/lib/python3\\.12/site-packages/tabulate/__init__\\.py"
       childOf: {text: "Cell output"}
     timeout: 30000
 - takeScreenshot: 03-kernel-imports-from-user-base

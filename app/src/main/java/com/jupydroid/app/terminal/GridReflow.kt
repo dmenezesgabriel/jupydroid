@@ -52,7 +52,8 @@ internal class GridReflow(private val oldRing: RowRing, private val grid: Termin
   /** Take the whole line for the cursor's row or a wrapped one; trim trailing blanks otherwise. */
   private fun replayRow(line: TerminalRow, oldRow: Int, cursorRow: Int, cursorColumn: Int, style: CellStyle) {
     val cursorOnThisRow = oldRow == cursorRow
-    val end = if (cursorOnThisRow || line.lineWrap) line.spaceUsed else trimmedEnd(line)
+    var end = line.spaceUsed
+    if (!cursorOnThisRow && !line.lineWrap) end = trimmedEnd(line)
     writeCharacters(line, end, cursorOnThisRow, cursorColumn, style)
     if (oldRow != oldRing.screenRows - 1 && !line.lineWrap) advanceOutputRow(style)
   }
@@ -103,7 +104,8 @@ internal class GridReflow(private val oldRing: RowRing, private val grid: Termin
       grid.rowAt(outputRow).lineWrap = true
       advanceOutputRow(style)
     }
-    val combiningOffset = if (width <= 0 && outputColumn > 0) 1 else 0
+    var combiningOffset = 0
+    if (width <= 0 && outputColumn > 0) combiningOffset = 1
     grid.setChar(outputColumn - combiningOffset, outputRow, codePoint, styleAtColumn, linkAtColumn)
   }
 
@@ -129,12 +131,12 @@ internal class GridReflow(private val oldRing: RowRing, private val grid: Termin
    * everywhere except there, and this transcribes that difference rather than smoothing it over.
    */
   private fun advanceOutputRow(style: CellStyle, adjustPlacedCursor: Boolean = true) {
-    if (outputRow == grid.screenRows - 1) {
-      if (adjustPlacedCursor && cursorPlaced) newCursorRow--
-      grid.scrollDownOneLine(0, grid.screenRows, style)
-    } else {
-      outputRow++
-    }
     outputColumn = 0
+    if (outputRow < grid.screenRows - 1) {
+      outputRow++
+      return
+    }
+    if (adjustPlacedCursor && cursorPlaced) newCursorRow--
+    grid.scrollDownOneLine(0, grid.screenRows, style)
   }
 }

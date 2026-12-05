@@ -4,7 +4,6 @@ import com.jupydroid.app.domain.port.TerminalEvent
 import com.jupydroid.app.domain.port.TerminalGatewayContract
 import com.jupydroid.app.domain.port.TerminalSession
 import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
@@ -44,11 +43,9 @@ class FakeTerminalGatewayTest {
   fun resize_recordsRowsThenColumns() = runTest {
     val session = gateway.open()
 
-    coroutineScope {
-      val attached = launch { gateway.attach(session).collect { } }
-      gateway.resize(session, rows = 24, cols = 80)
-      attached.cancel()
-    }
+    val attached = launch { drainAttached(session) }
+    gateway.resize(session, rows = 24, cols = 80)
+    attached.cancel()
 
     assertEquals(24 to 80, gateway.sizeOf(session))
   }
@@ -64,19 +61,22 @@ class FakeTerminalGatewayTest {
   fun close_endsAnAttachedStreamWithAReason() = runTest {
     val session = gateway.open()
 
-    val events = coroutineScope {
-      val collected = async { gateway.attach(session).toList() }
-      // `send` suspends until an attach has subscribed, so this is the signal rather than a delay.
-      gateway.send(session, "")
-      gateway.close(session)
-      collected.await()
-    }
+    val collected = async { gateway.attach(session).toList() }
+    // `send` suspends until an attach has subscribed, so this is the signal rather than a delay.
+    gateway.send(session, "")
+    gateway.close(session)
+    val events = collected.await()
 
     assertEquals(TerminalEvent.Ready, events.first())
     val ended = requireNotNull(events.filterIsInstance<TerminalEvent.Ended>().singleOrNull()) {
       "expected the stream to end exactly once, got $events"
     }
     assertTrue("the reason must name the terminal, got $ended", session.name in ended.reason)
+  }
+
+  /** Attaches and discards the events, so the fake keeps the session attached until cancelled. */
+  private suspend fun drainAttached(session: TerminalSession) {
+    gateway.attach(session).collect { }
   }
 
   /** The message carries the name asked for and what was open, which is what makes a typo findable. */

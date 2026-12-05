@@ -1,9 +1,11 @@
 package com.jupydroid.app.data.space
 
 import com.jupydroid.app.domain.model.DEFAULT_KERNEL_ID
+import com.jupydroid.app.domain.model.DEFAULT_TERMINAL_SHELL_ENTRY
 import com.jupydroid.app.domain.model.ErrorLogCaps
 import com.jupydroid.app.domain.model.Space
 import com.jupydroid.app.domain.model.SpaceSettings
+import com.jupydroid.app.domain.model.TerminalShell
 import com.jupydroid.app.domain.port.ServerConnection
 import com.jupydroid.app.domain.port.ServerLauncher
 import kotlinx.coroutines.CoroutineDispatcher
@@ -18,6 +20,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.File
 import java.security.SecureRandom
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
@@ -32,6 +35,11 @@ import kotlin.time.Duration.Companion.seconds
  * by us — `--ServerApp.port=0` lets the OS pick and the server reports what it
  * bound in its runtime file, which removes the race in picking a free port and
  * hoping it is still free a moment later.
+ *
+ * **A start is complete when the server answers, not when its runtime file exists.** That file is
+ * written before `jupyter_server` starts its event loop and awaits its extension start hooks, so a
+ * port it names can accept a connection and stay silent for seconds; [start] therefore waits for a
+ * `GET api/status` answered 2xx (ADR-0193).
  *
  * Every per-Space input - the environment, the runtime dir, the Contents API root - is derived
  * from the Space [start] is handed, so one launcher serves whichever Space it is asked for. Its
@@ -76,10 +84,22 @@ class JupyterServerLauncher(
   private val clock: () -> Long = System::currentTimeMillis,
   private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : ServerLauncher {
-  private var process: Process? = null
+  /**
+   * The process [start] last launched. Atomic because [SpaceServer.watchForExit] reads it from
+   * `applicationScope` without the start lock: the write must be published to that coroutine, or a
+   * stale read tells [isRunning] a running server is gone and reports the Space stopped.
+   */
+  private val process = AtomicReference<Process?>(null)
 
   /** What the running server reported, so [stop] knows where to ask it to stop. */
   private var connection: ServerConnection? = null
+
+  /**
+   * What decides a start is finished: an answered `GET api/status`, not a parsed runtime file - the
+   * file is written before the extension start hooks finish, so a port it names can be silent for
+   * seconds after (ADR-0193).
+   */
+  private val servingProbe = ServingProbe(client, ioDispatcher = ioDispatcher)
 
   /**
    * Fresh per launch. Loopback already keeps the server inside this app's sandbox, but
@@ -102,7 +122,7 @@ class JupyterServerLauncher(
       val rootDir = dirs.inRoot(dirs.workspace)
       jupyterServerProcess(runtime, dirs.runtime, rootDir, token, settings, defaultKernel, mcpPortFor()).start()
     }
-    process = started
+    process.set(started)
     val reported = awaitConnection(dirs.runtime) ?: failStart(started, dirs.runtime)
     return reported.also { connection = it }
   }
@@ -127,18 +147,22 @@ class JupyterServerLauncher(
    * the idle backstop that calls this runs on a scope with no handler to catch a throw.
    */
   override suspend fun stop() {
-    val running = process?.takeIf { it.isAlive }
+    val launched = process.get()
+    val running = launched?.takeIf { it.isAlive }
     connection?.takeIf { running != null }?.let { postShutdown(it) }
     if (running != null && !exitsWithinStopTimeout(running)) {
       val cause =
         IllegalStateException("$running still alive $stopTimeout after api/shutdown; expected exit")
       return log.failed(OUTLIVED_SHUTDOWN, cause)
     }
-    process = null
+    process.set(null)
     connection = null
   }
 
-  override fun isRunning(): Boolean = process?.isAlive == true
+  override fun isRunning(): Boolean {
+    val running = process.get()
+    return running?.isAlive == true
+  }
 
   /**
    * Blocks a thread in `waitFor()` rather than polling: Android's `Process` has no `onExit()`, and
@@ -146,7 +170,7 @@ class JupyterServerLauncher(
    * the thread.
    */
   override suspend fun awaitExit() {
-    val running = process ?: return
+    val running = process.get() ?: return
     runInterruptible(ioDispatcher) { running.waitFor() }
   }
 
@@ -154,7 +178,11 @@ class JupyterServerLauncher(
    * Why the server stopped, or null while it is alive. Values above 128 are
    * `128 + signal`, which is how a seccomp kill (SIGSYS, 159) shows up.
    */
-  fun exitCode(): Int? = process?.takeIf { !it.isAlive }?.exitValue()
+  fun exitCode(): Int? {
+    val running = process.get()
+    val ended = running?.takeIf { !it.isAlive }
+    return ended?.exitValue()
+  }
 
   /**
    * `POST api/shutdown` with the server's token. Its answer is not read, and a failure is not
@@ -174,21 +202,26 @@ class JupyterServerLauncher(
   }
 
   private suspend fun awaitConnection(runtimeDir: File): ServerConnection? = withTimeoutOrNull(startTimeout) {
-    while (true) {
-      val runtimeFile = withContext(ioDispatcher) { JupyterRuntimeFile.read(runtimeDir) }
-      if (runtimeFile != null) return@withTimeoutOrNull runtimeFile.toConnection()
-      if (process?.isAlive != true) return@withTimeoutOrNull null
-      delay(POLL_INTERVAL)
+    /** Polls for a port that answers, or for the process dying first, until the timeout ends it. */
+    suspend fun poll(): ServerConnection? {
+      while (true) {
+        val reported = withContext(ioDispatcher) { JupyterRuntimeFile.read(runtimeDir) }
+        val server = reported?.toConnection()
+        if (server != null && servingProbe.answers(server)) return server
+        val launched = process.get()
+        if (launched?.isAlive != true) return null
+        delay(POLL_INTERVAL)
+      }
     }
-    @Suppress("UNREACHABLE_CODE")
-    null
+    poll()
   }
 
   private suspend fun failStart(started: Process, runtimeDir: File): Nothing {
     stop()
     val log = withContext(ioDispatcher) { logTail(jupyterServerLogFile(runtimeDir)) }
-    throw IllegalStateException(
-      "jupyter_server did not report a port within $startTimeout (alive=${started.isAlive}); log:\n$log",
+    error(
+      "jupyter_server did not answer api/status within $startTimeout (alive=${started.isAlive}); " +
+        "expected a 2xx; log:\n$log",
     )
   }
 
@@ -255,7 +288,7 @@ internal fun jupyterServerProcess(
   // downstream is written against that. A terminal is the client that proves it: `PtyWithClients`
   // inherits this cwd whenever the POST carries none (`terminado/management.py:225-232`). See
   // [JupyterServerWorkingDirTest].
-  jupyterServerArgs(rootDir, token, settings.idleShutdownMinutes, defaultKernel, mcpPort),
+  jupyterServerArgs(rootDir, token, settings.idleShutdownMinutes, runtime.terminalShell, defaultKernel, mcpPort),
 )
   .redirectErrorStream(true)
   .redirectOutput(jupyterServerLogFile(runtimeDir))
@@ -278,6 +311,7 @@ internal fun jupyterServerArgs(
   rootDir: String,
   token: String,
   idleShutdownMinutes: Int,
+  terminalShell: TerminalShell = DEFAULT_TERMINAL_SHELL_ENTRY,
   defaultKernel: String = DEFAULT_KERNEL_ID,
   mcpPort: Int = UPSTREAM_MCP_PORT,
 ): List<String> = listOf(
@@ -305,8 +339,9 @@ internal fun jupyterServerArgs(
   // path would be one quoting rule away from being torn in two, while a list reaches ptyprocess
   // as the argv it already is. Measured against jupyter_server 2.20.0 and
   // jupyter_server_terminals 0.5.4 - the versions in `tools/rootfs/requirements.lock` - rather
-  // than assumed to parse.
-  """--ServerApp.terminado_settings={"shell_command": ["$SPACE_SHELL"]}""",
+  // than assumed to parse. [terminalShell] is the runtime's resolved pick - the same
+  // entry `SHELL` names, so the two can never disagree.
+  """--ServerApp.terminado_settings={"shell_command": ["${terminalShell.path}"]}""",
   // The server may stop itself. `shutdown_no_activity_timeout` fires only while **no
   // kernels** exist (serverapp.py `shutdown_no_activity` returns early when `len(km) != 0`),
   // and idle kernels are culled first by `MappingKernelManager.cull_idle_timeout`. Culling

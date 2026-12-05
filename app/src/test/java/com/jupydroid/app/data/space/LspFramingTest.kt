@@ -3,6 +3,7 @@ package com.jupydroid.app.data.space
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
@@ -78,6 +79,29 @@ class LspFramingTest {
     val stream = ByteArrayInputStream("Content-Length: 10\r\n\r\n{}".toByteArray())
 
     assertThrows(IllegalStateException::class.java) { LspFraming.readFrame(stream) }
+  }
+
+  @Test
+  fun readFrame_refusesAContentLengthPastTheCapBeforeAllocatingIt() {
+    val stream = ByteArrayInputStream(
+      "Content-Length: ${LspFraming.MAX_FRAME_BYTES + 1}\r\n\r\n".toByteArray(),
+    )
+
+    val failure = assertThrows(IllegalStateException::class.java) { LspFraming.readFrame(stream) }
+
+    assertTrue("${failure.message}", failure.message!!.contains("${LspFraming.MAX_FRAME_BYTES + 1}"))
+    assertTrue("${failure.message}", failure.message!!.contains("${LspFraming.MAX_FRAME_BYTES}"))
+  }
+
+  @Test
+  fun readFrame_refusesAHeaderPastTheCap() {
+    val stream = ByteArrayInputStream(
+      ("X-Long: " + "a".repeat(LspFraming.MAX_HEADER_CHARS)).toByteArray(),
+    )
+
+    val failure = assertThrows(IllegalStateException::class.java) { LspFraming.readFrame(stream) }
+
+    assertTrue("${failure.message}", failure.message!!.contains("${LspFraming.MAX_HEADER_CHARS}"))
   }
 
   @Test

@@ -187,10 +187,12 @@ private fun List<ConsoleEntry>.resolved(id: String, cancelled: Boolean): List<Co
   entry.copy(
     // The prompt belongs to the run that asked; once it ends there is nobody to answer.
     inputRequest = null,
-    status = when {
-      cancelled -> ExecutionStatus.CANCELLED
-      raised -> ExecutionStatus.STOPPED_ERROR
-      else -> ExecutionStatus.STOPPED_OK
-    },
+    status = endingStatus(cancelled, raised),
   )
+}
+
+/** How a finished run reads: an interrupt wins over a raised cell, and a clean exit is what is left. */
+private fun endingStatus(cancelled: Boolean, raised: Boolean): ExecutionStatus {
+  if (cancelled) return ExecutionStatus.CANCELLED
+  return ExecutionStatus.STOPPED_ERROR.takeIf { raised } ?: ExecutionStatus.STOPPED_OK
 }

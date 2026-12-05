@@ -10,6 +10,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
@@ -28,9 +29,8 @@ import com.jupydroid.app.domain.model.ThemeSettings
 import com.jupydroid.app.domain.model.resolvesToDark
 import com.jupydroid.app.import.SharedNotebook
 import com.jupydroid.app.import.sharedNotebookFrom
-import com.jupydroid.app.theme.JupyterDroidTheme
+import com.jupydroid.app.theme.JupydroidTheme
 import com.jupydroid.app.ui.editor.RemoteImagesResolved
-import com.jupydroid.app.ui.shell.WindowKeyRowHosted
 
 class MainActivity : ComponentActivity() {
   /**
@@ -47,30 +47,47 @@ class MainActivity : ComponentActivity() {
     enableEdgeToEdge()
     setContent {
       val themeSettings by appContainer.themeSettings.observeSettings().collectAsStateWithLifecycle(ThemeSettings())
-      JupyterDroidTheme(darkTheme = themeSettings.override.resolvesToDark(isSystemInDarkTheme())) {
-        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-          RenderedDocumentsServed { AppWindow() }
-        }
+      ActivityTheme(themeSettings) { DocumentServingWindow() }
+    }
+  }
+
+  /** The app's theme around the whole window, and the surface it draws on. */
+  @Composable
+  private fun ActivityTheme(themeSettings: ThemeSettings, content: @Composable () -> Unit) {
+    JupydroidTheme(darkTheme = themeSettings.override.resolvesToDark(isSystemInDarkTheme())) {
+      Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        content()
       }
     }
   }
 
-  /** Every screen, with the key row that the one being typed into publishes beneath them all. */
+  /** Every screen, with what a rendered document reaches past itself. */
+  @Composable
+  private fun DocumentServingWindow() {
+    RenderedDocumentsServed { AppWindow() }
+  }
+
+  /**
+   * Every screen, with the key row that the one being typed into publishes beneath it.
+   *
+   * `WindowKeyRowHosted` is inside `MainNavigation`, beside the activity bar rather than around
+   * it: wrapped this whole Box its `imePadding` also took the keyboard's height off the rail,
+   * and the rail's foot rows rode the inset up over the destinations (`Navigation.kt`, its own
+   * comment). The snackbar pays the inset itself now, or it would sit under the keyboard.
+   */
   @Composable
   private fun AppWindow() {
     val importReports = remember { SnackbarHostState() }
-    WindowKeyRowHosted {
-      Box(Modifier.fillMaxSize()) {
-        MainNavigation(
-          appContainer = appContainer,
-          sharedNotebook = sharedNotebook,
-          onImportConsumed = { sharedNotebook = null },
-          importReports = importReports,
-        )
-        // navigationBarsPadding: under edge-to-edge the tablet's taskbar is drawn over the bottom edge,
-        // and a snackbar without it sits behind the taskbar's icons.
-        SnackbarHost(importReports, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
-      }
+    Box(Modifier.fillMaxSize()) {
+      MainNavigation(
+        appContainer = appContainer,
+        sharedNotebook = sharedNotebook,
+        onImportConsumed = { sharedNotebook = null },
+        importReports = importReports,
+      )
+      // navigationBarsPadding: under edge-to-edge the tablet's taskbar is drawn over the bottom edge,
+      // and a snackbar without it sits behind the taskbar's icons.
+      SnackbarHost(importReports, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().imePadding())
     }
   }
 
@@ -93,8 +110,11 @@ class MainActivity : ComponentActivity() {
     return sharedNotebookFrom(uri.toString(), displayNameOf(uri))
   }
 
-  private fun displayNameOf(uri: Uri): String? = contentResolver
-    .query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
-    ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
-    ?: uri.lastPathSegment
+  private fun displayNameOf(uri: Uri): String? {
+    val row = contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+    return row?.use { cursor ->
+      if (!cursor.moveToFirst()) return@use null
+      cursor.getString(0)
+    } ?: uri.lastPathSegment
+  }
 }

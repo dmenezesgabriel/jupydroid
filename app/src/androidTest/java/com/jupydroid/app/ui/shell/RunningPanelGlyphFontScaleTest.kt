@@ -1,5 +1,6 @@
 package com.jupydroid.app.ui.shell
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.setValue
@@ -18,8 +19,8 @@ import com.jupydroid.app.RunningTab
 import com.jupydroid.app.data.fake.FakeKernelSessions
 import com.jupydroid.app.data.fake.FakeTerminalGateway
 import com.jupydroid.app.domain.model.KernelSessionRegistry
-import com.jupydroid.app.theme.JupyterDroidTheme
 import com.jupydroid.app.ui.AtFontScale
+import com.jupydroid.app.ui.setThemedContent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -52,22 +53,24 @@ class RunningPanelGlyphFontScaleTest {
     val ratio: Float get() = glyph.value / labelLine.value
   }
 
-  private fun showPanel() = compose.setContent {
-    JupyterDroidTheme {
-      AtFontScale(fontScale) {
-        scaled = LocalDensity.current
-        RunningSidePanel(
-          kernelSessions = FakeKernelSessions(registry),
-          terminalGateway = FakeTerminalGateway(),
-          openTabs = listOf(RunningTab(Editor(TITLE), TITLE)),
-          onActivateTab = {},
-          onCloseTab = {},
-          saveAllEnabled = false,
-          onSaveAllTabs = {},
-          onOpenSession = {},
-          onOpenTerminal = {},
-        )
-      }
+  private fun showPanel() = compose.setThemedContent { ShownPanel() }
+
+  /** The panel, in the environment [surfaceAt] re-scales between readings. */
+  @Composable
+  private fun ShownPanel() {
+    AtFontScale(fontScale) {
+      scaled = LocalDensity.current
+      RunningSidePanel(
+        kernelSessions = FakeKernelSessions(registry),
+        terminalGateway = FakeTerminalGateway(),
+        openTabs = listOf(RunningTab(Editor(TITLE), TITLE)),
+        onActivateTab = {},
+        onCloseTab = {},
+        saveAllEnabled = false,
+        onSaveAllTabs = {},
+        onOpenSession = {},
+        onOpenTerminal = {},
+      )
     }
   }
 

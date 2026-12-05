@@ -40,9 +40,7 @@ class InotifyWorkspaceWatcherTest {
 
   @Test
   fun aFileRenamedOverTheNameIsHeard() = runBlocking {
-    val heard = firstWriteHeardTo("reports/notes.txt") { folder ->
-      File(folder, ".~notes.txt").apply { writeText("renamed over") }.renameTo(File(folder, "notes.txt"))
-    }
+    val heard = firstWriteHeardTo("reports/notes.txt", ::writeRenamedOverTheName)
 
     assertEquals("renamed over".length.toLong(), heard.size)
   }
@@ -64,6 +62,20 @@ class InotifyWorkspaceWatcherTest {
    */
   @Test
   fun twoFilesWatchedInOneFolderAreEachHeard() = runBlocking {
+    assertBothFilesInOneFolderAreHeard()
+  }
+
+  /** One document closing stops its own watch, not the folder's - the other is still heard. */
+  @Test
+  fun aFileStillWatchedIsHeardAfterItsNeighbourStops() = runBlocking {
+    assertNeighbourStoppingLeavesTheOtherHeard()
+  }
+
+  private fun writeRenamedOverTheName(folder: File) {
+    File(folder, ".~notes.txt").apply { writeText("renamed over") }.renameTo(File(folder, "notes.txt"))
+  }
+
+  private suspend fun assertBothFilesInOneFolderAreHeard() {
     val folder = workspace.newFolder("reports")
     val watcher = InotifyWorkspaceWatcher(workspace.root)
     coroutineScope {
@@ -78,9 +90,7 @@ class InotifyWorkspaceWatcherTest {
     }
   }
 
-  /** One document closing stops its own watch, not the folder's - the other is still heard. */
-  @Test
-  fun aFileStillWatchedIsHeardAfterItsNeighbourStops() = runBlocking {
+  private suspend fun assertNeighbourStoppingLeavesTheOtherHeard() {
     val folder = workspace.newFolder("reports")
     val watcher = InotifyWorkspaceWatcher(workspace.root)
     coroutineScope {

@@ -1,14 +1,10 @@
 package com.jupydroid.app.ui.console
 
-import android.content.Context
-import android.graphics.Bitmap
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -20,21 +16,18 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.width
-import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
-import com.jupydroid.app.theme.JupyterDroidTheme
+import com.jupydroid.app.ui.captureEvidencePng
 import com.jupydroid.app.ui.editor.RECALL_NEXT_ENTRY
 import com.jupydroid.app.ui.editor.RECALL_PREVIOUS_ENTRY
 import com.jupydroid.app.ui.editor.SYMBOL_ROW_TAG
+import com.jupydroid.app.ui.setThemedContent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.File
-import java.io.FileOutputStream
 
 /**
  * The Console's input row. `ConsoleViewModelTest` already covers what `submit()` does;
@@ -47,10 +40,8 @@ class ConsoleInputRowTest {
   @Test
   fun typingAndTappingRunInvokesOnSubmit() {
     var submitted = false
-    compose.setContent {
-      JupyterDroidTheme {
-        ConsoleInputRow(state = TextFieldState(), running = false, onSubmit = { submitted = true })
-      }
+    compose.setThemedContent {
+      ConsoleInputRow(state = TextFieldState(), running = false, onSubmit = { submitted = true })
     }
 
     compose.onNodeWithTag(CONSOLE_INPUT_FIELD_TAG).performTextInput("1 + 1")
@@ -67,10 +58,8 @@ class ConsoleInputRowTest {
   @Test
   fun typingANewlineDoesNotInvokeOnSubmit() {
     var submitted = false
-    compose.setContent {
-      JupyterDroidTheme {
-        ConsoleInputRow(state = TextFieldState(), running = false, onSubmit = { submitted = true })
-      }
+    compose.setThemedContent {
+      ConsoleInputRow(state = TextFieldState(), running = false, onSubmit = { submitted = true })
     }
 
     compose.onNodeWithTag(CONSOLE_INPUT_FIELD_TAG).performTextInput("if True:\n")
@@ -81,9 +70,7 @@ class ConsoleInputRowTest {
   /** A screen reader calls the field by what it is for; a bare edit box says nothing about the Console. */
   @Test
   fun theFieldIsNamedForTheConsole() {
-    compose.setContent {
-      JupyterDroidTheme { ConsoleInputRow(state = TextFieldState(), running = false, onSubmit = {}) }
-    }
+    compose.setThemedContent { ConsoleInputRow(state = TextFieldState(), running = false, onSubmit = {}) }
 
     compose.onNodeWithContentDescription(CONSOLE_INPUT_NAME).assertIsDisplayed()
   }
@@ -92,15 +79,13 @@ class ConsoleInputRowTest {
   @Test
   fun tappingRecallPreviousInvokesOnRecallPreviousEntry() {
     var recalled = false
-    compose.setContent {
-      JupyterDroidTheme {
-        ConsoleInputRow(
-          state = TextFieldState(),
-          running = false,
-          onSubmit = {},
-          onRecallPreviousEntry = { recalled = true },
-        )
-      }
+    compose.setThemedContent {
+      ConsoleInputRow(
+        state = TextFieldState(),
+        running = false,
+        onSubmit = {},
+        onRecallPreviousEntry = { recalled = true },
+      )
     }
 
     compose.onNodeWithContentDescription(RECALL_PREVIOUS_ENTRY).performClick()
@@ -111,15 +96,13 @@ class ConsoleInputRowTest {
   @Test
   fun tappingRecallNextInvokesOnRecallNextEntry() {
     var recalled = false
-    compose.setContent {
-      JupyterDroidTheme {
-        ConsoleInputRow(
-          state = TextFieldState(),
-          running = false,
-          onSubmit = {},
-          onRecallNextEntry = { recalled = true },
-        )
-      }
+    compose.setThemedContent {
+      ConsoleInputRow(
+        state = TextFieldState(),
+        running = false,
+        onSubmit = {},
+        onRecallNextEntry = { recalled = true },
+      )
     }
 
     compose.onNodeWithContentDescription(RECALL_NEXT_ENTRY).performClick()
@@ -131,10 +114,8 @@ class ConsoleInputRowTest {
   @Test
   fun typingReportsTheEditedSourceOnADebounce() {
     var reported: String? = null
-    compose.setContent {
-      JupyterDroidTheme {
-        ConsoleInputRow(state = TextFieldState(), running = false, onSubmit = {}, onSourceEdited = { reported = it })
-      }
+    compose.setThemedContent {
+      ConsoleInputRow(state = TextFieldState(), running = false, onSubmit = {}, onSourceEdited = { reported = it })
     }
 
     compose.onNodeWithTag(CONSOLE_INPUT_FIELD_TAG).performTextInput("1 + 1")
@@ -150,9 +131,7 @@ class ConsoleInputRowTest {
    */
   @Test
   fun theInputFieldFillsMostOfTheRowRatherThanItsOwnIntrinsicWidth() {
-    compose.setContent {
-      JupyterDroidTheme { ConsoleInputRow(state = TextFieldState(), running = false, onSubmit = {}) }
-    }
+    compose.setThemedContent { ConsoleInputRow(state = TextFieldState(), running = false, onSubmit = {}) }
 
     val field = compose.onNodeWithTag(CONSOLE_INPUT_FIELD_TAG).getUnclippedBoundsInRoot().width
     val row = compose.onRoot().getUnclippedBoundsInRoot().width
@@ -164,18 +143,14 @@ class ConsoleInputRowTest {
 
   @Test
   fun runIsDisabledWhileAnEntryIsRunning() {
-    compose.setContent {
-      JupyterDroidTheme { ConsoleInputRow(state = TextFieldState(), running = true, onSubmit = {}) }
-    }
+    compose.setThemedContent { ConsoleInputRow(state = TextFieldState(), running = true, onSubmit = {}) }
 
     compose.onNodeWithContentDescription("Run").assertIsNotEnabled()
   }
 
   @Test
   fun runIsEnabledWhileNothingIsRunning() {
-    compose.setContent {
-      JupyterDroidTheme { ConsoleInputRow(state = TextFieldState(), running = false, onSubmit = {}) }
-    }
+    compose.setThemedContent { ConsoleInputRow(state = TextFieldState(), running = false, onSubmit = {}) }
 
     compose.onNodeWithContentDescription("Run").assertIsEnabled()
   }
@@ -186,9 +161,7 @@ class ConsoleInputRowTest {
    */
   @Test
   fun theSymbolRowIsAbsentUntilThePromptHasTheCaret() {
-    compose.setContent {
-      JupyterDroidTheme { ConsoleInputRow(state = TextFieldState(), running = false, onSubmit = {}) }
-    }
+    compose.setThemedContent { ConsoleInputRow(state = TextFieldState(), running = false, onSubmit = {}) }
 
     compose.onNodeWithTag(SYMBOL_ROW_TAG).assertDoesNotExist()
   }
@@ -196,9 +169,7 @@ class ConsoleInputRowTest {
   @Test
   fun aKeyFromTheSymbolRowTypesIntoThePrompt() {
     val state = TextFieldState()
-    compose.setContent {
-      JupyterDroidTheme { ConsoleInputRow(state = state, running = false, onSubmit = {}) }
-    }
+    compose.setThemedContent { ConsoleInputRow(state = state, running = false, onSubmit = {}) }
 
     compose.onNodeWithTag(CONSOLE_INPUT_FIELD_TAG).performClick()
     compose.onNodeWithText(":").performScrollTo().performClick()
@@ -209,9 +180,7 @@ class ConsoleInputRowTest {
   /** The prompt keeps its own history pair beside the field, so the row carries none. */
   @Test
   fun theSymbolRowCarriesNoSecondHistoryPair() {
-    compose.setContent {
-      JupyterDroidTheme { ConsoleInputRow(state = TextFieldState(), running = false, onSubmit = {}) }
-    }
+    compose.setThemedContent { ConsoleInputRow(state = TextFieldState(), running = false, onSubmit = {}) }
 
     compose.onNodeWithTag(CONSOLE_INPUT_FIELD_TAG).performClick()
 
@@ -220,10 +189,8 @@ class ConsoleInputRowTest {
 
   @Test
   fun theSettingOffKeepsTheSymbolRowAway() {
-    compose.setContent {
-      JupyterDroidTheme {
-        ConsoleInputRow(state = TextFieldState(), running = false, onSubmit = {}, symbolRowShown = false)
-      }
+    compose.setThemedContent {
+      ConsoleInputRow(state = TextFieldState(), running = false, onSubmit = {}, symbolRowShown = false)
     }
 
     compose.onNodeWithTag(CONSOLE_INPUT_FIELD_TAG).performClick()
@@ -234,21 +201,10 @@ class ConsoleInputRowTest {
   /** Real on-device evidence: a PNG of the row, pulled off the device - see `ConsoleTranscriptViewTest`. */
   @Test
   fun capturesAnInputRowScreenshotForEvidence() {
-    compose.setContent {
-      JupyterDroidTheme { ConsoleInputRow(state = TextFieldState("1 + 1"), running = false, onSubmit = {}) }
-    }
+    compose.setThemedContent { ConsoleInputRow(state = TextFieldState("1 + 1"), running = false, onSubmit = {}) }
     compose.onNodeWithTag(CONSOLE_INPUT_FIELD_TAG).assertIsDisplayed()
 
-    val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
-    val context = ApplicationProvider.getApplicationContext<Context>()
-    val file = File(context.getExternalFilesDir(null), EVIDENCE_FILE_NAME)
-    FileOutputStream(file).use { out -> bitmap.compress(Bitmap.CompressFormat.PNG, PNG_QUALITY, out) }
-    assertEquals("expected a non-empty screenshot at ${file.absolutePath}", true, file.length() > 0)
-
-    val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
-    automation.executeShellCommand("cp ${file.absolutePath} /sdcard/$EVIDENCE_FILE_NAME").use {
-      it.fileDescriptor.let { fd -> java.io.FileInputStream(fd).use { stream -> stream.readBytes() } }
-    }
+    compose.captureEvidencePng(EVIDENCE_FILE_NAME)
   }
 
   /**
@@ -257,25 +213,13 @@ class ConsoleInputRowTest {
    */
   @Test
   fun capturesTheHistoryButtonsScreenshotForEvidence() {
-    compose.setContent {
-      JupyterDroidTheme { ConsoleInputRow(state = TextFieldState("1 + 1"), running = false, onSubmit = {}) }
-    }
+    compose.setThemedContent { ConsoleInputRow(state = TextFieldState("1 + 1"), running = false, onSubmit = {}) }
     compose.onNodeWithContentDescription(RECALL_PREVIOUS_ENTRY).assertIsDisplayed()
 
-    val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
-    val context = ApplicationProvider.getApplicationContext<Context>()
-    val file = File(context.getExternalFilesDir(null), HISTORY_EVIDENCE_FILE_NAME)
-    FileOutputStream(file).use { out -> bitmap.compress(Bitmap.CompressFormat.PNG, PNG_QUALITY, out) }
-    assertEquals("expected a non-empty screenshot at ${file.absolutePath}", true, file.length() > 0)
-
-    val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
-    automation.executeShellCommand("cp ${file.absolutePath} /sdcard/$HISTORY_EVIDENCE_FILE_NAME").use {
-      it.fileDescriptor.let { fd -> java.io.FileInputStream(fd).use { stream -> stream.readBytes() } }
-    }
+    compose.captureEvidencePng(HISTORY_EVIDENCE_FILE_NAME)
   }
 
   private companion object {
-    private const val PNG_QUALITY = 100
     private const val EVIDENCE_FILE_NAME = "console-input-row.png"
     private const val HISTORY_EVIDENCE_FILE_NAME = "console-input-row-history.png"
     private const val DEBOUNCE_TIMEOUT_MILLIS = 5_000L

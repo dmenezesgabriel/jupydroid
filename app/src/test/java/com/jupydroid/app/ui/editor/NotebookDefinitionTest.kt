@@ -13,7 +13,6 @@ import com.jupydroid.app.domain.port.LanguageRange
 import com.jupydroid.app.domain.port.LanguageServerPort
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -138,7 +137,7 @@ class NotebookDefinitionTest {
       NotebookLanguageDocument(server, BASE_SPACE) { "Go to Definition.ipynb" },
     )
     server.answer =
-      listOf(location("file:///jupyterdroid/notebooks/Go%20to%20Definition.ipynb.py", 0, 4, 0, 17))
+      listOf(location("file:///jupydroid/notebooks/Go%20to%20Definition.ipynb.py", 0, 4, 0, 17))
 
     val target = definition.at(cells(), "cell-2", "total = compute_total([1, 2])", 8)
 
@@ -206,9 +205,7 @@ class NotebookDefinitionTest {
     session.open()
     server.failure = CancellationException("the ask was superseded")
 
-    assertThrows(CancellationException::class.java) {
-      kotlinx.coroutines.runBlocking { definition.at(cells(), "cell-1", "x = 1", 0) }
-    }
+    assertCancelsTheAsk { definition.at(cells(), "cell-1", "x = 1", 0) }
   }
 
   /** The field's live text is what is synced, never `uiState`'s up-to-a-debounce-old copy. */
@@ -226,10 +223,9 @@ class NotebookDefinitionTest {
    * `def compute_total` in cell-1, a call in cell-2, a markdown cell that owns no block,
    * and cell-4's own `def` - the notebook a jump crosses.
    */
-  private fun cells(vararg ids: String = emptyArray()) = if (ids.isNotEmpty()) {
-    ids.map { Cell(it, CellKind.CODE, "x = 1") }
-  } else {
-    listOf(
+  private fun cells(vararg ids: String = emptyArray()) = when (ids.isNotEmpty()) {
+    true -> ids.map { Cell(it, CellKind.CODE, "x = 1") }
+    false -> listOf(
       Cell("cell-1", CellKind.CODE, "def compute_total(items):\n    return sum(items)"),
       Cell("cell-2", CellKind.CODE, "total = compute_total([1, 2])"),
       Cell("cell-3", CellKind.MARKDOWN, "# notes"),
@@ -267,6 +263,6 @@ class NotebookDefinitionTest {
 
   private companion object {
     /** The virtual document's own uri - `NotebookVirtualDocument`'s shape for `Analysis.ipynb`. */
-    const val DOCUMENT_URI = "file:///jupyterdroid/notebooks/Analysis.ipynb.py"
+    const val DOCUMENT_URI = "file:///jupydroid/notebooks/Analysis.ipynb.py"
   }
 }

@@ -1,0 +1,22 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>OneDotPerExpression:JupydroidRuleSetProviderTest.kt:JupydroidRuleSetProviderTest$JupydroidRuleSetProvider().instance().rules.values.map { it(Config.empty) }</ID>
+    <ID>OneDotPerExpression:JupydroidRuleSetProviderTest.kt:JupydroidRuleSetProviderTest$it.ruleName.value</ID>
+    <ID>OneDotPerExpression:JupydroidRuleSetProviderTest.kt:JupydroidRuleSetProviderTest$provider.ruleSetId.value</ID>
+    <ID>OneDotPerExpression:JupydroidRuleSetProviderTest.kt:JupydroidRuleSetProviderTest$ruleNames.map(::RuleName).toSet()</ID>
+    <ID>OneDotPerExpression:JupydroidRuleSetProviderTest.kt:JupydroidRuleSetProviderTest$ruleSet.rules.keys</ID>
+    <ID>OneDotPerExpression:JupydroidRuleSetProviderTest.kt:JupydroidRuleSetProviderTest$rules.map { it.ruleName.value }.sorted()</ID>
+    <ID>OneDotPerExpression:NestedControlFlowDepthTest.kt:NestedControlFlowDepthTest$findings(fixture).map { it.entity.location.source.line }.sorted()</ID>
+    <ID>OneDotPerExpression:NestedControlFlowDepthTest.kt:NestedControlFlowDepthTest$found.single().message.contains("3")</ID>
+    <ID>OneDotPerExpression:NestedControlFlowDepthTest.kt:NestedControlFlowDepthTest$it.entity.location.source.line</ID>
+    <ID>OneDotPerExpression:NoAbbreviatedNamesTest.kt:NoAbbreviatedNamesTest$findings(fixture, dictionary).map { it.entity.location.source.line }.sorted()</ID>
+    <ID>OneDotPerExpression:NoAbbreviatedNamesTest.kt:NoAbbreviatedNamesTest$it.entity.location.source.line</ID>
+    <ID>OneDotPerExpression:NoElseTest.kt:NoElseTest$findings(fixture).map { it.entity.location.source.line }.sorted()</ID>
+    <ID>OneDotPerExpression:NoElseTest.kt:NoElseTest$it.entity.location.source.line</ID>
+    <ID>OneDotPerExpression:OneDotPerExpressionTest.kt:OneDotPerExpressionTest$findings(fixture, withBuilders()).map { it.entity.location.source.line }.sorted()</ID>
+    <ID>OneDotPerExpression:OneDotPerExpressionTest.kt:OneDotPerExpressionTest$it.entity.location.source.line</ID>
+    <ID>OneDotPerExpression:RuleFixturesCompileTest.kt:RuleFixturesCompileTest$casesDir.listFiles { file -&gt; file.extension == "kt" }.orEmpty()</ID>
+  </CurrentIssues>
+</SmellBaseline>

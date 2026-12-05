@@ -21,6 +21,19 @@ enum class TerminalSelectionEnd {
   ;
 
   /**
+   * [fromStart] at the start end and [fromEnd] at the end one: the two values a handle's own side
+   * decides, asked of the end rather than compared against it at each site.
+   *
+   * ```
+   * TerminalSelectionEnd.END.pick("start handle", "end handle")   // "end handle"
+   * ```
+   */
+  fun <T> pick(fromStart: T, fromEnd: T): T = when (this) {
+    START -> fromStart
+    END -> fromEnd
+  }
+
+  /**
    * Where this end's handle hangs from, in pixels from the top-left of column `0` of the view whose
    * top row is [topRow].
    */

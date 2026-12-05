@@ -5,16 +5,15 @@ import com.jupydroid.app.domain.port.LanguageFormatOptions
 import com.jupydroid.app.domain.port.LanguagePosition
 import com.jupydroid.app.domain.port.LanguageRange
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonArray
-import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.put
-import kotlinx.serialization.json.putJsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -86,23 +85,9 @@ class StdioLanguageServerFormattingTest {
   }
 
   /** One `TextEdit` covering lines 3..5 with `x = 1\n` - autopep8's whole-document answer shape. */
-  private fun oneEditResult() = buildJsonArray {
-    add(
-      buildJsonObject {
-        putJsonObject("range") {
-          putJsonObject("start") {
-            put("line", 3)
-            put("character", 0)
-          }
-          putJsonObject("end") {
-            put("line", 5)
-            put("character", 0)
-          }
-        }
-        put("newText", "x = 1\n")
-      },
-    )
-  }
+  private fun oneEditResult() = JsonArray(
+    listOf(textEditJson(LanguageRange(LanguagePosition(3, 0), LanguagePosition(5, 0)), "x = 1\n")),
+  )
 
   /** `result: null` and `result: []` are the same nothing - the cell was already formatted. */
   @Test
@@ -123,9 +108,7 @@ class StdioLanguageServerFormattingTest {
   @Test
   fun rangeFormattingProvider_absent_sendsNoRequest() = runBlocking {
     val server = ScriptedLanguageServer().also(servers::add)
-    server.initializeResult = buildJsonObject {
-      putJsonObject("capabilities") { put("hoverProvider", true) }
-    }
+    server.initializeResult = initializeReply("hoverProvider" to JsonPrimitive(true))
     val languageServer = languageServer { server }
 
     assertTrue(languageServer.rangeFormatting(BASE_SPACE, URI, RANGE, OPTIONS).isEmpty())

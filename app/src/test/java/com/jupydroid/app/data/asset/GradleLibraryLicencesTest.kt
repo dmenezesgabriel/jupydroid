@@ -79,6 +79,31 @@ class GradleLibraryLicencesTest {
     assertTrue(text, "Apache License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0.txt)" in text)
   }
 
+  /** Real POMs state one of the two: commons-codec names its licence, others only link it. */
+  @Test
+  fun aLicenceWithOnlyANameOrOnlyAUrlStillReads() {
+    val named = render(
+      mapOf("$LIBRARIES/org.example_lib-a_1.0.pom" to pom("lib-a", licences = "<license><name>MIT</name></license>")),
+    )
+    val linked = render(
+      mapOf(
+        "$LIBRARIES/org.example_lib-b_1.0.pom" to
+          pom("lib-b", licences = "<license><url>https://example.test/mit</url></license>"),
+      ),
+    )
+
+    assertTrue(named, "  MIT\n" in named)
+    assertTrue(linked, "  https://example.test/mit\n" in linked)
+  }
+
+  /** A `<license/>` with neither field names nothing, so the library is as undeclared as one with none. */
+  @Test
+  fun aLicenceWithNeitherNameNorUrlCountsAsNotDeclared() {
+    val text = render(mapOf("$LIBRARIES/org.example_lib-a_1.0.pom" to pom("lib-a", licences = "<license/>")))
+
+    assertTrue(text, "licence not declared" in text)
+  }
+
   @Test
   fun aLibraryWithNoLicenceAnywhereSaysSoRatherThanDisappearing() {
     val text = render(mapOf("$LIBRARIES/org.example_lib-a_1.0.pom" to pom("lib-a")))

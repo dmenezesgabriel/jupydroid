@@ -106,17 +106,25 @@ internal fun WorkspaceLinksFollowed(
   val currentOpenDocument by rememberUpdatedState(openDocument)
   val currentGoToFolder by rememberUpdatedState(onGoToFolder)
   val currentJumpToHeadingAnchor by rememberUpdatedState(jumpToHeadingAnchor)
-  val links = remember(documentPath, outer, workspaceRepository, snackbar) {
-    val workspaceLinks = WorkspaceLinkUriHandler(documentPath, outer) { path ->
-      scope.launch {
-        workspaceRepository.followWorkspaceLink(path, currentOpenDocument, currentGoToFolder) {
-          snackbar.showSnackbar(missingLinkMessage(it))
-        }
+
+  // A workspace link opens its document; one that names nothing says which path was missing.
+  fun followInWorkspace(path: String) {
+    scope.launch {
+      workspaceRepository.followWorkspaceLink(path, currentOpenDocument, currentGoToFolder) { missing ->
+        snackbar.showSnackbar(missingLinkMessage(missing))
       }
     }
-    HeadingLinkUriHandler(workspaceLinks) { fragment ->
-      if (!currentJumpToHeadingAnchor(fragment)) scope.launch { snackbar.showSnackbar(missingHeadingMessage(fragment)) }
+  }
+
+  // A heading link lands on its heading, or says which fragment was missing.
+  fun followHeading(fragment: String) {
+    if (!currentJumpToHeadingAnchor(fragment)) {
+      scope.launch { snackbar.showSnackbar(missingHeadingMessage(fragment)) }
     }
+  }
+  val links = remember(documentPath, outer, workspaceRepository, snackbar) {
+    val workspaceLinks = WorkspaceLinkUriHandler(documentPath, outer, ::followInWorkspace)
+    HeadingLinkUriHandler(workspaceLinks, ::followHeading)
   }
   CompositionLocalProvider(LocalUriHandler provides links, content = content)
 }

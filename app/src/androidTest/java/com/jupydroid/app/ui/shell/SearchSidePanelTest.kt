@@ -26,7 +26,6 @@ import com.jupydroid.app.domain.model.SearchProgress
 import com.jupydroid.app.domain.model.SearchQuery
 import com.jupydroid.app.domain.model.SearchScope
 import com.jupydroid.app.domain.port.WorkspaceSearcher
-import com.jupydroid.app.theme.JupyterDroidTheme
 import com.jupydroid.app.ui.assertIsAtLeastMinimumTouchTarget
 import com.jupydroid.app.ui.assertReservesMinimumTouchTarget
 import com.jupydroid.app.ui.editor.HIDE_REPLACE
@@ -38,6 +37,7 @@ import com.jupydroid.app.ui.editor.REPLACE_VERBATIM
 import com.jupydroid.app.ui.editor.SHOW_REPLACE
 import com.jupydroid.app.ui.editor.USE_REGULAR_EXPRESSION
 import com.jupydroid.app.ui.scrollUntilFound
+import com.jupydroid.app.ui.setThemedContent
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
@@ -68,17 +68,20 @@ class SearchSidePanelTest {
    */
   private var workspace = FakeWorkspaceRepository()
 
+  /** What a result row's press does: records the file and line the panel asked to open. */
+  private fun recordMatch(file: MatchedFile, match: MatchedLine) {
+    opened += file.path to match.line
+  }
+
   private fun show(searcher: WorkspaceSearcher, files: Map<String, String> = emptyMap()) {
     workspace = FakeWorkspaceRepository(textByPath = files)
     val replace = WorkspaceReplace(OpenDocuments(), FakeNotebookRepository(), workspace)
-    compose.setContent {
-      JupyterDroidTheme {
-        SearchSidePanel(
-          searcher = searcher,
-          replace = replace,
-          onOpenMatch = { file, match -> opened += file.path to match.line },
-        )
-      }
+    compose.setThemedContent {
+      SearchSidePanel(
+        searcher = searcher,
+        replace = replace,
+        onOpenMatch = ::recordMatch,
+      )
     }
   }
 
@@ -386,15 +389,13 @@ class SearchSidePanelTest {
   fun whatWasFoundSurvivesThePanelLeavingComposition() {
     val showing = mutableStateOf(true)
     val replace = WorkspaceReplace(OpenDocuments(), FakeNotebookRepository(), FakeWorkspaceRepository())
-    compose.setContent {
-      JupyterDroidTheme {
-        if (showing.value) {
-          SearchSidePanel(
-            searcher = FakeWorkspaceSearcher(mapOf("notes.py" to "print(cat)")),
-            replace = replace,
-            onOpenMatch = { file, match -> opened += file.path to match.line },
-          )
-        }
+    compose.setThemedContent {
+      if (showing.value) {
+        SearchSidePanel(
+          searcher = FakeWorkspaceSearcher(mapOf("notes.py" to "print(cat)")),
+          replace = replace,
+          onOpenMatch = ::recordMatch,
+        )
       }
     }
 

@@ -102,14 +102,20 @@ class StdioLanguageServer(
 
     /** `shutdown` then `exit`, the grace, then a destroy for a process that would not go. */
     suspend fun shutDown() = withContext(ioDispatcher + NonCancellable) {
-      withTimeoutOrNull(shutdownGrace) {
-        runCatching { channel.request("shutdown", buildJsonObject {}) }
-        runCatching { channel.notify("exit", buildJsonObject {}) }
-        process.waitFor(shutdownGrace.inWholeMilliseconds, TimeUnit.MILLISECONDS)
-      }
+      requestShutdown()
       diagnosticsPump.cancel()
       channel.close()
       if (process.isAlive) process.destroy()
+    }
+
+    /** The `shutdown`/`exit` pair and the grace it gets, then the process is the caller's to destroy. */
+    private suspend fun requestShutdown() {
+      val emptyRequest = buildJsonObject {}
+      withTimeoutOrNull(shutdownGrace) {
+        runCatching { channel.request("shutdown", emptyRequest) }
+        runCatching { channel.notify("exit", emptyRequest) }
+        process.waitFor(shutdownGrace.inWholeMilliseconds, TimeUnit.MILLISECONDS)
+      }
     }
   }
 
@@ -356,15 +362,22 @@ class StdioLanguageServer(
       return runCatching {
         val reply = channel.request("initialize", LspWire.initializeParams(), requestTimeout)
         RunningServer(process, channel, LspWire.capabilitiesFrom(reply["result"]), mutableMapOf()).also {
-          channel.notify("initialized", buildJsonObject {})
-          drainStderr(process.errorStream, log)
-          servers[space.id] = it
+          register(space, it)
         }
       }.getOrElse {
         channel.close()
         process.destroy()
         throw it
       }
+    }
+
+    /** A handshaken server in the map, its stderr drained and its readiness announced. */
+    private suspend fun register(space: Space, server: RunningServer) {
+      val channel = server.channel
+      channel.notify("initialized", buildJsonObject {})
+      val process = server.process
+      drainStderr(process.errorStream, log)
+      servers[space.id] = server
     }
   }
 }

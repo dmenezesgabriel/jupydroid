@@ -28,3 +28,52 @@ complexity:
 naming:
   FunctionNaming:
     functionPattern: '[a-zA-Z][a-zA-Z0-9]*'
+
+# The repository's own ruleset (:detekt-rules) — the Working Agreement's style as predicates:
+# no `else`, control flow nested at most two levels (the stated "max 2 levels of indentation",
+# not the audit's stricter wording), at most one `.`/`?.` link per expression, no abbreviated
+# name tokens. Findings predating adoption sit in each module's detekt-baseline-<compilation>.xml,
+# so only new violations fail.
+jupydroid:
+  NoElse:
+    active: true
+  NestedControlFlowDepth:
+    active: true
+    allowedDepth: 2
+  OneDotPerExpression:
+    active: true
+    # A chain headed by a call producing one of these types is a fluent builder, not a traversal.
+    builderTypes:
+      - 'java.lang.StringBuilder'
+      - 'java.lang.StringBuffer'
+  NoAbbreviatedNames:
+    active: true
+    # `spec` and `env` stay out: they are the domain's own vocabulary (KernelSpec and the
+    # `kernelspec` wire key; the shipped app/src/main/assets/space-tools/jupydroid-env.sh and a
+    # kernelspec's `env` key), not shortenings of longer names.
+    abbreviations:
+      - 'args'
+      - 'btn'
+      - 'cfg'
+      - 'ctx'
+      - 'dst'
+      - 'err'
+      - 'exec'
+      - 'img'
+      - 'init'
+      - 'len'
+      - 'lib'
+      - 'mgr'
+      - 'msg'
+      - 'num'
+      - 'op'
+      - 'param'
+      - 'params'
+      - 'pos'
+      - 'ref'
+      - 'seg'
+      - 'seq'
+      - 'src'
+      - 'stat'
+      - 'str'
+      - 'tmp'

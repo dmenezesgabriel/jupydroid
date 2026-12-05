@@ -1,11 +1,10 @@
 package com.jupydroid.app.ui.shell
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.test.SemanticsMatcher
@@ -17,10 +16,10 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.isSpecified
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.jupydroid.app.theme.JupyterDroidTheme
 import com.jupydroid.app.ui.AtFontScale
+import com.jupydroid.app.ui.setThemedContent
+import com.jupydroid.extensions.ai.domain.AgentChat
 import com.jupydroid.extensions.ai.domain.AgentModel
 import com.jupydroid.extensions.ai.domain.AgentModels
 import com.jupydroid.extensions.ai.domain.ChatTranscript
@@ -77,18 +76,22 @@ class AiGlyphFontScaleTest {
 
   private fun show(width: Dp) {
     val chat = SettableAgentChat(ChatTranscript(agentModels = MODELS))
-    compose.setContent {
-      JupyterDroidTheme {
-        AtFontScale(fontScale) {
-          scaled = LocalDensity.current
-          Box(if (width.isSpecified) Modifier.requiredWidth(width) else Modifier) {
-            ContributedSidePanel(panel.contribution(chat), UntitledChatPanel.HOST)
-          }
-        }
+    compose.setThemedContent {
+      AtFontScale(fontScale) {
+        scaled = LocalDensity.current
+        ChatPanelAt(width, chat)
       }
     }
     compose.waitUntil(UntitledChatPanel.TIMEOUT_MILLIS) {
       compose.onAllNodes(hasText("untitled")).fetchSemanticsNodes().isNotEmpty()
+    }
+  }
+
+  /** The panel itself, inside the environment [show] gives it: the theme, the scale and the width. */
+  @Composable
+  private fun ChatPanelAt(width: Dp, chat: AgentChat) {
+    Box(panelWidthModifier(width)) {
+      ContributedSidePanel(panel.contribution(chat), UntitledChatPanel.HOST)
     }
   }
 

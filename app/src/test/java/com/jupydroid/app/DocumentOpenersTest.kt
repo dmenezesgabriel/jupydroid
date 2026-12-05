@@ -17,10 +17,12 @@ import com.jupydroid.app.domain.port.TerminalEvent
 import com.jupydroid.app.domain.port.TerminalGateway
 import com.jupydroid.app.domain.port.TerminalSession
 import com.jupydroid.app.import.SharedNotebook
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -56,6 +58,17 @@ class DocumentOpenersTest {
     backStack.openNewTerminal(RefusingTerminalGateway(), "dir")
 
     assertEquals(listOf<NavKey>(Explorer(BASE_SPACE.id)), backStack)
+  }
+
+  @OptIn(ExperimentalCoroutinesApi::class)
+  @Test
+  fun aMintRunsOnTheScopeItIsGiven() = runTest {
+    val backStack = mutableListOf<NavKey>(Explorer(BASE_SPACE.id))
+
+    openNewTerminalIn(this, backStack, FakeTerminalGateway(), "dir")
+    advanceUntilIdle()
+
+    assertEquals(listOf<NavKey>(Explorer(BASE_SPACE.id), Terminal("1")), backStack)
   }
 
   /** From the home an import lands in base, which is run first: Open is enabled only on a running Space. */

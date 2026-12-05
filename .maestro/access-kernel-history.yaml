@@ -43,8 +43,16 @@ appId: com.jupydroid.app
 - takeScreenshot: 01-no-history-keys-while-the-setting-is-off
 - hideKeyboard
 - back
-- tapOn: "Notebook actions"
-- tapOn: "Enable kernel history access"
+# The setting is a row on the **Settings** screen (`SettingsToggleRow`, "Kernel history access"),
+# not a notebook-menu row: the app has no "Enable kernel history access" entry to tap, which is
+# what this flow reached for.
+- tapOn: "Settings"
+- extendedWaitUntil:
+    visible: "Kernel history access"
+    timeout: 10000
+- tapOn: "Kernel history access"
+- tapOn: "Close tab: Settings"
+- tapOn: "Kernel History.ipynb"
 - waitForAnimationToEnd:
     timeout: 5000
 

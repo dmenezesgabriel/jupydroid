@@ -42,13 +42,18 @@ fun EditorUiState.withCellsMoved(cellIds: List<String>, move: CellMove): EditorU
   val rest = cells.toMutableList().apply { subList(span.first, span.last + 1).clear() }
   // The run lands where its first cell would be after the shift: one earlier going up, and one
   // later going down, which is `toIndex = lastIndex` read against a list the run has left.
-  val at = if (move == CellMove.UP) span.first - 1 else span.first + 1
+  val at = when (move) {
+    CellMove.UP -> span.first - 1
+    CellMove.DOWN -> span.first + 1
+  }
   return copy(cells = rest.apply { addAll(at, moving) }, dirty = true)
 }
 
 /** The one cell the run steps over, which is off the end when the run is already against it. */
-private fun steppedOver(span: IntRange, move: CellMove): Int =
-  if (move == CellMove.UP) span.first - 1 else span.last + 1
+private fun steppedOver(span: IntRange, move: CellMove): Int = when (move) {
+  CellMove.UP -> span.first - 1
+  CellMove.DOWN -> span.last + 1
+}
 
 /**
  * The contiguous span [cellIds] covers, or null when none of them is in the notebook.
@@ -61,7 +66,8 @@ private fun steppedOver(span: IntRange, move: CellMove): Int =
 internal fun EditorUiState.spanOf(cellIds: List<String>): IntRange? {
   val wanted = cellIds.toSet()
   val at = cells.indices.filter { cells[it].id in wanted }
-  return if (at.isEmpty()) null else at.first()..at.last()
+  if (at.isEmpty()) return null
+  return at.first()..at.last()
 }
 
 /**
@@ -137,7 +143,10 @@ private fun EditorUiState.clearingOutputsOf(clearing: Set<String>): EditorUiStat
   val clearable = cells.filter { it.id in clearing && it.kind == CellKind.CODE }.map { it.id }.toSet()
   if (clearable.isEmpty()) return this
   return copy(
-    cells = cells.map { if (it.id in clearable) it.copy(outputsHidden = false) else it },
+    cells = cells.map { cell ->
+      if (cell.id !in clearable) return@map cell
+      cell.copy(outputsHidden = false)
+    },
     outputs = outputs - clearable,
     executionCounts = executionCounts - clearable,
     executions = executions - clearable,

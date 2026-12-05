@@ -1,6 +1,7 @@
 package com.jupydroid.app.ui.editor
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.DropdownMenu
@@ -100,76 +101,74 @@ internal fun NotebookActionsMenu(
   // Its own flag for [tocOpen]'s reason: the row opens [CellTypePicker] rather than acting, and a
   // row that opens something must not also dismiss the surface it opened.
   var cellTypeOpen by remember { mutableStateOf(false) }
+  // `toc:show-panel` has two answers and which one is whether the shell has a side area - named
+  // here so the row's own callback is one call.
+  val showContents = {
+    open = false
+    showTableOfContents(onShowTableOfContentsPanel) { tocOpen = true }
+  }
+  // What the menu holds, named at the function's own level: written inside the box and the menu's
+  // own content block, every row's callback sat three levels down.
+  val rows: @Composable ColumnScope.() -> Unit = {
+    // Above the reference's two menus and divided off, because it did not come from either: it is
+    // the toolbar's own item, arriving here only because the row could not hold it.
+    CellTypeMenuRow(
+      kind = cellTypeInMenu,
+      onOpen = {
+        open = false
+        cellTypeOpen = true
+      },
+    )
+    // The reference's File menu, at the top of the one overflow this bar has - and first,
+    // because it is the only row here that changes anything outside the document.
+    FocusRingDropdownMenuItem(
+      text = { Text(EXPORT_NOTEBOOK) },
+      onClick = {
+        open = false
+        exportOpen = true
+        onExportPickerOpened()
+      },
+    )
+    // The seam between the reference's two menus, drawn the way its own schema draws one:
+    // `"type": "separator"`.
+    HorizontalDivider()
+    FocusRingDropdownMenuItem(
+      text = { Text(COLLAPSE_ALL_HEADINGS) },
+      onClick = {
+        open = false
+        onSetAllHeadingsCollapsed(true)
+      },
+    )
+    FocusRingDropdownMenuItem(
+      text = { Text(EXPAND_ALL_HEADINGS) },
+      onClick = {
+        open = false
+        onSetAllHeadingsCollapsed(false)
+      },
+    )
+    // One row, two jobs, and which one is whether the shell has a side area. With one, this is
+    // `toc:show-panel` exactly as the reference defines it - it *activates* the sidebar panel and
+    // has no toggled state to name (`packages/toc-extension/src/index.ts:161-172`). Without one,
+    // it opens the overlay, which is the same row reading the same thing, since a pick dismisses
+    // that surface and leaves nothing to name either.
+    FocusRingDropdownMenuItem(text = { Text(SHOW_TABLE_OF_CONTENTS) }, onClick = showContents)
+    // Only where the shell has a side area to activate - [SHOW_TABLE_OF_CONTENTS]'s own
+    // reasoning does not apply here the way it does there: a one-pane window has
+    // [DebuggerControlBar]'s own toggle for this instead, reachable only while a kernel is
+    // actually paused, so this menu has nothing to offer in that case at all.
+    DebuggerPanelRow(
+      onShowDebuggerPanel = onShowDebuggerPanel,
+      onOpen = {
+        open = false
+        onShowDebuggerPanel?.invoke()
+      },
+    )
+  }
   Box {
     FocusRingIconButton(onClick = { open = true }) {
       Icon(Icons.Filled.MoreVert, contentDescription = "Notebook actions")
     }
-    DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-      // Above the reference's two menus and divided off, because it did not come from either: it is
-      // the toolbar's own item, arriving here only because the row could not hold it.
-      cellTypeInMenu?.let { kind ->
-        FocusRingDropdownMenuItem(
-          text = { Text(cellTypeRowLabel(kind)) },
-          onClick = {
-            open = false
-            cellTypeOpen = true
-          },
-        )
-        HorizontalDivider()
-      }
-      // The reference's File menu, at the top of the one overflow this bar has - and first,
-      // because it is the only row here that changes anything outside the document.
-      FocusRingDropdownMenuItem(
-        text = { Text(EXPORT_NOTEBOOK) },
-        onClick = {
-          open = false
-          exportOpen = true
-          onExportPickerOpened()
-        },
-      )
-      // The seam between the reference's two menus, drawn the way its own schema draws one:
-      // `"type": "separator"`.
-      HorizontalDivider()
-      FocusRingDropdownMenuItem(
-        text = { Text(COLLAPSE_ALL_HEADINGS) },
-        onClick = {
-          open = false
-          onSetAllHeadingsCollapsed(true)
-        },
-      )
-      FocusRingDropdownMenuItem(
-        text = { Text(EXPAND_ALL_HEADINGS) },
-        onClick = {
-          open = false
-          onSetAllHeadingsCollapsed(false)
-        },
-      )
-      // One row, two jobs, and which one is whether the shell has a side area. With one, this is
-      // `toc:show-panel` exactly as the reference defines it - it *activates* the sidebar panel and
-      // has no toggled state to name (`packages/toc-extension/src/index.ts:161-172`). Without one,
-      // it opens the overlay, which is the same row reading the same thing, since a pick dismisses
-      // that surface and leaves nothing to name either.
-      FocusRingDropdownMenuItem(
-        text = { Text(SHOW_TABLE_OF_CONTENTS) },
-        onClick = {
-          open = false
-          onShowTableOfContentsPanel?.invoke() ?: run { tocOpen = true }
-        },
-      )
-      // Only where the shell has a side area to activate - [SHOW_TABLE_OF_CONTENTS]'s own
-      // reasoning does not apply here the way it does there: a one-pane window has
-      // [DebuggerControlBar]'s own toggle for this instead, reachable only while a kernel is
-      // actually paused, so this menu has nothing to offer in that case at all.
-      if (onShowDebuggerPanel != null) {
-        FocusRingDropdownMenuItem(
-          text = { Text(SHOW_DEBUGGER_PANEL) },
-          onClick = {
-            open = false
-            onShowDebuggerPanel()
-          },
-        )
-      }
-    }
+    DropdownMenu(expanded = open, onDismissRequest = { open = false }, content = rows)
     // Same Box as "Notebook actions", so [TableOfContentsPanel]'s own `DropdownMenu` anchors to the
     // button that opened it rather than to wherever this composable happens to sit in the screen.
     // Never both surfaces at once: with the editor drawing the list, a copy over the top of it
@@ -207,6 +206,33 @@ internal fun NotebookActionsMenu(
 }
 
 /**
+ * The cell-type row, present only where the bar had no room for [CellTypeControl] - a `null` kind
+ * draws nothing at all, which is how a menu says "the bar carries this one".
+ */
+@Composable
+private fun CellTypeMenuRow(kind: CellKind?, onOpen: () -> Unit) {
+  if (kind == null) return
+  FocusRingDropdownMenuItem(text = { Text(cellTypeRowLabel(kind)) }, onClick = onOpen)
+  HorizontalDivider()
+}
+
+/**
+ * `toc:show-panel`'s two answers: the shell's own panel where it has one, the notebook's overlay
+ * where it does not.
+ */
+private fun showTableOfContents(panel: (() -> Unit)?, openOverlay: () -> Unit) {
+  if (panel != null) return panel()
+  openOverlay()
+}
+
+/** The debugger's panel row, present only where the shell has a side area to activate. */
+@Composable
+private fun DebuggerPanelRow(onShowDebuggerPanel: (() -> Unit)?, onOpen: () -> Unit) {
+  if (onShowDebuggerPanel == null) return
+  FocusRingDropdownMenuItem(text = { Text(SHOW_DEBUGGER_PANEL) }, onClick = onOpen)
+}
+
+/**
  * The formats to export to, as the second step of one row.
  *
  * **The reference has this as a submenu of File** and builds it from a list it fetched when the
@@ -222,22 +248,33 @@ internal fun NotebookActionsMenu(
 @Composable
 private fun ExportPicker(expanded: Boolean, state: ExportState, onDismiss: () -> Unit, onPick: (String) -> Unit) {
   DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
-    when {
-      state.loadingFormats -> FocusRingDropdownMenuItem(
-        text = { Text(LOADING_EXPORT_FORMATS) },
-        enabled = false,
-        onClick = {},
-      )
-      state.offered.isEmpty() -> FocusRingDropdownMenuItem(
-        text = { Text(NO_EXPORT_FORMATS) },
-        enabled = false,
-        onClick = {},
-      )
-      else -> state.offered.forEach { format ->
-        FocusRingDropdownMenuItem(text = { Text(format.label) }, onClick = { onPick(format.id) })
-      }
-    }
+    ExportPickerRows(state = state, onPick = onPick)
   }
+}
+
+/**
+ * The picker's rows: the two states that offer nothing, said in a row rather than as an empty menu,
+ * and otherwise one row per format the Space reported.
+ */
+@Composable
+private fun ExportPickerRows(state: ExportState, onPick: (String) -> Unit) {
+  if (state.loadingFormats) {
+    UnavailableExportRow(LOADING_EXPORT_FORMATS)
+    return
+  }
+  if (state.offered.isEmpty()) {
+    UnavailableExportRow(NO_EXPORT_FORMATS)
+    return
+  }
+  state.offered.forEach { format ->
+    FocusRingDropdownMenuItem(text = { Text(format.label) }, onClick = { onPick(format.id) })
+  }
+}
+
+/** A dead row that explains itself - disabled rather than absent, so the menu keeps its shape. */
+@Composable
+private fun UnavailableExportRow(reason: String) {
+  FocusRingDropdownMenuItem(text = { Text(reason) }, enabled = false, onClick = {})
 }
 
 /**

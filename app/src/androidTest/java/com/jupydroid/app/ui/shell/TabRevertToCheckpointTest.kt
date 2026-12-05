@@ -21,7 +21,7 @@ import com.jupydroid.app.data.fake.FakeWorkspaceFiles
 import com.jupydroid.app.data.fake.FakeWorkspaceRepository
 import com.jupydroid.app.domain.model.BASE_SPACE
 import com.jupydroid.app.mainAreaTabs
-import com.jupydroid.app.theme.JupyterDroidTheme
+import com.jupydroid.app.ui.setThemedContent
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -47,21 +47,19 @@ class TabRevertToCheckpointTest {
   private fun strip() {
     open.opened(document)
     backStack.add(FileEditor("notes.py"))
-    compose.setContent {
-      JupyterDroidTheme {
-        TabbedDocumentPane(
-          backStack = backStack,
-          openDocuments = open,
-          openDocumentPaths = paths,
-          tabs = backStack.mainAreaTabs(),
-          liveTabTitles = emptyMap(),
-          workspaceRepository = workspace,
-          workspaceFiles = FakeWorkspaceFiles(),
-          onCloseTab = {},
-          onOpenDocument = {},
-          documentCheckpoints = checkpoints,
-        ) { Text("the document") }
-      }
+    compose.setThemedContent {
+      TabbedDocumentPane(
+        backStack = backStack,
+        openDocuments = open,
+        openDocumentPaths = paths,
+        tabs = backStack.mainAreaTabs(),
+        liveTabTitles = emptyMap(),
+        workspaceRepository = workspace,
+        workspaceFiles = FakeWorkspaceFiles(),
+        onCloseTab = {},
+        onOpenDocument = {},
+        documentCheckpoints = checkpoints,
+      ) { Text("the document") }
     }
   }
 

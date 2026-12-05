@@ -25,8 +25,9 @@ import com.jupydroid.app.data.fake.FakeWorkspaceRepository
 import com.jupydroid.app.html.HtmlDocument
 import com.jupydroid.app.markdown.MarkdownDocument
 import com.jupydroid.app.richtext.RichBlock
-import com.jupydroid.app.theme.JupyterDroidTheme
+import com.jupydroid.app.ui.setThemedContent
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
@@ -177,32 +178,68 @@ class RichTextImageTest {
   ) {
     val workspace = FakeWorkspaceRepository()
     runBlocking { workspace.writeBytes("reports/img/chart.png", png) }
-    compose.setContent {
-      JupyterDroidTheme {
-        // `requiredWidth`, not `width`: the column is the width a test names, and at the emulator's 320dp a
-        // `width(600.dp)` is measured down to the window's 320, so the wide-column cases would read the window
-        // (the same box in `CellOutputImageTest`).
-        // Scrolled, as the cell list is: under a bounded height `aspectRatio` sizes an image taller than
-        // the screen from the height instead, and its width is no longer the one asked for.
-        Box(modifier = Modifier.requiredWidth(WIDE_COLUMN).verticalScroll(rememberScrollState())) {
-          RemoteImagesResolved(FakeRemoteImageReader(mapOf(CHART_URL to png))) {
-            WorkspaceImagesResolved("reports/nb.ipynb", workspace) { around { RichText(blocks) } }
-          }
-        }
+    compose.setThemedContent {
+      WorkspaceRichText(blocks, workspace, png, around)
+    }
+  }
+
+  /** The rich text under every resolver a markdown cell sits in, in the scrolled column of the cell list. */
+  @Composable
+  private fun WorkspaceRichText(
+    blocks: List<RichBlock>,
+    workspace: FakeWorkspaceRepository,
+    png: ByteArray,
+    around: @Composable (@Composable () -> Unit) -> Unit,
+  ) {
+    // `requiredWidth`, not `width`: the column is the width a test names, and at the emulator's 320dp a
+    // `width(600.dp)` is measured down to the window's 320, so the wide-column cases would read the window
+    // (the same box in `CellOutputImageTest`).
+    // Scrolled, as the cell list is: under a bounded height `aspectRatio` sizes an image taller than
+    // the screen from the height instead, and its width is no longer the one asked for.
+    Box(modifier = Modifier.requiredWidth(WIDE_COLUMN).verticalScroll(rememberScrollState())) {
+      RemoteImagesResolved(FakeRemoteImageReader(mapOf(CHART_URL to png))) {
+        ResolvedWorkspace(blocks, workspace, around)
       }
     }
   }
 
-  private fun show(source: String, png: String, column: Dp) {
-    val preserved = buildJsonObject {
-      putJsonObject("attachments") { putJsonObject("chart.png") { put("image/png", png) } }
+  /** The workspace resolver, under the remote one, around the cell's own attachment resolver. */
+  @Composable
+  private fun ResolvedWorkspace(
+    blocks: List<RichBlock>,
+    workspace: FakeWorkspaceRepository,
+    around: @Composable (@Composable () -> Unit) -> Unit,
+  ) {
+    WorkspaceImagesResolved("reports/nb.ipynb", workspace) {
+      AroundRichText(around, blocks)
     }
-    compose.setContent {
-      JupyterDroidTheme {
-        Box(modifier = Modifier.width(column)) {
-          CellAttachmentImagesResolved(preserved) { RichText(MarkdownDocument.parse(source)) }
-        }
-      }
+  }
+
+  /** The resolver the test names, around the rich text it parses. */
+  @Composable
+  private fun AroundRichText(around: @Composable (@Composable () -> Unit) -> Unit, blocks: List<RichBlock>) {
+    around { RichText(blocks) }
+  }
+
+  private fun show(source: String, png: String, column: Dp) {
+    compose.setThemedContent {
+      AttachedRichText(source, attachments(png), column)
+    }
+  }
+
+  /** The cell's own attachments bag, which is where a markdown image's `attachment:` names a file. */
+  private fun attachments(png: String): JsonObject = buildJsonObject {
+    putJsonObject("attachments") { put("chart.png", chartImage(png)) }
+  }
+
+  /** The one attachment every drawing case in this test names. */
+  private fun chartImage(png: String): JsonObject = buildJsonObject { put("image/png", png) }
+
+  /** The cell's attachment resolver around the rich text the source parses to, at the column asked for. */
+  @Composable
+  private fun AttachedRichText(source: String, preserved: JsonObject, column: Dp) {
+    Box(modifier = Modifier.width(column)) {
+      CellAttachmentImagesResolved(preserved) { RichText(MarkdownDocument.parse(source)) }
     }
   }
 

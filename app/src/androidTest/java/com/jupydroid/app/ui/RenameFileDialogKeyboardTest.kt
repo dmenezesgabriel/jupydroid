@@ -1,6 +1,7 @@
 package com.jupydroid.app.ui
 
 import android.content.res.Configuration
+import android.graphics.Rect
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -9,7 +10,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.jupydroid.app.theme.JupyterDroidTheme
 import com.jupydroid.extension.api.RENAME_FIELD_TAG
 import com.jupydroid.extension.api.RenameFileDialog
 import org.junit.Assert.assertTrue
@@ -64,10 +64,8 @@ class RenameFileDialogKeyboardTest {
 
   private fun showFolderRenameAt2x() {
     useFontScale(2f)
-    compose.setContent {
-      JupyterDroidTheme {
-        RenameFileDialog(currentTitle = "reports", heading = "Rename folder", onConfirm = {}, onDismiss = {})
-      }
+    compose.setThemedContent {
+      RenameFileDialog(currentTitle = "reports", heading = "Rename folder", onConfirm = {}, onDismiss = {})
     }
   }
 
@@ -94,11 +92,15 @@ class RenameFileDialogKeyboardTest {
         val keyboardTop = softKeyboardTop()
         val buttons = BUTTONS.associateWith(::clickableBoundsInScreen)
         lastSeen = "keyboard top $keyboardTop px, buttons $buttons, texts ${textsOnScreen()}"
-        keyboardTop != null && buttons.values.all { it != null && it.bottom <= keyboardTop }
+        allAboveTheKeyboard(buttons, keyboardTop)
       }
     }.isSuccess
     assertTrue("Cancel and Rename should end above the keyboard: $lastSeen", settled)
   }
+
+  /** Whether every button's bottom stays above [keyboardTop]; a button with no bounds is not above it. */
+  private fun allAboveTheKeyboard(buttons: Map<String, Rect?>, keyboardTop: Int?): Boolean =
+    keyboardTop != null && buttons.values.all { it != null && it.bottom <= keyboardTop }
 
   private companion object {
     const val TIMEOUT_MILLIS = 10_000L

@@ -1,9 +1,6 @@
 package com.jupydroid.app.ui.settings
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -37,11 +34,10 @@ import com.jupydroid.app.domain.model.ThemeSettings
 import com.jupydroid.app.domain.port.AppIconRepository
 import com.jupydroid.app.domain.port.EditorSettingsRepository
 import com.jupydroid.app.domain.port.ThemeSettingsRepository
-import com.jupydroid.app.theme.JupyterDroidTheme
-import com.jupydroid.app.ui.AtFontScale
-import com.jupydroid.app.ui.PHONE_WIDTH
 import com.jupydroid.app.ui.breaksInsideAWord
 import com.jupydroid.app.ui.isCut
+import com.jupydroid.app.ui.setThemedContent
+import com.jupydroid.app.ui.setThemedContentAtPhoneWidth
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -226,7 +222,7 @@ class SettingsScreenTest {
     val repository = FakeEditorSettingsRepository(EditorSettings(accessKernelHistory = false))
     startScreen(repository)
 
-    compose.onNodeWithText(KERNEL_HISTORY_ACCESS).performClick()
+    compose.onNodeWithText(KERNEL_HISTORY_ACCESS).performScrollTo().performClick()
 
     compose.waitUntil(TIMEOUT_MILLIS) { repository.currentSettings().accessKernelHistory }
   }
@@ -254,7 +250,7 @@ class SettingsScreenTest {
     val repository = FakeEditorSettingsRepository(EditorSettings(autosaveEnabled = true))
     startScreen(repository)
 
-    compose.onNodeWithText(AUTOSAVE_DOCUMENTS).performClick()
+    compose.onNodeWithText(AUTOSAVE_DOCUMENTS).performScrollTo().performClick()
 
     compose.waitUntil(TIMEOUT_MILLIS) { !repository.currentSettings().autosaveEnabled }
   }
@@ -434,27 +430,41 @@ class SettingsScreenTest {
     themeSettingsRepository: ThemeSettingsRepository = FakeThemeSettingsRepository(),
     appIconRepository: AppIconRepository = FakeAppIconRepository(),
     onOpenLicences: () -> Unit = {},
-    frame: @Composable (@Composable () -> Unit) -> Unit = { screen -> screen() },
+    fontScale: Float? = null,
   ) {
-    compose.setContent {
-      JupyterDroidTheme {
-        frame {
-          SettingsScreen(
-            editorSettingsRepository = editorSettingsRepository,
-            themeSettingsRepository = themeSettingsRepository,
-            appIconRepository = appIconRepository,
-            applicationScope = scope,
-            onOpenLicences = onOpenLicences,
-            diagnostics = DiagnosticsViewModel(FakeErrorLog(), FakeErrorLogSharer()),
-          )
-        }
+    val diagnostics = DiagnosticsViewModel(FakeErrorLog(), FakeErrorLogSharer())
+    if (fontScale != null) {
+      compose.setThemedContentAtPhoneWidth(fontScale) {
+        SettingsPanel(editorSettingsRepository, themeSettingsRepository, appIconRepository, onOpenLicences, diagnostics)
       }
+      return
+    }
+    compose.setThemedContent {
+      SettingsPanel(editorSettingsRepository, themeSettingsRepository, appIconRepository, onOpenLicences, diagnostics)
     }
   }
 
   /** The screen at the phone emulator's width, because the tablet's pane has room the Theme row never runs out of. */
-  private fun startPhoneScreenAt(fontScale: Float) =
-    startScreen(frame = { screen -> Box(Modifier.requiredWidth(PHONE_WIDTH)) { AtFontScale(fontScale, screen) } })
+  private fun startPhoneScreenAt(fontScale: Float) = startScreen(fontScale = fontScale)
+
+  /** The Settings screen with its rows' fake dependencies, drawn by whichever window form the caller chose. */
+  @Composable
+  private fun SettingsPanel(
+    editorSettingsRepository: EditorSettingsRepository,
+    themeSettingsRepository: ThemeSettingsRepository,
+    appIconRepository: AppIconRepository,
+    onOpenLicences: () -> Unit,
+    diagnostics: DiagnosticsViewModel,
+  ) {
+    SettingsScreen(
+      editorSettingsRepository = editorSettingsRepository,
+      themeSettingsRepository = themeSettingsRepository,
+      appIconRepository = appIconRepository,
+      applicationScope = scope,
+      onOpenLicences = onOpenLicences,
+      diagnostics = diagnostics,
+    )
+  }
 
   private fun assertEveryChoiceIsWhole(labels: List<String>) {
     labels.forEach { label ->

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -44,6 +45,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.jupydroid.app.domain.model.RecentDocument
 import com.jupydroid.app.domain.model.Space
 import com.jupydroid.app.domain.model.WorkspaceEntry
 import com.jupydroid.app.domain.model.WorkspaceEntryKind
@@ -210,47 +212,62 @@ fun ExplorerScreen(
       )
     },
   ) { padding ->
-    Column(modifier = Modifier.padding(padding)) {
-      Breadcrumb(crumbs = state.crumbs, onGoTo = viewModel::goTo)
-      HorizontalDivider()
-      state.error?.let { ExplorerError(it) }
-      // One LazyColumn for both sections, through the item/items DSL: a second scrollable nested
-      // in the same direction is what Compose forbids outright, and the guidance is to consolidate
-      // rather than to give the inner one a fixed height.
-      LazyColumn(state = listing, modifier = Modifier.fillMaxSize()) {
-        recentsSection(
-          recents = recents,
-          collapsed = recentsState.collapsed,
-          onToggle = recentsViewModel::toggle,
-          // A folder moves *this* browser and a document goes to an editor above - the split the
-          // reference's own `openRecent` makes, kept out of the composable by being the section's
-          // to decide and only wired here.
-          onOpen = { document ->
-            recentsViewModel.open(document, onFolder = viewModel::goTo, onDocument = onOpenRecent)
-          },
-          onClear = recentsViewModel::clear,
-        )
-        // Keyed by path, which is the identity of a workspace entry and a String, so it survives
-        // the Bundle round trip Compose needs for state restoration. contentType by kind, so a
-        // folder row and a file row reuse separate composition pools rather than each other's.
-        items(state.entries, key = { it.path }, contentType = { it.kind }) { entry ->
-          EntryRow(
-            entry = entry,
-            now = now,
-            isOpen = entry.path == openDocumentPath,
-            onOpen = { viewModel.open(entry, onOpenFile) },
-            onRename = { renaming = entry },
-            onDelete = { deleting = entry },
+    /**
+     * The browser's body: the breadcrumb, then one `LazyColumn` for both sections, through the
+     * item/items DSL - a second scrollable nested in the same direction is what Compose forbids
+     * outright, and the guidance is to consolidate rather than to give the inner one a height.
+     */
+    @Composable
+    fun Listing() {
+      Column(modifier = Modifier.padding(padding)) {
+        Breadcrumb(crumbs = state.crumbs, onGoTo = viewModel::goTo)
+        HorizontalDivider()
+        ExplorerError(state.error)
+        /**
+         * The listing's items: one row per entry, keyed by path - a workspace entry's identity and
+         * a String, so it survives the Bundle round trip Compose needs for state restoration - and
+         * content-typed by kind, so a folder row and a file row reuse separate composition pools
+         * rather than each other's.
+         */
+        val openRecent: (RecentDocument) -> Unit = { document ->
+          recentsViewModel.open(document, onFolder = viewModel::goTo, onDocument = onOpenRecent)
+        }
+        fun LazyListScope.workspaceListing() {
+          recentsSection(
+            recents = recents,
+            collapsed = recentsState.collapsed,
+            onToggle = recentsViewModel::toggle,
+            // A folder moves *this* browser and a document goes to an editor above - the split the
+            // reference's own `openRecent` makes, kept out of the composable by being the section's
+            // to decide and only wired here.
+            onOpen = openRecent,
+            onClear = recentsViewModel::clear,
           )
+          items(state.entries, key = { it.path }, contentType = { it.kind }) { entry ->
+            EntryRow(
+              entry = entry,
+              now = now,
+              isOpen = entry.path == openDocumentPath,
+              onOpen = { viewModel.open(entry, onOpenFile) },
+              onRename = { renaming = entry },
+              onDelete = { deleting = entry },
+            )
+          }
+        }
+        LazyColumn(state = listing, modifier = Modifier.fillMaxSize()) {
+          workspaceListing()
         }
       }
     }
+
+    Listing()
   }
 
   renaming?.let { entry ->
+    val folder = entry.kind == WorkspaceEntryKind.DIRECTORY
     RenameFileDialog(
       currentTitle = entry.name,
-      heading = if (entry.kind == WorkspaceEntryKind.DIRECTORY) "Rename folder" else "Rename file",
+      heading = "Rename folder".takeIf { folder } ?: "Rename file",
       onConfirm = { name ->
         renaming = null
         viewModel.rename(entry, name)
@@ -310,12 +327,15 @@ fun ExplorerScreen(
 private fun KeepTheListingFresh(refresh: () -> Unit) {
   val lifecycleOwner = LocalLifecycleOwner.current
   LaunchedEffect(lifecycleOwner, refresh) {
-    lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-      while (true) {
-        refresh()
-        delay(EXPLORER_REFRESH_INTERVAL)
-      }
-    }
+    lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) { refreshWhileResumed(refresh) }
+  }
+}
+
+/** Polls while the screen is resumed; leaving the state cancels the loop (`repeatOnLifecycle`). */
+private suspend fun refreshWhileResumed(refresh: () -> Unit) {
+  while (true) {
+    refresh()
+    delay(EXPLORER_REFRESH_INTERVAL)
   }
 }
 
@@ -375,8 +395,20 @@ private fun EntryRow(
   // Stated, not inherited: this screen's `Scaffold` derives its content colour from
   // `sideBarBackground` by hex, which lands on `surfaceVariant` and so on the secondary text colour
   // (`ExplorerRowColourTest`).
-  val rowForeground = if (isOpen) chromePalette.listInactiveSelectionForeground else chromePalette.sideBarForeground
+  val rowForeground = when (isOpen) {
+    true -> chromePalette.listInactiveSelectionForeground
+    false -> chromePalette.sideBarForeground
+  }
   var menuOpen by remember { mutableStateOf(false) }
+  val dismiss: () -> Unit = { menuOpen = false }
+  val rename: () -> Unit = {
+    menuOpen = false
+    onRename()
+  }
+  val delete: () -> Unit = {
+    menuOpen = false
+    onDelete()
+  }
   // The same items the long press opens, in the local context menu TalkBack reads. A long press is
   // not reachable by a screen reader at all, which the cell actions already paid to learn.
   val actions = remember(entry.path, onRename, onDelete) {
@@ -404,7 +436,12 @@ private fun EntryRow(
       // `list.inactiveSelectionBackground`, stated by the side bar this row is drawn in rather
       // than borrowed from `secondaryContainer` - which also served the search toggles and two
       // contextual bars, and could not stay opaque for them and translucent here.
-      .background(if (isOpen) chromePalette.listInactiveSelectionBackground else Color.Transparent)
+      .background(
+        when (isOpen) {
+          true -> chromePalette.listInactiveSelectionBackground
+          false -> Color.Transparent
+        },
+      )
       // Long press for the row's own actions, which is the touch equivalent of the reference's
       // right-click context menu (`filebrowser-extension`) and of Winlator's per-row menu - and is
       // already what a notebook row on Home opens.
@@ -416,8 +453,11 @@ private fun EntryRow(
       // The reference gives every row a file-type icon from its icon registry; these are the
       // Material equivalents. AutoMirrored because the page-corner fold flips in a right-to-left
       // locale, the same way the breadcrumb's chevron does.
-      imageVector = if (directory) Icons.Filled.Folder else Icons.AutoMirrored.Filled.InsertDriveFile,
-      contentDescription = if (directory) "Folder" else "File",
+      imageVector = when (directory) {
+        true -> Icons.Filled.Folder
+        false -> Icons.AutoMirrored.Filled.InsertDriveFile
+      },
+      contentDescription = "Folder".takeIf { directory } ?: "File",
       tint = MaterialTheme.colorScheme.onSurfaceVariant,
       modifier = Modifier.size(glyph).testTag(ENTRY_ROW_ICON_TAG),
     )
@@ -439,28 +479,23 @@ private fun EntryRow(
         color = rowForeground.copy(alpha = DESCRIPTION_ALPHA),
       )
     }
-    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-      FocusRingDropdownMenuItem(
-        text = { Text("Rename") },
-        onClick = {
-          menuOpen = false
-          onRename()
-        },
-      )
-      FocusRingDropdownMenuItem(
-        text = { Text("Delete") },
-        onClick = {
-          menuOpen = false
-          onDelete()
-        },
-      )
-    }
+    EntryActionsMenu(menuOpen, dismiss, rename, delete)
+  }
+}
+
+/** The row's own menu, the touch equivalent of the reference's right-click context menu. */
+@Composable
+private fun EntryActionsMenu(expanded: Boolean, onDismiss: () -> Unit, onRename: () -> Unit, onDelete: () -> Unit) {
+  DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
+    FocusRingDropdownMenuItem(text = { Text("Rename") }, onClick = onRename)
+    FocusRingDropdownMenuItem(text = { Text("Delete") }, onClick = onDelete)
   }
 }
 
 /** What went wrong reaching a directory - a shared workspace can lose one under the user. */
 @Composable
-private fun ExplorerError(message: String) {
+private fun ExplorerError(message: String?) {
+  if (message == null) return
   Text(
     text = message,
     style = MaterialTheme.typography.bodyMedium,

@@ -52,8 +52,13 @@ fun EditorUiState.withPreserveCase(preserve: Boolean): EditorUiState =
  */
 fun EditorUiState.withCurrentMatchReplaced(): EditorUiState {
   val searching = search ?: return this
-  val standing = searching.standingMatchIn(this)
-  return if (standing == null) this else replacing(searching, standing.first, standing.second)
+  return searching.replacingStandingMatchIn(this)
+}
+
+/** The rewrite of the match the arrows stand on, or [state] when none stands on one. */
+private fun SearchState.replacingStandingMatchIn(state: EditorUiState): EditorUiState {
+  val standing = standingMatchIn(state) ?: return state
+  return state.replacing(this, standing.first, standing.second)
 }
 
 /** The rewrite itself, split off so [withCurrentMatchReplaced] answers "is there one" and nothing else. */
@@ -62,9 +67,14 @@ private fun EditorUiState.replacing(searching: SearchState, hit: SearchHit, cell
   val rewritten = cell.source.replaceRange(hit.range.first, hit.range.last + 1, replacement)
   // Where the cursor goes next: the end of what was just written, not the start of it.
   val after = hit.range.first + replacement.length
-  return copy(cells = cells.map { if (it.id == cell.id) it.copy(source = rewritten) else it }, dirty = true)
-    .recording(before = this)
-    .withSearchRefoundFrom(cell.id, after)
+  val recorded = copy(
+    cells = cells.map { candidate ->
+      if (candidate.id != cell.id) return@map candidate
+      candidate.copy(source = rewritten)
+    },
+    dirty = true,
+  ).recording(before = this)
+  return recorded.withSearchRefoundFrom(cell.id, after)
 }
 
 /** The match the arrows are standing on and the cell holding it, or null when there is none. */

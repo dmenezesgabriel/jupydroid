@@ -6,8 +6,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.jupydroid.app.data.disk.DiskSpaceRepository
 import com.jupydroid.app.domain.model.BASE_SPACE
+import com.jupydroid.app.domain.model.CatalogPresence
 import com.jupydroid.app.domain.model.ChatHarness
-import com.jupydroid.app.domain.model.HarnessPresence
 import com.jupydroid.app.domain.model.presenceFromProbe
 import com.jupydroid.app.domain.model.probeScript
 import com.jupydroid.app.domain.port.SpaceShellEvent
@@ -67,7 +67,7 @@ class ProotSpaceShellDeviceTest {
     val lines = events.outputLines()
     Log.i(TAG, "probe ${harness.id}: ${lines.joinToString(" | ")}; last=${events.last()}")
     assertEquals(SpaceShellEvent.Finished(0), events.last())
-    assertEquals(HarnessPresence.NotInstalled, harness.presenceFromProbe(lines))
+    assertEquals(CatalogPresence.NotInstalled, harness.presenceFromProbe(lines))
   }
 
   /** The found path: `python3` ships in the image, so its probe must answer Installed with a 3.x. */
@@ -79,8 +79,8 @@ class ProotSpaceShellDeviceTest {
     val lines = events.outputLines()
     val presence = python.presenceFromProbe(lines)
     Log.i(TAG, "python3 probe: ${lines.joinToString(" | ")}; presence=$presence")
-    assertTrue("$presence is not Installed: $lines", presence is HarnessPresence.Installed)
-    assertEquals(3, (presence as HarnessPresence.Installed).version?.major)
+    assertTrue("$presence is not Installed: $lines", presence is CatalogPresence.Installed)
+    assertEquals(3, (presence as CatalogPresence.Installed).version?.major)
   }
 
   /** What the section shows while an install runs: the lines, stderr merged, then the status. */

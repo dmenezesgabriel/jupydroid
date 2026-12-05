@@ -1,0 +1,40 @@
+appId: com.jupydroid.app
+---
+# A stopped Space's Settings offers the terminal-shell pick: "Terminal shell" beside the default
+# kernel, carrying the shell the Space's own probe resolved, whose menu lists each catalog shell
+# the probe answered Installed for - the same on-the-disk list the launch resolves against. No
+# pick is changed: installing zsh and running a terminal under it is the install demo's flow, not
+# this field's check.
+- launchApp
+- extendedWaitUntil:
+    visible: "Open Base \\(base\\)"
+    timeout: 30000
+- tapOn: "Settings Base \\(base\\)"
+- extendedWaitUntil:
+    visible: "Idle shutdown \\(minutes\\)"
+    timeout: 30000
+# The field sits under the startup script, in the dialog's own scroll.
+- scrollUntilVisible:
+    element: "Terminal shell: sh"
+    direction: DOWN
+    timeout: 30000
+# Enabled only once the shells' probe has answered - a real proot run on the tablet, a few
+# seconds after the dialog is up.
+- extendedWaitUntil:
+    visible:
+      text: "Terminal shell: sh"
+      enabled: true
+    timeout: 60000
+- takeScreenshot: 01-terminal-shell-field
+# No retryTapIfNoChange: a second tap on the anchor would only re-set the menu's own flag, but one
+# that lands on the open popup's scrim dismisses it instead.
+- tapOn:
+    text: "Terminal shell: sh"
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible: "Make sh the terminal shell"
+    timeout: 10000
+- takeScreenshot: 02-shell-menu
+- assertVisible: "Make sh the terminal shell"
+- pressKey: Back
+- tapOn: "Cancel"

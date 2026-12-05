@@ -33,18 +33,24 @@ import kotlinx.coroutines.launch
 internal fun rememberTabDuplicate(workspaceFiles: WorkspaceFiles): (OpenDocument) -> Unit {
   var refusal by remember { mutableStateOf<String?>(null) }
   val scope = rememberCoroutineScope()
-  refusal?.let { message ->
-    MarginedAlertDialog(
-      onDismissRequest = { refusal = null },
-      title = { Text("Duplicate Error") },
-      text = { Text(message) },
-      confirmButton = { FocusRingTextButton(onClick = { refusal = null }) { Text("OK") } },
-    )
+  DuplicateRefusalDialog(refusal) { refusal = null }
+  suspend fun copyNow(document: OpenDocument) {
+    val outcome = runCatching { workspaceFiles.copy(document.path) }
+    outcome.onFailure { refusal = it.message ?: "could not duplicate '${document.path}'" }
   }
   return { document ->
-    scope.launch {
-      runCatching { workspaceFiles.copy(document.path) }
-        .onFailure { refusal = it.message ?: "could not duplicate '${document.path}'" }
-    }
+    scope.launch { copyNow(document) }
   }
+}
+
+/** The disk's refusal, until the user has read it. */
+@Composable
+private fun DuplicateRefusalDialog(message: String?, onDismiss: () -> Unit) {
+  if (message == null) return
+  MarginedAlertDialog(
+    onDismissRequest = onDismiss,
+    title = { Text("Duplicate Error") },
+    text = { Text(message) },
+    confirmButton = { FocusRingTextButton(onClick = onDismiss) { Text("OK") } },
+  )
 }

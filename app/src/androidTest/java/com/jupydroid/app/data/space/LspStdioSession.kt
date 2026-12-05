@@ -35,7 +35,8 @@ class LspStdioSession(private val process: Process) : AutoCloseable {
   fun shutdownAndExit(): Int? {
     exchange(2, """"method":"shutdown","params":null""")
     writeFrame(process.outputStream, """{"jsonrpc":"2.0","method":"exit"}""")
-    return if (process.waitFor(EXIT_WAIT_SECONDS, TimeUnit.SECONDS)) process.exitValue() else null
+    if (!process.waitFor(EXIT_WAIT_SECONDS, TimeUnit.SECONDS)) return null
+    return process.exitValue()
   }
 
   override fun close() {

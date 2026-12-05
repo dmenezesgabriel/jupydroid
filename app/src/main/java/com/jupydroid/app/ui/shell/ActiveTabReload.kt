@@ -47,20 +47,23 @@ import com.jupydroid.extension.api.MarginedAlertDialog
 @Composable
 internal fun ActiveTabReload(title: String, document: OpenDocument?, height: Dp, modifier: Modifier = Modifier) {
   var asking by remember(document) { mutableStateOf(false) }
+  // Steps of the slot named one at a time: each modifier call asks its neighbour once, where the
+  // chain this used to be reached through three.
+  val slot = modifier.size(width = TRAILING_SLOT_WIDTH, height = height)
+  val described = slot.semantics { contentDescription = "Reload tab: $title" }
   Box(
     contentAlignment = Alignment.Center,
-    modifier = modifier
-      .size(width = TRAILING_SLOT_WIDTH, height = height)
-      .semantics { contentDescription = "Reload tab: $title" }
-      .clickable(enabled = document != null, role = Role.Button) {
-        if (document?.dirty?.value == true) asking = true else document?.reloadFromDisk()
-      },
+    modifier = described.clickable(enabled = document != null, role = Role.Button) {
+      val dirty = document?.dirty?.value == true
+      if (dirty) asking = true
+      if (!dirty) document?.reloadFromDisk()
+    },
   ) {
     val tint = MaterialTheme.colorScheme.onSurfaceVariant
     Icon(
       imageVector = Icons.Filled.Refresh,
       contentDescription = null,
-      tint = if (document != null) tint else tint.copy(alpha = DISABLED_ICON_ALPHA),
+      tint = tint.takeIf { document != null } ?: tint.copy(alpha = DISABLED_ICON_ALPHA),
       modifier = Modifier.size(TRAILING_ICON),
     )
   }
@@ -94,4 +97,4 @@ private fun ReloadFromDiskDialog(documentType: String, onReload: () -> Unit, onC
  * jupyterlab's `fileType` names the first registered file type's `displayName`; with no registry
  * here, the editor is chosen by `.ipynb` alone, so that is the one distinction there is to name.
  */
-internal fun documentTypeOf(path: String): String = if (path.endsWith(".ipynb")) "Notebook" else "File"
+internal fun documentTypeOf(path: String): String = "Notebook".takeIf { path.endsWith(".ipynb") } ?: "File"

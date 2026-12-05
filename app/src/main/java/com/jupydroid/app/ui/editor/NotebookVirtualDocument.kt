@@ -31,7 +31,10 @@ class NotebookVirtualDocument(notebookId: String, cells: List<Cell>) {
   data class CellLine(val cellId: String, val line: Int)
 
   /** One code cell's claim on the document: where its first line sits and how many it owns. */
-  private data class Block(val cellId: String, val source: String, val virtualStart: Int, val lines: Int)
+  private data class Block(val cellId: String, val source: String, val virtualStart: Int, val lines: Int) {
+    /** Just past the block's own text - where a position below its last line clamps to. */
+    val endOffset: Int = source.length
+  }
 
   /**
    * The document `pylsp` sees - `python` is the language id the adapter's auto-open carries.
@@ -42,7 +45,7 @@ class NotebookVirtualDocument(notebookId: String, cells: List<Cell>) {
    * off-document (the first `definition` run's miss). `URI`'s empty authority is what
    * keeps the `file:///` triple-slash rather than `file:/`.
    */
-  val uri: String = URI("file", "", "/jupyterdroid/notebooks/$notebookId.py", null).toASCIIString()
+  val uri: String = URI("file", "", "/jupydroid/notebooks/$notebookId.py", null).toASCIIString()
 
   /** The whole text a `didOpen`/`didChange` sync sends. */
   val text: String
@@ -82,9 +85,12 @@ class NotebookVirtualDocument(notebookId: String, cells: List<Cell>) {
    * never apply.
    */
   fun cellOffsetOf(cellId: String, position: LanguagePosition): Int? {
-    val block = blocks.firstOrNull { it.cellId == cellId } ?: return null
-    val line = position.line - block.virtualStart
-    return if (line in 0 until block.lines) cellOffset(block, line, position.character) else null
+    val block = blocks.firstOrNull { it.cellId == cellId }
+    return block?.let { found ->
+      val line = position.line - found.virtualStart
+      if (line !in 0 until found.lines) return@let null
+      cellOffset(found, line, position.character)
+    }
   }
 
   /**
@@ -95,20 +101,23 @@ class NotebookVirtualDocument(notebookId: String, cells: List<Cell>) {
    * cell's own last offset rather than underlining another cell's text.
    */
   fun cellOffsetOfClamped(cellId: String, position: LanguagePosition): Int? {
-    val block = blocks.firstOrNull { it.cellId == cellId } ?: return null
-    return when (val line = position.line - block.virtualStart) {
-      in Int.MIN_VALUE until 0 -> 0
-      in block.lines..Int.MAX_VALUE -> block.source.length
-      else -> cellOffset(block, line, position.character)
+    val block = blocks.firstOrNull { it.cellId == cellId }
+    return block?.let { found ->
+      val line = position.line - found.virtualStart
+      if (line in 0 until found.lines) return@let cellOffset(found, line, position.character)
+      when (line < 0) {
+        true -> 0
+        false -> found.endOffset
+      }
     }
   }
 
   /** The code-unit offset `line`/`character` sits at inside [block]'s source, clamped at the line's end. */
   private fun cellOffset(block: Block, line: Int, character: Int): Int {
+    val source = block.source
     var offset = 0
-    repeat(line) { offset = block.source.indexOf('\n', offset) + 1 }
-    val lineEnd = block.source.indexOf('\n', offset).let { if (it < 0) block.source.length else it }
-    return (offset + character).coerceIn(offset, lineEnd)
+    repeat(line) { offset = source.indexOf('\n', offset) + 1 }
+    return (offset + character).coerceIn(offset, source.endOfLine(offset))
   }
 
   /**
@@ -137,14 +146,16 @@ class NotebookVirtualDocument(notebookId: String, cells: List<Cell>) {
    * cell) - is byte-identical, then slice out the cell's new lines. Any touch past the block's
    * own edges is a refusal, because the alternative is rewriting a cell nobody asked about.
    */
-  fun cellSourceAfterEdits(cellId: String, edits: List<LanguageEdit>): String? =
-    blocks.firstOrNull { it.cellId == cellId }?.let { block ->
-      cellSpan(block)?.let { span ->
-        edits.takeIf { it.isNotEmpty() }
-          ?.let { text.withEditsApplied(it) }
-          ?.withCellSliceChecked(span)
-      }
+  fun cellSourceAfterEdits(cellId: String, edits: List<LanguageEdit>): String? {
+    /** [block]'s source after [edits], or null when the splice is not confined to the block. */
+    fun blockSourceAfterEdits(block: Block): String? = cellSpan(block)?.let { span ->
+      val nonEmpty = edits.takeIf { it.isNotEmpty() } ?: return@let null
+      val applied = text.withEditsApplied(nonEmpty) ?: return@let null
+      applied.withCellSliceChecked(span)
     }
+    val block = blocks.firstOrNull { it.cellId == cellId } ?: return null
+    return blockSourceAfterEdits(block)
+  }
 
   /**
    * Every code cell's source as [edits] leave it, keyed by cell id - the answer a
@@ -190,7 +201,8 @@ class NotebookVirtualDocument(notebookId: String, cells: List<Cell>) {
   private fun String.withCellSliceChecked(span: TextSpan): String? {
     val prefix = text.take(span.start)
     val suffix = text.substring(span.end)
-    return if (startsWith(prefix) && endsWith(suffix)) substring(span.start, length - suffix.length) else null
+    if (!startsWith(prefix) || !endsWith(suffix)) return null
+    return substring(span.start, length - suffix.length)
   }
 
   /** Whose line [virtualLine] is - null on the separators and past the document's end. */
@@ -220,18 +232,24 @@ private fun String.lineCount(): Int = count { it == '\n' } + 1
  * File-level on `String` because it is pure text surgery: nothing it reads lives in the class.
  */
 private fun String.withEditsApplied(edits: List<LanguageEdit>): String? {
-  val located = edits.map { edit ->
-    virtualOffset(edit.range.start.line, edit.range.start.character)?.let { start ->
-      virtualOffset(edit.range.end.line, edit.range.end.character)
-        ?.takeIf { it >= start }
-        ?.let { Triple(start, it, edit.newText) }
-    }
-  }
+  val located = edits.map { locatedSplice(it) }
   if (null in located) return null
   val applied = StringBuilder(this)
-  located.filterNotNull().sortedByDescending { it.first }
-    .forEach { (start, end, newText) -> applied.replace(start, end, newText) }
+  val splices = located.filterNotNull()
+  val newestFirst = splices.sortedByDescending { it.first }
+  newestFirst.forEach { (start, end, newText) -> applied.replace(start, end, newText) }
   return applied.toString()
+}
+
+/** [edit]'s offsets in this document text, or null when either end is not a position it has. */
+private fun String.locatedSplice(edit: LanguageEdit): Triple<Int, Int, String>? {
+  val range = edit.range
+  val startPosition = range.start
+  val endPosition = range.end
+  val start = virtualOffset(startPosition.line, startPosition.character)
+  val end = virtualOffset(endPosition.line, endPosition.character)
+  if (start == null || end == null || end < start) return null
+  return Triple(start, end, edit.newText)
 }
 
 /**
@@ -241,13 +259,25 @@ private fun String.withEditsApplied(edits: List<LanguageEdit>): String? {
  * `character` may equal the line's own length - an end-exclusive position is still a spot.
  */
 private fun String.virtualOffset(line: Int, character: Int): Int? {
-  val offset = if (line >= 0 && character >= 0) {
-    generateSequence(0) { start -> indexOf('\n', start).takeIf { it >= 0 }?.inc() }
-      .drop(line)
-      .firstOrNull()
-  } else {
-    null
-  } ?: return null
-  val lineEnd = indexOf('\n', offset).let { if (it < 0) length else it }
-  return if (character <= lineEnd - offset) offset + character else null
+  if (line < 0 || character < 0) return null
+  return lineStart(line)?.let { offsetOnLine(it, character) }
+}
+
+/** Where virtual [line] starts in this text, or null past its last line. */
+private fun String.lineStart(line: Int): Int? =
+  generateSequence(0) { start -> indexOf('\n', start).takeIf { it >= 0 }?.inc() }
+    .drop(line)
+    .firstOrNull()
+
+/** [character] counted from [start], or null when it runs past that line's own end. */
+private fun String.offsetOnLine(start: Int, character: Int): Int? {
+  if (character > endOfLine(start) - start) return null
+  return start + character
+}
+
+/** Where the line holding [offset] ends, or this text's end when no newline follows it. */
+private fun String.endOfLine(offset: Int): Int {
+  val end = indexOf('\n', offset)
+  if (end < 0) return length
+  return end
 }

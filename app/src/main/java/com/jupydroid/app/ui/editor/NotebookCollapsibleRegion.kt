@@ -28,8 +28,13 @@ package com.jupydroid.app.ui.editor
  * @param stripPx the region's own height. Zero on the frame before it has been measured, which
  *   would otherwise divide by zero.
  */
-internal fun collapsibleRegionFraction(firstVisibleItem: Int, scrolledPx: Int, stripPx: Float): Float = when {
-  firstVisibleItem > 0 -> 1f
-  stripPx <= 0f -> 0f
-  else -> (scrolledPx / stripPx).coerceIn(0f, 1f)
+internal fun collapsibleRegionFraction(firstVisibleItem: Int, scrolledPx: Int, stripPx: Float): Float {
+  if (firstVisibleItem > 0) return 1f
+  return stripFraction(scrolledPx, stripPx)
+}
+
+/** How far into a strip of [stripPx] a scroll of [scrolledPx] is - none when it has no height yet. */
+private fun stripFraction(scrolledPx: Int, stripPx: Float): Float {
+  if (stripPx <= 0f) return 0f
+  return (scrolledPx / stripPx).coerceIn(0f, 1f)
 }

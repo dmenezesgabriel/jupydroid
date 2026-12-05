@@ -1,7 +1,5 @@
 package com.jupydroid.app.ui.editor
 
-import androidx.compose.ui.test.DeviceConfigurationOverride
-import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -11,8 +9,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.jupydroid.app.theme.JupyterDroidTheme
 import com.jupydroid.app.ui.assertIsAtLeastMinimumTouchTarget
+import com.jupydroid.app.ui.setThemedContentAt
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -128,25 +126,21 @@ class KernelIndicatorTest {
     kernelName: String = KERNEL_NAME,
     onPickKernel: () -> Unit = {},
   ) {
-    compose.setContent {
-      DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(size)) {
-        JupyterDroidTheme {
-          EditorTopBar(
-            canUndo = false,
-            canRedo = false,
-            onUndo = {},
-            onRedo = {},
-            kernelIndicator = {
-              KernelIndicator(
-                status = status,
-                nameShown = size.width >= MEDIUM,
-                kernelName = kernelName,
-                onPickKernel = onPickKernel,
-              )
-            },
+    compose.setThemedContentAt(size) {
+      EditorTopBar(
+        canUndo = false,
+        canRedo = false,
+        onUndo = {},
+        onRedo = {},
+        kernelIndicator = {
+          KernelIndicator(
+            status = status,
+            nameShown = size.width >= MEDIUM,
+            kernelName = kernelName,
+            onPickKernel = onPickKernel,
           )
-        }
-      }
+        },
+      )
     }
   }
 

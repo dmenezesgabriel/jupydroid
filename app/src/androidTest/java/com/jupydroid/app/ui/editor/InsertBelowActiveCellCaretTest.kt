@@ -20,7 +20,7 @@ import com.jupydroid.app.domain.model.ActiveCellRuns
 import com.jupydroid.app.domain.model.Cell
 import com.jupydroid.app.domain.model.CellKind
 import com.jupydroid.app.domain.model.Notebook
-import com.jupydroid.app.theme.JupyterDroidTheme
+import com.jupydroid.app.ui.setThemedContent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -85,29 +85,27 @@ class InsertBelowActiveCellCaretTest {
       activeCellRuns = ActiveCellRuns(),
       openDocuments = OpenDocuments(),
     )
-    compose.setContent {
-      JupyterDroidTheme {
-        EditorScreen(
-          notebookId = NOTEBOOK_ID,
-          notebookRepository = repository,
-          workspaceRepository = FakeWorkspaceRepository(),
-          kernelGateway = FakeKernelGateway(),
-          kernelDebugger = FakeKernelDebugger(),
-          notebookExporter = FakeNotebookExporter(),
-          documentSharer = FakeDocumentSharer(),
-          applicationScope = scope,
-          activeCellRuns = ActiveCellRuns(),
-          editorSettingsRepository = FakeEditorSettingsRepository(),
-          outline = OpenDocumentOutline(),
-          onShowTableOfContents = null,
-          debugPanel = OpenDebugStack(),
-          notebookCells = notebookCells,
-          onShowDebugger = null,
-          onGoToFolder = {},
-          onBack = {},
-          viewModel = viewModel,
-        )
-      }
+    compose.setThemedContent {
+      EditorScreen(
+        notebookId = NOTEBOOK_ID,
+        notebookRepository = repository,
+        workspaceRepository = FakeWorkspaceRepository(),
+        kernelGateway = FakeKernelGateway(),
+        kernelDebugger = FakeKernelDebugger(),
+        notebookExporter = FakeNotebookExporter(),
+        documentSharer = FakeDocumentSharer(),
+        applicationScope = scope,
+        activeCellRuns = ActiveCellRuns(),
+        editorSettingsRepository = FakeEditorSettingsRepository(),
+        outline = OpenDocumentOutline(),
+        onShowTableOfContents = null,
+        debugPanel = OpenDebugStack(),
+        notebookCells = notebookCells,
+        onShowDebugger = null,
+        onGoToFolder = {},
+        onBack = {},
+        viewModel = viewModel,
+      )
     }
     compose.waitUntil(LOAD_TIMEOUT_MILLIS) { viewModel.uiState.value.cells.isNotEmpty() }
     compose.onAllNodes(hasSetTextAction())[0].performClick()

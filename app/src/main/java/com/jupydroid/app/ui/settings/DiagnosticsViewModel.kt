@@ -75,7 +75,7 @@ class DiagnosticsViewModel(private val errorLog: ErrorLog, private val errorLogS
   }
 
   private fun setConfirming(confirming: Boolean) = _uiState.update { state ->
-    if (state is DiagnosticsUiState.Loaded) state.copy(confirmingClear = confirming) else state
+    (state as? DiagnosticsUiState.Loaded)?.copy(confirmingClear = confirming) ?: state
   }
 
   private suspend fun read(): DiagnosticsUiState = try {

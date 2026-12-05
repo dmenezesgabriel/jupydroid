@@ -49,15 +49,22 @@ class IdleServerStopper(
     val activity = combine(cellsInFlight, terminalsOpen) { cells, terminals -> cells + terminals }
     stopJob?.cancel()
     stopJob = scope.launch {
-      while (true) {
-        activity.first { nothing -> nothing == 0 }
-        // Null means the grace elapsed with nothing having started, which is the whole condition.
-        val started = withTimeoutOrNull(grace) { activity.first { running -> running > 0 } }
-        if (started == null) break
-      }
+      awaitIdle(activity)
       stopServer()
     }
   }
+
+  /** Waits out the grace of continuous idleness, restarting it whenever something starts running. */
+  private suspend fun awaitIdle(activity: Flow<Int>) {
+    while (true) {
+      activity.first { nothing -> nothing == 0 }
+      if (isQuietForGrace(activity)) return
+    }
+  }
+
+  /** True when the grace elapsed with nothing having started, which is the whole condition. */
+  private suspend fun isQuietForGrace(activity: Flow<Int>): Boolean =
+    withTimeoutOrNull(grace) { activity.first { running -> running > 0 } } == null
 
   fun onAppStarted() {
     stopJob?.cancel()

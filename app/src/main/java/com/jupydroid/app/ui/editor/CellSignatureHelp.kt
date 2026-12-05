@@ -21,6 +21,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -78,44 +79,86 @@ fun rememberCellSignatureHelp(
   val askServer by rememberUpdatedState(signatureHelpAt)
 
   LaunchedEffect(state) {
-    // null until a real change is seen - the first frame is the text that already was, and
-    // `onTypeHint` never sees it as typed: focusing a caret into `join(|` must not arm.
-    var previous: String? = null
-    var armed = false
-    snapshotFlow {
-      if (focused.value) state.text.toString() to state.selection.end else null
-    }.distinctUntilChanged().collectLatest { frame ->
-      if (frame == null) {
-        armed = false
-        previous = null
-        signatureHelp.value = null
-        return@collectLatest
-      }
-      val (code, caret) = frame
-      val typedChar = previous?.let { typedCharBetween(it, code, caret) }
-      val query = signatureHelpQueryAt(
-        code,
-        caret,
-        highlighter.spansOf(code),
-        armed,
-        typedChar,
-      )
-      previous = code
-      if (query == null) {
-        armed = false
-        signatureHelp.value = null
-        return@collectLatest
-      }
-      armed = true
-      // `parameterHintsModel.DEFAULT_DELAY` - the measured 120ms between keystroke and ask.
-      delay(ASK_DELAY_MILLIS)
-      val help = askServer(query.code, query.cursorOffset)
-      signatureHelp.value = help?.let { CellSignatureHelp(query, it) }
-      // `doTrigger`'s own rule: an empty reply cancels the hints - the next char must re-arm.
-      if (help == null) armed = false
-    }
+    collectSignatureHelp(state, focused, highlighter, askServer, signatureHelp)
   }
   return signatureHelp
+}
+
+/** The frame loop: a `(` or `,` arms the ask, a caret leaving the call clears it. */
+private suspend fun collectSignatureHelp(
+  state: TextFieldState,
+  focused: State<Boolean>,
+  highlighter: SyntaxHighlighter,
+  askServer: suspend (String, Int) -> LanguageSignatureHelp?,
+  signatureHelp: MutableState<CellSignatureHelp?>,
+) {
+  val frames = snapshotFlow {
+    if (!focused.value) return@snapshotFlow null
+    state.text.toString() to state.selection.end
+  }.distinctUntilChanged()
+  val answering = SignatureHelpAnswering(highlighter, askServer, signatureHelp)
+  frames.collectLatest { answering.handle(it) }
+}
+
+/**
+ * The armed/previous state one signature-help loop carries between frames.
+ *
+ * Internal rather than private so [SignatureHelpAnsweringTest] can read the ask it sends without a
+ * device: the ask is the port's observable half, and the regression that killed every typed trigger
+ * was invisible to every JVM test the file had.
+ */
+internal class SignatureHelpAnswering(
+  private val highlighter: SyntaxHighlighter,
+  private val askServer: suspend (String, Int) -> LanguageSignatureHelp?,
+  private val signatureHelp: MutableState<CellSignatureHelp?>,
+) {
+  // null until a real change is seen - the first frame is the text that already was, and
+  // `onTypeHint` never sees it as typed: focusing a caret into `join(|` must not arm.
+  private var previous: String? = null
+  private var armed = false
+
+  suspend fun handle(frame: Pair<String, Int>?) {
+    if (frame == null) return forget()
+    val (code, caret) = frame
+    val query = queryAt(code, caret)
+    previous = code
+    if (query == null) return clear()
+    armed = true
+    askFor(query)
+  }
+
+  /**
+   * Focus left the field: the card goes and the text is forgotten, because the frame that follows
+   * a refocus is the text that already was rather than a keystroke (`onTypeHint` never sees it).
+   */
+  private fun forget() {
+    previous = null
+    clear()
+  }
+
+  /**
+   * The card goes and the hints are no longer triggered; [previous] stays, because it is the text
+   * the *next* frame is diffed against - discarding it here makes every typed trigger invisible.
+   */
+  private fun clear() {
+    armed = false
+    signatureHelp.value = null
+  }
+
+  private fun queryAt(code: String, caret: Int): SignatureHelpQuery? {
+    val typedChar = previous?.let { typedCharBetween(it, code, caret) }
+    val spans = highlighter.spansOf(code)
+    return signatureHelpQueryAt(code, caret, spans, armed, typedChar)
+  }
+
+  private suspend fun askFor(query: SignatureHelpQuery) {
+    // `parameterHintsModel.DEFAULT_DELAY` - the measured 120ms between keystroke and ask.
+    delay(ASK_DELAY_MILLIS)
+    val help = askServer(query.code, query.cursorOffset)
+    signatureHelp.value = help?.let { CellSignatureHelp(query, it) }
+    // `doTrigger`'s own rule: an empty reply cancels the hints - the next char must re-arm.
+    if (help == null) armed = false
+  }
 }
 
 /**
@@ -128,7 +171,7 @@ internal fun typedCharBetween(before: String, after: String, caret: Int): Char? 
   if (after == before || caret !in 1..after.length) return null
   val prefix = before.commonPrefixWith(after).length
   val suffix = before.substring(prefix).commonSuffixWith(after.substring(prefix)).length
-  return if (caret in prefix + 1..after.length - suffix) after[caret - 1] else null
+  return after[caret - 1].takeIf { caret in prefix + 1..after.length - suffix }
 }
 
 /**
@@ -162,11 +205,11 @@ private fun regexOffsets(signatureLabel: String, parameterLabel: String): Pair<I
 @Composable
 internal fun SignatureHelpPopup(cellHelp: CellSignatureHelp, caret: IntRect) {
   val help = cellHelp.help
-  val palette = LocalEditorPalette.current
   // `updateActiveSignature` changes which overload is shown locally - the arrows never re-ask.
   var activeSignature by remember(cellHelp) { mutableIntStateOf(help.activeSignature) }
   val signature = help.signatures.getOrElse(activeSignature) { help.signatures.first() }
   val bottomInset = WindowInsets.ime.union(WindowInsets.navigationBars).getBottom(LocalDensity.current)
+  val selectSignature = { index: Int -> activeSignature = index }
   Popup(popupPositionProvider = CompletionPopupPosition(caret, bottomInset, preferAbove = true)) {
     Surface(
       shape = MaterialTheme.shapes.small,
@@ -174,34 +217,73 @@ internal fun SignatureHelpPopup(cellHelp: CellSignatureHelp, caret: IntRect) {
       tonalElevation = HELP_ELEVATION,
       modifier = Modifier.semantics { contentDescription = SIGNATURE_HELP },
     ) {
-      Row(modifier = Modifier.widthIn(max = HELP_MAX_WIDTH), verticalAlignment = Alignment.CenterVertically) {
-        Column(
-          modifier = Modifier
-            .weight(1f)
-            .verticalScroll(rememberScrollState())
-            .padding(Spacing.md),
-        ) {
-          // `.signature .code` - the overload's own label, its active parameter lit.
-          Text(
-            text = signatureLabel(signature, help, palette.signatureActiveParam),
-            style = codeTextStyle(),
-            color = MaterialTheme.colorScheme.onSurface,
-          )
-          signature.documentation?.let { MarkupBody(it) }
-          signature.parameters.getOrNull(signature.activeParameter ?: help.activeParameter)
-            ?.documentation?.let { MarkupBody(it) }
-        }
-        if (help.signatures.size > 1) {
-          SignatureControls(
-            current = activeSignature,
-            count = help.signatures.size,
-            onPrevious = { activeSignature = floorMod(activeSignature - 1, help.signatures.size) },
-            onNext = { activeSignature = floorMod(activeSignature + 1, help.signatures.size) },
-          )
-        }
-      }
+      SignatureCard(
+        help = help,
+        signature = signature,
+        activeSignature = activeSignature,
+        onSelectSignature = selectSignature,
+      )
     }
   }
+}
+
+/**
+ * The card's one row: the overload being read, and the `.controls` column when the server offered
+ * more than one.
+ *
+ * The two steps are named before the row so the controls' callbacks are one call each - a decision
+ * wrapped in a lambda inside the `if` would be a third level.
+ */
+@Composable
+private fun SignatureCard(
+  help: LanguageSignatureHelp,
+  signature: LanguageSignature,
+  activeSignature: Int,
+  onSelectSignature: (Int) -> Unit,
+) {
+  val previous = { onSelectSignature(floorMod(activeSignature - 1, help.signatures.size)) }
+  val next = { onSelectSignature(floorMod(activeSignature + 1, help.signatures.size)) }
+  val palette = LocalEditorPalette.current
+  Row(modifier = Modifier.widthIn(max = HELP_MAX_WIDTH), verticalAlignment = Alignment.CenterVertically) {
+    Column(
+      modifier = Modifier
+        .weight(1f)
+        .verticalScroll(rememberScrollState())
+        .padding(Spacing.md),
+    ) {
+      SignatureBody(
+        signature = signature,
+        activeParameter = help.activeParameter,
+        activeColour = palette.signatureActiveParam,
+      )
+    }
+    if (help.signatures.size > 1) {
+      SignatureControls(
+        current = activeSignature,
+        count = help.signatures.size,
+        onPrevious = previous,
+        onNext = next,
+      )
+    }
+  }
+}
+
+/**
+ * The overload's own label, its active parameter lit (`.signature .code`), and the documentation
+ * the server sent for the signature and for that parameter.
+ */
+@Composable
+private fun SignatureBody(signature: LanguageSignature, activeParameter: Int, activeColour: Color) {
+  Text(
+    text = signatureLabel(signature, activeParameter, activeColour),
+    style = codeTextStyle(),
+    color = MaterialTheme.colorScheme.onSurface,
+  )
+  signature.documentation?.let { MarkupBody(it) }
+  val parameters = signature.parameters
+  val parameter = parameters.getOrNull(signature.activeParameter ?: activeParameter)
+  val parameterDocumentation = parameter?.documentation
+  parameterDocumentation?.let { MarkupBody(it) }
 }
 
 /** `.controls` - `previous`/`next` and the `n/N` overload count, shown only `.multiple`. */
@@ -239,22 +321,19 @@ private fun floorMod(value: Int, mod: Int): Int = ((value % mod) + mod) % mod
  * The label split the way `renderParameters` builds it - before, `label.substring(start, end)`
  * in `.parameter.active` (bold in the highlight colour), after.
  */
-private fun signatureLabel(
-  signature: LanguageSignature,
-  help: LanguageSignatureHelp,
-  activeColour: Color,
-): AnnotatedString = buildAnnotatedString {
-  val offsets = parameterLabelOffsets(signature, signature.activeParameter ?: help.activeParameter)
-  if (offsets == null) {
-    append(signature.label)
-    return@buildAnnotatedString
+private fun signatureLabel(signature: LanguageSignature, activeParameter: Int, activeColour: Color): AnnotatedString =
+  buildAnnotatedString {
+    val offsets = parameterLabelOffsets(signature, signature.activeParameter ?: activeParameter)
+    if (offsets == null) {
+      append(signature.label)
+      return@buildAnnotatedString
+    }
+    append(signature.label.substring(0, offsets.first))
+    withStyle(SpanStyle(color = activeColour, fontWeight = FontWeight.Bold)) {
+      append(signature.label.substring(offsets.first, offsets.second))
+    }
+    append(signature.label.substring(offsets.second))
   }
-  append(signature.label.substring(0, offsets.first))
-  withStyle(SpanStyle(color = activeColour, fontWeight = FontWeight.Bold)) {
-    append(signature.label.substring(offsets.first, offsets.second))
-  }
-  append(signature.label.substring(offsets.second))
-}
 
 internal const val SIGNATURE_HELP = "Signature help"
 internal const val PREVIOUS_SIGNATURE = "Previous signature"

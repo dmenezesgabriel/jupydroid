@@ -70,12 +70,13 @@ class ConsoleScriptDeviceTest {
   /** No syscall was refused while a script ran - a refusal the SIGSYS handler swallowed would hide. */
   @Test
   fun nothingWasRefusedWhileAConsoleScriptRan() {
+    val mark = seccompLogMark(baseDir)
     runInSpace(SPACE_SHELL, "-c", "pip --version")
 
     assertEquals(
       "seccomp refused a syscall outside the tolerated set while pip ran",
       emptyList<String>(),
-      seccompRefusalsIn(baseDir),
+      seccompRefusalsSince(baseDir, mark),
     )
   }
 }

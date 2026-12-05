@@ -1,0 +1,59 @@
+appId: com.jupydroid.app
+---
+# The third of the three flows scripts/shell-install-driver.sh runs: the app killed and
+# relaunched, which kills base's server with it, so base reads stopped again and its Settings
+# opens - the Shells row still answering "Installed" and the Shell field still reading zsh,
+# because the row's label is the live probe's answer and the pick is a stored setting, not state
+# the run kept.
+#
+# Then base run once more and a new terminal opened: the stored pick reaches the next start's
+# `shell_command`, so `echo $SHELL` answers /bin/zsh again - the file the driver reads back is
+# the proof, the frame the prompt's evidence.
+- launchApp
+- extendedWaitUntil:
+    visible: "Run Base \\(base\\)"
+    timeout: 30000
+- tapOn: "Settings Base \\(base\\)"
+- extendedWaitUntil:
+    visible: "Idle shutdown \\(minutes\\)"
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      text: "Terminal shell: .*"
+      enabled: true
+    timeout: 120000
+- scrollUntilVisible:
+    element: "zsh"
+    direction: DOWN
+    timeout: 30000
+# The zsh row's installed state is the second "Installed" inside the space-shells section - sh
+# sits above it as index 0, and "Not installed" carries a lowercase i that cannot satisfy it.
+- extendedWaitUntil:
+    visible:
+      text: "Installed"
+      childOf: {id: "space-shells"}
+      index: 1
+    timeout: 120000
+- assertVisible: "Terminal shell: zsh"
+- takeScreenshot: 01-relaunched-installed-and-zsh
+- tapOn: "Cancel"
+
+# The last half of "still": a fresh start resolves the stored pick against the disk again, so a
+# new terminal under it is zsh's once more.
+- runFlow: open-base-space.yaml
+- runFlow: open-new-terminal.yaml
+# The terminal field, not its tab: zsh sets the tab's own title by xterm escapes (oh-my-zsh
+# prints the cwd there), so a wait on "Tab: Terminal" races the first prompt.
+- extendedWaitUntil:
+    visible:
+      id: "terminal-input"
+    timeout: 300000
+- waitForAnimationToEnd:
+    timeout: 20000
+- tapOn:
+    id: "terminal-input"
+- inputText: "echo $SHELL > zsh-relaunch.txt"
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: 02-relaunch-still-zsh

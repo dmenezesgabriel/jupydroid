@@ -93,7 +93,8 @@ jobs:
       # (settings-gradle.lockfile holds no dependency). The scanner
       # does not know the `.lock` name, so the rootfs locks, which are requirements files, say so with
       # the `requirements.txt:` prefix; without it they are skipped without an error. Any advisory
-      # exits 1.
+      # exits 1. A suppression is a dated entry in `osv-scanner.toml`, read from the directory of the
+      # lockfile it applies to; the entry carries why it is unreachable here and when to re-check it.
       - name: Scan the lockfiles
         run: |
           "${RUNNER_TEMP}/osv-scanner" scan source \

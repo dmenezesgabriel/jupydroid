@@ -21,8 +21,9 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jupydroid.app.theme.DarkEditorPalette
-import com.jupydroid.app.theme.JupyterDroidTheme
+import com.jupydroid.app.theme.JupydroidTheme
 import com.jupydroid.app.theme.Spacing
+import com.jupydroid.app.ui.setThemedContent
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -50,14 +51,14 @@ class CellEditorBoxTest {
 
   @Test
   fun theRestingBorderIsDrawnInTheEditorBorderColour() {
-    compose.setContent { JupyterDroidTheme(darkTheme = true) { BoxedField(editing = false) } }
+    compose.setContent { JupydroidTheme(darkTheme = true) { BoxedField(editing = false) } }
 
     assertEquals(DarkEditorPalette.cellEditorBorder, nearestPaletteColourAtLeftEdge())
   }
 
   @Test
   fun theBorderTurnsBrandBlueForTheCellBeingEdited() {
-    compose.setContent { JupyterDroidTheme(darkTheme = true) { BoxedField(editing = true) } }
+    compose.setContent { JupydroidTheme(darkTheme = true) { BoxedField(editing = true) } }
 
     assertEquals(DarkEditorPalette.stripeSelected, nearestPaletteColourAtLeftEdge())
   }
@@ -74,18 +75,10 @@ class CellEditorBoxTest {
   @Test
   fun drawingTheBorderDoesNotMoveTheContentInsideIt() {
     var bordered by mutableStateOf(false)
-    compose.setContent {
-      JupyterDroidTheme(darkTheme = true) {
-        if (bordered) {
-          BoxedField(editing = true)
-        } else {
-          Box(
-            Modifier
-              .fillMaxWidth()
-              .background(Color.Black, MaterialTheme.shapes.small)
-              .padding(Spacing.sm),
-          ) { Box(Modifier.testTag(CONTENT).fillMaxWidth().height(FIELD_HEIGHT)) }
-        }
+    compose.setThemedContent(darkTheme = true) {
+      when (bordered) {
+        true -> BoxedField(editing = true)
+        false -> UnborderedField()
       }
     }
     val plain = compose.onNodeWithTag(CONTENT).getUnclippedBoundsInRoot().left
@@ -108,6 +101,17 @@ class CellEditorBoxTest {
     Box(Modifier.testTag(BOX).fillMaxWidth().cellEditorBox(editing)) {
       Box(Modifier.testTag(CONTENT).fillMaxWidth().height(FIELD_HEIGHT))
     }
+  }
+
+  /** The same content box without the border `cellEditorBox` draws - the layout the border must not move. */
+  @Composable
+  private fun UnborderedField() {
+    Box(
+      Modifier
+        .fillMaxWidth()
+        .background(Color.Black, MaterialTheme.shapes.small)
+        .padding(Spacing.sm),
+    ) { Box(Modifier.testTag(CONTENT).fillMaxWidth().height(FIELD_HEIGHT)) }
   }
 
   private companion object {

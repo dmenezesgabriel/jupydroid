@@ -29,7 +29,7 @@ import com.jupydroid.app.domain.model.BASE_SPACE
 import com.jupydroid.app.domain.model.WorkspaceEntry
 import com.jupydroid.app.domain.model.WorkspaceEntryKind
 import com.jupydroid.app.mainAreaTabs
-import com.jupydroid.app.theme.JupyterDroidTheme
+import com.jupydroid.app.ui.setThemedContent
 import com.jupydroid.extension.api.RENAME_FIELD_TAG
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -57,21 +57,19 @@ class TabSaveAsTest {
   private fun strip(workspace: FakeWorkspaceRepository = FakeWorkspaceRepository()) {
     open.opened(document)
     backStack.add(FileEditor("dir/notes.py"))
-    compose.setContent {
-      JupyterDroidTheme {
-        TabbedDocumentPane(
-          backStack = backStack,
-          openDocuments = open,
-          openDocumentPaths = paths,
-          tabs = backStack.mainAreaTabs(),
-          liveTabTitles = emptyMap(),
-          workspaceRepository = workspace,
-          workspaceFiles = FakeWorkspaceFiles(),
-          onCloseTab = {},
-          onOpenDocument = { opened += it },
-          documentCheckpoints = FakeDocumentCheckpoints(workspace),
-        ) { Text("the document") }
-      }
+    compose.setThemedContent {
+      TabbedDocumentPane(
+        backStack = backStack,
+        openDocuments = open,
+        openDocumentPaths = paths,
+        tabs = backStack.mainAreaTabs(),
+        liveTabTitles = emptyMap(),
+        workspaceRepository = workspace,
+        workspaceFiles = FakeWorkspaceFiles(),
+        onCloseTab = {},
+        onOpenDocument = { opened += it },
+        documentCheckpoints = FakeDocumentCheckpoints(workspace),
+      ) { Text("the document") }
     }
   }
 

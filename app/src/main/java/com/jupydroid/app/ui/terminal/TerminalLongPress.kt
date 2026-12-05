@@ -34,11 +34,16 @@ internal suspend fun PointerInputScope.detectTerminalLongPress(
     if (endedEarly is PressEnd.Tap && onTap(down.position)) endedEarly.lift.consume()
     if (endedEarly != null) return@awaitEachGesture
     onLongPress(down.position)
-    do {
-      val event = awaitPointerEvent(PointerEventPass.Initial)
-      event.changes.forEach { it.consume() }
-    } while (event.changes.any { it.pressed })
+    consumeUntilTheFingerLifts()
   }
+}
+
+/** Takes the rest of a press already become a long press, so its lift is not also a tap. */
+private suspend fun AwaitPointerEventScope.consumeUntilTheFingerLifts() {
+  do {
+    val event = awaitPointerEvent(PointerEventPass.Initial)
+    event.changes.forEach { it.consume() }
+  } while (event.changes.any { it.pressed })
 }
 
 /** How a press ended before it became a long press: lifted where it went down, or moved away. */
@@ -46,17 +51,24 @@ private sealed interface PressEnd {
   class Tap(val lift: PointerInputChange) : PressEnd
 
   data object Travel : PressEnd
+
+  data object Waiting : PressEnd
 }
 
 private suspend fun AwaitPointerEventScope.awaitTapOrTravel(down: PointerInputChange): PressEnd {
   while (true) {
     val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id }
-    val end = when {
-      change == null -> PressEnd.Travel
-      change.changedToUpIgnoreConsumed() -> PressEnd.Tap(change)
-      (change.position - down.position).getDistance() > viewConfiguration.touchSlop -> PressEnd.Travel
-      else -> null
-    }
-    if (end != null) return end
+    if (change == null) return PressEnd.Travel
+    val end = pressEndOf(change, down, viewConfiguration.touchSlop)
+    if (end != PressEnd.Waiting) return end
+  }
+}
+
+/** The press's end once [change] proves one - a lift is a tap, a move past [touchSlop] is travel. */
+private fun pressEndOf(change: PointerInputChange, down: PointerInputChange, touchSlop: Float): PressEnd {
+  val travelled = (change.position - down.position).getDistance() > touchSlop
+  return when (change.changedToUpIgnoreConsumed()) {
+    true -> PressEnd.Tap(change)
+    false -> PressEnd.Travel.takeIf { travelled } ?: PressEnd.Waiting
   }
 }

@@ -1,8 +1,5 @@
 package com.jupydroid.app.ui.spaces
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.requiredWidth
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
@@ -13,7 +10,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.jupydroid.app.data.fake.FakeHarnessScripts
+import com.jupydroid.app.data.fake.FakeInstallScripts
 import com.jupydroid.app.data.fake.FakeKernelSpecs
 import com.jupydroid.app.data.fake.FakeSpaceEnvironments
 import com.jupydroid.app.data.fake.FakeSpaceRepository
@@ -22,11 +19,10 @@ import com.jupydroid.app.data.fake.FakeSpaceShell
 import com.jupydroid.app.domain.model.BASE_SPACE
 import com.jupydroid.app.domain.model.SpaceConfig
 import com.jupydroid.app.domain.model.defaultSpaceConfig
-import com.jupydroid.app.theme.JupyterDroidTheme
-import com.jupydroid.app.ui.AtFontScale
 import com.jupydroid.app.ui.PHONE_WIDTH
 import com.jupydroid.app.ui.breaksInsideAWord
 import com.jupydroid.app.ui.isCut
+import com.jupydroid.app.ui.setThemedContentAtPhoneWidth
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -102,23 +98,17 @@ class SpacesHomeScreenFontScaleTest {
     val environments = FakeSpaceEnvironments(spaces.associate { it.id to emptyList() })
     val kernelSpecs = FakeKernelSpecs()
     val model = SpacesViewModel(repository, servers, environments, kernelSpecs)
-    compose.setContent {
-      JupyterDroidTheme {
-        Box(Modifier.requiredWidth(width)) {
-          AtFontScale(fontScale) {
-            SpacesHomeScreen(
-              repository,
-              servers,
-              environments,
-              kernelSpecs,
-              spaceShell = FakeSpaceShell(),
-              harnessScripts = FakeHarnessScripts(),
-              onOpen = {},
-              viewModel = model,
-            )
-          }
-        }
-      }
+    compose.setThemedContentAtPhoneWidth(fontScale, width) {
+      SpacesHomeScreen(
+        repository,
+        servers,
+        environments,
+        kernelSpecs,
+        spaceShell = FakeSpaceShell(),
+        installScripts = FakeInstallScripts(),
+        onOpen = {},
+        viewModel = model,
+      )
     }
     compose.waitUntil(TIMEOUT_MILLIS) { model.uiState.value.spaces.size == spaces.size }
   }

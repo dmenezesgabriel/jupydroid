@@ -19,8 +19,8 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jupydroid.app.ShownPanel
 import com.jupydroid.app.SidePanel
-import com.jupydroid.app.theme.JupyterDroidTheme
 import com.jupydroid.app.theme.chromePalette
+import com.jupydroid.app.ui.setThemedContent
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -85,19 +85,17 @@ class SidePanelRailFocusRingTest {
   }
 
   private fun showRail(darkTheme: Boolean) {
-    compose.setContent {
-      JupyterDroidTheme(darkTheme = darkTheme) {
-        ring = chromePalette.focusBorder
-        inputMode = LocalInputModeManager.current
-        SidePanelRail(
-          selected = ShownPanel.Shell(SidePanel.SEARCH),
-          onChoose = {},
-          onOpenLauncher = {},
-          onOpenSettings = {},
-          onLeaveWorkspace = {},
-          contributions = emptyList(),
-        )
-      }
+    compose.setThemedContent(darkTheme = darkTheme) {
+      ring = chromePalette.focusBorder
+      inputMode = LocalInputModeManager.current
+      SidePanelRail(
+        selected = ShownPanel.Shell(SidePanel.SEARCH),
+        onChoose = {},
+        onOpenLauncher = {},
+        onOpenSettings = {},
+        onLeaveWorkspace = {},
+        contributions = emptyList(),
+      )
     }
     compose.waitForIdle()
   }

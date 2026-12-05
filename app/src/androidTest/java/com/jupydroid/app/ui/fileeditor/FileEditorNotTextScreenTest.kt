@@ -10,7 +10,7 @@ import com.jupydroid.app.OpenDocuments
 import com.jupydroid.app.data.disk.DiskWorkspaceFiles
 import com.jupydroid.app.data.disk.DiskWorkspaceRepository
 import com.jupydroid.app.data.fake.FakeEditorSettingsRepository
-import com.jupydroid.app.theme.JupyterDroidTheme
+import com.jupydroid.app.ui.setThemedContent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -40,18 +40,16 @@ class FileEditorNotTextScreenTest {
   fun anImageShowsWhyItIsNotOpenedAndOffersNoField() {
     val image = File(temp.root, "plot.png").apply { writeBytes(PNG_HEADER) }
 
-    compose.setContent {
-      JupyterDroidTheme {
-        FileEditorScreen(
-          path = "plot.png",
-          workspaceRepository = DiskWorkspaceRepository(temp.root),
-          workspaceFiles = DiskWorkspaceFiles(temp.root),
-          applicationScope = scope,
-          editorSettingsRepository = FakeEditorSettingsRepository(),
-          onBack = {},
-          openDocuments = OpenDocuments(),
-        )
-      }
+    compose.setThemedContent {
+      FileEditorScreen(
+        path = "plot.png",
+        workspaceRepository = DiskWorkspaceRepository(temp.root),
+        workspaceFiles = DiskWorkspaceFiles(temp.root),
+        applicationScope = scope,
+        editorSettingsRepository = FakeEditorSettingsRepository(),
+        onBack = {},
+        openDocuments = OpenDocuments(),
+      )
     }
 
     compose.waitUntil(TIMEOUT_MILLIS) {

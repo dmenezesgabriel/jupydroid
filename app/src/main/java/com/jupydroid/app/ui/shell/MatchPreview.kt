@@ -39,8 +39,11 @@ fun previewOf(line: MatchedLine): MatchPreview {
  */
 internal fun lcut(text: String, n: Int, prefix: String = ""): String {
   val trimmed = text.trimStart()
-  val cut = if (trimmed.length < n) 0 else lastBoundaryKeeping(trimmed, n)
-  return if (cut == 0) trimmed else prefix + trimmed.substring(cut).trimStart()
+  // The reference's own length guard is this function's one result: `lastBoundaryKeeping` answers 0
+  // for text shorter than [n] too, because no boundary there keeps [n] characters after it.
+  val cut = lastBoundaryKeeping(trimmed, n)
+  if (cut == 0) return trimmed
+  return prefix + trimmed.substring(cut).trimStart()
 }
 
 /**

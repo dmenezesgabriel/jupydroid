@@ -136,7 +136,7 @@ Four tiers, and each answers a question the tier below it cannot.
 |---|---|---|
 | JVM unit | `:app:testDebugUnitTest` | logic, parsers, the emulator, port contracts |
 | Port contract | the same task, once per implementation | that a fake and its real adapter agree |
-| Instrumented | `:app:connectedDebugAndroidTest` | whether there is something *visible to press* |
+| Instrumented | `scripts/instrumented-suite-driver.sh` (over `:app:assembleDebug :app:assembleDebugAndroidTest`) | whether there is something *visible to press* ([ADR-0159](../adr/0159-the-instrumented-suite-is-closed-by-shards-on-one-build.md)) |
 | Maestro on device | `scripts/maestro-run.sh` | that the real app, on the device `AGENTS.md` rule 2 names, does the thing |
 
 A port contract is written once and run per implementation, which is why the unit-test *execution*

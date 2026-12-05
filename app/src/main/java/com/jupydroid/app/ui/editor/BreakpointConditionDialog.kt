@@ -39,6 +39,9 @@ import com.jupydroid.extension.api.MarginedAlertDialog
 fun BreakpointConditionDialog(currentCondition: String?, onConfirm: (String?) -> Unit, onDismiss: () -> Unit) {
   var condition by remember(currentCondition) { mutableStateOf(TextFieldValue(currentCondition.orEmpty())) }
   val field = remember { FocusRequester() }
+  // What a confirm means, named once so the button's own lambda is one call: a trimmed
+  // expression, and an empty one clearing the condition rather than setting whitespace.
+  val chosenCondition = { condition.text.trim().ifBlank { null } }
 
   MarginedAlertDialog(
     onDismissRequest = onDismiss,
@@ -66,7 +69,7 @@ fun BreakpointConditionDialog(currentCondition: String?, onConfirm: (String?) ->
       LaunchedEffect(Unit) { field.requestFocus() }
     },
     confirmButton = {
-      FocusRingTextButton(onClick = { onConfirm(condition.text.trim().ifBlank { null }) }) { Text("Set") }
+      FocusRingTextButton(onClick = { onConfirm(chosenCondition()) }) { Text("Set") }
     },
     dismissButton = {
       FocusRingTextButton(onClick = onDismiss) { Text("Cancel") }

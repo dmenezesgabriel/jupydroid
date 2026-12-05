@@ -42,11 +42,16 @@ internal class CompletionPopupPosition(
     // completed - which is the one piece of context that makes the matches make sense.
     val above = anchorBounds.top + caret.top - popupContentSize.height
     val roomAbove = anchorBounds.top + caret.top
-    val y = when {
-      preferAbove && popupContentSize.height <= roomAbove -> above
-      !preferAbove && popupContentSize.height <= roomBelow -> below
-      preferAbove -> below
-      else -> above
+    val roomWherePreferred = when (preferAbove) {
+      true -> roomAbove
+      false -> roomBelow
+    }
+    // The preferred side wins when it fits, and the other one when it does not - so the list sits
+    // above exactly when the preference and the room agree on it.
+    val fitsPreferred = popupContentSize.height <= roomWherePreferred
+    val y = when (fitsPreferred == preferAbove) {
+      true -> above
+      false -> below
     }
     return IntOffset(
       x = (anchorBounds.left + caret.left).coerceIn(0, maxOf(0, windowSize.width - popupContentSize.width)),

@@ -1,0 +1,52 @@
+appId: com.jupydroid.app
+---
+# Last part: kill, relaunch, and the names still resolve. The wrapper scripts live in
+# the workspace (generated files, not installed state), so `streamlit`/`flask`/`uvicorn`/
+# `gradio` answer by name in a fresh terminal, and a server binds its port again.
+#
+# **The kill is the app's force-stop, not the row's Stop** - measured twice on this demo:
+# api/shutdown does shut the jupyter_server down, but `isRunning` follows the libproot parent,
+# which cannot exit while the proot session's children - the four backgrounded framework
+# servers, reparented but still traced - live. The row reads "Running" forever, the launcher
+# logs "outlived api/shutdown" and keeps it (JupyterServerLauncher.stop). A force-stop takes
+# the whole uid's process tree - measured: the row then reads Stopped and every python3.12 is
+# gone - so that is the kill a relaunch can follow.
+- launchApp
+- launchApp
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow: open-base-space.yaml
+- waitForAnimationToEnd:
+    timeout: 10000
+# A stop ended every terminal pty, so the reopened space may come back without its tab - the
+# card is there either way (a fresh shell still resolves the names the wrappers left).
+- runFlow:
+    when:
+      notVisible: "Tab: Terminal .*"
+    commands:
+      - tapOn:
+          id: "launcher-card-NEW_TERMINAL"
+- extendedWaitUntil:
+    visible: "Tab: Terminal .*"
+    timeout: 300000
+- waitForAnimationToEnd:
+    timeout: 10000
+- takeScreenshot: 01-base-running-again
+
+# The names still resolve - the wrappers wrote themselves into the workspace on the install
+# that predates this terminal - and uvicorn binds :8000 again.
+- tapOn:
+    id: "terminal-input"
+- inputText: "{ command -v streamlit; command -v uvicorn; command -v flask; command -v gradio; streamlit --version; flask --version; uvicorn --version; gradio --help | head -1; } > relaunch-check.txt 2>&1"
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 15000
+- inputText: "uvicorn main:app > uvicorn2.log 2>&1 &"
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 10000
+- inputText: "python3 -c \"import urllib.request; print('uvicorn http', urllib.request.urlopen('http://127.0.0.1:8000/').status)\" >> relaunch-check.txt 2>&1"
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: 02-commands-still-resolve-after-relaunch

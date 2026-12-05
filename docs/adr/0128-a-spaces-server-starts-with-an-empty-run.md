@@ -1,7 +1,9 @@
 # ADR-0128 — A Space's server starts with an empty `run/`
 
 Status: accepted; its "a postmortem reads its logs before the next start" consequence is amended by
-[ADR-0167](0167-a-spaces-server-log-rotates-into-its-own-archive-under-the-error-logs-caps.md)
+[ADR-0167](0167-a-spaces-server-log-rotates-into-its-own-archive-under-the-error-logs-caps.md), and
+its "every file in `run/`" clear is amended 2026-12-01 to reach every *entry type* (see "The clear
+removes every entry type", below)
 Date: 2026-10-31
 
 ## Context
@@ -40,3 +42,29 @@ provisioned is left alone: clearing creates nothing.
   connection files, its `ipc` sockets and `jupyter_server.log` (and `startup.log` where a Space has a startup script).
 - A start deletes what the previous run left in `run/`, so a postmortem of a killed server reads
   its logs before the next start, not after.
+
+## The clear removes every entry type (amendment, 2026-12-01)
+
+The decision above held and its implementation did not. Measured on `SM-X216B` with the shipped
+0.8.0 and the same behaviour on the `dev36` emulator: a regular file placed in `run/` was removed by
+the next start, and a FIFO and every `kernel-<uuid>-ipc-<n>` Unix socket a killed session left were
+not - 361 entries on the tablet, of which 356 were sockets. `rm` of the same socket from inside the
+Space removed it, so the directory was reachable and the platform was not refusing the unlink.
+
+The fault was the fold `File.deleteRecursively()` is built on, `delete() || !exists()`. On Android
+`File.delete()` and `File.exists()` both answer false for a non-regular entry, so the fold returned
+`true` and `SpaceDirs.clearRuntime()`'s `check(...)` never fired: the start proceeded beside the
+dead kernels' sockets.
+
+**`SpaceDirs.clearRuntime()` now lists with `Files.newDirectoryStream` and removes each entry with
+`deleteTreeUnlinkingLinks`** (`app/src/main/java/com/jupydroid/app/data/disk/LinkSafeTreeDeletion.kt`,
+the image replacement's link-safe `Files.delete` walk), then reads the directory back and fails the
+start with the entries still there. One mechanism covers sockets, FIFOs, directories, links and
+regular files; nothing consults `File.exists()` on the way.
+
+The device half is `SpaceRunClearDeviceTest`
+(`app/src/androidTest/java/com/jupydroid/app/data/space/SpaceRunClearDeviceTest.kt`): a temporary
+Space whose `run/` holds a regular file, a nested directory, a Unix socket and a FIFO, cleared to
+empty - the test fails before this amendment on the socket and the FIFO. The JVM half is
+`SpaceDirsTest`, which cannot see the fault (a desktop JVM deletes the socket) and keeps the
+directory-shape contract.

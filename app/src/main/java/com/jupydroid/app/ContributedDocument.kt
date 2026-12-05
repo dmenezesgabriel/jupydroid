@@ -75,12 +75,17 @@ internal fun MutableList<NavKey>.moveToSidePanel(
 internal fun EntryProviderScope<NavKey>.contributedDocumentEntry(
   contributions: List<DocumentContribution>,
   host: SidePanelHost,
-  tabbedPane: @Composable (@Composable () -> Unit) -> Unit,
+  tabbedPane: @Composable (@Composable (saveTabAs: (NavKey) -> Unit) -> Unit) -> Unit,
 ) {
   entry<ContributedDocument>(metadata = ListDetailSceneStrategy.detailPane()) { document ->
-    tabbedPane {
-      contributions.find { it.id == document.contributionId }
-        ?.let { ContributedDocumentPane(it, document.path, host) }
-    }
+    val contribution = contributions.find { it.id == document.contributionId }
+    tabbedPane { ContributionSlot(contribution, document.path, host) }
   }
+}
+
+/** The tab's content, or the empty tab a contribution no extension gives any more leaves behind. */
+@Composable
+private fun ContributionSlot(contribution: DocumentContribution?, path: String, host: SidePanelHost) {
+  val pane = contribution ?: return
+  ContributedDocumentPane(pane, path, host)
 }

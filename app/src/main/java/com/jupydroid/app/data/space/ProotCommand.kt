@@ -35,8 +35,20 @@ data class ProotCommand(val nativeLibraryDir: File, val root: File, val inRootWo
     inRootWorkingDir,
     "-b",
     "/dev",
+    // Android's /dev has no shm, and POSIX shm_open/sem_open need a real dir to hold their files:
+    // the Space's own dev-shm goes over the guest's /dev/shm (SpaceDirs.ensure provisions it).
+    "-b",
+    "${File(root, SPACE_DEV_SHM_DIR).path}:/dev/shm",
     "-b",
     "/proc",
+    // Android's sepolicy refuses link()/linkat() in app-private storage outright (measured:
+    // `ln` answers EACCES on a fresh file in the Space root), and guest packages ship
+    // hardlinks — apk's zsh ships bin/zsh-5.9 as one to bin/zsh, and its extract died
+    // `failed to extract bin/zsh-5.9: Permission denied`. proot's own link2symlink
+    // extension turns a guest link() into host rename+symlink, which the platform does
+    // allow — the mechanism proot-distro@f8abdd9957f80586fb184fdd7d558950b8e641db
+    // enables by default for the same reason (proot_distro/commands/login/proot_cmd.py).
+    "--link2symlink",
   ) + command
 
   /** What proot itself reads, as opposed to what the process it runs reads. */

@@ -5,6 +5,7 @@ import com.jupydroid.app.domain.model.CellKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -72,8 +73,9 @@ class CellModeTest {
    */
   @Test
   fun editingACollapsedCellExpandsItsSource() {
+    val cells = notebook.cells
     val collapsed = notebook.copy(
-      cells = notebook.cells.map { if (it.id == "c1") it.copy(sourceHidden = true) else it },
+      cells = cells.withCellChanged("c1") { it.copy(sourceHidden = true) },
     )
 
     val editing = collapsed.withCellSelected("c1").withMode(CellMode.EDIT)
@@ -87,6 +89,118 @@ class CellModeTest {
 
     assertEquals(CellMode.COMMAND, back.mode)
     assertEquals("c1", back.selectedCellId)
+  }
+
+  /**
+   * What `notebook:enter-edit-mode` asks of the state: upstream's `NotebookActions.enterEditMode`
+   * sets the mode and focuses the editor (`packages/notebook/src/actions.tsx`), but here the ask
+   * is for the caret, and the mode arrives with the focus event the field reports - focus cannot
+   * land in a mode that already claims it.
+   */
+  @Test
+  fun askingToEditACodeCell_requestsTheCaretWithoutChangingTheMode() {
+    val asked = notebook.withCellSelected("c1").withEditRequested()
+
+    assertEquals("c1", asked.cellTakingCaret)
+    assertEquals("the ask places the caret; its focus event is what edits", CellMode.COMMAND, asked.mode)
+  }
+
+  @Test
+  fun askingToEditAMarkdownCell_opensItsEditorAndRequestsTheCaret() {
+    val asked = notebook.withCellSelected("c2").withEditRequested()
+
+    assertTrue(asked.markdownBeingEdited.contains("c2"))
+    assertEquals("c2", asked.markdownTakingCaret)
+    assertNull("a markdown cell's caret lives in its editor, not the code field", asked.cellTakingCaret)
+  }
+
+  /**
+   * `activeCell!.inputHidden = false` in `setMode` again: entering edit mode on a collapsed cell
+   * expands the source the caret is about to land in.
+   */
+  @Test
+  fun askingToEditACollapsedCell_expandsItsSource() {
+    val cells = notebook.cells
+    val collapsed = notebook.copy(
+      cells = cells.withCellChanged("c1") { it.copy(sourceHidden = true) },
+    )
+
+    val asked = collapsed.withCellSelected("c1").withEditRequested()
+
+    assertFalse(asked.cells.first { it.id == "c1" }.sourceHidden)
+    assertEquals("c1", asked.cellTakingCaret)
+  }
+
+  @Test
+  fun askingToEditWithNothingSelected_changesNothing() {
+    assertEquals(notebook, notebook.withEditRequested())
+  }
+
+  /**
+   * Focus on a cell's frame is upstream's `_evtFocusIn`: it selects the cell, and the DOM node
+   * being focused is never the editor, so the mode is command
+   * (`packages/notebook/src/widget.ts:3541-3563` - `activeCellIndex` first, `setMode` second).
+   */
+  @Test
+  fun activatingACellFromEdit_returnsToCommandKeepingTheSelection() {
+    val back = notebook.withCellSelected("c1").withMode(CellMode.EDIT).withCellActivated("c1")
+
+    assertEquals(CellMode.COMMAND, back.mode)
+    assertEquals("c1", back.selectedCellId)
+  }
+
+  @Test
+  fun activatingADifferentCell_movesTheSelectionInCommandMode() {
+    val moved = notebook.withCellSelected("c1").withCellActivated("c2")
+
+    assertEquals("c2", moved.selectedCellId)
+    assertEquals(CellMode.COMMAND, moved.mode)
+  }
+
+  @Test
+  fun activatingACellThatIsNotThere_changesNothing() {
+    val editing = notebook.withCellSelected("c1").withMode(CellMode.EDIT)
+
+    assertEquals(editing, editing.withCellActivated("gone"))
+  }
+
+  /**
+   * Focus arriving in a cell's *editor* is the pair, and the order is load-bearing: selecting
+   * second would apply edit mode to whichever cell was the head before
+   * (`packages/notebook/src/widget.ts:3541-3562` sets `activeCellIndex` first and `setMode`
+   * second).
+   */
+  @Test
+  fun focusArrivingInACell_selectsItAndEditsIt() {
+    val editing = notebook.withFocusReported("c2", focused = true)
+
+    assertEquals("c2", editing.selectedCellId)
+    assertEquals(CellMode.EDIT, editing.mode)
+  }
+
+  @Test
+  fun focusLeavingTheHead_returnsToCommandModeKeepingTheSelection() {
+    val selected = notebook.withCellSelected("c1")
+    val editing = selected.withMode(CellMode.EDIT)
+
+    val back = editing.withFocusReported("c1", focused = false)
+
+    assertEquals(CellMode.COMMAND, back.mode)
+    assertEquals("c1", back.selectedCellId)
+  }
+
+  /**
+   * A report from a cell focus has already left is stale: the cell it went to has selected itself,
+   * and answering the old one would drop the notebook out of edit mode while the person is typing
+   * in the new one - which is what a cell scrolling out of a `LazyColumn` and being disposed
+   * reports (`EditorViewModel.cellFocusChanged`).
+   */
+  @Test
+  fun aStaleFocusLossFromAnotherCell_changesNothing() {
+    val selected = notebook.withCellSelected("c1")
+    val editing = selected.withMode(CellMode.EDIT)
+
+    assertEquals(editing, editing.withFocusReported("c2", focused = false))
   }
 
   /**

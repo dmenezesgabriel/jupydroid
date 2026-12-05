@@ -26,7 +26,7 @@ import com.jupydroid.app.data.fake.FakeWorkspaceFiles
 import com.jupydroid.app.data.fake.FakeWorkspaceRepository
 import com.jupydroid.app.domain.model.BASE_SPACE
 import com.jupydroid.app.mainAreaTabs
-import com.jupydroid.app.theme.JupyterDroidTheme
+import com.jupydroid.app.ui.setThemedContent
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -49,23 +49,21 @@ class TabCloseSiblingsTest {
 
   private fun strip(vararg entries: NavKey) {
     backStack.addAll(entries)
-    compose.setContent {
-      JupyterDroidTheme {
-        val tabs = backStack.mainAreaTabs()
-        val closeTab = rememberMainAreaCloseGate(backStack, tabs, open, paths).closeTab
-        TabbedDocumentPane(
-          backStack = backStack,
-          openDocuments = open,
-          openDocumentPaths = paths,
-          tabs = tabs,
-          liveTabTitles = emptyMap(),
-          workspaceRepository = FakeWorkspaceRepository(),
-          workspaceFiles = FakeWorkspaceFiles(),
-          onCloseTab = closeTab,
-          onOpenDocument = {},
-          documentCheckpoints = FakeDocumentCheckpoints(),
-        ) { Text("the document") }
-      }
+    compose.setThemedContent {
+      val tabs = backStack.mainAreaTabs()
+      val closeTab = rememberMainAreaCloseGate(backStack, tabs, open, paths).closeTab
+      TabbedDocumentPane(
+        backStack = backStack,
+        openDocuments = open,
+        openDocumentPaths = paths,
+        tabs = tabs,
+        liveTabTitles = emptyMap(),
+        workspaceRepository = FakeWorkspaceRepository(),
+        workspaceFiles = FakeWorkspaceFiles(),
+        onCloseTab = closeTab,
+        onOpenDocument = {},
+        documentCheckpoints = FakeDocumentCheckpoints(),
+      ) { Text("the document") }
     }
   }
 

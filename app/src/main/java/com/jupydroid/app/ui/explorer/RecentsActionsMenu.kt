@@ -35,6 +35,11 @@ import com.jupydroid.extension.api.FocusRingIconButton
 @Composable
 fun RecentsActionsMenu(onClear: () -> Unit) {
   var open by remember { mutableStateOf(false) }
+  val clear: () -> Unit = {
+    open = false
+    onClear()
+  }
+  val dismiss: () -> Unit = { open = false }
   Box {
     // Named for the surface it acts on, as every other overflow in this app is - the reference's
     // own label for this glyph is *"More Actions…"* (`toolbar.ts:734`), which says nothing about
@@ -42,16 +47,16 @@ fun RecentsActionsMenu(onClear: () -> Unit) {
     FocusRingIconButton(onClick = { open = true }) {
       Icon(Icons.Filled.MoreVert, contentDescription = "Recent actions")
     }
-    DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-      FocusRingDropdownMenuItem(
-        text = { Text(CLEAR_RECENT_DOCUMENTS) },
-        onClick = {
-          open = false
-          onClear()
-        },
-      )
+    DropdownMenu(expanded = open, onDismissRequest = dismiss) {
+      ClearRecentsItem(clear)
     }
   }
+}
+
+/** The one row the overflow holds. */
+@Composable
+private fun ClearRecentsItem(onClick: () -> Unit) {
+  FocusRingDropdownMenuItem(text = { Text(CLEAR_RECENT_DOCUMENTS) }, onClick = onClick)
 }
 
 /** `docmanager:clear-recents`' own label (`docmanager-extension/src/recents.ts:73`). */

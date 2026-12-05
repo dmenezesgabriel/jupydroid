@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.Modifier
@@ -24,7 +25,7 @@ import com.jupydroid.app.data.fake.FakeDocumentCheckpoints
 import com.jupydroid.app.data.fake.FakeWorkspaceFiles
 import com.jupydroid.app.data.fake.FakeWorkspaceRepository
 import com.jupydroid.app.domain.model.BASE_SPACE
-import com.jupydroid.app.theme.JupyterDroidTheme
+import com.jupydroid.app.ui.setThemedContent
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -53,18 +54,22 @@ class TabCloseTouchAreaTest {
   private var documentPresses = 0
 
   private fun showStrip(twoPane: Boolean) {
-    compose.setContent {
-      JupyterDroidTheme {
-        TabbedDocumentPane(
-          backStack, open, paths, tabs, liveTitles, FakeWorkspaceRepository(), FakeWorkspaceFiles(),
-          twoPane = twoPane, onCloseTab = { closed += it }, onOpenDocument = {},
-          documentCheckpoints = FakeDocumentCheckpoints(),
-        ) {
-          Box(Modifier.fillMaxSize().clickable { documentPresses++ }) { Text("the document") }
-        }
+    compose.setThemedContent {
+      TabbedDocumentPane(
+        backStack, open, paths, tabs, liveTitles, FakeWorkspaceRepository(), FakeWorkspaceFiles(),
+        twoPane = twoPane, onCloseTab = { closed += it }, onOpenDocument = {},
+        documentCheckpoints = FakeDocumentCheckpoints(),
+      ) {
+        PressableDocument()
       }
     }
     compose.waitForIdle()
+  }
+
+  /** The document under the strip: a press target, which is the neighbour that cuts the close's area. */
+  @Composable
+  private fun PressableDocument() {
+    Box(Modifier.fillMaxSize().clickable { documentPresses++ }) { Text("the document") }
   }
 
   private fun pressFromCloseCorner(right: Dp, down: Dp) {

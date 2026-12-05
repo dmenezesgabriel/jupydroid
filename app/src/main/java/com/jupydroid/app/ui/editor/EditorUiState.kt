@@ -170,6 +170,29 @@ data class EditorUiState(
    */
   val markdownTakingCaret: String? = null,
   /**
+   * The code cell whose field should take the caret once it composes, or null while none asked.
+   *
+   * A consumed one-shot, the same contract as [markdownTakingCaret] beside it - and a second
+   * field rather than a reuse, because the two asks have disjoint producers: markdown's is a tap
+   * on rendered prose, while this one is a command's answer - `runAndAdvance`/`runAndInsert`
+   * land the caret in a cell they just made (`packages/notebook/src/actions.tsx:830-849`,
+   * `:908-918`). [NotebookCellEdits.caretTaken] clears it the moment the field reports the caret
+   * held, since a stale ask would re-yank focus every time the cell recomposes on a scroll.
+   * Not persisted.
+   */
+  val cellTakingCaret: String? = null,
+  /**
+   * Head moves made by a hardware key, counted rather than flagged - the same shape as
+   * [noDefinitionFound], because the screen's answer (scroll the head in and re-ask the frame's
+   * focus) is an event per move, and a second move in the same direction must still be a change.
+   *
+   * Only the key path counts: a tap that selects a cell already carries its own focus, so a
+   * *keyed* head move is the one that can land on a cell the list has not composed yet - the
+   * focus-following effect then finds no frame to aim at and the count is what re-asks once the
+   * scroll has composed it. Not persisted, like the counters beside it.
+   */
+  val headMovesByKey: Int = 0,
+  /**
    * Where a definition jump lands, or null while none is pending.
    *
    * A consumed one-shot like [markdownTakingCaret]: [NotebookCellEdits.landOnDefinition] sets
@@ -367,8 +390,10 @@ fun EditorUiState.withInputAnswered(cellId: String, value: String): EditorUiStat
 /** [EditorUiState.stoppedAt]'s line for [cellId], or null when nothing is stopped there. */
 fun EditorUiState.stoppedLineOf(cellId: String): Int? = stoppedAt?.takeIf { it.cellId == cellId }?.line
 
-fun EditorUiState.withSource(cellId: String, source: String): EditorUiState =
-  copy(cells = cells.map { if (it.id == cellId) it.copy(source = source) else it }, dirty = true)
+fun EditorUiState.withSource(cellId: String, source: String): EditorUiState = copy(
+  cells = cells.map { cell -> cell.takeUnless { it.id == cellId } ?: cell.copy(source = source) },
+  dirty = true,
+)
 
 /**
  * Several cells' sources at once - a rename's whole-document answer ([NotebookCellEdits.cellsRenamed]),

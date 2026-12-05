@@ -6,6 +6,7 @@ import com.jupydroid.app.data.space.SpaceImageInstaller
 import com.jupydroid.app.data.space.spaceDirIn
 import com.jupydroid.app.domain.model.BUNDLED_PYTHON_VERSION
 import com.jupydroid.app.domain.model.DEFAULT_KERNEL_ID
+import com.jupydroid.app.domain.model.DEFAULT_TERMINAL_SHELL
 import com.jupydroid.app.domain.model.SpaceConfig
 import com.jupydroid.app.domain.model.SpaceSettings
 import com.jupydroid.app.domain.model.defaultSpaceConfig
@@ -69,18 +70,23 @@ class DiskSpaceRepository(
       val created = SpaceConfig(id = scan().nextSpaceId(), name = name, created = clock.instant())
       val staging = File(spacesDir, STAGING_DIR_NAME)
       staging.deleteRecursively()
-      try {
-        imageInstaller.install(staging, onProgress)
-        writeInto(staging, created)
-        require(staging.renameTo(spaceDirIn(spacesDir, created.id))) {
-          "could not move the new Space into place: '$staging' -> '${spaceDirIn(spacesDir, created.id)}'"
-        }
-      } finally {
-        staging.deleteRecursively()
-      }
+      installInto(staging, created, onProgress)
       onProgress(1f)
       created
     }
+
+  /** The extract and the publish, with the staging tree cleared whether either half finished. */
+  private suspend fun installInto(staging: File, created: SpaceConfig, onProgress: suspend (Float) -> Unit) {
+    try {
+      imageInstaller.install(staging, onProgress)
+      writeInto(staging, created)
+      require(staging.renameTo(spaceDirIn(spacesDir, created.id))) {
+        "could not move the new Space into place: '$staging' -> '${spaceDirIn(spacesDir, created.id)}'"
+      }
+    } finally {
+      staging.deleteRecursively()
+    }
+  }
 
   override suspend fun rename(id: String, name: String): SpaceConfig = rewrite(id) { it.copy(name = name) }
 
@@ -185,13 +191,14 @@ private data class StoredSpaceSettings(
   val threadCap: Int? = null,
   val startupScript: String = "",
   val defaultKernel: String = DEFAULT_KERNEL_ID,
+  val terminalShell: String = DEFAULT_TERMINAL_SHELL,
 )
 
 private fun SpaceSettings.stored() =
-  StoredSpaceSettings(idleShutdownMinutes, environmentVariables, threadCap, startupScript, defaultKernel)
+  StoredSpaceSettings(idleShutdownMinutes, environmentVariables, threadCap, startupScript, defaultKernel, terminalShell)
 
 private fun StoredSpaceSettings.toDomain() =
-  SpaceSettings(idleShutdownMinutes, environmentVariables, threadCap, startupScript, defaultKernel)
+  SpaceSettings(idleShutdownMinutes, environmentVariables, threadCap, startupScript, defaultKernel, terminalShell)
 
 private fun SpaceConfig.stored() = StoredSpaceConfig(
   name = name,

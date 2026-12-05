@@ -1,0 +1,205 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>InjectDispatcher:DiskQueuedQuestionsStoreTest.kt:DiskQueuedQuestionsStoreTest$Unconfined</ID>
+    <ID>InjectDispatcher:OkHttpAgentChatLabCommandsTest.kt:OkHttpAgentChatLabCommandsTest$Unconfined</ID>
+    <ID>InjectDispatcher:OkHttpAgentChatTest.kt:OkHttpAgentChatTest$Unconfined</ID>
+    <ID>InjectDispatcher:OkHttpChatFilesTest.kt:OkHttpChatFilesTest$Unconfined</ID>
+    <ID>InjectDispatcher:SpaceServerAnswerTest.kt:SpaceServerAnswerTest$IO</ID>
+    <ID>LongParameterList:AgentChatContract.kt:AgentChatContract$protected abstract fun chat: AgentChat</ID>
+    <ID>LongParameterList:ChatLikeTheTabletsServer.kt:ChatLikeTheTabletsServer</ID>
+    <ID>NoAbbreviatedNames:NotebookLabCommandsTest.kt:NotebookLabCommandsTest$args</ID>
+    <ID>NoAbbreviatedNames:PersonaEventsLikeTheTablets.kt:PersonaEventsLikeTheTablets$args</ID>
+    <ID>NoNameShadowing:ChatLikeTheTabletsServer.kt:ChatLikeTheTabletsServer.Speaker${ it.id == persona }</ID>
+    <ID>OneDotPerExpression:AgentChatContract.kt:AgentChatContract$AWAITING.toolCalls.single().copy(permission = ToolCallPermission.Resolved(ALLOW_ONCE))</ID>
+    <ID>OneDotPerExpression:AgentChatContract.kt:AgentChatContract$answered.messages.first().askedOf</ID>
+    <ID>OneDotPerExpression:AgentChatContract.kt:AgentChatContract$answered.messages.last()</ID>
+    <ID>OneDotPerExpression:AgentChatContract.kt:AgentChatContract$answered.messages.map { it.body to it.fromMe }</ID>
+    <ID>OneDotPerExpression:AgentChatContract.kt:AgentChatContract$answered.messages.map(answered::senderName)</ID>
+    <ID>OneDotPerExpression:AgentChatContract.kt:AgentChatContract$it.agentCommands.isNotEmpty()</ID>
+    <ID>OneDotPerExpression:AgentChatContract.kt:AgentChatContract$it.agentModels.choosable</ID>
+    <ID>OneDotPerExpression:AgentChatContract.kt:AgentChatContract$it.agentModels.current</ID>
+    <ID>OneDotPerExpression:AgentChatContract.kt:AgentChatContract$it.agentPersonas.isNotEmpty()</ID>
+    <ID>OneDotPerExpression:AgentChatContract.kt:AgentChatContract$it.agentSettings.isNotEmpty()</ID>
+    <ID>OneDotPerExpression:AgentChatContract.kt:AgentChatContract$it.messages.single().toolCalls.single().permission</ID>
+    <ID>OneDotPerExpression:AgentChatContract.kt:AgentChatContract$it.messages.size</ID>
+    <ID>OneDotPerExpression:AgentChatContract.kt:AgentChatContract$receive().takeIf(test)?.let { return it }</ID>
+    <ID>OneDotPerExpression:AgentChatContract.kt:AgentChatContract$resolved.messages.single().toolCalls.single().permission</ID>
+    <ID>OneDotPerExpression:AgentChatContract.kt:AgentChatContract$shown.agentSettings.single().current</ID>
+    <ID>OneDotPerExpression:AgentChatContract.kt:AgentChatContract$transcripts.receive().messages.map { it.body to it.fromMe }</ID>
+    <ID>OneDotPerExpression:AgentChatContract.kt:AgentChatContract$transcripts.receive().messages.single().toolCalls.single()</ID>
+    <ID>OneDotPerExpression:AgentChatContract.kt:AgentChatContract$transcripts.until { it.agentCommands.isNotEmpty() }.agentCommands</ID>
+    <ID>OneDotPerExpression:AgentChatContract.kt:AgentChatContract$transcripts.until { it.agentModels.choosable }.agentModels</ID>
+    <ID>OneDotPerExpression:AgentChatContract.kt:AgentChatContract$transcripts.until { it.agentPersonas.isNotEmpty() }.agentPersonas</ID>
+    <ID>OneDotPerExpression:AgentChatContract.kt:AgentChatContract$transcripts.until { it.agentSettings.isNotEmpty() }.agentSettings</ID>
+    <ID>OneDotPerExpression:AgentModelsTest.kt:AgentModelsTest$many.listing(picked = null, query = " ").size</ID>
+    <ID>OneDotPerExpression:AgentModelsTest.kt:AgentModelsTest$many.listing(picked = null, query = "zzz").isEmpty()</ID>
+    <ID>OneDotPerExpression:AgentModelsTest.kt:AgentModelsTest$models.copy(current = "local/other").nameInUse(picked = null)</ID>
+    <ID>OneDotPerExpression:AgentPersonasTest.kt:AgentPersonasTest$chat.agents.inUse(picked = null)</ID>
+    <ID>OneDotPerExpression:AgentPersonasTest.kt:AgentPersonasTest$listed.agents.inUse(picked = "claude-persona")</ID>
+    <ID>OneDotPerExpression:AgentPersonasTest.kt:AgentPersonasTest$transcript().agents.inUse(picked = null)</ID>
+    <ID>OneDotPerExpression:AgentPersonasTest.kt:AgentPersonasTest$transcript().agents.nameInUse(picked = "claude-persona")</ID>
+    <ID>OneDotPerExpression:AgentPersonasTest.kt:AgentPersonasTest$transcript().agents.nameInUse(picked = null)</ID>
+    <ID>OneDotPerExpression:AgentPersonasTest.kt:AgentPersonasTest$transcript(answered("claude-persona")).agents.inUse(picked = null)</ID>
+    <ID>OneDotPerExpression:AgentPersonasTest.kt:AgentPersonasTest$transcript(asked("gone-persona")).agents.inUse(picked = null)</ID>
+    <ID>OneDotPerExpression:AgentPersonasTest.kt:AgentPersonasTest$transcript(asked("opencode-persona")).agents.inUse(picked = "claude-persona")</ID>
+    <ID>OneDotPerExpression:AgentPersonasTest.kt:AgentPersonasTest$transcript(listed = emptyList()).agents.choosable</ID>
+    <ID>OneDotPerExpression:AgentPersonasTest.kt:AgentPersonasTest$transcript(listed = listOf(claude)).agents.inUse(picked = null)</ID>
+    <ID>OneDotPerExpression:AgentPickTest.kt:AgentPickTest$AgentPick().withAgent("claude").agentIn(twoAgents)</ID>
+    <ID>OneDotPerExpression:AgentPickTest.kt:AgentPickTest$picked.withAgent("claude").selection</ID>
+    <ID>OneDotPerExpression:AgentSettingsTest.kt:AgentSettingsTest$mode.copy(offered = emptyList()).choosable</ID>
+    <ID>OneDotPerExpression:AiDomainPurityTest.kt:AiDomainPurityTest$domainRoot.walkTopDown().filter { it.extension == "kt" }.toList()</ID>
+    <ID>OneDotPerExpression:AiDomainPurityTest.kt:AiDomainPurityTest$line.removePrefix("import ").startsWith(it)</ID>
+    <ID>OneDotPerExpression:AiDomainPurityTest.kt:AiDomainPurityTest$source.readLines() .filter { line -&gt; namesAForbiddenImport(line, forbidden) } .map { "${source.name}: $it" }</ID>
+    <ID>OneDotPerExpression:AiExtensionTest.kt:AiExtensionTest$extension.documents.single().movesTo?.panelId</ID>
+    <ID>OneDotPerExpression:AiExtensionTest.kt:AiExtensionTest$extension.sidePanels.single().id</ID>
+    <ID>OneDotPerExpression:ChatControlTest.kt:ChatControlTest$chatControls(transcript, picked) { picked = it }.single { it.label == "Session Mode" }.onPick("plan")</ID>
+    <ID>OneDotPerExpression:ChatFilesContract.kt:ChatFilesContract$created.path.endsWith(ChatFile.CHAT_EXTENSION)</ID>
+    <ID>OneDotPerExpression:ChatFilesContract.kt:ChatFilesContract$created.toSet().size</ID>
+    <ID>OneDotPerExpression:ChatFilesContract.kt:ChatFilesContract$files.create().path</ID>
+    <ID>OneDotPerExpression:ChatFilesContract.kt:ChatFilesContract$files.list().map(ChatFile::path).toSet()</ID>
+    <ID>OneDotPerExpression:ChatFilesContract.kt:ChatFilesContract$listed.map(ChatFile::path).toSet()</ID>
+    <ID>OneDotPerExpression:ChatFramesTest.kt:ChatFramesTest$(frame as ServerFrame.Message).message.toChatMessage(humans = emptySet()).toolCalls.single()</ID>
+    <ID>OneDotPerExpression:ChatFramesTest.kt:ChatFramesTest$frame.getValue("metadata").jsonObject</ID>
+    <ID>OneDotPerExpression:ChatFramesTest.kt:ChatFramesTest$frame.getValue("metadata").jsonObject.getValue("model").jsonObject</ID>
+    <ID>OneDotPerExpression:ChatFramesTest.kt:ChatFramesTest$frame.getValue("metadata").jsonObject.getValue("settings").jsonObject</ID>
+    <ID>OneDotPerExpression:ChatFramesTest.kt:ChatFramesTest$frame.getValue("metadata").jsonObject.text("to_persona")</ID>
+    <ID>OneDotPerExpression:ChatFramesTest.kt:ChatFramesTest$frame.message.toChatMessage(humans = emptySet()).sender</ID>
+    <ID>OneDotPerExpression:ChatFramesTest.kt:ChatFramesTest$frame.message.toChatMessage(humans = emptySet()).toolCalls</ID>
+    <ID>OneDotPerExpression:ChatFramesTest.kt:ChatFramesTest$frame.message.toChatMessage(humans = emptySet()).toolCalls.single()</ID>
+    <ID>OneDotPerExpression:ChatFramesTest.kt:ChatFramesTest$frame.messages.map { it.toChatMessage(frame.humans) }.first { it.fromMe }</ID>
+    <ID>OneDotPerExpression:ChatFramesTest.kt:ChatFramesTest$getValue(key).jsonPrimitive.content</ID>
+    <ID>OneDotPerExpression:ChatFramesTest.kt:ChatFramesTest$it.value.jsonPrimitive.content</ID>
+    <ID>OneDotPerExpression:ChatFramesTest.kt:ChatFramesTest$status?.let { """, "status": $it""" }.orEmpty()</ID>
+    <ID>OneDotPerExpression:ChatKeyRowTypingTest.kt:ChatKeyRowTypingTest$question.caretMovedBy(-1).caretMovedBy(-1).selection</ID>
+    <ID>OneDotPerExpression:ChatKeyRowTypingTest.kt:ChatKeyRowTypingTest$question.caretMovedBy(1).caretMovedBy(1).selection</ID>
+    <ID>OneDotPerExpression:ChatKeyRowTypingTest.kt:ChatKeyRowTypingTest$question.caretMovedBy(1).selection</ID>
+    <ID>OneDotPerExpression:ChatLikeTheTabletsServer.kt:ChatLikeTheTabletsServer$held[index].toolCalls.map { it.resolvedBy(fields) }</ID>
+    <ID>OneDotPerExpression:ChatLikeTheTabletsServer.kt:ChatLikeTheTabletsServer$it.value.jsonPrimitive.content</ID>
+    <ID>OneDotPerExpression:ChatLikeTheTabletsServer.kt:ChatLikeTheTabletsServer$message.toolCalls.any { it.awaits(fields) }</ID>
+    <ID>OneDotPerExpression:ChatLikeTheTabletsServer.kt:ChatLikeTheTabletsServer$message.toolCalls.isNotEmpty()</ID>
+    <ID>OneDotPerExpression:ChatLikeTheTabletsServer.kt:ChatLikeTheTabletsServer$request.url.encodedPath</ID>
+    <ID>OneDotPerExpression:ChatLikeTheTabletsServer.kt:ChatLikeTheTabletsServer$request.url.queryParameter("chat_id")</ID>
+    <ID>OneDotPerExpression:ChatLikeTheTabletsServer.kt:ChatLikeTheTabletsServer.Speaker$it.value.jsonPrimitive.content</ID>
+    <ID>OneDotPerExpression:ChatLikeTheTabletsServer.kt:ChatLikeTheTabletsServer.Speaker$metadata?.get("to_persona")?.jsonPrimitive?.content</ID>
+    <ID>OneDotPerExpression:ChatLikeTheTabletsServer.kt:ChatLikeTheTabletsServer.Speaker$metadata["model"]?.jsonObject?.get("id")?.jsonPrimitive?.contentOrNull</ID>
+    <ID>OneDotPerExpression:ChatLikeTheTabletsServer.kt:ChatLikeTheTabletsServer.Speaker$metadata["settings"]?.jsonObject.orEmpty().mapValues { it.value.jsonPrimitive.content }</ID>
+    <ID>OneDotPerExpression:ChatLikeTheTabletsServer.kt:ChatLikeTheTabletsServer.Speaker$personas.map { it.id }.filterNot { it in known }</ID>
+    <ID>OneDotPerExpression:ChatLikeTheTabletsServer.kt:ChatLikeTheTabletsServer.Speaker$send.getValue("body").jsonPrimitive.content</ID>
+    <ID>OneDotPerExpression:ChatLikeTheTabletsServer.kt:ChatLikeTheTabletsServer.Speaker$send.getValue("id").jsonPrimitive.content</ID>
+    <ID>OneDotPerExpression:ChatReadingsTest.kt:ChatReadingsTest$3.seconds.inWholeMilliseconds</ID>
+    <ID>OneDotPerExpression:ChatReadingsTest.kt:ChatReadingsTest$chat.readings().take(4).toList()</ID>
+    <ID>OneDotPerExpression:ChatReadingsTest.kt:ChatReadingsTest$chat.readings().take(5).toList().last()</ID>
+    <ID>OneDotPerExpression:ChatReadingsTest.kt:ChatReadingsTest$chat.readings().toList()</ID>
+    <ID>OneDotPerExpression:ChatReadingsTest.kt:ChatReadingsTest$chat.readings(reopenAfter = 3.seconds).take(4).toList()</ID>
+    <ID>OneDotPerExpression:ChatTranscriptTest.kt:ChatTranscriptTest$ChatTranscript(listOf(question)).with(reply).messages</ID>
+    <ID>OneDotPerExpression:ChatTranscriptTest.kt:ChatTranscriptTest$transcript.messagesShown.map(transcript::senderName)</ID>
+    <ID>OneDotPerExpression:ChatTranscriptTest.kt:ChatTranscriptTest$transcript.with(opened.copy(body = "1")).messagesShown</ID>
+    <ID>OneDotPerExpression:ChatTranscriptTest.kt:ChatTranscriptTest$writing.with(ChatMessage(id = "r", body = "1", fromMe = false)).agentWriting</ID>
+    <ID>OneDotPerExpression:DiskQueuedQuestionsStoreTest.kt:DiskQueuedQuestionsStoreTest$failure.message.orEmpty()</ID>
+    <ID>OneDotPerExpression:FakeContentsRoot.kt:FakeContentsRoot$generateSequence(0) { it + 1 }.map { n -&gt; "untitled${if (n == 0) "" else n}.chat" }.first { it !in held }</ID>
+    <ID>OneDotPerExpression:FakeContentsRoot.kt:FakeContentsRoot$request.url.pathSegments.drop(2).joinToString("/")</ID>
+    <ID>OneDotPerExpression:FocusRingGuardTest.kt:FocusRingGuardTest$source.readLines() .filter { line -&gt; namesAWrappedKind(line) } .map { "${source.name}: ${it.trim()}" }</ID>
+    <ID>OneDotPerExpression:FocusRingGuardTest.kt:FocusRingGuardTest$sourceRoot.walkTopDown().filter { it.extension == "kt" }.toList().also { assertTrue("no Kotlin sources under ${sourceRoot.absolutePath}", it.isNotEmpty()) }</ID>
+    <ID>OneDotPerExpression:FocusRingGuardTest.kt:FocusRingGuardTest$text.split("$it(").size</ID>
+    <ID>OneDotPerExpression:FocusRingGuardTest.kt:FocusRingGuardTest$text.split("focusRing()").size</ID>
+    <ID>OneDotPerExpression:InMemoryNotebookCells.kt:InMemoryNotebookCells$cells.map { (id, source) -&gt; KeptCell(id, NotebookCellType.CODE, source) }.toMutableList()</ID>
+    <ID>OneDotPerExpression:LabCommandFramesTest.kt:LabCommandFramesTest$ack.getValue("data").jsonObject.text("client_id")</ID>
+    <ID>OneDotPerExpression:LabCommandFramesTest.kt:LabCommandFramesTest$ack.getValue("data").jsonObject.text("requestId")</ID>
+    <ID>OneDotPerExpression:LabCommandFramesTest.kt:LabCommandFramesTest$data.getValue("success").jsonPrimitive.boolean</ID>
+    <ID>OneDotPerExpression:LabCommandFramesTest.kt:LabCommandFramesTest$getValue(key).jsonPrimitive.content</ID>
+    <ID>OneDotPerExpression:LabCommandFramesTest.kt:LabCommandFramesTest$result.getValue("data").jsonObject</ID>
+    <ID>OneDotPerExpression:NotebookLabCommandsTest.kt:NotebookLabCommandsTest$failed.error.contains("IllegalArgumentException")</ID>
+    <ID>OneDotPerExpression:NotebookLabCommandsTest.kt:NotebookLabCommandsTest$getValue(key).jsonPrimitive.content</ID>
+    <ID>OneDotPerExpression:NotebookLabCommandsTest.kt:NotebookLabCommandsTest$info.getValue("cellCount").jsonPrimitive.int</ID>
+    <ID>OneDotPerExpression:NotebookLabCommandsTest.kt:NotebookLabCommandsTest$info.getValue("cells").jsonArray.map { it.jsonObject.text("cellId") to it.jsonObject.text("cellType") }</ID>
+    <ID>OneDotPerExpression:NotebookLabCommandsTest.kt:NotebookLabCommandsTest$it.jsonObject.text("cellId")</ID>
+    <ID>OneDotPerExpression:NotebookLabCommandsTest.kt:NotebookLabCommandsTest$it.jsonObject.text("cellType")</ID>
+    <ID>OneDotPerExpression:NotebookLabCommandsTest.kt:NotebookLabCommandsTest$notebook.types.first()</ID>
+    <ID>OneDotPerExpression:OkHttpAgentChatLabCommandsTest.kt:OkHttpAgentChatLabCommandsTest$ack.data.getValue("client_id").jsonPrimitive.content</ID>
+    <ID>OneDotPerExpression:OkHttpAgentChatLabCommandsTest.kt:OkHttpAgentChatLabCommandsTest$data.getValue("requestId").jsonPrimitive.content</ID>
+    <ID>OneDotPerExpression:OkHttpAgentChatLabCommandsTest.kt:OkHttpAgentChatLabCommandsTest$event.getValue("data").jsonObject</ID>
+    <ID>OneDotPerExpression:OkHttpAgentChatLabCommandsTest.kt:OkHttpAgentChatLabCommandsTest$event.getValue("schema_id").jsonPrimitive.content</ID>
+    <ID>OneDotPerExpression:OkHttpAgentChatLabCommandsTest.kt:OkHttpAgentChatLabCommandsTest$events.emitted.mapNotNull { request -&gt; val event = Json.parseToJsonElement(request.body!!.utf8()).jsonObject val kind = KINDS[event.getValue("schema_id").jsonPrimitive.content] ?: return@mapNotNull null val data = event.getValue("data").jsonObject PostedLabEvent(kind, data.getValue("requestId").jsonPrimitive.content, data) }</ID>
+    <ID>OneDotPerExpression:OkHttpAgentChatLabCommandsTest.kt:OkHttpAgentChatLabCommandsTest$labEvents().last().data.getValue("success").jsonPrimitive.boolean</ID>
+    <ID>OneDotPerExpression:OkHttpAgentChatLabCommandsTest.kt:OkHttpAgentChatLabCommandsTest$result.data.getValue("error").jsonPrimitive.content</ID>
+    <ID>OneDotPerExpression:OkHttpAgentChatLabCommandsTest.kt:OkHttpAgentChatLabCommandsTest$result.data.getValue("success").jsonPrimitive.boolean</ID>
+    <ID>OneDotPerExpression:OkHttpAgentChatLabCommandsTest.kt:OkHttpAgentChatLabCommandsTest$serverRule.server.dispatcher</ID>
+    <ID>OneDotPerExpression:OkHttpAgentChatLabCommandsTest.kt:OkHttpAgentChatLabCommandsTest$serverRule.server.url("/").toString()</ID>
+    <ID>OneDotPerExpression:OkHttpAgentChatModelsTest.kt:OkHttpAgentChatModelsTest$data.getValue("chat_id").jsonPrimitive.content</ID>
+    <ID>OneDotPerExpression:OkHttpAgentChatModelsTest.kt:OkHttpAgentChatModelsTest$data.getValue("persona_id").jsonPrimitive.content</ID>
+    <ID>OneDotPerExpression:OkHttpAgentChatModelsTest.kt:OkHttpAgentChatModelsTest$events.emitted.isEmpty()</ID>
+    <ID>OneDotPerExpression:OkHttpAgentChatModelsTest.kt:OkHttpAgentChatModelsTest$events.emitted.single()</ID>
+    <ID>OneDotPerExpression:OkHttpAgentChatModelsTest.kt:OkHttpAgentChatModelsTest$it.agentModels.choosable</ID>
+    <ID>OneDotPerExpression:OkHttpAgentChatModelsTest.kt:OkHttpAgentChatModelsTest$it.agentModels.current</ID>
+    <ID>OneDotPerExpression:OkHttpAgentChatModelsTest.kt:OkHttpAgentChatModelsTest$receive().takeIf(test)?.let { return it }</ID>
+    <ID>OneDotPerExpression:OkHttpAgentChatModelsTest.kt:OkHttpAgentChatModelsTest$serverRule.server.dispatcher</ID>
+    <ID>OneDotPerExpression:OkHttpAgentChatModelsTest.kt:OkHttpAgentChatModelsTest$serverRule.server.takeRequest(TIMEOUT_MILLIS, TimeUnit.MILLISECONDS)</ID>
+    <ID>OneDotPerExpression:OkHttpAgentChatModelsTest.kt:OkHttpAgentChatModelsTest$serverRule.server.url("/").toString()</ID>
+    <ID>OneDotPerExpression:OkHttpAgentChatTest.kt:OkHttpAgentChatTest$(it as? ChatReading.Open)?.transcript?.messages?.size</ID>
+    <ID>OneDotPerExpression:OkHttpAgentChatTest.kt:OkHttpAgentChatTest$asked.transcript.messages.map { it.body }</ID>
+    <ID>OneDotPerExpression:OkHttpAgentChatTest.kt:OkHttpAgentChatTest$cancel.url.queryParameter("chat_id")</ID>
+    <ID>OneDotPerExpression:OkHttpAgentChatTest.kt:OkHttpAgentChatTest$chatUnderTest().transcript().first()</ID>
+    <ID>OneDotPerExpression:OkHttpAgentChatTest.kt:OkHttpAgentChatTest$failure.message.orEmpty().contains("null")</ID>
+    <ID>OneDotPerExpression:OkHttpAgentChatTest.kt:OkHttpAgentChatTest$it.messages.isNotEmpty()</ID>
+    <ID>OneDotPerExpression:OkHttpAgentChatTest.kt:OkHttpAgentChatTest$it.messages.singleOrNull()?.body</ID>
+    <ID>OneDotPerExpression:OkHttpAgentChatTest.kt:OkHttpAgentChatTest$it.value.jsonPrimitive.content</ID>
+    <ID>OneDotPerExpression:OkHttpAgentChatTest.kt:OkHttpAgentChatTest$named.messages.map(named::senderName)</ID>
+    <ID>OneDotPerExpression:OkHttpAgentChatTest.kt:OkHttpAgentChatTest$receive().takeIf(test)?.let { return it }</ID>
+    <ID>OneDotPerExpression:OkHttpAgentChatTest.kt:OkHttpAgentChatTest$reopened.transcript.messages.map { it.body }</ID>
+    <ID>OneDotPerExpression:OkHttpAgentChatTest.kt:OkHttpAgentChatTest$server.cancels.single()</ID>
+    <ID>OneDotPerExpression:OkHttpAgentChatTest.kt:OkHttpAgentChatTest$server.cancels.size</ID>
+    <ID>OneDotPerExpression:OkHttpAgentChatTest.kt:OkHttpAgentChatTest$server.decisions.single()</ID>
+    <ID>OneDotPerExpression:OkHttpAgentChatTest.kt:OkHttpAgentChatTest$server.touches.size</ID>
+    <ID>OneDotPerExpression:OkHttpAgentChatTest.kt:OkHttpAgentChatTest$server.touches.take(2)</ID>
+    <ID>OneDotPerExpression:OkHttpAgentChatTest.kt:OkHttpAgentChatTest$serverRule.server.dispatcher</ID>
+    <ID>OneDotPerExpression:OkHttpAgentChatTest.kt:OkHttpAgentChatTest$serverRule.server.takeRequest(TIMEOUT_MILLIS, TimeUnit.MILLISECONDS)</ID>
+    <ID>OneDotPerExpression:OkHttpAgentChatTest.kt:OkHttpAgentChatTest$serverRule.server.url("/").toString()</ID>
+    <ID>OneDotPerExpression:OkHttpAgentChatTest.kt:OkHttpAgentChatTest$whole.messages.single().fromMe</ID>
+    <ID>OneDotPerExpression:OkHttpChatFilesTest.kt:OkHttpChatFilesTest$serverRule.server.dispatcher</ID>
+    <ID>OneDotPerExpression:OkHttpChatFilesTest.kt:OkHttpChatFilesTest$serverRule.server.enqueue( MockResponse.Builder().code( 404, ).body("""{"message": "file or directory does not exist: 'notes.chat'"}""").build(), )</ID>
+    <ID>OneDotPerExpression:OkHttpChatFilesTest.kt:OkHttpChatFilesTest$serverRule.server.enqueue( MockResponse.Builder().code(409).body("""{"message": "File already exists: notes.chat"}""").build(), )</ID>
+    <ID>OneDotPerExpression:OkHttpChatFilesTest.kt:OkHttpChatFilesTest$serverRule.server.enqueue(MockResponse.Builder().body(rootListing(entries)).build())</ID>
+    <ID>OneDotPerExpression:OkHttpChatFilesTest.kt:OkHttpChatFilesTest$serverRule.server.enqueue(MockResponse.Builder().code(403).body("""{"message": "Forbidden"}""").build())</ID>
+    <ID>OneDotPerExpression:OkHttpChatFilesTest.kt:OkHttpChatFilesTest$serverRule.server.enqueue(MockResponse.Builder().code(409).body("""{"message": "File exists"}""").build())</ID>
+    <ID>OneDotPerExpression:OkHttpChatFilesTest.kt:OkHttpChatFilesTest$serverRule.server.enqueue(MockResponse.Builder().onResponseStart(SocketEffect.Stall).build())</ID>
+    <ID>OneDotPerExpression:OkHttpChatFilesTest.kt:OkHttpChatFilesTest$serverRule.server.takeRequest()</ID>
+    <ID>OneDotPerExpression:OkHttpChatFilesTest.kt:OkHttpChatFilesTest$serverRule.server.url("/").toString()</ID>
+    <ID>OneDotPerExpression:PersonaEventsLikeTheTablets.kt:PersonaEventsLikeTheTablets$command.description?.let(::JsonPrimitive)</ID>
+    <ID>OneDotPerExpression:PersonaEventsLikeTheTablets.kt:PersonaEventsLikeTheTablets$setting.current?.let(::JsonPrimitive)</ID>
+    <ID>OneDotPerExpression:PersonaStateFramesTest.kt:PersonaStateFramesTest$event.getValue("data").jsonObject.mapValues { it.value.jsonPrimitive.content }</ID>
+    <ID>OneDotPerExpression:PersonaStateFramesTest.kt:PersonaStateFramesTest$event.getValue("schema_id").jsonPrimitive.content</ID>
+    <ID>OneDotPerExpression:PersonaStateFramesTest.kt:PersonaStateFramesTest$event.getValue("version").jsonPrimitive.content</ID>
+    <ID>OneDotPerExpression:PersonaStateFramesTest.kt:PersonaStateFramesTest$it.value.jsonPrimitive.content</ID>
+    <ID>OneDotPerExpression:QuestionQueueTest.kt:QuestionQueueTest$QuestionQueue().sent("2+2?").due(idle)</ID>
+    <ID>OneDotPerExpression:QuestionQueueTest.kt:QuestionQueueTest$QuestionQueue().sent("a").editing("a").due(idle)</ID>
+    <ID>OneDotPerExpression:QuestionQueueTest.kt:QuestionQueueTest$QuestionQueue().sent("a").editing("a").edited("a", "A")</ID>
+    <ID>OneDotPerExpression:QuestionQueueTest.kt:QuestionQueueTest$QuestionQueue().sent("a").sent("b").asked()</ID>
+    <ID>OneDotPerExpression:QuestionQueueTest.kt:QuestionQueueTest$QuestionQueue().sent("a").sent("b").sent("c")</ID>
+    <ID>OneDotPerExpression:QuestionQueueTest.kt:QuestionQueueTest$QuestionQueue().sent("a").sent("b").sent("c").editing("b")</ID>
+    <ID>OneDotPerExpression:QuestionQueueTest.kt:QuestionQueueTest$QuestionQueue().sent("first").sent("second")</ID>
+    <ID>OneDotPerExpression:QuestionQueueTest.kt:QuestionQueueTest$QuestionQueue().sent("first").sent("second").asked()</ID>
+    <ID>OneDotPerExpression:QuestionQueueTest.kt:QuestionQueueTest$QuestionQueue().sent("first").sent("second").editing("second")</ID>
+    <ID>OneDotPerExpression:QuestionQueueTest.kt:QuestionQueueTest$asked.editing("a").edited("a", "A")</ID>
+    <ID>OneDotPerExpression:QuestionQueueTest.kt:QuestionQueueTest$asked.seen(idle).due(idle)</ID>
+    <ID>OneDotPerExpression:QuestionQueueTest.kt:QuestionQueueTest$asked.seen(writing).seen(idle).due(idle)</ID>
+    <ID>OneDotPerExpression:QuestionQueueTest.kt:QuestionQueueTest$queue.edited("b", " B ").pending</ID>
+    <ID>OneDotPerExpression:QuestionQueueTest.kt:QuestionQueueTest$queue.removed("b").pending</ID>
+    <ID>OneDotPerExpression:RecordingChatSocketLog.kt:RecordingChatSocketLog$entries.firstOrNull { it.first == stage }?.second.orEmpty()</ID>
+    <ID>OneDotPerExpression:ScriptedAgentChat.kt:ScriptedAgentChat$opening.transcripts.forEach { emit(it) }</ID>
+    <ID>OneDotPerExpression:SpaceServerAnswerTest.kt:SpaceServerAnswerTest$base.newBuilder().addPathSegments("api/me").build()</ID>
+    <ID>OneDotPerExpression:SpaceServerAnswerTest.kt:SpaceServerAnswerTest$serverRule.server.enqueue(MockResponse.Builder().body("{}").build())</ID>
+    <ID>OneDotPerExpression:SpaceServerAnswerTest.kt:SpaceServerAnswerTest$serverRule.server.enqueue(MockResponse.Builder().code(404).body("""{"message": "gone"}""").build())</ID>
+    <ID>OneDotPerExpression:SpaceServerAnswerTest.kt:SpaceServerAnswerTest$serverRule.server.takeRequest()</ID>
+    <ID>OneDotPerExpression:SpaceServerAnswerTest.kt:SpaceServerAnswerTest$serverRule.server.url("/").toString()</ID>
+    <ID>OneDotPerExpression:ToolCallPermissionTest.kt:ToolCallPermissionTest$call.copy(permission = ToolCallPermission.Resolved(allow)).shownStatus</ID>
+    <ID>OneDotPerExpression:ToolCallPermissionTest.kt:ToolCallPermissionTest$call.copy(permission = ToolCallPermission.Resolved(reject)).shownStatus</ID>
+    <ID>OneDotPerExpression:ToolCallsOnTheWire.kt:call.status.onTheWire</ID>
+    <ID>OneDotPerExpression:ToolCallsOnTheWire.kt:permission.chosen?.let { put("selected_option_id", it.id) }</ID>
+    <ID>OneDotPerExpression:TranscriptFoldTest.kt:TranscriptFoldTest$out.tryReceive().getOrNull()</ID>
+    <ID>OneDotPerExpression:TranscriptFoldTest.kt:TranscriptFoldTest$out.tryReceive().getOrThrow()</ID>
+    <ID>OneDotPerExpression:TranscriptFoldTest.kt:TranscriptFoldTest$shown.messages.map { it.body }</ID>
+    <ID>UseCheckOrError:OkHttpAgentChatTest.kt:OkHttpAgentChatTest$throw IllegalStateException("the Space's server failed to come up")</ID>
+  </CurrentIssues>
+</SmellBaseline>

@@ -15,10 +15,12 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import java.util.concurrent.ConcurrentHashMap
 
 /** A `debug_reply` reporting `success: false` - the DAP-level failure the reply itself names. */
 class DebugRequestFailedException(command: String, message: String?) :
@@ -110,11 +112,9 @@ class RealKernelDebugger(private val sockets: KernelSockets) : KernelDebugger {
 
   /** `debug_event` has no `parent_header` - its own subscription onto the shared socket, not a reply. */
   override fun events(session: KernelSession): Flow<DebugEvent> = flow {
-    emitAll(
-      sockets.socketFor(session).events.mapNotNull { event ->
-        (event as? JupyterSocketEvent.Received)?.let { KernelDebugEvents.eventOf(it.frame) }
-      },
-    )
+    val socket = sockets.socketFor(session)
+    val received = socket.events
+    emitAll(received.mapNotNull(::debugEventOf))
   }
 
   private suspend fun sendDebugRequest(session: KernelSession, command: String, args: JsonObject): JsonObject {
@@ -125,6 +125,13 @@ class RealKernelDebugger(private val sockets: KernelSockets) : KernelDebugger {
     )
   }
 }
+
+/**
+ * The `debug_event` a received frame carries, if any. A named unit, so the cast and the
+ * `let` do not add two levels to [RealKernelDebugger.events]'s flow.
+ */
+private fun debugEventOf(event: JupyterSocketEvent): DebugEvent? =
+  (event as? JupyterSocketEvent.Received)?.let { KernelDebugEvents.eventOf(it.frame) }
 
 /**
  * JupyterLab's own `DebuggerSession._seq` (`session.ts:302`) - a plain per-session counter, ours to
@@ -146,7 +153,7 @@ private suspend fun nextSeq(seqLock: Mutex, seqBySession: MutableMap<String, Int
  */
 private fun initializeArgs(session: KernelSession) = buildJsonObject {
   put("clientID", "jupydroid")
-  put("clientName", "JupyterDroid")
+  put("clientName", "Jupydroid")
   put("adapterID", session.kernelId)
   put("pathFormat", "path")
   put("linesStartAt1", true)
@@ -164,20 +171,18 @@ private fun initializeArgs(session: KernelSession) = buildJsonObject {
  */
 private fun setBreakpointsArgs(codeId: String, breakpoints: List<BreakpointRequest>) = buildJsonObject {
   put("source", buildJsonObject { put("path", codeId) })
-  put(
-    "breakpoints",
-    buildJsonArray {
-      breakpoints.forEach { requested ->
-        add(
-          buildJsonObject {
-            put("line", requested.line)
-            requested.condition?.takeIf { it.isNotBlank() }?.let { put("condition", it) }
-          },
-        )
-      }
-    },
-  )
+  put("breakpoints", breakpointsJson(breakpoints))
   put("sourceModified", false)
+}
+
+private fun breakpointsJson(breakpoints: List<BreakpointRequest>): JsonArray =
+  buildJsonArray { breakpoints.forEach { add(breakpointJson(it)) } }
+
+private fun breakpointJson(requested: BreakpointRequest) = buildJsonObject {
+  put("line", requested.line)
+  val requestedCondition = requested.condition
+  val condition = requestedCondition?.takeIf { it.isNotBlank() }
+  if (condition != null) put("condition", condition)
 }
 
 /**
@@ -218,14 +223,16 @@ private suspend inline fun tolerating(alreadyDonePhrase: String, block: () -> Un
  * `dumpCell` reply named for a `codeId` [CellCodeId] already predicted - so a cell whose text has
  * not changed needs neither request sent twice.
  *
- * Unsynchronized on purpose: a race on the very first `dumpCell`/`debugInfo` for a session costs
- * one extra, harmless round trip (the kernel's own `dumpCell` is idempotent for identical code),
- * not a wrong answer - not worth a second `Mutex` beside [RealKernelDebugger]'s own `seqLock`,
- * which guards something a race on *would* corrupt.
+ * **Concurrent maps, not a lock**: two sessions on one server call this from two IO workers, and
+ * the fetch it caches is itself a suspension, so no monitor could hold the read-modify-write.
+ * A race on the very first `dumpCell`/`debugInfo` for a session still costs one extra, harmless
+ * round trip (the kernel's own `dumpCell` is idempotent for identical code), not a wrong answer -
+ * `putIfAbsent` is what keeps that the only cost, where a plain `HashMap` written from two threads
+ * loses entries (ADR-0185).
  */
 private class CellDumpCache {
-  private val hashParamsBySession = mutableMapOf<String, DebugInfoHashParams>()
-  private val dumpedPathsBySession = mutableMapOf<String, MutableMap<String, String>>()
+  private val hashParamsBySession = ConcurrentHashMap<String, DebugInfoHashParams>()
+  private val dumpedPathsBySession = ConcurrentHashMap<String, ConcurrentHashMap<String, String>>()
 
   suspend fun sourcePathFor(
     session: KernelSession,
@@ -233,9 +240,13 @@ private class CellDumpCache {
     debugInfo: suspend () -> JsonObject,
     dumpCell: suspend () -> JsonObject,
   ): String {
-    val params = hashParamsBySession.getOrPut(session.id) { debugInfoHashParams(debugInfo()) }
+    val params = hashParamsBySession[session.id] ?: debugInfoHashParams(debugInfo()).let { fetched ->
+      hashParamsBySession.putIfAbsent(session.id, fetched) ?: fetched
+    }
     val codeId = CellCodeId.codeId(code, params.hashSeed, params.tmpFilePrefix, params.tmpFileSuffix)
-    return dumpedPathsBySession.getOrPut(session.id) { mutableMapOf() }
-      .getOrPut(codeId) { KernelDebugReplies.sourcePath(dumpCell()) }
+    val paths = dumpedPathsBySession.computeIfAbsent(session.id) { ConcurrentHashMap() }
+    return paths[codeId] ?: KernelDebugReplies.sourcePath(dumpCell()).let { dumped ->
+      paths.putIfAbsent(codeId, dumped) ?: dumped
+    }
   }
 }

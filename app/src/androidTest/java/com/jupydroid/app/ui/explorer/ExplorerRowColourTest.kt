@@ -14,8 +14,8 @@ import com.jupydroid.app.data.fake.FakeKernelSpecs
 import com.jupydroid.app.data.fake.FakeRecentDocumentsRepository
 import com.jupydroid.app.domain.model.BASE_SPACE
 import com.jupydroid.app.theme.ChromePalette
-import com.jupydroid.app.theme.JupyterDroidTheme
 import com.jupydroid.app.theme.chromePalette
+import com.jupydroid.app.ui.setThemedContent
 import com.jupydroid.app.ui.textLayout
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -75,21 +75,19 @@ class ExplorerRowColourTest {
 
   private fun showDarkExplorer(openDocumentPath: String?) {
     File(temp.root, NAME).writeText("x")
-    compose.setContent {
-      JupyterDroidTheme(darkTheme = true) {
-        ChromeCapture { chrome = it }
-        ExplorerScreen(
-          workspaceRepository = DiskWorkspaceRepository(temp.root),
-          workspaceFiles = DiskWorkspaceFiles(temp.root),
-          notebookRepository = DiskNotebookRepository(temp.root),
-          kernelSpecs = FakeKernelSpecs(),
-          space = BASE_SPACE,
-          recentDocuments = FakeRecentDocumentsRepository(emptyList()),
-          explorerSettings = FakeExplorerSettingsRepository(),
-          onOpenFile = {},
-          openDocumentPath = openDocumentPath,
-        )
-      }
+    compose.setThemedContent(darkTheme = true) {
+      ChromeCapture { chrome = it }
+      ExplorerScreen(
+        workspaceRepository = DiskWorkspaceRepository(temp.root),
+        workspaceFiles = DiskWorkspaceFiles(temp.root),
+        notebookRepository = DiskNotebookRepository(temp.root),
+        kernelSpecs = FakeKernelSpecs(),
+        space = BASE_SPACE,
+        recentDocuments = FakeRecentDocumentsRepository(emptyList()),
+        explorerSettings = FakeExplorerSettingsRepository(),
+        onOpenFile = {},
+        openDocumentPath = openDocumentPath,
+      )
     }
     compose.waitUntil(TIMEOUT_MILLIS) {
       compose.onAllNodes(hasText(NAME), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()

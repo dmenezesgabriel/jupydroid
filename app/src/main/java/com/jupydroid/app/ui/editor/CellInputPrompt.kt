@@ -46,12 +46,12 @@ internal fun InputPromptField(request: KernelInputRequest, onSubmit: (String) ->
     modifier = modifier.focusRequester(focus).semantics { contentDescription = INPUT_PROMPT_DESCRIPTION },
     singleLine = true,
     label = { Text(request.prompt) },
-    visualTransformation = if (request.password) PasswordVisualTransformation() else VisualTransformation.None,
+    visualTransformation = PasswordVisualTransformation().takeIf { request.password } ?: VisualTransformation.None,
     // What is typed goes to a program verbatim, so the IME must not capitalise or correct it.
     keyboardOptions = KeyboardOptions(
       capitalization = KeyboardCapitalization.None,
       autoCorrectEnabled = false,
-      keyboardType = if (request.password) KeyboardType.Password else KeyboardType.Text,
+      keyboardType = KeyboardType.Password.takeIf { request.password } ?: KeyboardType.Text,
       imeAction = ImeAction.Done,
     ),
     keyboardActions = KeyboardActions(onDone = { onSubmit(answer.text) }),

@@ -1,10 +1,11 @@
 package com.jupydroid.app.ui.editor
 
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.jupydroid.app.theme.JupyterDroidTheme
+import com.jupydroid.app.ui.setThemedContent
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -25,23 +26,9 @@ class CodeCellFieldFontSizeTest {
     var smallLayout: TextLayoutResult? = null
     var largeLayout: TextLayoutResult? = null
 
-    compose.setContent {
-      JupyterDroidTheme {
-        CodeCellField(
-          state = rememberTextFieldState(CODE),
-          onSourceEdited = {},
-          codeFontSizeSp = 10,
-          onLayoutMeasured = { smallLayout = it },
-        )
-      }
-      JupyterDroidTheme {
-        CodeCellField(
-          state = rememberTextFieldState(CODE),
-          onSourceEdited = {},
-          codeFontSizeSp = 30,
-          onLayoutMeasured = { largeLayout = it },
-        )
-      }
+    compose.setThemedContent {
+      FieldAt(10) { smallLayout = it }
+      FieldAt(30) { largeLayout = it }
     }
     compose.waitForIdle()
 
@@ -50,6 +37,17 @@ class CodeCellFieldFontSizeTest {
     val smallWidth = small.getLineRight(0)
     val largeWidth = large.getLineRight(0)
     assertTrue("a 30sp line $largeWidth should be wider than a 10sp line $smallWidth", largeWidth > smallWidth)
+  }
+
+  /** The field at one code font size, handing the layout it measured back to the test. */
+  @Composable
+  private fun FieldAt(codeFontSizeSp: Int, onLayoutMeasured: (TextLayoutResult) -> Unit) {
+    CodeCellField(
+      state = rememberTextFieldState(CODE),
+      onSourceEdited = {},
+      codeFontSizeSp = codeFontSizeSp,
+      onLayoutMeasured = onLayoutMeasured,
+    )
   }
 
   private companion object {

@@ -1,5 +1,6 @@
 package com.jupydroid.app.ui.editor
 
+import com.jupydroid.app.domain.model.Cell
 import com.jupydroid.app.domain.model.CellKind
 import com.jupydroid.app.markdown.MarkdownDocument
 import com.jupydroid.app.richtext.RichBlock
@@ -33,13 +34,21 @@ fun EditorUiState.cellOfHeadingAnchor(fragment: String): String? {
 }
 
 /** Each drawn heading's text beside the id of the cell it is drawn in, in document order. */
-private fun EditorUiState.headingsOnScreen(): List<Pair<String, String>> = cells.flatMap { cell ->
-  when (cell.kind) {
-    CellKind.MARKDOWN -> MarkdownDocument.parse(cell.source).filterIsInstance<RichBlock.Heading>()
-      .map { cell.id to it.inlines.plainText() }
-    CellKind.CODE -> outputHeadingsOf(cell.id).map { cell.id to it.text }
-    // Nothing renders a raw cell, so a heading in one is not on screen to land on.
-    CellKind.RAW -> emptyList()
+private fun EditorUiState.headingsOnScreen(): List<Pair<String, String>> = cells.flatMap { headingsDrawnIn(it) }
+
+private fun EditorUiState.headingsDrawnIn(cell: Cell): List<Pair<String, String>> = when (cell.kind) {
+  CellKind.MARKDOWN -> cell.markdownHeadingsOnScreen()
+  CellKind.CODE -> outputHeadingsOf(cell.id).map { cell.id to it.text }
+  // Nothing renders a raw cell, so a heading in one is not on screen to land on.
+  CellKind.RAW -> emptyList()
+}
+
+private fun Cell.markdownHeadingsOnScreen(): List<Pair<String, String>> {
+  val blocks = MarkdownDocument.parse(source)
+  val headings = blocks.filterIsInstance<RichBlock.Heading>()
+  return headings.map { heading ->
+    val text = heading.inlines
+    id to text.plainText()
   }
 }
 

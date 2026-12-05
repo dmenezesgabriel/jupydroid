@@ -1,0 +1,46 @@
+appId: com.jupydroid.app
+---
+# Per framework: the URL a running server prints is painted across the terminal grid
+# centre, a tap lands on the text, the "Open Link?" dialog must name that URL, and Open goes
+# to the browser. The driver calls this once per framework with `-e URL=... -e NAME=...` -
+# required, not defaulted, because a flow's own `env:` block wins over `-e` in this Maestro
+# version, so the yaml carries no defaults to shadow it. The driver then asserts the resumed
+# package is a different app and screencaps the browser itself (a flow cannot takeScreenshot
+# what another process draws over ours).
+#
+# The paint loop is terminal-link-tap-part1-printed.yaml's, measured there to land every row
+# on grid centre so the `terminal-input` centre tap hits the URL on any density.
+- waitForAnimationToEnd:
+    timeout: 5000
+# The driver re-enters the task between taps; which document is front then depends on where the
+# browser left us, so the terminal's chip is tapped when there is one and the grid itself is the
+# oracle that follows.
+- runFlow:
+    when:
+      visible: "Tab: Terminal .*"
+    commands:
+      - tapOn: "Tab: Terminal .*"
+- extendedWaitUntil:
+    visible:
+      id: "terminal-input"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    id: "terminal-input"
+- inputText: "clear; set -- $(stty size); for r in $(seq $(($1-1))); do printf \"%$(($2/2-5))s ${URL}\\n\" head; done"
+- pressKey: Enter
+- hideKeyboard
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: "${NAME}-url-on-the-grid"
+- tapOn:
+    id: "terminal-input"
+- extendedWaitUntil:
+    visible: "Open Link\\?"
+    timeout: 10000
+- assertVisible: "Do you want to navigate to ${URL}\\? This link could potentially be dangerous\\."
+- takeScreenshot: "${NAME}-open-link-dialog"
+- tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 10000

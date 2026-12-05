@@ -42,8 +42,13 @@ class DiskDocumentCheckpoints(rootDir: File, private val ioDispatcher: Coroutine
 
   /** `list_checkpoints`: the one checkpoint, or none. */
   override suspend fun list(path: String): List<Checkpoint> = withContext(ioDispatcher) {
-    val copy = checkpointFiles.fileOf(path)
-    if (copy.isFile) listOf(copy.asCheckpoint()) else emptyList()
+    checkpointsAt(checkpointFiles.fileOf(path))
+  }
+
+  /** The one checkpoint a file has, or none - `list_checkpoints` never invents a second. */
+  private fun checkpointsAt(copy: File): List<Checkpoint> {
+    if (!copy.isFile) return emptyList()
+    return listOf(copy.asCheckpoint())
   }
 
   /**

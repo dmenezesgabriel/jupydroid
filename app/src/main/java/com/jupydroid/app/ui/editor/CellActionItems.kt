@@ -38,6 +38,7 @@ internal fun cellActionItems(
    * The reference pluralises with `trans._n` and only where the count changes the noun -
    * `'Delete Cell'`/`'Delete Cells'` (`packages/notebook-extension/src/index.ts:3733`) - while
    * `'Clear Cell Output'` and `'Collapse Selected Code'` have one form each (`:3365`, `:4741`).
+   * Every row that flips asks [rowLabel] for the pair.
    */
   count: Int = 1,
   /**
@@ -61,8 +62,10 @@ internal fun cellActionItems(
  * Absent once a run is marked: taking it there would drop the anchor back onto the head and
  * collapse the selection to one cell, which is a row that undoes what got you to it.
  */
-private fun selectingItems(selecting: Boolean): List<Pair<String, CellAction>> =
-  if (selecting) emptyList() else listOf(SELECT_CELLS to CellAction.StartSelecting)
+private fun selectingItems(selecting: Boolean): List<Pair<String, CellAction>> {
+  if (selecting) return emptyList()
+  return listOf(SELECT_CELLS to CellAction.StartSelecting)
+}
 
 /**
  * The two heading rows are in this group and not the change-type one, because that is what they do:
@@ -84,9 +87,9 @@ private fun addingItems(): List<Pair<String, CellAction>> = listOf(
 )
 
 private fun shapingItems(cell: Cell, several: Boolean): List<Pair<String, CellAction>> = listOf(
-  (if (several) "Move cells up" else "Move up") to CellAction.Move(CellMove.UP),
-  (if (several) "Move cells down" else "Move down") to CellAction.Move(CellMove.DOWN),
-  (if (several) "Duplicate cells" else "Duplicate") to CellAction.Duplicate,
+  rowLabel(several, whenFalse = "Move up", whenTrue = "Move cells up") to CellAction.Move(CellMove.UP),
+  rowLabel(several, whenFalse = "Move down", whenTrue = "Move cells down") to CellAction.Move(CellMove.DOWN),
+  rowLabel(several, whenFalse = "Duplicate", whenTrue = "Duplicate cells") to CellAction.Duplicate,
 ) + changeKindItems(cell, several) + listOf(CHANGE_TO_HEADING to CellAction.ChooseHeadingLevel) +
   mergeItems(several) + listOf(
     // Beside the merges, because split is their inverse and the three read as one group.
@@ -120,9 +123,9 @@ private fun changeKindItems(cell: Cell, several: Boolean): List<Pair<String, Cel
  * to decide how it reads here, not inherit a spelling.
  */
 private fun changeKindItem(kind: CellKind, several: Boolean): Pair<String, CellAction> = when (kind) {
-  CellKind.CODE -> if (several) "Change cells to code" else CHANGE_TO_CODE
-  CellKind.MARKDOWN -> if (several) "Change cells to markdown" else CHANGE_TO_MARKDOWN
-  CellKind.RAW -> if (several) "Change cells to raw" else CHANGE_TO_RAW
+  CellKind.CODE -> rowLabel(several, whenFalse = CHANGE_TO_CODE, whenTrue = "Change cells to code")
+  CellKind.MARKDOWN -> rowLabel(several, whenFalse = CHANGE_TO_MARKDOWN, whenTrue = "Change cells to markdown")
+  CellKind.RAW -> rowLabel(several, whenFalse = CHANGE_TO_RAW, whenTrue = "Change cells to raw")
 } to CellAction.ChangeKind(kind)
 
 /**
@@ -136,17 +139,17 @@ private fun changeKindItem(kind: CellKind, several: Boolean): Pair<String, CellA
  * (`packages/notebook-extension/src/index.ts:3953`). Which [MergeInto] it carries is arbitrary and
  * unread, exactly as `mergeAbove`'s default is there.
  */
-private fun mergeItems(several: Boolean): List<Pair<String, CellAction>> = when {
-  several -> listOf(MERGE_SELECTED to CellAction.Merge(MergeInto.ABOVE))
-  else -> listOf(
+private fun mergeItems(several: Boolean): List<Pair<String, CellAction>> {
+  if (several) return listOf(MERGE_SELECTED to CellAction.Merge(MergeInto.ABOVE))
+  return listOf(
     "Merge with above" to CellAction.Merge(MergeInto.ABOVE),
     "Merge with below" to CellAction.Merge(MergeInto.BELOW),
   )
 }
 
 private fun clipboardItems(canPaste: Boolean, several: Boolean): List<Pair<String, CellAction>> = buildList {
-  add((if (several) "Cut cells" else "Cut") to CellAction.Cut)
-  add((if (several) "Copy cells" else "Copy") to CellAction.Copy)
+  add(rowLabel(several, whenFalse = "Cut", whenTrue = "Cut cells") to CellAction.Cut)
+  add(rowLabel(several, whenFalse = "Copy", whenTrue = "Copy cells") to CellAction.Copy)
   // Offered only when there is something to paste. An item that silently does nothing teaches
   // the user that the menu lies, which is worse than the item being absent.
   if (canPaste) add("Paste below" to CellAction.Paste)
@@ -154,8 +157,14 @@ private fun clipboardItems(canPaste: Boolean, several: Boolean): List<Pair<Strin
 
 private fun foldingItems(cell: Cell): List<Pair<String, CellAction>> = buildList {
   if (cell.kind != CellKind.CODE) return@buildList
-  add((if (cell.sourceHidden) EXPAND_CODE else COLLAPSE_CODE) to CellAction.ToggleSourceHidden)
-  add((if (cell.outputsHidden) EXPAND_OUTPUTS else COLLAPSE_OUTPUTS) to CellAction.ToggleOutputsHidden)
+  add(
+    rowLabel(cell.sourceHidden, whenFalse = COLLAPSE_CODE, whenTrue = EXPAND_CODE) to
+      CellAction.ToggleSourceHidden,
+  )
+  add(
+    rowLabel(cell.outputsHidden, whenFalse = COLLAPSE_OUTPUTS, whenTrue = EXPAND_OUTPUTS) to
+      CellAction.ToggleOutputsHidden,
+  )
   // One fixed label whatever the state - the reference's own choice for this exact surface: its
   // menu row is registered with `args: {isMenu: true}`, which forces "Enable Scrolling for
   // Outputs" regardless of `isToggled` (`notebook-extension/src/index.ts:4963-4967`,
@@ -169,7 +178,7 @@ private fun removingItems(several: Boolean): List<Pair<String, CellAction>> = li
   // outputs away, the one above only folds them. One form whatever the count, as
   // `'Clear Cell Output'` has there - its caption already says "for the selected cells".
   "Clear outputs" to CellAction.ClearOutputs,
-  (if (several) "Delete cells" else "Delete") to CellAction.Delete,
+  rowLabel(several, whenFalse = "Delete", whenTrue = "Delete cells") to CellAction.Delete,
 )
 
 internal const val SELECT_CELLS = "Select cells"

@@ -31,7 +31,11 @@ class TocFolds {
 
   /** One entry's disclosure. An id nothing answers to is inert, as everywhere in this package. */
   fun toggle(cellId: String) {
-    collapsed = if (cellId in collapsed) collapsed - cellId else collapsed + cellId
+    if (cellId in collapsed) {
+      collapsed = collapsed - cellId
+      return
+    }
+    collapsed = collapsed + cellId
   }
 
   /**
@@ -40,6 +44,10 @@ class TocFolds {
    * fully folded tree unfolds.
    */
   fun toggleAll(headings: List<TocHeading>) {
-    collapsed = if (headings.tocSomeExpanded(collapsed)) headings.tocSectionOwners() else emptySet()
+    if (!headings.tocSomeExpanded(collapsed)) {
+      collapsed = emptySet()
+      return
+    }
+    collapsed = headings.tocSectionOwners()
   }
 }

@@ -35,7 +35,7 @@ data class NotebookFile(
 )
 
 @Serializable
-data class NotebookFileMetadata(val kernelspec: KernelSpecMeta? = null, val jupydroid: JupyterDroidMeta? = null)
+data class NotebookFileMetadata(val kernelspec: KernelSpecMeta? = null, val jupydroid: JupydroidMeta? = null)
 
 @Serializable
 data class KernelSpecMeta(val name: String, @SerialName("display_name") val displayName: String)
@@ -47,7 +47,7 @@ data class KernelSpecMeta(val name: String, @SerialName("display_name") val disp
  * before then still carry the key; `ignoreUnknownKeys` reads past it and the next save drops it.
  */
 @Serializable
-data class JupyterDroidMeta(val title: String)
+data class JupydroidMeta(val title: String)
 
 @Serializable
 data class CellFile(
@@ -76,15 +76,14 @@ object MultiLineSourceSerializer : KSerializer<String> {
     encoder.encodeString(value)
   }
 
-  override fun deserialize(decoder: Decoder): String =
-    when (val element = JsonElement.serializer().deserialize(decoder)) {
-      is JsonPrimitive -> element.content
-      is JsonArray -> element.joinToString("") { it.jsonPrimitive.content }
-      else ->
-        throw IllegalArgumentException(
-          "expected source as string or array of strings, got ${element::class.simpleName}",
-        )
-    }
+  override fun deserialize(decoder: Decoder): String {
+    val element = JsonElement.serializer().deserialize(decoder)
+    if (element is JsonPrimitive) return element.content
+    if (element is JsonArray) return element.joinToString("") { it.jsonPrimitive.content }
+    throw IllegalArgumentException(
+      "expected source as string or array of strings, got ${element::class.simpleName}",
+    )
+  }
 }
 
 /**
@@ -143,13 +142,14 @@ fun CellFile.toDomain(preserved: JsonObject? = null): Cell = Cell(
  * to carry the offending value: a notebook holding a fourth type is a file this app cannot open,
  * and "unknown cell_type" without the value leaves nothing to act on.
  */
-private fun CellFile.cellKind(): CellKind = when (cellType) {
-  "code" -> CellKind.CODE
-  "markdown" -> CellKind.MARKDOWN
-  "raw" -> CellKind.RAW
-  else ->
-    throw IllegalArgumentException(
-      "unknown cell_type '$cellType' in cell id '${id.ifBlank { "<missing>" }}'; " +
-        "expected 'code', 'markdown' or 'raw'",
-    )
-}
+private fun CellFile.cellKind(): CellKind = CELL_KINDS[cellType] ?: throw IllegalArgumentException(
+  "unknown cell_type '$cellType' in cell id '${id.ifBlank { "<missing>" }}'; " +
+    "expected 'code', 'markdown' or 'raw'",
+)
+
+/** nbformat 4's three cell types; a fourth is a file this app cannot open. */
+private val CELL_KINDS: Map<String, CellKind> = mapOf(
+  "code" to CellKind.CODE,
+  "markdown" to CellKind.MARKDOWN,
+  "raw" to CellKind.RAW,
+)

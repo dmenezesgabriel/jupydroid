@@ -27,8 +27,8 @@ import com.jupydroid.app.terminal.TerminalEmulator
 import com.jupydroid.app.terminal.TerminalNotices
 import com.jupydroid.app.terminal.TerminalPalette
 import com.jupydroid.app.terminal.TerminalReplies
-import com.jupydroid.app.theme.JupyterDroidTheme
 import com.jupydroid.app.ui.editor.codeTextStyle
+import com.jupydroid.app.ui.setThemedContent
 import com.jupydroid.app.ui.terminal.TerminalCanvas
 import com.jupydroid.app.ui.terminal.TerminalTextSelection
 import org.junit.Assert.assertEquals
@@ -119,14 +119,8 @@ class TerminalCanvasTest {
     val emulator = silentEmulator(TerminalPalette.REFERENCE)
     var redraw by mutableStateOf(0)
     var cell: Size? = null
-    compose.setContent {
-      JupyterDroidTheme {
-        key(redraw) {
-          TerminalCanvas(emulator, onGridSizeChanged = { _, measured ->
-            cell = measured
-          }, modifier = Modifier.fillMaxSize())
-        }
-      }
+    compose.setThemedContent {
+      KeyedCanvas(emulator, redrawKey = redraw, onCell = { cell = it })
     }
     compose.waitForIdle()
 
@@ -188,16 +182,14 @@ class TerminalCanvasTest {
     var reportedGrid: IntSize? = null
     var reportedCell: Size? = null
 
-    compose.setContent {
-      JupyterDroidTheme {
-        TerminalCanvas(
-          emulator,
-          onGridSizeChanged = { grid, cell ->
-            reportedGrid = grid
-            reportedCell = cell
-          },
-        )
-      }
+    compose.setThemedContent {
+      TerminalCanvas(
+        emulator,
+        onGridSizeChanged = { grid, cell ->
+          reportedGrid = grid
+          reportedCell = cell
+        },
+      )
     }
     compose.waitForIdle()
 
@@ -222,14 +214,12 @@ class TerminalCanvasTest {
     val emulator = silentEmulator(TerminalPalette.REFERENCE)
     var reportedGrid: IntSize? = null
 
-    compose.setContent {
-      JupyterDroidTheme {
-        TerminalCanvas(
-          emulator,
-          onGridSizeChanged = { grid, _ -> reportedGrid = grid },
-          modifier = Modifier.fillMaxSize(),
-        )
-      }
+    compose.setThemedContent {
+      TerminalCanvas(
+        emulator,
+        onGridSizeChanged = { grid, _ -> reportedGrid = grid },
+        modifier = Modifier.fillMaxSize(),
+      )
     }
     compose.waitForIdle()
     val withoutIme = requireNotNull(reportedGrid) { "onGridSizeChanged was never called" }
@@ -261,21 +251,17 @@ class TerminalCanvasTest {
     var smallCell: Size? = null
     var largeCell: Size? = null
 
-    compose.setContent {
-      JupyterDroidTheme {
-        TerminalCanvas(
-          emulator,
-          textStyle = codeTextStyle(fontSize = 10.sp),
-          onGridSizeChanged = { _, cell -> smallCell = cell },
-        )
-      }
-      JupyterDroidTheme {
-        TerminalCanvas(
-          emulator,
-          textStyle = codeTextStyle(fontSize = 30.sp),
-          onGridSizeChanged = { _, cell -> largeCell = cell },
-        )
-      }
+    compose.setThemedContent {
+      TerminalCanvas(
+        emulator,
+        textStyle = codeTextStyle(fontSize = 10.sp),
+        onGridSizeChanged = { _, cell -> smallCell = cell },
+      )
+      TerminalCanvas(
+        emulator,
+        textStyle = codeTextStyle(fontSize = 30.sp),
+        onGridSizeChanged = { _, cell -> largeCell = cell },
+      )
     }
     compose.waitForIdle()
 
@@ -298,12 +284,8 @@ class TerminalCanvasTest {
     writeRow(emulator, row = 0, text = "new")
     var topRow by mutableStateOf(0)
 
-    compose.setContent {
-      JupyterDroidTheme {
-        key(topRow) {
-          TerminalCanvas(emulator, topRow = topRow, modifier = Modifier.fillMaxSize())
-        }
-      }
+    compose.setThemedContent {
+      KeyedCanvas(emulator, redrawKey = topRow, topRow = topRow)
     }
     compose.waitForIdle()
     compose.onNodeWithText("new").assertExists()
@@ -330,17 +312,8 @@ class TerminalCanvasTest {
     var topRow by mutableStateOf(0)
     var cell: Size? = null
 
-    compose.setContent {
-      JupyterDroidTheme {
-        key(topRow) {
-          TerminalCanvas(
-            emulator,
-            topRow = topRow,
-            onGridSizeChanged = { _, measured -> cell = measured },
-            modifier = Modifier.fillMaxSize(),
-          )
-        }
-      }
+    compose.setThemedContent {
+      KeyedCanvas(emulator, redrawKey = topRow, topRow = topRow, onCell = { cell = it })
     }
     compose.waitForIdle()
     val (cellWidth, cellHeight) = wholePixels(cell)
@@ -367,8 +340,24 @@ class TerminalCanvasTest {
     }
   }
 
+  /**
+   * The canvas a test forces to redraw by remounting its subtree with `key`, the mechanism
+   * `TerminalPaneScreen` itself uses, since [TerminalCanvas] holds no state of its own.
+   */
+  @Composable
+  private fun KeyedCanvas(emulator: TerminalEmulator, redrawKey: Int, topRow: Int = 0, onCell: (Size) -> Unit = {}) {
+    key(redrawKey) {
+      TerminalCanvas(
+        emulator,
+        topRow = topRow,
+        onGridSizeChanged = { _, measured -> onCell(measured) },
+        modifier = Modifier.fillMaxSize(),
+      )
+    }
+  }
+
   private fun capture(content: @Composable () -> Unit): ImageBitmap {
-    compose.setContent { JupyterDroidTheme { content() } }
+    compose.setThemedContent(content)
     return compose.onRoot().captureToImage()
   }
 

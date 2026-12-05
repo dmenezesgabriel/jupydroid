@@ -36,12 +36,13 @@ private val PUNCTUATION_RUN = Regex("[-_.]+")
  * releases.platformRefusal("muslonly", WheelTarget.KERNEL)   // "muslonly ships no manylinux aarch64 wheel …"
  * ```
  */
-fun PackageReleases.platformRefusal(packageName: String, target: WheelTarget): String? = when {
-  wheelNamesByVersion.values.any { names -> names.any { wheelFitsTarget(it, target) } } -> null
-  wheelNamesByVersion.values.all { it.isEmpty() } -> sourceOnlyRefusal(packageName)
-  else ->
-    "$packageName ships no ${target.platform} wheel for Python ${target.pythonVersion} in any release, and " +
-      "this Space's pip installs wheels only, so pip cannot install it here.${latestReleaseSentence(target)}"
+fun PackageReleases.platformRefusal(packageName: String, target: WheelTarget): String? {
+  val anyFits = wheelNamesByVersion.values.any { names -> names.any { wheelFitsTarget(it, target) } }
+  if (anyFits) return null
+  val allEmpty = wheelNamesByVersion.values.all { it.isEmpty() }
+  return sourceOnlyRefusal(packageName).takeIf { allEmpty }
+    ?: "$packageName ships no ${target.platform} wheel for Python ${target.pythonVersion} in any release, and " +
+    "this Space's pip installs wheels only, so pip cannot install it here.${latestReleaseSentence(target)}"
 }
 
 /** The case psycopg2 and mysqlclient are in: an sdist for every release, and no wheel for anyone. */
@@ -56,11 +57,11 @@ private fun PackageReleases.latestReleaseSentence(target: WheelTarget): String {
     .filter { it.endsWith("_${target.architecture}") }
     .distinct()
     .sorted()
-  return when {
-    shipped.isEmpty() -> " Latest release $latestVersion ships no wheel at all."
-    forMachine.isEmpty() -> " Latest release $latestVersion ships no wheel for ${target.architecture} at all."
-    else -> " Latest release $latestVersion ships ${forMachine.joinToString(", ")} instead${muslClause(forMachine)}."
-  }
+  val machineSummary =
+    " Latest release $latestVersion ships ${forMachine.joinToString(", ")} instead${muslClause(forMachine)}."
+  if (shipped.isNotEmpty() && forMachine.isNotEmpty()) return machineSummary
+  val missingMachine = " Latest release $latestVersion ships no wheel for ${target.architecture} at all."
+  return missingMachine.takeIf { shipped.isNotEmpty() } ?: " Latest release $latestVersion ships no wheel at all."
 }
 
 /**
@@ -68,10 +69,11 @@ private fun PackageReleases.latestReleaseSentence(target: WheelTarget): String {
  * interpreter but not its glibc kernel, and a wheel of another family named without a reason
  * reads as an unfinished sentence, where a wrong reason would be worse.
  */
-private fun muslClause(tags: List<String>): String = if (tags.all { it.startsWith("musllinux") }) {
-  ", built for musl, which the Space's kernel does not run"
-} else {
-  ""
+private fun muslClause(tags: List<String>): String {
+  val everyTagIsMusl = tags.all { it.startsWith("musllinux") }
+  val clause = ", built for musl, which the Space's kernel does not run"
+  val musl = clause.takeIf { everyTagIsMusl }
+  return musl.orEmpty()
 }
 
 /** `manylinux aarch64`, the platform a refusal names. */

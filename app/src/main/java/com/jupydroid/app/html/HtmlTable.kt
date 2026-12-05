@@ -19,9 +19,13 @@ internal fun Element.asTable(): List<RichBlock> {
 }
 
 /** `<tr>` may sit directly under the table or inside a `thead`/`tbody`/`tfoot`; both are usual. */
-private fun Element.tableRows(): List<Element> = children()
-  .flatMap { if (it.tagName() in ROW_GROUP_TAGS) it.children() else listOf(it) }
-  .filter { it.tagName() == "tr" }
+private fun Element.tableRows(): List<Element> {
+  val rows = children().flatMap { row ->
+    val children = row.children()
+    children.takeIf { row.tagName() in ROW_GROUP_TAGS } ?: listOf(row)
+  }
+  return rows.filter { it.tagName() == "tr" }
+}
 
 private fun Element.cells(): List<TableCell> = children()
   .filter { it.tagName() in CELL_TAGS }

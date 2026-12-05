@@ -19,7 +19,6 @@ import com.jupydroid.app.domain.model.Cell
 import com.jupydroid.app.domain.model.CellKind
 import com.jupydroid.app.domain.model.LauncherSettings
 import com.jupydroid.app.domain.model.Notebook
-import com.jupydroid.app.theme.JupyterDroidTheme
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
@@ -122,32 +121,30 @@ class NotebookNavigationTest {
       repository.saveNotebook(notebook(ALPHA_TITLE, ALPHA_SOURCE))
       repository.saveNotebook(notebook(BETA_TITLE, BETA_SOURCE))
     }
-    compose.setContent {
-      JupyterDroidTheme {
-        MainNavigation(
-          appContainer = AppContainer(
-            launcherSettings = FakeLauncherSettingsRepository(LauncherSettings(launcherSeen = true)),
-            enteredSpacePorts = { _, _ ->
-              EnteredSpacePorts(
-                notebookRepository = repository,
-                workspaceRepository = DiskWorkspaceRepository(tempFolder.root),
-                workspaceFiles = DiskWorkspaceFiles(tempFolder.root),
-              )
-            },
-            // The list is the explorer, and it lists the *workspace* - the default fake
-            // is empty, so without this there are no rows to tap and the test proves nothing.
-          ),
-          sharedNotebook = null,
-          onImportConsumed = {},
-          // Pinned rather than measured: `currentWindowAdaptiveInfo()` reads the real window, and
-          // a physical tablet's own current rotation can put this on either side of the two-pane
-          // threshold, where the strip's `"Back to files"` arrow disappears instead
-          // (`MainAreaTabStrip`).
-          // Found live: this flow failed on `SM-X216B` in landscape until pinned - `ConsoleNavigationTest`'s
-          // own fix for the identical cause.
-          twoPane = false,
-        )
-      }
+    compose.startAppAt {
+      MainNavigation(
+        appContainer = AppContainer(
+          launcherSettings = FakeLauncherSettingsRepository(LauncherSettings(launcherSeen = true)),
+          enteredSpacePorts = { _, _ ->
+            EnteredSpacePorts(
+              notebookRepository = repository,
+              workspaceRepository = DiskWorkspaceRepository(tempFolder.root),
+              workspaceFiles = DiskWorkspaceFiles(tempFolder.root),
+            )
+          },
+          // The list is the explorer, and it lists the *workspace* - the default fake
+          // is empty, so without this there are no rows to tap and the test proves nothing.
+        ),
+        sharedNotebook = null,
+        onImportConsumed = {},
+        // Pinned rather than measured: `currentWindowAdaptiveInfo()` reads the real window, and
+        // a physical tablet's own current rotation can put this on either side of the two-pane
+        // threshold, where the strip's `"Back to files"` arrow disappears instead
+        // (`MainAreaTabStrip`).
+        // Found live: this flow failed on `SM-X216B` in landscape until pinned - `ConsoleNavigationTest`'s
+        // own fix for the identical cause.
+        twoPane = false,
+      )
     }
     compose.enterBaseSpace()
   }

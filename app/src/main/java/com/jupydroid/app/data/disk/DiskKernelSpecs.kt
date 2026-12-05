@@ -55,7 +55,8 @@ class DiskKernelSpecs(
     val specs = kernelDirsOf(dirs).mapNotNull { (name, dir) ->
       kernelJsonIn(dir)?.takeUnless { startsNothing(dirs, it) }?.let { kernelSpecOf(name, it) }
     }
-    val native = if (specs.none { it.name == DEFAULT_KERNEL_ID }) listOf(NATIVE_KERNEL) else emptyList()
+    val holdsNative = specs.any { it.name == DEFAULT_KERNEL_ID }
+    val native = listOfNotNull(NATIVE_KERNEL.takeIf { !holdsNative })
     return specs + native
   }
 

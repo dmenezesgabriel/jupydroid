@@ -20,7 +20,8 @@ fun completionQueryAt(code: String, cursor: Int): CompletionQuery? {
   // half the user meant to keep.
   val nextIsMoreOfTheWord = cursor < code.length && code[cursor].isIdentifierChar()
   val typed = code.take(cursor).takeLastWhile { it.isIdentifierChar() }
-  return if (nextIsMoreOfTheWord || typed.length < MIN_PREFIX) null else CompletionQuery(code, cursor)
+  val worthAsking = !nextIsMoreOfTheWord && typed.length >= MIN_PREFIX
+  return CompletionQuery(code, cursor).takeIf { worthAsking }
 }
 
 /**
@@ -31,7 +32,7 @@ fun completionQueryAt(code: String, cursor: Int): CompletionQuery? {
 fun identifierSpanEndingAt(code: String, cursor: Int): Pair<Int, Int>? {
   if (cursor !in 0..code.length) return null
   val start = cursor - code.take(cursor).takeLastWhile { it.isIdentifierChar() }.length
-  return if (start == cursor) null else start to cursor
+  return (start to cursor).takeIf { start != cursor }
 }
 
 /** A dot is not one, which is what makes `np.ar` a question about `ar`. */

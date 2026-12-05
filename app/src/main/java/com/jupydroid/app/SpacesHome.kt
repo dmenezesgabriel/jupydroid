@@ -89,9 +89,20 @@ fun MutableList<NavKey>.leaveWorkspace() {
  * ```
  */
 fun MutableList<NavKey>.popWorkspaceEntry(twoPane: Boolean) {
-  if (twoPane && lastOrNull() == Launcher && !launcherIsClosable()) {
-    leaveWorkspace()
-  } else {
-    removeLastOrNull()
-  }
+  if (twoPane && lastOrNull() == Launcher && !launcherIsClosable()) return leaveWorkspace()
+  removeLastOrNull()
+}
+
+/**
+ * One Back press: the Files panel in a one-pane window whose browser sits under a document - the
+ * workspace's root, which is what Android calls the screen Back returns to - and the stack's own
+ * [popWorkspaceEntry] everywhere else.
+ *
+ * ```
+ * NavDisplay(backStack = backStack, onBack = { goBack(selectsFiles, twoPane, backStack) { showFiles() } }, …)
+ * ```
+ */
+fun goBack(selectsFiles: Boolean, twoPane: Boolean, backStack: MutableList<NavKey>, showFiles: () -> Unit) {
+  if (selectsFiles) return showFiles()
+  backStack.popWorkspaceEntry(twoPane)
 }

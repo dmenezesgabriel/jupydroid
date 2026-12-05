@@ -23,11 +23,16 @@ class FakeChatFiles(paths: List<String> = emptyList()) : ChatFiles {
 
   /** Named as jupyter_server names an untitled file: `untitled`, then `untitled1`, `untitled2`... */
   override suspend fun create(): ChatFile {
-    val free = generateSequence(0) { it + 1 }
-      .map { n -> "untitled${if (n == 0) "" else n}${ChatFile.CHAT_EXTENSION}" }
-      .first { it !in held }
+    val candidates = generateSequence(0) { it + 1 }.map { untitledAt(it) }
+    val free = candidates.first { it !in held }
     held += free
     return ChatFile(free)
+  }
+
+  /** The name the untitled file at [number] takes: the first has no digit of its own. */
+  private fun untitledAt(number: Int): String {
+    if (number == 0) return "untitled${ChatFile.CHAT_EXTENSION}"
+    return "untitled$number${ChatFile.CHAT_EXTENSION}"
   }
 
   /** Refused when the name is taken, as jupyter_server's `rename_file` answers 409 rather than overwrite. */
