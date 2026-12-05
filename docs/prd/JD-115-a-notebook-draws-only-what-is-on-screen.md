@@ -146,15 +146,14 @@ Ours is: windowing **complete** at cell granularity, render-once **absent**, hea
 
 ## Open decisions
 
-1. **Which thread calls the reducers that render.** `withSearchQuery`/`withSearchRecomputed` are
-   reached from `uiState.update {}` on the composition's thread and from kernel-driven coroutines;
-   the memo's confinement (a lock, or an assertion plus main-thread confinement) follows from which
-   of those render, and T1 measures it before choosing ([ADR-0185](../adr/0185-a-shared-mutable-site-is-confined-by-the-mechanism-its-invariant-needs.md)).
+1. ~~**Which thread calls the reducers that render.**~~ Settled by T1: the memo is not owned by a
+   composition, because search's reducer cannot reach one, so a monitor confines it - the mechanism
+   its invariant needs ([ADR-0185](../adr/0185-a-shared-mutable-site-is-confined-by-the-mechanism-its-invariant-needs.md)).
 2. **Whether an off-screen cell is composed at all today.** GAP-221 says the whole document is; the
    list says otherwise. T4's instrumented test settles it, and `GAP-221`'s closing text follows the
    measurement rather than the gap's wording.
-3. **Whether a decoded image needs caching.** T3 measures the decode's share of the scroll cost
-   after T1 and decides.
+3. **What a keystroke actually spends.** The audit's attribution to the render walk did not survive
+   T1's A/B (T2 in the tasks), so the profile comes before any further repair.
 
 ## Surface
 
@@ -172,22 +171,26 @@ Ours is: windowing **complete** at cell granularity, render-once **absent**, hea
 
 ## Tasks
 
-- [ ] T1 — **Each output renders once, and the headings read that render.** `OutputRenders` memo
-  (content-keyed, one instance per notebook), `CellOutputs`/`EditorCell` take the rendered list so the
-  drawn prefix is a slice rather than a second pass, and `tableOfContentsHeadings` reads the memo.
-  Red first: a JVM test counting `render` calls per distinct output and per unchanged list, and an
-  instrumented count for the drawn prefix.
-- [ ] T2 — **Search and the output highlights read the same render.** `renderedOutputsOf` and
-  `searchHits` take the memo; red first on a query typed twice over the same outputs.
-- [ ] T3 — **Measure what is left of the scroll.** Re-run the footprint driver; if the decoded image
-  still dominates, cache it by content with a byte bound, red-first on a decode count; if not,
-  record the reading and build nothing.
+- [x] T1 — **Each output renders once, and every caller reads that render.** `OutputRenders` holds one
+  answer per output content (weakly keyed, monitor-confined), `CellOutput.render()` reads it, and
+  `CellOutputs` draws its prefix as a slice of the one pass rather than a second one. Red first: the
+  same output renders to the same instance (`RenderedOutputTest`), and the memo's own counts
+  (`OutputRendersTest`) - both red against the uncached `render()`.
+- [ ] T2 — **Find what a keystroke actually spends.** The A/B on the audit's fixture (debug build,
+  one cycle each side) moved nothing: open `14,030 -> 14,190 ms`, edit-image `410 -> 390 ms`,
+  edit-text `430 -> 430 ms`, scroll `4,020 -> 4,980 ms`, PSS `183.6 -> 183.8 MB`. So the 270/310 ms
+  keystroke the audit attributed to the render walk is spent elsewhere. T2 profiles the keystroke
+  (`simpleperf` on the edit, or the frame's own trace) and names the cost before anything else is
+  changed; `GAP-220`'s attribution is corrected in the same commit.
+- [ ] T3 — **Measure what is left of the scroll.** Re-run the footprint driver after T2's repair;
+  if a decoded image still dominates, cache it by content with a byte bound, red-first on a decode
+  count; if not, record the reading and build nothing.
 - [ ] T4 — **Record the window.** An instrumented test that a cell past the viewport composes
   nothing, plus the scroll PSS/CPU reading; `GAP-221` closes on what it shows.
 - [ ] T5 — **The device demo and the close-out.** The Maestro flow, the before/after table, the ADR
   for the memo's ownership, the gap and backlog rows, and this PRD's deletion.
 
-Each is one commit; T1 is the one this session takes.
+Each is one commit.
 
 ## Out of scope
 
