@@ -100,15 +100,6 @@
     <ID>LongParameterList:TerminalPaneScreen.kt:@Composable fun TerminalPaneScreen</ID>
     <ID>LongParameterList:TerminalSelectionHandles.kt:@Composable fun TerminalSelectionHandles</ID>
     <ID>LongParameterList:WorkspaceLinkUriHandler.kt:@Composable internal fun WorkspaceLinksFollowed</ID>
-    <ID>NestedControlFlowDepth:CellRestructure.kt:withClipboardPasted</ID>
-    <ID>NestedControlFlowDepth:JsonSyntax.kt:addString</ID>
-    <ID>NestedControlFlowDepth:ModeSwitching.kt:ModeSwitching$applyPrivate</ID>
-    <ID>NestedControlFlowDepth:NotebookPersistence.kt:NotebookPersistence$persist</ID>
-    <ID>NestedControlFlowDepth:NotebookRename.kt:NotebookRename$renameAnswerOn</ID>
-    <ID>NestedControlFlowDepth:PathGlob.kt:segmentRegex</ID>
-    <ID>NestedControlFlowDepth:TerminalReporting.kt:TerminalReporting$replyModeState</ID>
-    <ID>NestedControlFlowDepth:TerminalScrollDrag.kt:detectTerminalScrollDrag</ID>
-    <ID>NestedControlFlowDepth:TocNumbering.kt:prefixFor</ID>
     <ID>NoAbbreviatedNames:BaseSpaceInstaller.kt:BaseSpaceInstaller.Companion$SHEBANG_EXEC_PATH</ID>
     <ID>NoAbbreviatedNames:BoundedSpaceShell.kt:boundedShellArgs</ID>
     <ID>NoAbbreviatedNames:CellCodeId.kt:CellCodeId$str</ID>
