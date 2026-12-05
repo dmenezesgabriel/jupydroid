@@ -25,14 +25,15 @@ import kotlinx.serialization.json.jsonPrimitive
  */
 internal object LspRename {
   fun workspaceEditFrom(result: JsonElement?): LanguageWorkspaceEdit {
-    val edit = result as? JsonObject
-    val documentChanges = edit?.get("documentChanges") as? JsonArray
-    return when {
-      edit == null -> LanguageWorkspaceEdit(emptyMap())
-      // `documentChanges` when the key rides the reply - LSP's own "prefer over `changes`".
-      documentChanges != null -> LanguageWorkspaceEdit(textDocumentEdits(documentChanges))
-      else -> LanguageWorkspaceEdit(editsByUri(edit["changes"]))
-    }
+    val edit = result as? JsonObject ?: return LanguageWorkspaceEdit(emptyMap())
+    return LanguageWorkspaceEdit(editsOf(edit))
+  }
+
+  /** `documentChanges` when the key rides the reply - LSP's own "prefer over `changes`". */
+  private fun editsOf(edit: JsonObject): Map<String, List<LanguageEdit>> {
+    val documentChanges = edit["documentChanges"] as? JsonArray
+    if (documentChanges == null) return editsByUri(edit["changes"])
+    return textDocumentEdits(documentChanges)
   }
 
   /** `documentChanges`'s `TextDocumentEdit` entries, collected into uri-keyed edit lists. */

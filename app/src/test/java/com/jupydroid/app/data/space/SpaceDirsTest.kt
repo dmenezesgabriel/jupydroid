@@ -8,6 +8,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.nio.file.Files
 
 /**
  * A Space's writable skeleton appears the first time it is launched, from a directory that may hold
@@ -89,9 +90,13 @@ class SpaceDirsTest {
     assertTrue(error.message!!, elsewhere.path in error.message!!)
   }
 
-  /** A killed server removes nothing, so each of these was left by one (ADR-0128). */
+  /**
+   * A killed server removes nothing, so each of these was left by one (ADR-0128). The sockets and
+   * the FIFO it also leaves are `SpaceRunClearDeviceTest`'s: a desktop JVM deletes them correctly,
+   * so a test here cannot fail on that half.
+   */
   @Test
-  fun clearRuntime_removesEveryFileAFormerServerLeftAndKeepsTheDirectory() {
+  fun clearRuntime_removesTheRegularFilesAndDirectoriesAFormerServerLeftAndKeepsTheDirectory() {
     val dirs = SpaceDirs(configOnlySpace()).apply { ensure() }
     listOf("jpserver-9-open.html", "jpserver-mcp-9.json", "kernel-abc.json", "kernels/k1/conn.json").forEach { name ->
       File(dirs.runtime, name).apply { parentFile!!.mkdirs() }.writeText("stale")
@@ -100,6 +105,23 @@ class SpaceDirsTest {
     dirs.clearRuntime()
 
     assertEquals(emptyList<File>(), dirs.runtime.listFiles()!!.toList())
+  }
+
+  /**
+   * A link is unlinked, never followed out of `run/`: on ART the same clear must also remove the
+   * kernels' IPC sockets, which `File.deleteRecursively()` reports as removed without doing it -
+   * that half is `SpaceRunClearDeviceTest`'s, because the JVM deletes a socket correctly.
+   */
+  @Test
+  fun clearRuntime_unlinksALinkWithoutFollowingIt() {
+    val dirs = SpaceDirs(configOnlySpace()).apply { ensure() }
+    val workspace = dirs.workspace
+    Files.createSymbolicLink(File(dirs.runtime, "link-into-the-workspace").toPath(), workspace.toPath())
+
+    dirs.clearRuntime()
+
+    assertEquals(emptyList<File>(), dirs.runtime.listFiles()!!.toList())
+    assertTrue("expected the workspace to survive its link", workspace.isDirectory)
   }
 
   @Test

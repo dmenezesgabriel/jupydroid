@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -16,7 +17,8 @@ import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jupydroid.app.domain.model.CellOutput
-import com.jupydroid.app.theme.JupydroidTheme
+import com.jupydroid.app.ui.setThemedContent
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -93,28 +95,37 @@ class CellOutputImageTest {
   }
 
   private fun showImage(png: String, width: Int?, column: Dp) {
-    val metadata = buildJsonObject {
-      width?.let { put("image/png", buildJsonObject { put("width", it) }) }
+    val output = CellOutput.DisplayData(mapOf("image/png" to JsonPrimitive(png)), metadata = imageMetadata(width))
+    compose.setThemedContent {
+      ScrollingImageOutput(output, column)
     }
-    val output = CellOutput.DisplayData(mapOf("image/png" to JsonPrimitive(png)), metadata = metadata)
-    compose.setContent {
-      JupydroidTheme {
-        // `requiredWidth`, not `width`: the column is the width a test names, and at the emulator's 320dp a
-        // `width(600.dp)` is measured down to the window's 320 so the wide-column cases read the window.
-        // Scrolled, as the cell list is: under a bounded height `aspectRatio` sizes an image taller than
-        // the screen from the height instead, and its width is no longer the one asked for.
-        Box(modifier = Modifier.requiredWidth(column).verticalScroll(rememberScrollState())) {
-          CellOutputs(
-            outputs = listOf(output),
-            hidden = false,
-            scrolled = false,
-            search = emptyList(),
-            onExpand = {},
-            inputRequest = null,
-            onAnswerInput = {},
-          )
-        }
-      }
+  }
+
+  /** The `metadata` a display-data output carries, which is where an `<img width>` is written. */
+  private fun imageMetadata(width: Int?): JsonObject = buildJsonObject {
+    width?.let { put("image/png", imageWidthMetadata(it)) }
+  }
+
+  /** The one width an image's own metadata names. */
+  private fun imageWidthMetadata(width: Int): JsonObject = buildJsonObject { put("width", width) }
+
+  /** The image's output in the scrolled column the cell list gives it. */
+  @Composable
+  private fun ScrollingImageOutput(output: CellOutput, column: Dp) {
+    // `requiredWidth`, not `width`: the column is the width a test names, and at the emulator's 320dp a
+    // `width(600.dp)` is measured down to the window's 320 so the wide-column cases read the window.
+    // Scrolled, as the cell list is: under a bounded height `aspectRatio` sizes an image taller than
+    // the screen from the height instead, and its width is no longer the one asked for.
+    Box(modifier = Modifier.requiredWidth(column).verticalScroll(rememberScrollState())) {
+      CellOutputs(
+        outputs = listOf(output),
+        hidden = false,
+        scrolled = false,
+        search = emptyList(),
+        onExpand = {},
+        inputRequest = null,
+        onAnswerInput = {},
+      )
     }
   }
 

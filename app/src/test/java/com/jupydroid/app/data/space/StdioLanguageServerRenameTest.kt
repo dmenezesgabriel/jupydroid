@@ -2,18 +2,18 @@ package com.jupydroid.app.data.space
 
 import com.jupydroid.app.domain.model.BASE_SPACE
 import com.jupydroid.app.domain.port.LanguagePosition
+import com.jupydroid.app.domain.port.LanguageRange
 import com.jupydroid.app.domain.port.LanguageServerException
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
-import kotlinx.serialization.json.putJsonArray
-import kotlinx.serialization.json.putJsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -71,7 +71,7 @@ class StdioLanguageServerRenameTest {
     assertTrue(languageServer.rename(BASE_SPACE, URI, LanguagePosition(0, 0), "b").changes.isEmpty())
     server.renameResult = buildJsonObject {}
     assertTrue(languageServer.rename(BASE_SPACE, URI, LanguagePosition(0, 0), "b").changes.isEmpty())
-    server.renameResult = buildJsonObject { putJsonArray("documentChanges") {} }
+    server.renameResult = buildJsonObject { put("documentChanges", JsonArray(emptyList())) }
     assertTrue(languageServer.rename(BASE_SPACE, URI, LanguagePosition(0, 0), "b").changes.isEmpty())
   }
 
@@ -82,9 +82,7 @@ class StdioLanguageServerRenameTest {
   @Test
   fun renameProvider_absent_sendsNoRequest() = runBlocking {
     val server = ScriptedLanguageServer().also(servers::add)
-    server.initializeResult = buildJsonObject {
-      putJsonObject("capabilities") { put("hoverProvider", true) }
-    }
+    server.initializeResult = initializeReply("hoverProvider" to JsonPrimitive(true))
     val languageServer = languageServer { server }
 
     assertTrue(languageServer.rename(BASE_SPACE, URI, LanguagePosition(0, 0), "b").changes.isEmpty())
@@ -159,31 +157,10 @@ class StdioLanguageServerRenameTest {
     get() = getValue("params").jsonObject.getValue("textDocument").jsonObject
 
   /** A `documentChanges` reply for [URI], `version` on the handle only when asked for. */
-  private fun documentChangesReply(version: Boolean) = buildJsonObject {
-    putJsonArray("documentChanges") {
-      addJsonObject {
-        putJsonObject("textDocument") {
-          put("uri", URI)
-          if (version) put("version", 0)
-        }
-        putJsonArray("edits") { addJsonObject { putRenameEdit() } }
-      }
-    }
-  }
-
-  /** One `TextEdit` spanning (0,0) to (1,0) whose `newText` is `x\n`. */
-  private fun kotlinx.serialization.json.JsonObjectBuilder.putRenameEdit() {
-    putJsonObject("range") {
-      putJsonObject("start") {
-        put("line", 0)
-        put("character", 0)
-      }
-      putJsonObject("end") {
-        put("line", 1)
-        put("character", 0)
-      }
-    }
-    put("newText", "x\n")
+  private fun documentChangesReply(version: Boolean): JsonObject {
+    val edit = textEditJson(LanguageRange(LanguagePosition(0, 0), LanguagePosition(1, 0)), "x\n")
+    val documentEdit = textDocumentEditJson(URI, edit, version = 0.takeIf { version })
+    return workspaceEditJson("documentChanges" to JsonArray(listOf(documentEdit)))
   }
 
   private companion object {

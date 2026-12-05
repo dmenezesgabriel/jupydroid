@@ -59,9 +59,9 @@ val LocalAnsiPalette = staticCompositionLocalOf { TerminalPalette.VS_CODE_DARK }
  */
 @Composable
 fun JupydroidTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
-  val palette = if (darkTheme) DarkEditorPalette else LightEditorPalette
-  val chrome = if (darkTheme) DarkChromePalette else LightChromePalette
-  val ansi = if (darkTheme) TerminalPalette.VS_CODE_DARK else TerminalPalette.VS_CODE_LIGHT
+  val palette = DarkEditorPalette.takeIf { darkTheme } ?: LightEditorPalette
+  val chrome = DarkChromePalette.takeIf { darkTheme } ?: LightChromePalette
+  val ansi = TerminalPalette.VS_CODE_DARK.takeIf { darkTheme } ?: TerminalPalette.VS_CODE_LIGHT
   CompositionLocalProvider(
     LocalEditorPalette provides palette,
     LocalChromePalette provides chrome,
@@ -69,7 +69,7 @@ fun JupydroidTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composa
     LocalAnsiPalette provides ansi,
   ) {
     MaterialTheme(
-      colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme,
+      colorScheme = DarkColorScheme.takeIf { darkTheme } ?: LightColorScheme,
       typography = JupydroidTypography,
     ) {
       // Inside MaterialTheme, which provides its own ripple as `LocalIndication`: this one wraps it.

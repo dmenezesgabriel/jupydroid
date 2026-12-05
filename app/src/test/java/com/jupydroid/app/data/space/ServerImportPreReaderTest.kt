@@ -36,12 +36,16 @@ class ServerImportPreReaderTest {
   /** Checked at that Space's turn, so a Space run while an earlier one was pre-read is skipped too. */
   @Test
   fun preReadAll_skipsASpaceWhoseServerIsRunningWhenItsTurnComes() = runTest {
-    val import = FakeServerImport(onImport = { id -> if (id == "base") running.value = setOf("space-1") })
+    val import = FakeServerImport(onImport = { id -> running.value = serversAfterImporting(id) })
 
     reader(listOf("base", "space-1", "space-2"), import).preReadAll()
 
     assertEquals(listOf("base", "space-2"), import.imported)
   }
+
+  /** The Space that reads running once [imported] has been pre-read - `space-1`, after base. */
+  private fun serversAfterImporting(imported: String): Set<String> =
+    running.value + listOfNotNull("space-1".takeIf { imported == "base" })
 
   @Test
   fun preReadAll_logsAFailedPreReadAndGoesOnToTheNextSpace() = runTest {

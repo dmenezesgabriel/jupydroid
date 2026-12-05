@@ -69,10 +69,10 @@ class TerminalCursor(private var columns: Int, private var rows: Int) {
    * differ, so they are re-pointed here.
    */
   fun moveWithinMargins(newRow: Int, newColumn: Int, originMode: Boolean) {
-    val top = if (originMode) topMargin else 0
-    val bottom = if (originMode) bottomMargin else rows
-    val left = if (originMode) leftMargin else 0
-    val right = if (originMode) rightMargin else columns
+    val top = topMargin.takeIf { originMode } ?: 0
+    val bottom = bottomMargin.takeIf { originMode } ?: rows
+    val left = leftMargin.takeIf { originMode } ?: 0
+    val right = rightMargin.takeIf { originMode } ?: columns
     moveTo((top + newRow).coerceIn(top, bottom - 1), (left + newColumn).coerceIn(left, right - 1))
   }
 

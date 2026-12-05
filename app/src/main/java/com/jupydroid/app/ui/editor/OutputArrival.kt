@@ -20,13 +20,13 @@ import com.jupydroid.app.domain.port.KernelEvent
 internal fun EditorUiState.afterOutput(event: KernelEvent.Output): EditorUiState = when (val output = event.output) {
   is CellOutput.ClearOutput -> afterClear(event.cellId, output.wait)
   is CellOutput.DisplayUpdate -> withDisplayUpdated(output.display)
-  else -> withOutput(event.cellId, output)
+  is CellOutput.Stream, is CellOutput.Error, is CellOutput.ExecuteResult, is CellOutput.DisplayData ->
+    withOutput(event.cellId, output)
 }
 
-private fun EditorUiState.afterClear(cellId: String, wait: Boolean): EditorUiState = if (wait) {
-  copy(clearsPending = clearsPending + cellId)
-} else {
-  copy(outputs = outputs - cellId)
+private fun EditorUiState.afterClear(cellId: String, wait: Boolean): EditorUiState = when (wait) {
+  true -> copy(clearsPending = clearsPending + cellId)
+  false -> copy(outputs = outputs - cellId)
 }
 
 /**
@@ -38,7 +38,10 @@ private fun EditorUiState.afterClear(cellId: String, wait: Boolean): EditorUiSta
  */
 internal fun EditorUiState.withOutput(cellId: String, output: CellOutput): EditorUiState {
   val shown = output.redrawnDisplay()?.let { withDisplayUpdated(it) } ?: this
-  val carried = if (cellId in clearsPending) emptyList() else shown.outputs[cellId].orEmpty()
+  val carried = when (cellId in clearsPending) {
+    true -> emptyList()
+    false -> shown.outputs[cellId].orEmpty()
+  }
   return shown.copy(
     outputs = shown.outputs + (cellId to carried.withOutputFolded(output)),
     clearsPending = clearsPending - cellId,

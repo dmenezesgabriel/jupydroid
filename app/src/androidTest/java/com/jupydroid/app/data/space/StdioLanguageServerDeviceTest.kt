@@ -8,7 +8,9 @@ import com.jupydroid.app.domain.model.BASE_SPACE
 import com.jupydroid.app.domain.model.IndentUnit
 import com.jupydroid.app.domain.port.LanguagePosition
 import com.jupydroid.app.domain.port.LanguageRange
+import com.jupydroid.app.domain.port.LanguageServerPort
 import com.jupydroid.app.domain.port.formattingOptions
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -19,6 +21,7 @@ import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -61,25 +64,30 @@ class StdioLanguageServerDeviceTest {
   fun thePortDrivesARealPylspSession() = runBlocking {
     val languageServer = baseSpaceLanguageServerPort(context, spaceRepository)!!
     try {
-      val capabilities = languageServer.capabilities(BASE_SPACE)
-      assertTrue("pylsp must declare completionProvider, or completion has no source", capabilities.completionProvider)
-
-      val uri = "file:///home/jupydroid/session-probe.py"
-      languageServer.openDocument(BASE_SPACE, uri, "python", "import os\nos.path.jo\n")
-      val items = languageServer.completion(BASE_SPACE, uri, LanguagePosition(line = 1, character = 10))
-
-      assertTrue(
-        "jedi offered nothing for `os.path.jo` - got ${items.map { it.label }}",
-        items.any { it.label.startsWith("join") },
-      )
-      // The row reads the signature-resolved label and is ordered/tinted by the server's own
-      // sortText/kind - [LspSurfaceProbeTest] measured kind=3, sortText="ajoin" for this item.
-      val join = items.first { it.label.startsWith("join") }
-      assertEquals("pylsp must name join a function (CompletionItemKind 3)", 3, join.kind)
-      assertTrue("pylsp must send sortText for ordering - got ${join.sortText}", !join.sortText.isNullOrEmpty())
+      assertPylspCompletesJoin(languageServer)
     } finally {
       languageServer.stopAll()
     }
+  }
+
+  /** A handshake, `os.path.jo|`, and `join` back as a function carrying its sortText. */
+  private suspend fun assertPylspCompletesJoin(languageServer: LanguageServerPort) {
+    val capabilities = languageServer.capabilities(BASE_SPACE)
+    assertTrue("pylsp must declare completionProvider, or completion has no source", capabilities.completionProvider)
+
+    val uri = "file:///home/jupydroid/session-probe.py"
+    languageServer.openDocument(BASE_SPACE, uri, "python", "import os\nos.path.jo\n")
+    val items = languageServer.completion(BASE_SPACE, uri, LanguagePosition(line = 1, character = 10))
+
+    assertTrue(
+      "jedi offered nothing for `os.path.jo` - got ${items.map { it.label }}",
+      items.any { it.label.startsWith("join") },
+    )
+    // The row reads the signature-resolved label and is ordered/tinted by the server's own
+    // sortText/kind - [LspSurfaceProbeTest] measured kind=3, sortText="ajoin" for this item.
+    val join = items.first { it.label.startsWith("join") }
+    assertEquals("pylsp must name join a function (CompletionItemKind 3)", 3, join.kind)
+    assertTrue("pylsp must send sortText for ordering - got ${join.sortText}", !join.sortText.isNullOrEmpty())
   }
 
   /**
@@ -92,19 +100,24 @@ class StdioLanguageServerDeviceTest {
   fun publishDiagnosticsFromRealPylsp_arrivesOnThePortStream() = runBlocking {
     val languageServer = baseSpaceLanguageServerPort(context, spaceRepository)!!
     try {
-      val uri = "file:///home/jupydroid/diagnostics-probe.py"
-      val received = async { languageServer.diagnostics.first { it.uri == uri } }
-      languageServer.openDocument(BASE_SPACE, uri, "python", "print(never_defined_lsp_name)\n")
-
-      val pushed = withTimeout(60.seconds) { received.await() }
-
-      assertTrue(
-        "pylsp reported nothing about the undefined name - got ${pushed.diagnostics}",
-        pushed.diagnostics.any { it.message.contains("never_defined_lsp_name") },
-      )
+      awaitPylspDiagnostics(languageServer)
     } finally {
       languageServer.stopAll()
     }
+  }
+
+  /** A pushed `publishDiagnostics` naming the undefined symbol, typed on the port's own stream. */
+  private suspend fun CoroutineScope.awaitPylspDiagnostics(languageServer: LanguageServerPort) {
+    val uri = "file:///home/jupydroid/diagnostics-probe.py"
+    val received = async { languageServer.diagnostics.first { it.uri == uri } }
+    languageServer.openDocument(BASE_SPACE, uri, "python", "print(never_defined_lsp_name)\n")
+
+    val pushed = withTimeout(60.seconds) { received.await() }
+
+    assertTrue(
+      "pylsp reported nothing about the undefined name - got ${pushed.diagnostics}",
+      pushed.diagnostics.any { it.message.contains("never_defined_lsp_name") },
+    )
   }
 
   /**
@@ -227,30 +240,35 @@ class StdioLanguageServerDeviceTest {
   fun rangeFormattingOnSloppySpacing_answersAutopep8sWholeDocumentEdit() = runBlocking {
     val languageServer = baseSpaceLanguageServerPort(context, spaceRepository)!!
     try {
-      val capabilities = languageServer.capabilities(BASE_SPACE)
-      assertTrue(
-        "pylsp must declare documentRangeFormattingProvider, or \"Format cell\" has nothing to call",
-        capabilities.documentRangeFormattingProvider,
-      )
-
-      val uri = "file:///home/jupydroid/range-formatting-probe.py"
-      languageServer.openDocument(BASE_SPACE, uri, "python", "x=1\ny=2\n")
-
-      val edits = languageServer.rangeFormatting(
-        BASE_SPACE,
-        uri,
-        LanguageRange(LanguagePosition(0, 0), LanguagePosition(1, 3)),
-        IndentUnit.SPACES_4.formattingOptions(),
-      )
-
-      assertTrue("pylsp answered no edits for `x=1`", edits.isNotEmpty())
-      assertTrue(
-        "autopep8's answer must carry the E225 fix - got ${edits.map { it.newText.take(60) }}",
-        edits.any { it.newText.contains("x = 1") && it.newText.contains("y = 2") },
-      )
+      assertAutopep8RewritesSloppySpacing(languageServer)
     } finally {
       languageServer.stopAll()
     }
+  }
+
+  /** autopep8's whole-document answer carries the E225 fix for `x=1` and `y=2`. */
+  private suspend fun assertAutopep8RewritesSloppySpacing(languageServer: LanguageServerPort) {
+    val capabilities = languageServer.capabilities(BASE_SPACE)
+    assertTrue(
+      "pylsp must declare documentRangeFormattingProvider, or \"Format cell\" has nothing to call",
+      capabilities.documentRangeFormattingProvider,
+    )
+
+    val uri = "file:///home/jupydroid/range-formatting-probe.py"
+    languageServer.openDocument(BASE_SPACE, uri, "python", "x=1\ny=2\n")
+
+    val edits = languageServer.rangeFormatting(
+      BASE_SPACE,
+      uri,
+      LanguageRange(LanguagePosition(0, 0), LanguagePosition(1, 3)),
+      IndentUnit.SPACES_4.formattingOptions(),
+    )
+
+    assertTrue("pylsp answered no edits for `x=1`", edits.isNotEmpty())
+    assertTrue(
+      "autopep8's answer must carry the E225 fix - got ${edits.map { it.newText.take(60) }}",
+      edits.any { it.newText.contains("x = 1") && it.newText.contains("y = 2") },
+    )
   }
 
   /**
@@ -264,31 +282,36 @@ class StdioLanguageServerDeviceTest {
   fun renameOnACallSite_answersTheWholeDocumentEdit() = runBlocking {
     val languageServer = baseSpaceLanguageServerPort(context, spaceRepository)!!
     try {
-      val capabilities = languageServer.capabilities(BASE_SPACE)
-      assertTrue("pylsp must declare renameProvider, or rename has nothing to call", capabilities.renameProvider)
-
-      val uri = "file:///home/jupydroid/rename-probe.py"
-      languageServer.openDocument(
-        BASE_SPACE,
-        uri,
-        "python",
-        "def compute_total(values):\n    return sum(values)\n\ncompute_total([1, 2])\n",
-      )
-
-      // Character 4 of line 3 is on `compute_total` - the call site a caret sits inside.
-      val edit = languageServer.rename(BASE_SPACE, uri, LanguagePosition(line = 3, character = 4), "summed")
-
-      // Flattened rather than `changes[uri]`: the reply's document uri is the server's own
-      // quoting of the opened one, which only has to round-trip inside the same `file://`.
-      val newTexts = edit.changes.values.flatten().map { it.newText }
-      assertTrue("pylsp answered no edits for compute_total", newTexts.isNotEmpty())
-      assertTrue(
-        "the one edit must rename the def and the call site - got ${newTexts.map { it.take(60) }}",
-        newTexts.any { it.contains("def summed") && it.contains("summed([1, 2])") },
-      )
+      assertPylspRenamesTheCallSite(languageServer)
     } finally {
       languageServer.stopAll()
     }
+  }
+
+  /** The one edit rename answers: the `def` line and the call site both carry the new name. */
+  private suspend fun assertPylspRenamesTheCallSite(languageServer: LanguageServerPort) {
+    val capabilities = languageServer.capabilities(BASE_SPACE)
+    assertTrue("pylsp must declare renameProvider, or rename has nothing to call", capabilities.renameProvider)
+
+    val uri = "file:///home/jupydroid/rename-probe.py"
+    languageServer.openDocument(
+      BASE_SPACE,
+      uri,
+      "python",
+      "def compute_total(values):\n    return sum(values)\n\ncompute_total([1, 2])\n",
+    )
+
+    // Character 4 of line 3 is on `compute_total` - the call site a caret sits inside.
+    val edit = languageServer.rename(BASE_SPACE, uri, LanguagePosition(line = 3, character = 4), "summed")
+
+    // Flattened rather than `changes[uri]`: the reply's document uri is the server's own
+    // quoting of the opened one, which only has to round-trip inside the same `file://`.
+    val newTexts = edit.changes.values.flatten().map { it.newText }
+    assertTrue("pylsp answered no edits for compute_total", newTexts.isNotEmpty())
+    assertTrue(
+      "the one edit must rename the def and the call site - got ${newTexts.map { it.take(60) }}",
+      newTexts.any { it.contains("def summed") && it.contains("summed([1, 2])") },
+    )
   }
 
   /** Lazy means lazy: a port never called leaves no process behind to stop. */
@@ -299,12 +322,27 @@ class StdioLanguageServerDeviceTest {
   }
 
   /** No syscall was refused while the adapter ran a session - [LanguageServerDeviceTest]'s bar. */
-  @Test
-  fun nothingWasRefusedWhileTheAdapterRan() {
+  @Test(timeout = 120_000)
+  fun nothingWasRefusedWhileTheAdapterRan() = runBlocking {
+    // A line an earlier guest left; this run must not be blamed for it.
+    File(baseDir, SIGSYS_LOG_PATH).appendText(STALE_REFUSAL)
+    val mark = seccompLogMark(baseDir)
+    val languageServer = baseSpaceLanguageServerPort(context, spaceRepository)!!
+    try {
+      assertPylspCompletesJoin(languageServer)
+    } finally {
+      languageServer.stopAll()
+    }
+
     assertEquals(
       "seccomp refused a syscall outside the tolerated set while pylsp ran",
       emptyList<String>(),
-      seccompRefusalsIn(baseDir),
+      seccompRefusalsSince(baseDir, mark),
     )
+  }
+
+  private companion object {
+    /** A refusal an earlier guest made; a run-scoped read must never return it. */
+    const val STALE_REFUSAL = "SIGSYS seccomp-refused syscall=439 arch=0xc00000b7 at=0x770c05f894\n"
   }
 }

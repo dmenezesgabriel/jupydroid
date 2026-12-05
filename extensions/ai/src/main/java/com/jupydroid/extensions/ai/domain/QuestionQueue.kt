@@ -31,8 +31,10 @@ data class QuestionQueue(
   fun sent(question: String): QuestionQueue = copy(pending = pending + question)
 
   /** The queue once [transcript] has arrived: an agent writing has started on the one asked. */
-  fun seen(transcript: ChatTranscript): QuestionQueue =
-    if (transcript.agentWriting) copy(awaitingReply = false) else this
+  fun seen(transcript: ChatTranscript): QuestionQueue {
+    if (!transcript.agentWriting) return this
+    return copy(awaitingReply = false)
+  }
 
   /** The question to ask now, or null while a reply arrives or is still to start. */
   fun due(transcript: ChatTranscript): String? =

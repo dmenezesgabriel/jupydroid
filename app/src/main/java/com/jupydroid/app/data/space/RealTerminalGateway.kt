@@ -5,6 +5,7 @@ import com.jupydroid.app.domain.port.TerminalGateway
 import com.jupydroid.app.domain.port.TerminalSession
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emitAll
@@ -57,12 +58,17 @@ class RealTerminalGateway(
   override fun attach(session: TerminalSession): Flow<TerminalEvent> = flow {
     val terminal = AttachedTerminal(session.name)
     attached.update { it + (session.name to terminal) }
+    emitAttached(session, terminal)
+  }
+
+  /** The terminal's events until it ends, with the registration removed by identity on the way out. */
+  private suspend fun FlowCollector<TerminalEvent>.emitAttached(session: TerminalSession, terminal: AttachedTerminal) {
     try {
       emitAll(terminal.events.onSubscription { terminal.connect() }.upToEnd())
     } finally {
       // Removed by identity: a re-attach registers its own before this flow's `finally` runs, and
       // removing by name alone would take the new attach out along with the old.
-      attached.update { if (it[session.name] === terminal) it - session.name else it }
+      attached.update { terminals -> terminals.without(session.name, terminal) }
       terminal.close()
     }
   }
@@ -183,6 +189,15 @@ class RealTerminalGateway(
         mapOf("terminal" to name, "subscribers" to "${events.subscriptionCount.value}"),
       )
     }
+  }
+
+  /** This map without [name]'s entry, but only when that entry is [terminal] itself. */
+  private fun Map<String, AttachedTerminal>.without(
+    name: String,
+    terminal: AttachedTerminal,
+  ): Map<String, AttachedTerminal> {
+    if (this[name] !== terminal) return this
+    return this - name
   }
 
   private companion object {

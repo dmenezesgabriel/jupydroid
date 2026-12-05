@@ -250,16 +250,19 @@ class OkHttpKernelLifecycle(
    */
   private fun requireSessionGone(response: Response, serverSessionId: String) {
     val body = response.body.string()
-    when (response.code) {
-      SESSION_DELETED -> Unit
-      SESSION_ALREADY_GONE -> log.reached(KernelLog.SESSION_ALREADY_GONE, mapOf("sessionId" to serverSessionId))
-      KERNEL_DELETED_BEFORE_SESSION -> throw KernelLifecycleException(
+    if (response.code == SESSION_DELETED) return
+    if (response.code == SESSION_ALREADY_GONE) {
+      log.reached(KernelLog.SESSION_ALREADY_GONE, mapOf("sessionId" to serverSessionId))
+      return
+    }
+    if (response.code == KERNEL_DELETED_BEFORE_SESSION) {
+      throw KernelLifecycleException(
         "session '$serverSessionId' outlived its kernel: HTTP ${response.code} $body; expected $SESSION_DELETED",
       )
-      else -> throw KernelLifecycleException(
-        "DELETE ${sessionPath(serverSessionId)} failed: HTTP ${response.code} $body; expected $SESSION_DELETED",
-      )
     }
+    throw KernelLifecycleException(
+      "DELETE ${sessionPath(serverSessionId)} failed: HTTP ${response.code} $body; expected $SESSION_DELETED",
+    )
   }
 
   private companion object {
@@ -292,13 +295,20 @@ private class SessionRest(
       .get()
       .build()
 
-    client.newCall(request).execute().use { response ->
-      val body = response.body.string()
-      if (!response.isSuccessful) {
-        throw KernelLifecycleException("GET $path failed: HTTP ${response.code} $body")
-      }
-      body
-    }
+    readAnswer(request, "GET $path")
+  }
+
+  /** The body of a successful answer; anything else is the exception, carrying the server's own text. */
+  private fun readAnswer(request: Request, call: String): String {
+    val answer = client.newCall(request)
+    val response = answer.execute()
+    return response.use { it.bodyOrThrow(call) }
+  }
+
+  private fun Response.bodyOrThrow(call: String): String {
+    val body = body.string()
+    if (isSuccessful) return body
+    throw KernelLifecycleException("$call failed: HTTP $code $body")
   }
 
   suspend fun post(path: String, body: String = "{}"): String = withContext(ioDispatcher) {

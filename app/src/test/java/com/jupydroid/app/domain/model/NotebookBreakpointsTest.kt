@@ -4,6 +4,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.concurrent.CyclicBarrier
+import kotlin.concurrent.thread
 
 /**
  * Breakpoints kept for the life of the app rather than one notebook's `EditorViewModel` - the
@@ -162,5 +164,42 @@ class NotebookBreakpointsTest {
     val result = breakpoints.setCondition("cell-1", line = 9, condition = "x > 10")
 
     assertEquals(listOf(Breakpoint(line = 1)), result)
+  }
+
+  /**
+   * The gutter toggles on main while a run's handshake reads and rewrites the same store from
+   * `kernelScope` (`NotebookDebugger.startSession`) - two threads reach both maps. A `HashMap`
+   * written from two threads loses entries, and a breakpoint lost here is one the cell shows armed
+   * and the kernel was never told about.
+   */
+  @Test
+  fun concurrentTogglesKeepEveryCell() {
+    val breakpoints = NotebookBreakpoints()
+    val start = CyclicBarrier(THREAD_COUNT)
+    val workers = (0 until THREAD_COUNT).map { threadIndex -> thread { toggleMany(breakpoints, threadIndex, start) } }
+    workers.forEach(Thread::join)
+
+    repeat(THREAD_COUNT) { threadIndex -> assertEveryCellArmed(breakpoints, threadIndex) }
+  }
+
+  private fun toggleMany(breakpoints: NotebookBreakpoints, threadIndex: Int, start: CyclicBarrier) {
+    start.await()
+    repeat(PER_THREAD) { index -> breakpoints.toggle(cellId(threadIndex, index), line = 1) }
+  }
+
+  private fun assertEveryCellArmed(breakpoints: NotebookBreakpoints, threadIndex: Int) {
+    repeat(PER_THREAD) { index ->
+      val cellId = cellId(threadIndex, index)
+      val armed = breakpoints.forCell(cellId)
+      assertTrue("$cellId lost its breakpoint", armed.isNotEmpty())
+      assertTrue("$cellId lost its ever-armed mark", breakpoints.everArmed(cellId))
+    }
+  }
+
+  private fun cellId(threadIndex: Int, index: Int) = "cell-$threadIndex-$index"
+
+  private companion object {
+    const val THREAD_COUNT = 8
+    const val PER_THREAD = 100
   }
 }

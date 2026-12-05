@@ -11,6 +11,7 @@ import com.jupydroid.app.domain.model.DEFAULT_KERNEL_ID
 import com.jupydroid.app.domain.model.Space
 import com.jupydroid.app.domain.model.SpaceSettings
 import com.jupydroid.app.domain.port.KernelEvent
+import com.jupydroid.app.domain.port.KernelSession
 import com.jupydroid.app.domain.port.ServerConnection
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.map
@@ -19,6 +20,7 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -76,6 +78,13 @@ class PerSpaceRuntimeDeviceTest {
   /** Its runtime file is in its own `run/`, and base's `run/` advertises some other server or none. */
   @Test
   fun theServerAnswersAndAdvertisesItselfOnlyInItsOwnRuntimeDir() {
+    // `start` must have returned on an answered request, not on the file that names the port: one
+    // attempt is all a served server needs, and a blocked event loop cannot answer within it
+    // (ADR-0193).
+    assertTrue(
+      "start returned before the server answered api/status",
+      runBlocking { ServingProbe(OkHttpClient()).answers(spaceOneServer) },
+    )
     assertEquals(HTTP_OK, spaceOneServer.get("api/status").first)
     assertEquals(spaceOneServer.port, JupyterRuntimeFile.read(spaceOneDirs.runtime)?.port)
     assertNotEquals(spaceOneServer.port, JupyterRuntimeFile.read(File(baseDir, "run"))?.port)
@@ -84,7 +93,9 @@ class PerSpaceRuntimeDeviceTest {
   /**
    * A kernel on that server sees the Space the way a process inside it does: `HOME`, the temp
    * dir, the user base and the runtime dir all name space-1's own directories *inside the root*,
-   * the interpreter is the image's own, and the connection file lands in space-1's `run/`.
+   * the interpreter is the image's own, its one preload is the glibc sem shim the payload
+   * carries - no musl-linked preload may enter this kernel (ADR-0180) - and the connection file
+   * lands in space-1's `run/`.
    */
   @Test(timeout = 120_000)
   fun aKernelOnThatServerSeesTheSpaceAsItsOwnRoot() {
@@ -98,11 +109,12 @@ class PerSpaceRuntimeDeviceTest {
       "runtime_dir" to "/run",
       "executable" to GNU_INTERPRETER,
       "sigsys_enosys" to "1",
-      "ld_preload" to "",
     )
     expected.forEach { (key, inRoot) ->
       assertEquals("$key names outside space-1's root", inRoot, placed.getValue(key).jsonPrimitive.content)
     }
+    val preload = placed.getValue("ld_preload") as JsonPrimitive
+    assertEquals("the kernel's only preload is the gnu payload's glibc sem shim", GNU_SEM_SHIM_IN_ROOT, preload.content)
     val connectionFileSeen = placed.getValue("connection_file_seen").jsonPrimitive.content.toBoolean()
     assertTrue("no kernel connection file in ${spaceOneDirs.runtime}", connectionFileSeen)
   }
@@ -116,6 +128,7 @@ class PerSpaceRuntimeDeviceTest {
   /** A shell process in space-1's root resolves space-1's user base, and nothing was refused. */
   @Test
   fun aShellInTheSpaceResolvesItsOwnUserBase() {
+    val mark = seccompLogMark(spaceOneDir)
     val run = runInSpace(
       SPACE_SHELL,
       "-c",
@@ -125,7 +138,7 @@ class PerSpaceRuntimeDeviceTest {
 
     assertEquals("${run.command} exited ${run.exitCode}: ${run.output}", 0, run.exitCode)
     assertEquals("/pkgs", run.output.trim())
-    assertEquals(emptyList<String>(), seccompRefusalsIn(spaceOneDir))
+    assertEquals(emptyList<String>(), seccompRefusalsSince(spaceOneDir, mark))
   }
 
   /** `pylsp` started for space-1, as the port starts it, serves a session and exits cleanly. */
@@ -161,14 +174,18 @@ class PerSpaceRuntimeDeviceTest {
     )
     val session = gateway.connect(SPACE_ONE, "per-space-probe.ipynb")
     try {
-      withTimeout(KERNEL_TIMEOUT) {
-        gateway.execute(session, "probe", code).takeWhile { it !is KernelEvent.Idle }
-          .filterIsInstance<KernelEvent.Output>().map { it.output }.toList()
-      }.filterIsInstance<CellOutput.Stream>().joinToString("") { it.text }
+      probeStreamOf(gateway, session, code)
     } finally {
       gateway.shutdown(session)
     }
   }
+
+  /** The probe cell's streamed output, once its kernel idles. */
+  private suspend fun probeStreamOf(gateway: RealKernelGateway, session: KernelSession, code: String): String =
+    withTimeout(KERNEL_TIMEOUT) {
+      gateway.execute(session, "probe", code).takeWhile { it !is KernelEvent.Idle }
+        .filterIsInstance<KernelEvent.Output>().map { it.output }.toList()
+    }.filterIsInstance<CellOutput.Stream>().joinToString("") { it.text }
 
   private companion object {
     const val HTTP_OK = 200
@@ -176,6 +193,14 @@ class PerSpaceRuntimeDeviceTest {
 
     /** A Space nothing but this test knows of, so no other suite's state can be mistaken for it. */
     val SPACE_ONE = Space(id = "space-1", name = "Space 1", kernels = BASE_SPACE.kernels)
+
+    /**
+     * The gnu payload's `sem_open` interposer, at the in-root path the kernel env names it
+     * (`SpaceKernelSpec.gnuKernelEnv`). glibc publishes a named semaphore by a `link()` Android's
+     * app-domain policy denies, so this glibc-linked shim is the one preload that kernel may
+     * carry - the musl ones must never enter it (ADR-0180).
+     */
+    const val GNU_SEM_SHIM_IN_ROOT = "/usr/lib/aarch64-linux-gnu/libshm_sem_shim.so"
 
     /**
      * Where the kernel says it is, as JSON on stdout - and into `kernel-env.out` in its cwd, the

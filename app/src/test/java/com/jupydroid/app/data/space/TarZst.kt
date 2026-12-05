@@ -55,4 +55,10 @@ class TarZstBuilder(private val tar: TarArchiveOutputStream) {
     tar.putArchiveEntry(entry)
     tar.closeArchiveEntry()
   }
+
+  /** An entry kind a Space needs none of - a docker export of a rootfs carries no FIFO. */
+  fun fifo(name: String) {
+    tar.putArchiveEntry(TarArchiveEntry(name, TarArchiveEntry.LF_FIFO))
+    tar.closeArchiveEntry()
+  }
 }

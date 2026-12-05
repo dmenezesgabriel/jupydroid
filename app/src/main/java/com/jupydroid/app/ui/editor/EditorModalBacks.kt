@@ -29,7 +29,10 @@ internal fun EditorModalBacks(
   // a device maps KEYCODE_ESCAPE onto Back, this is also the path an Escape takes, so the two
   // land on the same frame rather than Esc's landing on nobody.
   BackHandler(enabled = state.mode == CellMode.EDIT) {
-    if (listState.composesCell(state.selectedCellId)) headFrame.requestFocus() else focusManager.clearFocus()
+    when (listState.composesCell(state.selectedCellId)) {
+      true -> headFrame.requestFocus()
+      false -> focusManager.clearFocus()
+    }
   }
   // Back out of the marking mode before it backs out of the notebook, which is what a contextual
   // bar's close does everywhere else on Android - and the reason it is a second handler rather

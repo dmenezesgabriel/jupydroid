@@ -3,10 +3,18 @@ package com.jupydroid.app.data.fake
 import com.jupydroid.app.domain.model.ErrorLogEntry
 import com.jupydroid.app.domain.model.ErrorLogKind
 import com.jupydroid.app.domain.model.ErrorLogSummary
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.concurrent.Executors
 
 class FakeErrorLogTest {
   @Test
@@ -53,5 +61,49 @@ class FakeErrorLogTest {
 
     assertEquals(emptyList<ErrorLogEntry>(), log.entries)
     assertEquals(ErrorLogSummary(entryCount = 0, sizeBytes = 0), log.summary())
+  }
+
+  /**
+   * The uncaught-exception handler appends from the thread that crashed while the Diagnostics
+   * screen reads on main; every append must land, whichever thread made it.
+   */
+  @Test
+  fun concurrentAppendsAllLand() = runBlocking {
+    val log = FakeErrorLog()
+    val writers = 8
+    val perWriter = 2_000
+    val pool = Executors.newFixedThreadPool(writers)
+
+    runWriters(this, pool.asCoroutineDispatcher(), log, writers, perWriter)
+
+    pool.shutdown()
+    val entries = log.entries
+    assertEquals(writers * perWriter, entries.size)
+  }
+
+  private suspend fun runWriters(
+    scope: CoroutineScope,
+    dispatcher: CoroutineDispatcher,
+    log: FakeErrorLog,
+    writers: Int,
+    perWriter: Int,
+  ) {
+    val jobs = (0 until writers).map { writer -> launchWriter(scope, dispatcher, log, writer, perWriter) }
+    jobs.joinAll()
+  }
+
+  private fun launchWriter(
+    scope: CoroutineScope,
+    dispatcher: CoroutineDispatcher,
+    log: FakeErrorLog,
+    writer: Int,
+    perWriter: Int,
+  ): Job = scope.launch(dispatcher) { appendEntries(log, writer, perWriter) }
+
+  private suspend fun appendEntries(log: FakeErrorLog, writer: Int, perWriter: Int) {
+    repeat(perWriter) { index ->
+      val stamp = (writer * perWriter + index).toLong()
+      log.append(ErrorLogEntry(timestampMillis = stamp, kind = ErrorLogKind.ERROR))
+    }
   }
 }

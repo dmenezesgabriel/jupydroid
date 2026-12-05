@@ -47,4 +47,4 @@ val BASE_SPACE = Space(
  * spaceWithId("space-1").kernels   // base's python3
  * ```
  */
-fun spaceWithId(id: String): Space = if (id == BASE_SPACE.id) BASE_SPACE else Space(id, id, BASE_SPACE.kernels)
+fun spaceWithId(id: String): Space = BASE_SPACE.takeIf { id == BASE_SPACE.id } ?: Space(id, id, BASE_SPACE.kernels)

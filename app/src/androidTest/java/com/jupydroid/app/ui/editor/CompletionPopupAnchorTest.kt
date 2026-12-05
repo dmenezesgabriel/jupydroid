@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.SoftwareKeyboardController
@@ -21,7 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jupydroid.app.domain.port.CompletionMatch
 import com.jupydroid.app.domain.port.CompletionResult
-import com.jupydroid.app.theme.JupydroidTheme
+import com.jupydroid.app.ui.setThemedContent
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -73,20 +74,24 @@ class CompletionPopupAnchorTest {
   /** The field the notebook's cells wear - `cellEditorBox`, the padded panel [EditorCell] draws. */
   private fun setContent(): TextFieldState {
     val field = TextFieldState(QUERY, TextRange(QUERY.length))
-    compose.setContent {
+    compose.setThemedContent {
       keyboard = LocalSoftwareKeyboardController.current
-      JupydroidTheme {
-        Box(modifier = Modifier.width(FIELD_WIDTH).testTag(FIELD_TAG)) {
-          CodeCellField(
-            state = field,
-            onSourceEdited = {},
-            modifier = Modifier.fillMaxWidth().cellEditorBox(editing = true),
-            completionsAt = { _, _ -> CompletionResult(MATCHES, 0, QUERY.length) },
-          )
-        }
-      }
+      CompletionField(field)
     }
     return field
+  }
+
+  /** The field in the cell's own panel, which is the anchor the popup is read against. */
+  @Composable
+  private fun CompletionField(field: TextFieldState) {
+    Box(modifier = Modifier.width(FIELD_WIDTH).testTag(FIELD_TAG)) {
+      CodeCellField(
+        state = field,
+        onSourceEdited = {},
+        modifier = Modifier.fillMaxWidth().cellEditorBox(editing = true),
+        completionsAt = { _, _ -> CompletionResult(MATCHES, 0, QUERY.length) },
+      )
+    }
   }
 
   private companion object {

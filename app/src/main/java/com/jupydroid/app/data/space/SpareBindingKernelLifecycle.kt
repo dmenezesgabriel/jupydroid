@@ -51,8 +51,8 @@ class SpareBindingKernelLifecycle(
   private fun logBinding(spare: BareKernel, started: StartedKernelSession) {
     if (started.kernelId == spare.kernelId) {
       log.reached(KernelLog.SPARE_BOUND, mapOf("kernelId" to spare.kernelId))
-    } else {
-      log.reached(KernelLog.SPARE_MISSED, mapOf("spareKernelId" to spare.kernelId, "kernelId" to started.kernelId))
+      return
     }
+    log.reached(KernelLog.SPARE_MISSED, mapOf("spareKernelId" to spare.kernelId, "kernelId" to started.kernelId))
   }
 }

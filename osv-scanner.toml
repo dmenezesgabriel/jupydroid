@@ -1,0 +1,16 @@
+# What osv-scanner reads from the directory of the lockfile it scans - the repository root for
+# `uv.lock` and `package-lock.json` - and never from a parent directory. Every entry here is a dated
+# suppression, so a stale one expires instead of hiding the next advisory.
+
+# glob 7.2.3 is commitizen 4.3.2's, and commitizen is the commit-message writer: nothing that ships
+# imports it. The advisory needs an absolute `ignore` pattern composed against a `root` path
+# containing braces, and commitizen's only glob call is `glob.sync(pattern, {cwd, maxDepth: 1})`
+# with neither option, so the vulnerable path is unreachable here. The override cannot be installed
+# today: the fixed glob 14.0.6 is 23 days old, but it requires minimatch ^11.0.5 and the only
+# unaffected 11.x is 11.0.10, younger than the 7-day rule in `.npmrc` until 2026-12-07.
+# Re-check 2026-12-07: add an npm override of glob 14.0.6, run `npm install` (minimatch then
+# resolves to 11.0.10), re-run the scanner, and delete this entry.
+[[IgnoredVulns]]
+id = "GHSA-c6wh-w8c3-cv3g"
+ignoreUntil = 2026-12-12
+reason = "glob is commitizen's commit-message writer path only; the vulnerable `ignore`/`root` combination is never passed, and its fixed tree needs minimatch 11.0.10, which passes .npmrc's 7-day rule on 2026-12-07."

@@ -11,6 +11,7 @@ import com.jupydroid.app.domain.port.KernelSpecModels
 import com.jupydroid.app.domain.port.KernelSpecs
 import com.jupydroid.app.domain.port.SessionType
 import com.jupydroid.app.domain.port.StaleKernelSessionException
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * The session a notebook holds: the one it has, and the one it gets when that server is gone.
@@ -95,31 +96,34 @@ class NotebookKernelSession(
    */
   private val documentPath: () -> String,
 ) {
-  /** @see kernelPreference - mutable because a kernel *change* is what updates it. */
-  private var preferredKernel: KernelPreference? = kernelPreference
+  /**
+   * @see kernelPreference - mutable because a kernel *change* is what updates it. Atomic because
+   * the rebound/ended collectors run on `kernelScope` while the screen reads and seeds it on main
+   * (ADR-0185).
+   */
+  private val preferredKernel = AtomicReference<KernelPreference?>(kernelPreference)
 
   /** The preference as it stands - bound kernel once one binds, seeded one before that. */
   var kernelPreference: KernelPreference?
-    get() = preferredKernel
+    get() = preferredKernel.get()
     set(value) {
-      preferredKernel = value
+      preferredKernel.set(value)
     }
 
   /**
    * The open session, or null when this notebook has never asked for a kernel.
    *
-   * The setter is what reports it, so no path through this class can change the answer without
-   * saying so.
+   * [openedSession] is written on the screen's thread and on `kernelScope` - a run's stale
+   * refusal and the ended/rebound collectors land on the latter - so it is published atomically
+   * (ADR-0185). Every write goes through [publish] or [forget], which is what reports it, so no
+   * path through this class can change the answer without saying so.
    */
-  var opened: KernelSession? = null
-    private set(value) {
-      field = value
-      onConnectedChanged(value != null)
-      if (value != null) onBound(value)
-    }
+  val opened: KernelSession? get() = openedSession.get()
+
+  private val openedSession = AtomicReference<KernelSession?>(null)
 
   init {
-    attachedTo?.let { opened = it }
+    attachedTo?.let { publish(it) }
   }
 
   /**
@@ -133,9 +137,11 @@ class NotebookKernelSession(
   suspend fun open(): KernelSession {
     opened?.let { return it }
     val catalogue = kernelSpecs.specs(space)
-    val choice = resolve(preferredKernel, catalogue)
+    val choice = resolve(preferredKernel.get(), catalogue)
     reportPending((choice as? KernelChoice.Spec)?.name ?: catalogue.default, catalogue)
-    return kernelGateway.connect(space, documentPath(), choice, sessionType).also { opened = it }
+    val connected = kernelGateway.connect(space, documentPath(), choice, sessionType)
+    publish(connected)
+    return connected
   }
 
   /**
@@ -174,11 +180,11 @@ class NotebookKernelSession(
     val bound = try {
       opened?.let { kernelGateway.changeKernel(it, choice) }
     } catch (_: StaleKernelSessionException) {
-      opened = null
+      publish(null)
       null
     } ?: kernelGateway.connect(space, documentPath(), choice, sessionType)
-    preferredKernel = KernelPreference(name = bound.kernelName)
-    opened = bound
+    preferredKernel.set(KernelPreference(name = bound.kernelName))
+    publish(bound)
     return bound
   }
 
@@ -189,9 +195,10 @@ class NotebookKernelSession(
    * preference follows it, or the next use would address a kernel the server already shut down.
    */
   fun rebindIfMatches(rebound: KernelSession) {
-    if (opened?.serverSessionId != rebound.serverSessionId) return
-    preferredKernel = KernelPreference(name = rebound.kernelName)
-    opened = rebound
+    val current = openedSession.get() ?: return
+    if (current.serverSessionId != rebound.serverSessionId) return
+    preferredKernel.set(KernelPreference(name = rebound.kernelName))
+    if (openedSession.compareAndSet(current, rebound)) report(rebound)
   }
 
   /**
@@ -209,7 +216,7 @@ class NotebookKernelSession(
     try {
       use(open())
     } catch (stale: StaleKernelSessionException) {
-      opened = null
+      publish(null)
       use(open())
     }
 
@@ -237,7 +244,11 @@ class NotebookKernelSession(
   }
 
   /** Hands back the open session and forgets it, for a caller that is closing the socket. */
-  fun forget(): KernelSession? = opened.also { opened = null }
+  fun forget(): KernelSession? {
+    val forgotten = openedSession.getAndSet(null)
+    report(null)
+    return forgotten
+  }
 
   /**
    * `session.disposed`'s landing - the session ended *elsewhere* (the Running panel's shutdown,
@@ -247,6 +258,19 @@ class NotebookKernelSession(
    * emission names one serverSessionId and only a match ends here.
    */
   fun endIfMatches(serverSessionId: String) {
-    if (opened?.serverSessionId == serverSessionId) forget()
+    val ended = openedSession.get() ?: return
+    if (ended.serverSessionId != serverSessionId) return
+    if (openedSession.compareAndSet(ended, null)) report(null)
+  }
+
+  /** Stores [session] and reports it - the one write path, so no change goes unreported. */
+  private fun publish(session: KernelSession?) {
+    openedSession.set(session)
+    report(session)
+  }
+
+  private fun report(session: KernelSession?) {
+    onConnectedChanged(session != null)
+    if (session != null) onBound(session)
   }
 }

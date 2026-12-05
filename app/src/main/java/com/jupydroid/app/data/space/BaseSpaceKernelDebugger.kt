@@ -25,17 +25,24 @@ import kotlinx.coroutines.flow.flow
  * [StaleKernelSessionException] otherwise, for the same reason [BaseSpaceKernelGateway] guards
  * `execute`: a session surviving a full server restart would otherwise open a socket against a
  * server that never heard of it.
+ *
+ * **[attachedSessions] and [trackedSockets] are one invariant under [state]'s monitor.** A reset
+ * clears the set *and* swaps the sockets, and the two must happen as one step or a session attached
+ * while another call resets them is lost - refused by the next `step` even though the server knows
+ * it. The monitor is never held across a suspension: [sharedSockets] is resolved before it, the
+ * underlying [KernelDebugger] call runs outside it (ADR-0185).
  */
 class BaseSpaceKernelDebugger(
   private val sharedSockets: PerRunningServer<KernelSockets>,
   private val debuggerFor: (KernelSockets) -> KernelDebugger,
 ) : KernelDebugger {
+  private val state = Any()
   private val attachedSessions = mutableSetOf<String>()
   private var trackedSockets: KernelSockets? = null
 
   override suspend fun attach(session: KernelSession) {
     resolveDebugger(null).attach(session)
-    attachedSessions += session.id
+    synchronized(state) { attachedSessions += session.id }
   }
 
   override suspend fun configurationDone(session: KernelSession) = resolveDebugger(session).configurationDone(session)
@@ -77,11 +84,13 @@ class BaseSpaceKernelDebugger(
    */
   private suspend fun resolveDebugger(session: KernelSession?): KernelDebugger {
     val sockets = sharedSockets.get()
-    if (sockets !== trackedSockets) {
-      attachedSessions.clear()
-      trackedSockets = sockets
+    synchronized(state) {
+      if (sockets !== trackedSockets) {
+        attachedSessions.clear()
+        trackedSockets = sockets
+      }
+      if (session != null && session.id !in attachedSessions) throw StaleKernelSessionException(session.id)
     }
-    if (session != null && session.id !in attachedSessions) throw StaleKernelSessionException(session.id)
     return debuggerFor(sockets)
   }
 }

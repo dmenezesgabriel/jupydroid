@@ -71,6 +71,20 @@ internal val markdownCell = Cell(id = "c2", kind = CellKind.MARKDOWN, source = "
 internal val secondCodeCell = Cell(id = "c3", kind = CellKind.CODE, source = "print(2)")
 internal val rawCell = Cell(id = "r1", kind = CellKind.RAW, source = "\\begin{equation}")
 
+/**
+ * The cells with the one named [cellId] passed through [change], every other cell untouched.
+ *
+ * ```
+ * notebook.cells.withCellChanged("h2") { it.copy(headingCollapsed = true) }
+ * ```
+ */
+internal fun List<Cell>.withCellChanged(cellId: String, change: (Cell) -> Cell): List<Cell> = map { cell ->
+  when (cell.id == cellId) {
+    true -> change(cell)
+    false -> cell
+  }
+}
+
 /** Records what the editor asked of a kernel, and can make a cell raise on demand. */
 internal class RecordingKernelGateway(
   private val raiseOn: String? = null,
@@ -346,10 +360,9 @@ internal class ThrowsIfUnattachedKernelDebugger(private val fake: FakeKernelDebu
     fake.attach(session)
   }
 
-  override fun events(session: KernelSession): Flow<DebugEvent> = if (session.id in attachedSessions) {
-    fake.events(session)
-  } else {
-    flow { throw StaleKernelSessionException(session.id) }
+  override fun events(session: KernelSession): Flow<DebugEvent> = when (session.id in attachedSessions) {
+    true -> fake.events(session)
+    false -> flow { throw StaleKernelSessionException(session.id) }
   }
 }
 

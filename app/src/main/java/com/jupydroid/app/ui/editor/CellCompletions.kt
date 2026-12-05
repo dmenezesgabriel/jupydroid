@@ -18,6 +18,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -76,18 +77,31 @@ fun rememberCellCompletions(
   val askKernel by rememberUpdatedState(completionsAt)
 
   LaunchedEffect(state) {
-    snapshotFlow { if (focused.value) queryFor(state) else null }
-      .distinctUntilChanged()
-      .collectLatest { query ->
-        completions.value = null
-        if (query == null) return@collectLatest
-        // The debounce, and cancelled by the next keystroke rather than racing it.
-        delay(SETTLE_MILLIS)
-        val result = askKernel(query.code, query.cursorOffset)
-        completions.value = if (result.matches.isEmpty()) null else CellCompletions(query, result)
-      }
+    collectCompletions(state, focused, askKernel, completions)
   }
   return completions
+}
+
+/** The settle-and-ask loop: every frame either clears the popup or replaces its matches. */
+private suspend fun collectCompletions(
+  state: TextFieldState,
+  focused: State<Boolean>,
+  askKernel: suspend (String, Int) -> CompletionResult,
+  completions: MutableState<CellCompletions?>,
+) {
+  val frames = snapshotFlow {
+    if (!focused.value) return@snapshotFlow null
+    queryFor(state)
+  }.distinctUntilChanged()
+  frames.collectLatest { query ->
+    completions.value = null
+    if (query == null) return@collectLatest
+    // The debounce, and cancelled by the next keystroke rather than racing it.
+    delay(SETTLE_MILLIS)
+    val result = askKernel(query.code, query.cursorOffset)
+    if (result.matches.isEmpty()) return@collectLatest
+    completions.value = CellCompletions(query, result)
+  }
 }
 
 private fun queryFor(state: TextFieldState): CompletionQuery? {
@@ -126,11 +140,20 @@ fun CompletionPopup(
       tonalElevation = POPUP_ELEVATION,
       modifier = Modifier.semantics { contentDescription = "Completions" },
     ) {
-      LazyColumn(modifier = Modifier.widthIn(max = MAX_WIDTH).heightIn(max = MAX_HEIGHT)) {
-        items(completions.result.matches, key = { it.insert }) { match ->
-          CompletionRow(match, onPick)
-        }
-      }
+      CompletionList(completions = completions, onPick = onPick)
+    }
+  }
+}
+
+/**
+ * The matches, in the list the popup draws: bounded in width by [MAX_WIDTH] and in height by
+ * [MAX_HEIGHT], so the popup's footprint never depends on how many the kernel found.
+ */
+@Composable
+private fun CompletionList(completions: CellCompletions, onPick: (CompletionMatch) -> Unit) {
+  LazyColumn(modifier = Modifier.widthIn(max = MAX_WIDTH).heightIn(max = MAX_HEIGHT)) {
+    items(completions.result.matches, key = { it.insert }) { match ->
+      CompletionRow(match, onPick)
     }
   }
 }

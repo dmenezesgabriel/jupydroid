@@ -14,6 +14,21 @@ Milestone: `M<n>` · State: open | in-progress | partial | shipped · Depends on
 
 One sentence: what a user can do afterwards that they cannot do now.
 
+### Completeness & UX states (required for user-facing `JD-NNN` items)
+
+An item is not a complete vertical slice if it leaves the user at a dead end (e.g., read-only
+display with no action, or an empty panel with no pointer). State every row before coding:
+
+| Dimension | Expected behavior |
+|---|---|
+| Loading | |
+| Empty (with actionable CTA) | |
+| Error (cause + recovery / retry) | |
+| Success | |
+| Persisted after kill & relaunch | |
+| Layouts & accessibility | phone (one-pane) · tablet (two-pane) · light/dark · TalkBack label · 48dp targets |
+| Paired follow-up (only if intentionally narrower than the whole workflow) | `—` or `JD-NNN` |
+
 ## Demo
 
 A numbered script a human runs from a cold start, on **the device `AGENTS.md` rule 2 names**: anything
@@ -25,8 +40,10 @@ that does not run a cell.
 2. …
 3. Kill and relaunch — the effect persists.
 
-The item is not `shipped` until this has been run on that device, with screenshots, snapshots and
-`maestro.log` committed under `evidence/<flow-name>/`. Unit tests alone never close it.
+The item is not `shipped` until this has been run on that device, with screenshots, UI dumps and
+`maestro.log` captured locally under `evidence/<flow-name>/` (never committed,
+[ADR-0132](../adr/0132-evidence-is-local-and-reproduction-is-a-tested-script.md)) and every demo
+step's observed result recorded in the commit body. Unit tests alone never close it.
 
 ## Who else implements this
 

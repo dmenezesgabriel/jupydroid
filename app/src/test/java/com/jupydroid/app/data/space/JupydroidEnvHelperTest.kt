@@ -8,6 +8,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.io.FileNotFoundException
+import java.io.InputStream
 import java.nio.file.Files
 import java.nio.file.attribute.PosixFilePermission
 
@@ -49,7 +50,7 @@ class JupydroidEnvHelperTest {
     val spaceDir = tempFolder.newFolder("space-1")
 
     val failure = runCatching {
-      JupydroidEnvHelper.install(spaceDir, openAsset = { throw FileNotFoundException("gone") })
+      JupydroidEnvHelper.install(spaceDir, openAsset = ::missingAsset)
     }.exceptionOrNull()
 
     assertTrue("expected IllegalStateException, was $failure", failure is IllegalStateException)
@@ -58,6 +59,9 @@ class JupydroidEnvHelperTest {
       failure?.message?.contains("space-tools/jupydroid-env.sh") == true,
     )
   }
+
+  /** The APK reading an asset it does not ship: an install must refuse it, naming the path. */
+  private fun missingAsset(path: String): InputStream = throw FileNotFoundException(path)
 
   private companion object {
     const val SCRIPT = "#!/bin/sh\necho hi\n"

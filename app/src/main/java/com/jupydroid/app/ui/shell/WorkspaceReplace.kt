@@ -188,7 +188,8 @@ class WorkspaceReplace(
     // Deliberately not `?:` - an open document answering null must **refuse**, not fall through to
     // the file, which is what `anOpenDocumentThatCannotBeReadRefusesRatherThanFallingBackToTheFile`
     // pins. Reading round it would write under a model this app cannot see.
-    return if (open != null) open.sourceOf(resource.cell) else resource.sourceOnDisk()
+    if (open != null) return open.sourceOf(resource.cell)
+    return resource.sourceOnDisk()
   }
 
   /**
@@ -198,11 +199,8 @@ class WorkspaceReplace(
    * and the tap a cell can have removed the file the match was in.
    */
   private suspend fun Resource.sourceOnDisk(): String? = runCatching {
-    if (cell == null) {
-      workspaceRepository.readText(path)
-    } else {
-      notebookRepository.readNotebook(path).cells.getOrNull(cell)?.source
-    }
+    if (cell == null) return@runCatching workspaceRepository.readText(path)
+    notebookRepository.readNotebook(path).cells.getOrNull(cell)?.source
   }.getOrNull()
 
   /** The same three routes, writing rather than reading - see the class docstring. */
@@ -216,8 +214,9 @@ class WorkspaceReplace(
       return
     }
     val notebook = notebookRepository.readNotebook(edits.path)
-    val rewritten = notebook.cells.mapIndexed { at, existing ->
-      if (at == cell) existing.copy(source = edits.rewritten()) else existing
+    val cells = notebook.cells
+    val rewritten = cells.mapIndexed { at, existing ->
+      existing.takeIf { at != cell } ?: existing.copy(source = edits.rewritten())
     }
     // `copy` and never a rebuild: nbformat is an open format, and `Notebook.preserved` and
     // `Cell.preserved` are what carry the fields this app does not model (`NotebookRoundTripTest`).

@@ -64,10 +64,15 @@ class GnuConsoleScriptBridgeDeviceTest {
       delay(WATCH_ADDED_MILLIS)
       File(File(dirs.gnuPkgs, "bin"), PROBE_SCRIPT).writeText("#!/bin/sh\necho probe\n")
 
-      withTimeout(SYNC_WITHIN_MILLIS) { while (!File(dirs.gnuBin, PROBE_SCRIPT).isFile) delay(POLL_MILLIS) }
+      awaitMirroredScript(dirs)
       watch.cancelAndJoin()
     }
     assertTrue(File(dirs.gnuBin, PROBE_SCRIPT).isFile)
+  }
+
+  /** Wait for the watched script to reach the Space's `gnu-bin`, or fail at the timeout. */
+  private suspend fun awaitMirroredScript(dirs: SpaceDirs) {
+    withTimeout(SYNC_WITHIN_MILLIS) { while (!File(dirs.gnuBin, PROBE_SCRIPT).isFile) delay(POLL_MILLIS) }
   }
 
   /**

@@ -11,6 +11,7 @@ import com.jupydroid.app.domain.model.DEFAULT_KERNEL_ID
 import com.jupydroid.app.domain.model.Space
 import com.jupydroid.app.domain.model.SpaceSettings
 import com.jupydroid.app.domain.port.KernelEvent
+import com.jupydroid.app.domain.port.KernelSession
 import com.jupydroid.app.domain.port.ServerConnection
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.takeWhile
@@ -122,10 +123,13 @@ class TwoSpacesAtOnceDeviceTest {
   @Test
   fun launcherStopTakesTheWholeTreeAndLeavesTheOtherSpace() = withBaseKernel { base, baseKernel ->
     val (_, tree) = runningProbeWithAKernel()
-    val left = stopAndMeasure("launcher-stop", tree) { runBlocking { probeLauncher.stop() } }
+    val left = stopAndMeasure("launcher-stop", tree) { stopProbeLauncher() }
     assertTrue("processes outlived api/shutdown: $left", left.isEmpty())
     assertEquals(HTTP_OK, base.get("api/kernels/$baseKernel", base.token).first)
   }
+
+  /** The probe launcher's own stop, which must take the whole tree with it. */
+  private fun stopProbeLauncher() = runBlocking { probeLauncher.stop() }
 
   /**
    * The app's own `SpaceServers`: both Spaces read Running, and stopping the probe leaves base alone
@@ -144,11 +148,16 @@ class TwoSpacesAtOnceDeviceTest {
 
     runBlocking {
       servers.stop(PROBE_SPACE.id)
-      withTimeout(STOP_TIMEOUT) { servers.running.first { it == setOf(BASE_SPACE.id) } }
+      awaitOnlyBase(servers)
     }
 
     val base = baseServer()
     assertEquals(HTTP_OK, base.get("api/status", base.token).first)
+  }
+
+  /** Wait until the running set is base alone - the probe left it by exiting, not by a stop. */
+  private suspend fun awaitOnlyBase(servers: JupyterSpaceServers) {
+    withTimeout(STOP_TIMEOUT) { servers.running.first { it == setOf(BASE_SPACE.id) } }
   }
 
   /**
@@ -292,10 +301,15 @@ class TwoSpacesAtOnceDeviceTest {
       val gateway = RealKernelGateway(KernelSockets(opener, OkHttpKernelLifecycle(this@bootKernel)))
       // A path of its own each time: a reused one rejoins the session whose kernel the last test deleted.
       val session = gateway.connect(space, "two-spaces-probe-${UUID.randomUUID()}.ipynb")
+      awaitImportIdle(gateway, session)
+      session.kernelId
+    }
+
+    /** Wait for the probe's `import sys` to run out: the kernel is up once it idles. */
+    private suspend fun awaitImportIdle(gateway: RealKernelGateway, session: KernelSession) {
       withTimeout(KERNEL_TIMEOUT) {
         gateway.execute(session, "probe", "import sys").takeWhile { it !is KernelEvent.Idle }.toList()
       }
-      session.kernelId
     }
 
     /** `POST api/kernels`; the new kernel's id. */

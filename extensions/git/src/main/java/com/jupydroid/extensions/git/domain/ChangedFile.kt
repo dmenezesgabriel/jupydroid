@@ -21,10 +21,14 @@ enum class ChangeStage { Conflicted, Staged, Changed, Untracked }
  * ChangedFile("a.txt", index = 'M', workTree = 'M').stages() // [Staged, Changed]
  * ```
  */
-fun ChangedFile.stages(): List<ChangeStage> = when {
-  workTree in UNMERGED[index].orEmpty() -> listOf(ChangeStage.Conflicted)
-  index == '?' && workTree == '?' -> listOf(ChangeStage.Untracked)
-  else -> listOfNotNull(
+fun ChangedFile.stages(): List<ChangeStage> {
+  var sole: ChangeStage? = null
+  when {
+    workTree in UNMERGED[index].orEmpty() -> sole = ChangeStage.Conflicted
+    index == '?' && workTree == '?' -> sole = ChangeStage.Untracked
+  }
+  if (sole != null) return listOf(sole)
+  return listOfNotNull(
     ChangeStage.Staged.takeIf { index != ' ' },
     ChangeStage.Changed.takeIf { workTree != ' ' },
   )

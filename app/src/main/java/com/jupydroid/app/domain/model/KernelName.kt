@@ -25,7 +25,7 @@ fun isKernelName(name: String): Boolean = KERNEL_NAME_PATTERN.matches(name)
  * ```
  */
 fun effectiveDefaultKernel(stored: String, listed: Collection<String>): String =
-  if (stored in listed) stored else DEFAULT_KERNEL_ID
+  stored.takeIf { it in listed } ?: DEFAULT_KERNEL_ID
 
 /**
  * Why a Space's server starts [effective] rather than its [stored] default, or null when it starts the

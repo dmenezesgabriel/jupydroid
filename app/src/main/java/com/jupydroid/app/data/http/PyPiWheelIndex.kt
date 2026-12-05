@@ -13,6 +13,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.Response
 import okhttp3.ResponseBody
 import java.io.IOException
 
@@ -36,14 +37,23 @@ class PyPiWheelIndex(
     val request = runCatching {
       Request.Builder().url("$baseUrl/${normalizedPackageName(packageName)}/json").build()
     }.getOrNull() ?: return@withContext null
-    try {
-      client.newCall(request).execute().use { response ->
-        if (response.isSuccessful) response.body.indexOrNull() else null
-      }
-    } catch (_: IOException) {
-      null
-    }
+    request.fetchReleases()
   }
+
+  /** The releases the index answered with, or none when the call itself failed. */
+  private fun Request.fetchReleases(): PackageReleases? = try {
+    val call = client.newCall(this)
+    val response = call.execute()
+    response.use { it.releasesOrNull() }
+  } catch (_: IOException) {
+    null
+  }
+}
+
+/** The package a successful answer lists; a 404 or a gateway's page lists nothing. */
+private fun Response.releasesOrNull(): PackageReleases? {
+  if (!isSuccessful) return null
+  return body.indexOrNull()
 }
 
 /** PyPI's JSON API, per package: `https://pypi.org/pypi/<name>/json`. */

@@ -14,7 +14,6 @@ import com.jupydroid.app.domain.port.LanguagePosition
 import com.jupydroid.app.domain.port.LanguageServerPort
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -127,9 +126,7 @@ class NotebookHoverTest {
     session.open()
     server.failure = CancellationException("the cell was dismissed")
 
-    assertThrows(CancellationException::class.java) {
-      kotlinx.coroutines.runBlocking { hover.at(cells("cell-1"), "cell-1", "print(1)", 1) }
-    }
+    assertCancelsTheAsk { hover.at(cells("cell-1"), "cell-1", "print(1)", 1) }
   }
 
   private fun cells(vararg ids: String) = ids.map { Cell(it, CellKind.CODE, "x = 1") }

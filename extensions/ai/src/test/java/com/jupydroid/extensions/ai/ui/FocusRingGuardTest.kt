@@ -26,7 +26,7 @@ class FocusRingGuardTest {
   fun noFileImportsMaterialIconButtonOrTextButton() {
     val offenders = sources.flatMap { source ->
       source.readLines()
-        .filter { line -> WRAPPED_KINDS.any { line.trim() == "import androidx.compose.material3.$it" } }
+        .filter { line -> namesAWrappedKind(line) }
         .map { "${source.name}: ${it.trim()}" }
     }
 
@@ -52,6 +52,10 @@ class FocusRingGuardTest {
       offenders,
     )
   }
+
+  /** Whether [line] names one of material3's wrapped buttons; the aggregate is a level inside a filter (ADR-0188). */
+  private fun namesAWrappedKind(line: String): Boolean =
+    WRAPPED_KINDS.any { line.trim() == "import androidx.compose.material3.$it" }
 
   private companion object {
     val WRAPPED_KINDS = listOf("IconButton", "TextButton", "DropdownMenuItem")

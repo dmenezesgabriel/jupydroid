@@ -23,12 +23,11 @@ package com.jupydroid.app.domain.model
  * ```
  */
 fun List<CellOutput>.withOutputFolded(output: CellOutput): List<CellOutput> {
-  val last = lastOrNull()
-  return when {
-    output !is CellOutput.Stream -> this + output
-    last is CellOutput.Stream && last.name == output.name -> dropLast(1) + last.overwrittenBy(output.text)
-    else -> this + CellOutput.Stream(output.name, "", cursor = 0).overwrittenBy(output.text)
-  }
+  if (output !is CellOutput.Stream) return this + output
+  val continuation = (lastOrNull() as? CellOutput.Stream)?.takeIf { it.name == output.name }
+  val folded = (continuation ?: CellOutput.Stream(output.name, "", cursor = 0)).overwrittenBy(output.text)
+  val without = continuation?.let { dropLast(1) } ?: this
+  return without + folded
 }
 
 /** The characters `processText` acts on; everything between them is a run of text. */
@@ -44,15 +43,25 @@ private val STREAM_CONTROLS = charArrayOf('\n', '\b', '\r')
 private fun streamTokensOf(chunk: String): Sequence<String> = sequence {
   var start = 0
   while (start < chunk.length) {
-    val control = chunk.indexOfAny(STREAM_CONTROLS, start)
-    val end = when (control) {
-      -1 -> chunk.length
-      start -> start + 1
-      else -> control
-    }
-    yield(chunk.substring(start, end))
-    start = end
+    val token = tokenAt(chunk, start)
+    yield(token.text)
+    start = token.next
   }
+}
+
+/** One token of a chunk, and the index the token after it starts at. */
+private class StreamToken(val text: String, val next: Int)
+
+/**
+ * The token at [start]: the run of text up to the next control character, or the control
+ * character alone when one opens the run. The scan moves by tokens, so a chunk's text is copied
+ * once per token and never re-walked looking for where the last one ended.
+ */
+private fun tokenAt(chunk: String, start: Int): StreamToken {
+  val control = chunk.indexOfAny(STREAM_CONTROLS, start)
+  if (control < 0) return StreamToken(chunk.substring(start), chunk.length)
+  val next = control.takeIf { it > start } ?: start + 1
+  return StreamToken(chunk.substring(start, next), next)
 }
 
 /**
@@ -69,15 +78,18 @@ private fun CellOutput.Stream.overwrittenBy(chunk: String): CellOutput.Stream {
 }
 
 /** One token applied in place; returns where the cursor lands. */
-private fun StringBuilder.applying(token: String, cursor: Int): Int = when (token) {
-  "\n" -> append('\n').length
-  "\r" -> lastIndexOf("\n", cursor - 1) + 1
-  "\b" -> backspaced(cursor)
-  else -> {
-    // `replace` clamps its end to the length, as `slice` does in JupyterLab's `processText`.
-    replace(cursor, cursor + token.length, token)
-    cursor + token.length
-  }
+private fun StringBuilder.applying(token: String, cursor: Int): Int {
+  if (token == "\n") return append('\n').length
+  val carriageReturn = (lastIndexOf("\n", cursor - 1) + 1).takeIf { token == "\r" }
+  return carriageReturn ?: applyingBackspaceOrText(token, cursor)
+}
+
+/** [applying]'s last two arms: remove the character before the cursor, or write the run. */
+private fun StringBuilder.applyingBackspaceOrText(token: String, cursor: Int): Int {
+  if (token == "\b") return backspaced(cursor)
+  // `replace` clamps its end to the length, as `slice` does in JupyterLab's `processText`.
+  replace(cursor, cursor + token.length, token)
+  return cursor + token.length
 }
 
 /**

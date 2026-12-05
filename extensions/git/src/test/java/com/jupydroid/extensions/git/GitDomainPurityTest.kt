@@ -22,10 +22,14 @@ class GitDomainPurityTest {
       listOf("android.", "androidx.", "com.jupydroid.extensions.git.data", "com.jupydroid.extensions.git.ui")
     val offenders = sources.flatMap { source ->
       source.readLines()
-        .filter { line -> line.startsWith("import ") && forbidden.any { line.removePrefix("import ").startsWith(it) } }
+        .filter { line -> namesAForbiddenImport(line, forbidden) }
         .map { "${source.name}: $it" }
     }
 
     assertEquals(emptyList<String>(), offenders)
   }
+
+  /** Whether [line] imports one of [forbidden]'s packages; the aggregate is a level inside a filter (ADR-0188). */
+  private fun namesAForbiddenImport(line: String, forbidden: List<String>): Boolean =
+    line.startsWith("import ") && forbidden.any { line.removePrefix("import ").startsWith(it) }
 }

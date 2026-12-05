@@ -21,6 +21,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -151,6 +152,24 @@ class EditorCellActionTest {
     assertTrue(languageServer.formattingAsks.isEmpty())
     assertEquals("print(1) typed", viewModel.uiState.value.cells.single().source)
     assertTrue(viewModel.uiState.value.undoable.isEmpty())
+  }
+
+  /**
+   * The catch-up walks the model forward only when the field's text is actually ahead of it: an ask
+   * over text the model already holds must leave the notebook **clean**, or opening a menu on an
+   * untouched cell would mark the file as having unsaved changes.
+   */
+  @Test
+  fun cellAction_anAskOverTheModelsOwnText_leavesTheNotebookClean() = runTest {
+    val viewModel = loadedEditor(cells = listOf(codeCell))
+    val loaded = viewModel.uiState.value
+    assertFalse("a freshly loaded notebook starts clean", loaded.dirty)
+
+    viewModel.cellAction("c1", CellAction.FormatCell, CellEditorText("print(1)", TextRange(0)))
+    advanceUntilIdle()
+
+    val asked = viewModel.uiState.value
+    assertFalse("an ask alone must not mark the notebook dirty", asked.dirty)
   }
 
   /** An answer identical to the cell's own text is the formatter's no-op: nothing to apply. */

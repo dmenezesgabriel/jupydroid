@@ -32,7 +32,8 @@ class TerminalSelectionEndTest {
   fun aHandleDroppedOnItsOwnAnchorKeepsItsCell() {
     for (end in TerminalSelectionEnd.entries) {
       val anchor = end.anchorIn(selection, cell, topRow = 0)
-      val expected = if (end == TerminalSelectionEnd.START) TerminalCellPosition(3, 1) else TerminalCellPosition(5, 1)
+      val expected = TerminalCellPosition(3, 1).takeIf { end == TerminalSelectionEnd.START }
+        ?: TerminalCellPosition(5, 1)
       assertEquals(expected, end.cellUnder(anchor, cell, grid, topRow = 0))
     }
   }
@@ -51,6 +52,13 @@ class TerminalSelectionEndTest {
   fun theRowIsTheOneTheHandleHangsFrom() {
     assertEquals(2, TerminalSelectionEnd.END.cellUnder(Offset(60f, 60f), cell, grid, topRow = 0).row)
     assertEquals(-1, TerminalSelectionEnd.END.cellUnder(Offset(60f, 60f), cell, grid, topRow = -3).row)
+  }
+
+  /** Each end answers with its own half of a pair - the row it holds, the tag its handle carries. */
+  @Test
+  fun eachEndPicksItsOwnValue() {
+    assertEquals(1, TerminalSelectionEnd.START.pick(selection.startRow, selection.endRow))
+    assertEquals(5, TerminalSelectionEnd.END.pick(selection.startColumn, selection.endColumn))
   }
 
   @Test

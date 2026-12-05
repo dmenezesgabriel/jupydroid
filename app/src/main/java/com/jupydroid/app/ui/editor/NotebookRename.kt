@@ -82,13 +82,11 @@ class NotebookRename(
     position: LanguagePosition,
     newName: String,
   ): RenameAnswer {
-    val edits = languageServer.rename(document.space, synced.uri, position, newName).changes[synced.uri]
-    return when {
-      edits == null -> RenameAnswer.Refused(NO_RESULT)
-      else -> synced.cellSourcesAfterEdits(edits)
-        ?.let { RenameAnswer.Renamed(it, live.associate { cell -> cell.id to cell.source }) }
-        ?: RenameAnswer.Refused(NOT_APPLIED)
-    }
+    val changes = languageServer.rename(document.space, synced.uri, position, newName).changes
+    val edits = changes[synced.uri] ?: return RenameAnswer.Refused(NO_RESULT)
+    return synced.cellSourcesAfterEdits(edits)
+      ?.let { RenameAnswer.Renamed(it, live.associate { cell -> cell.id to cell.source }) }
+      ?: RenameAnswer.Refused(NOT_APPLIED)
   }
 
   private companion object {

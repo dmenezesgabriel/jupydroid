@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -56,46 +57,71 @@ internal fun KernelPickerDialog(
   // The `<select>`'s untouched answer: the marked row, or the first - the browser picks one
   // either way, so "Select" on a dialog nobody tapped still has an answer.
   var picked by remember(groups) { mutableStateOf(groups.initialPick()) }
+  val dismissLabel = kernelDisplayName.takeIf { noKernel } ?: "Cancel"
   MarginedAlertDialog(
     onDismissRequest = onDismiss,
     title = { Text("Select Kernel") },
     text = {
-      // The whole body is one lazy list, label included. The cap matters, not just laziness:
-      // a list whose content fits its own measure reports no scroll range, and items landing
-      // past the dialog's text-slot clip were rendered yet invisible to accessibility and
-      // unreachable by drag (kernel-picker-tablet tablet run). Bounded below the slot, the list
-      // scrolls for real and every row reaches the viewport.
-      LazyColumn(modifier = Modifier.heightIn(max = DIALOG_LIST_MAX).testTag(KERNEL_PICKER_LIST_TAG)) {
-        // `Select kernel for: "<name>"` - the label above the `<select>` (`:1873`).
-        item {
-          Text(
-            "Select kernel for: \"$notebookTitle\"",
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.padding(bottom = Spacing.sm),
-          )
-        }
-        groups.forEach { group ->
-          item {
-            Text(
-              group.label,
-              style = MaterialTheme.typography.labelMedium,
-              color = MaterialTheme.colorScheme.outline,
-              modifier = Modifier.padding(top = Spacing.sm, bottom = Spacing.xs),
-            )
-          }
-          group.options.forEach { option ->
-            item {
-              KernelPickRow(option = option, picked = option.choice == picked, onClick = { picked = option.choice })
-            }
-          }
-        }
-      }
+      KernelOptions(groups = groups, notebookTitle = notebookTitle, picked = picked, onPick = { picked = it })
     },
     confirmButton = { FocusRingTextButton(onClick = { onPick(picked) }) { Text("Select") } },
     dismissButton = {
-      FocusRingTextButton(onClick = onDismiss) { Text(if (noKernel) kernelDisplayName else "Cancel") }
+      FocusRingTextButton(onClick = onDismiss) { Text(dismissLabel) }
     },
   )
+}
+
+/**
+ * The `<select>`'s whole body, label included, as one lazy list.
+ *
+ * The cap matters, not just laziness: a list whose content fits its own measure reports no scroll
+ * range, and items landing past the dialog's text-slot clip were rendered yet invisible to
+ * accessibility and unreachable by drag (kernel-picker-tablet tablet run). Bounded below the slot,
+ * the list scrolls for real and every row reaches the viewport.
+ */
+@Composable
+private fun KernelOptions(
+  groups: List<KernelPickGroup>,
+  notebookTitle: String,
+  picked: KernelChoice?,
+  onPick: (KernelChoice?) -> Unit,
+) {
+  LazyColumn(modifier = Modifier.heightIn(max = DIALOG_LIST_MAX).testTag(KERNEL_PICKER_LIST_TAG)) {
+    // `Select kernel for: "<name>"` - the label above the `<select>` (`:1873`).
+    item {
+      Text(
+        "Select kernel for: \"$notebookTitle\"",
+        style = MaterialTheme.typography.bodyMedium,
+        modifier = Modifier.padding(bottom = Spacing.sm),
+      )
+    }
+    groups.forEach { group -> kernelGroup(group = group, picked = picked, onPick = onPick) }
+  }
+}
+
+/** One named group's heading and its radio rows, as lazy-list entries. */
+private fun LazyListScope.kernelGroup(group: KernelPickGroup, picked: KernelChoice?, onPick: (KernelChoice?) -> Unit) {
+  item {
+    Text(
+      group.label,
+      style = MaterialTheme.typography.labelMedium,
+      color = MaterialTheme.colorScheme.outline,
+      modifier = Modifier.padding(top = Spacing.sm, bottom = Spacing.xs),
+    )
+  }
+  val options = group.options
+  options.forEach { option -> kernelOption(option = option, picked = picked, onPick = onPick) }
+}
+
+/** One option as a lazy-list entry, selecting itself through [onPick]. */
+private fun LazyListScope.kernelOption(
+  option: KernelPickOption,
+  picked: KernelChoice?,
+  onPick: (KernelChoice?) -> Unit,
+) {
+  item {
+    KernelPickRow(option = option, picked = option.choice == picked, onClick = { onPick(option.choice) })
+  }
 }
 
 /**

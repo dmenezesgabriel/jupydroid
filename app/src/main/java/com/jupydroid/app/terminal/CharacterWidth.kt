@@ -19,17 +19,17 @@ package com.jupydroid.app.terminal
  */
 object CharacterWidth {
   /** The columns a code point occupies: 0, 1 or 2. */
-  fun of(codePoint: Int): Int = when {
-    isZeroWidthFormatOrControl(codePoint) -> 0
-    inTable(CharacterWidthRanges.ZERO_WIDTH, codePoint) -> 0
-    inTable(CharacterWidthRanges.WIDE_EASTASIAN, codePoint) -> 2
-    else -> 1
+  fun of(codePoint: Int): Int {
+    val zeroWidth = isZeroWidthFormatOrControl(codePoint) || inTable(CharacterWidthRanges.ZERO_WIDTH, codePoint)
+    if (zeroWidth) return 0
+    return WIDE.takeIf { inTable(CharacterWidthRanges.WIDE_EASTASIAN, codePoint) } ?: NARROW
   }
 
   /** The columns the code point starting at [index] of [chars] occupies, surrogate pairs included. */
   fun at(chars: CharArray, index: Int): Int {
     val first = chars[index]
-    return if (first.isHighSurrogate()) of(Character.toCodePoint(first, chars[index + 1])) else of(first.code)
+    if (first.isHighSurrogate()) return of(Character.toCodePoint(first, chars[index + 1]))
+    return of(first.code)
   }
 
   /**
@@ -42,7 +42,7 @@ object CharacterWidth {
     var count = 0
     var index = start
     while (index < end && index < chars.size) {
-      val step = if (chars[index].isHighSurrogate()) 2 else 1
+      val step = 2.takeIf { chars[index].isHighSurrogate() } ?: 1
       if (at(chars, index) <= 0) count++
       index += step
     }
@@ -50,6 +50,11 @@ object CharacterWidth {
   }
 
   private const val NUL = 0x0000
+
+  /** The two widths a printable code point can have. */
+  private const val NARROW = 1
+  private const val WIDE = 2
+
   private const val COMBINING_GRAPHEME_JOINER = 0x034F
   private const val LINE_SEPARATOR = 0x2028
   private const val PARAGRAPH_SEPARATOR = 0x2029
@@ -90,11 +95,12 @@ object CharacterWidth {
     var high = table.size / 2 - 1
     while (low <= high) {
       val middle = (low + high) / 2
-      when {
-        table[middle * 2 + 1] < codePoint -> low = middle + 1
-        table[middle * 2] > codePoint -> high = middle - 1
-        else -> return true
-      }
+      val below = table[middle * 2 + 1] < codePoint
+      val above = table[middle * 2] > codePoint
+      if (below) low = middle + 1
+      if (above) high = middle - 1
+      if (below || above) continue
+      return true
     }
     return false
   }

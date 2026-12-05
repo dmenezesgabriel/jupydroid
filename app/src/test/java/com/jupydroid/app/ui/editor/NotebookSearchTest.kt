@@ -8,6 +8,7 @@ import com.jupydroid.app.domain.model.StreamName
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -226,6 +227,19 @@ class NotebookSearchTest {
   }
 
   /**
+   * A cell a replace does not rewrite is handed back as the same object, not a copy - the
+   * identity is what keeps that cell skippable through recomposition.
+   */
+  @Test
+  fun aReplaceLeavesTheOtherCellsUntouched() {
+    val before = searchingFor("cat", "dog", code("a", "cat"), code("b", "cat = 2"))
+    val replaced = before.withCurrentMatchReplaced()
+
+    assertEquals("dog", replaced.sourceOf("a"))
+    assertSame(before.cells[1], replaced.cells[1])
+  }
+
+  /**
    * `for (matchIdx …) if (allMatches[matchIdx].position >= positionAfterReplacement)` - the cursor
    * goes **forward** from where the replacement ended, so replacing the first of two leaves the
    * second standing (`packages/codemirror/src/searchprovider.ts:360-380`).
@@ -288,6 +302,16 @@ class NotebookSearchTest {
     val undone = replaced.undoneCellOperation()
     assertEquals("cat cat", undone.sourceOf("a"))
     assertEquals("a cat", undone.sourceOf("b"))
+  }
+
+  /** The same identity rule for the cells a Replace All finds nothing in. */
+  @Test
+  fun replaceAllLeavesACellWithoutAMatchUntouched() {
+    val before = searchingFor("cat", "dog", code("a", "cat"), code("b", "dog"))
+    val replaced = before.withAllMatchesReplaced()
+
+    assertEquals("dog", replaced.sourceOf("a"))
+    assertSame(before.cells[1], replaced.cells[1])
   }
 
   @Test

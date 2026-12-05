@@ -55,12 +55,20 @@ internal fun Modifier.diagnosticTaps(
   if (diagnostics.isEmpty()) return this
   return pointerInput(diagnostics, layout) {
     val minWidthPx = TAP_TARGET_WIDTH.toPx()
-    awaitEachGesture {
-      val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-      if (!awaitTapRelease(down) || layout == null) return@awaitEachGesture
-      diagnosticLineAt(diagnosticSpanRects(diagnostics, layout), down.position, minWidthPx)?.let(onTap)
-    }
+    awaitEachGesture { tapDiagnostic(diagnostics, layout, minWidthPx, onTap) }
   }
+}
+
+/** One tap: the finding under it is reported, a scroll or a hold is not. */
+private suspend fun AwaitPointerEventScope.tapDiagnostic(
+  diagnostics: List<CellDiagnostic>,
+  layout: TextLayoutResult?,
+  minWidthPx: Float,
+  onTap: (line: Int) -> Unit,
+) {
+  val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+  if (!awaitTapRelease(down) || layout == null) return
+  diagnosticLineAt(diagnosticSpanRects(diagnostics, layout), down.position, minWidthPx)?.let(onTap)
 }
 
 /** Whether [down] ends as a tap: released within the touch slop, before the long-press timeout. */

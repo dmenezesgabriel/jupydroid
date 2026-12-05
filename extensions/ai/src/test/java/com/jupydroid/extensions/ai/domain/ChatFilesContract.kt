@@ -3,7 +3,6 @@ package com.jupydroid.extensions.ai.domain
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -59,8 +58,9 @@ abstract class ChatFilesContract {
   fun renamingOntoAChatThatExistsFailsAndKeepsBoth() = runBlocking {
     val files = chatFiles(listOf("untitled.chat", "notes.chat"))
 
-    assertThrows(ChatFilesException::class.java) { runBlocking { files.rename(ChatFile("untitled.chat"), "notes") } }
+    val failure = runCatching { files.rename(ChatFile("untitled.chat"), "notes") }.exceptionOrNull()
 
+    assertTrue("$failure", failure is ChatFilesException)
     assertEquals(setOf("untitled.chat", "notes.chat"), files.list().map(ChatFile::path).toSet())
   }
 
@@ -78,8 +78,9 @@ abstract class ChatFilesContract {
   fun deletingAChatThatIsGoneFailsAndKeepsTheOthers() = runBlocking {
     val files = chatFiles(listOf("untitled.chat"))
 
-    assertThrows(ChatFilesException::class.java) { runBlocking { files.delete(ChatFile("notes.chat")) } }
+    val failure = runCatching { files.delete(ChatFile("notes.chat")) }.exceptionOrNull()
 
+    assertTrue("$failure", failure is ChatFilesException)
     assertEquals(listOf(ChatFile("untitled.chat")), files.list())
   }
 }

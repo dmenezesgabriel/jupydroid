@@ -87,7 +87,11 @@ class OkHttpRemoteImageReaderTest : RemoteImageReaderContract() {
       val response = MockResponse.Builder().code(200).addHeader("Content-Type", "image/png")
         .addHeader("Cache-Control", "max-age=60")
       val body = Buffer().write(bytes)
-      return (if (path == CHUNKED_PATH) response.chunkedBody(body, CHUNK_BYTES) else response.body(body)).build()
+      val builder = when (path == CHUNKED_PATH) {
+        true -> response.chunkedBody(body, CHUNK_BYTES)
+        false -> response.body(body)
+      }
+      return builder.build()
     }
   }
 

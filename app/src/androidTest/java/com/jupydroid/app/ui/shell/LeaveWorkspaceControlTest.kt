@@ -20,7 +20,7 @@ import com.jupydroid.app.data.fake.FakeWorkspaceFiles
 import com.jupydroid.app.data.fake.FakeWorkspaceRepository
 import com.jupydroid.app.domain.model.BASE_SPACE
 import com.jupydroid.app.mainAreaTabs
-import com.jupydroid.app.theme.JupydroidTheme
+import com.jupydroid.app.ui.setThemedContent
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -41,25 +41,23 @@ class LeaveWorkspaceControlTest {
 
   private fun strip(twoPane: Boolean, vararg entries: NavKey) {
     backStack.addAll(entries)
-    compose.setContent {
-      JupydroidTheme {
-        val tabs = backStack.mainAreaTabs()
-        val gate = rememberMainAreaCloseGate(backStack, tabs, open, paths)
-        TabbedDocumentPane(
-          backStack = backStack,
-          openDocuments = open,
-          openDocumentPaths = paths,
-          tabs = tabs,
-          liveTabTitles = emptyMap(),
-          workspaceRepository = FakeWorkspaceRepository(),
-          workspaceFiles = FakeWorkspaceFiles(),
-          twoPane = twoPane,
-          onCloseTab = gate.closeTab,
-          onOpenDocument = {},
-          documentCheckpoints = FakeDocumentCheckpoints(),
-          onLeaveWorkspace = gate.leaveWorkspace,
-        ) { Text("the document") }
-      }
+    compose.setThemedContent {
+      val tabs = backStack.mainAreaTabs()
+      val gate = rememberMainAreaCloseGate(backStack, tabs, open, paths)
+      TabbedDocumentPane(
+        backStack = backStack,
+        openDocuments = open,
+        openDocumentPaths = paths,
+        tabs = tabs,
+        liveTabTitles = emptyMap(),
+        workspaceRepository = FakeWorkspaceRepository(),
+        workspaceFiles = FakeWorkspaceFiles(),
+        twoPane = twoPane,
+        onCloseTab = gate.closeTab,
+        onOpenDocument = {},
+        documentCheckpoints = FakeDocumentCheckpoints(),
+        onLeaveWorkspace = gate.leaveWorkspace,
+      ) { Text("the document") }
     }
   }
 

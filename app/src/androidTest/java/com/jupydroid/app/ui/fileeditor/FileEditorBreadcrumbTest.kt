@@ -12,7 +12,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jupydroid.app.data.disk.DiskWorkspaceFiles
 import com.jupydroid.app.data.disk.DiskWorkspaceRepository
 import com.jupydroid.app.data.fake.FakeEditorSettingsRepository
-import com.jupydroid.app.theme.JupydroidTheme
+import com.jupydroid.app.ui.setThemedContent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -74,18 +74,16 @@ class FileEditorBreadcrumbTest {
 
   private fun open(path: String) {
     File(temp.root, path).apply { parentFile?.mkdirs() }.writeText("value\n")
-    compose.setContent {
-      JupydroidTheme {
-        FileEditorScreen(
-          path = path,
-          workspaceRepository = DiskWorkspaceRepository(temp.root),
-          workspaceFiles = DiskWorkspaceFiles(temp.root),
-          applicationScope = scope,
-          editorSettingsRepository = FakeEditorSettingsRepository(),
-          onBack = {},
-          onGoToFolder = { browsedTo += it },
-        )
-      }
+    compose.setThemedContent {
+      FileEditorScreen(
+        path = path,
+        workspaceRepository = DiskWorkspaceRepository(temp.root),
+        workspaceFiles = DiskWorkspaceFiles(temp.root),
+        applicationScope = scope,
+        editorSettingsRepository = FakeEditorSettingsRepository(),
+        onBack = {},
+        onGoToFolder = { browsedTo += it },
+      )
     }
     compose.waitUntil(LOAD_TIMEOUT_MILLIS) {
       compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty()

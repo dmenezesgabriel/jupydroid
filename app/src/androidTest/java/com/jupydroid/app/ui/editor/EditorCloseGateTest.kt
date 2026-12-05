@@ -175,7 +175,7 @@ class EditorCloseGateTest {
         editorSettings = FakeEditorSettingsRepository(EditorSettings(autosaveEnabled = false)),
         openDocuments = open,
       )
-    compose.setContent { EditorScreenUnderTest(viewModel) }
+    compose.setContent { EditorScreenUnderTest(viewModel, onBack = { left += 1 }) }
     compose.waitUntil(LOAD_TIMEOUT_MILLIS) { viewModel.uiState.value.cells.isNotEmpty() }
   }
 
@@ -185,7 +185,11 @@ class EditorCloseGateTest {
    * reaches `closeTab` exactly as it does in `MainNavigation`.
    */
   @Composable
-  private fun EditorScreenUnderTest(viewModel: EditorViewModel) {
+  private fun EditorScreenUnderTest(
+    viewModel: EditorViewModel,
+    onBack: () -> Unit,
+    onGoToFolder: (String) -> Unit = {},
+  ) {
     JupydroidTheme {
       val order = remember { mutableStateListOf<NavKey>() }
       val tabs = backStack.mainAreaTabs().orderedAsOpened(order)
@@ -225,8 +229,8 @@ class EditorCloseGateTest {
           notebookCells = OpenNotebookCells(),
           onShowDebugger = null,
           twoPane = false,
-          onGoToFolder = {},
-          onBack = { left += 1 },
+          onGoToFolder = onGoToFolder,
+          onBack = onBack,
           viewModel = viewModel,
         )
       }

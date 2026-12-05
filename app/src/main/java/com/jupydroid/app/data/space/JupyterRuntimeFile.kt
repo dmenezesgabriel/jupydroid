@@ -15,6 +15,10 @@ import java.io.File
  * `--ServerApp.port=0` so the OS picks a free port, which avoids both a hardcoded
  * port and the race in picking one ourselves and hoping it is still free by the time
  * the server binds. The server then reports what it actually bound.
+ *
+ * **A parsed file is a port announcement, never readiness**: `ServerApp.start_app` writes it before
+ * the event loop starts and before the extension start hooks return, so the port can be listening
+ * and unserved for seconds. Wait on an answered request ([ServingProbe], ADR-0193).
  */
 @Serializable
 data class JupyterRuntimeFile(

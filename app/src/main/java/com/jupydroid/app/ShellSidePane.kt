@@ -125,95 +125,37 @@ fun ShellSidePane(
   // began at x662 with no column between them.
   // Only beside two panes, because at one pane
   // this pane *is* the window and its trailing edge is the screen's.
-  val separated = if (twoPane) Modifier.trailingBorder(chromePalette.sideBarBorder) else Modifier
+  val separated = when (twoPane) {
+    true -> Modifier.trailingBorder(chromePalette.sideBarBorder)
+    false -> Modifier
+  }
   Column(modifier = Modifier.fillMaxSize().then(separated)) {
     Box(modifier = Modifier.weight(1f).then(panelInsets(hasBar = !twoPane))) {
-      // The side area draws **one** panel, which is the reference's own arrangement:
-      // `SideBarHandler._onCurrentChanged` hides the outgoing widget and shows the incoming one
-      // (`packages/application/src/shell.ts:2630-2643`). The collapsed branch draws nothing here
-      // and the caller's directive has already dropped this pane, so it is unreachable - a one-pane
-      // window has no side area to collapse, and `SidePanel.showingAtOnePane` never answers null.
-      val contributed = (showingPanel as? ShownPanel.Contributed)
-        ?.let { shown -> appContainer.sidePanelContributions.find { it.id == shown.id } }
-      if (contributed != null) {
-        ContributedSidePanel(
-          contributed,
-          rememberContributionHost(appContainer, spacePorts, browsedDirectory, notebookCells, openDocument),
-        )
-      }
-      when ((showingPanel as? ShownPanel.Shell)?.panel) {
-        SidePanel.TABLE_OF_CONTENTS -> TableOfContentsSidePanel(outline = outline.current)
-        SidePanel.DEBUGGER -> DebuggerSidePanel(
-          stack = debugStack.current,
-          onExpand = debugStack::expand,
-          onSelectFrame = debugStack::selectFrame,
-          onEvaluate = debugStack::evaluate,
-        )
-        SidePanel.RUNNING ->
-          RunningSidePanel(
-            kernelSessions = spacePorts.kernelSessions,
-            terminalGateway = spacePorts.terminalGateway,
-            openTabs = openTabs,
-            onActivateTab = onActivateTab,
-            onCloseTab = onCloseTab,
-            saveAllEnabled = saveAllEnabled,
-            onSaveAllTabs = onSaveAllTabs,
-            onOpenSession = onOpenSession,
-            onOpenTerminal = onOpenTerminal,
-            documentContributions = appContainer.documentContributions,
-          )
-        SidePanel.ENVIRONMENTS ->
-          EnvironmentsSidePanel(
-            spaceEnvironments = appContainer.spaceEnvironments,
-            spaceEnvironmentCreation = appContainer.spaceEnvironmentCreation,
-            spaceKernelRegistration = appContainer.spaceKernelRegistration,
-            workspaceRepository = spacePorts.workspaceRepository,
-            spaceId = spacePorts.space.id,
-          )
-        SidePanel.SEARCH ->
-          SearchSidePanel(
-            searcher = spacePorts.workspaceSearcher,
-            // Built here and not in `AppContainer`, because the registry it needs is the shell's
-            // own state rather than a process-wide implementation: `openDocuments` is remembered by
-            // this composition and a container outlives every one of them.
-            replace = remember(spacePorts) {
-              WorkspaceReplace(openDocuments, spacePorts.notebookRepository, spacePorts.workspaceRepository)
-            },
-            // The path is what opens a document, exactly as the browser's own rows hand one up -
-            // `docmanager:open` decides the editor from the path and nothing else. The match
-            // travels beside it, because `openEditor` takes a `selection` as well as a resource
-            // (`searchView.ts:2245-2256`) and the panel is the only thing that knows which result
-            // was tapped.
-            onOpenMatch = { file, match ->
-              onRevealMatch(match)
-              openDocument(file.path)
-            },
-          )
-        null -> Unit
-        SidePanel.FILES ->
-          ExplorerScreen(
-            workspaceRepository = spacePorts.workspaceRepository,
-            workspaceFiles = spacePorts.workspaceFiles,
-            notebookRepository = spacePorts.notebookRepository,
-            kernelSpecs = spacePorts.kernelSpecs,
-            space = spacePorts.space,
-            recentDocuments = spacePorts.recentDocuments,
-            explorerSettings = appContainer.explorerSettings,
-            // The entry's path *is* the notebook's id - `Contents.IModel.path`, suffix included -
-            // so there is nothing to translate. It briefly was not, and the suffix went on twice:
-            // `Nested.ipynb.ipynb` opened nothing.
-            onOpenFile = { file -> openDocument(file.path) },
-            onOpenRecent = openDocument,
-            openDocumentPath = openDocumentPath,
-            browseRequest = browseRequest,
-            onBrowseRequestHandled = onBrowseRequestHandled,
-            onBrowsedDirectory = onBrowsedDirectory,
-            // No arrow at all: this is the first screen now, so there is nowhere to go back *to*.
-            // Back still climbs the workspace while there is a parent - `filebrowser:go-up` - and
-            // at the root it leaves the app, which is what nothing swallowing it means.
-            onBack = null,
-          )
-      }
+      PanelContent(
+        PanelSources(
+          showingPanel = showingPanel,
+          appContainer = appContainer,
+          spacePorts = spacePorts,
+          outline = outline,
+          debugStack = debugStack,
+          notebookCells = notebookCells,
+          openDocuments = openDocuments,
+          openDocument = openDocument,
+          openDocumentPath = openDocumentPath,
+          openTabs = openTabs,
+          onActivateTab = onActivateTab,
+          onCloseTab = onCloseTab,
+          saveAllEnabled = saveAllEnabled,
+          onSaveAllTabs = onSaveAllTabs,
+          onOpenSession = onOpenSession,
+          onOpenTerminal = onOpenTerminal,
+          browseRequest = browseRequest,
+          onBrowseRequestHandled = onBrowseRequestHandled,
+          onRevealMatch = onRevealMatch,
+          onBrowsedDirectory = onBrowsedDirectory,
+          browsedDirectory = browsedDirectory,
+        ),
+      )
     }
     // **The bar is drawn here and nowhere else**, which is what keeps it off an open document: in
     // one window `NavDisplay` composes only the top entry, so a bar spelled beside it would sit
@@ -246,5 +188,150 @@ fun ShellSidePane(
  * new place. Consumed only where a bar is drawn: with none, the panel really is the window's foot.
  */
 @Composable
-private fun panelInsets(hasBar: Boolean): Modifier =
-  if (hasBar) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier
+private fun panelInsets(hasBar: Boolean): Modifier = when (hasBar) {
+  true -> Modifier.consumeWindowInsets(WindowInsets.navigationBars)
+  false -> Modifier
+}
+
+/** What the panel dispatch reads: the pane choice, the entered Space and the shell's callbacks. */
+private data class PanelSources(
+  val showingPanel: ShownPanel?,
+  val appContainer: AppContainer,
+  val spacePorts: EnteredSpacePorts,
+  val outline: OpenDocumentOutline,
+  val debugStack: OpenDebugStack,
+  val notebookCells: OpenNotebookCells,
+  val openDocuments: OpenDocuments,
+  val openDocument: (String) -> Unit,
+  val openDocumentPath: String?,
+  val openTabs: List<RunningTab>,
+  val onActivateTab: (NavKey) -> Unit,
+  val onCloseTab: (NavKey) -> Unit,
+  val saveAllEnabled: Boolean,
+  val onSaveAllTabs: () -> Unit,
+  val onOpenSession: (KernelSessionModel) -> Unit,
+  val onOpenTerminal: (TerminalSession) -> Unit,
+  val browseRequest: String?,
+  val onBrowseRequestHandled: () -> Unit,
+  val onRevealMatch: (MatchedLine) -> Unit,
+  val onBrowsedDirectory: (String) -> Unit,
+  val browsedDirectory: String,
+)
+
+/**
+ * The side area draws **one** panel, which is the reference's own arrangement:
+ * `SideBarHandler._onCurrentChanged` hides the outgoing widget and shows the incoming one
+ * (`packages/application/src/shell.ts:2630-2643`). The collapsed branch draws nothing here
+ * and the caller's directive has already dropped this pane, so it is unreachable - a one-pane
+ * window has no side area to collapse, and `SidePanel.showingAtOnePane` never answers null.
+ *
+ * Its own composable so the dispatch sits at the first level: under `ShellSidePane`'s column and
+ * box lambdas the `when` was the third.
+ */
+@Composable
+private fun PanelContent(sources: PanelSources) {
+  val container = sources.appContainer
+  val ports = sources.spacePorts
+  val outline = sources.outline
+  val debugStack = sources.debugStack
+  val contributions = container.sidePanelContributions
+  val space = ports.space
+  val contributed = (sources.showingPanel as? ShownPanel.Contributed)
+    ?.let { shown -> contributions.find { it.id == shown.id } }
+  if (contributed != null) {
+    ContributedSidePanel(
+      contributed,
+      rememberContributionHost(container, ports, sources.browsedDirectory, sources.notebookCells, sources.openDocument),
+    )
+    return
+  }
+  when ((sources.showingPanel as? ShownPanel.Shell)?.panel) {
+    SidePanel.TABLE_OF_CONTENTS -> TableOfContentsSidePanel(outline = outline.current)
+    SidePanel.DEBUGGER -> DebuggerSidePanel(
+      stack = debugStack.current,
+      onExpand = debugStack::expand,
+      onSelectFrame = debugStack::selectFrame,
+      onEvaluate = debugStack::evaluate,
+    )
+    SidePanel.RUNNING ->
+      RunningSidePanel(
+        kernelSessions = ports.kernelSessions,
+        terminalGateway = ports.terminalGateway,
+        openTabs = sources.openTabs,
+        onActivateTab = sources.onActivateTab,
+        onCloseTab = sources.onCloseTab,
+        saveAllEnabled = sources.saveAllEnabled,
+        onSaveAllTabs = sources.onSaveAllTabs,
+        onOpenSession = sources.onOpenSession,
+        onOpenTerminal = sources.onOpenTerminal,
+        documentContributions = container.documentContributions,
+      )
+    SidePanel.ENVIRONMENTS ->
+      EnvironmentsSidePanel(
+        spaceEnvironments = container.spaceEnvironments,
+        spaceEnvironmentCreation = container.spaceEnvironmentCreation,
+        spaceKernelRegistration = container.spaceKernelRegistration,
+        workspaceRepository = ports.workspaceRepository,
+        spaceId = space.id,
+      )
+    SidePanel.SEARCH -> SearchPanel(sources)
+    null -> Unit
+    SidePanel.FILES -> FilesPanel(sources)
+  }
+}
+
+@Composable
+private fun SearchPanel(sources: PanelSources) {
+  val ports = sources.spacePorts
+  val openDocuments = sources.openDocuments
+  // Built here and not in `AppContainer`, because the registry it needs is the shell's
+  // own state rather than a process-wide implementation: `openDocuments` is remembered by
+  // this composition and a container outlives every one of them.
+  val replace = remember(ports) {
+    WorkspaceReplace(openDocuments, ports.notebookRepository, ports.workspaceRepository)
+  }
+  val reveal = sources.onRevealMatch
+  val openDocument = sources.openDocument
+  SearchSidePanel(
+    searcher = ports.workspaceSearcher,
+    replace = replace,
+    // The path is what opens a document, exactly as the browser's own rows hand one up -
+    // `docmanager:open` decides the editor from the path and nothing else. The match
+    // travels beside it, because `openEditor` takes a `selection` as well as a resource
+    // (`searchView.ts:2245-2256`) and the panel is the only thing that knows which result
+    // was tapped.
+    onOpenMatch = { file, match ->
+      reveal(match)
+      openDocument(file.path)
+    },
+  )
+}
+
+@Composable
+private fun FilesPanel(sources: PanelSources) {
+  val ports = sources.spacePorts
+  val container = sources.appContainer
+  val openDocument = sources.openDocument
+  ExplorerScreen(
+    workspaceRepository = ports.workspaceRepository,
+    workspaceFiles = ports.workspaceFiles,
+    notebookRepository = ports.notebookRepository,
+    kernelSpecs = ports.kernelSpecs,
+    space = ports.space,
+    recentDocuments = ports.recentDocuments,
+    explorerSettings = container.explorerSettings,
+    // The entry's path *is* the notebook's id - `Contents.IModel.path`, suffix included -
+    // so there is nothing to translate. It briefly was not, and the suffix went on twice:
+    // `Nested.ipynb.ipynb` opened nothing.
+    onOpenFile = { file -> openDocument(file.path) },
+    onOpenRecent = openDocument,
+    openDocumentPath = sources.openDocumentPath,
+    browseRequest = sources.browseRequest,
+    onBrowseRequestHandled = sources.onBrowseRequestHandled,
+    onBrowsedDirectory = sources.onBrowsedDirectory,
+    // No arrow at all: this is the first screen now, so there is nowhere to go back *to*.
+    // Back still climbs the workspace while there is a parent - `filebrowser:go-up` - and
+    // at the root it leaves the app, which is what nothing swallowing it means.
+    onBack = null,
+  )
+}

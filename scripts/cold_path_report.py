@@ -34,7 +34,10 @@ DISPLAYED = re.compile(
     r"Displayed com\.jupydroid\.app/\.MainActivity.*\+(\d+)s(\d+)ms|"
     r"Displayed com\.jupydroid\.app/\.MainActivity.*\+(\d+)ms"
 )
-STAGE_JSON = re.compile(r"JupydroidSpace\( *\d+\): (\{.*\})")
+#: `adb logcat -d`'s default threadtime writes the pid in its own column and ends the tag with a
+#: colon (`11-30 12:49:56.347 31166 31186 I JupydroidSpace: {...}`); maestro's brief format carries
+#: it in parentheses (`I/JupydroidSpace( 3796): {...}`). The same stage arrives in either shape.
+STAGE_JSON = re.compile(r"JupydroidSpace(?:\( *\d+\))?: (\{.*\})")
 
 #: The order a healthy run reaches them - the table's row order, so a stage that showed up early
 #: or late stands out rather than silently sorting itself.

@@ -9,6 +9,8 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -40,10 +42,17 @@ class DiskRecentDocumentsRepository(
   /**
    * Published only after [file] has written, so the flow repeats what the file holds: a write the
    * filesystem refuses must not broadcast a list the next launch never kept. `recordOpening`
-   * writes twice per document tap and the stack's opens race freely, which [file]'s one lock
-   * serialises.
+   * writes twice per document tap and the stack's opens race freely, so the list a record starts
+   * from and the list it publishes are one [writeMutex] step.
    */
   private val recents = MutableStateFlow(file.read(spaceId).filter { stillThere(it) })
+
+  /**
+   * One read-modify-publish at a time, the shape [DiskEditorSettingsRepository] gives its own
+   * writes. [file]'s lock ends when its write does, so publishing after it lets a second record
+   * read the list before the first published it and write the first's entry away.
+   */
+  private val writeMutex = Mutex()
 
   override fun observeRecents(): Flow<List<RecentDocument>> = recents
 
@@ -58,11 +67,11 @@ class DiskRecentDocumentsRepository(
     if (!isInsideTheWorkspace(document)) return@withContext
     // From the published list rather than the stored one, which still holds what the launch found
     // gone. Only this Space's repository writes its entries, so the two differ by that alone.
-    recents.value = file.update(spaceId) { recents.value.withMostRecent(document) }
+    publish { recents.value.withMostRecent(document) }
   }
 
   override suspend fun clear() = withContext(ioDispatcher) {
-    recents.value = file.update(spaceId) { emptyList() }
+    publish { emptyList() }
   }
 
   /**
@@ -73,7 +82,15 @@ class DiskRecentDocumentsRepository(
    * healthy list costs one `lstat` per entry and touches no disk.
    */
   override suspend fun revalidate() = withContext(ioDispatcher) {
-    recents.value = file.update(spaceId) { stored -> stored.filter { stillThere(it) } }
+    publish { stored -> stored.filter(::stillThere) }
+  }
+
+  /**
+   * One read-modify-publish step: the list [transform] starts from is the one this repository
+   * publishes, so both move under [writeMutex] or a concurrent record writes one of them away.
+   */
+  private suspend fun publish(transform: (List<RecentDocument>) -> List<RecentDocument>) {
+    writeMutex.withLock { recents.value = file.update(spaceId, transform) }
   }
 
   /**

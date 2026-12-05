@@ -36,7 +36,7 @@ import com.jupydroid.app.data.fake.FakeWorkspaceRepository
 import com.jupydroid.app.domain.model.BASE_SPACE
 import com.jupydroid.app.mainAreaTabs
 import com.jupydroid.app.orderedAsOpened
-import com.jupydroid.app.theme.JupydroidTheme
+import com.jupydroid.app.ui.setThemedContent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -87,21 +87,19 @@ class TabbedDocumentPaneInsetsTest {
     val backStack = mutableStateListOf<NavKey>(Explorer(BASE_SPACE.id), Editor("a.ipynb"))
     val open = OpenDocuments()
     val paths = mutableStateMapOf<NavKey, String>()
-    compose.setContent {
-      JupydroidTheme {
-        val order = remember { mutableStateListOf<NavKey>() }
-        val tabs = backStack.mainAreaTabs().orderedAsOpened(order)
-        LaunchedEffect(tabs) {
-          order.clear()
-          order.addAll(tabs)
-        }
-        val closeTab = rememberMainAreaCloseGate(backStack, tabs, open, paths).closeTab
-        TabbedDocumentPane(
-          backStack, open, paths, tabs, emptyMap(), FakeWorkspaceRepository(), FakeWorkspaceFiles(),
-          twoPane = true, closeTab, onOpenDocument = {}, documentCheckpoints = FakeDocumentCheckpoints(),
-          content = { document() },
-        )
+    compose.setThemedContent {
+      val order = remember { mutableStateListOf<NavKey>() }
+      val tabs = backStack.mainAreaTabs().orderedAsOpened(order)
+      LaunchedEffect(tabs) {
+        order.clear()
+        order.addAll(tabs)
       }
+      val closeTab = rememberMainAreaCloseGate(backStack, tabs, open, paths).closeTab
+      TabbedDocumentPane(
+        backStack, open, paths, tabs, emptyMap(), FakeWorkspaceRepository(), FakeWorkspaceFiles(),
+        twoPane = true, closeTab, onOpenDocument = {}, documentCheckpoints = FakeDocumentCheckpoints(),
+        content = { document() },
+      )
     }
     dispatchAStatusBar()
   }

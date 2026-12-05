@@ -31,25 +31,52 @@ private class ShellScan(private val source: String) {
 
   private fun step() {
     val ch = source[at]
-    when {
-      // A backslash takes the next character with it, so `\$HOME` expands nothing.
-      ch == '\\' -> at = minOf(at + 2, source.length)
-      ch == '\'' || ch == '`' -> quoted(ch)
-      ch == '"' -> doubleQuoted()
-      ch == '#' && atWordStart() -> comment()
-      ch == '$' -> expansion()
-      ch.isShellWordChar() -> word()
-      else -> at++
+    if (ch == '\\') {
+      at = minOf(at + 2, source.length)
+      return
     }
+    if (ch == '$') {
+      expansion()
+      return
+    }
+    scanningFrom(ch)
   }
 
-  /** Bash reads `a#b` as one word: `#` opens a comment only where a word could begin. */
-  private fun atWordStart(): Boolean = at == 0 || source[at - 1].isWhitespace() || source[at - 1] in WORD_BREAKS
+  /**
+   * The rest of [step]'s dispatch, split at the return cap rather than into three policies: a
+   * quote is scanned whole, and anything else is a word or a lone character.
+   */
+  private fun scanningFrom(ch: Char) {
+    if (ch == '\'' || ch == '`') {
+      quoted(ch)
+      return
+    }
+    if (ch == '"') {
+      doubleQuoted()
+      return
+    }
+    punctuationOrWord(ch)
+  }
+
+  /** A comment where a word could begin, a word where one can, and a lone character otherwise. */
+  private fun punctuationOrWord(ch: Char) {
+    // Bash reads `a#b` as one word: `#` opens a comment only where a word could begin.
+    val atWordStart = at == 0 || source[at - 1].isWhitespace() || source[at - 1] in WORD_BREAKS
+    if (ch == '#' && atWordStart) {
+      comment()
+      return
+    }
+    if (ch.isShellWordChar()) {
+      word()
+      return
+    }
+    at++
+  }
 
   /** `'…'` and `` `…` `` to their closing mark, or to the end; neither colours what is inside. */
   private fun quoted(mark: Char) {
     val close = source.indexOf(mark, at + 1)
-    val end = if (close < 0) source.length else close + 1
+    val end = (close + 1).takeIf { close >= 0 } ?: source.length
     add(at, end, SyntaxKind.STRING)
     at = end
   }
@@ -59,13 +86,14 @@ private class ShellScan(private val source: String) {
     var segment = at
     at++
     while (at < source.length && source[at] != '"') {
-      if (source[at] == '$' && at + 1 < source.length && source[at + 1].opensExpansion()) {
-        add(segment, at, SyntaxKind.STRING)
-        expansion()
-        segment = at
-      } else {
-        at = minOf(at + if (source[at] == '\\') 2 else 1, source.length)
+      val expansionHere = source[at] == '$' && at + 1 < source.length && source[at + 1].opensExpansion()
+      if (!expansionHere) {
+        at = minOf(at + escapedStep(source[at]), source.length)
+        continue
       }
+      add(segment, at, SyntaxKind.STRING)
+      expansion()
+      segment = at
     }
     at = minOf(at + 1, source.length)
     add(segment, at, SyntaxKind.STRING)
@@ -73,7 +101,7 @@ private class ShellScan(private val source: String) {
 
   private fun comment() {
     val newline = source.indexOf('\n', at)
-    val end = if (newline < 0) source.length else newline
+    val end = newline.takeIf { it >= 0 } ?: source.length
     add(at, end, SyntaxKind.COMMENT)
     at = end
   }
@@ -83,11 +111,14 @@ private class ShellScan(private val source: String) {
     val start = at
     at++
     val next = source.getOrNull(at)
-    at = when {
-      next == '{' -> source.indexOf('}', at).let { if (it < 0) source.length else it + 1 }
-      next != null && (next.isDigit() || next in SPECIAL_PARAMETERS) -> at + 1
-      else -> skipWhile(at) { it.isLetterOrDigit() || it == '_' }
+    if (next == '{') {
+      val close = source.indexOf('}', at)
+      at = (close + 1).takeIf { close >= 0 } ?: source.length
+      add(start, at, SyntaxKind.VARIABLE)
+      return
     }
+    val special = next != null && (next.isDigit() || next in SPECIAL_PARAMETERS)
+    at = (at + 1).takeIf { special } ?: skipWhile(at) { it.isLetterOrDigit() || it == '_' }
     add(start, at, SyntaxKind.VARIABLE)
   }
 
@@ -96,13 +127,12 @@ private class ShellScan(private val source: String) {
     val start = at
     at = skipWhile(at) { it.isShellWordChar() }
     val text = source.substring(start, at)
-    val kind = when {
-      source.getOrNull(at) == '=' && ASSIGNABLE.matches(text) -> SyntaxKind.VARIABLE
-      text.all { it.isDigit() } -> SyntaxKind.NUMBER
-      text in KEYWORDS -> SyntaxKind.KEYWORD
-      text in COMMANDS -> SyntaxKind.FUNCTION
-      else -> return
-    }
+    val assignable = source.getOrNull(at) == '=' && ASSIGNABLE.matches(text)
+    val kind = SyntaxKind.VARIABLE.takeIf { assignable }
+      ?: SyntaxKind.NUMBER.takeIf { text.all { char -> char.isDigit() } }
+      ?: SyntaxKind.KEYWORD.takeIf { text in KEYWORDS }
+      ?: SyntaxKind.FUNCTION.takeIf { text in COMMANDS }
+      ?: return
     add(start, at, kind)
   }
 
@@ -137,6 +167,9 @@ private val KEYWORDS = setOf(
   "if", "then", "do", "else", "elif", "while", "until", "for", "in", "esac", "fi", "fin", "fil",
   "done", "exit", "set", "unset", "export", "function", "case", "true", "false",
 )
+
+/** How far one character moves the scan inside a double-quoted string: a backslash skips its pair. */
+private fun escapedStep(character: Char): Int = 2.takeIf { character == '\\' } ?: 1
 
 /** The reference's `commonCommands`, verbatim. */
 private val COMMANDS = setOf(

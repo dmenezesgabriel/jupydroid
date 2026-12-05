@@ -45,9 +45,11 @@ appId: com.jupydroid.app
 # The notebook's own bar is up, and the search action is on it rather than buried in View.
 - assertVisible: "Find in notebook"
 - tapOn: "Find in notebook"
-# The bar has been replaced: the box is up, the notebook's own controls are not.
+# The bar has been replaced: the box is up, and the notebook bar's own search action is gone.
+# The way back to the file list is the tab strip's Up control, not this bar's - see
+# `app/src/main/java/com/jupydroid/app/ui/shell/MainAreaTabStrip.kt` - so it stays either way.
 - assertVisible: "Find"
-- assertNotVisible: "Back to files"
+- assertNotVisible: "Find in notebook"
 # Nothing typed, nothing found - `-/-` (`packages/documentsearch/src/searchview.tsx:345-351`).
 - assertVisible: "Matches -/-"
 - takeScreenshot: 02-the-find-bar-with-nothing-typed
@@ -63,6 +65,6 @@ appId: com.jupydroid.app
 # `documentsearch:end` - the bar goes and the notebook's own comes back.
 - tapOn: "Close search"
 - assertNotVisible: "Find"
-- assertVisible: "Back to files"
+- assertVisible: "Find in notebook"
 - assertVisible: "Velocity = 0"
 - takeScreenshot: 05-the-notebooks-own-bar-is-back

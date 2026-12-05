@@ -1,6 +1,7 @@
 package com.jupydroid.app.ui.editor
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.assertIsDisplayed
@@ -181,16 +182,7 @@ class CellHeaderTest {
    */
   @Test
   fun everyCodePromptInOneFrameStartsAtTheSameX() {
-    compose.setContent {
-      DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(COMPACT)) {
-        Column {
-          CellHeader(PROSE_CELL, null, execution = null, canPaste = false, mark = null, {}, {}, {}, {})
-          CellHeader(CODE_CELL, 1, execution = null, canPaste = false, mark = null, {}, {}, {}, {})
-          CellHeader(HEADING_CELL, null, execution = null, canPaste = false, mark = null, {}, {}, {}, {})
-          CellHeader(CODE_CELL, 12, execution = null, canPaste = false, mark = null, {}, {}, {}, {})
-        }
-      }
-    }
+    compose.setContent { PromptColumnInACompactWindow() }
 
     assertEquals(0.dp, compose.onNodeWithText("[1]:").getUnclippedBoundsInRoot().left)
     assertEquals(0.dp, compose.onNodeWithText("[12]:").getUnclippedBoundsInRoot().left)
@@ -203,14 +195,7 @@ class CellHeaderTest {
    */
   @Test
   fun aHeadingsHeaderCarriesNothingAProseHeaderDoesNot() {
-    compose.setContent {
-      DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(COMPACT)) {
-        Column {
-          CellHeader(PROSE_CELL, null, execution = null, canPaste = false, mark = null, {}, {}, {}, {})
-          CellHeader(HEADING_CELL, null, execution = null, canPaste = false, mark = null, {}, {}, {}, {})
-        }
-      }
-    }
+    compose.setContent { ProseAndHeadingInACompactWindow() }
 
     compose.onNodeWithContentDescription(COLLAPSE_HEADING).assertDoesNotExist()
     val prose = compose.onAllNodesWithContentDescription(RUN_BUTTON)[0].getUnclippedBoundsInRoot().left
@@ -224,12 +209,7 @@ class CellHeaderTest {
    */
   @Test
   fun neitherMarkdownNorRawCarriesAPrompt() {
-    compose.setContent {
-      Column {
-        CellHeader(PROSE_CELL, null, execution = null, canPaste = false, mark = null, {}, {}, {}, {})
-        CellHeader(RAW_CELL, null, execution = null, canPaste = false, mark = null, {}, {}, {}, {})
-      }
-    }
+    compose.setContent { ProseAndRawHeaders() }
 
     compose.onNodeWithText("markdown").assertDoesNotExist()
     compose.onNodeWithText("raw").assertDoesNotExist()
@@ -238,15 +218,7 @@ class CellHeaderTest {
   /** A marked run puts one tick on every cell, so the prompts stay in line with each other. */
   @Test
   fun aMarkedRunKeepsEveryPromptInLine() {
-    compose.setContent {
-      DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(COMPACT)) {
-        Column {
-          CellHeader(CODE_CELL, 1, null, false, CellMark(checked = false, position = 1), {}, {}, {}, {})
-          CellHeader(HEADING_CELL, null, null, false, CellMark(checked = true, position = 2), {}, {}, {}, {})
-          CellHeader(CODE_CELL, 12, null, false, CellMark(checked = false, position = 3), {}, {}, {}, {})
-        }
-      }
-    }
+    compose.setContent { MarkedRunInACompactWindow() }
 
     val first = compose.onNodeWithText("[1]:").getUnclippedBoundsInRoot().left
     assertEquals(first, compose.onNodeWithText("[12]:").getUnclippedBoundsInRoot().left)
@@ -261,15 +233,76 @@ class CellHeaderTest {
    */
   @Test
   fun theMenuButtonStaysOnScreenAt320dp() {
-    compose.setContent {
-      DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(COMPACT)) {
-        CellHeader(CODE_CELL, 1, RAN_FOR_EIGHT_SECONDS, canPaste = false, mark = null, {}, {}, {}, {})
-      }
-    }
+    compose.setContent { FinishedHeaderInACompactWindow() }
 
     val right = compose.onNodeWithContentDescription(MENU_BUTTON).getUnclippedBoundsInRoot().right
     assertTrue("the menu button ends at $right, past the ${COMPACT.width} window", right <= COMPACT.width)
     compose.onNodeWithText("ran in 8.0 s").assertIsDisplayed()
+  }
+
+  /**
+   * A header an arrangement draws to measure the strip, with every callback inert: nothing here is
+   * pressed, so what it shows is only the execution and the mark the arranged document has.
+   */
+  @Composable
+  private fun Header(
+    cell: Cell,
+    executionCount: Int? = null,
+    execution: CellExecution? = null,
+    mark: CellMark? = null,
+  ) {
+    CellHeader(cell, executionCount, execution, canPaste = false, mark = mark, {}, {}, {}, {})
+  }
+
+  /** Four code and prose headers in the narrowest window, which is where the prompts must line up. */
+  @Composable
+  private fun PromptColumnInACompactWindow() {
+    DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(COMPACT)) {
+      Column {
+        Header(PROSE_CELL)
+        Header(CODE_CELL, executionCount = 1)
+        Header(HEADING_CELL)
+        Header(CODE_CELL, executionCount = 12)
+      }
+    }
+  }
+
+  @Composable
+  private fun ProseAndHeadingInACompactWindow() {
+    DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(COMPACT)) {
+      Column {
+        Header(PROSE_CELL)
+        Header(HEADING_CELL)
+      }
+    }
+  }
+
+  @Composable
+  private fun ProseAndRawHeaders() {
+    Column {
+      Header(PROSE_CELL)
+      Header(RAW_CELL)
+    }
+  }
+
+  /** One tick per header, which is what has to leave every prompt on the same x. */
+  @Composable
+  private fun MarkedRunInACompactWindow() {
+    DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(COMPACT)) {
+      Column {
+        Header(CODE_CELL, executionCount = 1, mark = CellMark(checked = false, position = 1))
+        Header(HEADING_CELL, mark = CellMark(checked = true, position = 2))
+        Header(CODE_CELL, executionCount = 12, mark = CellMark(checked = false, position = 3))
+      }
+    }
+  }
+
+  /** The worst case the strip has to fit: a finished run's duration label beside the menu button. */
+  @Composable
+  private fun FinishedHeaderInACompactWindow() {
+    DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(COMPACT)) {
+      Header(CODE_CELL, executionCount = 1, execution = RAN_FOR_EIGHT_SECONDS)
+    }
   }
 
   private companion object {

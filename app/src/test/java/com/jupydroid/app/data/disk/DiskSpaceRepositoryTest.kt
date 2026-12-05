@@ -70,11 +70,17 @@ class DiskSpaceRepositoryTest : SpaceRepositoryContract() {
     val repository = repository()
     val sightings = mutableListOf<Boolean>()
 
-    repository.create("Thesis") { sightings += repository.spaces().any { it.id == "space-1" } }
+    repository.create("Thesis") { sightings += listsSpace(repository, "space-1") }
 
     assertTrue(sightings.isNotEmpty())
     assertFalse("a staging directory was listed as a Space", sightings.dropLast(1).any { it })
     assertTrue("the finished Space must be listed at 1f", sightings.last())
+  }
+
+  /** Whether the scan lists a Space with [id] - the observation a staged copy must not produce. */
+  private suspend fun listsSpace(repository: SpaceRepository, id: String): Boolean {
+    val spaces = repository.spaces()
+    return spaces.any { it.id == id }
   }
 
   /** An interrupted copy leaves only the staging directory - and the listing never shows it. */

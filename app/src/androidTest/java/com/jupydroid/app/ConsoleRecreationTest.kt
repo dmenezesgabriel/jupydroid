@@ -1,7 +1,6 @@
 package com.jupydroid.app
 
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -16,7 +15,6 @@ import com.jupydroid.app.di.AppContainer
 import com.jupydroid.app.di.EnteredSpacePorts
 import com.jupydroid.app.domain.model.DEFAULT_KERNEL_ID
 import com.jupydroid.app.domain.model.LauncherSettings
-import com.jupydroid.app.theme.JupydroidTheme
 import com.jupydroid.app.ui.console.CONSOLE_INPUT_FIELD_TAG
 import com.jupydroid.app.ui.launcher.LAUNCHER_CARD_TAG
 import com.jupydroid.app.ui.launcher.LauncherCommand
@@ -113,17 +111,13 @@ class ConsoleRecreationTest {
 
   /** Through the activity rather than the rule: the relaunched activity is a new one to fill. */
   private fun showTheShell() {
-    compose.activityRule.scenario.onActivity { activity ->
-      activity.setContent {
-        JupydroidTheme {
-          MainNavigation(
-            appContainer = appContainer,
-            sharedNotebook = null,
-            onImportConsumed = {},
-            twoPane = true,
-          )
-        }
-      }
+    compose.startAppAt {
+      MainNavigation(
+        appContainer = appContainer,
+        sharedNotebook = null,
+        onImportConsumed = {},
+        twoPane = true,
+      )
     }
   }
 

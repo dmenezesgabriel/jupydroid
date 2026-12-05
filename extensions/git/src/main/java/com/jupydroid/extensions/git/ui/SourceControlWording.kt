@@ -48,14 +48,16 @@ internal fun changeLabel(file: ChangedFile, stage: ChangeStage): String {
  * changeBadge(ChangedFile("c.txt", '?', '?'), ChangeStage.Untracked) // "U"
  * ```
  */
-internal fun changeBadge(file: ChangedFile, stage: ChangeStage): String = when {
-  stage == ChangeStage.Conflicted -> "!"
-  file.workTree == '?' -> "U"
-  else -> letterUnder(file, stage).toString()
+internal fun changeBadge(file: ChangedFile, stage: ChangeStage): String = when (stage) {
+  ChangeStage.Conflicted -> "!"
+  ChangeStage.Untracked -> "U"
+  ChangeStage.Staged, ChangeStage.Changed -> letterUnder(file, stage).toString()
 }
 
-private fun letterUnder(file: ChangedFile, stage: ChangeStage): Char =
-  if (stage == ChangeStage.Staged) file.index else file.workTree
+private fun letterUnder(file: ChangedFile, stage: ChangeStage): Char {
+  val letter = file.index
+  return letter.takeIf { stage == ChangeStage.Staged } ?: file.workTree
+}
 
 /** git's short-format letters (https://git-scm.com/docs/git-status#_short_format), as `get_status` names them. */
 private val STATUS_LABELS: Map<Char, String> = mapOf(

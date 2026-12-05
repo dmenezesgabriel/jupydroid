@@ -31,14 +31,13 @@ enum class TerminalModifierKey { CTRL, ALT }
  * ```
  */
 data class TerminalModifierLatch(val isActive: Boolean = false, val isLocked: Boolean = false) {
-  fun tapped(): TerminalModifierLatch =
-    if (isActive) copy(isActive = false, isLocked = false) else copy(isActive = true)
+  fun tapped(): TerminalModifierLatch = copy(isActive = !isActive, isLocked = isLocked && !isActive)
 
   fun longPressed(): TerminalModifierLatch = copy(isLocked = !isActive, isActive = !isActive)
 
   /** @return whether the latch was active for this keystroke, and the latch afterward. */
   fun consume(): Pair<Boolean, TerminalModifierLatch> =
-    isActive to (if (isActive && !isLocked) copy(isActive = false) else this)
+    isActive to (copy(isActive = false).takeIf { isActive && !isLocked } ?: this)
 }
 
 /** [TerminalPaneUiState]'s own pair - a terminal has exactly the two latches its row draws. */

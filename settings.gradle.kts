@@ -35,3 +35,10 @@ include(":app")
 include(":extension-api")
 include(":extensions:git")
 include(":extensions:ai")
+// The repository's own detekt ruleset. A plain JVM module, not Android: a ruleset jar runs on the
+// build host's JVM inside detekt's classpath, never on a device.
+include(":detekt-rules")
+// The call-graph walker: a plain JVM module that resolves Kotlin calls with the Kotlin Analysis
+// API, so an entry point can be traced to its leaves. A measurement on the build host, never a
+// device artifact.
+include(":call-graph")

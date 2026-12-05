@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.jupydroid.extensions.ai.domain.AgentCommand
 import com.jupydroid.extensions.ai.domain.completing
@@ -39,11 +40,23 @@ internal fun SlashCommands(offered: List<AgentCommand>, question: String, onPick
   if (matching.isEmpty()) return
   val tallest = with(LocalDensity.current) { (LocalWindowInfo.current.containerSize.height * 2 / 5).toDp() }
   Column(Modifier.fillMaxWidth().testTag("chat-commands")) {
-    Column(Modifier.heightIn(max = tallest).verticalScroll(rememberScrollState())) {
-      matching.forEach { command -> SlashCommandRow(command) { onPick(command) } }
-    }
+    CommandList(matching, tallest, onPick)
     HorizontalDivider(color = MaterialTheme.colorScheme.outline)
   }
+}
+
+/** The matching commands, scrolling inside [tallest] when the list runs past it. */
+@Composable
+private fun CommandList(matching: List<AgentCommand>, tallest: Dp, onPick: (AgentCommand) -> Unit) {
+  Column(Modifier.heightIn(max = tallest).verticalScroll(rememberScrollState())) {
+    matching.forEach { command -> PickedCommand(command, onPick) }
+  }
+}
+
+/** [command], handed to [onPick] when its row is pressed. */
+@Composable
+private fun PickedCommand(command: AgentCommand, onPick: (AgentCommand) -> Unit) {
+  SlashCommandRow(command) { onPick(command) }
 }
 
 /** One command, a finger tall, its description beneath its name when the agent gives one. */

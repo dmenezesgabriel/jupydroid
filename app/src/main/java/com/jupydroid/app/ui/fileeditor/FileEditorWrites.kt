@@ -51,18 +51,22 @@ class FileEditorWrites(
    */
   suspend fun persist(overwriting: Boolean = false) {
     if (fileIsGone() || !uiState.value.loaded) return
+    val expected = stamp.takeUnless { overwriting }
     lock.withLock {
-      runCatching { repository.writeText(filePath(), uiState.value.text, stamp.takeUnless { overwriting }) }
-        .fold(
-          onSuccess = { written ->
-            stamp = written
-            uiState.update { it.copy(error = null, dirty = false) }
-          },
-          onFailure = { failure ->
-            if (failure is CancellationException) throw failure
-            uiState.update { it.reportingSave(failure) }
-          },
-        )
+      runCatching { repository.writeText(filePath(), uiState.value.text, expected) }
+        .fold(onSuccess = ::recordWrite, onFailure = ::reportFailure)
     }
+  }
+
+  /** [persist]'s success arm: the next write expects this stamp, and the document owes nothing. */
+  private fun recordWrite(written: FileStamp) {
+    stamp = written
+    uiState.update { it.copy(error = null, dirty = false) }
+  }
+
+  /** [persist]'s failure arm: reported into the state, never raised into `viewModelScope`. */
+  private fun reportFailure(failure: Throwable) {
+    if (failure is CancellationException) throw failure
+    uiState.update { it.reportingSave(failure) }
   }
 }

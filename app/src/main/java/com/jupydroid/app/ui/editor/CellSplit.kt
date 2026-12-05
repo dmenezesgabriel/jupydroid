@@ -81,9 +81,14 @@ private fun Cell.fragmentedInto(pieces: List<String>, newIds: List<String>): Lis
  * created"* falls out rather than being special-cased.
  */
 private fun String.splitAtOffsets(at: TextRange): List<String> {
-  val ends = if (at.collapsed) listOf(at.start) else listOf(at.min, at.max)
-  val offsets = (listOf(0) + ends + listOf(length)).map { it.coerceIn(0, length) }
+  val offsets = (listOf(0) + at.edgeOffsets() + listOf(length)).map { it.coerceIn(0, length) }
   return offsets.zipWithNext { from, to -> substring(from, to).trim('\n') }
+}
+
+/** The selection's own ends, low first - one for a caret, two for a range. */
+private fun TextRange.edgeOffsets(): List<Int> {
+  if (collapsed) return listOf(start)
+  return listOf(min, max)
 }
 
 /**

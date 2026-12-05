@@ -180,7 +180,25 @@ class TerminalKeyEncodingTest {
   }
 
   /**
-   * Text Paste sent, or a line the shell recalled, never passed through the input field, so a
+   * Termux reads Ctrl before Alt (`inputCodePoint` consults `readControlKey()` first), so a character
+   * under both latches is the control byte and Alt is left armed rather than consumed.
+   */
+  @Test
+  fun ctrlWinsOverAltWhenBothLatchesAreArmed() {
+    val (bytes, next) = applyModifierLatches(
+      "a",
+      TerminalModifierLatches(
+        ctrl = TerminalModifierLatch(isActive = true),
+        alt = TerminalModifierLatch(isActive = true),
+      ),
+    )
+
+    assertEquals("\u0001", bytes)
+    assertEquals("the Ctrl latch that fired is consumed", TerminalModifierLatch(), next.ctrl)
+    assertEquals("the Alt latch was never read", TerminalModifierLatch(isActive = true), next.alt)
+  }
+
+  /** Text Paste sent, or a line the shell recalled, never passed through the input field, so a
    * backspace over it finds the field empty. The key itself is then the shell's DEL.
    */
   @Test

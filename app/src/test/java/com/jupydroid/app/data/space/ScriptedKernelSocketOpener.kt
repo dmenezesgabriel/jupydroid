@@ -123,38 +123,40 @@ class ScriptedKernelSocketOpener(
       if (ended) return false
       // A real server drops what arrives before its own `open()` has associated the session, so
       // the fake keeps it and answers nothing - which is what the stall looks like.
-      if (!opened) {
-        sentBeforeOpen += frame
-      } else {
-        val header = Json.parseToJsonElement(frame).jsonObject["header"]!!.jsonObject
-        val requestMsgId = header["msg_id"]!!.jsonPrimitive.content
-        val msgType = header["msg_type"]!!.jsonPrimitive.content
-        sentMsgTypes += msgType
-        sent += frame
-        answer(msgType, requestMsgId)
+      when (opened) {
+        false -> sentBeforeOpen += frame
+        true -> {
+          val header = Json.parseToJsonElement(frame).jsonObject["header"]!!.jsonObject
+          val requestMsgId = header["msg_id"]!!.jsonPrimitive.content
+          val msgType = header["msg_type"]!!.jsonPrimitive.content
+          sentMsgTypes += msgType
+          sent += frame
+          answer(msgType, requestMsgId)
+        }
       }
       return true
     }
 
     private fun answer(msgType: String, requestMsgId: String) {
       if (msgType == "kernel_info_request") {
-        kernelInfoAsks++
-        if (answerKernelInfo(kernelInfoAsks)) {
-          val frame = JupyterSocketEvent.Received(KernelFrames.kernelInfoReply(requestMsgId))
-          if (kernelInfoReplyAfter > Duration.ZERO) {
-            requireNotNull(replyScope) { "kernelInfoReplyAfter needs a replyScope" }
-              .launch {
-                delay(kernelInfoReplyAfter)
-                emit(frame)
-              }
-          } else {
-            emit(frame)
-          }
-        }
+        answerKernelInfoRequest(requestMsgId)
         return
       }
       reply(requestMsgId).forEach { emit(JupyterSocketEvent.Received(it)) }
       endAfter?.let(::emit)
+    }
+
+    /** Answers the nth `kernel_info_request`, or delays it onto [replyScope] when told to. */
+    private fun answerKernelInfoRequest(messageId: String) {
+      kernelInfoAsks++
+      if (!answerKernelInfo(kernelInfoAsks)) return
+      val frame = JupyterSocketEvent.Received(KernelFrames.kernelInfoReply(messageId))
+      if (kernelInfoReplyAfter <= Duration.ZERO) return emit(frame)
+      val scope = requireNotNull(replyScope) { "kernelInfoReplyAfter needs a replyScope" }
+      scope.launch {
+        delay(kernelInfoReplyAfter)
+        emit(frame)
+      }
     }
 
     override fun close() {

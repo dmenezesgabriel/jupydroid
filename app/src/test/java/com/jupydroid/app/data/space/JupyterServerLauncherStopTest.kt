@@ -66,7 +66,9 @@ class JupyterServerLauncherStopTest {
 
     launcher.stop()
 
-    val request = serverRule.server.takeRequest(TIMEOUT_SECONDS, TimeUnit.SECONDS)!!
+    // `start` leaves the readiness probe's request queued; the shutdown is the one under test.
+    val request = generateSequence { serverRule.server.takeRequest(TIMEOUT_SECONDS, TimeUnit.SECONDS) }
+      .first { it.target == "/api/shutdown" }
     assertEquals("POST", request.method)
     assertEquals("/api/shutdown", request.target)
     assertEquals("token ${connection.token}", request.headers["Authorization"])

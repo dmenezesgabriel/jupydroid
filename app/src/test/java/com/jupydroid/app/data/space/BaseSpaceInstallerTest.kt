@@ -161,12 +161,19 @@ class BaseSpaceInstallerTest {
       "pkgs/lib/python3.12/site-packages/tabulate/__init__.py",
       ".jupydroid/notebooks-migrated",
       "config.json",
-    ).map { File(baseDir, it).apply { parentFile!!.mkdirs() } }
+    ).map { keptEntry(baseDir, it) }
     kept.forEach { it.writeText("the Space's own") }
 
     installer(version = 2, baseDir = baseDir).installIfNeeded()
 
     kept.forEach { assertEquals("$it", "the Space's own", it.readText()) }
+  }
+
+  /** A file the Space owns, planted under [baseDir] so an upgrade can be shown to keep it. */
+  private fun keptEntry(baseDir: File, path: String): File {
+    val file = File(baseDir, path)
+    file.parentFile!!.mkdirs()
+    return file
   }
 
   /** A link in the old image is unlinked, never walked: its target can be the workspace or shared storage. */

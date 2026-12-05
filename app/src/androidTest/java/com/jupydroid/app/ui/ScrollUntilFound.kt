@@ -32,11 +32,15 @@ internal fun scrollUntilFound(
   whenMissing: () -> String,
 ) {
   repeat(SCROLL_ATTEMPTS) {
-    if (runCatching { compose.onNode(list).performScrollToNode(what) }.isSuccess) return
+    if (scrolledTo(compose, list, what)) return
     Thread.sleep(SCROLL_POLL_MILLIS)
   }
   throw AssertionError(whenMissing())
 }
+
+/** Whether one scroll action reached [what]; a missing node is the next attempt's business. */
+private fun scrolledTo(compose: ComposeContentTestRule, list: SemanticsMatcher, what: SemanticsMatcher): Boolean =
+  runCatching { compose.onNode(list).performScrollToNode(what) }.isSuccess
 
 /** Long enough for the 300 ms debounce plus a walk of an in-memory workspace, short enough to fail. */
 private const val SCROLL_ATTEMPTS = 25

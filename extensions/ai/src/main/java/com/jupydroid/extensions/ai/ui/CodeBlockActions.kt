@@ -58,7 +58,7 @@ fun CodeBlockActions(code: String, notebookCells: NotebookCells) {
 @Composable
 private fun InsertButton(code: String, notebookCells: NotebookCells) {
   val available = notebookCells.available
-  val description = if (available) INSERT_BELOW else "$INSERT_BELOW (no active cell)"
+  val description = INSERT_BELOW.takeIf { available } ?: "$INSERT_BELOW (no active cell)"
   CodeBlockAction(description, Icons.Outlined.AddBox, enabled = available) { notebookCells.insertBelow(code) }
 }
 
@@ -76,7 +76,9 @@ private fun CopyButton(code: String) {
     copies = 0
   }
   val copied = copies > 0
-  CodeBlockAction(if (copied) "Copied" else "Copy", if (copied) Icons.Filled.Check else Icons.Outlined.ContentCopy) {
+  val label = "Copied".takeIf { copied } ?: "Copy"
+  val icon = Icons.Filled.Check.takeIf { copied } ?: Icons.Outlined.ContentCopy
+  CodeBlockAction(label, icon) {
     scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(CHAT_CLIP_LABEL, code))) }
     copies++
   }

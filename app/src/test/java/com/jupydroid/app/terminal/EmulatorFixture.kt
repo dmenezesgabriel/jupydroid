@@ -129,7 +129,10 @@ internal class EmulatorFixture(private val columns: Int, private val rows: Int) 
     var index = 0
     codePoints.forEachIndexed { position, expected ->
       val first = chars[index++]
-      val actual = if (first.isHighSurrogate()) Character.toCodePoint(first, chars[index++]) else first.code
+      val actual = when (first.isHighSurrogate()) {
+        true -> Character.toCodePoint(first, chars[index++])
+        false -> first.code
+      }
       assertEquals("code point $position of line $row", expected, actual)
     }
     return this

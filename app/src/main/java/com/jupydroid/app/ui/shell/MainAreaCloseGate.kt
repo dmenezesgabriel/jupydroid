@@ -54,15 +54,14 @@ fun rememberMainAreaCloseGate(
   openDocumentPaths: Map<NavKey, String>,
 ): MainAreaCloseGate {
   val closing = remember { mutableStateListOf<PendingTabClose>() }
-  closing.firstOrNull()?.let { pending ->
-    SaveBeforeCloseDialog(
-      name = pending.title,
+  val pending = closing.firstOrNull()
+  if (pending != null) {
+    PendingCloseAsk(
+      pending = pending,
       onSave = {
         closing.remove(pending)
-        pending.document.saveNow {
-          backStack.closeMainAreaTab(pending.key, tabs)
-          pending.onClosed()
-        }
+        backStack.closeMainAreaTab(pending.key, tabs)
+        pending.onClosed()
       },
       onDiscard = {
         closing.remove(pending)
@@ -73,25 +72,56 @@ fun rememberMainAreaCloseGate(
       onCancel = { closing.remove(pending) },
     )
   }
-  val requestClose = { key: NavKey, onClosed: () -> Unit ->
+  fun requestClose(key: NavKey, onClosed: () -> Unit) {
     val document = key.documentIn(openDocuments)
-    if (document != null && document.dirty.value) {
-      if (closing.none { it.key == key }) {
-        closing += PendingTabClose(key, document, key.tabTitle(openDocuments, openDocumentPaths), onClosed)
-      }
-    } else {
+    if (document == null || !document.dirty.value) {
       backStack.closeMainAreaTab(key, tabs)
       onClosed()
+      return
     }
+    if (closing.isPending(key)) return
+    closing += PendingTabClose(key, document, key.tabTitle(openDocuments, openDocumentPaths), onClosed)
   }
   return MainAreaCloseGate(
     closeTab = { key -> requestClose(key) {} },
-    leaveWorkspace = {
-      val dirtyTabs = tabs.filter { it.documentIn(openDocuments)?.dirty?.value == true }
-      var unanswered = dirtyTabs.size
-      if (unanswered == 0) backStack.leaveWorkspace()
-      dirtyTabs.forEach { key -> requestClose(key) { if (--unanswered == 0) backStack.leaveWorkspace() } }
-    },
+    leaveWorkspace = { leaveAfterAsking(backStack, tabs, openDocuments, ::requestClose) },
+  )
+}
+
+/** Leaves once the answers to the queued asks are done - the last one is what drops the workspace. */
+private fun leaveAfterAsking(
+  backStack: MutableList<NavKey>,
+  tabs: List<NavKey>,
+  openDocuments: OpenDocuments,
+  requestClose: (NavKey, () -> Unit) -> Unit,
+) {
+  val dirtyTabs = tabs.filter { it.documentIn(openDocuments)?.dirty?.value == true }
+  if (dirtyTabs.isEmpty()) return backStack.leaveWorkspace()
+  var unanswered = dirtyTabs.size
+  val onAnswered = {
+    unanswered--
+    if (unanswered == 0) backStack.leaveWorkspace()
+  }
+  dirtyTabs.forEach { key -> requestClose(key, onAnswered) }
+}
+
+/** Whether this tab already has a question in the queue - the same ask does not join it twice. */
+private fun List<PendingTabClose>.isPending(key: NavKey): Boolean = any { it.key == key }
+
+/** The dirty tab's question, which writes the document before [onSave] runs. */
+@Composable
+private fun PendingCloseAsk(
+  pending: PendingTabClose,
+  onSave: () -> Unit,
+  onDiscard: () -> Unit,
+  onCancel: () -> Unit,
+) {
+  val document = pending.document
+  SaveBeforeCloseDialog(
+    name = pending.title,
+    onSave = { document.saveNow { onSave() } },
+    onDiscard = onDiscard,
+    onCancel = onCancel,
   )
 }
 

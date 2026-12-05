@@ -22,14 +22,17 @@ import kotlinx.serialization.json.intOrNull
  */
 fun JsonElement.toDomainOutput(): CellOutput? {
   val output = this as? JsonObject ?: return null
-  return when (output["output_type"].stringOrNull()) {
-    "stream" -> output.toStream()
-    "execute_result" -> output.toExecuteResult()
-    "display_data" -> CellOutput.DisplayData(output.mimeBundle(), output.outputMetadata())
-    "error" -> output.toError()
-    else -> null
-  }
+  val reader = OUTPUT_READERS[output["output_type"].stringOrNull()]
+  return reader?.invoke(output)
 }
+
+/** One row per nbformat `output_type` this app models; a type with no row is dropped. */
+private val OUTPUT_READERS: Map<String, JsonObject.() -> CellOutput?> = mapOf(
+  "stream" to { toStream() },
+  "execute_result" to { toExecuteResult() },
+  "display_data" to { CellOutput.DisplayData(mimeBundle(), outputMetadata()) },
+  "error" to { toError() },
+)
 
 /**
  * Reads a cell's stored outputs the way JupyterLab's `OutputAreaModel.fromJSON` does - each one
@@ -48,16 +51,18 @@ fun List<JsonElement>.toDomainOutputs(): List<CellOutput> =
   mapNotNull { it.toDomainOutput() }.fold(emptyList()) { outputs, output -> outputs.withOutputFolded(output) }
 
 private fun JsonObject.toStream(): CellOutput? {
-  val name = when (get("name").stringOrNull()) {
-    "stdout" -> StreamName.STDOUT
-    "stderr" -> StreamName.STDERR
-    // JupyterLab keeps an `input()` answer as a `stdin` stream
-    // (jupyterlab@7f0e690 packages/outputarea/src/widget.ts, `onInputRequest`).
-    "stdin" -> StreamName.STDIN
-    else -> return null
-  }
+  val name = STREAM_NAMES[get("name").stringOrNull()] ?: return null
   return CellOutput.Stream(name, get("text").joinedText())
 }
+
+/** nbformat's three stream names; a name outside them carries no output. */
+private val STREAM_NAMES: Map<String, StreamName> = mapOf(
+  "stdout" to StreamName.STDOUT,
+  "stderr" to StreamName.STDERR,
+  // JupyterLab keeps an `input()` answer as a `stdin` stream
+  // (jupyterlab@7f0e690 packages/outputarea/src/widget.ts, `onInputRequest`).
+  "stdin" to StreamName.STDIN,
+)
 
 private fun JsonObject.toExecuteResult(): CellOutput =
   CellOutput.ExecuteResult(mimeBundle(), get("execution_count").intOrZero(), outputMetadata())
@@ -83,8 +88,10 @@ private fun JsonElement?.stringOrNull(): String? = (this as? JsonPrimitive)?.con
 private fun JsonElement?.intOrZero(): Int = (this as? JsonPrimitive)?.intOrNull ?: 0
 
 /** Jupyter writes long text as an array of lines and short text as a string; accept both. */
-private fun JsonElement?.joinedText(): String = when (this) {
-  is JsonArray -> mapNotNull { it.stringOrNull() }.joinToString("")
-  is JsonPrimitive -> content
-  else -> ""
+private fun JsonElement?.joinedText(): String {
+  val lines = this as? JsonArray
+  if (lines == null) return stringOrNull().orEmpty()
+  // nbformat writes a long text as its lines, each already carrying its own newline.
+  val contents = lines.mapNotNull { it.stringOrNull() }
+  return contents.joinToString("")
 }

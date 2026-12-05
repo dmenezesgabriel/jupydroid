@@ -54,24 +54,44 @@ class TarZstdExtractor(private val ioDispatcher: CoroutineDispatcher = Dispatche
       val writing = async { TarEntryWriter(targetDir.canonicalFile).writeAll(steps, onProgress) }
       val raw = source.open()
       val total = raw.available().takeIf { it > 0 }?.toFloat()
+      val consumed = progressReader(raw, total)
       TarArchiveInputStream(ZstdCompressorInputStream(raw.buffered())).use { tar ->
-        decode(tar, steps) { total?.let { ((it - raw.available()) / it).coerceIn(0f, 1f) } }
+        decode(tar, steps, consumed)
       }
       steps.close()
       writing.await()
     }
 
+  /** The fraction of [raw] consumed so far, or null when the stream cannot state its length. */
+  private fun progressReader(raw: InputStream, total: Float?): () -> Float? =
+    { total?.let { ((it - raw.available()) / it).coerceIn(0f, 1f) } }
+
   private suspend fun decode(tar: TarArchiveInputStream, steps: SendChannel<TarStep>, consumed: () -> Float?) {
     while (true) {
       val entry = tar.nextEntry ?: break
-      if (entry.carriesContent && entry.size > CHUNK_BYTES) {
-        sendInChunks(tar, entry, steps)
-        steps.send(TarStep.End(consumed()))
-      } else {
-        val bytes = if (entry.carriesContent) tar.readChunk(entry.size.toInt()) else null
-        steps.send(TarStep.Whole(entry, bytes, consumed()))
-      }
+      sendEntry(tar, entry, steps, consumed)
     }
+  }
+
+  /** A large file crosses as a header, its chunks and its end; anything else crosses as one step. */
+  private suspend fun sendEntry(
+    tar: TarArchiveInputStream,
+    entry: TarArchiveEntry,
+    steps: SendChannel<TarStep>,
+    consumed: () -> Float?,
+  ) {
+    if (entry.isRegularFile && entry.size > CHUNK_BYTES) {
+      sendInChunks(tar, entry, steps)
+      steps.send(TarStep.End(consumed()))
+      return
+    }
+    steps.send(TarStep.Whole(entry, entry.readContent(tar), consumed()))
+  }
+
+  /** An entry's own bytes, or none when it carries none - a directory, a link or a device node. */
+  private fun TarArchiveEntry.readContent(tar: TarArchiveInputStream): ByteArray? {
+    if (!isRegularFile) return null
+    return tar.readChunk(size.toInt())
   }
 
   private suspend fun sendInChunks(tar: TarArchiveInputStream, entry: TarArchiveEntry, steps: SendChannel<TarStep>) {
@@ -85,9 +105,6 @@ class TarZstdExtractor(private val ioDispatcher: CoroutineDispatcher = Dispatche
     }
   }
 
-  /** A hard link answers `isFile` too, but it is written by copying its target, not from bytes. */
-  private val TarArchiveEntry.carriesContent: Boolean get() = isFile && !isLink && !isSymbolicLink
-
   /** Up to [size] bytes of the current entry: fewer only where the entry itself ends short. */
   private fun TarArchiveInputStream.readChunk(size: Int): ByteArray {
     val chunk = ByteArray(size)
@@ -97,7 +114,7 @@ class TarZstdExtractor(private val ioDispatcher: CoroutineDispatcher = Dispatche
       if (read < 0) break
       filled += read
     }
-    return if (filled == size) chunk else chunk.copyOf(filled)
+    return chunk.takeIf { filled == size } ?: chunk.copyOf(filled)
   }
 
   private companion object {

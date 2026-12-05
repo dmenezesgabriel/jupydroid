@@ -51,9 +51,14 @@ class FakeSpaceKernelRegistration(
   }
 
   private fun markRegistered(spaceId: String, interpreter: String) {
-    bySpace[spaceId] = bySpace.getValue(spaceId).map {
-      if (it.path == interpreter) it.copy(registeredAs = kernelNameFor(interpreter)) else it
-    }
+    val held = bySpace.getValue(spaceId)
+    bySpace[spaceId] = held.map { it.registeredBy(interpreter) }
+  }
+
+  /** The interpreter just registered carries its spec name; every other one is untouched. */
+  private fun SpaceInterpreter.registeredBy(interpreter: String): SpaceInterpreter {
+    if (path != interpreter) return this
+    return copy(registeredAs = kernelNameFor(interpreter))
   }
 
   private companion object {

@@ -111,18 +111,25 @@ class LauncherViewModel(
     _pending.value = true
     viewModelScope.launch {
       try {
-        runCatching { run(item, cwd) }
-          .onSuccess(onLaunched)
-          .onFailure { failure ->
-            // The contract `ExplorerViewModel.list` keeps: a cancellation is this scope ending,
-            // not a launch failure to report - and `runCatching` cannot tell them apart.
-            if (failure is CancellationException) throw failure
-            _error.value = failure.message ?: failure.toString()
-          }
+        launchCard(item, cwd, onLaunched)
       } finally {
         _pending.value = false
       }
     }
+  }
+
+  /** Runs one card's own command and answers [onLaunched]; a refusal is reported, not raised. */
+  private suspend fun launchCard(item: LauncherItem, cwd: String, onLaunched: (LaunchedDocument) -> Unit) {
+    val outcome = runCatching { run(item, cwd) }
+    outcome.onSuccess(onLaunched)
+    outcome.onFailure(::reportLaunchFailure)
+  }
+
+  private fun reportLaunchFailure(failure: Throwable) {
+    // The contract `ExplorerViewModel.list` keeps: a cancellation is this scope ending,
+    // not a launch failure to report - and `runCatching` cannot tell them apart.
+    if (failure is CancellationException) throw failure
+    _error.value = failure.message ?: failure.toString()
   }
 
   fun dismissError() {
@@ -164,7 +171,7 @@ class LauncherViewModel(
   private suspend fun mintConsole(cwd: String, kernel: KernelSpec): LaunchedDocument.CreatedConsole {
     val ordinal = consoleOrdinal()
     val name = "console-$ordinal-${UUID.randomUUID()}"
-    val path = if (cwd.isEmpty()) name else "$cwd/$name"
+    val path = "$cwd/$name".takeIf { cwd.isNotEmpty() } ?: name
     val session = NotebookKernelSession(
       kernelGateway,
       space,

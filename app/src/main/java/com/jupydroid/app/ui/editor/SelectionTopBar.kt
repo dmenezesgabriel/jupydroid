@@ -63,10 +63,6 @@ fun SelectionTopBar(
   /** `notebook:run-cell` over the whole run - see [RUN_MARKED_CELLS] for why it is on the bar. */
   onRunMarked: () -> Unit = {},
 ) {
-  var menuOpen by remember { mutableStateOf(false) }
-  // The overflow's second step, exactly as [CellActions] has it - the run is what changes type, so
-  // the picker belongs to both surfaces or to neither, including why each dismisses when it does.
-  var pickingLevel by remember { mutableStateOf(false) }
   TopAppBar(
     // Tinted, so it reads as a mode the notebook is in rather than as the notebook's own bar with
     // different buttons on it. Material's own contextual-bar treatment.
@@ -116,33 +112,65 @@ fun SelectionTopBar(
       }
       // Boxed for the reason CellHeader's is: a DropdownMenu anchors to its parent layout node,
       // and left in the actions Row it opens against the whole row rather than under the button.
-      Box {
-        FocusRingIconButton(
-          onClick = { menuOpen = true },
-          modifier = Modifier.semantics { contentDescription = SELECTED_CELL_ACTIONS },
-        ) {
-          Icon(Icons.Filled.MoreVert, contentDescription = null)
-        }
-        CellActionSurface(
-          expanded = menuOpen && !pickingLevel,
-          items = reachItems(onExtend) +
-            cellActionItems(headCell, canPaste, selecting = true, count = selectedCount)
-              .map { (label, action) ->
-                label to { if (action == CellAction.ChooseHeadingLevel) pickingLevel = true else onCellAction(action) }
-              },
-          onDismiss = { if (!pickingLevel) menuOpen = false },
-        )
-        HeadingLevelSurface(
-          expanded = menuOpen && pickingLevel,
-          onDismiss = {
-            pickingLevel = false
-            menuOpen = false
-          },
-          onAction = onCellAction,
-        )
-      }
+      SelectionOverflow(
+        headCell = headCell,
+        selectedCount = selectedCount,
+        canPaste = canPaste,
+        onExtend = onExtend,
+        onCellAction = onCellAction,
+      )
     },
   )
+}
+
+/**
+ * The bar's overflow: the four `extend-marked-cells-*` reaches, the run's own actions, and the
+ * heading-level picker's second step.
+ *
+ * **The second step is exactly as [CellActions] has it** - the run is what changes type, so the
+ * picker belongs to both surfaces or to neither, including why each dismisses when it does.
+ */
+@Composable
+private fun SelectionOverflow(
+  headCell: Cell,
+  selectedCount: Int,
+  canPaste: Boolean,
+  onExtend: (SelectionReach) -> Unit,
+  onCellAction: (CellAction) -> Unit,
+) {
+  var menuOpen by remember { mutableStateOf(false) }
+  var pickingLevel by remember { mutableStateOf(false) }
+  // Leaving the second step alone closes the menu; leaving the picker leaves both - so the list's
+  // own dismissal is a rule, named rather than written inside the surface's arguments.
+  val dismissList = {
+    if (!pickingLevel) menuOpen = false
+  }
+  Box {
+    FocusRingIconButton(
+      onClick = { menuOpen = true },
+      modifier = Modifier.semantics { contentDescription = SELECTED_CELL_ACTIONS },
+    ) {
+      Icon(Icons.Filled.MoreVert, contentDescription = null)
+    }
+    CellActionSurface(
+      expanded = menuOpen && !pickingLevel,
+      items = reachItems(onExtend) +
+        cellActionRows(
+          items = cellActionItems(headCell, canPaste, selecting = true, count = selectedCount),
+          openHeadingPicker = { pickingLevel = true },
+          onAction = onCellAction,
+        ),
+      onDismiss = dismissList,
+    )
+    HeadingLevelSurface(
+      expanded = menuOpen && pickingLevel,
+      onDismiss = {
+        pickingLevel = false
+        menuOpen = false
+      },
+      onAction = onCellAction,
+    )
+  }
 }
 
 /**
@@ -167,7 +195,10 @@ private fun reachItems(onExtend: (SelectionReach) -> Unit): List<Pair<String, ()
  * (`packages/notebook-extension/src/index.ts:4287-4292`). The singular spells "cell" out and the
  * plural does not, so the count is what the eye lands on once there is more than one.
  */
-internal fun selectionCountLabel(count: Int): String = if (count == 1) "1 cell selected" else "$count selected"
+internal fun selectionCountLabel(count: Int): String {
+  if (count == 1) return "1 cell selected"
+  return "$count selected"
+}
 
 /** Distinct from the cell header's "Cell actions" on purpose: the two act on different things. */
 internal const val SELECTED_CELL_ACTIONS = "Selected cell actions"

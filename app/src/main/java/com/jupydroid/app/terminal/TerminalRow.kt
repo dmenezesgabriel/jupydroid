@@ -80,20 +80,19 @@ class TerminalRow(private val columns: Int, style: CellStyle) {
   }
 
   /**
-   * Copy `[sourceX1, sourceX2)` of [source] to start at [destinationX] here. Copying from the
-   * second half of a wide character copies a space, not half a glyph.
+   * Copy `[sourceX1, sourceX2)` of [source] to start at [destinationX] here. A start on the second
+   * half of a wide character copies a space; a row copied onto itself reads a snapshot of its chars.
    */
   fun copyInterval(source: TerminalRow, sourceX1: Int, sourceX2: Int, destinationX: Int) {
-    hasNonOneWidthOrSurrogateChars = hasNonOneWidthOrSurrogateChars || source.hasNonOneWidthOrSurrogateChars
-    // A row copied onto itself would otherwise read back what this loop has already written.
-    val sourceChars = if (this === source) source.text.copyOf() else source.text
+    val sourceChars = charsToCopy(source)
     val end = source.findStartOfColumn(sourceX2)
     var charIndex = source.findStartOfColumn(sourceX1)
     var column = sourceX1
     var lastAdvance = 0
     var fromSecondHalfOfWide = sourceX1 > 0 && source.packed.startsWideCharacterAt(sourceX1 - 1)
     while (charIndex < end) {
-      val codePoint = if (fromSecondHalfOfWide) ' '.code else codePointAt(sourceChars, charIndex)
+      var codePoint = ' '.code
+      if (!fromSecondHalfOfWide) codePoint = codePointAt(sourceChars, charIndex)
       fromSecondHalfOfWide = false
       charIndex += charCountAt(sourceChars, charIndex)
       val width = CharacterWidth.of(codePoint)
@@ -106,15 +105,33 @@ class TerminalRow(private val columns: Int, style: CellStyle) {
   }
 
   /**
+   * The chars a copy reads: [source]'s own, or a snapshot when the source is this row - a row
+   * copied onto itself would otherwise read back what the loop has already written. Either way
+   * this row takes on the source's storage shape, so a row that held a surrogate pair or a wide
+   * character stays off the single-char fast path once it has been copied into.
+   */
+  private fun charsToCopy(source: TerminalRow): CharArray {
+    hasNonOneWidthOrSurrogateChars = hasNonOneWidthOrSurrogateChars || source.hasNonOneWidthOrSurrogateChars
+    val text = source.text
+    if (this === source) return text.copyOf()
+    return text
+  }
+
+  /**
    * A single-width BMP character written into a row that has never held anything else is one
    * array store. This is the common case by a wide margin, which is why the reference keeps a
    * flag for it.
    */
   private fun writeOnFastPath(column: Int, codePoint: Int, width: Int): Boolean {
-    if (hasNonOneWidthOrSurrogateChars) return false
-    val isPlain = codePoint < Character.MIN_SUPPLEMENTARY_CODE_POINT && width == 1
-    if (isPlain) packed.chars[column] = codePoint.toChar() else hasNonOneWidthOrSurrogateChars = true
-    return isPlain
+    val isPlain = !hasNonOneWidthOrSurrogateChars &&
+      codePoint < Character.MIN_SUPPLEMENTARY_CODE_POINT &&
+      width == 1
+    if (!isPlain) {
+      hasNonOneWidthOrSurrogateChars = true
+      return false
+    }
+    packed.chars[column] = codePoint.toChar()
+    return true
   }
 
   /**
@@ -123,10 +140,12 @@ class TerminalRow(private val columns: Int, style: CellStyle) {
    */
   private fun repairWideNeighbours(column: Int, width: Int, style: CellStyle): Int {
     val onSecondHalfOfWide = column > 0 && packed.startsWideCharacterAt(column - 1)
-    if (width <= 0) return if (onSecondHalfOfWide) column - 1 else column
+    var written = column
+    if (width <= 0 && onSecondHalfOfWide) written = column - 1
+    if (width <= 0) return written
     if (onSecondHalfOfWide) setChar(column - 1, ' '.code, style)
     if (width == 2 && packed.startsWideCharacterAt(column + 1)) setChar(column + 1, ' '.code, style)
-    return column
+    return written
   }
 
   /** Splice [codePoint] into the column's chars, then fix up what a change of width moved. */
@@ -138,9 +157,11 @@ class TerminalRow(private val columns: Int, style: CellStyle) {
     if (isCombining && !hasRoomForAnotherCombiningChar(columnStart, oldCharsUsed)) return
 
     // A combining character is appended to the column's contents so that it modifies them.
-    val newCharsUsed = Character.charCount(codePoint) + if (isCombining) oldCharsUsed else 0
+    var combiningChars = 0
+    if (isCombining) combiningChars = oldCharsUsed
+    val newCharsUsed = Character.charCount(codePoint) + combiningChars
     val columnEnd = packed.splice(columnStart, oldCharsUsed, newCharsUsed)
-    Character.toChars(codePoint, packed.chars, columnStart + if (isCombining) oldCharsUsed else 0)
+    Character.toChars(codePoint, packed.chars, columnStart + combiningChars)
     adjustForWidthChange(column, oldWidth, width, columnEnd)
   }
 
@@ -153,16 +174,19 @@ class TerminalRow(private val columns: Int, style: CellStyle) {
    * column after it, and there is no column after the last one.
    */
   private fun adjustForWidthChange(column: Int, oldWidth: Int, newWidth: Int, columnEnd: Int) {
-    if (oldWidth == 2 && newWidth == 1) {
-      packed.insertSpaceAt(columnEnd)
-      return
-    }
-    if (oldWidth != 1 || newWidth != 2) return
+    val narrowed = oldWidth == 2 && newWidth == 1
+    val widened = oldWidth == 1 && newWidth == 2
+    if (narrowed) packed.insertSpaceAt(columnEnd)
+    if (!widened) return
     require(column != columns - 1) {
       "cannot put a wide character in the last column: column=$column, expected 0 until ${columns - 1}"
     }
     // repairWideNeighbours has already blanked any wide character here, so this is one column.
-    if (column == columns - 2) packed.truncateTo(columnEnd) else packed.dropCodePointAt(columnEnd)
+    if (column == columns - 2) {
+      packed.truncateTo(columnEnd)
+      return
+    }
+    packed.dropCodePointAt(columnEnd)
   }
 
   companion object {

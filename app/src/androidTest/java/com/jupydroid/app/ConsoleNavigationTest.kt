@@ -1,11 +1,7 @@
 package com.jupydroid.app
 
-import android.content.Context
-import android.graphics.Bitmap
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelected
@@ -16,12 +12,9 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
-import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import com.jupydroid.app.data.disk.DiskNotebookRepository
 import com.jupydroid.app.data.disk.DiskWorkspaceFiles
 import com.jupydroid.app.data.disk.DiskWorkspaceRepository
@@ -33,20 +26,17 @@ import com.jupydroid.app.domain.model.CellKind
 import com.jupydroid.app.domain.model.DEFAULT_KERNEL_ID
 import com.jupydroid.app.domain.model.LauncherSettings
 import com.jupydroid.app.domain.model.Notebook
-import com.jupydroid.app.theme.JupydroidTheme
+import com.jupydroid.app.ui.captureEvidencePng
 import com.jupydroid.app.ui.console.CONSOLE_INPUT_FIELD_TAG
 import com.jupydroid.app.ui.editor.NEW_CONSOLE_FOR_NOTEBOOK
 import com.jupydroid.app.ui.launcher.LAUNCHER_CARD_TAG
 import com.jupydroid.app.ui.launcher.LauncherCommand
 import com.jupydroid.app.ui.shell.NEW_LAUNCHER
 import kotlinx.coroutines.runBlocking
-import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
-import java.io.File
-import java.io.FileOutputStream
 
 /**
  * `notebook:create-console`, end to end: a real tap sequence from the notebook editor's own Kernel
@@ -85,15 +75,7 @@ class ConsoleNavigationTest {
 
     // Real evidence of the whole path, not just of the standalone screen: this Console was
     // reached by an actual tap sequence from an open notebook.
-    val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
-    val context = ApplicationProvider.getApplicationContext<Context>()
-    val file = File(context.getExternalFilesDir(null), EVIDENCE_FILE_NAME)
-    FileOutputStream(file).use { out -> bitmap.compress(Bitmap.CompressFormat.PNG, PNG_QUALITY, out) }
-    assertEquals("expected a non-empty screenshot at ${file.absolutePath}", true, file.length() > 0)
-    val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
-    automation.executeShellCommand("cp ${file.absolutePath} /sdcard/$EVIDENCE_FILE_NAME").use {
-      it.fileDescriptor.let { fd -> java.io.FileInputStream(fd).use { stream -> stream.readBytes() } }
-    }
+    compose.captureEvidencePng(EVIDENCE_FILE_NAME)
   }
 
   /** Back returns to the notebook the Console was opened from, not to the browser. */
@@ -183,30 +165,28 @@ class ConsoleNavigationTest {
         Notebook(NOTEBOOK_TITLE, NOTEBOOK_TITLE, "python3", listOf(Cell("c1", CellKind.CODE, NOTEBOOK_SOURCE))),
       )
     }
-    compose.setContent {
-      JupydroidTheme {
-        MainNavigation(
-          appContainer = AppContainer(
-            launcherSettings = FakeLauncherSettingsRepository(LauncherSettings(launcherSeen = true)),
-            enteredSpacePorts = { _, _ ->
-              EnteredSpacePorts(
-                notebookRepository = repository,
-                workspaceRepository = DiskWorkspaceRepository(tempFolder.root),
-                workspaceFiles = DiskWorkspaceFiles(tempFolder.root),
-              )
-            },
-          ),
-          sharedNotebook = null,
-          onImportConsumed = {},
-          // Pinned rather than measured: `currentWindowAdaptiveInfo()` reads the real window, which
-          // this physical tablet's own current rotation can put on either side of the two-pane
-          // threshold - `EditorScreen`'s own `CellActionsTest` citation is why `MainNavigation`
-          // takes this as a parameter at all. The tests default to one pane, whose strip arrow is
-          // what they assert on ("Back to <destination>"); the sweep case wants the two-pane rail's
-          // reach instead.
-          twoPane = twoPane,
-        )
-      }
+    compose.startAppAt {
+      MainNavigation(
+        appContainer = AppContainer(
+          launcherSettings = FakeLauncherSettingsRepository(LauncherSettings(launcherSeen = true)),
+          enteredSpacePorts = { _, _ ->
+            EnteredSpacePorts(
+              notebookRepository = repository,
+              workspaceRepository = DiskWorkspaceRepository(tempFolder.root),
+              workspaceFiles = DiskWorkspaceFiles(tempFolder.root),
+            )
+          },
+        ),
+        sharedNotebook = null,
+        onImportConsumed = {},
+        // Pinned rather than measured: `currentWindowAdaptiveInfo()` reads the real window, which
+        // this physical tablet's own current rotation can put on either side of the two-pane
+        // threshold - `EditorScreen`'s own `CellActionsTest` citation is why `MainNavigation`
+        // takes this as a parameter at all. The tests default to one pane, whose strip arrow is
+        // what they assert on ("Back to <destination>"); the sweep case wants the two-pane rail's
+        // reach instead.
+        twoPane = twoPane,
+      )
     }
     compose.enterBaseSpace()
   }
@@ -227,7 +207,6 @@ class ConsoleNavigationTest {
     const val NOTEBOOK_TITLE = "Analysis.ipynb"
     const val NOTEBOOK_SOURCE = "print('hi')"
     const val TIMEOUT_MILLIS = 5_000L
-    const val PNG_QUALITY = 100
     const val EVIDENCE_FILE_NAME = "console-navigation.png"
   }
 }

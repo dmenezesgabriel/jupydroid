@@ -1,6 +1,7 @@
 package com.jupydroid.extensions.ai.data.http
 
 import com.jupydroid.extension.api.ServerAddress
+import com.jupydroid.extensions.ai.collectEach
 import com.jupydroid.extensions.ai.domain.AgentChat
 import com.jupydroid.extensions.ai.domain.AgentModels
 import kotlinx.coroutines.CompletableDeferred
@@ -8,7 +9,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
@@ -99,18 +99,25 @@ class OkHttpAgentChatLabCommandsTest {
     assertTrue(error, "jupyterlab-ai-commands:run-cell" in error)
   }
 
-  private suspend fun withOpenChats(vararg chats: AgentChat, check: suspend CoroutineScope.() -> Unit) =
+  private suspend fun CoroutineScope.withOpenChats(vararg chats: AgentChat, check: suspend CoroutineScope.() -> Unit) =
     withTimeout(TIMEOUT_MILLIS) {
-      // Each chat's events socket is open once its first transcript is out: `transcript` awaits it first.
-      val opened = chats.map { CompletableDeferred<Unit>() }
-      val collecting = chats.zip(opened) { chat, open -> launch { chat.transcript().collect { open.complete(Unit) } } }
-      opened.awaitAll()
-      try {
-        check()
-      } finally {
-        collecting.forEach { it.cancel() }
-      }
+      collectWhileChatsOpen(chats, check)
     }
+
+  private suspend fun CoroutineScope.collectWhileChatsOpen(
+    chats: Array<out AgentChat>,
+    check: suspend CoroutineScope.() -> Unit,
+  ) {
+    // Each chat's events socket is open once its first transcript is out: `transcript` awaits it first.
+    val opened = chats.map { CompletableDeferred<Unit>() }
+    val collecting = chats.zip(opened) { chat, open -> collectEach(chat.transcript()) { open.complete(Unit) } }
+    opened.awaitAll()
+    try {
+      check()
+    } finally {
+      collecting.forEach { it.cancel() }
+    }
+  }
 
   private suspend fun awaitResult(requestId: String) {
     while (labEvents().none { it.kind == "result" && it.requestId == requestId }) delay(POLL_MILLIS)

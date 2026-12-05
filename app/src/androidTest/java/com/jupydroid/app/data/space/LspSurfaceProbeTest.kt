@@ -11,8 +11,10 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
@@ -67,36 +69,62 @@ class LspSurfaceProbeTest {
     val process = runtime.execProcessBuilder(listOf(SPACE_PYLSP)).start()
     // An undrained stderr pipe is a deadlock a `window/logMessage` flood could cause; a
     // close under a blocked read is teardown noise, not a failure.
-    thread(isDaemon = true, name = "probe-stderr") {
-      runCatching { BufferedReader(process.errorStream.reader()).forEachLine { } }
-    }
+    drainStderrInBackground(process)
     val channel = JsonRpcChannel(process.inputStream, process.outputStream, LogcatSpaceLifecycleLog)
     // Every notification lands in [pushes] from here on - the channel buffers whether or not
     // a collector is waiting, so no publishDiagnostics can be lost to a subscribe-after race.
     val pushes = Channel<JsonObject>(Channel.UNLIMITED)
-    val collector = launch { channel.notifications.collect { pushes.trySend(it) } }
+    val collector = launch { collectPushes(channel, pushes) }
     try {
-      val caps = channel.request("initialize", LspWire.initializeParams(), 60.seconds)
-      channel.notify("initialized", buildJsonObject {})
-      section("capabilities", caps.toString())
-
-      channel.notify("textDocument/didOpen", LspWire.didOpenParams(URI, "python", PROBE_SOURCE))
-      val openDiagnostics = nextPush(pushes) { it.contains("publishDiagnostics") && it.contains(URI) }
-      section("publishDiagnostics after didOpen", openDiagnostics.toString().take(800))
-
-      probeLanguageFeatures(channel, openDiagnostics)
-      measureSyncCost(channel, pushes)
-      measureDiagnosticsLatency(channel, pushes)
+      probeTheAdvertisedSurface(channel, pushes)
     } finally {
-      runCatching { channel.request("shutdown", buildJsonObject {}) }
-      runCatching { channel.notify("exit", buildJsonObject {}) }
+      shutDownQuietly(channel)
       out.writeText(report.toString())
       collector.cancel()
       channel.close()
-      process.waitFor(10, java.util.concurrent.TimeUnit.SECONDS)
-      if (process.isAlive) process.destroy()
+      closeProcess(process)
     }
     assertNotNull(report.toString())
+  }
+
+  /** Every notification into [pushes], which buffers whether or not anything is waiting. */
+  private suspend fun collectPushes(channel: JsonRpcChannel, pushes: Channel<JsonObject>) {
+    channel.notifications.collect { pushes.trySend(it) }
+  }
+
+  /** Drain stderr off the probe's own thread, so a flood of `window/logMessage` cannot block it. */
+  private fun drainStderrInBackground(process: Process) {
+    thread(isDaemon = true, name = "probe-stderr") { drainStderr(process) }
+  }
+
+  private fun drainStderr(process: Process) {
+    runCatching { BufferedReader(process.errorStream.reader()).forEachLine { } }
+  }
+
+  /** A handshake, one opened document, and then every advertised request measured. */
+  private suspend fun probeTheAdvertisedSurface(channel: JsonRpcChannel, pushes: Channel<JsonObject>) {
+    val caps = channel.request("initialize", LspWire.initializeParams(), 60.seconds)
+    channel.notify("initialized", buildJsonObject {})
+    section("capabilities", caps.toString())
+
+    channel.notify("textDocument/didOpen", LspWire.didOpenParams(URI, "python", PROBE_SOURCE))
+    val openDiagnostics = nextPush(pushes) { it.contains("publishDiagnostics") && it.contains(URI) }
+    section("publishDiagnostics after didOpen", openDiagnostics.toString().take(800))
+
+    probeLanguageFeatures(channel, openDiagnostics)
+    measureSyncCost(channel, pushes)
+    measureDiagnosticsLatency(channel, pushes)
+  }
+
+  /** The LSP goodbye, tolerated whole: a probe already failing still owes its process an exit. */
+  private suspend fun shutDownQuietly(channel: JsonRpcChannel) {
+    runCatching { channel.request("shutdown", buildJsonObject {}) }
+    runCatching { channel.notify("exit", buildJsonObject {}) }
+  }
+
+  private fun closeProcess(process: Process) {
+    process.waitFor(10, java.util.concurrent.TimeUnit.SECONDS)
+    if (process.isAlive) process.destroy()
   }
 
   private suspend fun probeLanguageFeatures(channel: JsonRpcChannel, openDiagnostics: JsonObject) {
@@ -122,10 +150,14 @@ class LspSurfaceProbeTest {
 
   /** `completionItem/resolve` takes the item back whole - the `data` round trip is the point. */
   private suspend fun resolveOneCompletionItem(channel: JsonRpcChannel, result: JsonElement?) {
-    val item = when (result) {
-      is JsonArray -> result.firstOrNull()
-      is JsonObject -> (result["items"] as? JsonArray)?.firstOrNull()
-      else -> null
+    val element = result ?: return section("completionItem/resolve", "no item to resolve")
+    val item = when (element) {
+      is JsonArray -> element.firstOrNull()
+      is JsonObject -> {
+        val items = element["items"] as? JsonArray
+        items?.firstOrNull()
+      }
+      is JsonPrimitive, is JsonNull -> null
     } as? JsonObject ?: return section("completionItem/resolve", "no item to resolve")
     val reply = runCatching { channel.request("completionItem/resolve", item, 60.seconds) }
     section("completionItem/resolve", reply.map { it.toString().take(1600) }.getOrElse { "THREW: $it" })
@@ -174,19 +206,32 @@ class LspSurfaceProbeTest {
   ) {
     val params = buildJsonObject {
       putJsonObject("textDocument") { put("uri", URI) }
-      position?.let { putJsonObject("position") { putPosition(it) } }
-      includeDeclaration?.let { putJsonObject("context") { put("includeDeclaration", it) } }
+      position?.let { putPositionField(it) }
+      includeDeclaration?.let { putDeclarationFlag(it) }
       newName?.let { put("newName", it) }
-      if (tabOptions) {
-        putJsonObject("options") {
-          put("tabSize", 4)
-          put("insertSpaces", true)
-        }
-      }
+      if (tabOptions) putTabOptions()
       diagnosticsPush?.let { codeActionContext(it) }
     }
     val reply = runCatching { channel.request(method, params, 60.seconds) }
     section(method, reply.map { it.toString().take(1600) }.getOrElse { "THREW: $it" })
+  }
+
+  /** The request's `position`, as every position-taking method spells it. */
+  private fun JsonObjectBuilder.putPositionField(position: LanguagePosition) {
+    putJsonObject("position") { putPosition(position) }
+  }
+
+  /** Whether `textDocument/references` also wants the declaration itself. */
+  private fun JsonObjectBuilder.putDeclarationFlag(include: Boolean) {
+    putJsonObject("context") { put("includeDeclaration", include) }
+  }
+
+  /** The tab-stop options `textDocument/formatting` takes, once a probe asks for them. */
+  private fun JsonObjectBuilder.putTabOptions() {
+    putJsonObject("options") {
+      put("tabSize", 4)
+      put("insertSpaces", true)
+    }
   }
 
   /** `codeAction` wants a `range` plus a `context` carrying the real pushed diagnostics. */
@@ -201,10 +246,13 @@ class LspSurfaceProbeTest {
         put("character", 28)
       }
     }
-    putJsonObject("context") {
-      putJsonArray("diagnostics") {
-        ((push["params"] as? JsonObject)?.get("diagnostics") as? JsonArray)?.forEach { add(it) }
-      }
+    putJsonObject("context") { putDiagnostics(push) }
+  }
+
+  /** The diagnostics the server pushed, as the `context` a `codeAction` request carries. */
+  private fun JsonObjectBuilder.putDiagnostics(push: JsonObject) {
+    putJsonArray("diagnostics") {
+      ((push["params"] as? JsonObject)?.get("diagnostics") as? JsonArray)?.forEach { add(it) }
     }
   }
 

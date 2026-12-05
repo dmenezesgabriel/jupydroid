@@ -1,53 +1,36 @@
 package com.jupydroid.extensions.ai.ui
 
-import androidx.compose.foundation.border
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.jupydroid.extension.api.DeleteFileDialog
-import com.jupydroid.extension.api.FocusRingDropdownMenuItem
 import com.jupydroid.extension.api.RenameFileDialog
 import com.jupydroid.extension.api.focusRing
 import com.jupydroid.extension.api.glyphBesideText
@@ -102,8 +85,10 @@ internal fun ChatList(
   onOpenMcpSettings: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  var listing by remember(files) { mutableStateOf<ChatListing>(ChatListing.Pending) }
-  var reads by remember(files) { mutableIntStateOf(0) }
+  val listingState = remember(files) { mutableStateOf<ChatListing>(ChatListing.Pending) }
+  var listing by listingState
+  val readsState = remember(files) { mutableIntStateOf(0) }
+  val reads by readsState
   var renaming by remember(files) { mutableStateOf<ChatFile?>(null) }
   var deleting by remember(files) { mutableStateOf<ChatFile?>(null) }
   LaunchedEffect(files, reads) {
@@ -116,24 +101,23 @@ internal fun ChatList(
   val scope = rememberCoroutineScope()
   // What an act on a chat could not do is said above the list, so every chat is still there to open.
   val actThenRead: (suspend () -> Unit) -> Unit = { act ->
-    scope.launch {
-      try {
-        act()
-        reads++
-      } catch (failure: ChatFilesException) {
-        listing = listing.withNotice(failure.message.orEmpty())
-      } catch (failure: QueuedQuestionsStoreException) {
-        listing = listing.withNotice(failure.message.orEmpty())
-      }
-    }
+    scope.launch { actOrNotice(act, readsState, listingState) }
   }
   val onNew: () -> Unit = {
-    scope.launch {
-      try {
-        onOpen(files.create())
-      } catch (failure: ChatFilesException) {
-        listing = ChatListing.Failed(failure.message.orEmpty())
-      }
+    scope.launch { createAndOpen(files, onOpen, listingState) }
+  }
+  // Rename and Delete, as a long press on a row of the explorer offers them for the same files.
+  val actionsFor: (ChatFile) -> List<ChatRowAction> = { chat ->
+    listOf(ChatRowAction("Rename") { renaming = chat }, ChatRowAction("Delete") { deleting = chat })
+  }
+  // A rename moves the questions waiting in the chat to its new path; a delete forgets them.
+  val moveAlong: (ChatFile, String) -> Unit = { chat, name ->
+    actThenRead { queues.move(chat, to = files.rename(chat, name)) }
+  }
+  val forgetAlong: (ChatFile) -> Unit = { chat ->
+    actThenRead {
+      files.delete(chat)
+      queues.write(chat, emptyList())
     }
   }
   Column(modifier = modifier.fillMaxSize().testTag("chat-list")) {
@@ -146,10 +130,8 @@ internal fun ChatList(
       }
       is ChatListing.Listed -> {
         ChatListActions(onNew, onOpenMcpSettings)
-        shown.notice?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        ChatRows(shown.chats, onOpen) { chat ->
-          listOf(ChatRowAction("Rename") { renaming = chat }, ChatRowAction("Delete") { deleting = chat })
-        }
+        ListingNotice(shown.notice)
+        ChatRows(shown.chats, onOpen, actionsFor)
       }
     }
   }
@@ -158,7 +140,7 @@ internal fun ChatList(
       currentTitle = chat.name,
       onConfirm = { name ->
         renaming = null
-        actThenRead { queues.move(chat, to = files.rename(chat, name)) }
+        moveAlong(chat, name)
       },
       onDismiss = { renaming = null },
       heading = "Rename chat",
@@ -171,10 +153,7 @@ internal fun ChatList(
       chat.name,
       onDelete = {
         deleting = null
-        actThenRead {
-          files.delete(chat)
-          queues.write(chat, emptyList())
-        }
+        forgetAlong(chat)
       },
       onDismiss = { deleting = null },
     )
@@ -185,8 +164,37 @@ internal fun ChatList(
 private fun ChatListing.withNotice(notice: String): ChatListing =
   (this as? ChatListing.Listed)?.copy(notice = notice) ?: ChatListing.Failed(notice)
 
+/** What an act on a chat could not do, said above the list so every chat is still there to open. */
+@Composable
+private fun ListingNotice(notice: String?) {
+  notice?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+}
+
+/** Runs [act], reads the list again, and says above it what the act could not do. */
+private suspend fun actOrNotice(act: suspend () -> Unit, reads: MutableState<Int>, listing: MutableState<ChatListing>) {
+  try {
+    act()
+    reads.value++
+  } catch (failure: ChatFilesException) {
+    val current = listing.value
+    listing.value = current.withNotice(failure.message.orEmpty())
+  } catch (failure: QueuedQuestionsStoreException) {
+    val current = listing.value
+    listing.value = current.withNotice(failure.message.orEmpty())
+  }
+}
+
+/** New chat: the one [files] makes, opened at once; a failure to make it is the list's own failure. */
+private suspend fun createAndOpen(files: ChatFiles, onOpen: (ChatFile) -> Unit, listing: MutableState<ChatListing>) {
+  try {
+    onOpen(files.create())
+  } catch (failure: ChatFilesException) {
+    listing.value = ChatListing.Failed(failure.message.orEmpty())
+  }
+}
+
 /** One of a chat row's actions: an item of its long-press menu, and a custom action of its own. */
-private class ChatRowAction(val label: String, val run: () -> Unit)
+internal class ChatRowAction(val label: String, val run: () -> Unit)
 
 /**
  * What the list offers above its chats: a new chat, and the MCP servers every chat's agent gets.
@@ -222,87 +230,5 @@ private fun ChatListButton(label: String, icon: ImageVector, onClick: () -> Unit
       modifier = Modifier.size(glyph).testTag("chat-list-glyph-$label"),
     )
     Text(label, modifier = Modifier.padding(start = ButtonDefaults.IconSpacing))
-  }
-}
-
-/** The chats in one bordered box, a line between each and the next, as the question's box is drawn. */
-@Composable
-private fun ChatRows(chats: List<ChatFile>, onOpen: (ChatFile) -> Unit, actionsFor: (ChatFile) -> List<ChatRowAction>) {
-  Text(
-    "Open an existing chat:",
-    style = MaterialTheme.typography.labelLarge,
-    color = MaterialTheme.colorScheme.onSurfaceVariant,
-    modifier = Modifier.padding(bottom = 8.dp),
-  )
-  val shape = RoundedCornerShape(8.dp)
-  LazyColumn(modifier = Modifier.fillMaxWidth().border(1.dp, MaterialTheme.colorScheme.outline, shape).clip(shape)) {
-    itemsIndexed(chats, key = { _, chat -> chat.path }) { index, chat ->
-      if (index >
-        0
-      ) {
-        HorizontalDivider(
-          color = MaterialTheme.colorScheme.outlineVariant,
-          modifier = Modifier.testTag("chat-row-divider"),
-        )
-      }
-      ChatRow(chat, onOpen = { onOpen(chat) }, actions = actionsFor(chat))
-    }
-  }
-}
-
-/** The size of a Material list item's leading icon, from which the icon grows with the name beside it. */
-private val CHAT_ROW_ICON = 24.dp
-
-/**
- * A Material one-line list item: 56 dp, the whole width pressable, an icon before the name.
- *
- * A long press opens its actions, as a row of the explorer does
- * (`app/src/main/java/com/jupydroid/app/ui/explorer/ExplorerScreen.kt`, `EntryRow`), and the same
- * actions are the row's custom actions, since a screen reader cannot long-press.
- */
-@Composable
-private fun ChatRow(chat: ChatFile, onOpen: () -> Unit, actions: List<ChatRowAction>) {
-  val glyph = LocalDensity.current.glyphBesideText(CHAT_ROW_ICON, MaterialTheme.typography.bodyLarge.fontSize)
-  var menuOpen by remember { mutableStateOf(false) }
-  val spoken = actions.map { action ->
-    CustomAccessibilityAction(action.label) {
-      action.run()
-      true
-    }
-  }
-  Row(
-    modifier = Modifier
-      .fillMaxWidth()
-      .heightIn(min = 56.dp)
-      .semantics(mergeDescendants = true) { customActions = spoken }
-      .combinedClickable(onClick = onOpen, onLongClick = { menuOpen = true })
-      .padding(horizontal = 16.dp)
-      .testTag("chat-row"),
-    verticalAlignment = Alignment.CenterVertically,
-  ) {
-    Icon(
-      Icons.AutoMirrored.Outlined.Chat,
-      contentDescription = null,
-      tint = MaterialTheme.colorScheme.onSurfaceVariant,
-      modifier = Modifier.size(glyph).testTag("chat-row-glyph"),
-    )
-    Text(
-      chat.name,
-      style = MaterialTheme.typography.bodyLarge,
-      maxLines = 1,
-      overflow = TextOverflow.Ellipsis,
-      modifier = Modifier.padding(start = 16.dp),
-    )
-    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-      actions.forEach { action ->
-        FocusRingDropdownMenuItem(
-          text = { Text(action.label) },
-          onClick = {
-            menuOpen = false
-            action.run()
-          },
-        )
-      }
-    }
   }
 }

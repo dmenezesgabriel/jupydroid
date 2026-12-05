@@ -51,15 +51,14 @@ internal fun rememberTabSaveAs(
 ): (NavKey, OpenDocument) -> Unit {
   var ask by remember { mutableStateOf<SaveAsAsk?>(null) }
   val scope = rememberCoroutineScope()
-  val write = { key: NavKey, document: OpenDocument, target: String, overwrite: Boolean ->
+  suspend fun writeNow(key: NavKey, document: OpenDocument, target: String, overwrite: Boolean) {
+    val outcome = saveDocumentAs(document, target, workspaceRepository, overwrite)
+    if (outcome is SaveAsOutcome.Written) onWritten(key, document, target)
+    ask = nextSaveAsAsk(outcome, key, document, target)
+  }
+  val write: (NavKey, OpenDocument, String, Boolean) -> Unit = { key, document, target, overwrite ->
     ask = null
-    scope.launch {
-      when (val outcome = saveDocumentAs(document, target, workspaceRepository, overwrite)) {
-        SaveAsOutcome.Written -> onWritten(key, document, target)
-        SaveAsOutcome.Taken -> ask = SaveAsAsk.ToOverwrite(key, document, target)
-        is SaveAsOutcome.Refused -> ask = SaveAsAsk.Refused(outcome.message)
-      }
-    }
+    scope.launch { writeNow(key, document, target, overwrite) }
   }
   when (val pending = ask) {
     is SaveAsAsk.ForPath -> SaveAsPathDialog(
@@ -77,6 +76,17 @@ internal fun rememberTabSaveAs(
   }
   return { key, document -> ask = SaveAsAsk.ForPath(key, document) }
 }
+
+/**
+ * The question a write leaves open, or null once it is written: a taken name asks about the
+ * overwrite, and a refusal says why - `saveDocumentAs`' three answers.
+ */
+private fun nextSaveAsAsk(outcome: SaveAsOutcome, key: NavKey, document: OpenDocument, target: String): SaveAsAsk? =
+  when (outcome) {
+    SaveAsOutcome.Written -> null
+    SaveAsOutcome.Taken -> SaveAsAsk.ToOverwrite(key, document, target)
+    is SaveAsOutcome.Refused -> SaveAsAsk.Refused(outcome.message)
+  }
 
 /**
  * `Private.getSavePath`'s "Save File As…" over the whole path, so a copy can go into another

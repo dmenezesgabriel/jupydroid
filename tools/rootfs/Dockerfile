@@ -20,6 +20,10 @@
 # v3.23/main had 1.4-r0, built 2026-11-06, the release that fixes CVE-2026-4738. The shipped stage
 # therefore installs zlib at that exact version (see below), and the advisory scan reads the image
 # this file builds, because a scan of the bare base cannot pass while the base lags.
+#
+# The same lag held for libcrypto3/libssl3 on 2026-12-02: the digest above still carried 3.5.9-r0
+# (High and Medium findings, fixed in 3.5.9-r1) while v3.23/main offered 3.5.10-r0, so the shipped
+# stage pins those two as well.
 
 # A separate stage purely so the shipped rootfs does not grow a C toolchain: only the
 # 8 KB .so crosses over. See sigsys_report.c for why it exists.
@@ -117,8 +121,10 @@ FROM alpine:3.23@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada1
 # zlib is pinned to one exact version, not upgraded with a bare `apk upgrade`: the build must fail on
 # the day the repository drops 1.4-r0 (Alpine keeps only a package's newest version) instead of
 # shipping whatever it holds then. When that happens, move the pin to the new version after reading
-# the advisories it answers; once a base image carries a fixed zlib, delete the pin.
-RUN apk add --no-cache python3 py3-pip git zlib=1.4-r0
+# the advisories it answers; once a base image carries a fixed zlib, delete the pin. libcrypto3 and
+# libssl3 are pinned for the same reason and move together: libssl3 depends on the libcrypto3 of
+# its own release.
+RUN apk add --no-cache python3 py3-pip git zlib=1.4-r0 libcrypto3=3.5.10-r0 libssl3=3.5.10-r0
 
 # --break-system-packages: Alpine marks the system interpreter PEP 668
 # externally-managed. This image *is* the environment, so there is nothing to

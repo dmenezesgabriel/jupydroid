@@ -23,6 +23,12 @@ data class TrackedKernelSession(val kernelSession: KernelSession, val documentPa
  * is announced on [ended] exactly once so every holder of it lands on No Kernel the way
  * `session.disposed` lands JupyterLab's own `SessionContext` on `noKernelName`.
  *
+ * **Every access of [tracked] is inside that map's own monitor.** The gateway registers on
+ * whichever context connects while `running()` reads from the panel's, so two threads reach the
+ * map; the `LinkedHashMap` keeps the server's own listing order and the monitor is what makes it
+ * safe to keep it (ADR-0185). The two flows are emitted outside the monitor - a suspension must
+ * never be held under it.
+ *
  * ```
  * val registry = KernelSessionRegistry()
  * registry.register(session, "Analysis.ipynb")          // at connect
@@ -45,12 +51,12 @@ class KernelSessionRegistry {
   val rebound: SharedFlow<KernelSession> = _rebound.asSharedFlow()
 
   /** Every serverSessionId still tracked - the set `running()` reconciles its answer against. */
-  val liveIds: Set<String> get() = tracked.keys.toSet()
+  val liveIds: Set<String> get() = synchronized(tracked) { tracked.keys.toSet() }
 
   /** Everything tracked, insertion-ordered the way the server lists its own sessions. */
-  val all: List<TrackedKernelSession> get() = tracked.values.toList()
+  val all: List<TrackedKernelSession> get() = synchronized(tracked) { tracked.values.toList() }
 
-  fun trackedBy(serverSessionId: String): TrackedKernelSession? = tracked[serverSessionId]
+  fun trackedBy(serverSessionId: String): TrackedKernelSession? = synchronized(tracked) { tracked[serverSessionId] }
 
   /**
    * Minted a session: remember it so its end can be told apart from sessions this process never
@@ -60,16 +66,20 @@ class KernelSessionRegistry {
    * [KernelGateway.connect]'s own parameter does.
    */
   fun register(session: KernelSession, documentPath: String, type: SessionType? = null) {
-    tracked[session.serverSessionId] =
-      TrackedKernelSession(session, documentPath, type ?: SessionType.forPath(documentPath))
+    synchronized(tracked) {
+      tracked[session.serverSessionId] =
+        TrackedKernelSession(session, documentPath, type ?: SessionType.forPath(documentPath))
+    }
   }
 
   /**
    * The session is gone from the server - say so once to whoever is still holding it, and hand
    * the tracking entry back so its socket can be closed with it.
    */
-  suspend fun end(serverSessionId: String): TrackedKernelSession? =
-    tracked.remove(serverSessionId)?.also { _ended.emit(serverSessionId) }
+  suspend fun end(serverSessionId: String): TrackedKernelSession? {
+    val ended = synchronized(tracked) { tracked.remove(serverSessionId) }
+    return ended?.also { _ended.emit(serverSessionId) }
+  }
 
   /**
    * The session's kernel changed - a `PATCH api/sessions`, which keeps the session's own id.
@@ -78,10 +88,13 @@ class KernelSessionRegistry {
    * running against one the server has since shut down.
    */
   suspend fun rebind(session: KernelSession) {
-    val entry = tracked[session.serverSessionId]
-    if (entry?.kernelSession == session) return // re-announcing an unchanged binding is noise
-    if (entry != null) tracked[session.serverSessionId] = entry.copy(kernelSession = session)
-    _rebound.emit(session)
+    val changed = synchronized(tracked) {
+      val entry = tracked[session.serverSessionId]
+      if (entry?.kernelSession == session) return@synchronized false // re-announcing an unchanged binding is noise
+      if (entry != null) tracked[session.serverSessionId] = entry.copy(kernelSession = session)
+      true
+    }
+    if (changed) _rebound.emit(session)
   }
 
   /**
@@ -90,13 +103,18 @@ class KernelSessionRegistry {
    * the entry only takes the path a `running()` built from it must now report.
    */
   fun moved(serverSessionId: String, documentPath: String) {
-    tracked[serverSessionId]?.let { tracked[serverSessionId] = it.copy(documentPath = documentPath) }
+    synchronized(tracked) {
+      tracked[serverSessionId]?.let { tracked[serverSessionId] = it.copy(documentPath = documentPath) }
+    }
   }
 
   /** The server itself went: everything it issued is dead, so say so for all of it. */
   suspend fun endAll() {
-    val gone = tracked.keys.toList()
-    tracked.clear()
+    val gone = synchronized(tracked) {
+      val keys = tracked.keys.toList()
+      tracked.clear()
+      keys
+    }
     gone.forEach { _ended.emit(it) }
   }
 
@@ -104,8 +122,10 @@ class KernelSessionRegistry {
    * Ends the tracked sessions [liveIds] does not contain and returns them - the `running()` diff,
    * where "the server forgot this one" is learned from a list rather than a refusal.
    */
-  suspend fun dropped(liveIds: Set<String>): List<TrackedKernelSession> =
-    (tracked.keys - liveIds).mapNotNull { end(it) }
+  suspend fun dropped(liveIds: Set<String>): List<TrackedKernelSession> {
+    val gone = synchronized(tracked) { tracked.keys - liveIds }
+    return gone.mapNotNull { end(it) }
+  }
 
   private companion object {
     /** A burst of ends must not suspend the lister - endings are events, not backpressure. */
