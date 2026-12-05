@@ -10,6 +10,8 @@ appId: com.jupydroid.app
 # which echoes the source back and never starts a kernel.
 #
 # Then the same claim warm: Stop Base, Run it again, open the notebook and run the cell once more.
+# The notebook is deleted at the end - see the comment on those steps - because this flow runs on
+# the tablet's own install, which nothing wipes.
 - launchApp
 - waitForAnimationToEnd:
     timeout: 10000
@@ -84,3 +86,31 @@ appId: com.jupydroid.app
         text: "Cell output"
     timeout: 300000
 - takeScreenshot: 06-ran-again
+
+# **Left as found.** The release check runs this flow on the tablet's own install, and a release APK
+# refuses the `run-as` that `reset_notebooks` would have wiped the workspace with, so a notebook left
+# behind is read by the *next* run: `New notebook` names the second one `Untitled1.ipynb`, and the
+# wait below finds the stale row first - a green run against a document this flow never typed into.
+# Deleted through the browser's long-press menu, the route a non-debuggable build offers; the dialog
+# asks first, so the last tap is its own button, under the question (the dialog's title is "Delete"
+# too - `.maestro/chat-several-delete.yaml` states the same rule).
+- back
+- extendedWaitUntil:
+    visible: "Untitled.ipynb"
+    timeout: 30000
+- longPressOn: "Untitled.ipynb"
+- extendedWaitUntil:
+    visible: "Delete"
+    timeout: 10000
+- tapOn: "Delete"
+- extendedWaitUntil:
+    visible: "Are you sure you want to permanently delete: Untitled.ipynb\\?"
+    timeout: 10000
+- tapOn:
+    text: "Delete"
+    below: "Are you sure you want to permanently delete: Untitled.ipynb\\?"
+- extendedWaitUntil:
+    notVisible: "Are you sure you want to permanently delete: Untitled.ipynb\\?"
+    timeout: 10000
+- assertNotVisible: "Untitled.ipynb"
+- takeScreenshot: 07-notebook-deleted
