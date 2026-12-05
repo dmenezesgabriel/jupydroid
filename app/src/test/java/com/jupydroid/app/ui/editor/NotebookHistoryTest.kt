@@ -7,9 +7,11 @@ import com.jupydroid.app.domain.model.Space
 import com.jupydroid.app.domain.port.KernelGateway
 import com.jupydroid.app.domain.port.KernelSession
 import com.jupydroid.app.domain.port.StaleKernelSessionException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
@@ -242,14 +244,92 @@ class NotebookHistoryTest {
     assertEquals("x = 1", inCell)
   }
 
+  /**
+   * A cell change or a keystroke landing while the tail is being fetched must beat the answer.
+   *
+   * `reset()` arrives on the screen's thread; `executionHistory` is a websocket round trip on the
+   * run's scope, so the two interleave. If the answer is allowed to publish afterwards it re-seats
+   * a cursor over a tail nobody re-read and writes the old cell's entry into the cell that has the
+   * caret now - the walk would then continue with a placeholder belonging to a cell the user left.
+   * The next tap asking for the first batch again is what says the reset survived the answer.
+   */
+  @Test
+  fun aResetWhileTheTailIsBeingFetchedIsNotUndoneByItsAnswer() = runTest {
+    val held = HeldHistoryGateway(listOf("x = 1", "x + 1"))
+    historyOverGateway(held)
+    held.holdNextFetch()
+    history.recallPrevious("") { inCell = it }
+    // The walk is now suspended inside `executionHistory`, which is the only moment the race is
+    // possible: a reset before it started would simply be the one it starts under.
+    runCurrent()
+    history.reset()
+    held.release()
+    advanceUntilIdle()
+
+    assertNull("a walk a reset interrupted must write nothing into the cell, got $inCell", inCell)
+    // The next tap is a fresh session: it asks for the first batch again, and filters against the
+    // text this cell holds rather than the placeholder of the cell the walk was left in.
+    assertEquals("x = 1", previous(placeholder = "x + 1"))
+    assertEquals(listOf(10, 10), held.batches)
+  }
+
+  /** The same window reached by typing, which is `sourceReported` -> `reset` (`history.ts:313`). */
+  @Test
+  fun typingWhileTheTailIsBeingFetchedWritesNothingIntoTheCell() = runTest {
+    val held = HeldHistoryGateway(listOf("x = 1", "x + 1"))
+    historyOverGateway(held)
+    held.holdNextFetch()
+    history.recallPrevious("") { inCell = it }
+    runCurrent()
+    history.sourceReported("z")
+    held.release()
+    advanceUntilIdle()
+
+    assertNull("typing over a walk must not be undone by its answer, got $inCell", inCell)
+    // The next tap filters against the text the cell holds now, which is the fresh walk's own.
+    assertEquals("x + 1", previous(placeholder = "z"))
+    assertEquals(listOf(10, 10), held.batches)
+  }
+
+  /**
+   * And the grown tail goes with it: a reset mid-`fetchBatch` must not leave the batch it replaced,
+   * or the next tap would ask for a tail sized for a walk that no longer exists.
+   */
+  @Test
+  fun aResetWhileALongerTailIsBeingFetchedLosesTheBatchItReplaced() = runTest {
+    val held = HeldHistoryGateway(listOf("only"))
+    historyOverGateway(held)
+    history.recallPrevious("") { inCell = it }
+    advanceUntilIdle()
+    assertEquals("only", inCell)
+
+    inCell = null
+    held.holdNextFetch()
+    history.recallPrevious("") { inCell = it }
+    // Past the oldest entry, so the tap refuses to move and asks for a longer tail - and holds there.
+    runCurrent()
+    history.reset()
+    held.release()
+    advanceUntilIdle()
+
+    assertNull("the abandoned walk's longer tail must not write, got $inCell", inCell)
+    assertEquals(listOf(10, 20), held.batches)
+    previous()
+    assertEquals(listOf(10, 20, 10), held.batches)
+  }
+
   // --- the doubles -------------------------------------------------------------------------
 
   private suspend fun TestScope.historyOver(entries: List<String>, withAnOpenKernel: Boolean = true) {
     gateway = ScriptedHistoryGateway(entries)
-    val session = NotebookKernelSession(gateway, space) { "n.ipynb" }
+    historyOverGateway(gateway, withAnOpenKernel)
+  }
+
+  private suspend fun TestScope.historyOverGateway(answering: KernelGateway, withAnOpenKernel: Boolean = true) {
+    val session = NotebookKernelSession(answering, space) { "n.ipynb" }
     // What running a cell would already have done. History never opens one itself.
     if (withAnOpenKernel) session.open()
-    history = NotebookHistory(session, gateway, this)
+    history = NotebookHistory(session, answering, this)
   }
 
   /** Taps the key and settles, since the fetch and the write happen on a launched job. */
@@ -281,6 +361,32 @@ class NotebookHistoryTest {
       // suspending would hide every ordering question this class has.
       yield()
       if (stale) throw StaleKernelSessionException(session.id)
+      return recorded.takeLast(entries)
+    }
+  }
+
+  /**
+   * Answers a fixed history, and can hold the next fetch open so a reset can land mid-walk.
+   *
+   * A `CompletableDeferred` rather than a delay, because what is being tested is the interleaving
+   * the test controls - not how long the fetch takes.
+   */
+  private class HeldHistoryGateway(private val recorded: List<String>) : KernelGateway by FakeKernelGateway() {
+    val batches = mutableListOf<Int>()
+    private var gate: CompletableDeferred<Unit>? = null
+
+    fun holdNextFetch() {
+      gate = CompletableDeferred()
+    }
+
+    fun release() {
+      gate?.complete(Unit)
+      gate = null
+    }
+
+    override suspend fun executionHistory(session: KernelSession, entries: Int): List<String> {
+      batches += entries
+      gate?.await()
       return recorded.takeLast(entries)
     }
   }

@@ -30,12 +30,32 @@ class NotebookHistory(
   private val kernelGateway: KernelGateway,
   private val scope: CoroutineScope,
 ) {
+  /**
+   * Guards [cursor], [entries], [batch], [generation] and [wrote]'s ordering against them.
+   *
+   * The walk runs on the notebook's kernel scope - `applicationScope`, a `Dispatchers.IO` pool -
+   * while [reset] arrives on the screen's thread (a keystroke's debounced report, a caret leaving
+   * the cell). One monitor for the whole walk, per ADR-0185's multi-field shape: the three move
+   * together, and a reset is one step against them. No suspension is ever held under it.
+   */
+  private val state = Any()
+
   /** The walk in progress, or null when the next tap starts one - the reference's `_hasSession`. */
   private var cursor: NotebookHistoryCursor? = null
 
   /** The tail asked for so far, so a longer one can be told from the same one arriving again. */
   private var entries: List<String> = emptyList()
   private var batch = FIRST_BATCH
+
+  /**
+   * Which walk owns the fields above: [reset] bumps it, and a tap captures it before it may suspend.
+   *
+   * A publish point re-checks it under [state] and drops its answer when it moved. Without that the
+   * answer of a walk the user already left would land after the reset - re-seating a cursor over a
+   * tail nobody re-read, with a placeholder belonging to a cell that no longer has the caret - and
+   * the entry would be written into whichever field is focused by then.
+   */
+  private var generation = 0
 
   /**
    * The text this object last put in the cell - the reference's `_setByHistory` (`history.ts:375`)
@@ -74,18 +94,18 @@ class NotebookHistory(
    *
    * [into] is called with the entry, and not called at all when there is no kernel to ask.
    */
-  fun recallPrevious(placeholder: String, into: (String) -> Unit) = walk(placeholder, into) { at ->
+  fun recallPrevious(placeholder: String, into: (String) -> Unit) = walk(placeholder, into) { at, mine ->
     // `--cursor`, then a longer tail if that ran off the start (`history.ts:181-184`).
     //
     // **No second `back()` after the fetch**, which is what this loop got wrong when it was one:
     // `fetchBatch` re-seats the cursor *one entry older than the oldest it had* - that is what the
     // `+1` in its own arithmetic is for (`:265-266`) - so stepping again walked past an entry
     // every time a batch ran out.
-    if (!at.back()) fetchLongerTail(at)
+    if (!at.back()) fetchLongerTail(at, mine)
   }
 
   /** Puts the next entry in the cell, and what was being typed once the walk reaches its end. */
-  fun recallNext(placeholder: String, into: (String) -> Unit) = walk(placeholder, into) { it.forward() }
+  fun recallNext(placeholder: String, into: (String) -> Unit) = walk(placeholder, into) { at, _ -> at.forward() }
 
   /**
    * Ends the walk in progress, so the next tap starts a new one against the cell as it is now.
@@ -94,12 +114,22 @@ class NotebookHistory(
    * editor once and keeps the session across a cell change (`history.ts:160-170`) - so walking
    * forward to the end there writes the first cell's placeholder into whichever cell has the caret
    * now. The placeholder belongs to a cell.
+   *
+   * **And it interrupts a walk already in flight**, rather than only the next one: the generation
+   * it bumps is what a suspended tap compares against, so an answer that arrives afterwards is
+   * dropped instead of publishing a cursor and writing an entry into the cell that has the caret
+   * now.
    */
   fun reset() {
-    cursor = null
-    entries = emptyList()
-    batch = FIRST_BATCH
-    wrote.set(null)
+    synchronized(state) {
+      cursor = null
+      entries = emptyList()
+      batch = FIRST_BATCH
+      generation++
+      // Inside the monitor with the fields it belongs to: the write this marks and the reset are
+      // one step, so the field's own report can never be mistaken for an edit.
+      wrote.set(null)
+    }
   }
 
   /**
@@ -116,10 +146,13 @@ class NotebookHistory(
   /**
    * Opens a session if there is none, moves the cursor with [step], and hands the entry to [into].
    *
+   * [step] is given the generation this tap started under, so a fetch it triggers can tell whether
+   * the walk it belongs to still exists.
+   *
    * A failure is silence rather than a crash, which is [NotebookAsks.completionsAt]'s rule: a
    * socket dying is worth reporting while a cell runs and worth ignoring while somebody types.
    */
-  private fun walk(placeholder: String, into: (String) -> Unit, step: suspend (NotebookHistoryCursor) -> Unit) {
+  private fun walk(placeholder: String, into: (String) -> Unit, step: suspend (NotebookHistoryCursor, Int) -> Unit) {
     scope.launch { walkLocked(placeholder, into, step) }
   }
 
@@ -128,27 +161,60 @@ class NotebookHistory(
   private suspend fun walkLocked(
     placeholder: String,
     into: (String) -> Unit,
-    step: suspend (NotebookHistoryCursor) -> Unit,
+    step: suspend (NotebookHistoryCursor, Int) -> Unit,
   ) {
     walking.withLock {
+      val mine = synchronized(state) { generation }
       try {
-        val at = openedCursor(placeholder) ?: return@withLock
-        step(at)
-        wrote.set(at.current)
-        into(at.current)
+        val at = openedCursor(placeholder, mine) ?: return@withLock
+        step(at, mine)
+        commit(at, mine, into)
       } catch (unreachable: IllegalStateException) {
         reset()
       }
     }
   }
 
-  /** The walk in progress, or a new one over a fresh tail - and null when no kernel is open. */
-  private suspend fun openedCursor(placeholder: String): NotebookHistoryCursor? =
-    cursor ?: session.opened?.let { open ->
-      batch = FIRST_BATCH
-      entries = kernelGateway.executionHistory(open, batch)
-      NotebookHistoryCursor(entries, placeholder).also { cursor = it }
+  /**
+   * Hands the entry to the cell, unless a reset landed while this tap awaited its answer.
+   *
+   * [into] runs after the monitor rather than under it because it is the caller's own field code;
+   * the reset it could race with is a keystroke on the same screen, and the cursor and tail it
+   * would otherwise undo are already settled by then.
+   */
+  private fun commit(at: NotebookHistoryCursor, mine: Int, into: (String) -> Unit) {
+    // Read before the monitor: the cursor belongs to this walk alone, and taking `state` first
+    // would put one of the cursor's own reads under a lock the others are not under - which reads
+    // as a race in the race survey, where the ownership it cannot see is the answer.
+    val entry = at.current
+    val published = synchronized(state) {
+      if (generation != mine) return
+      wrote.set(entry)
+      true
     }
+    if (published) into(entry)
+  }
+
+  /** The walk in progress, or a new one over a fresh tail - and null when no kernel is open. */
+  private suspend fun openedCursor(placeholder: String, mine: Int): NotebookHistoryCursor? {
+    val held = synchronized(state) { cursor }
+    val open = session.opened
+    if (held != null || open == null) return held
+    val tail = kernelGateway.executionHistory(open, FIRST_BATCH)
+    // Built outside the monitor: the cursor owns itself, and publishing it is the one step that
+    // needs `state` - constructing it there would put its own writes under a lock its later uses
+    // are not under, which reads as a race in the race survey.
+    val fresh = NotebookHistoryCursor(tail, placeholder)
+    return synchronized(state) {
+      val stillMine = generation == mine
+      if (stillMine) {
+        entries = tail
+        batch = FIRST_BATCH
+        cursor = fresh
+      }
+      fresh.takeIf { stillMine }
+    }
+  }
 
   /**
    * Asks the kernel for a longer tail and re-seats the cursor in it - `fetchBatch`
@@ -164,13 +230,20 @@ class NotebookHistory(
    * moment ago may have run something since, and remembering otherwise would be inventing state
    * the reference does not keep.
    */
-  private suspend fun fetchLongerTail(at: NotebookHistoryCursor) {
+  private suspend fun fetchLongerTail(at: NotebookHistoryCursor, mine: Int) {
     val open = session.opened ?: return
-    batch += FIRST_BATCH
-    val longer = kernelGateway.executionHistory(open, batch)
-    if (longer.size <= entries.size) return
-    entries = longer
-    if (!at.grownTo(longer)) fetchLongerTail(at)
+    // Grown and kept even when the tail it brings is no longer - the reference's own arithmetic.
+    val nextBatch = synchronized(state) {
+      if (generation != mine) return
+      (batch + FIRST_BATCH).also { batch = it }
+    }
+    val longer = kernelGateway.executionHistory(open, nextBatch)
+    val grew = synchronized(state) {
+      val larger = generation == mine && longer.size > entries.size
+      if (larger) entries = longer
+      larger
+    }
+    if (grew && !at.grownTo(longer)) fetchLongerTail(at, mine)
   }
 
   private companion object {

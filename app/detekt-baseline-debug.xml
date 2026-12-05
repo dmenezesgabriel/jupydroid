@@ -1177,7 +1177,6 @@
     <ID>OneDotPerExpression:NotebookFile.kt:metadata.kernelspec?.name</ID>
     <ID>OneDotPerExpression:NotebookFileName.kt:path.split('/').all(::isValidFileName)</ID>
     <ID>OneDotPerExpression:NotebookFormat.kt:NotebookFormat$synced.rangeOf(cellId) ?.let { range -&gt; languageServer.rangeFormatting(document.space, synced.uri, range, formattingOptions()) } ?.let { edits -&gt; synced.cellSourceAfterEdits(cellId, edits) }</ID>
-    <ID>OneDotPerExpression:NotebookHistory.kt:NotebookHistory$session.opened?.let { open -&gt; batch = FIRST_BATCH entries = kernelGateway.executionHistory(open, batch) NotebookHistoryCursor(entries, placeholder).also { cursor = it } }</ID>
     <ID>OneDotPerExpression:NotebookHistoryCursor.kt:text.indexOf('\n').takeIf { it &gt;= 0 }</ID>
     <ID>OneDotPerExpression:NotebookHover.kt:NotebookHover$synced.positionOf(cellId, cursorOffset) ?.let { languageServer.hover(document.space, synced.uri, it) }</ID>
     <ID>OneDotPerExpression:NotebookJsonWriter.kt:preserved.objectAt("metadata") .filterKeys { it != JUPYDROID_METADATA } .forEach { (key, value) -&gt; put(key, value) }</ID>
