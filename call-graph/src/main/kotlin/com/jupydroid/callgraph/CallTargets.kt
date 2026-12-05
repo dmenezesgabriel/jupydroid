@@ -7,13 +7,13 @@ import org.jetbrains.kotlin.psi.KtElement
 import org.jetbrains.kotlin.psi.KtNamedFunction
 
 /**
- * Every walkable declaration a resolved call reaches: the declaration itself and, when it is
+ * Every walkable declaration a resolved call site reaches: the declaration itself and, when it is
  * overridable, every implementation of it. A call through one of our own interfaces resolves to the
  * interface's member, whose body is empty; without the overrides the walk would stop there and no
  * context would reach the code that actually runs.
  *
  * ```
- * CallTargets(session).of(session.resolveCallee(call)).forEach { target -> visit(target) }
+ * CallTargets(session).of(session.resolveCallsite(call)).forEach { target -> visit(target) }
  * ```
  */
 internal class CallTargets(private val session: CallGraphSession) {

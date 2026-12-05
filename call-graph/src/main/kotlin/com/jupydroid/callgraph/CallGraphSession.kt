@@ -16,6 +16,8 @@ import org.jetbrains.kotlin.analysis.project.structure.builder.buildKtSourceModu
 import org.jetbrains.kotlin.idea.references.mainReference
 import org.jetbrains.kotlin.platform.jvm.JvmPlatforms
 import org.jetbrains.kotlin.psi.KtCallExpression
+import org.jetbrains.kotlin.psi.KtCallableReferenceExpression
+import org.jetbrains.kotlin.psi.KtElement
 import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtNameReferenceExpression
 import org.jetbrains.kotlin.psi.KtNamedFunction
@@ -32,7 +34,7 @@ import java.nio.file.Path
  * ```
  * val session = CallGraphSession.over(listOf(Path.of("fixtures")))
  * session.ktFiles.flatMap { it.collectDescendantsOfType<KtCallExpression>() }
- *   .forEach { session.resolveCallee(it) }
+ *   .forEach { session.resolveCallsite(it) }
  * ```
  *
  * The session owns no resource to close: the Analysis API's application environment is one per
@@ -44,15 +46,45 @@ class CallGraphSession private constructor(private val session: StandaloneAnalys
   val ktFiles: List<KtFile> = kotlinFilesOf(session)
 
   // A call site resolves to the same symbol for the session's whole life, and one session drives
-  // every entry point's walk — so each `KtCallExpression` is resolved at most once.
-  private val resolutions = mutableMapOf<KtCallExpression, KaCallableSymbol?>()
+  // every entry point's walk — so each site is resolved at most once.
+  private val resolutions = mutableMapOf<KtElement, KaCallableSymbol?>()
 
   /**
-   * The declaration a call resolves to, or `null` when the call cannot be resolved statically — a
-   * compiler-generated lambda, an unresolved external type, an overload the front end rejects.
-   * Callers record the null as an opaque edge; it is never silently dropped.
+   * The declaration a call site names — a call expression or a `::` callable reference — or `null`
+   * when the front end cannot resolve it statically: a compiler-generated lambda, an unresolved
+   * external type, an overload the front end rejects. Callers record the null as an opaque edge; it
+   * is never silently dropped.
+   *
+   * ```
+   * session.resolveCallsite(::middle)?.callableId      // a callable reference names middle
+   * ```
    */
-  fun resolveCallee(call: KtCallExpression): KaCallableSymbol? = resolutions.getOrPut(call) { resolveOnce(call) }
+  fun resolveCallsite(element: KtElement): KaCallableSymbol? = resolutions.getOrPut(element) { resolveOnce(element) }
+
+  private fun resolveOnce(element: KtElement): KaCallableSymbol? {
+    val reference = element as? KtCallableReferenceExpression
+    if (reference != null) return resolvedReference(reference)
+    return (element as? KtCallExpression)?.let { call -> resolvedMemberCall(call) }
+  }
+
+  private fun resolvedMemberCall(call: KtCallExpression): KaCallableSymbol? = analyze(call) {
+    val resolved = call.resolveToCall() ?: return@analyze null
+    val calls = resolved.calls
+    val memberCalls = calls.filterIsInstance<KaCallableMemberCall<*, *>>()
+    val single = memberCalls.singleOrNull()
+    single?.symbol
+  }
+
+  /**
+   * A `::` reference names the declaration after it — a bound `model::runIt`, an unbound
+   * `String::length`, a constructor `::Foo` — through the same front end. A property reference
+   * resolves to its property symbol, which `WalkTarget` then reports as a leaf: it has no body.
+   */
+  private fun resolvedReference(reference: KtCallableReferenceExpression): KaCallableSymbol? = analyze(reference) {
+    val name = reference.callableReference
+    val mainReference = name.mainReference
+    mainReference.resolveToSymbol() as? KaCallableSymbol
+  }
 
   /**
    * The declaration a name reference resolves to, or `null` when it cannot be resolved — the
@@ -62,14 +94,6 @@ class CallGraphSession private constructor(private val session: StandaloneAnalys
   fun resolveReference(reference: KtNameReferenceExpression): KaSymbol? = analyze(reference) {
     val mainReference = reference.mainReference
     mainReference.resolveToSymbol()
-  }
-
-  private fun resolveOnce(call: KtCallExpression): KaCallableSymbol? = analyze(call) {
-    val resolved = call.resolveToCall() ?: return@analyze null
-    val calls = resolved.calls
-    val memberCalls = calls.filterIsInstance<KaCallableMemberCall<*, *>>()
-    val single = memberCalls.singleOrNull()
-    single?.symbol
   }
 
   /**

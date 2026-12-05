@@ -1,6 +1,5 @@
 package com.jupydroid.callgraph
 
-import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtElement
 import org.jetbrains.kotlin.psi.KtLambdaExpression
 
@@ -49,21 +48,21 @@ internal class ContextWalk(private val session: CallGraphSession) {
     val fresh = confinements - known
     if (fresh.isEmpty()) return false
     known += fresh
-    val calls = shape.ownedCallsOf(node)
+    val sites = shape.ownedSitesOf(node)
     var added = true
-    calls.forEach { call -> added = propagate(call, confinements, out) || added }
+    sites.forEach { site -> added = propagate(site, confinements, out) || added }
     return added
   }
 
   private fun propagate(
-    call: KtCallExpression,
+    site: KtElement,
     confinements: Set<Confinement>,
     out: MutableMap<String, MutableSet<Confinement>>,
   ): Boolean {
-    val symbol = session.resolveCallee(call)
+    val symbol = session.resolveCallsite(site)
     val reached = targets.of(symbol)
     if (reached.isEmpty()) return false
-    val evidence = classifier.evidenceWithin(call)
+    val evidence = classifier.evidenceWithin(site)
     val merged = confinements.map { context -> merge(evidence, context) }
     val confinementsInBody = merged.toSet()
     return reached.fold(false) { added, target -> walk(target, confinementsInBody, out) || added }

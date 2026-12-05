@@ -27,7 +27,7 @@ class ResolvedCallTest {
     val calls = file.collectDescendantsOfType<KtCallExpression>()
     val entryCall = calls.single { call -> calleeText(call) == "middle" }
 
-    val callee = session.resolveCallee(entryCall)
+    val callee = session.resolveCallsite(entryCall)
 
     assertNotNull("middle() did not resolve", callee)
     val declaration = callee?.psi as? KtNamedFunction
