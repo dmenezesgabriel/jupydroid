@@ -1,7 +1,11 @@
 package com.jupydroid.app
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
@@ -9,8 +13,9 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jupydroid.app.data.disk.DiskNotebookRepository
@@ -51,21 +56,41 @@ class StartAppAtTest {
     open.assertIsDisplayed()
   }
 
-  /** A window the test states is the window the app is laid out in - a dp is 1-3 px per density. */
+  /**
+   * A window the test states is the window the app is laid out in - a dp is 1-3 px per density.
+   *
+   * **The app's own root is what is measured, not `onRoot()`.** `ForcedSize` reaches the layout as a
+   * density override (`DeviceConfigurationOverride.android.kt`, `DensityForcedSize`), so the
+   * composition's outer node - the window itself - keeps the panel's size (315dp on `dev36`'s
+   * 320dp screen), while the content is laid out at the stated size. Bounds are converted with the
+   * measured node's own density, so the app's root answers 900dp and the window answers the panel.
+   * The run before this measured `onRoot()`, which asserted the panel: `expected:<900.0> but
+   * was:<315.0>` on `dev36`, a claim no fixture can make true because a window cannot be wider than
+   * the screen it is drawn on.
+   */
   @Test
   fun theWindowTheTestStatesIsTheWindowTheAppIsLaidOutIn() {
-    startApp(window = WINDOW)
+    startApp(window = WINDOW) {
+      Box(modifier = Modifier.fillMaxSize().testTag(APP_ROOT)) {
+        TheApp(testContainer(tempFolder.root))
+      }
+    }
 
-    val root = compose.onRoot()
-    val bounds = root.getUnclippedBoundsInRoot()
-    val asked = WINDOW.width
-    val laidOut = bounds.width
-    assertEquals(asked.value, laidOut.value, LAYOUT_TOLERANCE_DP)
+    val appRoot = compose.onNodeWithTag(APP_ROOT)
+    val bounds = appRoot.getUnclippedBoundsInRoot()
+    val askedWidth = WINDOW.width
+    val askedHeight = WINDOW.height
+    val laidOutWidth = bounds.width
+    val laidOutHeight = bounds.height
+    assertEquals(askedWidth.value, laidOutWidth.value, LAYOUT_TOLERANCE_DP)
+    assertEquals(askedHeight.value, laidOutHeight.value, LAYOUT_TOLERANCE_DP)
   }
 
-  private fun startApp(window: DpSize? = null) {
-    val workspaceRoot = tempFolder.root
-    compose.startAppAt(window) { TheApp(testContainer(workspaceRoot)) }
+  private fun startApp(
+    window: DpSize? = null,
+    app: @Composable () -> Unit = { TheApp(testContainer(tempFolder.root)) },
+  ) {
+    compose.startAppAt(window, app)
   }
 
   private companion object {
@@ -75,6 +100,9 @@ class StartAppAtTest {
     const val LAYOUT_TOLERANCE_DP = 1f
 
     val WINDOW = windowFor(twoPane = true)
+
+    /** The app's own root inside the window override - see the window test's docstring. */
+    const val APP_ROOT = "the-app-root"
   }
 }
 
