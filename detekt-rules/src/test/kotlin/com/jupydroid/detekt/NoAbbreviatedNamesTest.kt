@@ -14,7 +14,7 @@ class NoAbbreviatedNamesTest {
     }.readText()
 
   private val dictionary = MapConfig(
-    mapOf("abbreviations" to listOf("mgr", "calc", "num", "tmp", "btn", "cfg")),
+    mapOf("abbreviations" to listOf("mgr", "calc", "num", "tmp", "btn", "cfg", "tab", "msg")),
   )
 
   private fun findings(code: String, config: Config = Config.empty): List<Finding> =
@@ -24,17 +24,31 @@ class NoAbbreviatedNamesTest {
   fun everyDeclaredNameInTheDictionaryReportsOneFinding() {
     val found = findings(fixture, dictionary)
 
-    // AbbreviatedNames.kt pins eight: `Mgr`, `calc`, `num`, `tmp`, `calcTotal` (the `calc`
-    // token), `num` again, `btn` and `Cfg`. `repo` is out because the dictionary omits it; `i`,
-    // `e`, `x` and `inner` are the carve-outs and an ordinary name.
-    assertEquals(8, found.size)
+    // AbbreviatedNames.kt pins thirteen: `Mgr`, `calc`, `num`, `tmp`, `calcTotal` (the `calc`
+    // token), `num` again, `btn`, `CfgHolder`, `Tab` (a class's type parameter), `Mgr` (a
+    // function's type parameter), `Cfg` (a type alias), `msg` (a destructuring entry) and `Btn`
+    // once — its constructor inherits that name and declares none. `repo` is out because the
+    // dictionary omits it; `i`, `e`, `x` and `inner` are the carve-outs and an ordinary name.
+    assertEquals(13, found.size)
   }
 
   @Test
   fun eachFindingLandsOnTheName() {
     val lines = findings(fixture, dictionary).map { it.entity.location.source.line }.sorted()
 
-    assertEquals(listOf(13, 15, 15, 17, 22, 22, 26, 30), lines)
+    assertEquals(listOf(13, 15, 15, 17, 22, 22, 26, 30, 53, 55, 59, 63, 69), lines)
+  }
+
+  @Test
+  fun aDestructuringEntryReportsLikeAnyDeclaredName() {
+    val code = """
+      fun split(pair: String) {
+        val (msg, rest) = pair.split('=')
+        println(msg + rest)
+      }
+    """.trimIndent()
+
+    assertEquals(1, findings(code, dictionary).size)
   }
 
   @Test

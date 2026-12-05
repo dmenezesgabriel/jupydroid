@@ -124,7 +124,7 @@ All settled before the work began:
 
 One TDD unit (red → green → refactor), one conventional commit.
 
-- [ ] T1 — Red: the fixture carries a type parameter, a type alias and a destructuring entry and the
+- [x] T1 — Red: the fixture carries a type parameter, a type alias and a destructuring entry and the
   pinned count and lines expect them; green: one `visitNamedDeclaration` replaces the four
   visitors; the ledger row and ADR-0190 state the set; the gate-level probe, the census and the
   Demo run.
