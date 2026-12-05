@@ -149,12 +149,12 @@ class ProotRuntimeProbeDeviceTest {
         .redirectErrorStream(true)
         .redirectOutput(jupyterServerLogFile(hostRuntimeDir))
         .start()
-      val port = awaitPort()
+      val server = awaitServing()
       Log.i(
         PrivateRootUnderTest.PROBE_TAG,
-        "server under proot port=$port ms=${begin.elapsedNow().inWholeMilliseconds}",
+        "server under proot port=${server.port} ms=${begin.elapsedNow().inWholeMilliseconds}",
       )
-      return ServerConnection(baseUrl = "http://127.0.0.1:$port/", port = port, token = TOKEN)
+      return server
     }
 
     /**
@@ -185,15 +185,33 @@ class ProotRuntimeProbeDeviceTest {
       "JUPYDROID_SIGSYS_LOG" to "/tmp/sigsys.log",
     )
 
-    fun awaitPort(): Int {
+    /**
+     * The server the runtime file names, once it answers `api/status` - the file is written before
+     * the extension start hooks finish, so its existence is a port announcement, never readiness
+     * (ADR-0193).
+     */
+    fun awaitServing(): ServerConnection {
+      val probe = ServingProbe(OkHttpClient())
+
+      /** The server the runtime file names, once it answers; null while the file is absent or it does not. */
+      fun reportedServing(): ServerConnection? {
+        val reported = JupyterRuntimeFile.read(hostRuntimeDir) ?: return null
+        val server = reported.toConnection()
+        return server.takeIf { runBlocking { probe.answers(server) } }
+      }
+
       val begin = TimeSource.Monotonic.markNow()
       while (begin.elapsedNow() < START_DEADLINE) {
-        JupyterRuntimeFile.read(hostRuntimeDir)?.let { return it.port }
+        val serving = reportedServing()
+        if (serving != null) return serving
         check(process?.isAlive == true) { "server under proot exited: ${serverLogTail()}" }
         Thread.sleep(POLL_MS / 10)
       }
-      error("server under proot reported no port within $START_DEADLINE: ${serverLogTail()}")
+      error("server under proot did not answer api/status within $START_DEADLINE: ${serverLogTail()}")
     }
+
+    fun JupyterRuntimeFile.toConnection() =
+      ServerConnection(baseUrl = url.ifBlank { "http://127.0.0.1:$port/" }, port = port, token = TOKEN)
 
     fun serverLogTail(): String = jupyterServerLogFile(hostRuntimeDir).takeIf {
       it.isFile

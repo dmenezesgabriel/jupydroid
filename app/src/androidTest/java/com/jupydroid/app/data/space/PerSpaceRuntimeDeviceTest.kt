@@ -78,6 +78,13 @@ class PerSpaceRuntimeDeviceTest {
   /** Its runtime file is in its own `run/`, and base's `run/` advertises some other server or none. */
   @Test
   fun theServerAnswersAndAdvertisesItselfOnlyInItsOwnRuntimeDir() {
+    // `start` must have returned on an answered request, not on the file that names the port: one
+    // attempt is all a served server needs, and a blocked event loop cannot answer within it
+    // (ADR-0193).
+    assertTrue(
+      "start returned before the server answered api/status",
+      runBlocking { ServingProbe(OkHttpClient()).answers(spaceOneServer) },
+    )
     assertEquals(HTTP_OK, spaceOneServer.get("api/status").first)
     assertEquals(spaceOneServer.port, JupyterRuntimeFile.read(spaceOneDirs.runtime)?.port)
     assertNotEquals(spaceOneServer.port, JupyterRuntimeFile.read(File(baseDir, "run"))?.port)

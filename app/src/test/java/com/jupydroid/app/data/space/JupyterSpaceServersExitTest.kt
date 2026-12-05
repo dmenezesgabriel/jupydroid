@@ -9,6 +9,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import mockwebserver3.junit4.MockWebServerRule
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -25,6 +26,9 @@ import kotlin.time.Duration.Companion.seconds
 class JupyterSpaceServersExitTest {
   @get:Rule val tempFolder = TemporaryFolder()
 
+  /** The port the fake reports, held by a real server: `start` waits for it to answer (ADR-0193). */
+  @get:Rule val serverRule = MockWebServerRule()
+
   private val watchScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
   private val root by lazy { spaceDirIn(tempFolder.newFolder("spaces"), SPACE.id).apply { mkdirs() } }
   private val nativeDir by lazy { FakeProotScript.installIn(tempFolder.newFolder("native")) }
@@ -34,7 +38,9 @@ class JupyterSpaceServersExitTest {
 
   @Test
   fun aServerThatExitsOnItsOwnLeavesRunning() = runBlocking<Unit> {
-    FakeJupyterServerScript.listening(root, port = 1)
+    val serving = serverRule.server
+    serving.dispatcher = AnsweringMockServer()
+    FakeJupyterServerScript.listening(root, port = serving.port)
     val noInstall: suspend () -> Unit = {}
     val servers = JupyterSpaceServers { _, reportRunning ->
       SpaceServer(SPACE, installSpace = noInstall, launcher(), watchScope, reportRunning)

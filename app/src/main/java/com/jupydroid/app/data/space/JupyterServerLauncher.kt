@@ -36,6 +36,11 @@ import kotlin.time.Duration.Companion.seconds
  * bound in its runtime file, which removes the race in picking a free port and
  * hoping it is still free a moment later.
  *
+ * **A start is complete when the server answers, not when its runtime file exists.** That file is
+ * written before `jupyter_server` starts its event loop and awaits its extension start hooks, so a
+ * port it names can accept a connection and stay silent for seconds; [start] therefore waits for a
+ * `GET api/status` answered 2xx (ADR-0193).
+ *
  * Every per-Space input - the environment, the runtime dir, the Contents API root - is derived
  * from the Space [start] is handed, so one launcher serves whichever Space it is asked for. Its
  * settings are read at every start, never kept: a Space configured on the home after its last run
@@ -88,6 +93,13 @@ class JupyterServerLauncher(
 
   /** What the running server reported, so [stop] knows where to ask it to stop. */
   private var connection: ServerConnection? = null
+
+  /**
+   * What decides a start is finished: an answered `GET api/status`, not a parsed runtime file - the
+   * file is written before the extension start hooks finish, so a port it names can be silent for
+   * seconds after (ADR-0193).
+   */
+  private val servingProbe = ServingProbe(client, ioDispatcher = ioDispatcher)
 
   /**
    * Fresh per launch. Loopback already keeps the server inside this app's sandbox, but
@@ -190,11 +202,12 @@ class JupyterServerLauncher(
   }
 
   private suspend fun awaitConnection(runtimeDir: File): ServerConnection? = withTimeoutOrNull(startTimeout) {
-    /** Polls for the runtime file, or for the process dying first, until the timeout ends it. */
+    /** Polls for a port that answers, or for the process dying first, until the timeout ends it. */
     suspend fun poll(): ServerConnection? {
       while (true) {
-        val runtimeFile = withContext(ioDispatcher) { JupyterRuntimeFile.read(runtimeDir) }
-        if (runtimeFile != null) return runtimeFile.toConnection()
+        val reported = withContext(ioDispatcher) { JupyterRuntimeFile.read(runtimeDir) }
+        val server = reported?.toConnection()
+        if (server != null && servingProbe.answers(server)) return server
         val launched = process.get()
         if (launched?.isAlive != true) return null
         delay(POLL_INTERVAL)
@@ -206,8 +219,9 @@ class JupyterServerLauncher(
   private suspend fun failStart(started: Process, runtimeDir: File): Nothing {
     stop()
     val log = withContext(ioDispatcher) { logTail(jupyterServerLogFile(runtimeDir)) }
-    throw IllegalStateException(
-      "jupyter_server did not report a port within $startTimeout (alive=${started.isAlive}); log:\n$log",
+    error(
+      "jupyter_server did not answer api/status within $startTimeout (alive=${started.isAlive}); " +
+        "expected a 2xx; log:\n$log",
     )
   }
 
