@@ -1,7 +1,9 @@
 package com.jupydroid.app.ui.editor
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
@@ -126,23 +128,7 @@ class CellTypeControlTest {
    */
   @Test
   fun theWidestLabelFitsTheBarAtTheNarrowestWidthThatOffersIt() {
-    compose.setThemedContentAt(NARROWEST_WITH_ROOM) {
-      androidx.compose.foundation.layout.Column {
-        EditorTopBar(
-          canUndo = true,
-          canRedo = true,
-          onUndo = {},
-          onRedo = {},
-          activeCellKind = WIDEST_LABEL,
-          cellTypeOnBar = true,
-        )
-        Text(
-          text = cellTypeLabel(WIDEST_LABEL),
-          style = MaterialTheme.typography.labelLarge,
-          modifier = Modifier.testTag(UNCONSTRAINED_LABEL),
-        )
-      }
-    }
+    compose.setThemedContentAt(NARROWEST_WITH_ROOM) { BarBesideItsOwnLabel() }
 
     // The unmerged tree, because the control's own label is inside a merging `Button` whose bounds
     // are the *button's* - text plus caret plus padding - and comparing that with a bare `Text`
@@ -244,6 +230,29 @@ class CellTypeControlTest {
     compose.onNodeWithContentDescription(cellTypePickDescription(CellKind.RAW)).performClick()
 
     assertEquals(CellKind.RAW, picked)
+  }
+
+  /**
+   * The bar with the control on it, beside the same label drawn with a row to itself: the two a fit
+   * is measured against, composed together so both meet the same density and font scale.
+   */
+  @Composable
+  private fun BarBesideItsOwnLabel() {
+    Column {
+      EditorTopBar(
+        canUndo = true,
+        canRedo = true,
+        onUndo = {},
+        onRedo = {},
+        activeCellKind = WIDEST_LABEL,
+        cellTypeOnBar = true,
+      )
+      Text(
+        text = cellTypeLabel(WIDEST_LABEL),
+        style = MaterialTheme.typography.labelLarge,
+        modifier = Modifier.testTag(UNCONSTRAINED_LABEL),
+      )
+    }
   }
 
   private fun showTopBar(cellTypeOnBar: Boolean, onChangeCellKind: (CellKind) -> Unit = {}) {

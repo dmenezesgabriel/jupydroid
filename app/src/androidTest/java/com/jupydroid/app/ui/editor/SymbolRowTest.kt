@@ -4,6 +4,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
@@ -109,26 +110,12 @@ class SymbolRowTest {
   fun theRowTypesEveryCharacterInTheSet() {
     val field = TextFieldState("x")
     compose.setThemedContent {
-      val input = remember { FocusedCellInput() }
-      Column {
-        CodeCellField(
-          state = field,
-          onSourceEdited = { edits += it },
-          modifier = androidx.compose.ui.Modifier.testTag(FIELD),
-          input = input,
-        )
-        SymbolRow(input = input)
-      }
+      CodeFieldWithItsSymbolRow(field, remember { FocusedCellInput() })
     }
     compose.onNodeWithTag(FIELD).performClick()
 
     for (key in SymbolRowKeys) {
-      compose.runOnIdle {
-        field.edit {
-          replace(0, length, "x")
-          selection = TextRange(1)
-        }
-      }
+      compose.runOnIdle { resetTheFieldToX(field) }
       compose.onNodeWithText(key).performScrollTo().performClick()
 
       compose.waitUntil(timeoutMillis = REPORT_TIMEOUT_MS) {
@@ -147,16 +134,7 @@ class SymbolRowTest {
   @Test
   fun aKeyTypesIntoAMarkdownCellToo() {
     compose.setThemedContent {
-      val input = remember { FocusedCellInput() }
-      Column {
-        MarkdownCellField(
-          state = rememberTextFieldState("x"),
-          onSourceEdited = { edits += it },
-          modifier = androidx.compose.ui.Modifier.testTag(FIELD),
-          input = input,
-        )
-        SymbolRow(input = input)
-      }
+      MarkdownFieldWithItsSymbolRow(remember { FocusedCellInput() })
     }
 
     compose.onNodeWithTag(FIELD).performClick()
@@ -236,21 +214,55 @@ class SymbolRowTest {
 
   private fun showFieldAndRow(accessKernelHistory: Boolean = false) {
     compose.setThemedContent {
-      val input = remember { FocusedCellInput() }
-      Column {
-        CodeCellField(
-          state = rememberTextFieldState("x"),
-          onSourceEdited = { edits += it },
-          modifier = androidx.compose.ui.Modifier.testTag(FIELD),
-          input = input,
-        )
-        SymbolRow(
-          input = input,
-          accessKernelHistory = accessKernelHistory,
-          onRecallPreviousEntry = { recalled += "previous" },
-          onRecallNextEntry = { recalled += "next" },
-        )
-      }
+      CodeFieldWithItsSymbolRow(rememberTextFieldState("x"), remember { FocusedCellInput() }, accessKernelHistory)
+    }
+  }
+
+  /**
+   * The code field with the symbol row under it, driven by the one [input]: every key the row sends
+   * lands in the field it is drawn beside, and both report into this file's records.
+   */
+  @Composable
+  private fun CodeFieldWithItsSymbolRow(
+    state: TextFieldState,
+    input: FocusedCellInput,
+    accessKernelHistory: Boolean = false,
+  ) {
+    Column {
+      CodeCellField(
+        state = state,
+        onSourceEdited = { edits += it },
+        modifier = androidx.compose.ui.Modifier.testTag(FIELD),
+        input = input,
+      )
+      SymbolRow(
+        input = input,
+        accessKernelHistory = accessKernelHistory,
+        onRecallPreviousEntry = { recalled += "previous" },
+        onRecallNextEntry = { recalled += "next" },
+      )
+    }
+  }
+
+  /** The same row beside a markdown cell's field, whose hold the row has to reach too. */
+  @Composable
+  private fun MarkdownFieldWithItsSymbolRow(input: FocusedCellInput) {
+    Column {
+      MarkdownCellField(
+        state = rememberTextFieldState("x"),
+        onSourceEdited = { edits += it },
+        modifier = androidx.compose.ui.Modifier.testTag(FIELD),
+        input = input,
+      )
+      SymbolRow(input = input)
+    }
+  }
+
+  /** Puts `x` back with the caret after it, so each key of the row starts from the same text. */
+  private fun resetTheFieldToX(field: TextFieldState) {
+    field.edit {
+      replace(0, length, "x")
+      selection = TextRange(1)
     }
   }
 

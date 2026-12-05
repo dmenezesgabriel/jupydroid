@@ -108,23 +108,13 @@
     <ID>MayBeConstant:ChatSidePanelTest.kt:ChatSidePanelTest.Companion$/** A heading, a list and a fenced block: the three things an agent's answer is most made of. */ val MARKDOWN_ANSWER = "## Result\n\n- one\n\n```python\nx = 1\n```"</ID>
     <ID>MayBeConstant:PipImportProbeDeviceTest.kt:PipImportProbeDeviceTest.Companion$/** The kernel's own account of its path, before anything is installed in it. */ val KERNEL_DIAGNOSTICS = "import os, site, sys; user_site = site.getusersitepackages(); " + "print('user_site:', user_site); print('user_site_exists:', os.path.isdir(user_site)); " + "print('user_site_on_path:', user_site in sys.path)"</ID>
     <ID>MayBeConstant:SpaceSettingsDialogHarnessesTest.kt:SpaceSettingsDialogHarnessesTest.Companion$val settingsThesis = "Settings Thesis (space-1)"</ID>
-    <ID>NestedControlFlowDepth:AddCellFooterTest.kt:AddCellFooterTest$bothLabelsStayWholeAndApartOnTheNarrowestPhoneAtTwiceTheFontSize</ID>
     <ID>NestedControlFlowDepth:AiGlyphFontScaleTest.kt:AiGlyphFontScaleTest$show</ID>
     <ID>NestedControlFlowDepth:AppWindowTest.kt:AppWindowTest$theWindowBackgroundMatchesTheEditorBackgroundOfTheThemeInForce</ID>
     <ID>NestedControlFlowDepth:ButtonGlyphFontScaleTest.kt:ButtonGlyphFontScaleTest$show</ID>
-    <ID>NestedControlFlowDepth:CellHeaderTest.kt:CellHeaderTest$aHeadingsHeaderCarriesNothingAProseHeaderDoesNot</ID>
-    <ID>NestedControlFlowDepth:CellHeaderTest.kt:CellHeaderTest$aMarkedRunKeepsEveryPromptInLine</ID>
-    <ID>NestedControlFlowDepth:CellHeaderTest.kt:CellHeaderTest$everyCodePromptInOneFrameStartsAtTheSameX</ID>
-    <ID>NestedControlFlowDepth:CellHeaderTest.kt:CellHeaderTest$neitherMarkdownNorRawCarriesAPrompt</ID>
-    <ID>NestedControlFlowDepth:CellHeaderTest.kt:CellHeaderTest$theMenuButtonStaysOnScreenAt320dp</ID>
-    <ID>NestedControlFlowDepth:CellTypeControlTest.kt:CellTypeControlTest$theWidestLabelFitsTheBarAtTheNarrowestWidthThatOffersIt</ID>
     <ID>NestedControlFlowDepth:ChatListFontScaleTest.kt:ChatListFontScaleTest$showOnAPhoneAt</ID>
     <ID>NestedControlFlowDepth:ChatListSidePanelTest.kt:ChatListSidePanelTest$show</ID>
     <ID>NestedControlFlowDepth:ChatSidePanelTest.kt:ChatSidePanelTest$showBesideAPane</ID>
     <ID>NestedControlFlowDepth:ChatSidePanelTest.kt:ChatSidePanelTest$showOnAClipboard</ID>
-    <ID>NestedControlFlowDepth:CodeCellFieldFontSizeTest.kt:CodeCellFieldFontSizeTest$aLargerCodeFontSizeMeasuresAWiderLine</ID>
-    <ID>NestedControlFlowDepth:CodeCellFieldNameTest.kt:CodeCellFieldNameTest$aCallerThatSaysNothingStillGetsAName</ID>
-    <ID>NestedControlFlowDepth:CodeCellFieldWrapTest.kt:CodeCellFieldWrapTest$wrapDisabledKeepsALongLineOnOneVisualRowWhileWrapEnabledBreaksIt</ID>
     <ID>NestedControlFlowDepth:ConsoleInputRowTest.kt:ConsoleInputRowTest$aKeyFromTheSymbolRowTypesIntoThePrompt</ID>
     <ID>NestedControlFlowDepth:ConsoleInputRowTest.kt:ConsoleInputRowTest$capturesAnInputRowScreenshotForEvidence</ID>
     <ID>NestedControlFlowDepth:ConsoleInputRowTest.kt:ConsoleInputRowTest$capturesTheHistoryButtonsScreenshotForEvidence</ID>
@@ -158,7 +148,6 @@
     <ID>NestedControlFlowDepth:DialogMarginTest.kt:DialogMarginTest$aWrappedDeleteDialogKeepsItsMarginToBothEdges</ID>
     <ID>NestedControlFlowDepth:DialogMarginTest.kt:DialogMarginTest$aWrappedDialogKeepsItsMarginToBothEdges</ID>
     <ID>NestedControlFlowDepth:DocumentOutlineNavigationTest.kt:DocumentOutlineNavigationTest$startAppWithOneNotebook</ID>
-    <ID>NestedControlFlowDepth:EditorCloseGateTest.kt:EditorCloseGateTest$EditorScreenUnderTest</ID>
     <ID>NestedControlFlowDepth:EditorGlyphFontScaleTest.kt:EditorGlyphFontScaleTest$show</ID>
     <ID>NestedControlFlowDepth:ExplorerNavigationTest.kt:ExplorerNavigationTest$startAppWithANotebookInAFolder</ID>
     <ID>NestedControlFlowDepth:ExplorerRowColourTest.kt:ExplorerRowColourTest$showDarkExplorer</ID>
@@ -180,7 +169,6 @@
     <ID>NestedControlFlowDepth:InotifyWorkspaceWatcherTest.kt:InotifyWorkspaceWatcherTest$aFileRenamedOverTheNameIsHeard</ID>
     <ID>NestedControlFlowDepth:InotifyWorkspaceWatcherTest.kt:InotifyWorkspaceWatcherTest$aFileStillWatchedIsHeardAfterItsNeighbourStops</ID>
     <ID>NestedControlFlowDepth:InotifyWorkspaceWatcherTest.kt:InotifyWorkspaceWatcherTest$twoFilesWatchedInOneFolderAreEachHeard</ID>
-    <ID>NestedControlFlowDepth:KernelIndicatorTest.kt:KernelIndicatorTest$showTopBar</ID>
     <ID>NestedControlFlowDepth:KernelModelProbeDeviceTest.kt:KernelModelProbeDeviceTest$sessionKernelModelArm</ID>
     <ID>NestedControlFlowDepth:LauncherAutoCreateTest.kt:LauncherAutoCreateTest$startApp</ID>
     <ID>NestedControlFlowDepth:LauncherNavigationTest.kt:LauncherNavigationTest$startApp</ID>
@@ -201,16 +189,9 @@
     <ID>NestedControlFlowDepth:MainAreaTabSaveTest.kt:MainAreaTabSaveTest$strip</ID>
     <ID>NestedControlFlowDepth:MainAreaTabStripRevealTest.kt:MainAreaTabStripRevealTest$stripAtPhoneWidth</ID>
     <ID>NestedControlFlowDepth:MainAreaTabStripTest.kt:MainAreaTabStripTest$strip</ID>
-    <ID>NestedControlFlowDepth:MarkdownCellTest.kt:MarkdownCellTest$anOpenHeadingsSourceStartsWhereProseDoes</ID>
-    <ID>NestedControlFlowDepth:MarkdownCellTest.kt:MarkdownCellTest$tappingALinkFollowsItAndLeavesTheCellRendered</ID>
-    <ID>NestedControlFlowDepth:MarkdownCellTest.kt:MarkdownCellTest$tappingBesideALinkStillAsksForTheEditor</ID>
-    <ID>NestedControlFlowDepth:MarkdownCellTest.kt:MarkdownCellTest$theCaretIsCentredOnTheHeadingsLine</ID>
     <ID>NestedControlFlowDepth:MoreRailFontScaleTest.kt:MoreRailFontScaleTest$showRow</ID>
     <ID>NestedControlFlowDepth:MultiDocumentNavigationTest.kt:MultiDocumentNavigationTest$startAppWithTwoNotebooks</ID>
     <ID>NestedControlFlowDepth:MustListDemoDeviceTest.kt:MustListDemoDeviceTest$runPackage</ID>
-    <ID>NestedControlFlowDepth:NotebookBreadcrumbTest.kt:NotebookBreadcrumbTest$showTopBar</ID>
-    <ID>NestedControlFlowDepth:NotebookLetterKeyTest.kt:NotebookLetterKeyTest$ctrlShiftMinus_splitsAtTheFieldsCaret</ID>
-    <ID>NestedControlFlowDepth:NotebookLetterKeyTest.kt:NotebookLetterKeyTest$ctrlShiftS_asksTheShellForSaveAs</ID>
     <ID>NestedControlFlowDepth:NotebookNavigationTest.kt:NotebookNavigationTest$startAppWithTwoNotebooks</ID>
     <ID>NestedControlFlowDepth:OpenDocumentMarkingTest.kt:OpenDocumentMarkingTest$startAppWithNotebook</ID>
     <ID>NestedControlFlowDepth:OpenDocumentsNavigationTest.kt:OpenDocumentsNavigationTest$startAppWithOneNotebook</ID>
@@ -261,9 +242,6 @@
     <ID>NestedControlFlowDepth:StdioLanguageServerDeviceTest.kt:StdioLanguageServerDeviceTest$rangeFormattingOnSloppySpacing_answersAutopep8sWholeDocumentEdit</ID>
     <ID>NestedControlFlowDepth:StdioLanguageServerDeviceTest.kt:StdioLanguageServerDeviceTest$renameOnACallSite_answersTheWholeDocumentEdit</ID>
     <ID>NestedControlFlowDepth:StdioLanguageServerDeviceTest.kt:StdioLanguageServerDeviceTest$thePortDrivesARealPylspSession</ID>
-    <ID>NestedControlFlowDepth:SymbolRowTest.kt:SymbolRowTest$aKeyTypesIntoAMarkdownCellToo</ID>
-    <ID>NestedControlFlowDepth:SymbolRowTest.kt:SymbolRowTest$showFieldAndRow</ID>
-    <ID>NestedControlFlowDepth:SymbolRowTest.kt:SymbolRowTest$theRowTypesEveryCharacterInTheSet</ID>
     <ID>NestedControlFlowDepth:TabCloseSiblingsTest.kt:TabCloseSiblingsTest$strip</ID>
     <ID>NestedControlFlowDepth:TabCloseTouchAreaTest.kt:TabCloseTouchAreaTest$showStrip</ID>
     <ID>NestedControlFlowDepth:TabDeleteTest.kt:TabDeleteTest$strip</ID>

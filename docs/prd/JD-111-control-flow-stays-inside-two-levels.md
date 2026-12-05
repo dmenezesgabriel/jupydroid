@@ -175,7 +175,7 @@ removes the last of them.
   `MarkdownCellFieldTest`, `RichTextImageTest` (2), `SignatureHelpPopupTest`, `SymbolInfoPopupTest`,
   `WorkspaceLinksFollowedTest`. Each file's frame becomes a named private `@Composable`, and each
   scan a named predicate.
-- [ ] T13b2 — `app/src/androidTest` `ui/editor`, the tests that compose their own frame inline
+- [x] T13b2 — `app/src/androidTest` `ui/editor`, the tests that compose their own frame inline
   (22 findings, 12 files): `AddCellFooterTest`, `CellHeaderTest` (5), `CellTypeControlTest`,
   `CodeCellFieldFontSizeTest`, `CodeCellFieldNameTest`, `CodeCellFieldWrapTest`,
   `EditorCloseGateTest`, `KernelIndicatorTest`, `MarkdownCellTest` (4), `NotebookBreadcrumbTest`,
