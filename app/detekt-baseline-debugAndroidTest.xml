@@ -108,25 +108,6 @@
     <ID>MayBeConstant:ChatSidePanelTest.kt:ChatSidePanelTest.Companion$/** A heading, a list and a fenced block: the three things an agent's answer is most made of. */ val MARKDOWN_ANSWER = "## Result\n\n- one\n\n```python\nx = 1\n```"</ID>
     <ID>MayBeConstant:PipImportProbeDeviceTest.kt:PipImportProbeDeviceTest.Companion$/** The kernel's own account of its path, before anything is installed in it. */ val KERNEL_DIAGNOSTICS = "import os, site, sys; user_site = site.getusersitepackages(); " + "print('user_site:', user_site); print('user_site_exists:', os.path.isdir(user_site)); " + "print('user_site_on_path:', user_site in sys.path)"</ID>
     <ID>MayBeConstant:SpaceSettingsDialogHarnessesTest.kt:SpaceSettingsDialogHarnessesTest.Companion$val settingsThesis = "Settings Thesis (space-1)"</ID>
-    <ID>NestedControlFlowDepth:ButtonGlyphFontScaleTest.kt:ButtonGlyphFontScaleTest$show</ID>
-    <ID>NestedControlFlowDepth:DiagnosticGlyphFontScaleTest.kt:DiagnosticGlyphFontScaleTest$showPopup</ID>
-    <ID>NestedControlFlowDepth:DialogMarginTest.kt:DialogMarginTest$aWrappedDeleteDialogKeepsItsMarginToBothEdges</ID>
-    <ID>NestedControlFlowDepth:DialogMarginTest.kt:DialogMarginTest$aWrappedDialogKeepsItsMarginToBothEdges</ID>
-    <ID>NestedControlFlowDepth:EditorGlyphFontScaleTest.kt:EditorGlyphFontScaleTest$show</ID>
-    <ID>NestedControlFlowDepth:ExplorerRowColourTest.kt:ExplorerRowColourTest$showDarkExplorer</ID>
-    <ID>NestedControlFlowDepth:ExplorerScreenTest.kt:ExplorerScreenTest$given</ID>
-    <ID>NestedControlFlowDepth:FileChangedDialogTest.kt:FileChangedDialogTest$show</ID>
-    <ID>NestedControlFlowDepth:FocusRingEdgeProbe.kt:FocusRingEdgeProbe$show</ID>
-    <ID>NestedControlFlowDepth:FocusRingTest.kt:FocusRingTest$assertFocusDrawsTheRing</ID>
-    <ID>NestedControlFlowDepth:ListGlyphFontScaleTest.kt:ListGlyphFontScaleTest$showExplorer</ID>
-    <ID>NestedControlFlowDepth:ListGlyphFontScaleTest.kt:ListGlyphFontScaleTest$showSearchWithOneMatch</ID>
-    <ID>NestedControlFlowDepth:RenameFileDialogKeyboardTest.kt:RenameFileDialogKeyboardTest$assertButtonsAreAboveTheKeyboard</ID>
-    <ID>NestedControlFlowDepth:RenameFileDialogKeyboardTest.kt:RenameFileDialogKeyboardTest$showFolderRenameAt2x</ID>
-    <ID>NestedControlFlowDepth:RenameFileDialogTest.kt:RenameFileDialogTest$showDialog</ID>
-    <ID>NestedControlFlowDepth:RenameFileDialogTest.kt:RenameFileDialogTest$showNamingDialog</ID>
-    <ID>NestedControlFlowDepth:SaveBeforeCloseDialogTest.kt:SaveBeforeCloseDialogTest$show</ID>
-    <ID>NestedControlFlowDepth:ScreenBounds.kt:selfAndDescendants</ID>
-    <ID>NestedControlFlowDepth:ScrollUntilFound.kt:scrollUntilFound</ID>
     <ID>NoAbbreviatedNames:DockerFrontDeviceTest.kt:DockerFrontDeviceTest$args</ID>
     <ID>NoAbbreviatedNames:KernelRegisterDeviceTest.kt:KernelRegisterDeviceTest$noArgs</ID>
     <ID>NoAbbreviatedNames:LspStdioSession.kt:LspStdioSession$paramsAndMethod</ID>

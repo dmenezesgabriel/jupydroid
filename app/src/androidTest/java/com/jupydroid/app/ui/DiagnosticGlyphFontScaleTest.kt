@@ -2,6 +2,7 @@ package com.jupydroid.app.ui
 
 import android.content.res.Configuration
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -14,7 +15,6 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntRect
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.jupydroid.app.theme.JupydroidTheme
 import com.jupydroid.app.ui.editor.CellDiagnostic
 import com.jupydroid.app.ui.editor.DETAIL_GLYPH_TAG
 import com.jupydroid.app.ui.editor.DiagnosticDetailPopup
@@ -46,16 +46,17 @@ class DiagnosticGlyphFontScaleTest {
     val ratio: Float get() = glyph.value / messageLine.value
   }
 
-  private fun showPopup() = compose.setContent {
-    JupydroidTheme {
-      if (shown) {
-        DiagnosticDetailPopup(
-          diagnostics = listOf(CellDiagnostic(1, 0, 1, SEVERITY_ERROR, code = null, source = null, message = "bad")),
-          anchor = IntRect(left = 100, top = 100, right = 120, bottom = 120),
-          onDismiss = {},
-        )
-      }
-    }
+  private fun showPopup() = compose.setThemedContent { ShownDiagnosticCard() }
+
+  /** The card, drawn afresh at the scale the activity's resources carry when its window is made. */
+  @Composable
+  private fun ShownDiagnosticCard() {
+    if (!shown) return
+    DiagnosticDetailPopup(
+      diagnostics = listOf(CellDiagnostic(1, 0, 1, SEVERITY_ERROR, code = null, source = null, message = "bad")),
+      anchor = IntRect(left = 100, top = 100, right = 120, bottom = 120),
+      onDismiss = {},
+    )
   }
 
   @Suppress("DEPRECATION")

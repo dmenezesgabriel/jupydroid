@@ -202,7 +202,7 @@ removes the last of them.
   `InotifyWorkspaceWatcherTest` (3), `TerminalExtraKeysRowTest` (2), and the six singles
   (`AppWindowTest`, `ShellSidePaneTest`, `TerminalActionsMenuTest`, `TerminalLinkTapTest`,
   `TerminalPaneScreenTest`, `TerminalSelectionTest`).
-- [ ] T15d — `app/src/androidTest` `ui`, `ui/explorer` and `theme` (19 findings, 15 files): the
+- [x] T15d — `app/src/androidTest` `ui`, `ui/explorer` and `theme` (19 findings, 15 files): the
   dialog and font-scale frames become named private composables, and `ScreenBounds`/
   `ScrollUntilFound`'s walks become named predicates.
 - [ ] T16 — Extension test sources: `extensions/ai` (31), `extension-api` (1), `extensions/git` (2).
