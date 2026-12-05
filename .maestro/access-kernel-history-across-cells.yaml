@@ -1,0 +1,131 @@
+appId: com.jupydroid.app
+---
+# A cell change ends a history walk: the next tap starts one against the cell that has the caret.
+#
+# The walk's state belongs to the cell it started in - `NotebookHistory.reset` is told by
+# `cellFocusChanged` - and this is the on-device proof that the reset is reached by real taps, not
+# only by the unit tests. The race the same reset guards (a tap whose `executionHistory` is in
+# flight when the caret moves) is too narrow to drive by hand; its red test is
+# `NotebookHistoryTest.aResetWhileTheTailIsBeingFetchedIsNotUndoneByItsAnswer`.
+#
+# **The shape is the whole point.** Two cells that ran are deleted first, so the text the walk
+# recalls is on no screen - the same rule `access-kernel-history.yaml` follows, because an
+# assertion made while the source is still visible would be satisfied by the cell that ran it.
+# `alpha = 41` is the deleted entry a walk that *survived* the cell change would step on to, which
+# is what makes its absence after the tap mean something.
+#
+# TABLET ONLY (SM-X216B) - see the driver.
+#
+# Seeded by scripts/access-kernel-history-across-cells-driver.sh; clearState would delete the
+# fixture.
+- launchApp
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow: open-base-space.yaml
+- scrollUntilVisible:
+    element:
+      text: "History Across Cells.ipynb"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "History Across Cells.ipynb"
+- extendedWaitUntil:
+    visible: "alpha = 41"
+    timeout: 30000
+
+# Off out of the box, so the keys are absent until the setting is on - asserted first, because
+# "the control appeared" is only a claim if it was ever missing.
+- tapOn: "draft = 0"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible: "Previous kernel history entry"
+- assertNotVisible: "Next kernel history entry"
+- hideKeyboard
+- back
+- tapOn: "Settings"
+- extendedWaitUntil:
+    visible: "Kernel history access"
+    timeout: 10000
+- tapOn: "Kernel history access"
+- tapOn: "Close tab: Settings"
+- tapOn: "History Across Cells.ipynb"
+- waitForAnimationToEnd:
+    timeout: 5000
+
+# Run everything, so the kernel has a history to be asked about. 42 is a product no source
+# contains, and it is scoped to the output subtree so no field can satisfy it.
+- tapOn: "Run all cells"
+- extendedWaitUntil:
+    visible:
+      text: "42"
+      childOf:
+        text: "Cell output"
+    timeout: 180000
+- takeScreenshot: 01-four-cells-run
+
+# Both cells that ran are removed: `alpha = 41` and then `alpha + 1`. `Cell actions` index 0 is
+# the top cell each time, and what is left is `draft = 0` and `switch = 5`.
+- repeat:
+    times: 2
+    commands:
+      - tapOn:
+          text: "Cell actions"
+          index: 0
+      - runFlow: scroll-the-cell-menu-to-its-end.yaml
+      - tapOn: "Cell menu Delete"
+      - waitForAnimationToEnd:
+          timeout: 5000
+# matches-source: the seeded cell is *gone* - the opposite of the mistake the gate catches.
+- assertNotVisible: "alpha = 41"
+- assertNotVisible: "alpha \\+ 1"
+- assertNotVisible:
+    text: "42"
+    childOf:
+      text: "Cell output"
+# matches-source: the two cells the flow is about are the ones left.
+- assertVisible: "draft = 0"
+# matches-source: the row's presence is the flow's setup - the second cell must exist to move to.
+- assertVisible: "switch = 5"
+- takeScreenshot: 02-the-two-ran-cells-are-deleted
+
+# The walk starts in `draft = 0`. Its newest run is `switch = 5`, which is not this cell's text,
+# so the first tap replaces `draft = 0` with it - and `draft = 0` is now on no screen.
+- tapOn: "draft = 0"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertVisible: "Previous kernel history entry"
+- tapOn: "Previous kernel history entry"
+- extendedWaitUntil:
+    notVisible: "draft = 0"
+    timeout: 30000
+- takeScreenshot: 03-first-tap-reached-the-newest-run
+
+# One more tap reaches `alpha + 1`, whose cell was deleted - the walk can only have come from the
+# kernel. The field now sits mid-walk, which is the state a cell change must end.
+- tapOn: "Previous kernel history entry"
+# matches-source: a deleted cell's source arriving from the kernel is exactly what is being proved.
+- extendedWaitUntil:
+    visible: "alpha \\+ 1"
+    timeout: 30000
+# matches-source: one tap short of the deleted cell's line, so it must not have appeared yet.
+- assertNotVisible: "alpha = 41"
+- takeScreenshot: 04-second-tap-reached-a-deleted-cells-source
+
+# The caret moves to the other cell. That is the reset: the next tap must start a fresh walk over
+# the new cell's own text, not continue this one.
+- tapOn: "switch = 5"
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 05-the-caret-moved-to-the-other-cell
+- tapOn: "Previous kernel history entry"
+# Filtered against `switch = 5`, the fresh walk reaches the newest entry that is not this cell's
+# own - `draft = 0`, which the first walk replaced and left nowhere on screen.
+- extendedWaitUntil:
+    visible: "draft = 0"
+    timeout: 30000
+# A walk that survived the cell change would have stepped on to the *deleted* `alpha = 41`
+# instead; `alpha + 1` stays visible in the other cell, where the previous walk itself put it.
+# matches-source: the cell's own text was replaced, so its absence from the screen is the claim.
+- assertNotVisible: "switch = 5"
+# matches-source: a walk that survived would have stepped on to this deleted line - it may not.
+- assertNotVisible: "alpha = 41"
+- takeScreenshot: 06-a-fresh-walk-filtered-against-the-new-cell

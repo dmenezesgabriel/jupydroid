@@ -119,7 +119,7 @@ reading its code.
 ## Tasks
 
 - [x] T1 — the red tests and the guarded walk, one conventional commit.
-- [ ] T2 — the device flow, fixture and driver, run on `SM-X216B`, one conventional commit.
+- [x] T2 — the device flow, fixture and driver, run on `SM-X216B`, one conventional commit.
 - [ ] T3 — the row's state and this file's deletion, one conventional commit.
 
 ## Out of scope
