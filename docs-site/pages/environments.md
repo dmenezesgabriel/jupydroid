@@ -35,8 +35,10 @@ enter its folder — no `activate` script to type.
   `pip` and the environment's console scripts are the environment's; `pip install` there installs
   for the project's kernel, so the next cell's `import` works.
 - `cd` out and the prompt drops the mark: `python3`, `pip` and `apk` are the Space's own again.
-  Nothing the environment did not install is shadowed while it is active — `apk`, `busybox`,
-  `jupyter` and the Space's `python3` keep resolving to the image.
+  While the project is active, every executable the environment's `bin` holds shadows the
+  image's — its own `pip`, `python`, `python3`, and the `jupyter`, `ipython` and `jupyter-*` tools
+  `ipykernel` brings, exactly as a virtualenv's activation would. `apk` and `busybox` are not in a
+  virtualenv, so they keep resolving to the image.
 - A script, a pipe or another program's shell never activates: only an interactive terminal does.
 - To turn it off, add `JUPYDROID_PROJECT_ENV` = `0` under **Settings → Environment variables** and
   restart the Space. The prompt stops marking projects and bare `pip` stays the system's.
