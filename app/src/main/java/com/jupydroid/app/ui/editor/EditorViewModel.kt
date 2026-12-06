@@ -18,6 +18,7 @@ import com.jupydroid.app.data.fake.FakeWorkspaceWatcher
 import com.jupydroid.app.domain.model.ActiveCellRuns
 import com.jupydroid.app.domain.model.BASE_SPACE
 import com.jupydroid.app.domain.model.EditorSettings
+import com.jupydroid.app.domain.model.LanguageServerClients
 import com.jupydroid.app.domain.model.NotebookBreakpoints
 import com.jupydroid.app.domain.model.Space
 import com.jupydroid.app.domain.model.notebookLeafOf
@@ -149,6 +150,12 @@ class EditorViewModel(
   wheelIndex: WheelIndex = FakeWheelIndex(),
   /** Where a detached run is handed - see [NotebookExecutions]; the app passes the activity-retained one. */
   private val notebookExecutions: NotebookExecutions = NotebookExecutions(),
+  /**
+   * How many notebooks on [space] have the language server open - the count that ends its process
+   * when the last one closes. The app passes the container's one; defaulted for a test that drives
+   * the editor alone.
+   */
+  private val languageServerClients: LanguageServerClients = LanguageServerClients(),
 ) : ViewModel() {
   private val executionKey = NotebookExecutionKey(space.id, DocumentOpening(notebookId, opening))
   private val retainedExecution = notebookExecutions.adopt(executionKey)
@@ -289,6 +296,9 @@ class EditorViewModel(
   )
 
   init {
+    // Before the first ask: the server is shared by every notebook on the Space, so this screen
+    // has to be counted from the moment it exists - see [onCleared]'s release.
+    languageServerClients.opened(space.id)
     kernel.adopt(kernelBindings)
     // Open before it has loaded, so a replace can never slip in between the read and the register
     // and rewrite a file this editor is about to overwrite from stale memory. Until the cells are
@@ -417,6 +427,10 @@ class EditorViewModel(
         true -> handOffRun()
         false -> kernel.close(applicationScope)
       }
+      // The screen was the server's last user in this Space, so its process ends with it. A
+      // second open notebook keeps the count above zero and the shared server alive; the Space's
+      // own Stop ends it too, for a Space no notebook is left on.
+      if (languageServerClients.closed(space.id)) languageServer.stop(space)
     }
   }
 

@@ -167,6 +167,23 @@ abstract class LanguageServerPortContract {
   }
 
   /**
+   * A per-Space Stop ends that Space's server, and the next ask starts a fresh one - the rule the
+   * Space's own Stop and its last notebook's close both rely on. A port that keeps answering from
+   * a dead process, or that cannot answer after a stop, fails here.
+   */
+  @Test
+  fun stop_thenAnAskStartsTheSpaceAgain() = runBlocking {
+    val languageServer = languageServer()
+    languageServer.capabilities(BASE_SPACE)
+    languageServer.stop(BASE_SPACE)
+
+    val items = languageServer.completion(BASE_SPACE, URI, LanguagePosition(line = 0, character = 0))
+
+    assertTrue(items.isNotEmpty())
+    languageServer.stopAll()
+  }
+
+  /**
    * A `textDocument/publishDiagnostics` the server pushes arrives on [diagnostics] typed -
    * uri, range, severity, message - rather than as raw frames each consumer parses again.
    */

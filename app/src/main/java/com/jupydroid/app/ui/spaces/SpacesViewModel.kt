@@ -2,6 +2,7 @@ package com.jupydroid.app.ui.spaces
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.jupydroid.app.data.fake.FakeLanguageServerPort
 import com.jupydroid.app.domain.model.DEFAULT_KERNEL_ID
 import com.jupydroid.app.domain.model.KernelSpec
 import com.jupydroid.app.domain.model.PythonEnvironment
@@ -10,6 +11,7 @@ import com.jupydroid.app.domain.model.SpaceSettings
 import com.jupydroid.app.domain.model.defaultKernelFallbackNote
 import com.jupydroid.app.domain.model.spaceWithId
 import com.jupydroid.app.domain.port.KernelSpecs
+import com.jupydroid.app.domain.port.LanguageServerPort
 import com.jupydroid.app.domain.port.SpaceEnvironments
 import com.jupydroid.app.domain.port.SpaceRepository
 import com.jupydroid.app.domain.port.SpaceServers
@@ -75,6 +77,12 @@ class SpacesViewModel(
   private val spaceEnvironments: SpaceEnvironments,
   /** Any Space's kernelspecs as its disk holds them - Settings is only open on a stopped Space. */
   private val stoppedKernelSpecs: KernelSpecs,
+  /**
+   * The app's one language server, because Stop and Delete are the Space's own controls: a Space
+   * that is stopped must leave no `pylsp` process behind either. Defaulted for a test that never
+   * starts one.
+   */
+  private val languageServer: LanguageServerPort = FakeLanguageServerPort(),
 ) : ViewModel() {
   private val _uiState = MutableStateFlow(SpacesPanelState())
   val uiState: StateFlow<SpacesPanelState> = _uiState.asStateFlow()
@@ -137,8 +145,15 @@ class SpacesViewModel(
   /** Starts the Space [id]'s server; the act lasts until it serves. */
   fun run(id: String) = act { spaceServers.run(id) }
 
-  /** Stops the Space [id]'s server, keeping its files. */
-  fun stop(id: String) = act { spaceServers.stop(id) }
+  /**
+   * Stops the Space [id]'s server and the language server it started, keeping its files. The
+   * language server is the app's own subprocess, so the server's Stop cannot end it
+   * (GAP-226 / ADR-0199).
+   */
+  fun stop(id: String) = act {
+    spaceServers.stop(id)
+    languageServer.stop(spaceWithId(id))
+  }
 
   /**
    * Stops the Space [id], then removes it and everything in it. The port refuses base. A server
@@ -150,6 +165,7 @@ class SpacesViewModel(
     check(id !in spaceServers.running.value) {
       "Space '$id' is still running after Stop; expected it stopped before delete"
     }
+    languageServer.stop(spaceWithId(id))
     spaceRepository.delete(id)
   }
 

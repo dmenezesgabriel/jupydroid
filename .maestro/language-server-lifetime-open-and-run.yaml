@@ -1,0 +1,21 @@
+appId: com.jupydroid.app
+---
+# Open the freshly seeded notebook and run its cell: the kernel session is what opens the
+# diagnostics watch's gate, and the watch's first sync is what starts `pylsp`. The driver reads
+# the process list for the server itself; the notebook is re-seeded per cycle, so `ran in` is a
+# fresh kernel's output rather than a persisted one.
+- launchApp
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow: open-base-space.yaml
+- tapOn: "Lifetime.ipynb"
+- extendedWaitUntil:
+    visible: '.*x = 1 \+ 1.*'
+    timeout: 15000
+- tapOn:
+    text: "Run cell"
+    index: 0
+- extendedWaitUntil:
+    visible: ".*ran in.*"
+    timeout: 180000
+- takeScreenshot: 01-notebook-open-and-run

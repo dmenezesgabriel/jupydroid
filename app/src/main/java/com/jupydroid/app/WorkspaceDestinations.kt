@@ -179,6 +179,7 @@ private fun SpacesHomeDestination(shell: WorkspaceShell) {
     stoppedKernelSpecs = container.stoppedSpaceKernelSpecs,
     spaceShell = container.spaceShell,
     installScripts = container.installScripts,
+    languageServer = container.languageServer,
     onOpen = backStack::enterWorkspace,
   )
 }
@@ -340,6 +341,7 @@ private fun EditorDestination(
       kernelSpecs = ports.kernelSpecs,
       space = ports.space,
       languageServer = container.languageServer,
+      languageServerClients = container.languageServerClients,
       notebookExporter = ports.notebookExporter,
       documentSharer = ports.documentSharer,
       applicationScope = container.applicationScope,

@@ -31,6 +31,7 @@ import com.jupydroid.app.domain.model.ActiveCellRuns
 import com.jupydroid.app.domain.model.ActiveTerminals
 import com.jupydroid.app.domain.model.DeletedDocumentSessions
 import com.jupydroid.app.domain.model.ErrorLogOrigin
+import com.jupydroid.app.domain.model.LanguageServerClients
 import com.jupydroid.app.domain.model.NotebookBreakpoints
 import com.jupydroid.app.domain.model.spaceWithId
 import com.jupydroid.app.domain.port.AppIconRepository
@@ -92,6 +93,11 @@ class AppContainer(
    * on a device with no Space.
    */
   val languageServer: LanguageServerPort = FakeLanguageServerPort(),
+  /**
+   * How many notebooks on a Space hold [languageServer] - the count that ends its process when the
+   * last one closes, shared by every editor the app builds.
+   */
+  val languageServerClients: LanguageServerClients = LanguageServerClients(),
   /**
    * Every Space's server, several at once, and which are running - what the home's Run and Stop
    * act on and its Running/Stopped reads.

@@ -1,0 +1,25 @@
+appId: com.jupydroid.app
+---
+# Leave the notebook for the Spaces home. `leaveWorkspace` drops the explorer and its tabs, so
+# this is the notebook's `EditorViewModel.onCleared` - the last client's close. The server stays
+# running (the driver reads `jupyter_server` too): only the language server ends.
+- launchApp:
+    stopApp: false
+- back
+- waitForAnimationToEnd:
+    timeout: 3000
+- runFlow:
+    when:
+      visible: "Discard"
+    commands:
+      - tapOn: "Discard"
+- repeat:
+    while:
+      notVisible: "Open Base \\(base\\)"
+    times: 4
+    commands:
+      - back
+- extendedWaitUntil:
+    visible: "Stop Base \\(base\\)"
+    timeout: 10000
+- takeScreenshot: 02-back-at-the-home

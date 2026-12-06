@@ -2436,10 +2436,13 @@ The repair bounds or clears the scratch and shows the Space's own size on the li
 
 Every one of three measured cycles' Stop left the pylsp pair (~49.7 MB) running; a 60 s
 backgrounded Space did not end it either, against the idle stopper's stated grace, and only a
-force-stop ended it because its pipes closed. `Stop` is the Space's own control and has no
-language-server half. VS Code's Jupyter extension ties a language server to its notebook/controller
-lifetime; the repair does the same, so Stop leaves no Space process and the process count is the
-measurement ([`JD-119` in the backlog](backlog.md)).
+force-stop ended it because its pipes closed. `Stop` is the Space's own control and had no
+language-server half. The repair ties the server to its last notebook and to the Space's Stop:
+`LanguageServerPort.stop(space)` ends the process, `LanguageServerClients` counts the notebooks that
+hold it, `SpacesViewModel.stop`/`delete` end it, and a start is non-cancellable so a cancelled
+diagnostics sync cannot leave a second pair. Three tablet cycles then read one pair after the run,
+none after the notebook closed (with the server still up), and none after Stop
+([ADR-0199](adr/0199-a-spaces-language-server-ends-with-its-last-notebook-and-its-stop.md)).
 
 ### GAP-227 — A notebook opens with none of its diagnostics drawn
 

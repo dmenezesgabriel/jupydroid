@@ -38,6 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.jupydroid.app.data.fake.FakeLanguageServerPort
 import com.jupydroid.app.domain.model.BASE_SPACE
 import com.jupydroid.app.domain.model.CHAT_HARNESS_CATALOG
 import com.jupydroid.app.domain.model.CatalogPresence
@@ -46,6 +47,7 @@ import com.jupydroid.app.domain.model.TERMINAL_SHELL_CATALOG
 import com.jupydroid.app.domain.model.TerminalShell
 import com.jupydroid.app.domain.port.InstallScripts
 import com.jupydroid.app.domain.port.KernelSpecs
+import com.jupydroid.app.domain.port.LanguageServerPort
 import com.jupydroid.app.domain.port.SpaceEnvironments
 import com.jupydroid.app.domain.port.SpaceRepository
 import com.jupydroid.app.domain.port.SpaceServers
@@ -114,9 +116,11 @@ fun SpacesHomeScreen(
   spaceShell: SpaceShell,
   installScripts: InstallScripts,
   onOpen: (spaceId: String) -> Unit,
+  /** The app's language server, so a Space's Stop ends the `pylsp` it started too (ADR-0199). */
+  languageServer: LanguageServerPort = FakeLanguageServerPort(),
   modifier: Modifier = Modifier,
   viewModel: SpacesViewModel = viewModel {
-    SpacesViewModel(spaceRepository, spaceServers, spaceEnvironments, stoppedKernelSpecs)
+    SpacesViewModel(spaceRepository, spaceServers, spaceEnvironments, stoppedKernelSpecs, languageServer)
   },
   harnessesViewModel: CatalogInstallsViewModel = viewModel(key = "space-harnesses") {
     CatalogInstallsViewModel(spaceShell, installScripts, CHAT_HARNESS_CATALOG)

@@ -52,6 +52,7 @@ import kotlin.time.Duration.Companion.seconds
  * version that only ever counts up; shutdown is `shutdown` then `exit`. The frames' own
  * shapes live in [LspWire].
  */
+@Suppress("TooManyFunctions") // The port's surface, plus the one shutdown helper every stop shares.
 class StdioLanguageServer(
   private val installSpace: suspend () -> InstalledSpace,
   /** Starts the server for a Space - in that Space's environment and its own image. */
@@ -303,11 +304,21 @@ class StdioLanguageServer(
     }
   }
 
+  /** @see LanguageServerPort.stop */
+  override suspend fun stop(space: Space) {
+    val server = pool.remove(space.id) ?: return
+    shutDown(space.id, server)
+  }
+
   override suspend fun stopAll() {
-    pool.removeAll().forEach { (spaceId, server) ->
-      log.reached("lsp.stop", mapOf("space" to spaceId))
-      server.shutDown()
-    }
+    val ended = pool.removeAll()
+    ended.forEach { (spaceId, server) -> shutDown(spaceId, server) }
+  }
+
+  /** One server ended: the log line every stop shares, and the port's graceful shutdown. */
+  private suspend fun shutDown(spaceId: String, server: RunningServer) {
+    log.reached("lsp.stop", mapOf("space" to spaceId))
+    server.shutDown()
   }
 
   /**
@@ -349,11 +360,25 @@ class StdioLanguageServer(
     }
 
     /**
+     * [spaceId]'s server out of the map, or null when it never started - the caller owns the
+     * graceful `shutdown`/`exit` pair. Under the one lock, so a handshake cannot land between the
+     * remove and the caller's shutdown.
+     */
+    suspend fun remove(spaceId: String): RunningServer? = startup.withLock { servers.remove(spaceId) }
+
+    /**
      * Spawns, handshakes and registers a fresh server for [space] - called under [startup]'s
      * lock, so at most one handshake per Space is ever in flight. A failed handshake leaves no
-     * half-open channel and no interpreter running.
+     * half-open channel and no interpreter running. **Non-cancellable**: a caller cancelled
+     * mid-handshake - the diagnostics watch's `collectLatest` cancels its previous sync on every
+     * state change - waits for the one start to register instead of abandoning a spawned interpreter
+     * and letting the next sync start a second.
      */
-    private suspend fun startServer(space: Space): RunningServer {
+    private suspend fun startServer(space: Space): RunningServer =
+      withContext(NonCancellable) { spawnAndRegister(space) }
+
+    /** The spawn, handshake and register, under [startServer]'s non-cancellable context. */
+    private suspend fun spawnAndRegister(space: Space): RunningServer {
       val installed = installSpace()
       // Starting a process and provisioning its dirs both block on the filesystem.
       val process = withContext(ioDispatcher) { spawn(space, installed) }

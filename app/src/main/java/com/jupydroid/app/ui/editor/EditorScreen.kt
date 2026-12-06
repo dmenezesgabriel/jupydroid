@@ -40,6 +40,7 @@ import com.jupydroid.app.domain.model.ActiveCellRuns
 import com.jupydroid.app.domain.model.BASE_SPACE
 import com.jupydroid.app.domain.model.CellKind
 import com.jupydroid.app.domain.model.EditorSettings
+import com.jupydroid.app.domain.model.LanguageServerClients
 import com.jupydroid.app.domain.model.MatchedLine
 import com.jupydroid.app.domain.model.NotebookBreakpoints
 import com.jupydroid.app.domain.model.Space
@@ -82,6 +83,7 @@ fun EditorScreen(
    * the way [openDocuments] is, for the tests that drive this screen alone.
    */
   languageServer: LanguageServerPort = FakeLanguageServerPort(),
+  languageServerClients: LanguageServerClients = LanguageServerClients(),
   /**
    * The Running panel's "a session ended" feed, so its shutdown lands this notebook on No
    * Kernel - `session.disposed`'s route in the reference. Defaulted as [languageServer] is.
@@ -215,6 +217,7 @@ fun EditorScreen(
       workspaceFiles,
       wheelIndex,
       notebookExecutions,
+      languageServerClients,
     )
   },
 ) {

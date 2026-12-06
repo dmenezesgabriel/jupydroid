@@ -197,6 +197,7 @@ data class LanguageWorkspaceEdit(val changes: Map<String, List<LanguageEdit>>)
  * languageServer.completion(space, "file:///nb.py", LanguagePosition(2, 10))
  * ```
  */
+@Suppress("TooManyFunctions") // One LSP surface: the protocol's verbs are one role, not eleven.
 interface LanguageServerPort {
   /**
    * The server's `initialize` answer, from a running server - starting it lazily if this is
@@ -283,6 +284,14 @@ interface LanguageServerPort {
    * publication made while nothing listens is gone, which is also the signal's semantics.
    */
   val diagnostics: SharedFlow<PublishDiagnostics>
+
+  /**
+   * Ends [space]'s server - `shutdown` then `exit`, the process destroyed - and leaves every other
+   * Space's server alone. The next ask for [space] starts a fresh process, so this is safe to call
+   * from the Space's own Stop and from the last notebook's close; a Space that never started one is
+   * a no-op.
+   */
+  suspend fun stop(space: Space)
 
   /**
    * `shutdown` + `exit` to every Space's server, each process ended - the rule for a subprocess
