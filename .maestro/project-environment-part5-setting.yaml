@@ -1,0 +1,71 @@
+appId: com.jupydroid.app
+---
+# The fifth flow of scripts/project-environment-driver.sh: the documented switch, set where the
+# docs say - Space Settings -> Environment variables - and surviving the Space's restart. A
+# running Space has no Settings, so base is stopped to reach it, the variable is added, base runs
+# again, and a new terminal's `cd hello` must show no mark and the Space's own python3.
+#
+# The completion signal is the project's marker row, reached the way part 4 reaches it: the pane's
+# restored listing can predate the command, and the breadcrumb plus the folder row ask again.
+- launchApp
+- extendedWaitUntil:
+    visible: "Open Base \\(base\\)"
+    timeout: 180000
+- runFlow:
+    when:
+      visible: "Stop Base \\(base\\)"
+    commands:
+      - tapOn: "Stop Base \\(base\\)"
+- extendedWaitUntil:
+    visible: "Run Base \\(base\\)"
+    timeout: 120000
+- tapOn: "Settings Base \\(base\\)"
+- extendedWaitUntil:
+    visible: "Idle shutdown \\(minutes\\)"
+    timeout: 10000
+# A retry after part 5 already saved it must not leave two rows of one name.
+- runFlow:
+    when:
+      visible: "Remove variable JUPYDROID_PROJECT_ENV"
+    commands:
+      - tapOn: "Remove variable JUPYDROID_PROJECT_ENV"
+- tapOn: "Add variable"
+- tapOn:
+    id: "space-variable-name-0"
+- inputText: "JUPYDROID_PROJECT_ENV"
+- tapOn:
+    id: "space-variable-value-0"
+- inputText: "0"
+- hideKeyboard
+- takeScreenshot: 07-setting-typed
+- tapOn: "Save"
+- extendedWaitUntil:
+    notVisible: "Idle shutdown \\(minutes\\)"
+    timeout: 10000
+- tapOn: "Run Base \\(base\\)"
+- extendedWaitUntil:
+    visible: "Stop Base \\(base\\)"
+    timeout: 120000
+- tapOn: "Open Base \\(base\\)"
+- extendedWaitUntil:
+    visible: "Files"
+    timeout: 20000
+- runFlow: open-new-terminal.yaml
+- extendedWaitUntil:
+    visible:
+      id: "terminal-input"
+    timeout: 300000
+- waitForAnimationToEnd:
+    timeout: 20000
+- tapOn:
+    id: "terminal-input"
+- inputText: "cd hello; echo \"$PS1\" > settings-prompt.txt; python3 -c 'import sys; print(sys.prefix)' > settings-env.txt; echo done > 00-settings-done.txt"
+- pressKey: Enter
+- tapOn: "Workspace"
+- tapOn: "hello"
+- extendedWaitUntil:
+    visible: "00-settings-done.txt"
+    timeout: 120000
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 08-setting-turned-off
