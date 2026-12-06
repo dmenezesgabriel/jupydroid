@@ -195,15 +195,15 @@ jobs:
           tar -xzf "${RUNNER_TEMP}/${archive}" -C "${RUNNER_TEMP}" grype
 
       # The image is the one tools/rootfs/Dockerfile builds, not its base. Alpine publishes base images
-      # less often than its package repository, so the final stage installs a fixed zlib itself and a
-      # scan of the bare base would stay red however the Dockerfile moved (ADR-0156). It is built for
-      # linux/amd64 on the runner's own CPU: the lock's hashes cover both ABIs and apk resolves the same
-      # versions for both, so the package set is the one the arm64 rootfs ships, without the emulated
-      # build that `tools/rootfs/build.sh arm64-v8a` needs. Only a CVE with a fix blocks: an unfixed
-      # one (busybox, CVE-2025-60876) is listed and nothing can be done about it (ADR-0131), and no
-      # advisory is waived. The vulnerability database is fetched fresh on purpose, since a weekly run
-      # exists to meet advisories published after the last commit. The source-built busybox is not
-      # an apk package, so grype reads Alpine's, not ours.
+      # less often than its package repository, so the final stage installs the fixed zlib, libcrypto3,
+      # libssl3 and busybox itself and a scan of the bare base would stay red however the Dockerfile
+      # moved (ADR-0156). It is built for linux/amd64 on the runner's own CPU: the lock's hashes cover
+      # both ABIs and apk resolves the same versions for both, so the package set is the one the arm64
+      # rootfs ships, without the emulated build that `tools/rootfs/build.sh arm64-v8a` needs. Only a
+      # CVE with a fix blocks: an unfixed one (busybox, CVE-2025-60876) is listed and nothing can be
+      # done about it, and no advisory is waived (ADR-0156). The vulnerability database is fetched fresh
+      # on purpose, since a weekly run exists to meet advisories published after the last commit. The
+      # source-built busybox is not an apk package, so grype reads Alpine's, not ours.
       - name: Build the rootfs image
         run: docker build --platform linux/amd64 --tag jupydroid-rootfs:scan tools/rootfs
 
