@@ -32,6 +32,8 @@ import sys
 from collections import defaultdict
 from pathlib import Path, PurePosixPath
 
+from git_environment import environment_without_git
+
 REPO = Path(__file__).resolve().parent.parent
 #: The directories whose file names carry step codes; nothing else in the tree is named for a step.
 RENAMED_TREES = ("scripts/", ".maestro/")
@@ -127,7 +129,13 @@ def rewrite_references(text: str, renames: dict[str, str]) -> str:
 
 def _git(root: Path, *args: str) -> list[str]:
     """Lines `git -C root args` printed; a failing git raises, since a half-applied rename is worse than none."""
-    done = subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, check=True)
+    done = subprocess.run(
+        ["git", "-C", str(root), *args],
+        capture_output=True,
+        text=True,
+        check=True,
+        env=environment_without_git(),
+    )
     return done.stdout.splitlines()
 
 
