@@ -1,12 +1,14 @@
 appId: com.jupydroid.app
 ---
-# The notebook draws the viewport and nothing else: the 300-line stream is cut to its head, a hidden
-# count and its tail (OutputLineWindow.kt), an image output draws, the HTML table draws, and every
-# cell the scroll leaves behind is disposed - the top heading is gone from the tree at the bottom.
+# The notebook draws the viewport and almost nothing else: the 300-line stream is cut to its head, a
+# hidden count and its tail (OutputLineWindow.kt), an image output draws, the HTML table draws, and
+# the cells the scroll leaves behind are disposed - except the one Compose pins for keyboard focus
+# (the head frame owns command mode's focus, and `PinnableContainer` keeps it), so the top heading
+# is off screen at the bottom while the focused head may still be composed.
 #
-# `assertNotVisible` on the title is the half Maestro can see: a composed-but-clipped cell would
-# still be in the semantics tree, so its absence is the window's own evidence. What the instrumented
-# `EditorCellsWindowTest` adds is the cell count either side of the fold, which no flow can read.
+# `assertNotVisible` on the heading is what Maestro can see: it is not on screen. Whether it was
+# disposed or merely scrolled out is the instrumented `EditorCellsWindowTest`'s claim - the cell
+# count either side of the fold, and the focused head that outlives it - which no flow can read.
 #
 # The fixture's stored outputs are what open without running anything; the run and the numbers are
 # `scripts/footprint-notebook-driver.sh`'s. Opened by `scripts/notebook-draws-driver.sh`, which
@@ -69,4 +71,4 @@ appId: com.jupydroid.app
     direction: DOWN
     timeout: 60000
 - assertNotVisible: "Footprint notebook"
-- takeScreenshot: 04-bottom-and-the-top-disposed
+- takeScreenshot: 04-bottom-and-the-top-off-screen

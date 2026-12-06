@@ -5233,8 +5233,9 @@ fourth time; `OutputImage` remembers the bitmap decode, not the base64 one.
 (121,685 vs 114,857), so the 1,000-row transcript cap holds. Rotation, background and return leave
 the tabs alive. Closing all ten returns only part: **111,210 / 112,631 / 114,482 kB across cycles,
 +5,507 / +5,136 / +8,953 kB against the workspace baseline, with local binders 27–29 → 60–72**,
-and the Running panel still lists the shells after every tab is closed — a closed tab is a detach,
-not a shutdown. `dev36` reads the same residue (+7,207 / +8,874 / +9,208 kB).
+and the Running panel still lists the shells after every tab is closed — the close was a detach,
+not a shutdown, which a later repair changed: a closed tab now ends its shell
+([ADR-0198](../adr/0198-a-terminals-shell-ends-with-its-tab-and-a-covered-tab-is-not-a-close.md)). `dev36` reads the same residue (+7,207 / +8,874 / +9,208 kB).
 
 **J4, payload and the Space's tree.** The installed 0.8.0 base APK is **222,349,289 bytes**: assets
 139 entries / **165.6 MB stored (74.5%)**, dex 4 / **54.2 MB (24.4%)**, `lib/arm64-v8a` 4 entries,

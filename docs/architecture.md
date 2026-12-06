@@ -2370,7 +2370,7 @@ records why no per-cell drawing isolation is built for it.
 The audit said "the whole document is composed, so off-screen outputs cost what on-screen ones do".
 It is not: `EditorContent` draws `LazyColumn(itemsIndexed(onScreen))` keyed by cell id and typed by
 cell kind (`app/src/main/java/com/jupydroid/app/ui/editor/EditorContent.kt`), so a cell past the fold
-is never built. Measured on `SM-X216B` by `EditorCellsWindowTest` (30 one-line cells,
+is not built - the one exception is Compose's own, below. Measured on `SM-X216B` by `EditorCellsWindowTest` (30 one-line cells,
 `scripts/instrumented-suite-driver.sh`), the composition holds **6 of 30 frames** — c1 through c6 —
 and scrolling to the last cell leaves c2 through c25 with no node at all.
 

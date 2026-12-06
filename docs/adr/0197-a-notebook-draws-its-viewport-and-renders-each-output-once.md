@@ -41,8 +41,8 @@ disposes, so this app is VS Code's shape.
 
 ## Decision
 
-`EditorContent`'s keyed `LazyColumn` is the window: a cell past the fold is not composed, and
-nothing keeps the document's nodes alive. The one exception is Compose's own: `Modifier.focusable`
+`EditorContent`'s keyed `LazyColumn` is the window: a cell past the fold is not composed. The one
+exception is Compose's own: `Modifier.focusable`
 pins a focused item through `PinnableContainer`, so the head frame owns command mode's keyboard
 focus until the head moves - one cell, and what keeps the keys aimed at something after a touch
 scroll.
