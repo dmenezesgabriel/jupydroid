@@ -16,7 +16,13 @@ import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 
-DOCKER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docker.py")
+from shipped_tools import SHIPPED_TOOLS_DIR
+
+DOCKER = os.path.join(SHIPPED_TOOLS_DIR, "docker.py")
+# `docker.py` imports its engine binding by name and the binding ships beside it, so the shipped
+# directory is importable here for the in-process load. A subprocess gets it as the script's own dir.
+if SHIPPED_TOOLS_DIR not in sys.path:
+    sys.path.insert(0, SHIPPED_TOOLS_DIR)
 SELF = os.path.abspath(__file__)
 SECONDS = 60
 

@@ -1,0 +1,11 @@
+# The Space's interpreter is the image's Python 3.12 (tools/rootfs/Dockerfile), the host's 3.14:
+# same rules as the root, an older target. The scripts ship as assets, and a config inside
+# `assets/` is itself an APK entry, so this one sits above them - ruff reads a file's config from
+# its own directory upward.
+extend = "../../../pyproject.toml"
+target-version = "py312"
+cache-dir = "../../../.ruff_cache"
+
+# S603: the pip retry's argv is the literal pinned spec; `sys.executable` is not PATH-resolved.
+[lint.per-file-ignores]
+"assets/space-tools/docker_pd.py" = ["S603"]

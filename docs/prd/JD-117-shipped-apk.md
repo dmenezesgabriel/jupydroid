@@ -160,7 +160,7 @@ one that outlives the item becomes an ADR.
 
 ## Tasks
 
-- [ ] T1 — the shipped `space-tools` set is exactly what the Space opens: the two tests and the
+- [x] T1 — the shipped `space-tools` set is exactly what the Space opens: the two tests and the
       ruff config move out of `assets/` to `tools/space-tools/`, the hook and lint config follow,
       a JVM test pins the set, and the tablet runs a cell and `docker --help` from the new APK.
 - [ ] T2 — the APK carries arm64 alone: `abiFilters` in `defaultConfig`, `check_shipped_apk.py`

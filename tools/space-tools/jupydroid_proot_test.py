@@ -18,7 +18,9 @@ import tempfile
 import threading
 import unittest
 
-SHIM = os.path.join(os.path.dirname(os.path.abspath(__file__)), "jupydroid_proot.py")
+from shipped_tools import SHIPPED_TOOLS_DIR
+
+SHIM = os.path.join(SHIPPED_TOOLS_DIR, "jupydroid_proot.py")
 SECONDS = 15
 
 
