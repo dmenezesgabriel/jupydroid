@@ -1,0 +1,53 @@
+appId: com.jupydroid.app
+---
+# What a Space builds after the payload was filtered: the toolchain a developer installs, a source
+# build through pip, and the C headers a downstream extension compiles against.
+#
+# The base Space ships no compiler and one header (`usr/include/python3.12/pyconfig.h`), so a compile
+# begins with `apk add` - the same first step a person takes. What this proves is that the payload the
+# filter stripped still installs a toolchain and still carries numpy's own `include/`, which is the
+# material the filter may not remove (ADR-0201).
+#
+# **Nothing is read back through `run-as`**: the release APK is not debuggable, so the commands append
+# into the workspace and the file is opened in the editor, where the answer is on the screen. The
+# terminal's grid reports empty to a11y (`architecture/cross-cutting.md` §8.6), so a `visible:` on the
+# transcript would be a gate that cannot see what it claims.
+#
+# `pip3` is the Space's own interpreter (musl); `--no-binary :all: --force-reinstall` refuses every
+# wheel and rewrites what is installed, so the build that answers needs gcc and `Python.h` from
+# `apk add python3-dev` - without the force, pip answers "requirement already satisfied" from the
+# image and compiles nothing. The network is the tablet's.
+- launchApp
+- waitForAnimationToEnd:
+    timeout: 10000
+- runFlow: open-base-space.yaml
+- assertVisible: "Files"
+- runFlow: open-new-terminal.yaml
+- extendedWaitUntil:
+    visible: "Tab: Terminal .*"
+    timeout: 120000
+- waitForAnimationToEnd:
+    timeout: 15000
+- tapOn:
+    id: "terminal-input"
+- inputText: "apk add --no-cache gcc musl-dev python3-dev > build-env.txt 2>&1"
+- pressKey: Enter
+- inputText: "pip3 install --no-binary :all: --no-cache-dir --force-reinstall MarkupSafe >> build-env.txt 2>&1"
+- pressKey: Enter
+- inputText: "python3 -c \"import numpy, os; print('numpy-include', os.path.exists(os.path.join(numpy.get_include(), 'numpy/arrayobject.h')))\" >> build-env.txt 2>&1"
+- pressKey: Enter
+- hideKeyboard
+# The last line starting is what the wait cannot see; the file is asserted below, so a command still
+# running fails there rather than passing here.
+- waitForAnimationToEnd:
+    timeout: 420000
+- takeScreenshot: 01-three-commands-typed
+- extendedWaitUntil:
+    visible: "build-env.txt"
+    timeout: 60000
+- tapOn: "build-env.txt"
+- extendedWaitUntil:
+    visible: ".*Successfully built MarkupSafe.*"
+    timeout: 120000
+- assertVisible: ".*numpy-include True.*"
+- takeScreenshot: 02-source-build-and-numpy-headers

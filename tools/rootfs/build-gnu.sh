@@ -42,6 +42,12 @@ docker export "$CONTAINER" | tar --wildcards -xf - -C "$PAYLOAD_TMP" \
 tar -cf - -C "$PAYLOAD_TMP" opt usr lib | zstd -19 -T0 > "$TARBALL"
 rm -rf "$PAYLOAD_TMP"
 
+# The payload is the CPython this Dockerfile builds with its symbols still in it: stripping the
+# interpreter and the shared objects beside it is most of what the gnu blob costs (ADR-0201). The
+# filter runs before the manifest, so the hash and byte count below describe the payload that ships.
+echo "==> stripping the payload"
+python3 "$ROOT/scripts/strip_rootfs_payload.py" "$TARBALL"
+
 echo "==> recording manifest"
 {
   echo "abi: arm64-v8a"

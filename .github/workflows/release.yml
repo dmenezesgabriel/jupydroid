@@ -128,6 +128,17 @@ jobs:
           tools/rootfs/build-gnu.sh
           echo "gnu payload build: $((SECONDS - started)) s" >> "$GITHUB_STEP_SUMMARY"
 
+      # The gate over the payload this job just built, before either blob reaches the APK: a Space
+      # runs the tree, so the debug symbols, source maps and generated C a wheel carries are weight
+      # nothing loads (ADR-0201). Both build scripts filter after the export; this refuses a blob
+      # whose filter did not run, naming the member and the class
+      # (scripts/check_rootfs_payload.py).
+      - name: Check the payload carries no debug symbols, source maps or vendored sources
+        run: |
+          python3 scripts/check_rootfs_payload.py \
+            build/rootfs/rootfs-arm64-v8a.tzst \
+            build/rootfs/gnu-arm64-v8a.tzst
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: rootfs-arm64-v8a

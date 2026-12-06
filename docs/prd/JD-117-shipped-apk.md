@@ -167,7 +167,7 @@ one that outlives the item becomes an ADR.
       refusing any other `lib/<abi>` group, run in `release.yml`.
 - [x] T3 — the release dex is minified and resources shrunk: R8 on, a real `proguard-rules.pro`,
       the payload gate extended, and the full feature sweep on a release build.
-- [ ] T4 — the rootfs blob carries no debug symbols, source maps or vendored sources: one filter
+- [x] T4 — the rootfs blob carries no debug symbols, source maps or vendored sources: one filter
       script called by both build scripts, `check_rootfs_payload.py` in the gate, blob and
       extracted sizes re-measured, debugger attach and a compiling `pip install` on the tablet.
 - [ ] T5 — one rootfs delivery per Space: the open decision above, resolved with a measurement,

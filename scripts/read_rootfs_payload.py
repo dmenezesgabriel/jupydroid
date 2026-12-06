@@ -4,8 +4,11 @@
 The rootfs is a zstd-compressed tar, so its own member table is the payload reading: uncompressed
 bytes by path group, the largest files and the compressed blob beside them. It answers what the
 104 MB asset costs when extracted and which part of the tree carries it - the tests, docs, caches
-and language packages that a rootfs accumulates. The decompression is Python's own `tarfile` zstd
-support, so the reading adds no dependency.
+and language packages that a rootfs accumulates.
+
+The stream is decompressed by the `zstd` binary rather than `tarfile`'s `r:zst`: that mode arrived
+in Python 3.14, and the release workflow's runner is 3.12, where the same members are read by
+`scripts/check_rootfs_payload.py`. `zstd` is already what `tools/rootfs/build.sh` compresses with.
 
 **A measurement, not a gate.** It prints the groups and the largest members, and exits 0.
 
@@ -18,12 +21,47 @@ Tests in read_rootfs_payload_test.py.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import dataclasses
 import pathlib
+import subprocess
 import sys
 import tarfile
+from collections.abc import Iterator
 
 _MB = 1_000_000
+
+#: zstd's own decompressor: `-d` decode, `-c` to stdout, so a stream is all that is read.
+ZSTD_DECOMPRESS = ("zstd", "-d", "-c", "-q")
+
+
+@contextlib.contextmanager
+def open_rootfs(path: pathlib.Path) -> Iterator[tarfile.TarFile]:
+    """The tar members of the shipped rootfs at [path], streamed out of the `zstd` binary.
+
+    ```
+    with open_rootfs(path) as archive:  # -> the Space's tree, member by member
+        names = [member.name for member in archive]
+    ```
+    """
+    try:
+        process = subprocess.Popen([*ZSTD_DECOMPRESS, str(path)], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    except FileNotFoundError as error:
+        raise ValueError(f"{path}: needs the `zstd` binary on PATH; got {error}") from error
+    try:
+        stream = process.stdout
+        if stream is None:
+            raise ValueError(f"{path}: `zstd` produced no output stream; expected the decompressed tar on stdout")
+        with tarfile.open(fileobj=stream, mode="r|") as archive:
+            yield archive
+    except tarfile.ReadError as error:
+        raise ValueError(f"{path}: not a readable .tzst rootfs (a zstd-compressed tar); got {error}") from error
+    finally:
+        if process.stdout is not None:
+            process.stdout.close()
+        if process.poll() is None:
+            process.kill()
+        process.wait()
 
 
 @dataclasses.dataclass(frozen=True)
@@ -84,8 +122,13 @@ def _normalized(prefix: str) -> str:
     return f"{prefix}/"
 
 
-def _clean(name: str) -> str:
-    """A tar member's path without tar's optional `./` and a leading slash."""
+def member_path(name: str) -> str:
+    """A tar member's path as the payload tree names it: no `./` prefix and no leading slash.
+
+    ```
+    member_path("./usr/bin/python3.12")  # -> "usr/bin/python3.12"
+    ```
+    """
     while name.startswith("./"):
         name = name[2:]
     return name.lstrip("/")
@@ -119,12 +162,8 @@ def read_rootfs(path: pathlib.Path) -> RootfsPayload:
     read_rootfs(pathlib.Path("rootfs-arm64-v8a.tzst")).uncompressed_bytes  # -> 271000000
     ```
     """
-    try:
-        archive = tarfile.open(path, "r:zst")
-    except (tarfile.TarError, OSError) as error:
-        raise ValueError(f"{path}: not a readable .tzst rootfs (a zstd-compressed tar); got {error}") from error
-    with archive:
-        members = tuple(RootfsMember(_clean(member.name), member.size) for member in archive if member.isfile())
+    with open_rootfs(path) as archive:
+        members = tuple(RootfsMember(member_path(member.name), member.size) for member in archive if member.isfile())
     if not members:
         raise ValueError(f"{path}: the rootfs holds no regular files; expected the Space's extracted tree")
     return RootfsPayload(path=path, compressed_bytes=path.stat().st_size, members=members)

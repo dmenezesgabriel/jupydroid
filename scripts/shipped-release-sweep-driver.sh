@@ -144,6 +144,19 @@ python3 "$ROOT/scripts/read_apk_payload.py" "$OUT/installed-base.apk" --top 6 >"
 python3 "$ROOT/scripts/check_shipped_apk.py" "$OUT/installed-base.apk" >"$OUT/gate.txt" 2>&1 ||
   { cat "$OUT/gate.txt" >&2; exit 1; }
 
+# The payload itself, read out of the APK the device installed: the gate over the four classes and the
+# size reading, on the blob a person downloads rather than on the one the build staged.
+for asset in "base/rootfs-arm64-v8a.tzst" "gnu/gnu-arm64-v8a.tzst"; do
+  unzip -p "$OUT/installed-base.apk" "assets/spaces/$asset" >"$OUT/$(basename "$asset")"
+done
+python3 "$ROOT/scripts/check_rootfs_payload.py" \
+  "$OUT/rootfs-arm64-v8a.tzst" "$OUT/gnu-arm64-v8a.tzst" >"$OUT/gate-rootfs.txt" 2>&1 ||
+  { cat "$OUT/gate-rootfs.txt" >&2; exit 1; }
+{
+  python3 "$ROOT/scripts/read_rootfs_payload.py" "$OUT/rootfs-arm64-v8a.tzst" --top 4
+  python3 "$ROOT/scripts/read_rootfs_payload.py" "$OUT/gnu-arm64-v8a.tzst" --top 4
+} >"$OUT/payload-rootfs.txt"
+
 # A UI dump of the screen each flow leaves, beside the flow's own screenshots: a dump says what the
 # tree holds, a screenshot says what a person sees, and the item's demo owes both.
 dump_ui() {
@@ -162,6 +175,7 @@ run_sweep_flow() {
 # Licences, the debugger on the fixture the update kept, then a killed process relaunched.
 run_sweep_flow release-install-demo.yaml notebook
 run_sweep_flow release-sweep-terminal-and-git.yaml terminal-and-git
+run_sweep_flow release-sweep-compiling-install.yaml compiling-install
 run_sweep_flow release-sweep-chat-and-theme.yaml chat-and-theme
 run_sweep_flow release-sweep-licences.yaml licences
 run_sweep_flow debugger-stops-at-breakpoint.yaml debugger

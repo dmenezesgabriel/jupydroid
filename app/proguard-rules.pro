@@ -11,3 +11,10 @@
 # The same log shows `Foo.kt:41`, and R8 strips both attributes unless asked to keep them. They are
 # the frame's file and line, not its original source text, so nothing of the build leaks.
 -keepattributes SourceFile,LineNumberTable
+
+# zstd-jni's decompressor reads its Java fields from native code by name: `initDStream` calls
+# `GetFieldID` on the stream it was handed (com.github.luben:zstd-jni
+# `ZstdInputStreamNoFinalizer.c`). R8 renames a field nothing in Java reads, and the lookup fails
+# inside JNI - on the device that is an ART abort, not an exception, so a Space whose payload is
+# re-extracted never starts. Widened, not copied: the library's whole surface is native-facing.
+-keep class com.github.luben.zstd.** { *; }

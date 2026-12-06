@@ -5246,7 +5246,10 @@ and the unsigned release 221.9 MB (221,868,421 bytes, its payload groups read fr
 its assets carry `space-tools`' `docker_test.py`, `jupydroid_proot_test.py` and `ruff.toml`; the
 base rootfs extracts to 490 MB and the gnu to 281 MB, with debugpy's Windows PDBs and C sources and
 nbdime's source map inside. The installed image's blobs differ from the working tree's
-(`apk-sha256.txt`). A Space's tree is **3,222.0 MB** over 22 paths: the app's own dirs 1,677.8 MB
+(`apk-sha256.txt`). That reading is 0.8.0's; the tree's release now measures **148,187,902 bytes**
+(assets 140,078,121, dex 6,631,284 in one file), arm64-only, R8-shrunk and stripped of its debug
+material ([ADR-0200](../adr/0200-the-release-dex-is-r8s-and-the-apps-own-names-survive-it.md),
+[ADR-0201](../adr/0201-the-shipped-rootfs-carries-neither-debug-material-nor-sources.md)). A Space's tree is **3,222.0 MB** over 22 paths: the app's own dirs 1,677.8 MB
 (`/home/jupydroid` 1,510.2, `/tmp` 163.4, `/pkgs` 3.0, `/server-logs` 1.1, `/run` 0.1) and the
 extracted image 1,544.1 MB (`/usr` 1,233.7, `/opt` 306.1); `dumpsys diskstats` reports 2,129.6 MB
 app data, 1,092.3 MB below the tree, and the before/after captures are identical on a tablet up 21

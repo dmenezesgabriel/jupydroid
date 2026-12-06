@@ -73,3 +73,9 @@ stated where the gate reads them, with the measurements that produced them besid
   pass was turned off (54,626,916 B) does not.
 - The rootfs is 95 % of the download, so the next size work is the payload, not the dex — one
   delivery per Space, and no debug symbols or vendored sources inside it (`GAP-224`).
+- **A JNI library is a third thing R8 may not touch.** `com.github.luben:zstd-jni`'s decompressor
+  looks its `srcPos`, `dstPos` and `nativePtr` fields up from C by name; R8 renamed them, and the
+  failed lookup aborts the process rather than throwing. Nothing exercised that path until a payload
+  version bump forced a re-extract on the release build — the sweep's Spaces already carried their
+  image. `app/proguard-rules.pro` now keeps `com.github.luben.zstd.**`, the rule the library's own
+  documentation asks for.

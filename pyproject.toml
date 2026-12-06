@@ -179,6 +179,12 @@ select = ["E", "F", "I", "B", "UP", "S"]
 # S310: PYPI_URL is a literal https URL; only the package name, taken from the command line, is substituted.
 "scripts/read_wheel_platforms.py" = ["S310"]
 
+# S603/S607: argv is a list (never a shell) of the build's own `zstd` and, for the filter, the strip
+# command line its caller passed - `strip` by default, a cross-host equivalent where the host's own
+# binutils cannot read the payload's ELFs.
+"scripts/read_rootfs_payload.py" = ["S603", "S607"]
+"scripts/strip_rootfs_payload.py" = ["S603", "S607"]
+
 # Same reason as the B018 entry above: the formatter would move `1 / 0` off line 1. file-editor.py ends without a
 # newline on purpose: the drivers seed it byte for byte and the flows assert the file as written.
 [tool.ruff.format]
