@@ -2361,8 +2361,9 @@ What is left is the frame, not a document walk: a `simpleperf` profile of the sc
 (5,306 samples over 8 s, `FOOTPRINT_PROFILE_SCROLL=1 scripts/footprint-notebook-driver.sh`) holds
 no base64 or bitmap decode at 0.5 % - the whole decode path is at most 26 samples, about 21 ms of a
 4,980 ms scroll - while the draw pipeline (11.3 %), `EditorContent` (11.1 %), `EditorCell` (10.6 %)
-and the HTML table's measure (5.6 %) carry it, so no image cache is warranted; per-cell drawing
-isolation is `JD-115`'s remaining task.
+and the HTML table's measure (5.6 %) carry it, so no image cache is warranted; what remains is the
+window's own frame, and [ADR-0197](adr/0197-a-notebook-draws-its-viewport-and-renders-each-output-once.md)
+records why no per-cell drawing isolation is built for it.
 
 ### GAP-221 — The notebook windows by cell, and the focused head is the one frame that outlives its viewport
 
@@ -2383,7 +2384,8 @@ something after a touch scroll.
 What the scroll still costs is the frame, not the document: **4,980 ms of CPU at 102.6 % of a core,
 PSS 204,441 kB, 329 frames, 9.12 % janky, p99 85 ms** over three untraced cycles of the audit's
 fixture (`scripts/footprint-notebook-driver.sh`), where the audit read `125,038 kB` and `69.5 %`.
-The profile holds no decode at 0.5 % (GAP-220), so no further windowing mechanism is warranted.
+The profile holds no decode at 0.5 % (GAP-220), so no further windowing mechanism is warranted
+([ADR-0197](adr/0197-a-notebook-draws-its-viewport-and-renders-each-output-once.md)).
 
     ANDROID_SERIAL=<serial> scripts/instrumented-suite-driver.sh com.jupydroid.app.ui.editor.EditorCellsWindowTest
 
