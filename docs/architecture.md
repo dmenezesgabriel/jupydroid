@@ -2364,14 +2364,28 @@ no base64 or bitmap decode at 0.5 % - the whole decode path is at most 26 sample
 and the HTML table's measure (5.6 %) carry it, so no image cache is warranted; per-cell drawing
 isolation is `JD-115`'s remaining task.
 
-### GAP-221 — The notebook has no windowing, so off-screen outputs cost what on-screen ones do
+### GAP-221 — The notebook windows by cell, and the focused head is the one frame that outlives its viewport
 
-The whole document is composed: scrolling the fixture costs 125,038 kB PSS and 69.5% of a core,
-and the per-keystroke walk above is the same off screen as on. JupyterLab's notebook has a
-`windowingMode` (`packages/notebook/src/widget.ts`: `full`/`defer`/`contentVisibility`/`none`, with
-placeholders for off-screen cells) and VS Code a virtual scrolling engine, so the vocabulary is the
-references' and the home is the notebook's `LazyColumn`. The repair composes an off-screen cell's
-placeholder, not its output, and composes the output when it enters the viewport.
+The audit said "the whole document is composed, so off-screen outputs cost what on-screen ones do".
+It is not: `EditorContent` draws `LazyColumn(itemsIndexed(onScreen))` keyed by cell id and typed by
+cell kind (`app/src/main/java/com/jupydroid/app/ui/editor/EditorContent.kt`), so a cell past the fold
+is never built. Measured on `SM-X216B` by `EditorCellsWindowTest` (30 one-line cells,
+`scripts/instrumented-suite-driver.sh`), the composition holds **6 of 30 frames** — c1 through c6 —
+and scrolling to the last cell leaves c2 through c25 with no node at all.
+
+One cell is the exception, and it is Compose's own: the head frame owns command mode's keyboard
+focus, and `Modifier.focusable` pins a focused item through `PinnableContainer` so a lazy list does
+not dispose the focus owner (the placed position of a pinned item is not its real one — the dump
+shows the head at `t=-102`). It is one cell, it survives only until the head moves — the test moves
+the head to the last cell and the first frame goes — and it is what keeps the keys aimed at
+something after a touch scroll.
+
+What the scroll still costs is the frame, not the document: **4,980 ms of CPU at 102.6 % of a core,
+PSS 204,441 kB, 329 frames, 9.12 % janky, p99 85 ms** over three untraced cycles of the audit's
+fixture (`scripts/footprint-notebook-driver.sh`), where the audit read `125,038 kB` and `69.5 %`.
+The profile holds no decode at 0.5 % (GAP-220), so no further windowing mechanism is warranted.
+
+    ANDROID_SERIAL=<serial> scripts/instrumented-suite-driver.sh com.jupydroid.app.ui.editor.EditorCellsWindowTest
 
 ### GAP-222 — A long session keeps its memory, binders and shells after its tabs close
 

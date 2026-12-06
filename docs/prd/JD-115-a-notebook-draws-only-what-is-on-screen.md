@@ -149,9 +149,9 @@ Ours is: windowing **complete** at cell granularity, render-once **absent**, hea
 1. ~~**Which thread calls the reducers that render.**~~ Settled by T1: the memo is not owned by a
    composition, because search's reducer cannot reach one, so a monitor confines it - the mechanism
    its invariant needs ([ADR-0185](../adr/0185-a-shared-mutable-site-is-confined-by-the-mechanism-its-invariant-needs.md)).
-2. **Whether an off-screen cell is composed at all today.** GAP-221 says the whole document is; the
-   list says otherwise. T4's instrumented test settles it, and `GAP-221`'s closing text follows the
-   measurement rather than the gap's wording.
+2. ~~**Whether an off-screen cell is composed at all today.**~~ Settled by T4: it is not - 6 of 30
+   frames - and the one exception is the focused head, which Compose pins so the keyboard's owner
+   outlives the scroll. `GAP-221`'s text follows the measurement rather than the gap's wording.
 3. ~~**What a keystroke actually spends.**~~ Settled by T2: two frames per keystroke, and the cost
    is the frame's own — recomposition of the field's scopes, the visible window's draw recording,
    and RenderThread/GPU — not the document walk. The audit's 270/310 ms does not survive a marginal
@@ -203,8 +203,14 @@ Ours is: windowing **complete** at cell granularity, render-once **absent**, hea
   image's own draw 1.8 % - and the ART interpreter (~31 % self), the debug build running Compose
   without AOT. A content cache would save at most that ≤21 ms, so none was added; what remains is
   the window itself (T4).
-- [ ] T4 — **Record the window.** An instrumented test that a cell past the viewport composes
-  nothing, plus the scroll PSS/CPU reading; `GAP-221` closes on what it shows.
+- [x] T4 — **Record the window.** An instrumented test that a cell past the viewport composes
+  nothing, plus the scroll PSS/CPU reading; `GAP-221` closes on what it shows. **Done:** 30
+  one-line cells hold 6 frames on `SM-X216B` (`EditorCellsWindowTest`), and scrolling to the last
+  cell disposes every cell between it and the viewport; the one exception is the head, which
+  `Modifier.focusable` pins through `PinnableContainer` until the head moves - one cell, and what
+  keeps command mode's keys alive after a touch scroll. The scroll reads `4,980 ms` at `102.6 %` of
+  a core, `PSS 204,441 kB`, 329 frames, 9.12 % janky (T3's three untraced cycles, same code state),
+  and `GAP-221`'s text carries both.
 - [ ] T5 — **The device demo and the close-out.** The Maestro flow, the before/after table, the ADR
   for the memo's ownership, the gap and backlog rows, and this PRD's deletion.
 
