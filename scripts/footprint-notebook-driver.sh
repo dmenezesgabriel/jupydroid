@@ -6,6 +6,11 @@
 # screenshot, a UI dump and the logcat.
 #
 #   ANDROID_SERIAL=<serial> scripts/footprint-notebook-driver.sh <label> [cycles]
+#   ANDROID_SERIAL=<serial> FOOTPRINT_TRACE=1 KEYSTROKES=10 scripts/footprint-notebook-driver.sh <label> 1
+#
+# `FOOTPRINT_TRACE=1` keeps each typing state's own frame trace (`typing.atrace`, `atrace gfx view`
+# over the burst) beside its CPU reading; tracing perturbs the reading, so the numbers cited come
+# from an untraced run and the trace answers where the time went.
 #
 # The tablet runs the installed release. It has no arm64 rootfs on the x86_64 emulator, so a cell
 # run is the tablet's alone; `dev36` runs the UI half through
@@ -254,6 +259,18 @@ restore_keystrokes() { # restore_keystrokes <count>
   hide_keyboard
 }
 
+# The burst's own frame trace, when asked for - one atrace file beside the CPU reading it explains.
+# Tracing perturbs what is being measured, so it is off unless FOOTPRINT_TRACE=1, and a traced run is
+# evidence for *where* the time went; the numbers come from an untraced one.
+trace_start() {
+  [ "${FOOTPRINT_TRACE:-0}" = 1 ] || return 0
+  adb_shell "atrace --async_start -b 16384 -a $APP gfx view" >/dev/null
+}
+trace_stop() { # trace_stop <state-dir>
+  [ "${FOOTPRINT_TRACE:-0}" = 1 ] || return 0
+  adb_shell "atrace --async_stop" >"$1/typing.atrace"
+}
+
 measure_typing() { # measure_typing <state-dir> <source-label>
   local dir="$1" typed
   mkdir -p "$dir"
@@ -261,11 +278,13 @@ measure_typing() { # measure_typing <state-dir> <source-label>
   focus_cell "$2" --probe || fail "$2 never took input"
   typed=$((KEYSTROKES + FOCUS_PROBED))
   gfx_reset
+  trace_start
   cpu_before "$dir"
   for _ in $(seq 1 "$KEYSTROKES"); do
     adb_shell input text q >/dev/null
   done
   cpu_after "$dir"
+  trace_stop "$dir"
   capture "$dir"
   restore_keystrokes "$typed"
 }
