@@ -1,0 +1,39 @@
+appId: com.jupydroid.app
+---
+# The sixth flow of scripts/project-environment-driver.sh: put the Space back the way the demo
+# found it - this demo's variable removed and base running - so the next person does not inherit
+# the switch the fifth flow needed. The driver also runs it before part 1, so a run interrupted
+# between the fifth and sixth cannot leave its variable behind and poison the next one.
+- launchApp
+- extendedWaitUntil:
+    visible: "Open Base \\(base\\)"
+    timeout: 180000
+- runFlow:
+    when:
+      visible: "Stop Base \\(base\\)"
+    commands:
+      - tapOn: "Stop Base \\(base\\)"
+- extendedWaitUntil:
+    visible: "Run Base \\(base\\)"
+    timeout: 120000
+- tapOn: "Settings Base \\(base\\)"
+- extendedWaitUntil:
+    visible: "Idle shutdown \\(minutes\\)"
+    timeout: 10000
+# Already absent on a rerun after a passing part 6: removing it again is nothing to do.
+- runFlow:
+    when:
+      visible: "Remove variable JUPYDROID_PROJECT_ENV"
+    commands:
+      - tapOn: "Remove variable JUPYDROID_PROJECT_ENV"
+- assertNotVisible: "Remove variable JUPYDROID_PROJECT_ENV"
+- takeScreenshot: 09-setting-removed
+- tapOn: "Save"
+- extendedWaitUntil:
+    notVisible: "Idle shutdown \\(minutes\\)"
+    timeout: 10000
+- tapOn: "Run Base \\(base\\)"
+- extendedWaitUntil:
+    visible: "Stop Base \\(base\\)"
+    timeout: 120000
+- takeScreenshot: 10-space-running-again

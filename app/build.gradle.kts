@@ -80,6 +80,16 @@ android {
         // The Compose test deps were declared long before anything ran against them; this is
         // what lets androidTest actually execute (first used by CellHeaderTest).
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // arm64 alone, and in every variant rather than in `release`: a debug-only filter would
+        // make the artifact under test a different one from the artifact that ships. Android's
+        // seccomp policy is per-architecture and its x86_64 filter kills musl's libc startup, so
+        // no Space runs anywhere else (app/src/main/java/com/jupydroid/app/data/space/SpaceAbi.kt,
+        // ADR-0003). `libzstd-jni` and `androidx.graphics.path` publish all three ABIs beside
+        // arm64's, and neither is reachable where no Space runs; scripts/check_shipped_apk.py
+        // refuses a release that carries a foreign group anyway.
+        ndk {
+            abiFilters += "arm64-v8a"
+        }
     }
 
     signingConfigs {
@@ -96,7 +106,15 @@ android {
     buildTypes {
         release {
             if (releaseSigning != null) signingConfig = signingConfigs.getByName("release")
-            isMinifyEnabled = false
+            // R8 over the whole app: the dex was 54.6 MB of unminified classes in four files and the
+            // download is what a person pays, so the release shrinks, optimizes and obfuscates what
+            // nothing keeps. `app/proguard-rules.pro` states the two things it must not obscure -
+            // the app's own class and method names, and the source file and line an error entry
+            // shows - because the error log is this app's only crash report.
+            isMinifyEnabled = true
+            // Safe mode: a resource reached by name at runtime is kept, and nothing here is - the
+            // name-based reads are assets, which shrinking does not touch.
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }

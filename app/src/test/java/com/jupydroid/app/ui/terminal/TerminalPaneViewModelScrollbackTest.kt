@@ -31,7 +31,7 @@ class TerminalPaneViewModelScrollbackTest {
   @Test
   fun scrollByRemembersTheRemainderAcrossCalls() = runTest {
     val gateway = RecordingGateway()
-    val viewModel = TerminalPaneViewModel(TerminalSession("1"), gateway, rows = 3, columns = 5)
+    val viewModel = TerminalPaneViewModel(TerminalSession("1"), gateway, spec = smallScreen, applicationScope = this)
     advanceUntilIdle()
     scrollDownOneLine(viewModel) // one row of scrollback to move into
 
@@ -46,7 +46,7 @@ class TerminalPaneViewModelScrollbackTest {
   @Test
   fun scrollByClampsAtTheLiveScreen() = runTest {
     val gateway = RecordingGateway()
-    val viewModel = TerminalPaneViewModel(TerminalSession("1"), gateway, rows = 3, columns = 5)
+    val viewModel = TerminalPaneViewModel(TerminalSession("1"), gateway, spec = smallScreen, applicationScope = this)
     advanceUntilIdle()
 
     val consumed = viewModel.scrollBy(pixelDeltaY = 1000f, cellHeightPx = 10)
@@ -58,7 +58,7 @@ class TerminalPaneViewModelScrollbackTest {
   @Test
   fun scrollByClampsAtTheOldestScrollbackRowAndReportsOnlyWhatWasActuallyConsumed() = runTest {
     val gateway = RecordingGateway()
-    val viewModel = TerminalPaneViewModel(TerminalSession("1"), gateway, rows = 3, columns = 5)
+    val viewModel = TerminalPaneViewModel(TerminalSession("1"), gateway, spec = smallScreen, applicationScope = this)
     advanceUntilIdle()
     scrollDownOneLine(viewModel) // activeTranscriptRows == 1
 
@@ -77,7 +77,7 @@ class TerminalPaneViewModelScrollbackTest {
   @Test
   fun scrollByBumpsRedrawWhenTopRowActuallyMoves() = runTest {
     val gateway = RecordingGateway()
-    val viewModel = TerminalPaneViewModel(TerminalSession("1"), gateway, rows = 3, columns = 5)
+    val viewModel = TerminalPaneViewModel(TerminalSession("1"), gateway, spec = smallScreen, applicationScope = this)
     advanceUntilIdle()
     scrollDownOneLine(viewModel)
     val before = viewModel.uiState.value.redraw
@@ -96,7 +96,7 @@ class TerminalPaneViewModelScrollbackTest {
   @Test
   fun newOutputWhileScrolledBackSnapsBackToTheLiveScreen() = runTest {
     val gateway = RecordingGateway()
-    val viewModel = TerminalPaneViewModel(TerminalSession("1"), gateway, rows = 3, columns = 5)
+    val viewModel = TerminalPaneViewModel(TerminalSession("1"), gateway, spec = smallScreen, applicationScope = this)
     attachOn(viewModel)
     advanceUntilIdle()
     gateway.push(TerminalEvent.Ready)
@@ -119,7 +119,7 @@ class TerminalPaneViewModelScrollbackTest {
   @Test
   fun outputWhileAWordIsSelectedKeepsTheWordInView() = runTest {
     val gateway = RecordingGateway()
-    val viewModel = TerminalPaneViewModel(TerminalSession("1"), gateway, rows = 3, columns = 5)
+    val viewModel = TerminalPaneViewModel(TerminalSession("1"), gateway, spec = smallScreen, applicationScope = this)
     attachOn(viewModel)
     advanceUntilIdle()
     gateway.push(TerminalEvent.Output("abc\r\n"))
@@ -143,7 +143,7 @@ class TerminalPaneViewModelScrollbackTest {
   @Test
   fun scrollByForwardsUpArrowsWhileTheAlternateScreenIsLive() = runTest {
     val gateway = RecordingGateway()
-    val viewModel = TerminalPaneViewModel(TerminalSession("1"), gateway, rows = 3, columns = 5)
+    val viewModel = TerminalPaneViewModel(TerminalSession("1"), gateway, spec = smallScreen, applicationScope = this)
     advanceUntilIdle()
     enterAlternateScreen(viewModel)
 
@@ -157,7 +157,7 @@ class TerminalPaneViewModelScrollbackTest {
   @Test
   fun scrollByForwardsDownArrowsWhileTheAlternateScreenIsLive() = runTest {
     val gateway = RecordingGateway()
-    val viewModel = TerminalPaneViewModel(TerminalSession("1"), gateway, rows = 3, columns = 5)
+    val viewModel = TerminalPaneViewModel(TerminalSession("1"), gateway, spec = smallScreen, applicationScope = this)
     advanceUntilIdle()
     enterAlternateScreen(viewModel)
 
@@ -173,7 +173,8 @@ class TerminalPaneViewModelScrollbackTest {
    */
   @Test
   fun aDragShorterThanARowConsumesNothingAndLeavesTheTopRow() = runTest {
-    val viewModel = TerminalPaneViewModel(TerminalSession("1"), RecordingGateway(), rows = 3, columns = 5)
+    val viewModel =
+      TerminalPaneViewModel(TerminalSession("1"), RecordingGateway(), spec = smallScreen, applicationScope = this)
     advanceUntilIdle()
     scrollDownOneLine(viewModel)
 
@@ -187,7 +188,7 @@ class TerminalPaneViewModelScrollbackTest {
   @Test
   fun aDragShorterThanARowSendsNoArrowOnTheAlternateScreen() = runTest {
     val gateway = RecordingGateway()
-    val viewModel = TerminalPaneViewModel(TerminalSession("1"), gateway, rows = 3, columns = 5)
+    val viewModel = TerminalPaneViewModel(TerminalSession("1"), gateway, spec = smallScreen, applicationScope = this)
     advanceUntilIdle()
     enterAlternateScreen(viewModel)
 
@@ -201,7 +202,7 @@ class TerminalPaneViewModelScrollbackTest {
   @Test
   fun scrollBySendsOneArrowPressPerWholeRowOfDrag() = runTest {
     val gateway = RecordingGateway()
-    val viewModel = TerminalPaneViewModel(TerminalSession("1"), gateway, rows = 3, columns = 5)
+    val viewModel = TerminalPaneViewModel(TerminalSession("1"), gateway, spec = smallScreen, applicationScope = this)
     advanceUntilIdle()
     enterAlternateScreen(viewModel)
 

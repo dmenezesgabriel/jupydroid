@@ -135,7 +135,9 @@ internal fun EntryProviderScope<NavKey>.workspaceEntries(
   }
   contributedDocumentEntry(container.documentContributions, handles.contributionHost, strip.tabbedPane)
   documentEntries(shell, strip, handles, chrome)
-  terminalEntry(ports.terminalGateway, container.terminalSettings, strip.liveTabTitles, strip.tabbedPane)
+  // The terminal's shell ends on the app scope, not a screen's - see `TerminalPaneViewModel.onCleared`.
+  val terminalScope = container.applicationScope
+  terminalEntry(ports.terminalGateway, terminalScope, container.terminalSettings, strip.liveTabTitles, strip.tabbedPane)
   entry<Launcher>(metadata = ListDetailSceneStrategy.detailPane()) {
     LauncherDestination(shell, strip, handles, chrome)
   }
@@ -177,6 +179,7 @@ private fun SpacesHomeDestination(shell: WorkspaceShell) {
     stoppedKernelSpecs = container.stoppedSpaceKernelSpecs,
     spaceShell = container.spaceShell,
     installScripts = container.installScripts,
+    languageServer = container.languageServer,
     onOpen = backStack::enterWorkspace,
   )
 }
@@ -338,6 +341,7 @@ private fun EditorDestination(
       kernelSpecs = ports.kernelSpecs,
       space = ports.space,
       languageServer = container.languageServer,
+      languageServerClients = container.languageServerClients,
       notebookExporter = ports.notebookExporter,
       documentSharer = ports.documentSharer,
       applicationScope = container.applicationScope,

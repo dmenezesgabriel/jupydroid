@@ -1,0 +1,13 @@
+appId: com.jupydroid.app
+---
+# Carries on from `notebook-window-at-the-hidden-count.yaml` - the app is already in the notebook -
+# and stops with an image output on screen, whose own accessible name is "Cell image output".
+# The whole flow is two assertions so the dump belongs to the frame: a screen reader reaches both
+# by scrolling the list, which is what these scrolls are.
+- scrollUntilVisible:
+    element:
+      text: "Cell image output"
+    direction: DOWN
+    timeout: 40000
+- assertVisible: "Cell image output"
+- takeScreenshot: 02-the-image-output

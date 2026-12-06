@@ -1,0 +1,75 @@
+appId: com.jupydroid.app
+---
+# The release APK's shell: a Space's terminal runs the shipped docker front and env helper, and the
+# Git panel reads a repository that same shell made.
+#
+# **Nothing is seeded and nothing is read back through `run-as`**: a release APK is not debuggable,
+# so the harness has no way into the app's files. Each command `tee`s into the workspace instead and
+# the file is opened in the editor, where the answer is on the device's own screen - the terminal
+# grid's per-row text reports empty to a11y on this device (`architecture/cross-cutting.md` §8.6),
+# so a `visible:` on the transcript would be a gate that cannot see what it claims.
+#
+# **No tap on the "Files" header**: it is the side panel's own title, and a tap on it collapses the
+# panel - measured, the panel closed and the rows left the screen. The panel already shows Files when
+# the workspace opens, and opening a document does not change it, so nothing has to bring it back.
+#
+# **The repository is the workspace root, not a subfolder**: the panel reads the directory the side
+# panel browses, and tapping a folder row with a document open opens it in the main area instead -
+# measured, the panel still read the root and answered "not currently in a Git repository".
+#
+# The git line leaves one tracked file edited: `a.txt` is committed and then appended to. The commit
+# is allowed to fail (`|| true`) so a second run, where `a.txt` already matches HEAD, still reaches
+# the append below it. No new file is asserted: the workspace root is the kernel's HOME and holds a
+# few hundred dotfiles, which the panel lists before any `c.txt` could be scrolled to.
+- launchApp
+- waitForAnimationToEnd:
+    timeout: 10000
+- runFlow: open-base-space.yaml
+- assertVisible: "Files"
+- runFlow: open-new-terminal.yaml
+- extendedWaitUntil:
+    visible: "Tab: Terminal .*"
+    timeout: 120000
+- waitForAnimationToEnd:
+    timeout: 15000
+# Focus is taken once, then a line each: the input autofocuses, but a first `inputText` can race the
+# IME's connection setup. The three lines queue in the pty, so the git line cannot start before the
+# pip above it has finished writing its file.
+- tapOn:
+    id: "terminal-input"
+- inputText: "docker --help | tee docker-front.txt"
+- pressKey: Enter
+- inputText: "jupydroid-env pip --version | tee env-helper.txt"
+- pressKey: Enter
+- inputText: "git init . && echo a > a.txt && git add a.txt && (git -c user.name=d -c user.email=d@d commit -q -m a || true) ; echo b >> a.txt"
+- pressKey: Enter
+- hideKeyboard
+# The last line starting is what the wait cannot see; the files are asserted below, so a command
+# still running fails there rather than passing here.
+- waitForAnimationToEnd:
+    timeout: 180000
+- takeScreenshot: 01-three-commands-typed
+
+# ---- what the shell wrote, opened where a person reads it ----
+- extendedWaitUntil:
+    visible: "docker-front.txt"
+    timeout: 60000
+- tapOn: "docker-front.txt"
+- extendedWaitUntil:
+    visible: ".*Docker-CLI verbs over proot-distro.*"
+    timeout: 60000
+- takeScreenshot: 02-docker-help-opened
+- tapOn: "env-helper.txt"
+- extendedWaitUntil:
+    visible: ".*pip [0-9][0-9.]* from .*"
+    timeout: 60000
+- takeScreenshot: 03-env-helper-opened
+
+# ---- the Git panel reads the repository this terminal made ----
+- tapOn: "Source Control"
+- extendedWaitUntil:
+    visible: "master"
+    timeout: 60000
+- assertVisible: "Changed \\(1\\)"
+- assertVisible: "a.txt • Modified"
+- takeScreenshot: 04-source-control-reads-master

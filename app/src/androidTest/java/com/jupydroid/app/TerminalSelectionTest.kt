@@ -55,7 +55,7 @@ class TerminalSelectionTest {
 
   private val gateway = FakeTerminalGateway()
   private val session = runBlocking { gateway.open() }
-  private val viewModel = TerminalPaneViewModel(session, gateway)
+  private val viewModel = TerminalPaneViewModel(session, gateway, applicationScope = testApplicationScope)
   private val toolbar = RecordingTextToolbar()
   private var cell by mutableStateOf<Size?>(null)
 
@@ -202,7 +202,12 @@ class TerminalSelectionTest {
     compose.setThemedContent {
       cell = terminalCellMetrics()
       CompositionLocalProvider(LocalClipboard provides clipboard, LocalTextToolbar provides toolbar) {
-        TerminalPaneScreen(session = session, terminalGateway = gateway, viewModel = viewModel)
+        TerminalPaneScreen(
+          session = session,
+          terminalGateway = gateway,
+          applicationScope = testApplicationScope,
+          viewModel = viewModel,
+        )
       }
     }
     compose.runOnUiThread {

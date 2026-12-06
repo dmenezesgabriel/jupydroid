@@ -1,0 +1,24 @@
+appId: com.jupydroid.app
+---
+# A cell that is still running when its notebook closes: `started` proves the run began, and the
+# back-to-home flow that follows pops the notebook's entry with the run in flight, which is the
+# path that hands the run to the executions registry and stops the Space's `pylsp`. The driver
+# reads the process list after the close and again after the cell's own end, when the retained
+# run's checkpoint lands.
+- launchApp
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow: open-base-space.yaml
+- tapOn: "MidRun.ipynb"
+- extendedWaitUntil:
+    visible: '.*time.sleep.*'
+    timeout: 15000
+- tapOn:
+    text: "Run cell"
+    index: 0
+- extendedWaitUntil:
+    visible: "started"
+    timeout: 180000
+- takeScreenshot: 01-cell-running
+- runFlow: language-server-lifetime-back-to-home.yaml
+- takeScreenshot: 02-home-while-the-run-is-in-flight

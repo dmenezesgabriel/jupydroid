@@ -18,6 +18,7 @@ import com.jupydroid.app.terminal.TerminalReplies
 import com.jupydroid.app.terminal.clampedTopRow
 import com.jupydroid.app.terminal.takeScrollCount
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -55,6 +56,21 @@ data class TerminalPaneUiState(
 )
 
 /**
+ * What this screen's emulator is built with before the first layout: its starting grid and the
+ * palette it draws in. The project's `KernelSpec` is the same kind of value for a kernel - the
+ * construction values a caller may state once, kept out of the ViewModel's own dependency list.
+ *
+ * ```
+ * TerminalPaneViewModel(session, gateway, spec = TerminalEmulatorSpec(columns = 5, rows = 3), applicationScope)
+ * ```
+ */
+data class TerminalEmulatorSpec(
+  val columns: Int = TerminalPaneViewModel.DEFAULT_COLUMNS,
+  val rows: Int = TerminalPaneViewModel.DEFAULT_ROWS,
+  val palette: TerminalPalette = TerminalPalette.VS_CODE_DARK,
+)
+
+/**
  * Binds an already-open [TerminalSession] to the `terminal/` emulator.
  *
  * Two directions, and [TerminalReplies]/[TerminalNotices]'s own KDoc names this ViewModel as the
@@ -71,9 +87,14 @@ class TerminalPaneViewModel(
   private val session: TerminalSession,
   private val terminalGateway: TerminalGateway,
   private val terminalSettingsRepository: TerminalSettingsRepository = FakeTerminalSettingsRepository(),
-  palette: TerminalPalette = TerminalPalette.VS_CODE_DARK,
-  columns: Int = DEFAULT_COLUMNS,
-  rows: Int = DEFAULT_ROWS,
+  spec: TerminalEmulatorSpec = TerminalEmulatorSpec(),
+  /**
+   * Outlives this ViewModel, because [onCleared] runs *after* `viewModelScope` was cancelled -
+   * `ViewModel.clear()` closes the closeables and only then calls `onCleared`, the same fact
+   * `EditorViewModel` records for its kernel. The shell's end is launched here, never on
+   * `viewModelScope`, or it would never run.
+   */
+  private val applicationScope: CoroutineScope,
 ) : ViewModel() {
   private val _uiState = MutableStateFlow(TerminalPaneUiState())
   val uiState: StateFlow<TerminalPaneUiState> = _uiState.asStateFlow()
@@ -104,7 +125,7 @@ class TerminalPaneViewModel(
     override fun onTitleChanged(oldTitle: String?, newTitle: String?) {
       _uiState.update { it.copy(title = newTitle) }
     }
-    override fun onColorsChanged() = bumpRedraw()
+    override fun onColorsChanged() = _uiState.bumpRedraw()
     override fun onClipboardCopy(text: String) {
       clipboardChannel.trySend(text)
     }
@@ -112,11 +133,11 @@ class TerminalPaneViewModel(
 
   /** The VT100 state this screen draws - `terminal/`'s, fed bytes by this class and not owned. */
   val emulator = TerminalEmulator(
-    columns = columns,
-    rows = rows,
+    columns = spec.columns,
+    rows = spec.rows,
     notices = notices,
     replies = replies,
-    palette = palette,
+    palette = spec.palette,
   )
 
   /** The text a long press selected, which Copy reads and output moves along with what it covers. */
@@ -148,7 +169,7 @@ class TerminalPaneViewModel(
     if (hasAttachedBefore) {
       val clear = "$ESC[H$ESC[2J$ESC[3J".toByteArray(Charsets.UTF_8)
       emulator.append(clear, clear.size)
-      bumpRedraw()
+      _uiState.bumpRedraw()
     }
     hasAttachedBefore = true
 
@@ -165,7 +186,7 @@ class TerminalPaneViewModel(
           // `update` runs this once: every writer of `_uiState` is on the main thread, so the
           // compare-and-set it retries on never loses.
           _uiState.update { it.copy(topRow = selector.topRowAfterOutput(it.topRow, emulator.screen.takeScrollCount())) }
-          bumpRedraw()
+          _uiState.bumpRedraw()
         }
         is TerminalEvent.Ended -> _uiState.update { it.copy(endedReason = event.reason) }
       }
@@ -233,7 +254,7 @@ class TerminalPaneViewModel(
     // `TerminalCanvas`'s draw loop is bound to `screen.rows`/`columns` at its last composition -
     // only a fresh `key(state.redraw)` rebuild reads what the mutation above just changed, the
     // same reason every `Output` event already bumps this.
-    bumpRedraw()
+    _uiState.bumpRedraw()
     // The reflow above is still right for a dead shell - its last screen is what stays drawn.
     // The wire half has no pty to size once [TerminalEvent.Ended] landed, and an ended pane's
     // `attached` slot is already gone, so asking would suspend for `ATTACH_TIMEOUT` and refuse.
@@ -302,7 +323,7 @@ class TerminalPaneViewModel(
       val next = emulator.screen.grid.clampedTopRow(current, deltaRows)
       if (next == current) return 0f
       _uiState.update { it.copy(topRow = next) }
-      bumpRedraw()
+      _uiState.bumpRedraw()
       return (next - current) * cellHeightPx.toFloat()
     }
 
@@ -318,7 +339,38 @@ class TerminalPaneViewModel(
     viewModelScope.launch { writingToTheShell { terminalGateway.send(session, text) } }
   }
 
-  private fun bumpRedraw() = _uiState.update { it.copy(redraw = it.redraw + 1) }
+  /**
+   * The tab this screen belongs to is gone - and only that. A tab merely *covered* by another
+   * disposes its composition, which cancels [attach] and closes the socket while the server keeps
+   * the pty for the re-attach; its entry stays in the back stack, so this is not called. A closed
+   * tab's entry leaves the stack and its `ViewModelStore` is cleared, which is the one event that
+   * means "no longer open".
+   *
+   * **The shell ends with the tab**, as VS Code's instance dispose shuts its process down
+   * (`src/vs/workbench/contrib/terminal/browser/terminalInstance.ts`) and IntelliJ's close
+   * terminates unless "leave running" is chosen
+   * (`plugins/terminal/src/org/jetbrains/plugins/terminal/TerminalTabCloseListener.kt`).
+   * JupyterLab's `shutdownOnClose` default leaves the session on the server for its running list,
+   * which is the model this app used to follow; a pty and its 1,000-frame replay buffer living on
+   * after their tab is the residue that changed the choice.
+   *
+   * **On [applicationScope], not `viewModelScope`**: `ViewModel.clear()` cancels the view-model
+   * scope *before* it calls this, so a close launched there would never run - the fact
+   * `EditorViewModel` records for its kernel. A refusal is not the tab's problem: the tab is gone
+   * either way, a 404 already means "gone" for [TerminalGateway.close], and a network that went
+   * away leaves the pty to exit on its own.
+   */
+  override fun onCleared() {
+    super.onCleared()
+    applicationScope.launch {
+      try {
+        terminalGateway.close(session)
+      } catch (cancelled: CancellationException) {
+        throw cancelled
+      } catch (_: Exception) {
+      }
+    }
+  }
 
   companion object {
     /** Overwritten by the first real layout; a shell has to start at *some* size. */
@@ -326,6 +378,13 @@ class TerminalPaneViewModel(
     const val DEFAULT_ROWS = 24
   }
 }
+
+/**
+ * The redraw tick `TerminalCanvas` keys its draw loop on. File-level rather than a member for the
+ * same reason [writingToTheShell] is: the class sits at detekt's `TooManyFunctions` cap, and the
+ * tab's close had to be one of the methods that counts.
+ */
+private fun MutableStateFlow<TerminalPaneUiState>.bumpRedraw() = update { it.copy(redraw = it.redraw + 1) }
 
 /**
  * A write the socket refuses goes nowhere rather than crashing the caller's `launch`. The

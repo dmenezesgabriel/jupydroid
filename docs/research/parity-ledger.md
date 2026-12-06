@@ -1785,7 +1785,7 @@ fixed red-first here and verdicted with the rows they sit under.
 | `fontSize` (`plugin.json`, default 13) | `TerminalSettings.fontSizeSp` → `codeTextStyle(state.fontSizeSp.sp)` | present | stored through `TerminalSettingsRepository`, observed into `uiState`, drawn by `TerminalCanvas` - `changeFontSize`'s tests |
 | `theme` | folded into `terminal:set-theme`'s row - the system is the switcher | adapted | the reference's `inherit` default is also theme-follow; ours follows the system rather than the app's Light/Dark |
 | `scrollback` (default 1000) | `TerminalEmulator.DEFAULT_TRANSCRIPT_ROWS = 1000`, fixed | adapted | fixed at the schema's own default - and at Termux's, whose `MAX_TRANSCRIPT_ROWS` the constant cites - so the setting's only value anyone runs is already the one chosen |
-| `shutdownOnClose` (default false) | a closed tab detaches the socket; the server's pty keeps running | adapted | fixed at the schema's own default - `NamedTermManager`'s list still holds the shell for the running panel, and the idle backstop is the lifecycle's answer to a truly dead one |
+| `shutdownOnClose` (default false) | a closed tab ends its shell (`TerminalPaneViewModel.onCleared` → `DELETE api/terminals/<name>`, on the application scope); a covered tab only detaches its socket and the pty replays on return | adapted | the option's other value, fixed as ours rather than offered as a setting - VS Code, IntelliJ and Termux also end the shell with its tab, and ten closed tabs left a pty and its 1,000-frame replay buffer each on the Space ([ADR-0198](../adr/0198-a-terminals-shell-ends-with-its-tab-and-a-covered-tab-is-not-a-close.md)) |
 | `closeOnExit` (default true - the tab closes when the pty exits) | `Ended` sets `endedReason`; the pane stands on the shell's last screen | **absent** | `GAP-084`. The write is real - `endingTheTerminalSurfacesItsReason` pins it - but nothing reads it: no banner, no auto-close, a dead shell indistinguishable from a quiet one |
 | `fontFamily`, `lineHeight`, `cursorBlink`, `screenReaderMode`, `macOptionIsMeta`, `showStatusBarItem`, `pasteWithCtrlV` | none carried | adapted | declined where each one's machinery is: the face is the app's code font (`CodeText`), the cell height is measured (`terminalCellMetrics`), the cursor is a static block (the blink's own read is the cursor's - T4's), the canvas is drawn text not a DOM (the a11y read is likewise T4's), no Option key exists, no status bar exists, and `pasteWithCtrlV` declines with the paste it would bind - `GAP-081` |
 | widget readiness - stdout buffered until xterm is ready and `setup` lands, `_isDisposed` dropping a send, `onTitleChange` → `title.label` (`widget.ts:135-270`, `:486-488`) | the emulator exists before the socket (`TerminalPaneViewModel`'s `val emulator`), so output needs no buffer; `send`/`resize` suspend until attach-readiness (`send_waitsForSetupRatherThanForTheHandshake`); `endedReason` is the `_isDisposed` gate; `state.title` → `onTitleChanged` → the tab | **defect** | the gate's absence was found by the read, not a sighting - a write after `Ended` escaped `viewModelScope.launch`, the port's refusal being a throw. Fixed red-first: `aKeystrokeOnAnEndedShellReachesNoSocket`, `typingOnAClosedShellDoesNotThrow` |
@@ -2000,9 +2000,12 @@ count is for. **A close:** the running panel's ✕ → `closeTerminal` →
 `ignoringFailure { terminalGateway.close(session) }` → `liveOrNull()?.close()` - ending a
 terminal must never boot a runtime to do it - → `lifecycle.terminate` →
 `DELETE api/terminals/<name>` → 204 and 404 both success, the second being "somebody got there
-first" → `activeTerminals.ended(name)` → `relist()`. A tab ✕ is only navigation: the entry's
-ViewModel clears, the attach's `finally` drops the socket, and the pty runs on -
-`shutdownOnClose`'s verdicted adaptation, the panel's ✕ being the kill reach. **The refused
+first" → `activeTerminals.ended(name)` → `relist()`. A tab ✕ ends the shell: the entry leaves the
+back stack, its `ViewModelStore` is cleared, and `TerminalPaneViewModel.onCleared` asks the same
+`close` on the application scope - `shutdownOnClose`'s repaired verdict
+([ADR-0198](../adr/0198-a-terminals-shell-ends-with-its-tab-and-a-covered-tab-is-not-a-close.md)).
+A **covered** tab is not a close: its entry stays in the stack, the attach's `finally` drops only
+the socket, and the pty replays on return. **The refused
 asks:** a refused `open` dies in `openNewTerminal`'s `runCatching` - no terminal opened, not a
 crash (`aRefusedTerminalOpenLeavesTheStackAlone`) - or lands on the launcher card's `error`
 surface; a refused attach is `Ended` carrying the reason - a boot refusal
@@ -5230,8 +5233,9 @@ fourth time; `OutputImage` remembers the bitmap decode, not the base64 one.
 (121,685 vs 114,857), so the 1,000-row transcript cap holds. Rotation, background and return leave
 the tabs alive. Closing all ten returns only part: **111,210 / 112,631 / 114,482 kB across cycles,
 +5,507 / +5,136 / +8,953 kB against the workspace baseline, with local binders 27–29 → 60–72**,
-and the Running panel still lists the shells after every tab is closed — a closed tab is a detach,
-not a shutdown. `dev36` reads the same residue (+7,207 / +8,874 / +9,208 kB).
+and the Running panel still lists the shells after every tab is closed — the close was a detach,
+not a shutdown, which a later repair changed: a closed tab now ends its shell
+([ADR-0198](../adr/0198-a-terminals-shell-ends-with-its-tab-and-a-covered-tab-is-not-a-close.md)). `dev36` reads the same residue (+7,207 / +8,874 / +9,208 kB).
 
 **J4, payload and the Space's tree.** The installed 0.8.0 base APK is **222,349,289 bytes**: assets
 139 entries / **165.6 MB stored (74.5%)**, dex 4 / **54.2 MB (24.4%)**, `lib/arm64-v8a` 4 entries,
@@ -5242,7 +5246,15 @@ and the unsigned release 221.9 MB (221,868,421 bytes, its payload groups read fr
 its assets carry `space-tools`' `docker_test.py`, `jupydroid_proot_test.py` and `ruff.toml`; the
 base rootfs extracts to 490 MB and the gnu to 281 MB, with debugpy's Windows PDBs and C sources and
 nbdime's source map inside. The installed image's blobs differ from the working tree's
-(`apk-sha256.txt`). A Space's tree is **3,222.0 MB** over 22 paths: the app's own dirs 1,677.8 MB
+(`apk-sha256.txt`). That reading is 0.8.0's; the tree's unsigned release builds at **148,237,890
+bytes** (148,274,193 B signed and installed, the signature block being the difference), assets
+140,078,104, dex 6,681,288 in one file, arm64-only, R8-shrunk and stripped of its debug material
+([ADR-0200](../adr/0200-the-release-dex-is-r8s-and-the-apps-own-names-survive-it.md),
+[ADR-0201](../adr/0201-the-shipped-rootfs-carries-neither-debug-material-nor-sources.md)). Its two
+payloads stay two archives — 96,694,984 B and 43,071,809 B, 152,259 B more than one merged archive
+would measure — because each update then writes only what changed
+([ADR-0202](../adr/0202-a-spaces-image-and-its-glibc-overlay-are-two-archives-and-one-install-pass.md)).
+A Space's tree is **3,222.0 MB** over 22 paths: the app's own dirs 1,677.8 MB
 (`/home/jupydroid` 1,510.2, `/tmp` 163.4, `/pkgs` 3.0, `/server-logs` 1.1, `/run` 0.1) and the
 extracted image 1,544.1 MB (`/usr` 1,233.7, `/opt` 306.1); `dumpsys diskstats` reports 2,129.6 MB
 app data, 1,092.3 MB below the tree, and the before/after captures are identical on a tablet up 21
@@ -5273,13 +5285,13 @@ defect, and the rest `present` or `adapted` with the reason in the code.
 | cold-start time and stages | `present` in vscode (`prof-startup`); `absent` in the others | `adapted` — `am start -W` TotalTime plus the app's stage log, both reported | none |
 | app-process memory and object counts | `n/a` — our machinery (intellij owns disposal, not a reading) | `present` — `read_app_memory.py`; 85,950 kB PSS at the home | none |
 | storage by path | `present` in winlator (dialog); `absent` in the others | `adapted` on the measurement; `absent` as a surface — `GAP-147` | `GAP-147` already names it |
-| APK and rootfs payload | `n/a` — no reference ships this artifact | `absent` — 74.5% assets, 54.2% unminified dex, three non-arm64 ABIs, sources and tests inside | `GAP-223`, `GAP-224`; `JD-117` |
-| notebook off-screen cost | `present` in jupyterlab (`windowingMode`) and vscode (virtual list) | `absent` — the whole notebook is composed | `GAP-221`; `JD-115` |
-| output rendered once | `present` in jupyterlab/vscode | `absent` — every recomposition re-renders every output, twice in one view, twice more in search/headings | `GAP-220`; `JD-115` |
-| retention across a long session | `present` in intellij (`Disposer`) and vscode-jupyter (controller lifetimes) | `absent` — +5.1–9.0 MB and 2.3× the binders after ten closes; shells outlive their tabs | `GAP-222`; `JD-116` |
+| APK and rootfs payload | `n/a` — no reference ships this artifact | `present` — a 148,237,890 B release: assets 140,078,104 B over one image and one glibc overlay with no test or source material, a 6,681,288 B dex in one R8 file, `lib/arm64-v8a` alone ([ADR-0200](../adr/0200-the-release-dex-is-r8s-and-the-apps-own-names-survive-it.md), [ADR-0201](../adr/0201-the-shipped-rootfs-carries-neither-debug-material-nor-sources.md), [ADR-0202](../adr/0202-a-spaces-image-and-its-glibc-overlay-are-two-archives-and-one-install-pass.md)) | none |
+| notebook off-screen cost | `present` in jupyterlab (`windowingMode`) and vscode (virtual list) | `present` — `EditorContent`'s keyed `LazyColumn` composes 6 of 30 cells and disposes every cell between the viewport and the end; the focused head is the one Compose pins ([ADR-0197](../adr/0197-a-notebook-draws-its-viewport-and-renders-each-output-once.md)) | none |
+| output rendered once | `present` in jupyterlab/vscode | `present` — `CellOutput.render()` reads one content-keyed, weakly held memo shared by the list, the capped prefix, the table of contents and search ([ADR-0197](../adr/0197-a-notebook-draws-its-viewport-and-renders-each-output-once.md)) | none |
+| retention across a long session | `present` in intellij (`Disposer`) and vscode-jupyter (controller lifetimes) | `present` for the object graph and the shell — the entry's `ViewModelStore` was already cleared on pop, and a closed tab now ends its pty (`TerminalPaneViewModel.onCleared`); what ten closes leave is native-heap and JIT/code high-water and binder nodes, bytes no app can hand back ([ADR-0198](../adr/0198-a-terminals-shell-ends-with-its-tab-and-a-covered-tab-is-not-a-close.md)) | none |
 | terminal transcript | `present` in termux (preallocated ring) | `adapted` — the 1,000-row cap holds at 22,000 rows; 50,000-row store | none |
 | runtime files at a start | `absent` — the shipped rootfs prunes only a dead `jpserver-<pid>.json` | `present` — a start empties every entry type with `Files.delete`; five tablet starts left 11 entries each, none older than its start, where the shipped 0.8.0 held 340/340/340/340/345 kernel IPC entries | none |
-| language-server lifetime | `present` in vscode-jupyter (controller disposal) | `absent` — Stop has no language-server half; the idle grace does not end it | `GAP-226`; `JD-119` |
+| language-server lifetime | `present` in vscode-jupyter (controller disposal) | `present` — the last notebook's close and the Space's Stop end the process (`LanguageServerPort.stop`, [ADR-0199](../adr/0199-a-spaces-language-server-ends-with-its-last-notebook-and-its-stop.md)); the idle grace still ends every Space's | none |
 | Space scratch and workspace | `n/a` — our own tree | `absent` — `/tmp` 163.4 MB and growing, the workspace 1.51 GB | `GAP-225`; `JD-118` |
 | whole-file reads; main-thread state reads | `present` in termux (chunked streams); `n/a` for the second | `recorded`, unmeasured here — `GAP-049`, `GAP-190`, `GAP-070` | none new |
 

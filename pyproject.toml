@@ -64,8 +64,9 @@ exclude_commit_patterns = ["docs", "test", "chore", "style", "refactor", "build"
 match = "(main|release/.*)"
 prerelease = false
 
-# scripts/ runs on the host's interpreter; tools/rootfs/ overrides the target in its own ruff.toml,
-# because the image runs Python 3.12 (tools/rootfs/Dockerfile) and a 3.14-only syntax must not land there.
+# scripts/ and tools/ run on the host's interpreter; tools/rootfs/ and app/src/main/ override the
+# target in their own ruff.toml, because the image and the Space run Python 3.12
+# (tools/rootfs/Dockerfile) and a 3.14-only syntax must not land there.
 [tool.ruff]
 line-length = 120
 target-version = "py314"
@@ -99,6 +100,11 @@ select = ["E", "F", "I", "B", "UP", "S"]
 
 # F401: workspace-search-results.yaml asserts that a result row shows this fixture's `import os` line.
 ".maestro/fixtures/search.py" = ["F401"]
+
+# S603/S607: the Space's own scripts run under the host interpreter from literal argv - the shim and
+# the docker front, against a fake service. Their tests sit outside assets/ so the APK ships neither.
+"tools/space-tools/docker_test.py" = ["S603", "S607"]
+"tools/space-tools/jupydroid_proot_test.py" = ["S603", "S607"]
 
 # B018: `mod.py` is one line on purpose. The text-output flows tap `~/mod.py:1` in IPython's traceback and
 # read that row's height, so a formatter that moved the failing `1 / 0` to line 2 would break them.
@@ -172,6 +178,12 @@ select = ["E", "F", "I", "B", "UP", "S"]
 "scripts/stage_proot.py" = ["S310"]
 # S310: PYPI_URL is a literal https URL; only the package name, taken from the command line, is substituted.
 "scripts/read_wheel_platforms.py" = ["S310"]
+
+# S603/S607: argv is a list (never a shell) of the build's own `zstd` and, for the filter, the strip
+# command line its caller passed - `strip` by default, a cross-host equivalent where the host's own
+# binutils cannot read the payload's ELFs.
+"scripts/read_rootfs_payload.py" = ["S603", "S607"]
+"scripts/strip_rootfs_payload.py" = ["S603", "S607"]
 
 # Same reason as the B018 entry above: the formatter would move `1 / 0` off line 1. file-editor.py ends without a
 # newline on purpose: the drivers seed it byte for byte and the flows assert the file as written.

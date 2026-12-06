@@ -20,10 +20,19 @@ import kotlinx.coroutines.test.TestScope
  */
 internal const val ESC = "\u001B"
 
+/** The scrollback tests' own grid: small enough that one row of output is one line of data. */
+internal val smallScreen = TerminalEmulatorSpec(columns = 5, rows = 3)
+
 /** A minimal spy - `FakeTerminalGateway` echoes what it is sent, which hides what was sent. */
 internal class RecordingGateway : TerminalGateway {
   val sent = mutableListOf<String>()
   val resized = mutableListOf<Pair<Int, Int>>()
+
+  /** Every `close` asked for, in order - the shell-end a closed tab owes, and nothing else. */
+  val closed = mutableListOf<TerminalSession>()
+
+  /** Whether `close` refuses, the way a DELETE on a network that went away does. */
+  var refuseClose = false
 
   /** Set from [attach]'s own `onCompletion` - true only once a collector was cancelled, not merely absent. */
   var attachWasCancelled = false
@@ -39,7 +48,10 @@ internal class RecordingGateway : TerminalGateway {
   override suspend fun resize(session: TerminalSession, rows: Int, cols: Int) {
     resized += rows to cols
   }
-  override suspend fun close(session: TerminalSession) = Unit
+  override suspend fun close(session: TerminalSession) {
+    closed += session
+    if (refuseClose) error("the DELETE for '${session.name}' was refused")
+  }
 
   suspend fun push(event: TerminalEvent) = events.emit(event)
 }

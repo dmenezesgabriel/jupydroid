@@ -41,7 +41,7 @@ class TerminalLinkTapTest {
 
   private val gateway = FakeTerminalGateway()
   private val session = runBlocking { gateway.open() }
-  private val viewModel = TerminalPaneViewModel(session, gateway)
+  private val viewModel = TerminalPaneViewModel(session, gateway, applicationScope = testApplicationScope)
   private val opener = FakeExternalLinkOpener()
   private var cell by mutableStateOf<Size?>(null)
 
@@ -116,7 +116,12 @@ class TerminalLinkTapTest {
     compose.setThemedContent {
       cell = terminalCellMetrics()
       RenderedLinksFollowed(opener) {
-        TerminalPaneScreen(session = session, terminalGateway = gateway, viewModel = viewModel)
+        TerminalPaneScreen(
+          session = session,
+          terminalGateway = gateway,
+          applicationScope = testApplicationScope,
+          viewModel = viewModel,
+        )
       }
     }
     compose.runOnUiThread {

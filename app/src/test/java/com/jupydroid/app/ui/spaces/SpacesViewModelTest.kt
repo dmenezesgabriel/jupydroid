@@ -4,6 +4,7 @@ package com.jupydroid.app.ui.spaces
 
 import com.jupydroid.app.MainDispatcherRule
 import com.jupydroid.app.data.fake.FakeKernelSpecs
+import com.jupydroid.app.data.fake.FakeLanguageServerPort
 import com.jupydroid.app.data.fake.FakeSpaceEnvironments
 import com.jupydroid.app.data.fake.FakeSpaceRepository
 import com.jupydroid.app.data.fake.FakeSpaceServers
@@ -312,6 +313,24 @@ class SpacesViewModelTest {
   }
 
   /**
+   * Stop is the Space's own control, and the Space started its language server: stopping the
+   * server alone left `pylsp` running past the grace (GAP-226). The language server's half is
+   * what this asserts, per Space.
+   */
+  @Test
+  fun stopEndsTheSpacesLanguageServerToo() = runTest {
+    val languageServer = FakeLanguageServerPort()
+    val model = SpacesViewModel(repository, servers, environments, kernelSpecs, languageServer)
+    model.run(BASE_SPACE.id)
+    advanceUntilIdle()
+
+    model.stop(BASE_SPACE.id)
+    advanceUntilIdle()
+
+    assertEquals(listOf(BASE_SPACE.id), languageServer.stoppedSpaces)
+  }
+
+  /**
    * The rows follow the port's processes, not the panel's own calls: a cell's lazy start and an
    * idle server's self-stop both reach the home without a tap on it.
    */
@@ -343,6 +362,27 @@ class SpacesViewModelTest {
     advanceUntilIdle()
 
     assertEquals(emptySet<String>(), witness.runningAtDelete)
+    assertEquals(listOf(BASE_SPACE.id), ids(model))
+  }
+
+  /**
+   * The language server's process is one of the Space's, so Delete ends it before the tree it is
+   * standing in is removed - the same shape `DeleteWitnessSpaceRepository` holds for the server.
+   */
+  @Test
+  fun deleteEndsTheSpacesLanguageServerBeforeRemovingIt() = runTest {
+    val languageServer = FakeLanguageServerPort()
+    val witness = DeleteWitnessSpaceRepository(repository, servers, languageServer)
+    val model = SpacesViewModel(witness, servers, environments, kernelSpecs, languageServer)
+    model.create("Thesis")
+    advanceUntilIdle()
+    model.run("space-1")
+    advanceUntilIdle()
+
+    model.delete("space-1")
+    advanceUntilIdle()
+
+    assertEquals(listOf("space-1"), witness.languageServerStoppedAtDelete)
     assertEquals(listOf(BASE_SPACE.id), ids(model))
   }
 
@@ -465,13 +505,18 @@ private class RefusingSpaceRepository(private val fake: SpaceRepository) : Space
   }
 }
 
-/** Records which Spaces were running at the moment `delete` reached the disk. */
-private class DeleteWitnessSpaceRepository(private val fake: SpaceRepository, private val servers: SpaceServers) :
-  SpaceRepository by fake {
+/** Records which Spaces were running, and which language servers stopped, when `delete` reached the disk. */
+private class DeleteWitnessSpaceRepository(
+  private val fake: SpaceRepository,
+  private val servers: SpaceServers,
+  private val languageServer: FakeLanguageServerPort? = null,
+) : SpaceRepository by fake {
   var runningAtDelete: Set<String>? = null
+  var languageServerStoppedAtDelete: List<String>? = null
 
   override suspend fun delete(id: String) {
     runningAtDelete = servers.running.value
+    languageServerStoppedAtDelete = languageServer?.stoppedSpaces
     fake.delete(id)
   }
 }

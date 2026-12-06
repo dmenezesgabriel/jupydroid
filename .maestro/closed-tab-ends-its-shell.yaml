@@ -1,0 +1,100 @@
+appId: com.jupydroid.app
+---
+# A terminal tab's close ends the shell behind it, and a covered tab's does not.
+#
+# TABLET ONLY (`SM-X216B`): only arm64 ships a rootfs, and this flow asks a real shell for
+# arithmetic and for a file it writes; on x86_64 `MainActivity` falls back to a fake gateway that
+# echoes the source back (`ADR-0003`). The driver refuses any other model.
+#
+# The answers are `tee`'d into the workspace rather than waited for on screen:
+# `architecture/cross-cutting.md` §8.6 records that the terminal grid's per-row text reports empty
+# to a11y on this device, so a `visible:` on the transcript would be a gate that cannot see what it
+# claims. The driver greps the files; the screenshots keep the transcript for the eye.
+#
+# **No `hideKeyboard` anywhere**: Maestro's Android implementation is an unconditional
+# `input keyevent 4`, so with the IME already down it presses Back on the app - which closes the
+# tab under test and, one more press, leaves the workspace. The cover step below opens a file from
+# the browser instead of a second Terminal card, because the card lives in the rail under the IME
+# and cannot be tapped while the keyboard is up.
+- launchApp
+- runFlow: open-base-space.yaml
+- assertVisible: "Files"
+
+# ---- one real shell answers ----
+- runFlow: open-new-terminal.yaml
+- extendedWaitUntil:
+    visible: "Tab: Terminal .*"
+    timeout: 120000
+- waitForAnimationToEnd:
+    timeout: 15000
+# Focus is taken, not assumed: the field autofocuses but a first `inputText` can race the IME's
+# connection setup on this device (`terminal-tablet.yaml`'s measured finding).
+- tapOn:
+    id: "terminal-input"
+- inputText: "echo $((6*7)) | tee closed-tab-answer.txt"
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 10000
+- takeScreenshot: 01-first-shell-answered
+
+# ---- a file tab covers the terminal ----
+- tapOn: "closed-tab-answer.txt"
+- extendedWaitUntil:
+    visible: "Tab: closed-tab-answer.txt"
+    timeout: 15000
+- takeScreenshot: 02-terminal-covered
+
+# ---- the covered tab is not a close: its shell still answers ----
+- tapOn:
+    text: "Tab: Terminal .*"
+    index: 0
+- waitForAnimationToEnd:
+    timeout: 15000
+- tapOn:
+    id: "terminal-input"
+- inputText: "echo still-here | tee covered-tab-answer.txt"
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 10000
+- takeScreenshot: 03-covered-shell-answers
+
+# ---- close both tabs, the covering one first so the terminal is left to close alone ----
+- tapOn:
+    text: "Close tab: .*"
+    index: 1
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn:
+    text: "Close tab: .*"
+    index: 0
+- extendedWaitUntil:
+    notVisible: "Close tab: .*"
+    timeout: 10000
+- takeScreenshot: 04-no-terminal-tabs
+
+# ---- the server holds no shell, at the poll's own cadence ----
+- tapOn: "Sessions and Tabs"
+- extendedWaitUntil:
+    visible: "Kernel Sessions"
+    timeout: 10000
+- extendedWaitUntil:
+    notVisible: "Shut Down: terminals/.*"
+    timeout: 20000
+- assertVisible: "Terminals"
+- takeScreenshot: 05-panel-without-shells
+
+# ---- the end is the server's, so it survives a relaunch ----
+- stopApp
+- launchApp
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow: open-base-space.yaml
+- assertVisible: "Files"
+- tapOn: "Sessions and Tabs"
+- extendedWaitUntil:
+    visible: "Kernel Sessions"
+    timeout: 20000
+- extendedWaitUntil:
+    notVisible: "Shut Down: terminals/.*"
+    timeout: 20000
+- takeScreenshot: 06-panel-after-relaunch

@@ -22,15 +22,11 @@ class ProjectEnvHookTest {
 
   private val hook = File("src/main/assets/space-tools/project-env.sh").absoluteFile
 
+  private val fakeEnv: FakeJupydroidEnv by lazy { FakeJupydroidEnv(File(tempFolder.root, "bin")) }
+
   /** The PATH an unactivated shell has: this test's fake `jupydroid-env` first, then the host's. */
-  private val pathBefore: String by lazy {
-    val fakeBin = File(tempFolder.root, "bin").apply { mkdirs() }
-    File(fakeBin, "jupydroid-env").apply {
-      writeText("#!/bin/sh\nexit 0\n")
-      setExecutable(true)
-    }
-    "${fakeBin.path}:${System.getenv("PATH")}"
-  }
+  private val pathBefore: String
+    get() = "${fakeEnv.path}:${System.getenv("PATH")}"
 
   @Test
   fun activation_putsTheEnvironmentsWrappersFirstAndMarksThePrompt() {
@@ -87,16 +83,110 @@ class ProjectEnvHookTest {
     assertEquals(pathBefore, path)
   }
 
+  /** A project nobody has entered yet has no wrappers; the first `cd` syncs them, once. */
+  @Test
+  fun aProjectWithNoMirrorYet_syncsOnceAndActivates() {
+    val project = gnuProject(withMirror = false)
+
+    val path = linesOf(shell("i", "cd ${project.path}; echo \"\$PATH\"")).last()
+
+    assertEquals(listOf("sync ${project.path}/.venv"), fakeEnv.recorded())
+    assertEquals("${project.path}/.venv/.jupydroid/bin:$pathBefore", path)
+  }
+
+  /** Leaving and re-entering an unchanged environment must not pay for a sync that has nothing to do. */
+  @Test
+  fun aSecondCdIntoTheSameEnvironment_doesNotSyncAgain() {
+    val project = gnuProject(withMirror = false)
+
+    val path = linesOf(shell("i", "cd ${project.path}; cd ..; cd ${project.path}; echo \"\$PATH\"")).last()
+
+    assertEquals(1, fakeEnv.callCount())
+    assertTrue(path, path.startsWith("${project.path}/.venv/.jupydroid/bin:"))
+  }
+
+  /** A sync that fails activates nothing: the shell keeps its PATH and prompt and shows why. */
+  @Test
+  fun aFailedSync_activatesNothingAndTheNextCdRetries() {
+    val project = gnuProject(withMirror = false)
+    fakeEnv.answer(status = 1, message = "the environment's interpreter is gone")
+
+    val output = linesOf(
+      shell("i", "cd ${project.path}; echo \"PATH=\$PATH\"; echo \"PS1=\$PS1\"; cd ..; cd ${project.path}"),
+    )
+
+    assertTrue(output.toString(), output.contains("the environment's interpreter is gone"))
+    assertTrue(output.toString(), output.contains("PATH=$pathBefore"))
+    assertTrue(output.toString(), output.contains("PS1=PROMPT$ "))
+    assertEquals(2, fakeEnv.callCount())
+  }
+
+  /** An environment whose own `bin` changed since the last sync is wrapped again on the next entry. */
+  @Test
+  fun anEnvironmentWhoseBinIsNewerThanItsMirror_syncsAgain() {
+    val project = gnuProject()
+    val venv = File(project, ".venv")
+    val bin = File(venv, "bin").apply { mkdirs() }
+    assertTrue(bin.setLastModified(File(venv, ".jupydroid/bin").lastModified() + 5_000))
+
+    val path = linesOf(shell("i", "cd ${project.path}; echo \"\$PATH\"")).last()
+
+    assertEquals(1, fakeEnv.callCount())
+    assertTrue(path, path.startsWith("${project.path}/.venv/.jupydroid/bin:"))
+  }
+
   /**
-   * A gnu project whose `.venv` has the wrapper dir the sync would write - the hook's job is the
-   * PATH and the prompt, and the fake `jupydroid-env` on PATH answers the sync.
+   * A gnu project, optionally already holding the wrapper dir the sync would write. The hook's job
+   * is the PATH, the prompt and deciding when to sync; [FakeJupydroidEnv] answers the sync.
    */
-  private fun gnuProject(): File {
+  private fun gnuProject(withMirror: Boolean = true): File {
     val project = File(tempFolder.root, "hello").apply { mkdirs() }
     val venv = File(project, ".venv").apply { mkdirs() }
     File(venv, "pyvenv.cfg").writeText("home = /opt/gnu/python/bin\nexecutable = /opt/gnu/python/bin/python3.12\n")
-    File(venv, ".jupydroid/bin").mkdirs()
+    if (withMirror) File(venv, ".jupydroid/bin").mkdirs()
     return project
+  }
+
+  /**
+   * The Space's `jupydroid-env` as the hook's PATH resolves it: every call is appended to `calls`,
+   * a sync writes the mirror a successful one would, and [answer] states the status and the stderr
+   * message a case is about. The rest of the real script is not the hook's business.
+   */
+  private class FakeJupydroidEnv(val bin: File) {
+    val path: String get() = bin.path
+    val calls = File(bin.parentFile, "jupydroid-env.calls")
+    private val messageFile = File(bin, "message.txt")
+
+    init {
+      bin.mkdirs()
+      answer()
+    }
+
+    /** How many times the hook asked `jupydroid-env`, whatever the verb. */
+    fun callCount(): Int = recorded().size
+
+    /** What the next call answers; a case that needs a failure says so before its shell runs. */
+    fun answer(status: Int = 0, message: String = "") {
+      messageFile.writeText(message)
+      if (message.isNotEmpty()) messageFile.appendText("\n")
+      File(bin, "jupydroid-env").apply {
+        writeText(
+          """
+          #!/bin/sh
+          echo "${'$'}*" >> '${calls.path}'
+          if [ "${'$'}1" = sync ] && [ $status -eq 0 ]; then mkdir -p "${'$'}2/.jupydroid/bin"; fi
+          if [ -s '${messageFile.path}' ]; then cat '${messageFile.path}' >&2; fi
+          exit $status
+          """.trimIndent() + "\n",
+        )
+        setExecutable(true)
+      }
+    }
+
+    fun recorded(): List<String> {
+      if (!calls.isFile) return emptyList()
+      return calls.readLines()
+    }
   }
 
   /** The shell's output, minus the empty strings a trailing newline leaves; trailing spaces stay. */

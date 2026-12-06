@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.StateFlow
  * still composes every UI the port feeds, and tests read the calls it recorded rather than
  * spawn a process to see them.
  */
+@Suppress("TooManyFunctions") // The port's surface, implemented so a device with no Space composes.
 class FakeLanguageServerPort : LanguageServerPort {
   /** Completions every call answers, replaceable by a test that wants its own list. */
   var completions: List<LanguageCompletion> = listOf(
@@ -107,6 +108,9 @@ class FakeLanguageServerPort : LanguageServerPort {
   val opened = mutableListOf<String>()
   val changes = mutableListOf<String>()
   val closed = mutableListOf<String>()
+
+  /** The Space ids a `stop` ended, in arrival order - the Spaces' Stop and a notebook's last close. */
+  val stoppedSpaces = mutableListOf<String>()
   var stopAllCalls = 0
     private set
 
@@ -168,6 +172,10 @@ class FakeLanguageServerPort : LanguageServerPort {
     renameAsks += RenameAsk(uri, position, newName)
     onRenameAsk()
     return renameAnswer ?: probeRename(uri, newName)
+  }
+
+  override suspend fun stop(space: Space) {
+    stoppedSpaces += space.id
   }
 
   override suspend fun stopAll() {

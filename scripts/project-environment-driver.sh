@@ -2,9 +2,11 @@
 # The demo of a project environment activating itself in a Space's terminal.
 #
 # The APK is installed over the one on the tablet, the project and its notebook are seeded, and
-# three flows drive the real app: `jupydroid-env create hello` in a terminal; `cd hello` with
-# `python`/`pip`, then out, then the documented switch; and the project notebook importing what
-# the terminal installed. The terminal draws to a Canvas, so every answer is typed into the
+# six flows drive the real app: `jupydroid-env create hello` in a terminal; `cd hello` with
+# `python`/`pip`, then out, then the documented switch; the project notebook importing what the
+# terminal installed; a killed-and-relaunched app whose next terminal marks the project again; the
+# switch set in Space Settings and surviving a Space restart; and the Space put back without it,
+# at the start and again at the end. The terminal draws to a Canvas, so every answer is typed into the
 # workspace and read back through run-as (`docs/architecture/cross-cutting.md` §8.6).
 #
 #   nice -n 10 timeout 2400 scripts/project-environment-driver.sh
@@ -77,6 +79,10 @@ reset_notebooks
 # The project folder is the notebook's own parent, so `jupydroid-env create hello` finds it.
 seed_file "$ROOT/.maestro/fixtures/project-environment-imports.ipynb" "hello/imports.ipynb"
 
+# The Space starts from the demo's own baseline: an earlier run that stopped between part 5 and
+# part 6 leaves this demo's variable set, and every `cd` after it would be unmarked before part 5.
+run_flow "$FLOWS-part6-restore.yaml" "$EVIDENCE/baseline" || fail "the baseline flow failed"
+
 run_flow "$FLOWS-part1-create.yaml" "$EVIDENCE/create" || fail "part 1 failed"
 capture_hierarchy "$EVIDENCE/create"
 wait_for_workspace_text create.txt "create-rc=0" 600 ||
@@ -131,5 +137,35 @@ done
 run_flow "$FLOWS-part3-notebook.yaml" "$EVIDENCE/notebook" || fail "part 3 failed"
 capture_hierarchy "$EVIDENCE/notebook"
 
+# The environment lives on disk, not in the app's memory: a killed app loses nothing, and a new
+# terminal's `cd hello` marks the prompt again with no create.
+"${DEVICE_ADB[@]}" shell am force-stop "$APP"
+run_flow "$FLOWS-part4-persist.yaml" "$EVIDENCE/persist" || fail "part 4 failed"
+capture_hierarchy "$EVIDENCE/persist"
+wait_for_workspace_text hello/persist-prompt.txt "(hello) " 120 ||
+  fail "the prompt after the relaunch does not lead with (hello)"
+wait_for_workspace_text hello/persist-env.txt "/home/jupydroid/hello/.venv" 60 ||
+  fail "python after the relaunch is not the project's environment"
+capture "persist-prompt.txt" in_app "cat \"$NOTEBOOK_DIR/hello/persist-prompt.txt\""
+capture "persist-env.txt" in_app "cat \"$NOTEBOOK_DIR/hello/persist-env.txt\""
+
+# The documented switch, set where the docs put it - Space Settings -> Environment variables -
+# and surviving the Space's restart.
+run_flow "$FLOWS-part5-setting.yaml" "$EVIDENCE/setting" || fail "part 5 failed"
+capture_hierarchy "$EVIDENCE/setting"
+wait_for_workspace_text hello/settings-env.txt "/usr" 60 ||
+  fail "python3 with the Space's JUPYDROID_PROJECT_ENV=0 is not the Space's own"
+prompt_setting="$(in_app "cat \"$NOTEBOOK_DIR/hello/settings-prompt.txt\"")"
+case "$prompt_setting" in
+  "(hello) "*) fail "the prompt still marks the project with JUPYDROID_PROJECT_ENV=0 set in Space Settings" ;;
+esac
+capture "settings-prompt.txt" in_app "cat \"$NOTEBOOK_DIR/hello/settings-prompt.txt\""
+capture "settings-env.txt" in_app "cat \"$NOTEBOOK_DIR/hello/settings-env.txt\""
+
+# The device is the user's own: leave the Space without this demo's variable, and running.
+run_flow "$FLOWS-part6-restore.yaml" "$EVIDENCE/restore" || fail "part 6 failed"
+capture_hierarchy "$EVIDENCE/restore"
+
 echo "the project's environment activated on cd, pip installed into it, its kernel imported tabulate," \
-  "and cd .. returned the Space's python3"
+  "cd .. returned the Space's python3, a relaunched app marked the project again, and the Space's" \
+  "own JUPYDROID_PROJECT_ENV=0 turned the mark off across a restart"

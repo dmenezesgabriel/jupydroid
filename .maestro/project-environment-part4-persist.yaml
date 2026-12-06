@@ -1,0 +1,34 @@
+appId: com.jupydroid.app
+---
+# The fourth flow of scripts/project-environment-driver.sh: the project's environment is on disk,
+# not in the app's memory. The driver force-stopped the app after part 3, so this is a relaunched
+# app; its new terminal's `cd hello` must mark the prompt again with no create.
+#
+# Every answer is written into the project folder and the driver greps those files
+# (cross-cutting.md §8.6 forbids gating on the terminal's canvas). The pane's listing is the model
+# the app restored at launch and can predate this command, so the breadcrumb and the folder row
+# ask the server again; the row appearing is the command having finished.
+- launchApp
+- extendedWaitUntil:
+    visible: "Open Base \\(base\\)"
+    timeout: 180000
+- runFlow: open-base-space.yaml
+- runFlow: open-new-terminal.yaml
+- extendedWaitUntil:
+    visible:
+      id: "terminal-input"
+    timeout: 300000
+- waitForAnimationToEnd:
+    timeout: 20000
+- tapOn:
+    id: "terminal-input"
+- inputText: "cd hello; echo \"$PS1\" > persist-prompt.txt; python -c 'import sys; print(sys.prefix)' > persist-env.txt; echo done > 00-persist-done.txt"
+- pressKey: Enter
+- tapOn: "Workspace"
+- tapOn: "hello"
+- extendedWaitUntil:
+    visible: "00-persist-done.txt"
+    timeout: 120000
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 06-after-relaunch-inside-the-project

@@ -65,8 +65,9 @@ repos:
         # `env -u`: `git commit -a` exports GIT_INDEX_FILE as the outer repository's index to every hook,
         # and the tests that build a repository in a temp dir would then write into it.
         # space-tools tests run the shipped script as a subprocess against a fake service; discover
-        # only accepts one start dir, so the two trees get one discover each.
-        entry: bash -c 'env -u GIT_INDEX_FILE uv run --locked python -m unittest discover -s scripts -p "*_test.py" && env -u GIT_INDEX_FILE uv run --locked python -m unittest discover -s app/src/main/assets/space-tools -p "*_test.py"'
+        # only accepts one start dir, so the two trees get one discover each. The tests live outside
+        # assets/ so the APK ships none of them.
+        entry: bash -c 'env -u GIT_INDEX_FILE uv run --locked python -m unittest discover -s scripts -p "*_test.py" && env -u GIT_INDEX_FILE uv run --locked python -m unittest discover -s tools/space-tools -p "*_test.py"'
         language: system
         pass_filenames: false
         always_run: true

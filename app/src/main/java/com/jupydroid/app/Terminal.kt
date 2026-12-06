@@ -10,6 +10,7 @@ import com.jupydroid.app.domain.port.TerminalGateway
 import com.jupydroid.app.domain.port.TerminalSession
 import com.jupydroid.app.domain.port.TerminalSettingsRepository
 import com.jupydroid.app.ui.terminal.TerminalPaneScreen
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.serialization.Serializable
 
 /**
@@ -27,12 +28,14 @@ import kotlinx.serialization.Serializable
  * title change is what the strip's [liveTabTitles] hears.
  *
  * ```
- * terminalEntry(spacePorts.terminalGateway, appContainer.terminalSettings, liveTabTitles, tabbedPane)
+ * terminalEntry(spacePorts.terminalGateway, appContainer.applicationScope, appContainer.terminalSettings,
+ *   liveTabTitles, tabbedPane)
  * ```
  */
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 internal fun EntryProviderScope<NavKey>.terminalEntry(
   terminalGateway: TerminalGateway,
+  applicationScope: CoroutineScope,
   terminalSettings: TerminalSettingsRepository,
   liveTabTitles: SnapshotStateMap<NavKey, String>,
   tabbedPane: @Composable (@Composable (saveTabAs: (NavKey) -> Unit) -> Unit) -> Unit,
@@ -44,6 +47,7 @@ internal fun EntryProviderScope<NavKey>.terminalEntry(
       TerminalPaneScreen(
         session = TerminalSession(terminal.name),
         terminalGateway = terminalGateway,
+        applicationScope = applicationScope,
         onTitleChanged = onTitleChanged,
         terminalSettingsRepository = terminalSettings,
       )

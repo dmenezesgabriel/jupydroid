@@ -62,7 +62,11 @@ class TerminalHardwareKeyTest {
     val gateway = RecordingTerminalGateway()
     compose.setContent {
       JupydroidTheme {
-        TerminalPaneScreen(session = TerminalSession("1"), terminalGateway = gateway)
+        TerminalPaneScreen(
+          session = TerminalSession("1"),
+          terminalGateway = gateway,
+          applicationScope = testApplicationScope,
+        )
       }
     }
     compose.waitUntil(TIMEOUT_MILLIS) { gateway.attached }

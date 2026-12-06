@@ -102,6 +102,18 @@ class ReleaseRootfsWorkflowTest(unittest.TestCase):
         steps = rootfs_steps()
         self.assertLess(index_of_run(steps, "tools/rootfs/build-gnu.sh"), index_of_upload(steps))
 
+    def test_the_payload_gate_reads_both_blobs_before_the_upload(self) -> None:
+        # A Space runs the tree: the debug symbols, source maps and generated C a wheel carries are
+        # weight nothing loads, and the gate is the only step that can refuse the blob the APK is
+        # built around (ADR-0201).
+        steps = rootfs_steps()
+        gate = index_of_run(steps, "scripts/check_rootfs_payload.py")
+        self.assertLess(index_of_run(steps, "tools/rootfs/build-gnu.sh"), gate)
+        self.assertLess(gate, index_of_upload(steps))
+        command = str(steps[gate]["run"])
+        for blob in ("build/rootfs/rootfs-arm64-v8a.tzst", "build/rootfs/gnu-arm64-v8a.tzst"):
+            self.assertIn(blob, command)
+
     def test_the_artifact_names_the_files_the_apk_job_consumes(self) -> None:
         upload = next(
             step for step in rootfs_steps() if str(step.get("uses", "")).startswith("actions/upload-artifact@")

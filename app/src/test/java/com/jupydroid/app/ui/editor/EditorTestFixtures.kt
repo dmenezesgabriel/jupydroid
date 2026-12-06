@@ -22,6 +22,7 @@ import com.jupydroid.app.domain.model.CellKind
 import com.jupydroid.app.domain.model.CellOutput
 import com.jupydroid.app.domain.model.FileStamp
 import com.jupydroid.app.domain.model.KernelInputRequest
+import com.jupydroid.app.domain.model.LanguageServerClients
 import com.jupydroid.app.domain.model.Notebook
 import com.jupydroid.app.domain.model.NotebookBreakpoints
 import com.jupydroid.app.domain.model.Space
@@ -492,6 +493,8 @@ internal fun TestScope.loadedEditor(
   editorSettings: EditorSettingsRepository = FakeEditorSettingsRepository(),
   // Only the cases about a language-server ask pass one; the rest spawn nothing anyway.
   languageServer: LanguageServerPort = FakeLanguageServerPort(),
+  // Only the cases about the server's lifetime share one; every other case gets its own count.
+  languageServerClients: LanguageServerClients = LanguageServerClients(),
   // Only the "a session ended elsewhere" case passes one sharing the gateway's registry.
   kernelSessions: KernelSessions = FakeKernelSessions(),
   // Only the kernel-choice cases pass one; the default answers the Space's own list.
@@ -519,7 +522,7 @@ internal fun TestScope.loadedEditor(
       notebookId, repository, workspace, gateway, exporter, applicationScope, activeCellRuns,
       openDocuments, notebookBreakpoints, debugger, editorSettings, languageServer, kernelSessions, kernelSpecs,
       space, workspaceWatcher = watcher, workspaceFiles = files, wheelIndex = wheelIndex,
-      notebookExecutions = notebookExecutions,
+      notebookExecutions = notebookExecutions, languageServerClients = languageServerClients,
     )
   advanceUntilIdle()
   return viewModel

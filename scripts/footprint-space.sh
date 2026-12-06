@@ -18,6 +18,20 @@ launch_app() {
   adb_shell am force-stop "$APP"
   sleep 1
   adb_shell am start -n "$ACTIVITY" >/dev/null
+  # What a start restores is the last document as often as the Spaces home - a force-stop keeps
+  # the task's saved state - and the rail's Spaces row is the one way back that does not depend on
+  # what was open. Asked until a face of the Base card answers, because the first tap can land
+  # before the rail is laid out.
+  local center
+  for _ in $(seq 1 15); do
+    if center_of "Run Base (base)" --on-screen >/dev/null 2>&1 ||
+      center_of "Stop Base (base)" --on-screen >/dev/null 2>&1; then
+      return 0
+    fi
+    center="$(center_of "Spaces" --on-screen)" || { sleep 2; continue; }
+    tap_center "$center"
+    sleep 2
+  done
 }
 
 start_base() { # start_base - Run, and wait for the Stop that means it returned

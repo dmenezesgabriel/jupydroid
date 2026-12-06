@@ -15,12 +15,24 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.Base64
 
 class RenderedOutputTest {
   private val red = CellStyle.encode(1, CellStyle.COLOR_INDEX_BACKGROUND, 0)
+
+  /**
+   * Every drawing path reads one answer, so a second render is the same object rather than a second
+   * base64 decode - the memo lives beside [render] for the callers a `remember` cannot reach.
+   */
+  @Test
+  fun render_isTheSameAnswerForTheSameOutput() {
+    val output = CellOutput.Stream(StreamName.STDOUT, "one\n")
+
+    assertSame(output.render(), output.render())
+  }
 
   @Test
   fun render_marksStderrAsErrorAndStdoutAsOrdinary() {

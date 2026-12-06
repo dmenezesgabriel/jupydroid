@@ -4,6 +4,7 @@ import com.jupydroid.app.domain.model.Cell
 import com.jupydroid.app.domain.port.LanguageServerPort
 import com.jupydroid.app.domain.port.PublishDiagnostics
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -32,10 +33,24 @@ class NotebookDiagnostics(
   private val document: NotebookLanguageDocument,
   private val scope: CoroutineScope,
 ) {
+  /** The two collectors while a screen reads the marks - see [start] and [stop]. */
+  private var watchJobs = emptyList<Job>()
+
   /** Both collectors, on the caller's scope - the editor's own lifetime ends them. */
   fun start() {
-    scope.launch { keepSynced() }
-    scope.launch { relayPublishes() }
+    if (watchJobs.isNotEmpty()) return
+    watchJobs = listOf(scope.launch { keepSynced() }, scope.launch { relayPublishes() })
+  }
+
+  /**
+   * Ends both collectors - for a screen that closed, whose marks nothing draws any more. The
+   * sync must stop with it: `changeDocument` starts the Space's server lazily, so a watch left on
+   * the kernel's scope would start a fresh `pylsp` after the close that stopped it, and nothing
+   * ends that one when the retained run drains (ADR-0199).
+   */
+  fun stop() {
+    watchJobs.forEach { it.cancel() }
+    watchJobs = emptyList()
   }
 
   /**

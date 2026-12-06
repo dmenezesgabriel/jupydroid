@@ -1,12 +1,19 @@
 #!/usr/bin/env bash
-# J3, the long session weighed on one device: ten tabs minted from the launcher's Terminal card, a
-# 2,000-line and then a 22,000-line transcript in the top one, rotation to the narrow frame and
-# back, home and back, then the tabs closed one at a time. Each state is one directory under
-# `cycle-<n>/` holding the platform's own readings - `dumpsys meminfo`, a screenshot, a UI dump and
-# the tab labels `read_ui_labels.py` reads from it - and `cycle-<n>/baseline.txt` names the state the
-# cycle's round trip starts from.
+# J3, the long session weighed on one device: ten tabs minted from the launcher, a 2,000-line and
+# then a 22,000-line transcript in the top one, rotation to the narrow frame and back, home and
+# back, then the tabs closed one at a time. Each state is one directory under `cycle-<n>/` holding
+# the platform's own readings - `dumpsys meminfo`, a screenshot, a UI dump and the tab labels
+# `read_ui_labels.py` reads from it - and `cycle-<n>/baseline.txt` names the state the cycle's round
+# trip starts from.
 #
 #   ANDROID_SERIAL=<serial> scripts/footprint-long-session-driver.sh <label> [cycles]
+#
+# `KIND=file` mints the ten tabs from the launcher's Text File card instead of its Terminal card,
+# with the same states and captures and no transcript. That is the attribution arm: a tab that
+# holds no shell and ends no process is what the residue a closed terminal tab leaves is compared
+# against (ADR-0198). `TAPS` is how many keyboard sessions each opened tab takes - the
+# ablation that separates the IME connection's nodes from the tab's: a terminal tab focuses its
+# field as it composes, so it takes one more than the same series with `TAPS` at a file tab's.
 #
 # **Two panes are required for the ten-tab state**: the app draws both panes only at an Expanded
 # window (`PaneDirective.kt`), and a one-pane window hides the bar that mints a second tab. The
@@ -26,7 +33,10 @@ APP="com.jupydroid.app"
 ACTIVITY="$APP/.MainActivity"
 LABEL="${1:-}"
 CYCLES="${2:-3}"
+KIND="${KIND:-terminal}"
 TABS="${TABS:-10}"
+TAPS="${TAPS:-1}"
+CLOSE_TAPS="${CLOSE_TAPS:-0}"
 SETTLE_SECONDS="${SETTLE_SECONDS:-10}"
 OPEN_TIMEOUT_SECONDS="${OPEN_TIMEOUT_SECONDS:-60}"
 OPEN_SETTLE_SECONDS="${OPEN_SETTLE_SECONDS:-2}"
@@ -37,6 +47,9 @@ TRANSCRIPT_SETTLE_SECONDS="${TRANSCRIPT_SETTLE_SECONDS:-20}"
 [ -n "$LABEL" ] || { echo "usage: $0 <label> [cycles]" >&2; exit 2; }
 [[ "$CYCLES" =~ ^[1-9][0-9]*$ ]] || { echo "cycles must be a positive integer, got '$CYCLES'" >&2; exit 2; }
 [[ "$TABS" =~ ^[1-9][0-9]*$ ]] || { echo "TABS must be a positive integer, got '$TABS'" >&2; exit 2; }
+[[ "$TAPS" =~ ^[0-9]+$ ]] || { echo "TAPS must be a non-negative integer, got '$TAPS'" >&2; exit 2; }
+[[ "$CLOSE_TAPS" =~ ^[0-9]+$ ]] ||
+  { echo "CLOSE_TAPS must be a non-negative integer, got '$CLOSE_TAPS'" >&2; exit 2; }
 
 ADB_DEVICE=("$ADB")
 [ -z "${ANDROID_SERIAL:-}" ] || ADB_DEVICE+=(-s "$ANDROID_SERIAL")
@@ -50,7 +63,25 @@ TABLET=0
 case "$MODEL" in
   SM_X216B|SM-X216B) TABLET=1 ;;
 esac
+case "$KIND" in
+  terminal)
+    TAB_CARD="launcher-card-NEW_TERMINAL"
+    TAB_SURFACE="Terminal input"
+    ;;
+  file)
+    # `FileEditorScreen` names its field "File editor" (`ui/fileeditor/FileEditorScreen.kt`), the
+    # node that proves the tab composed, as "Terminal input" does for a shell.
+    TAB_CARD="launcher-card-NEW_TEXT_FILE"
+    TAB_SURFACE="File editor"
+    ;;
+  *)
+    echo "KIND must be terminal or file, got '$KIND'" >&2
+    exit 2
+    ;;
+esac
 TRANSCRIPT="${TRANSCRIPT:-$TABLET}"
+# A file tab has no shell to type a transcript into; the states it does have are the same ones.
+[ "$KIND" = terminal ] || TRANSCRIPT=0
 [[ "$TRANSCRIPT" =~ ^[01]$ ]] || { echo "TRANSCRIPT must be 0 or 1, got '$TRANSCRIPT'" >&2; exit 2; }
 
 OUT="${EVIDENCE_ROOT:-$ROOT/evidence/footprint}/long-session-$SERIAL-$LABEL"
@@ -70,6 +101,9 @@ mkdir -p "$OUT" "$WORK"
   adb_shell getprop ro.build.version.sdk
   adb_shell getprop ro.build.type
   echo "tablet=$TABLET"
+  echo "kind=$KIND"
+  echo "taps=$TAPS"
+  echo "close_taps=$CLOSE_TAPS"
   echo "transcript=$TRANSCRIPT"
 } | tr -d '\r' >"$OUT/device.txt"
 adb_shell wm size | tr -d '\r' >"$OUT/wm-size.txt"
@@ -139,24 +173,29 @@ hide_keyboard() {
   fail "the IME stayed up after Back"
 }
 
-# --- the launcher and the terminal --------------------------------------------------------------
+# --- the launcher and the tab -------------------------------------------------------------------
 
 show_launcher() {
   hide_keyboard
   tap_label "New Launcher" --on-screen || fail "the rail's New Launcher was not found"
-  wait_center "launcher-card-NEW_TERMINAL" 20 --id --on-screen >/dev/null ||
-    fail "the launcher's Terminal card never appeared"
+  wait_center "$TAB_CARD" 20 --id --on-screen >/dev/null ||
+    fail "the launcher's $TAB_CARD card never appeared"
 }
 
-open_terminal() {
+open_tab() {
   show_launcher
-  # By resource id, not by the word "Terminal": the fake gateway titles its tab "Terminal 1", so a
+  # By resource id, not by the word the tab draws: a fake gateway titles its tab "Terminal 1", so a
   # label match would activate that tab instead of the card that mints a new one.
-  tap_label "launcher-card-NEW_TERMINAL" --id --on-screen || fail "the launcher's Terminal card did not take the tap"
-  wait_center "Terminal input" "$OPEN_TIMEOUT_SECONDS" >/dev/null || fail "the terminal never composed"
-  # The field is invisible and covers the terminal; tapping it is what a person does to give the
-  # shell focus, and it settles the screen the capture is for before any typing.
-  tap_label "Terminal input" --on-screen || fail "the terminal input was not tappable"
+  tap_label "$TAB_CARD" --id --on-screen || fail "the launcher's $TAB_CARD card did not take the tap"
+  wait_center "$TAB_SURFACE" "$OPEN_TIMEOUT_SECONDS" >/dev/null || fail "the $KIND tab never composed"
+  # The field covers the document; tapping it is what a person does to give it focus, and each tap
+  # is one keyboard session - hidden again so the next tap is a new one. `TAPS=0` is the ablation
+  # that leaves the keyboard out of the series entirely.
+  for _ in $(seq 1 "$TAPS"); do
+    tap_label "$TAB_SURFACE" --on-screen || fail "the $TAB_SURFACE field was not tappable"
+    sleep 0.5
+    hide_keyboard
+  done
   sleep "$OPEN_SETTLE_SECONDS"
   hide_keyboard
 }
@@ -203,7 +242,7 @@ measure_workspace() { # measure_workspace <state-dir>
 
 measure_open() { # measure_open <state-dir>
   mkdir -p "$1"
-  open_terminal
+  open_tab
   capture "$1"
 }
 
@@ -228,9 +267,9 @@ measure_rotate() { # measure_rotate <state-dir> <0|1>
   hide_keyboard
   rotate_to "$2"
   sleep "$SETTLE_SECONDS"
-  # The relaunch's terminal field asks for focus again, so the IME is back over the frame the
-  # capture is for; hide it once the activity has settled, not only before the turn. The old
-  # activity is retained while that IME is up, so the beat after hiding is part of the state.
+  # The relaunch's field asks for focus again, so the IME is back over the frame the capture is
+  # for; hide it once the activity has settled, not only before the turn. The old activity is
+  # retained while that IME is up, so the beat after hiding is part of the state.
   hide_keyboard
   sleep 3
   wait_single_activity || true
@@ -258,13 +297,21 @@ measure_foreground() { # measure_foreground <state-dir>
 measure_close() { # measure_close <state-dir>
   mkdir -p "$1"
   close_active_tab
-  # The revealed terminal's field asks for focus, so the close would otherwise be captured under
-  # the IME; the state is the closed tab, not the keyboard. The second pass catches a focus that
-  # lands after the first check.
+  # The revealed tab's field asks for focus, so the close would otherwise be captured under the
+  # IME; the state is the closed tab, not the keyboard. The second pass catches a focus that
+  # lands after the first check. `CLOSE_TAPS` is the keyboard session a revealed tab takes - a
+  # terminal's field focuses as it composes, a file tab's does not unless it is tapped.
   sleep 1
   hide_keyboard
   sleep 1
   hide_keyboard
+  for _ in $(seq 1 "$CLOSE_TAPS"); do
+    # The last close reveals the Launcher, which has no field - only a revealed document is tapped.
+    center_of "$TAB_SURFACE" --on-screen >/dev/null || break
+    tap_label "$TAB_SURFACE" --on-screen || fail "the $TAB_SURFACE field was not tappable"
+    sleep 0.5
+    hide_keyboard
+  done
   capture "$1"
 }
 

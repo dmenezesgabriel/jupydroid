@@ -1,0 +1,42 @@
+appId: com.jupydroid.app
+---
+# The Space's shipped tools still run after the APK stops carrying their tests.
+#
+# TABLET ONLY (`SM-X216B`): both commands run inside a real rootfs; on x86_64 `MainActivity` falls
+# back to a fake gateway and there is no shell (`ADR-0003`). The answers are read from the workspace
+# rather than waited for on screen: the terminal grid's per-row text reports empty to a11y on this
+# device (`architecture/cross-cutting.md` §8.6), so a `visible:` on the transcript would be a gate
+# that cannot see what it claims.
+#
+# The docker front is the shipped `docker.py` running its own help page, and `jupydroid-env pip`
+# runs the Space's kernelspec interpreter, so the pair proves the assets the APK still carries are
+# the ones the runtime opens.
+#
+# Focus is taken once, then a line each: `TerminalInputField` autofocuses, but a first `inputText`
+# can race the IME's connection setup, and re-tapping between commands is not the established shape
+# (`space-python.yaml` measured it). The lines are short on purpose -
+# `adb shell input text` drops characters out of long ones on this device.
+- launchApp
+- runFlow: open-base-space.yaml
+- assertVisible: "Files"
+- runFlow: open-new-terminal.yaml
+- extendedWaitUntil:
+    visible: "Tab: Terminal .*"
+    timeout: 120000
+- waitForAnimationToEnd:
+    timeout: 15000
+- tapOn:
+    id: "terminal-input"
+- inputText: "docker --help | tee docker-front.txt"
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 10000
+- takeScreenshot: 01-docker-front-answers
+- inputText: "jupydroid-env pip --version | tee env-helper.txt"
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 20000
+- takeScreenshot: 02-env-helper-answers
+# The tab is left open: the driver reads the two files straight after the flow and then stops the
+# app, which ends the shell too. Closing the tab here would end the shell first (ADR-0198) and kill
+# the pip that writes the second file - measured, the helper's first run takes ~40 s on this tablet.

@@ -12,6 +12,7 @@ import com.jupydroid.app.domain.port.LanguageServerPort
 import com.jupydroid.app.domain.port.formattingOptions
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -69,6 +70,38 @@ class StdioLanguageServerDeviceTest {
       languageServer.stopAll()
     }
   }
+
+  /**
+   * The per-Space Stop ends the process the app started, read from `/proc` rather than trusted to
+   * the port's return: the item's measurement is the process list (GAP-226). `spaceProcessTree`
+   * finds the Space's proot tracer and every descendant, so both halves of the `pylsp` pair are
+   * covered.
+   */
+  @Test(timeout = 120_000)
+  fun stop_endsTheRealPylspProcess() = runBlocking {
+    val languageServer = baseSpaceLanguageServerPort(context, spaceRepository)!!
+    try {
+      languageServer.capabilities(BASE_SPACE)
+      awaitPylsp(gone = false)
+      languageServer.stop(BASE_SPACE)
+      awaitPylsp(gone = true)
+    } finally {
+      languageServer.stopAll()
+    }
+  }
+
+  /** Waits until the uid holds (or no longer holds) a `pylsp`. */
+  private suspend fun awaitPylsp(gone: Boolean) = withTimeout(30.seconds) {
+    while (pylspProcesses().isEmpty() != gone) delay(100)
+  }
+
+  /**
+   * Every `pylsp` this uid sees - the tracer names it and the guest carries the script. Read from
+   * the whole uid rather than `spaceProcessTree`, because the tree's root match is about a Space's
+   * `jupyter_server`; the test is this run's only `pylsp` starter, and the driver's `ps` names the
+   * Space's root for the end-to-end reading.
+   */
+  private fun pylspProcesses(): List<LiveProcess> = liveProcesses().filter { "pylsp" in it.command }
 
   /** A handshake, `os.path.jo|`, and `join` back as a function carrying its sortText. */
   private suspend fun assertPylspCompletesJoin(languageServer: LanguageServerPort) {

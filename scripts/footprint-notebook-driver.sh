@@ -6,6 +6,15 @@
 # screenshot, a UI dump and the logcat.
 #
 #   ANDROID_SERIAL=<serial> scripts/footprint-notebook-driver.sh <label> [cycles]
+#   ANDROID_SERIAL=<serial> FOOTPRINT_TRACE=1 KEYSTROKES=10 scripts/footprint-notebook-driver.sh <label> 1
+#   ANDROID_SERIAL=<serial> FOOTPRINT_PROFILE_SCROLL=1 scripts/footprint-notebook-driver.sh <label> 1
+#
+# `FOOTPRINT_TRACE=1` keeps each typing state's own frame trace (`typing.atrace`, `atrace gfx view`
+# over the burst) beside its CPU reading; tracing perturbs the reading, so the numbers cited come
+# from an untraced run and the trace answers where the time went. `FOOTPRINT_PROFILE_SCROLL=1` keeps
+# the same kind of answer for the scroll: a `simpleperf` sample of the app across the swipes, by
+# symbol and by the app's own inclusive frames (`02-scroll/profile.txt`); `--app` needs a debuggable
+# install, and the reading cited still comes from an untraced, unprofiled run.
 #
 # The tablet runs the installed release. It has no arm64 rootfs on the x86_64 emulator, so a cell
 # run is the tablet's alone; `dev36` runs the UI half through
@@ -37,6 +46,10 @@ OPEN_TIMEOUT_SECONDS="${OPEN_TIMEOUT_SECONDS:-180}"
 RUN_TIMEOUT_SECONDS="${RUN_TIMEOUT_SECONDS:-180}"
 IDLE_SECONDS="${IDLE_SECONDS:-10}"
 RUN_TOKEN_BASE="${RUN_TOKEN_BASE:-$((RANDOM * 32768 + RANDOM))}"
+PROFILE_SCROLL="${FOOTPRINT_PROFILE_SCROLL:-0}"
+PROFILE_SECONDS="${PROFILE_SECONDS:-8}"
+PROFILE_SAMPLE=/data/local/tmp/jupydroid-scroll.data
+PROFILE_PID=0
 
 [ -n "$LABEL" ] || { echo "usage: $0 <label> [cycles]" >&2; exit 2; }
 [[ "$CYCLES" =~ ^[1-9][0-9]*$ ]] || { echo "cycles must be a positive integer, got '$CYCLES'" >&2; exit 2; }
@@ -233,11 +246,13 @@ measure_scroll() { # measure_scroll <state-dir>
   mkdir -p "$1"
   gfx_reset
   cpu_before "$1"
+  profile_scroll_start
   for _ in $(seq 1 "$SCROLL_SWIPES"); do
     adb_shell input swipe "$SWIPE_X" "$SWIPE_BOTTOM" "$SWIPE_X" "$SWIPE_TOP" 250 >/dev/null
     sleep 0.25
   done
   cpu_after "$1"
+  profile_scroll_stop "$1"
   capture "$1"
 }
 
@@ -254,6 +269,47 @@ restore_keystrokes() { # restore_keystrokes <count>
   hide_keyboard
 }
 
+# The burst's own frame trace, when asked for - one atrace file beside the CPU reading it explains.
+# Tracing perturbs what is being measured, so it is off unless FOOTPRINT_TRACE=1, and a traced run is
+# evidence for *where* the time went; the numbers come from an untraced one.
+trace_start() {
+  [ "${FOOTPRINT_TRACE:-0}" = 1 ] || return 0
+  adb_shell "atrace --async_start -b 16384 -a $APP gfx view" >/dev/null
+}
+trace_stop() { # trace_stop <state-dir>
+  [ "${FOOTPRINT_TRACE:-0}" = 1 ] || return 0
+  adb_shell "atrace --async_stop" >"$1/typing.atrace"
+}
+
+# Where the scroll's CPU goes, when asked for: a simpleperf sample of the app across the same
+# swipes, reported by symbol and by the app's own inclusive frames. `--app` attaches through
+# run-as, so it needs a debuggable install; sampling perturbs the reading it runs beside, so it is
+# off unless FOOTPRINT_PROFILE_SCROLL=1 and the numbers cited come from an untraced run.
+profile_scroll_start() {
+  [ "$PROFILE_SCROLL" = 1 ] || return 0
+  adb_shell run-as "$APP" true >/dev/null 2>&1 ||
+    fail "FOOTPRINT_PROFILE_SCROLL=1 needs a debuggable $APP; simpleperf --app attaches through run-as"
+  # One fixed name on the device, so a run replaces the last sample.
+  adb_shell "simpleperf record --app $APP --duration $PROFILE_SECONDS -f 1000 -g -o $PROFILE_SAMPLE" \
+    >/dev/null 2>&1 &
+  PROFILE_PID=$!
+  sleep 0.5
+}
+
+profile_scroll_stop() { # profile_scroll_stop <state-dir>
+  [ "$PROFILE_SCROLL" = 1 ] || return 0
+  wait "$PROFILE_PID" || true
+  adb_shell test -s "$PROFILE_SAMPLE" ||
+    fail "simpleperf wrote no sample at $PROFILE_SAMPLE; the profile would be empty"
+  {
+    echo "== by symbol, self"
+    adb_shell "simpleperf report -i $PROFILE_SAMPLE --sort symbol -n --percent-limit 0.5"
+    echo "== decode frames, inclusive"
+    adb_shell "simpleperf report -i $PROFILE_SAMPLE --children --sort symbol --percent-limit 0.5" |
+      grep -E "com\.jupydroid|decode|Decode|Bitmap|Sk" || echo "(no matching frame at or above 0.5%)"
+  } >"$1/profile.txt" 2>&1
+}
+
 measure_typing() { # measure_typing <state-dir> <source-label>
   local dir="$1" typed
   mkdir -p "$dir"
@@ -261,11 +317,13 @@ measure_typing() { # measure_typing <state-dir> <source-label>
   focus_cell "$2" --probe || fail "$2 never took input"
   typed=$((KEYSTROKES + FOCUS_PROBED))
   gfx_reset
+  trace_start
   cpu_before "$dir"
   for _ in $(seq 1 "$KEYSTROKES"); do
     adb_shell input text q >/dev/null
   done
   cpu_after "$dir"
+  trace_stop "$dir"
   capture "$dir"
   restore_keystrokes "$typed"
 }

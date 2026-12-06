@@ -82,6 +82,9 @@ internal class ScriptedLanguageServer(
   /** Methods that get no reply - a hanging server, for timeout tests. */
   val hangsOn = mutableSetOf<String>()
 
+  /** How long each request waits before its reply - a start a test can catch mid-flight. */
+  var replyDelayMs: Long = 0
+
   /** A server-to-client request to send right after `initialize` replies (id `server-1`). */
   var serverRequestAfterInitialize: JsonObject? = null
 
@@ -144,6 +147,7 @@ internal class ScriptedLanguageServer(
     val method = msg.method ?: return
     val id = msg["id"]
     if (id != null && method in hangsOn) return
+    if (id != null && replyDelayMs > 0) Thread.sleep(replyDelayMs)
     when {
       id != null && method in errors -> replyError(id, errors.getValue(method))
       method == "initialize" -> onInitialize(id)

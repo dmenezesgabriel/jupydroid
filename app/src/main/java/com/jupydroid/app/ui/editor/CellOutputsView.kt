@@ -78,15 +78,18 @@ private fun RenderedOutputs(
   search: List<CellSearchHighlight>,
   onExpand: () -> Unit,
 ) {
-  val rendered = outputs.mapNotNull { it.render() }
+  val renderedByOutput = outputs.map { it.render() }
+  val rendered = renderedByOutput.filterNotNull()
   // Nothing to fold when there is nothing to show, so an empty cell looks the same either way.
   if (rendered.isEmpty()) return
   // Past the early return, so a re-run - which empties the outputs first - drops it, as it drops
   // `OutputText`'s own. Applied scrolled or not: the box bounds the height, not the drawing.
   var showAllOutputs by rememberSaveable { mutableStateOf(false) }
   val drawnCount = drawnOutputCountOf(outputs).takeIf { !showAllOutputs }
-  // A prefix of the outputs renders to a prefix of `rendered`, so `search` keeps its indices.
-  val drawn = drawnCount?.let { outputs.take(it).mapNotNull { output -> output.render() } } ?: rendered
+  // A prefix of the outputs is a prefix of what they rendered, so the drawn list is a slice of one
+  // pass rather than a second render - and `search` keeps its indices, which are over the whole.
+  val drawnPrefix = drawnCount?.let { renderedByOutput.take(it) }
+  val drawn = drawnPrefix?.filterNotNull() ?: rendered
   val onShowMore = drawnCount?.let { { showAllOutputs = true } }
   // Stepping onto a hit in an undrawn output draws the rest, as landing on a match opens a collapsed
   // output area (`withMatchRevealed`, app/src/main/java/com/jupydroid/app/ui/editor/CellReveal.kt):

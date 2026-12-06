@@ -25,10 +25,8 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
@@ -43,12 +41,7 @@ class StdioLanguageServerTest {
   private fun languageServer(
     requestTimeout: kotlin.time.Duration = 30.seconds,
     spawn: (Space) -> ScriptedLanguageServer = { ScriptedLanguageServer().also(servers::add) },
-  ) = StdioLanguageServer(
-    installSpace = { InstalledSpace(File("/dev/null"), 7, false) },
-    spawn = { space, _ -> spawn(space) },
-    requestTimeout = requestTimeout,
-    log = SpaceLifecycleLog.Silent,
-  )
+  ) = scriptedStdioLanguageServer(servers, requestTimeout, spawn)
 
   @Test
   fun firstUse_sendsInitializeWithTheProtocolDefaults() = runBlocking {
@@ -286,24 +279,6 @@ class StdioLanguageServerTest {
 
     assertEquals(LanguageMarkupKind.MARKDOWN, hover!!.contents.kind)
     assertEquals("A function.\n\n```python\ndef f(x)\n```", hover.contents.value)
-  }
-
-  @Test
-  fun stopAll_sendsShutdownThenExitAndTheProcessIsGone() = runBlocking {
-    val server = ScriptedLanguageServer().also(servers::add)
-    val languageServer = languageServer { server }
-    languageServer.capabilities(BASE_SPACE)
-    languageServer.stopAll()
-
-    val methods = server.snapshot().mapNotNull { it["method"]?.jsonPrimitive?.content }
-    assertTrue(methods.indexOf("shutdown") < methods.indexOf("exit"))
-    assertFalse(server.isAlive)
-  }
-
-  @Test
-  fun stopAll_whenNeverStarted_isANoOp() = runBlocking {
-    languageServer().stopAll()
-    assertTrue(servers.isEmpty())
   }
 
   @Test

@@ -51,6 +51,7 @@ import com.jupydroid.app.theme.LocalAnsiPalette
 import com.jupydroid.app.theme.editorPalette
 import com.jupydroid.app.ui.editor.codeSourceStyle
 import com.jupydroid.extension.api.KeyRowPublished
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.drop
 
 /** So a Compose test - and a Maestro flow, through `testTagsAsResourceId` - can reach the field. */
@@ -65,13 +66,20 @@ internal const val TERMINAL_INPUT_NAME = "Terminal input"
  * to the app's own dark/light theme, and a cell measured on this device rather than restated.
  *
  * ```
- * TerminalPaneScreen(session = TerminalSession("1"), terminalGateway)
+ * TerminalPaneScreen(session = TerminalSession("1"), terminalGateway, applicationScope)
  * ```
  */
 @Composable
 fun TerminalPaneScreen(
   session: TerminalSession,
   terminalGateway: TerminalGateway,
+  /**
+   * Where the shell's end runs when this screen's tab closes - the app's own scope, because the
+   * close must outlive `ViewModel.clear()` the way a discarded edit's write does. It is handed
+   * down rather than made here: a scope this screen created would die with the composition that
+   * is already gone when the close is owed.
+   */
+  applicationScope: CoroutineScope,
   modifier: Modifier = Modifier,
   /** The terminal's own font-size setting - 3c. */
   terminalSettingsRepository: TerminalSettingsRepository = FakeTerminalSettingsRepository(),
@@ -87,7 +95,13 @@ fun TerminalPaneScreen(
    */
   onTitleChanged: (String?) -> Unit = {},
   viewModel: TerminalPaneViewModel = viewModel {
-    TerminalPaneViewModel(session, terminalGateway, terminalSettingsRepository, palette = palette)
+    TerminalPaneViewModel(
+      session,
+      terminalGateway,
+      terminalSettingsRepository,
+      spec = TerminalEmulatorSpec(palette = palette),
+      applicationScope = applicationScope,
+    )
   },
 ) {
   val state by viewModel.uiState.collectAsStateWithLifecycle()

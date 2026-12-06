@@ -13,6 +13,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.doubleOrNull
 import java.util.Base64
+import java.util.WeakHashMap
 
 /** What the editor can actually draw for one output. */
 sealed interface RenderedOutput {
@@ -39,12 +40,48 @@ sealed interface RenderedOutput {
 }
 
 /**
+ * The render of each output, kept while anything still holds that output.
+ *
+ * **Why a cache and not a `remember`.** Four callers draw the same output in one frame - the list,
+ * the drawn prefix under the 50-output cap, the table of contents and search - and the table of
+ * contents' walk runs in `EditorScreen`'s body, so it repeats on every state emission, every
+ * keystroke included. A 262 KB base64 image was therefore decoded and discarded dozens of times a
+ * second (`GAP-220`); rendering is a pure function of the output, so one answer per output is the
+ * whole repair.
+ *
+ * **Held weakly and keyed by content.** An output the notebook no longer holds takes its render
+ * with it, so a stream's growing chunks are collected as the next chunk replaces them, and two
+ * equal outputs share one render - which is what the notebook's own state gives us, since it
+ * copies the same instances forward. A `remember` could not be shared with the reducer that
+ * searches outputs, which is why the cache is beside [render] rather than in a composable.
+ *
+ * Rendering can be asked from `Dispatchers.IO` (the kernel's event collectors fold outputs and
+ * re-run a search), so the map is confined by its own monitor - the mechanism the invariant needs
+ * (ADR-0185).
+ */
+internal class OutputRenders(private val render: (CellOutput) -> RenderedOutput?) {
+  private val rendered = WeakHashMap<CellOutput, RenderedOutput?>()
+
+  /** [output]'s render, computed once per output - a render of `null` is remembered as one. */
+  fun of(output: CellOutput): RenderedOutput? = synchronized(rendered) {
+    if (rendered.containsKey(output)) return rendered[output]
+    render(output).also { rendered[output] = it }
+  }
+}
+
+/** The process's one cache: [render] is a pure function of the output, so sharing it is safe. */
+private val outputRenders = OutputRenders(CellOutput::renderUncached)
+
+/**
  * Turns a kernel output into something drawable, or null when there is nothing to draw.
  *
  * Kept out of the composable and free of Android types so the choices it makes - which mime
- * type wins, what a traceback reads like - are unit-testable.
+ * type wins, what a traceback reads like - are unit-testable. Memoized through [outputRenders];
+ * [renderUncached] is the one derivation.
  */
-fun CellOutput.render(): RenderedOutput? = when (this) {
+fun CellOutput.render(): RenderedOutput? = outputRenders.of(this)
+
+private fun CellOutput.renderUncached(): RenderedOutput? = when (this) {
   is CellOutput.Stream -> colouredText(text, isError = name == StreamName.STDERR)
   is CellOutput.Error -> colouredText(readable(), isError = true)
   is CellOutput.ExecuteResult -> mimeBundle.renderRichest(metadata)

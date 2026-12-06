@@ -48,6 +48,14 @@ trap 'docker rm -f "$CONTAINER" >/dev/null 2>&1 || true' EXIT
 # window stays the level default (~8 MB) rather than a 128 MB buffer on the tablet.
 docker export "$CONTAINER" | zstd -19 -T0 > "$TARBALL"
 
+# A Space runs the tree, so the debug symbols, source maps and generated C a wheel carries are
+# weight nothing loads (ADR-0201). The filter runs on the blob just exported, before the manifest
+# records it, so the hash and the byte count below describe the payload that ships. Its `strip`
+# is binutils' own on the arm64 host the release builds on; an x86_64 host needs one that reads
+# aarch64 ELFs, as this file's header documents the arm64 binfmt handler.
+echo "==> stripping the payload"
+python3 "$ROOT/scripts/strip_rootfs_payload.py" "$TARBALL"
+
 echo "==> recording manifest"
 {
   echo "abi: $ABI"

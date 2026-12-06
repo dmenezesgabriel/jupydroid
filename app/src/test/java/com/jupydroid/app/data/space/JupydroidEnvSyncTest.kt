@@ -86,6 +86,19 @@ class JupydroidEnvSyncTest {
     assertTrue(output, output.contains("/opt/gnu"))
   }
 
+  /** A directory that is not a Python environment at all: refused by the path it was given. */
+  @Test
+  fun sync_refusesADirectoryWithoutAPyvenvConfig() {
+    val venv = File(tempFolder.root, "hello/.venv").apply { mkdirs() }
+    File(venv, "bin").mkdirs()
+
+    val (exit, output) = sync(venv)
+
+    assertTrue("expected a refusal, got exit $exit", exit != 0)
+    assertTrue(output, output.contains("'${venv.path}'"))
+    assertTrue(output, output.contains("pyvenv.cfg"))
+  }
+
   /** A gnu environment on the host: `pyvenv.cfg` names the payload, `bin/` holds a pip and an activate. */
   private fun gnuVenv(): File {
     val venv = File(tempFolder.root, "hello/.venv").apply { mkdirs() }

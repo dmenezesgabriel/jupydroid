@@ -1,0 +1,74 @@
+appId: com.jupydroid.app
+---
+# The notebook draws the viewport and almost nothing else: the 300-line stream is cut to its head, a
+# hidden count and its tail (OutputLineWindow.kt), an image output draws, the HTML table draws, and
+# the cells the scroll leaves behind are disposed - except the one Compose pins for keyboard focus
+# (the head frame owns command mode's focus, and `PinnableContainer` keeps it), so the top heading
+# is off screen at the bottom while the focused head may still be composed.
+#
+# `assertNotVisible` on the heading is what Maestro can see: it is not on screen. Whether it was
+# disposed or merely scrolled out is the instrumented `EditorCellsWindowTest`'s claim - the cell
+# count either side of the fold, and the focused head that outlives it - which no flow can read.
+#
+# The fixture's stored outputs are what open without running anything; the run and the numbers are
+# `scripts/footprint-notebook-driver.sh`'s. Opened by `scripts/notebook-draws-driver.sh`, which
+# seeds `.maestro/fixtures/footprint-notebook.ipynb`.
+- launchApp
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow: open-base-space.yaml
+- scrollUntilVisible:
+    element:
+      text: "Footprint Notebook.ipynb"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Footprint Notebook.ipynb"
+- extendedWaitUntil:
+    visible: "Footprint notebook"
+    timeout: 30000
+# The head of the stream, then the count that says the middle is not drawn, then the tail. Each is
+# its own `Text`: the head is one node of 25 lines, the count its own row, the tail one node of 5 -
+# so a single line is matched through the node's whole text, as `magics-demo` does for its output.
+- assertVisible: "line 001 of the stored stream[\\s\\S]*"
+- scrollUntilVisible:
+    element:
+      text: "270 lines hidden"
+    direction: DOWN
+    timeout: 20000
+- assertVisible: "270 lines hidden"
+- scrollUntilVisible:
+    element:
+      text: "[\\s\\S]*line 300 of the stored stream[\\s\\S]*"
+    direction: DOWN
+    timeout: 20000
+- takeScreenshot: 01-stream-windowed-at-the-top
+# An image output is a node of its own, drawn from the stored base64 - no kernel involved.
+- scrollUntilVisible:
+    element:
+      text: "Cell image output"
+    direction: DOWN
+    timeout: 40000
+- takeScreenshot: 02-an-image-output-drawn
+# The table's second column is its header, a cell `Text` - and the source is `display(HTML(...))`,
+# so `n²` can only come from the drawn output. The table is the cell before the heading, so it is
+# scrolled to first; the heading then proves the cells above it are behind the viewport.
+- scrollUntilVisible:
+    element:
+      text: "n²"
+    direction: DOWN
+    speed: 80
+    timeout: 120000
+- assertVisible: "n²"
+- takeScreenshot: 03-the-html-table-drawn
+- scrollUntilVisible:
+    element:
+      text: "Scroll target"
+    direction: DOWN
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      text: "print\\(\"footprint run\"\\)[\\s\\S]*"
+    direction: DOWN
+    timeout: 60000
+- assertNotVisible: "Footprint notebook"
+- takeScreenshot: 04-bottom-and-the-top-off-screen

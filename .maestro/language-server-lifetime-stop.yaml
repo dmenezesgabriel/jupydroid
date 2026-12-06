@@ -1,0 +1,14 @@
+appId: com.jupydroid.app
+---
+# Stop is the Space's own control. The notebook is already closed by the previous flow, so this
+# measures the end state the item names: after three Stops, no `pylsp` and no `jupyter_server`.
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible: "Stop Base \\(base\\)"
+    timeout: 10000
+- tapOn: "Stop Base \\(base\\)"
+- extendedWaitUntil:
+    visible: "Run Base \\(base\\)"
+    timeout: 60000
+- takeScreenshot: 03-base-stopped

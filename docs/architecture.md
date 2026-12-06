@@ -2333,35 +2333,74 @@ proving which start path the shipped build takes — a debuggable arm64 build or
 assertion in the launcher — then making a start leave only the new session's files; a second fix of
 the same code before the cause is established would be a guess.
 
-### GAP-220 — The notebook renders every output on every recomposition, and some twice
+### GAP-220 — A keystroke costs its two frames, and the four render sites share one render
 
-Every recomposition calls `EditorScreen.kt`'s `tableOfContentsHeadings`, which walks every cell and
+Every recomposition called `EditorScreen.kt`'s `tableOfContentsHeadings`, which walks every cell and
 calls `render()` on every output (`CellHeadings.kt`'s `outputHeadingsOf`), so base64 image payloads
-are decoded and discarded even for cells off screen. `CellOutputsView.kt` draws the whole list at
-`:81` and the drawn prefix again at `:89` under the output cap; `SearchHit.kt:88` and
-`CellHeadings.kt:95` render a third and a fourth time; `OutputImage` remembers the bitmap decode,
-not the base64 one. The measured cost is a keystroke whose price does not depend on the cell being
-edited — 270 ms in the image cell and 310 ms in the text cell — and 3,390 ms of CPU (69.5% of a
-core) to scroll. The repair is one render per output, cached by content and mime, and the headings
-read from that render rather than producing another.
+were decoded and discarded even for cells off screen. `CellOutputsView.kt` drew the whole list and
+the drawn prefix again under the output cap; `SearchHit.kt` and `CellHeadings.kt` rendered a third
+and a fourth time. `CellOutput.render()` now reads one memo per output content
+(`app/src/main/java/com/jupydroid/app/ui/editor/RenderedOutput.kt`), and `CellOutputs` draws its
+prefix as a slice of the one pass; the memo is confined by the mechanism its invariant needs
+([ADR-0185](adr/0185-a-shared-mutable-site-is-confined-by-the-mechanism-its-invariant-needs.md)).
 
-### GAP-221 — The notebook has no windowing, so off-screen outputs cost what on-screen ones do
+**What a keystroke spends, measured on `SM-X216B`** (debug build, the audit's fixture, ten against
+twenty keystrokes so the focus and IME setup cancels, three cycles, medians): **42 ms** in the image
+cell and **46 ms** in the text cell. The state's 400/440 ms at ten keystrokes fits `42·n - 20` and
+`46·n - 20`, so nothing is paid once at the start of a burst, and **the audit's 270/310 ms is not
+reproducible as the per-keystroke cost this way**. Attributed with `atrace gfx view` over exactly
+ten keystrokes (`FOOTPRINT_TRACE=1`): two frames per keystroke, and over the ten - 21 frames - the
+image cell spends recomposition 83 ms (21 × 4.0), draw-command recording 67 ms (21 × 3.2),
+RenderThread drawing 113 ms (21 × 5.4) and key dispatch 75 ms (20 × 3.7); `dumpsys gfxinfo
+framestats` puts measure/layout at 0.07 ms and the GPU at 2.3 ms a frame. The text cell has the same
+shape (recomposition 65 ms, draw recording 83 ms, key dispatch 95 ms over 21 frames). The window is
+one `AndroidComposeView`, so a frame re-records what is visible: a caret blink alone is 6 traversals
+and 6 draws in 3 s with a field focused and nothing typed.
 
-The whole document is composed: scrolling the fixture costs 125,038 kB PSS and 69.5% of a core,
-and the per-keystroke walk above is the same off screen as on. JupyterLab's notebook has a
-`windowingMode` (`packages/notebook/src/widget.ts`: `full`/`defer`/`contentVisibility`/`none`, with
-placeholders for off-screen cells) and VS Code a virtual scrolling engine, so the vocabulary is the
-references' and the home is the notebook's `LazyColumn`. The repair composes an off-screen cell's
-placeholder, not its output, and composes the output when it enters the viewport.
+What is left is the frame, not a document walk: a `simpleperf` profile of the scroll on `SM-X216B`
+(5,306 samples over 8 s, `FOOTPRINT_PROFILE_SCROLL=1 scripts/footprint-notebook-driver.sh`) holds
+no base64 or bitmap decode at 0.5 % - the whole decode path is at most 26 samples, about 21 ms of a
+4,980 ms scroll - while the draw pipeline (11.3 %), `EditorContent` (11.1 %), `EditorCell` (10.6 %)
+and the HTML table's measure (5.6 %) carry it, so no image cache is warranted; what remains is the
+window's own frame, and [ADR-0197](adr/0197-a-notebook-draws-its-viewport-and-renders-each-output-once.md)
+records why no per-cell drawing isolation is built for it.
 
-### GAP-222 — A long session keeps its memory, binders and shells after its tabs close
+### GAP-221 — The notebook windows by cell, and the focused head is the one frame that outlives its viewport
 
-Ten terminal tabs open from a 105,529 kB workspace, cost about 1 MB each, and closing all ten
-leaves **+5,507 / +5,136 / +8,953 kB against the workspace baseline across three cycles**, with
-local binders up from 27–29 to 60–72. The Running panel still lists the shells after every tab is
-closed: the close is a detach, not a shutdown, and nothing disposes the per-tab state. Intellij's
-`Disposer` and vscode-jupyter's controller lifetimes are the references' shape; the repair ends the
-tab's shell and disposes its state, and the binder count returns to the baseline.
+The audit said "the whole document is composed, so off-screen outputs cost what on-screen ones do".
+It is not: `EditorContent` draws `LazyColumn(itemsIndexed(onScreen))` keyed by cell id and typed by
+cell kind (`app/src/main/java/com/jupydroid/app/ui/editor/EditorContent.kt`), so a cell past the fold
+is not built - the one exception is Compose's own, below. Measured on `SM-X216B` by `EditorCellsWindowTest` (30 one-line cells,
+`scripts/instrumented-suite-driver.sh`), the composition holds **6 of 30 frames** — c1 through c6 —
+and scrolling to the last cell leaves c2 through c25 with no node at all.
+
+One cell is the exception, and it is Compose's own: the head frame owns command mode's keyboard
+focus, and `Modifier.focusable` pins a focused item through `PinnableContainer` so a lazy list does
+not dispose the focus owner (the placed position of a pinned item is not its real one — the dump
+shows the head at `t=-102`). It is one cell, it survives only until the head moves — the test moves
+the head to the last cell and the first frame goes — and it is what keeps the keys aimed at
+something after a touch scroll.
+
+What the scroll still costs is the frame, not the document: **4,980 ms of CPU at 102.6 % of a core,
+PSS 204,441 kB, 329 frames, 9.12 % janky, p99 85 ms** over three untraced cycles of the audit's
+fixture (`scripts/footprint-notebook-driver.sh`), where the audit read `125,038 kB` and `69.5 %`.
+The profile holds no decode at 0.5 % (GAP-220), so no further windowing mechanism is warranted
+([ADR-0197](adr/0197-a-notebook-draws-its-viewport-and-renders-each-output-once.md)).
+
+    ANDROID_SERIAL=<serial> scripts/instrumented-suite-driver.sh com.jupydroid.app.ui.editor.EditorCellsWindowTest
+
+### GAP-222 — A closed tab returns its shell, and the residue is the platform's high-water
+
+Ten terminal tabs open from a 105,529 kB workspace, cost about 1 MB each, and closing all ten left
+**+5,507 / +5,136 / +8,953 kB against the workspace baseline across three cycles**, with local
+binders up from 27–29 to 60–72 — and the Running panel still listed the shells, because the close
+detached the socket without ending the pty. The same readings show the object graph was never the
+residue: the Java heap returns to (or below) the workspace baseline, so the entry's
+`ViewModelStore` was already cleared on pop. What stays is the platform's own: binder nodes and a
+small native-heap residue. A closed terminal tab now ends its shell (`TerminalPaneViewModel.onCleared` →
+`DELETE api/terminals/<name>` on the application scope), while a covered tab only detaches and the
+server replays it on return, so the panel holds no terminal once its tab is gone
+([ADR-0198](adr/0198-a-terminals-shell-ends-with-its-tab-and-a-covered-tab-is-not-a-close.md)).
 
 ### GAP-223 — The shipped APK is 74.5% assets and 24.4% unminified dex, and carries three non-arm64 ABIs
 
@@ -2370,8 +2409,12 @@ rootfs 104.1 MB and the gnu 61.2 MB), dex 54.2 MB across four files with `isMini
 and `lib/x86`, `lib/x86_64` and `lib/armeabi-v7a` two entries each (685 KB) beside `lib/arm64-v8a`
 even though the runtime is arm64-only (ADR-0003). The built debug APK is 244.5 MB and the unsigned
 release 221.9 MB; the release's own assets carry `space-tools`' test files. The repair keeps every
-feature — arm64 only, minified, one rootfs delivery — and is measured by the built sizes and an
-install that still runs ([`JD-117` in the backlog](backlog.md)).
+feature — arm64 alone, an R8 dex, and one delivery per Space: its image and its glibc overlay, two
+archives installed in one start
+([ADR-0202](adr/0202-a-spaces-image-and-its-glibc-overlay-are-two-archives-and-one-install-pass.md)).
+The release measures **148,237,890 B**, its assets **140,078,104 B** over two payloads with no test
+or source material, and its dex **6,681,288 B in one file**, measured by the built artifact and an
+install that runs every feature.
 
 ### GAP-224 — The rootfs and the APK ship development materials
 
@@ -2397,10 +2440,13 @@ The repair bounds or clears the scratch and shows the Space's own size on the li
 
 Every one of three measured cycles' Stop left the pylsp pair (~49.7 MB) running; a 60 s
 backgrounded Space did not end it either, against the idle stopper's stated grace, and only a
-force-stop ended it because its pipes closed. `Stop` is the Space's own control and has no
-language-server half. VS Code's Jupyter extension ties a language server to its notebook/controller
-lifetime; the repair does the same, so Stop leaves no Space process and the process count is the
-measurement ([`JD-119` in the backlog](backlog.md)).
+force-stop ended it because its pipes closed. `Stop` is the Space's own control and had no
+language-server half. The repair ties the server to its last notebook and to the Space's Stop:
+`LanguageServerPort.stop(space)` ends the process, `LanguageServerClients` counts the notebooks that
+hold it, `SpacesViewModel.stop`/`delete` end it, and a start is non-cancellable so a cancelled
+diagnostics sync cannot leave a second pair. Three tablet cycles then read one pair after the run,
+none after the notebook closed (with the server still up), and none after Stop
+([ADR-0199](adr/0199-a-spaces-language-server-ends-with-its-last-notebook-and-its-stop.md)).
 
 ### GAP-227 — A notebook opens with none of its diagnostics drawn
 
@@ -2503,6 +2549,33 @@ booted. The last green run before the editor's Compose content blocks were flatt
 was 198/199 with only `theCardsEdgeRestsOnItsCaret` red, so the six cases that fail now were green
 then. The repair builds the parent tree on an idle host, runs the class on both devices, and fixes
 the behavior red-first ([`JD-125` in the backlog](backlog.md)).
+
+### GAP-233 — A Stop and a Run in one sitting can kill the app on an already-bound spawn socket
+
+The first run of `.maestro/cold-start-first-request.yaml` on `SM-X216B` (the installed debug build,
+1.0) died at the flow's `Stop Base (base)` then `Run Base (base)` step: the process went away, the
+window was reported `EXITING` with a `DeadObjectException`, and the frame Maestro captured was the
+launcher. Logcat holds the cause:
+
+```
+E/AndroidRuntime: Process: com.jupydroid.app, PID: 29876
+E/AndroidRuntime: java.io.IOException: Address already in use
+    at android.net.LocalServerSocket.<init>(LocalServerSocket.java:49)
+    at com.jupydroid.app.data.space.SocketProotLauncherService.listenIn$default(SocketProotLauncherService.kt:74)
+    at com.jupydroid.app.data.space.SocketProotLauncherServiceKt.syncSpawnServices(SocketProotLauncherService.kt:42)
+    at com.jupydroid.app.data.space.SocketProotLauncherServiceKt$watchSiblingProotSpawns$1$1.emit(SocketProotLauncherService.kt:25)
+```
+
+Two things make a bind failure fatal rather than a refused start: `LocalServerSocket(socketName)` is
+constructed as `listenIn`'s default argument, and its throw reaches the `running` collector on
+`Dispatchers.IO` with nothing to catch it, so the whole process exits. The abstract name
+`jupydroid-proot-<spaceId>` belongs to the process, so it is still bound when the previous service
+for that Space was not closed - and `AutoCloseable`'s `runCatching { server.close() }` swallows a
+close that fails, leaving the name held with no record of it. Two later runs of the same flow, and
+the flow's deletion half alone, bound the name fresh and passed, so the state needs an earlier
+Start-then-Stop-then-Start inside one process to reappear. The repair first reproduces that sequence
+(a Stop and a Run in one process), then makes a bind that finds the name held a refusal it reports
+and retries rather than an exception that ends the app.
 
 ---
 
