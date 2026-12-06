@@ -59,6 +59,15 @@ class SpaceRuntimeTest {
   }
 
   /**
+   * An interactive `sh` reads `ENV` and nothing else when it is not a login shell; the file names
+   * the project-environment hook a Space start installs, which is how a terminal's `cd` reaches it.
+   */
+  @Test
+  fun environment_sourcesTheProjectHookForAnInteractiveShell() {
+    assertEquals("/usr/local/share/jupydroid/project-env.sh", runtime.environment()["ENV"])
+  }
+
+  /**
    * The kernel a Space's notebooks start by default, on every process: the terminal's
    * `jupydroid-env pip` reads it to install for the interpreter the notebooks run on. The server
    * receives the same value as a CLI argument (`JupyterServerLauncher`), which no child sees, so

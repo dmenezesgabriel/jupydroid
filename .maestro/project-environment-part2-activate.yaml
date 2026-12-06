@@ -1,0 +1,61 @@
+appId: com.jupydroid.app
+---
+# The second flow of scripts/project-environment-driver.sh: `cd` into the project and read what the
+# shell set, leave it, and turn the activation off. Every answer is written into the workspace with
+# its exit status, and the driver greps those files; cross-cutting.md §8.6 forbids gating on the
+# terminal's canvas. `>>` and `$?` rather than `${…}`, which Maestro evaluates as JavaScript.
+#
+# A `00-…-done.txt` marker is written at the end of each command, and the frame is taken only after
+# the Files pane lists it: that is how a screenshot catches the finished prompt and pip's own
+# output, where the canvas itself cannot be asserted.
+#
+# `stopApp: false` keeps part 1's terminal - the shell outlives a flow - and the driver waited for
+# `create` before this flow, so the prompt is idle.
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: "terminal-input"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn:
+    id: "terminal-input"
+# The prompt, the interpreter and pip's own output, then the mark that the command finished.
+- inputText: "cd hello; echo \"$PS1\" > \"$HOME/prompt-inside.txt\"; python -c 'import sys; print(sys.prefix)' > \"$HOME/env-inside.txt\"; pip install tabulate > \"$HOME/pip.txt\" 2>&1; pip_rc=$?; cat \"$HOME/pip.txt\"; echo pip-rc=$pip_rc >> \"$HOME/pip.txt\"; n=inside; echo done > \"$HOME/00-$n-done.txt\""
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "00-inside-done.txt"
+    timeout: 300000
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 02-inside-the-project
+# Out again: the Space's own python3 and apk.
+- inputText: "cd ..; echo \"$PS1\" > \"$HOME/prompt-outside.txt\"; python3 -c 'import sys; print(sys.prefix)' > \"$HOME/env-outside.txt\"; apk --version > \"$HOME/apk.txt\" 2>&1; echo outside-rc=$? >> \"$HOME/apk.txt\"; n=outside; echo done > \"$HOME/00-$n-done.txt\""
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "00-outside-done.txt"
+    timeout: 120000
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 03-outside-the-project
+# The documented switch: the same folder, no mark, the Space's python3.
+- inputText: "export JUPYDROID_PROJECT_ENV=0; cd hello; echo \"$PS1\" > \"$HOME/prompt-off.txt\"; python3 -c 'import sys; print(sys.prefix)' > \"$HOME/env-off.txt\"; cd ..; n=off; echo done > \"$HOME/00-$n-done.txt\""
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "00-off-done.txt"
+    timeout: 120000
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 04-turned-off
+# What a `cd` costs, inside a project and beside a plain folder, so "not measurably slower" is a
+# number and not a claim. `date +%s` is the Space's clock; each file holds the two readings and
+# the driver subtracts them.
+- inputText: "unset JUPYDROID_PROJECT_ENV; cd hello; t0=$(date +%s); i=0; while [ $i -lt 2000 ]; do cd .; i=$((i+1)); done; t1=$(date +%s); echo \"$t0 $t1\" > \"$HOME/cd-inside.txt\"; cd ..; t0=$(date +%s); i=0; while [ $i -lt 100 ]; do cd hello; cd ..; i=$((i+1)); done; t1=$(date +%s); echo \"$t0 $t1\" > \"$HOME/cd-reentry.txt\"; mkdir -p plain; t0=$(date +%s); i=0; while [ $i -lt 2000 ]; do cd plain; cd ..; i=$((i+1)); done; t1=$(date +%s); echo \"$t0 $t1\" > \"$HOME/cd-plain.txt\"; n=cost; echo done > \"$HOME/00-$n-done.txt\""
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "00-cost-done.txt"
+    timeout: 300000
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 05-cd-cost
