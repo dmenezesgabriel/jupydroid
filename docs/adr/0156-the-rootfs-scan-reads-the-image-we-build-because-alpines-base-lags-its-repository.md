@@ -114,3 +114,16 @@ where the repository no longer holds 1.37.0-r31 rather than scanning green on a 
   `libutmps` mention, against the base image's own binary, which carries the fingerprint.
 - The shipped arm64 tarball passes `scripts/check_busybox_seccomp.py`, and `BUNDLED_ROOTFS_VERSION` moves in its
   own change so installed Spaces take it.
+
+## Update 2026-12-05: Alpine 3.24 is deferred until its interpreter is measured
+
+A Dependabot pull request moved the three `FROM` lines to `alpine:3.24`; it was evaluated and closed rather than
+merged. 3.24 carries musl CPython **3.14.10** and musl **1.2.6**, against 3.12.16 and 1.2.5 here, so the tag
+is an interpreter move: the Dockerfile's five `python3.12` site-packages paths, the requirements lock, the four
+interposers and ADR-0008's cpython measurements all move with it. The shipped stage on 3.24 fails its own kernel
+gate (`ModuleNotFoundError: No module named 'jupydroid_kernel'`) until those paths move.
+
+The release stays on `alpine:3.23@sha256:469c9ea4…`, which receives security fixes until **2027-11-01**. The
+migration is planned for before **2027-05-01**, or earlier if a 3.23 advisory has no fix in 3.23.
+[ADR-0194](0194-keep-the-base-on-alpine-3-23-until-its-interpreter-is-measured-at-3-14.md) records the measured
+versions, the support dates, the scan result and every step the migration owes.
