@@ -2,8 +2,8 @@
 # The notebook fixture a footprint driver puts into a Space and opens, through the app's own VIEW
 # door: the installed release is not debuggable, so `run-as` cannot write its workspace, and the
 # import is the one path that does. Sourced, never run - the caller defines ROOT, APP, ACTIVITY,
-# ADB_DEVICE and adb_shell, has sourced footprint-ui.sh and footprint-space.sh, and sets
-# OPEN_TIMEOUT_SECONDS.
+# ADB_DEVICE, adb_shell, SCREEN_W, SCREEN_H and OPEN_TIMEOUT_SECONDS, and has sourced
+# footprint-ui.sh and footprint-space.sh.
 #
 #   . scripts/footprint-notebook.sh
 #   refresh_fixture "$FIXTURE" "$ROW"
@@ -13,11 +13,37 @@
 # `refresh_fixture` itself always imports, so the policy stays with the device that has one.
 set -euo pipefail
 
-# shellcheck disable=SC2154 # the caller's APP, ACTIVITY, ADB_DEVICE, adb_shell, fail and OPEN_TIMEOUT_SECONDS
+# shellcheck disable=SC2154 # the caller's APP, ACTIVITY, ADB_DEVICE, adb_shell, fail, SCREEN_W, SCREEN_H and OPEN_TIMEOUT_SECONDS
+
+# The browser's row, scrolled into the dumped tree when it is below the fold. A Space's root holds
+# whatever the person who owns the tablet left there, and `uiautomator dump` carries only the rows
+# the list has composed, so a fixture that sorts last is absent from the dump until the list moves.
+# The swipe rides the left pane on the tablet's two-pane window and the only pane on a phone.
+reveal_row() { # reveal_row <row> -> prints the row's centre
+  local row="$1" center x
+  for _ in 1 2 3; do
+    if center="$(center_of "$row" --on-screen)"; then
+      printf '%s\n' "$center"
+      return 0
+    fi
+    sleep 1
+  done
+  x=$((SCREEN_W / 6))
+  for _ in $(seq 1 10); do
+    adb_shell input swipe "$x" "$((SCREEN_H * 3 / 4))" "$x" "$((SCREEN_H / 4))" 250 >/dev/null
+    sleep 0.5
+    if center="$(center_of "$row" --on-screen)"; then
+      printf '%s\n' "$center"
+      return 0
+    fi
+  done
+  echo "the file list never showed $row after 10 swipes" >&2
+  return 1
+}
 
 delete_row() { # delete_row <name> - the browser's row menu, then the dialog's own Delete
   local center
-  center="$(wait_center "$1" 20 --on-screen)" || return 1
+  center="$(reveal_row "$1")" || return 1
   read -r x y <<<"$center"
   adb_shell input swipe "$x" "$y" "$x" "$y" 900 >/dev/null
   sleep 1
@@ -52,7 +78,7 @@ refresh_fixture() { # refresh_fixture <fixture> <row> - the previous copy remove
   local fixture="$1" row="$2" center
   launch_app
   open_space
-  if center="$(center_of "$row" --on-screen)"; then
+  if center="$(reveal_row "$row")"; then
     echo "removing the previous $row so this run starts from the fixture" >&2
     delete_row "$row" || fail "could not remove the previous $row"
   fi
@@ -64,7 +90,7 @@ refresh_fixture() { # refresh_fixture <fixture> <row> - the previous copy remove
 open_notebook() { # open_notebook <row> - the Spaces home, then the row, then its tab
   local row="$1" center
   open_space
-  center="$(wait_center "$row" 30)" || fail "the browser never listed $row"
+  center="$(reveal_row "$row")" || fail "the browser never listed $row"
   tap_center "$center"
   wait_center "Tab: $row" "$OPEN_TIMEOUT_SECONDS" >/dev/null || fail "$row never opened"
 }
