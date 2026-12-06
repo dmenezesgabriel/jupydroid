@@ -11,7 +11,7 @@ import unittest
 import zipfile
 
 from check_shipped_apk import main, native_library_groups, report, shipped_apk_problems
-from read_apk_payload import read_apk
+from read_apk_payload import ApkPayload, PayloadEntry, read_apk
 
 #: An APK that carries a Space's own pair: the only ABI the platform ever loads.
 ARM64_ONLY: tuple[tuple[str, bytes], ...] = (
@@ -20,6 +20,17 @@ ARM64_ONLY: tuple[tuple[str, bytes], ...] = (
     ("lib/arm64-v8a/libproot.so", b"p" * 80),
     ("lib/arm64-v8a/libproot-loader.so", b"l" * 40),
 )
+
+
+def payload_of(sizes: tuple[tuple[str, int], ...]) -> ApkPayload:
+    """One APK's payload as its zip table would report it, at sizes no fixture writes to disk.
+
+    ```
+    payload_of((("classes.dex", 54_626_916),)).groups()[0].name  # -> "dex"
+    ```
+    """
+    entries = tuple(PayloadEntry(name, size, size) for name, size in sizes)
+    return ApkPayload(path=pathlib.Path("fixture.apk"), apk_bytes=sum(size for _, size in sizes), entries=entries)
 
 
 def write_apk(directory: pathlib.Path, entries: tuple[tuple[str, bytes], ...]) -> pathlib.Path:
@@ -76,7 +87,73 @@ class VerdictTest(unittest.TestCase):
         self.assertEqual(["lib/arm64-v8a", "lib/x86"], [group.name for group in native_library_groups(payload)])
 
 
+class DexCeilingTest(unittest.TestCase):
+    def test_a_dex_group_over_its_ceiling_is_named_with_its_size_and_the_ceiling(self) -> None:
+        payload = payload_of(
+            (
+                ("classes.dex", 31_796_092),
+                ("classes2.dex", 10_366_708),
+                ("classes3.dex", 11_221_716),
+                ("classes4.dex", 1_242_400),
+                ("lib/arm64-v8a/libproot.so", 80),
+            ),
+        )
+        problems = shipped_apk_problems(payload)
+        self.assertEqual(1, len(problems))
+        self.assertIn("54,626,916", problems[0])
+        self.assertIn("20,000,000", problems[0])
+        self.assertIn("dex", problems[0])
+
+    def test_a_dex_group_inside_its_ceiling_is_accepted(self) -> None:
+        payload = payload_of((("classes.dex", 12_000_000), ("lib/arm64-v8a/libproot.so", 80)))
+        self.assertEqual([], shipped_apk_problems(payload))
+
+    def test_an_apk_with_no_dex_at_all_is_a_problem(self) -> None:
+        payload = payload_of((("lib/arm64-v8a/libproot.so", 80),))
+        problems = shipped_apk_problems(payload)
+        self.assertEqual(1, len(problems))
+        self.assertIn("classes.dex", problems[0])
+
+    def test_the_dex_ceiling_counts_every_dex_file_of_the_group(self) -> None:
+        payload = payload_of(
+            (("classes.dex", 25_000_000), ("classes2.dex", 16_000_000), ("lib/arm64-v8a/libproot.so", 80)),
+        )
+        problems = shipped_apk_problems(payload)
+        self.assertEqual(1, len(problems))
+        self.assertIn("41,000,000", problems[0])
+
+
+class ResourceCeilingTest(unittest.TestCase):
+    def test_resources_over_their_ceiling_are_named_with_their_size_and_the_ceiling(self) -> None:
+        payload = payload_of(
+            (
+                ("classes.dex", 200),
+                ("res/values/strings.xml", 700_000),
+                ("resources.arsc", 300_000),
+                ("lib/arm64-v8a/libproot.so", 80),
+            ),
+        )
+        problems = shipped_apk_problems(payload)
+        self.assertEqual(1, len(problems))
+        self.assertIn("1,000,000", problems[0])
+        self.assertIn("700,000", problems[0])
+        self.assertIn("res", problems[0])
+
+    def test_resources_inside_their_ceiling_are_accepted(self) -> None:
+        payload = payload_of(
+            (("classes.dex", 200), ("res/values/strings.xml", 400_000), ("lib/arm64-v8a/libproot.so", 80)),
+        )
+        self.assertEqual([], shipped_apk_problems(payload))
+
+
 class ReportTest(unittest.TestCase):
+    def test_the_report_states_the_dex_and_resource_totals_against_their_ceilings(self) -> None:
+        payload = payload_of((("classes.dex", 200), ("lib/arm64-v8a/libproot.so", 80)))
+        text = report(payload, [])
+        self.assertIn("dex: 200 B", text)
+        self.assertIn("20,000,000", text)
+        self.assertIn("700,000", text)
+
     def test_a_clean_apk_says_what_it_read(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             payload = read_apk(write_apk(pathlib.Path(tmp), ARM64_ONLY))
@@ -111,6 +188,15 @@ class MainTest(unittest.TestCase):
             with contextlib.redirect_stdout(output):
                 self.assertEqual(1, main([str(apk)]))
         self.assertIn("lib/x86", output.getvalue())
+
+    def test_the_cli_exits_one_on_an_apk_whose_resources_exceed_their_ceiling(self) -> None:
+        entries = ARM64_ONLY + (("res/values/strings.xml", b"s" * 850_000),)
+        with tempfile.TemporaryDirectory() as tmp:
+            apk = write_apk(pathlib.Path(tmp), entries)
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                self.assertEqual(1, main([str(apk)]))
+        self.assertIn("res", output.getvalue())
 
     def test_the_cli_names_a_file_that_is_not_an_apk(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

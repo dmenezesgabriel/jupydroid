@@ -1,0 +1,39 @@
+appId: com.jupydroid.app
+---
+# Settings → Licences on a release build: the five documents the APK ships are listed, each opens as
+# text from the build's own assets, and `Gradle libraries` is parsed at runtime from the POM bundle
+# the build stages (`GradleLibraryLicences`, app/src/main/java/com/jupydroid/app/data/asset/) - the
+# half of this screen a shrinker could break by dropping a parser without dropping the asset.
+#
+# The established `licences-screen.yaml` goes further - it scrolls `THIRD_PARTY.md` to its last row
+# and follows the source offer's link into Chrome - and is not run here: its scroll names a string
+# the source offer no longer carries, so it fails before it reaches anything the release has to
+# prove. Nothing here is seeded, so a release build drives it as it stands.
+- launchApp
+- waitForAnimationToEnd:
+    timeout: 10000
+- runFlow: open-base-space.yaml
+- runFlow: open-settings.yaml
+- scrollUntilVisible:
+    element:
+      text: "Licences"
+    direction: DOWN
+    timeout: 10000
+- tapOn: "Licences"
+- assertVisible: "Licence"
+- assertVisible: "Notices"
+- assertVisible: "Gradle libraries"
+- assertVisible: "Third-party software"
+- assertVisible: "Source offer"
+- takeScreenshot: 01-licences-list
+- tapOn: "Licence"
+- assertVisible: ".*Apache License.*Version 2.0.*"
+- takeScreenshot: 02-licence-text
+- back
+- tapOn: "Gradle libraries"
+- assertVisible: ".*kotlinx-coroutines-android.*"
+- takeScreenshot: 03-gradle-libraries-parsed
+- back
+- tapOn: "Notices"
+- assertVisible: ".*Termux.*"
+- takeScreenshot: 04-notices

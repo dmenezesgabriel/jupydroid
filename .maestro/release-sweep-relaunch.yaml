@@ -1,0 +1,22 @@
+appId: com.jupydroid.app
+---
+# A killed process, relaunched: the Space, the notebook it made and the theme chosen before the kill.
+#
+# The driver force-stops the app immediately before running this, so nothing here is state a live
+# process held. The notebook's `42` is what the previous flow's cell wrote into the `.ipynb`, and it
+# is asserted under Cell output so the source in the editor cannot satisfy it; the theme is read back
+# from the settings store. Both documents go through kotlinx.serialization, which is what proves the
+# shrinker kept their generated serializers.
+- launchApp
+- waitForAnimationToEnd:
+    timeout: 10000
+- runFlow: open-base-space.yaml
+- takeScreenshot: 01-relaunched-in-the-chosen-theme
+- assertVisible: "docker-front.txt"
+- tapOn: "Untitled.ipynb"
+- extendedWaitUntil:
+    visible:
+      text: "42"
+      childOf: {text: "Cell output"}
+    timeout: 60000
+- takeScreenshot: 02-the-notebook-and-its-output-survived

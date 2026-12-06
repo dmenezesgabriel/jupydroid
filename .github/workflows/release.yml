@@ -246,8 +246,10 @@ jobs:
 
       # The gate over the artifact this job just built, and the only place it can run: the staged
       # rootfs and proot exist here alone, so this is the one APK whose native-library groups read
-      # as the release carries them (scripts/check_shipped_apk.py).
-      - name: Check the APK carries native libraries for arm64 alone
+      # as the release carries them. It also refuses a dex or a resource table larger than an R8
+      # pass produces, which is what catches a release whose minification was turned off
+      # (scripts/check_shipped_apk.py).
+      - name: Check the shipped APK is arm64 alone, minified and shrunk
         run: python3 scripts/check_shipped_apk.py app/build/outputs/apk/release/app-release.apk
 
       - name: Name the assets and checksum them

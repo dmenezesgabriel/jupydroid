@@ -106,7 +106,15 @@ android {
     buildTypes {
         release {
             if (releaseSigning != null) signingConfig = signingConfigs.getByName("release")
-            isMinifyEnabled = false
+            // R8 over the whole app: the dex was 54.6 MB of unminified classes in four files and the
+            // download is what a person pays, so the release shrinks, optimizes and obfuscates what
+            // nothing keeps. `app/proguard-rules.pro` states the two things it must not obscure -
+            // the app's own class and method names, and the source file and line an error entry
+            // shows - because the error log is this app's only crash report.
+            isMinifyEnabled = true
+            // Safe mode: a resource reached by name at runtime is kept, and nothing here is - the
+            // name-based reads are assets, which shrinking does not touch.
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }

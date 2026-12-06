@@ -165,7 +165,7 @@ one that outlives the item becomes an ADR.
       a JVM test pins the set, and the tablet runs a cell and `docker --help` from the new APK.
 - [x] T2 — the APK carries arm64 alone: `abiFilters` in `defaultConfig`, `check_shipped_apk.py`
       refusing any other `lib/<abi>` group, run in `release.yml`.
-- [ ] T3 — the release dex is minified and resources shrunk: R8 on, a real `proguard-rules.pro`,
+- [x] T3 — the release dex is minified and resources shrunk: R8 on, a real `proguard-rules.pro`,
       the payload gate extended, and the full feature sweep on a release build.
 - [ ] T4 — the rootfs blob carries no debug symbols, source maps or vendored sources: one filter
       script called by both build scripts, `check_rootfs_payload.py` in the gate, blob and

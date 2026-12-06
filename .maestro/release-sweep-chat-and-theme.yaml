@@ -1,0 +1,36 @@
+appId: com.jupydroid.app
+---
+# The AI panel opens on a release build, and a setting it writes survives a process death.
+#
+# The AI panel is the AI extension's (`extensions/ai`), compiled into the APK and reached through the
+# rail. No harness is installed in this Space, so what R8 must not have broken is the panel's own
+# state: with no chat open it names that, and a new chat reaches the composer, whose document is a
+# `@Serializable` one written through the same runtime the settings stores use.
+#
+# The first wait accepts either state: a Space that already holds a chat opens it, and this flow runs
+# again each time the sweep does.
+- launchApp
+- waitForAnimationToEnd:
+    timeout: 10000
+- runFlow: open-base-space.yaml
+- tapOn: "Chat"
+- extendedWaitUntil:
+    visible: "No chat opened|Ask the agent"
+    timeout: 60000
+- takeScreenshot: 01-chat-panel-opens
+- runFlow:
+    when:
+      visible: "No chat opened"
+    commands:
+      - tapOn: "New chat"
+      - extendedWaitUntil:
+          visible: "Ask the agent"
+          timeout: 60000
+- takeScreenshot: 02-chat-composer-ready
+- runFlow: open-settings.yaml
+- extendedWaitUntil:
+    visible: "Back to files|Close tab: Settings"
+    timeout: 10000
+- assertVisible: "Theme"
+- tapOn: "Dark"
+- takeScreenshot: 03-theme-dark-chosen
