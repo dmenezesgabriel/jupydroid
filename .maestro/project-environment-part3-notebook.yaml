@@ -1,0 +1,27 @@
+appId: com.jupydroid.app
+---
+# The third flow of scripts/project-environment-driver.sh: the project's notebook imports what the
+# terminal installed. `imports.ipynb` was seeded with the `hello-.venv` kernelspec `jupydroid-env
+# create` registers, so the cell runs on the project's interpreter, not the Space's default one.
+#
+# TABLET ONLY (SM-X216B): the cell runs on the real kernel.
+- launchApp:
+    stopApp: false
+- tapOn: "hello"
+- extendedWaitUntil:
+    visible: "imports.ipynb"
+    timeout: 10000
+- tapOn: "imports.ipynb"
+- extendedWaitUntil:
+    visible: "Run cell"
+    timeout: 60000
+- tapOn:
+    text: "Run cell"
+    index: 0
+# The path is in the output, never in the source, so FakeKernelGateway's echo cannot satisfy it.
+- extendedWaitUntil:
+    visible:
+      text: ".*hello/\\.venv/lib/python3\\.12/site-packages/tabulate/__init__\\.py.*"
+      childOf: {text: "Cell output"}
+    timeout: 180000
+- takeScreenshot: 01-the-projects-kernel-imports-tabulate

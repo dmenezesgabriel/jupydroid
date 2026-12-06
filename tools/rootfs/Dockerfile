@@ -24,6 +24,13 @@
 # The same lag held for libcrypto3/libssl3 on 2026-12-02: the digest above still carried 3.5.9-r0
 # (High and Medium findings, fixed in 3.5.9-r1) while v3.23/main offered 3.5.10-r0, so the shipped
 # stage pins those two as well.
+#
+# And again for busybox on 2026-12-05: the digest carries busybox, busybox-binsh and ssl_client
+# 1.37.0-r30, which the weekly grype scan reports as CVE-2026-140044 (High), fixed in 1.37.0-r31.
+# The advisory is busybox-extras-openrc's httpd init script, and this image installs neither OpenRC
+# nor that package; the binary a Space runs is built from upstream source below, not taken from
+# `apk`. The pin is therefore a scanner- and policy-side fix, not a change to what executes, and it
+# exists because no advisory is waived (ADR-0156).
 
 # A separate stage purely so the shipped rootfs does not grow a C toolchain: only the
 # 8 KB .so crosses over. See sigsys_report.c for why it exists.
@@ -89,7 +96,11 @@ RUN gcc -O2 -Wall -Wextra -Werror -o /tmp/shm_sem_probe /tmp/shm_sem_probe.c
 FROM alpine:3.23@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2 AS busybox-builder
 RUN apk add --no-cache gcc musl-dev make perl bzip2 linux-headers utmps-dev utmps-static pkgconf
 COPY busybox.config /tmp/busybox.config
-RUN wget -qO /tmp/busybox.tar.bz2 https://busybox.net/downloads/busybox-1.37.0.tar.bz2 \
+# Alpine's distfiles mirrors the byte-identical archive. GitHub's runners timed out reaching busybox.net
+# on 2026-12-06 while it answered elsewhere, so the build tries it second; the one pinned sha256 below
+# checks whichever source answered, so the fallback changes no shipped byte.
+RUN { wget -T 30 -qO /tmp/busybox.tar.bz2 https://busybox.net/downloads/busybox-1.37.0.tar.bz2 \
+      || wget -T 30 -qO /tmp/busybox.tar.bz2 https://distfiles.alpinelinux.org/distfiles/v3.23/busybox-1.37.0.tar.bz2; } \
  && echo "3311dff32e746499f4df0d5df04d7eb396382d7e108bb9250e7b519b837043a4  /tmp/busybox.tar.bz2" \
     | sha256sum -c - \
  && mkdir -p /tmp/busybox \
@@ -123,8 +134,10 @@ FROM alpine:3.23@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada1
 # shipping whatever it holds then. When that happens, move the pin to the new version after reading
 # the advisories it answers; once a base image carries a fixed zlib, delete the pin. libcrypto3 and
 # libssl3 are pinned for the same reason and move together: libssl3 depends on the libcrypto3 of
-# its own release.
-RUN apk add --no-cache python3 py3-pip git zlib=1.4-r0 libcrypto3=3.5.10-r0 libssl3=3.5.10-r0
+# its own release. busybox, busybox-binsh and ssl_client move together for the same reason, and the
+# final COPY below still replaces the binary those packages name.
+RUN apk add --no-cache python3 py3-pip git zlib=1.4-r0 libcrypto3=3.5.10-r0 libssl3=3.5.10-r0 \
+      busybox=1.37.0-r31 busybox-binsh=1.37.0-r31 ssl_client=1.37.0-r31
 
 # --break-system-packages: Alpine marks the system interpreter PEP 668
 # externally-managed. This image *is* the environment, so there is nothing to

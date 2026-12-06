@@ -44,7 +44,8 @@ relaunch finds them still on disk, needing no resync to resolve.
   under the interpreter that installed them.
 - The terminal's `python3` stays musl — the bridge mirrors console scripts, not the
   interpreter, preserving ADR-0166's split.
-- Registered environments (`<project>/.venv`) are not bridged; `kernel_env_run gnu` covers the
-  explicit case.
+- Registered environments are bridged by their own activation rather than by this mirror: a
+  project's `.venv` gets a wrapper dir of its own, put on PATH when the terminal enters its folder
+  (ADR-0195). `kernel_env_run gnu` still covers the explicit case.
 - A deleted `pkgs-gnu/bin` entry leaves its wrapper until the next sync tick — the wrapper then
   fails `not found` on the real script, an honest error.

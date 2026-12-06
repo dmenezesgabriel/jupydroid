@@ -147,6 +147,7 @@ SCANNERS: dict[str, Callable[[str], str]] = {
     ".ts": comments_only,
     ".patch": patch_prose,
     ".sh": hash_comments,
+    ".zsh": hash_comments,
     ".py": python_prose,
     ".toml": hash_comments,
     ".lock": hash_comments,

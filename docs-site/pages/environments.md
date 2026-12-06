@@ -26,6 +26,23 @@ rail — lists them beside the Space's own interpreters.
 ![A created environment on a tablet: the project listing .venv with ipykernel installed, registered as a kernel](images/environments-registered-light.png#only-light)
 ![A created environment on a tablet: the project listing .venv with ipykernel installed, registered as a kernel](images/environments-registered-dark.png#only-dark)
 
+## Working in a project's environment
+
+An environment made by `jupydroid-env create` activates itself in the **Terminal** when you
+enter its folder — no `activate` script to type.
+
+- `cd` into the project, or any folder under it, and the prompt leads with `(project)`. `python`,
+  `pip` and the environment's console scripts are the environment's; `pip install` there installs
+  for the project's kernel, so the next cell's `import` works.
+- `cd` out and the prompt drops the mark: `python3`, `pip` and `apk` are the Space's own again.
+  Nothing the environment did not install is shadowed while it is active — `apk`, `busybox`,
+  `jupyter` and the Space's `python3` keep resolving to the image.
+- A script, a pipe or another program's shell never activates: only an interactive terminal does.
+- To turn it off, add `JUPYDROID_PROJECT_ENV` = `0` under **Settings → Environment variables** and
+  restart the Space. The prompt stops marking projects and bare `pip` stays the system's.
+- A `.venv` made by hand with `python3 -m venv` is not activated; it is the Space's own Python, so
+  its `bin/pip` already works, and `jupydroid-env register` gives it a kernel.
+
 ## Registering a kernel
 
 Making a kernel is an act of its own — no environment needs creating when one already exists.

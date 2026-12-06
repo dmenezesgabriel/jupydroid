@@ -1,0 +1,30 @@
+appId: com.jupydroid.app
+---
+# The first flow of scripts/project-environment-driver.sh: make the project's environment in a
+# terminal, the way a person does. `jupydroid-env create` downloads and pips ipykernel into the
+# venv, so the flow only types it and takes the frame; the driver waits for create.txt before the
+# next flow, because a wait on the terminal's canvas is what cross-cutting.md §8.6 forbids.
+#
+# TABLET ONLY (SM-X216B): the create runs the gnu payload and pip under the Space's proot, which
+# only arm64 ships a rootfs for.
+- launchApp
+- extendedWaitUntil:
+    visible: "Open Base \\(base\\)"
+    timeout: 180000
+- runFlow: open-base-space.yaml
+- runFlow: open-new-terminal.yaml
+- extendedWaitUntil:
+    visible:
+      id: "terminal-input"
+    timeout: 300000
+- waitForAnimationToEnd:
+    timeout: 20000
+# Focus is taken, not waited for - a first inputText's leading keystrokes can race the IME's own
+# connection setup on this device (`terminal-tablet.yaml`'s measured note).
+- tapOn:
+    id: "terminal-input"
+- inputText: "jupydroid-env create hello > \"$HOME/create.txt\" 2>&1; echo create-rc=$? >> \"$HOME/create.txt\""
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 01-create-typed

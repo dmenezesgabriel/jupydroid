@@ -1,0 +1,51 @@
+appId: com.jupydroid.app
+---
+# The third of the flows scripts/rootfs-advisories-demo-driver.sh runs: after the upgrade that
+# re-extracts base, a terminal starts, and the shell that answers is the source-built busybox -
+# not the apk package the scan reads. The terminal draws to a Canvas and cannot be asserted by
+# Maestro text, so the typed commands write what the shell produced to files the driver reads back
+# through run-as (docs/architecture/cross-cutting.md, "What a test here cannot do").
+#
+# TABLET ONLY (SM-X216B): the terminal execs the Space's real proot shell, which only arm64 ships
+# a rootfs for.
+- launchApp
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow: open-base-space.yaml
+- runFlow: open-new-terminal.yaml
+# The field, not the tab: the shell's own title escapes race the first prompt.
+- extendedWaitUntil:
+    visible:
+      id: "terminal-input"
+    timeout: 300000
+- waitForAnimationToEnd:
+    timeout: 20000
+# Focus is taken, not waited for - a first inputText's leading keystrokes can race the IME's own
+# connection setup on this device (`terminal-tablet.yaml`'s measured note).
+- tapOn:
+    id: "terminal-input"
+- takeScreenshot: 01-terminal-started
+
+# The banner is the source-built binary's: the version alone would also match Alpine's package.
+- inputText: "busybox | head -1 > \"$HOME/busybox-version.txt\""
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 10000
+- takeScreenshot: 02-busybox-banner
+
+# The package the pin moved, read from the image's own database by an applet that had to dispatch
+# to answer - the two halves the upgrade has to leave working.
+- inputText: "apk list --installed busybox > \"$HOME/busybox-apk.txt\""
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 15000
+- takeScreenshot: 03-busybox-package
+
+- inputText: "ls / > \"$HOME/busybox-ls.txt\"; echo applets-ok >> \"$HOME/busybox-ls.txt\""
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 10000
+- hideKeyboard
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 04-applets-read-the-root

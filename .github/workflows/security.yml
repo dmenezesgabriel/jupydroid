@@ -195,15 +195,15 @@ jobs:
           tar -xzf "${RUNNER_TEMP}/${archive}" -C "${RUNNER_TEMP}" grype
 
       # The image is the one tools/rootfs/Dockerfile builds, not its base. Alpine publishes base images
-      # less often than its package repository, so the final stage installs a fixed zlib itself and a
-      # scan of the bare base would stay red however the Dockerfile moved (ADR-0156). It is built for
-      # linux/amd64 on the runner's own CPU: the lock's hashes cover both ABIs and apk resolves the same
-      # versions for both, so the package set is the one the arm64 rootfs ships, without the emulated
-      # build that `tools/rootfs/build.sh arm64-v8a` needs. Only a CVE with a fix blocks: an unfixed
-      # one (busybox, CVE-2025-60876) is listed and nothing can be done about it (ADR-0131), and no
-      # advisory is waived. The vulnerability database is fetched fresh on purpose, since a weekly run
-      # exists to meet advisories published after the last commit. The source-built busybox is not
-      # an apk package, so grype reads Alpine's, not ours.
+      # less often than its package repository, so the final stage installs the fixed zlib, libcrypto3,
+      # libssl3 and busybox itself and a scan of the bare base would stay red however the Dockerfile
+      # moved (ADR-0156). It is built for linux/amd64 on the runner's own CPU: the lock's hashes cover
+      # both ABIs and apk resolves the same versions for both, so the package set is the one the arm64
+      # rootfs ships, without the emulated build that `tools/rootfs/build.sh arm64-v8a` needs. Only a
+      # CVE with a fix blocks: an unfixed one (busybox, CVE-2025-60876) is listed and nothing can be
+      # done about it, and no advisory is waived (ADR-0156). The vulnerability database is fetched fresh
+      # on purpose, since a weekly run exists to meet advisories published after the last commit. The
+      # source-built busybox is not an apk package, so grype reads Alpine's, not ours.
       - name: Build the rootfs image
         run: docker build --platform linux/amd64 --tag jupydroid-rootfs:scan tools/rootfs
 
@@ -231,13 +231,13 @@ jobs:
 
       # The driver is stdlib-only but written for the Python that `pyproject.toml` pins (3.14), which
       # the runner's own interpreter is not.
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           version: "0.11.8"
           checksum: "56dd1b66701ecb62fe896abb919444e4b83c5e8645cca953e6ddd496ff8a0feb"
           enable-cache: true
 
-      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: "25"
@@ -298,12 +298,12 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: github/codeql-action/init@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+      - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build-mode }}
 
-      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         if: ${{ matrix.build-mode == 'manual' }}
         with:
           distribution: temurin
@@ -322,6 +322,6 @@ jobs:
         if: ${{ matrix.build-mode == 'manual' }}
         run: ./gradlew --no-daemon --no-build-cache assembleDebug
 
-      - uses: github/codeql-action/analyze@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           category: /language:${{ matrix.language }}

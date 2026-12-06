@@ -4,6 +4,7 @@
 #   jupydroid-env create <project>
 #   jupydroid-env register <env-or-interpreter>
 #   jupydroid-env pip <pip arguments>
+#   jupydroid-env sync <environment>
 #
 # create: <project> is a top-level folder of the workspace - the folders DiskSpaceEnvironments
 # scans (app/src/main/java/com/jupydroid/app/data/disk/DiskSpaceEnvironments.kt). The environment
@@ -38,6 +39,7 @@ usage() {
   echo "usage: jupydroid-env create <project>" >&2
   echo "       jupydroid-env register <env-or-interpreter>" >&2
   echo "       jupydroid-env pip <pip arguments>" >&2
+  echo "       jupydroid-env sync <environment>" >&2
   exit 2
 }
 
@@ -68,6 +70,97 @@ kernel_env_run() {
   else
     "$@"
   fi
+}
+
+# The marker on a wrapper's second line: what lets [drop_stale_environment_wrappers] delete its own
+# files and nothing a person put in the directory.
+ENVIRONMENT_WRAPPER_MARKER="jupydroid project environment wrapper"
+
+# Single-quotes [value] for a generated `#!/bin/sh` line, an embedded quote escaped the POSIX way.
+shell_quote() {
+  printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"
+}
+
+# The glibc half of the env split, as a generated wrapper names it (SpaceKernelSpec.gnuKernelEnv):
+# the environment's own bin leads PATH, no musl user base can shadow it, and the tracer answers the
+# seccomp traps glibc's threads cannot survive (ADR-0166). `$PATH` stays a runtime expansion so the
+# wrapper inherits what the terminal was given.
+environment_prefix() { # environment_prefix <env dir> <preload>
+  # shellcheck disable=SC2016 # the generated wrapper expands $PATH, not this script
+  printf 'PATH=%s:"$PATH" PYTHONFAULTHANDLER=1 LD_PRELOAD=%s PYTHONUSERBASE=/pkgs-gnu PROOT_SIGSYS_ENOSYS=1' \
+    "$(shell_quote "$1/bin")" "$(shell_quote "$2")"
+}
+
+write_environment_wrapper() { # write_environment_wrapper <env dir> <source> <name> <preload>
+  env_dir=$1 source=$2 name=$3 preload=$4
+  wrapper=$env_dir/.jupydroid/bin/$name
+  {
+    echo '#!/bin/sh'
+    echo "# $ENVIRONMENT_WRAPPER_MARKER"
+    if [ "$name" = pip ] || [ "$name" = pip3 ]; then
+      # Not exec'd: an install that wrote a new console script leaves the wrappers one script
+      # behind, so this one refreshes them after pip finishes and keeps pip's own status.
+      echo "env $(environment_prefix "$env_dir" "$preload") $(shell_quote "$source") \"\$@\""
+      echo 'rc=$?'
+      echo "command -v jupydroid-env >/dev/null 2>&1 && jupydroid-env sync $(shell_quote "$env_dir") >/dev/null"
+      # shellcheck disable=SC2016 # the generated wrapper expands $rc, not this script
+      echo 'exit "$rc"'
+    else
+      echo "exec env $(environment_prefix "$env_dir" "$preload") $(shell_quote "$source") \"\$@\""
+    fi
+  } >"$wrapper"
+  chmod 0755 "$wrapper"
+}
+
+drop_stale_environment_wrappers() { # drop_stale_environment_wrappers <env dir> <mirror>
+  env_dir=$1 mirror=$2
+  for wrapper in "$mirror"/*; do
+    [ -f "$wrapper" ] || continue
+    name=${wrapper##*/}
+    [ "$(sed -n 2p "$wrapper")" = "# $ENVIRONMENT_WRAPPER_MARKER" ] || continue
+    [ -e "$env_dir/bin/$name" ] && continue
+    rm -f "$wrapper"
+  done
+}
+
+# jupydroid-env sync <environment>: one `#!/bin/sh` wrapper per executable of a gnu environment's
+# `bin`, under the environment's own `.jupydroid/bin` - the directory a project's activation puts
+# on PATH. A wrapper is the env: PATH cannot carry the gnu half (ADR-0182), so each executable is
+# run under it instead of the terminal's musl environment.
+#
+# A musl environment is refused: its interpreter already inherits the terminal's env, and the gnu
+# half would be the contamination ADR-0166 forbids.
+sync_environment() {
+  env_dir=$1
+  case "$env_dir" in
+    /*) ;;
+    *) env_dir=$PWD/$env_dir ;;
+  esac
+  [ -f "$env_dir/pyvenv.cfg" ] ||
+    refuse "'$env_dir' is no Python environment; expected a directory holding pyvenv.cfg"
+  home=$(sed -n 's/^home *= *\([^ \t]*\).*/\1/p' "$env_dir/pyvenv.cfg" | head -1)
+  case "$home" in
+    /opt/gnu/*) ;;
+    *) refuse "'$env_dir' is no gnu environment; pyvenv.cfg's home is '$home', expected a path under /opt/gnu" ;;
+  esac
+  mirror=$env_dir/.jupydroid/bin
+  # Nothing to do when the last sync is newer than the environment's own bin: `create`, the pip
+  # wrapper and a `cd` all call this, and only a changed bin can have made a wrapper stale.
+  if [ -d "$mirror" ] && [ "$mirror" -nt "$env_dir/bin" ]; then return 0; fi
+  mkdir -p "$mirror"
+  preload=$(gnu_ld_preload)
+  for source in "$env_dir"/bin/*; do
+    [ -f "$source" ] || continue
+    [ -x "$source" ] || continue
+    name=${source##*/}
+    case "$name" in
+      activate | activate.csh | activate.fish | Activate.ps1) continue ;;
+    esac
+    wrapper=$mirror/$name
+    if [ -f "$wrapper" ] && [ "$wrapper" -nt "$source" ]; then continue; fi
+    write_environment_wrapper "$env_dir" "$source" "$name" "$preload"
+  done
+  drop_stale_environment_wrappers "$env_dir" "$mirror"
 }
 
 # The spec's name is PythonEnvironment.kernelName's rule
@@ -201,6 +294,7 @@ create() {
   # jupyter's catalogue must list the spec.
   kernel_env_run "$LIBC" "$INTERPRETER" -c "import ipykernel"
   require_listed "$NAME"
+  sync_environment "$env_dir"
   echo "== created $env_path; kernel '$NAME' registered"
 }
 
@@ -317,6 +411,10 @@ case "${1:-}" in
   pip)
     shift
     kernel_pip "$@"
+    ;;
+  sync)
+    [ "$#" -eq 2 ] || usage
+    sync_environment "$2"
     ;;
   *) usage ;;
 esac
