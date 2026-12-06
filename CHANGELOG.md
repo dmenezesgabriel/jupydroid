@@ -2,6 +2,17 @@
 
 <!-- version list -->
 
+## v0.10.0 (2026-12-06)
+
+### Features
+
+- **space**: A project's environment activates itself in the terminal
+  ([`5667a03`](https://github.com/dmenezesgabriel/jupydroid/commit/5667a031eadb33523a6ea88602c0267d7164263e))
+
+- **space**: A terminal's bare pip install is told which Python took it
+  ([`511e83f`](https://github.com/dmenezesgabriel/jupydroid/commit/511e83f0c360ad753d64a05535475a60ce39bd50))
+
+
 ## v0.9.0 (2026-12-06)
 
 ### Bug Fixes
