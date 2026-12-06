@@ -237,9 +237,12 @@ class NotebookKernel internal constructor(
    */
   val asks = NotebookAsks(uiState, completion, hover, signatureHelp, definition, format, rename)
 
-  /** `publishDiagnostics` as per-cell marks in state - see [NotebookDiagnostics]. */
-  private val diagnostics =
-    NotebookDiagnostics(uiState, languageServer, languageDocument, kernelScope).also { it.start() }
+  /**
+   * `publishDiagnostics` as per-cell marks in state - see [NotebookDiagnostics]. The watch itself
+   * is the screen's to start and stop: its sync is what starts the Space's server lazily, so a
+   * closing screen stops it and a screen that adopts a retained run starts it again (ADR-0199).
+   */
+  val diagnostics = NotebookDiagnostics(uiState, languageServer, languageDocument, kernelScope).also { it.start() }
 
   /**
    * A Console's own session, pre-attached to whatever kernel this notebook already has.

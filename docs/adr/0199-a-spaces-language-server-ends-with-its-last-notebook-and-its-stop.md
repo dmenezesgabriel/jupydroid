@@ -60,6 +60,9 @@ document for a reopened notebook's first sync, and ending the process removes ev
 
 - A Space with no open notebook holds no `pylsp`; reopening a notebook pays the port's lazy start.
 - A covered tab and a second notebook keep the shared server; only the last close ends it.
+- A run that outlives its screen is not a client. Its screen's close ends the document sync with
+  the server, so the retained run's checkpoint cannot start a fresh `pylsp`; the marks return with
+  the screen that adopts the run.
 - A Space's Stop ends its `pylsp` and leaves every other Space's server untouched.
 - The next ask after a stop respawns lazily, so no feature needs a restart path of its own.
 - The file editor's language features must register as a `LanguageServerClients` client when they
@@ -68,7 +71,8 @@ document for a reopened notebook's first sync, and ending the process removes ev
   `GAP-035`'s repair (a watch keyed on server existence), not this decision.
 - Measurement, three cycles on `SM-X216B` with `scripts/language-server-lifetime-driver.sh`: after
   the run, one `lsp.start` and the pair (2 processes) in `ps`; after the back to the Spaces home,
-  0 `pylsp` and 1 `jupyter_server`; after Stop, 0 and 0. The driver's `ps` and frames are local
-  evidence, never committed.
+  0 `pylsp` and 1 `jupyter_server`; after Stop, 0 and 0. One mid-run close read 0 `pylsp` after
+  the close and 0 again after the cell's own end, when the retained run's checkpoint landed, with
+  `jupyter_server` still up. The driver's `ps` and frames are local evidence, never committed.
 - `StdioLanguageServerDeviceTest` is green (`OK (10 tests)`), including
   `stop_endsTheRealPylspProcess`, which reads `/proc` around a real `stop`.

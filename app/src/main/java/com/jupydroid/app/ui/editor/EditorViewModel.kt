@@ -300,6 +300,12 @@ class EditorViewModel(
     // has to be counted from the moment it exists - see [onCleared]'s release.
     languageServerClients.opened(space.id)
     kernel.adopt(kernelBindings)
+    // The screen that closed stopped the marks' watch, so a screen that takes its run over starts
+    // it again. A fresh kernel started one already; only the adopted one needs this.
+    if (retainedExecution != null) {
+      val marks = kernel.diagnostics
+      marks.start()
+    }
     // Open before it has loaded, so a replace can never slip in between the read and the register
     // and rewrite a file this editor is about to overwrite from stale memory. Until the cells are
     // here [sourceOf] answers null, which the engine reads as the conflict it is.
@@ -417,6 +423,12 @@ class EditorViewModel(
   public override fun onCleared() {
     openDocuments.closed(document)
     val hadUnsavedWork = save.cancelPending()
+    // The marks are this screen's, and the sync that feeds them is what starts the Space's server
+    // lazily - left armed on the kernel's scope it would start a fresh one after the stop below
+    // and keep it past the retained run's drain (ADR-0199). Before the stop, so nothing can sync
+    // in between.
+    val marks = kernel.diagnostics
+    marks.stop()
     applicationScope.launch {
       if (!save.discarded && (hadUnsavedWork || _uiState.value.dirty)) persistence.persist()
       // A run in flight is not the screen's to end - kernel, collectors and this state flow move

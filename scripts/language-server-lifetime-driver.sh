@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The item's demo: three cycles of Run -> open a notebook -> run a cell -> back to the Spaces
-# home -> Stop, reading `ps` for the Space's `pylsp` at each step.
+# home -> Stop, reading `ps` for the Space's `pylsp` at each step - then one mid-run close.
 #
 #   scripts/language-server-lifetime-driver.sh
 #
@@ -10,6 +10,11 @@
 #   2 after the back     the notebook's last close ended `pylsp`, while `jupyter_server` still
 #                        runs - the notebook-lifetime half;
 #   3 after the Stop     neither server nor `pylsp` remains - the end state the item names.
+#
+# The mid-run close is the path where the run outlives its screen: a cell sleeps for a minute,
+# the notebook is closed while it runs (which stops `pylsp`), and the ps readings are taken after
+# the close and again after the cell's own end, when the retained run's checkpoint lands. A
+# document sync left running on the kernel's scope would start a fresh `pylsp` there.
 #
 # Reaching the home already clears the notebook, so the Stop's own kill is the code path held by
 # `SpacesViewModelTest.stopEndsTheSpacesLanguageServerToo` and by the real-process
@@ -149,4 +154,30 @@ for cycle in 1 2 3; do
 done
 
 echo "Three cycles: the notebook's last close ended pylsp while its server ran, and each Stop left"
-echo "neither a server nor a pylsp. Evidence is in $EVIDENCE."
+echo "neither a server nor a pylsp."
+
+# --- the run that outlives the notebook's close ------------------------------------------------
+mid="$EVIDENCE/mid-run"
+mkdir -p "$mid"
+reset_notebooks
+seed_notebook "$ROOT/.maestro/fixtures/mid-run-close.ipynb" "MidRun"
+echo "=== mid-run close: run a cell, then close its notebook while it runs"
+run_flow "$ROOT/.maestro/language-server-lifetime-mid-run.yaml" "$mid/01-open-run-close" || exit 1
+capture "$mid" after-the-close
+expect_no_pylsp "$mid" after-the-notebook-closed-mid-run
+expect_server "$mid" 1 after-the-notebook-closed-mid-run
+
+echo "=== mid-run close: wait for the cell's own end, when the retained run checkpoints"
+sleep 90
+capture "$mid" after-the-drain
+expect_no_pylsp "$mid" after-the-run-drained
+expect_server "$mid" 1 after-the-run-drained
+
+echo "=== mid-run close: Stop Base"
+run_flow "$ROOT/.maestro/language-server-lifetime-stop.yaml" "$mid/02-stop" || exit 1
+capture "$mid" after-stop
+expect_no_pylsp "$mid" after-Stop
+expect_server "$mid" 0 after-Stop
+
+echo "Three cycles and one mid-run close: no close left a pylsp behind, and the run that outlived"
+echo "its notebook started none when it ended. Evidence is in $EVIDENCE."
