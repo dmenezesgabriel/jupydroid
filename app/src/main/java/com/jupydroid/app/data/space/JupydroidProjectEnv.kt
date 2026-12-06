@@ -29,6 +29,8 @@ object JupydroidProjectEnv {
   private const val HOOK_ASSET = "space-tools/project-env.sh"
   private const val ZSH_DROP_IN_PATH = "etc/zsh/zshrc.d/jupydroid-project-env.zsh"
   private const val ZSH_DROP_IN_ASSET = "space-tools/project-env.zsh"
+  private const val PIP_HINT_PATH = "usr/local/share/jupydroid/pip-hint.sh"
+  private const val PIP_HINT_ASSET = "space-tools/pip-hint.sh"
 
   /** POSIX 0644: a sourced file is read, not exec'd. */
   private val READABLE_MODE: Set<PosixFilePermission> = setOf(
@@ -46,6 +48,7 @@ object JupydroidProjectEnv {
   ) = withContext(ioDispatcher) {
     write(File(spaceDir, HOOK_PATH), HOOK_ASSET, openAsset)
     write(File(spaceDir, ZSH_DROP_IN_PATH), ZSH_DROP_IN_ASSET, openAsset)
+    write(File(spaceDir, PIP_HINT_PATH), PIP_HINT_ASSET, openAsset)
   }
 
   private fun write(file: File, asset: String, openAsset: (String) -> InputStream) {

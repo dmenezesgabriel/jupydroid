@@ -34,6 +34,9 @@ val DERIVED_VARIABLE_NAMES: Set<String> = setOf(
   // The kernelspec a new notebook starts, which `jupydroid-env pip` installs for: a person-set
   // value would point the terminal's install at a kernel their notebooks never run.
   "JUPYDROID_DEFAULT_KERNEL",
+  // Whether that kernel's interpreter is the gnu payload's; the terminal's bare-pip notice reads
+  // it, and a person-set value could make the notice lie.
+  "JUPYDROID_DEFAULT_KERNEL_IS_GNU",
   // Points every proot-distro call - `docker` and the `pd` escape hatch alike - at the app's
   // shim; a user-set `proot` here would nest under the Space's own proot and fail.
   "PD_PROOT_BIN",

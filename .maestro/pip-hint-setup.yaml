@@ -1,0 +1,26 @@
+appId: com.jupydroid.app
+---
+# The pip-hint demo's first flow: enter base, open a terminal and make the project environment the
+# in-project case needs - the same act a person does. The later command flows resume this terminal
+# with `stopApp: false`, so this is the one launch that starts from the Spaces home.
+#
+# TABLET ONLY (SM-X216B): the create runs the gnu payload and pip under the Space's proot.
+- launchApp
+- extendedWaitUntil:
+    visible: "Open Base \\(base\\)"
+    timeout: 180000
+- runFlow: open-base-space.yaml
+- runFlow: open-new-terminal.yaml
+- extendedWaitUntil:
+    visible:
+      id: "terminal-input"
+    timeout: 300000
+- waitForAnimationToEnd:
+    timeout: 20000
+- tapOn:
+    id: "terminal-input"
+- inputText: "mkdir -p hello; jupydroid-env create hello > \"$HOME/create.txt\" 2>&1; echo create-rc=$? >> \"$HOME/create.txt\""
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 01-creating-the-project-environment

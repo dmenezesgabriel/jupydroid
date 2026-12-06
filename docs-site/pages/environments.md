@@ -43,6 +43,18 @@ enter its folder — no `activate` script to type.
 - A `.venv` made by hand with `python3 -m venv` is not activated; it is the Space's own Python, so
   its `bin/pip` already works, and `jupydroid-env register` gives it a kernel.
 
+## Installing from the terminal
+
+- Bare `pip install` in the terminal installs into the terminal's own Python, not the notebook's
+  kernel. When the install changes something, the terminal says so in two lines and gives the
+  command that installs for the kernel: `jupydroid-env pip install <package>` — the same install a
+  cell's `%pip` runs. pip's own output and exit code are untouched.
+- Inside a project's environment (above), bare `pip` is already the kernel's, so nothing is said.
+  Nor is anything said for `pip --version`, `list`, `show`, `help` or `download`, for output
+  redirected to a file or a pipe, or when the Space's default kernel is the system's Python.
+- To turn the notice off, add `JUPYDROID_PIP_HINT` = `0` under **Settings → Environment variables**
+  and restart the Space.
+
 ## Registering a kernel
 
 Making a kernel is an act of its own — no environment needs creating when one already exists.
