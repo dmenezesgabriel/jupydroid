@@ -189,9 +189,20 @@ Ours is: windowing **complete** at cell granularity, render-once **absent**, hea
   names two frames per keystroke: recomposition ≈4 ms and draw-command recording ≈3 ms a frame,
   RenderThread drawing ≈5 ms, key dispatch ≈4 ms an event, and measure/layout 0.07 ms. What remains
   is the window's draw, not a document walk; `GAP-220`'s prose carries the numbers.
-- [ ] T3 — **Measure what is left of the scroll.** Re-run the footprint driver after T2's repair;
+- [x] T3 — **Measure what is left of the scroll.** Re-run the footprint driver after T2's repair;
   if a decoded image still dominates, cache it by content with a byte bound, red-first on a decode
-  count; if not, record the reading and build nothing.
+  count; if not, record the reading and build nothing. **Done, and nothing was built:** three
+  cycles on `SM-X216B` put the scroll at `4,980 ms` of CPU at `102.6 %` of a core (`PSS 204,441 kB`,
+  329 frames, 9.12 % janky, p99 85 ms; the audit read `3,390 ms`/`69.5 %`, and T1's single cycle
+  read `4,980 ms`/`94.6 %`, so the heavier scroll is not T1's doing). A `simpleperf` sample of the
+  app across the same eight swipes (`FOOTPRINT_PROFILE_SCROLL=1`, 5,306 samples over 8 s) holds
+  **no decode of any kind at 0.5 %**: no base64, `BitmapFactory`, `SkPngCodec` or `nativeDecode`
+  symbol, so the whole decode path is ≤26 samples ≈ ≤21 ms of the scroll, against a 10 %/250 ms
+  bar. What it does hold is the frame - `SkiaOpenGLPipeline.draw` 11.3 %, `EditorContent`
+  11.1 %, `EditorCell` 10.6 %, `CellFrame` 8.9 % inclusive, the HTML table's measure 5.6 %, the
+  image's own draw 1.8 % - and the ART interpreter (~31 % self), the debug build running Compose
+  without AOT. A content cache would save at most that ≤21 ms, so none was added; what remains is
+  the window itself (T4).
 - [ ] T4 — **Record the window.** An instrumented test that a cell past the viewport composes
   nothing, plus the scroll PSS/CPU reading; `GAP-221` closes on what it shows.
 - [ ] T5 — **The device demo and the close-out.** The Maestro flow, the before/after table, the ADR

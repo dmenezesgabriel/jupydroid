@@ -2357,8 +2357,12 @@ shape (recomposition 65 ms, draw recording 83 ms, key dispatch 95 ms over 21 fra
 one `AndroidComposeView`, so a frame re-records what is visible: a caret blink alone is 6 traversals
 and 6 draws in 3 s with a field focused and nothing typed.
 
-What is left is the frame, not a document walk: per-cell drawing isolation and the scroll's decode
-are `JD-115`'s remaining tasks.
+What is left is the frame, not a document walk: a `simpleperf` profile of the scroll on `SM-X216B`
+(5,306 samples over 8 s, `FOOTPRINT_PROFILE_SCROLL=1 scripts/footprint-notebook-driver.sh`) holds
+no base64 or bitmap decode at 0.5 % - the whole decode path is at most 26 samples, about 21 ms of a
+4,980 ms scroll - while the draw pipeline (11.3 %), `EditorContent` (11.1 %), `EditorCell` (10.6 %)
+and the HTML table's measure (5.6 %) carry it, so no image cache is warranted; per-cell drawing
+isolation is `JD-115`'s remaining task.
 
 ### GAP-221 — The notebook has no windowing, so off-screen outputs cost what on-screen ones do
 
