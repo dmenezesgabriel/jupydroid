@@ -18,6 +18,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from git_environment import environment_without_git
+
 RELEASE_SUBJECT = re.compile(r"chore\(release\): (v\d+\.\d+\.\d+)(?: \(#\d+\))?")
 
 
@@ -37,7 +39,12 @@ def release_tag_of_subjects(subjects: list[str]) -> str | None:
 
 def _subject(repo: Path, revision: str) -> str | None:
     done = subprocess.run(
-        ["git", "log", "-1", "--format=%s", revision], cwd=repo, capture_output=True, text=True, check=False
+        ["git", "log", "-1", "--format=%s", revision],
+        cwd=repo,
+        capture_output=True,
+        text=True,
+        check=False,
+        env=environment_without_git(),
     )
     return done.stdout.strip() if done.returncode == 0 else None
 

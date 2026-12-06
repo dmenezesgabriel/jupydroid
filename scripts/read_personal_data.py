@@ -24,6 +24,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from git_environment import environment_without_git
+
 REPO = Path(__file__).resolve().parent.parent
 
 #: `this@Foo.bar` and `return@launch` are Kotlin labels, not addresses; the keyword lookahead drops them.
@@ -70,7 +72,10 @@ def scrub_rules(home: Path) -> list[str]:
 def tracked_texts(root: Path) -> dict[str, str]:
     """Contents of every tracked non-binary file under [root]."""
     listing = subprocess.run(
-        ["git", "-C", str(root), "ls-files", "-z"], capture_output=True, check=True
+        ["git", "-C", str(root), "ls-files", "-z"],
+        capture_output=True,
+        check=True,
+        env=environment_without_git(),
     ).stdout.decode()
     texts: dict[str, str] = {}
     for name in filter(None, listing.split("\0")):

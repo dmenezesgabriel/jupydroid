@@ -10,6 +10,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from git_environment import environment_without_git
 from remap_cited_shas import RemapReport, load_commit_map, main, remap_content, remap_tree
 
 #: Built from a prefix and a fill so each value is 40 hex without being written out.
@@ -78,7 +79,9 @@ class FixtureRepo:
         self._git("init", "-q", "-b", "main")
 
     def _git(self, *args: str) -> None:
-        subprocess.run(["git", "-C", str(self.root), *args], check=True, capture_output=True)
+        subprocess.run(
+            ["git", "-C", str(self.root), *args], check=True, capture_output=True, env=environment_without_git()
+        )
 
     def write(self, name: str, content: bytes) -> Path:
         path = self.root / name

@@ -36,6 +36,7 @@ import sys
 from pathlib import Path
 
 from check_device_secrets import TOKEN_CARRIERS, home_rule
+from git_environment import environment_without_git
 
 REPO = Path(__file__).resolve().parent.parent
 CLASS_NAMES = (
@@ -53,7 +54,14 @@ COMMIT_FORMAT = "--format=%x00%H"
 
 def _git_lines(root: Path, *args: str) -> list[str]:
     """Lines `git -C root args` printed; a failing git raises with its own stderr."""
-    done = subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, errors="replace", check=True)
+    done = subprocess.run(
+        ["git", "-C", str(root), *args],
+        capture_output=True,
+        text=True,
+        errors="replace",
+        check=True,
+        env=environment_without_git(),
+    )
     return done.stdout.splitlines()
 
 

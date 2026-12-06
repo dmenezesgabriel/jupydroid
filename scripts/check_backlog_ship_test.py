@@ -9,6 +9,7 @@ import unittest
 from pathlib import Path
 
 import check_backlog_ship as gate
+from git_environment import environment_without_git
 
 
 def _row(item_id: str, state: str) -> str:
@@ -26,6 +27,7 @@ def _git(repo: Path, *args: str) -> str:
         check=True,
         capture_output=True,
         text=True,
+        env=environment_without_git(),
     )
     return completed.stdout
 

@@ -28,7 +28,6 @@ Tests in rewrite_history_test.py.
 from __future__ import annotations
 
 import argparse
-import os
 import subprocess
 import sys
 import tempfile
@@ -36,6 +35,7 @@ from collections.abc import Callable, Iterator
 from pathlib import Path
 
 from check_device_secrets import LOCAL_LITERALS, TOKEN_CARRIERS, local_rules_from
+from git_environment import environment_without_git
 from read_personal_data import scrub_rules
 
 REPO = Path(__file__).resolve().parent.parent
@@ -46,18 +46,9 @@ IDENTITY = "Gabriel Menezes <50274255+dmenezesgabriel@users.noreply.github.com>"
 Runner = Callable[[list[str], Path], None]
 
 
-def _environment_without_git() -> dict[str, str]:
-    """The caller's environment minus every `GIT_*` variable.
-
-    A pre-commit hook run from a linked worktree exports `GIT_DIR`, which outranks `git -C` and `cwd=`: a
-    `git filter-repo` started from a test then rewrote the shared repository instead of its fixture.
-    """
-    return {name: value for name, value in os.environ.items() if not name.startswith("GIT_")}
-
-
 def run_in(argv: list[str], cwd: Path) -> None:
     """Run [argv] in [cwd]; a non-zero exit raises, since a half-rewritten history is worse than none."""
-    subprocess.run(argv, cwd=cwd, check=True, env=_environment_without_git())
+    subprocess.run(argv, cwd=cwd, check=True, env=environment_without_git())
 
 
 def _git_lines(root: Path, *args: str) -> list[str]:
@@ -68,7 +59,7 @@ def _git_lines(root: Path, *args: str) -> list[str]:
         text=True,
         errors="replace",
         check=True,
-        env=_environment_without_git(),
+        env=environment_without_git(),
     )
     return done.stdout.splitlines()
 

@@ -14,6 +14,7 @@ import tempfile
 import unittest
 
 from check_device_secrets import home_rule, local_rules_from, main, offences_in
+from git_environment import environment_without_git
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 
@@ -206,7 +207,12 @@ class ThisRepositoryTest(unittest.TestCase):
 
     def test_nothing_tracked_leaks(self) -> None:
         tracked = subprocess.run(
-            ["git", "ls-files"], cwd=REPO, capture_output=True, text=True, check=True
+            ["git", "ls-files"],
+            cwd=REPO,
+            capture_output=True,
+            text=True,
+            check=True,
+            env=environment_without_git(),
         ).stdout.splitlines()
         self.assertEqual(0, main(tracked, REPO))
 

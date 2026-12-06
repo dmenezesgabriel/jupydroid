@@ -14,6 +14,7 @@ from unittest import mock
 
 from check_device_secrets import TOKEN_CARRIERS
 from check_device_secrets_test import CARRIER_CASES
+from git_environment import environment_without_git
 from read_history_markers import count_markers
 from rewrite_history import (
     IDENTITY,
@@ -32,7 +33,7 @@ IDENTITY_FOR_TEST = "Ana <1+ana@users.noreply.example.org>"
 TOKEN_LINE = "--IdentityProvider.token=" + "a1" * 24
 #: `git commit` exports GIT_AUTHOR_* to its pre-commit hook, and inside the hook those override the fixture's
 #: `user.email`: the real address would sign the fixture's commits and this suite would count it.
-_ENV_WITHOUT_GIT = {name: value for name, value in os.environ.items() if not name.startswith("GIT_")}
+_ENV_WITHOUT_GIT = environment_without_git()
 CARRIER_RULES = [carrier_rule(carrier.pattern.pattern) for carrier in TOKEN_CARRIERS]
 
 
