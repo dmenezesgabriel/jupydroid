@@ -85,6 +85,10 @@ class SpaceRuntime(
     //     *capture* escape, `files = !ls`.
     // The resolved pick, the same value the server's `shell_command` is given.
     "SHELL" to terminalShell.path,
+    // An interactive `sh` reads `ENV` for exactly its own startup - a login `~/.profile` is never
+    // one here - and that file follows `cd` into a project's environment. zsh's half is the drop-in
+    // `/etc/zsh/zshrc.d/` this names, which Alpine's own zshrc sources; no shell's rc is edited.
+    "ENV" to "/${JupydroidProjectEnv.HOOK_PATH}",
     // pkgs/bin first, so a user's console script shadows the shipped one - the precedence
     // ~/.local/bin takes over /usr/bin on a desktop. gnu-bin trails it: the bridge's wrappers
     // (SpaceDirs.gnuBin) answer for pkgs-gnu/bin's scripts under the glibc kernel env, and a
