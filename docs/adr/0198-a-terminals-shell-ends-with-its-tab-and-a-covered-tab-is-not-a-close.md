@@ -73,12 +73,23 @@ JupyterLab's option.
 - A covered tab still answers: the demo runs a command in the shell, covers its tab with the file
   that command wrote, returns, runs another command, and both commands' output and their workspace
   files are there.
-- The ten-tab series was re-run against this build (`scripts/footprint-long-session-driver.sh`,
-  one cycle, transcripts skipped): after ten closes the panel's terminal list is empty, the Java
-  heap reads 13,292 kB against the workspace's 15,320, native heap 8,984 against 7,564, and the
-  local binder count stays at 64 against 28 before the tabs opened. The shell and the object
-  graph are what this decision returns; the binder nodes and the small native residue are the
-  platform's, which is why the item's row no longer claims PSS back to the baseline.
+- The ten-tab series was run four times each way against this build
+  (`scripts/footprint-long-session-driver.sh`, one cycle a run, transcripts skipped), the same
+  states every time: ten terminal tabs left the local binder count 18 → 53, 22 → 63, 30 → 71 and
+  24 → 61, ten file-editor tabs 30 → 41, 26 → 53, 22 → 46 and 30 → 55, and both kinds left the
+  native heap 0.3-2.5 MB above the workspace's while the Java heap came back at or below it in
+  seven runs of eight. The panel's terminal list is empty after the terminal closes.
+- The nodes are the keyboard's, not the shell's. A heap dump at the same closed state
+  (`scripts/read_hprof_binders.py`) holds 96 binder objects after the terminal series against 83
+  after the file one, and the difference is the IME's and assist's own: `AssistStructure$SendChannel`
+  at 21 against 11, `RemoteInputConnectionImpl` at 12 against 10 and accessibility connections at
+  4 against 6, with `android.os.Binder` at 10 and `android.os.BinderProxy` at 52 in both. Those
+  follow a field taking focus - ten tabs that take the keyboard once read 11, a terminal's two
+  focuses a tab read 21 - and a terminal tab takes two because its field focuses as the tab
+  composes and again as a neighbour's close reveals it, where a file tab's focuses only when it is
+  tapped. The shell and the object graph are what this decision returns; the nodes beside them are
+  the platform's IME connection, which is why the item's row no longer claims PSS back to the
+  baseline.
 - A new shell host must hand its ViewModel the application scope. The parameter is required so a
   screen cannot silently keep the lifetime bug.
 - A closed tab's output is gone. That is the same trade VS Code, IntelliJ and Termux make, and the
