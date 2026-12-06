@@ -1,0 +1,23 @@
+appId: com.jupydroid.app
+---
+# Stops with the 300-line stream's windowed head on screen: the "270 lines hidden" row is the
+# window's own label a screen reader announces. Opened by `scripts/notebook-window-reach-driver.sh`,
+# which seeds `.maestro/fixtures/footprint-notebook.ipynb`.
+- launchApp
+- runFlow: open-base-space.yaml
+- scrollUntilVisible:
+    element:
+      text: "Footprint Notebook.ipynb"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Footprint Notebook.ipynb"
+- extendedWaitUntil:
+    visible: "Footprint notebook"
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      text: "270 lines hidden"
+    direction: DOWN
+    timeout: 30000
+- assertVisible: "270 lines hidden"
+- takeScreenshot: 01-the-windowed-stream
