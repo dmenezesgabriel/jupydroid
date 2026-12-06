@@ -2,6 +2,43 @@
 
 <!-- version list -->
 
+## v0.9.0 (2026-12-06)
+
+### Bug Fixes
+
+- **detekt**: Every named declaration the source writes is abbreviation-checked
+  ([`df01958`](https://github.com/dmenezesgabriel/jupydroid/commit/df0195822202cf8a438440e047747576115eaa8b))
+
+- **editor**: A frame that asks nothing keeps the text the next one diffs
+  ([`62b8792`](https://github.com/dmenezesgabriel/jupydroid/commit/62b87928165aeb806613ed5d777745ccc0a7e913))
+
+- **editor**: A history walk a reset interrupts writes nothing
+  ([`22e128a`](https://github.com/dmenezesgabriel/jupydroid/commit/22e128ad122ce89ce42bd45dbadf2b72cc70515b))
+
+- **editor**: A history walk's reset and its cell write are one step
+  ([`7c81307`](https://github.com/dmenezesgabriel/jupydroid/commit/7c813076adb68d88956186416b5f3fed3eab8891))
+
+- **explorer**: A renamed document marks its row without a navigation
+  ([`8358493`](https://github.com/dmenezesgabriel/jupydroid/commit/83584930a9ceee7628fb7e66bac21ff316a2627d))
+
+- **shell**: A rail pick swaps the panel the side area draws
+  ([`f85ee3e`](https://github.com/dmenezesgabriel/jupydroid/commit/f85ee3e0457229fd61ee86c176ea593241b881d3))
+
+- **space**: A start returns once the server answers, not when its port file appears
+  ([`1110c6d`](https://github.com/dmenezesgabriel/jupydroid/commit/1110c6d322902b07c5763eee4ddcf018df45e018))
+
+- **space**: Installed Spaces take the rootfs that carries the fixed busybox
+  ([`740c99b`](https://github.com/dmenezesgabriel/jupydroid/commit/740c99b275154a455f45626788ccfb363bb7966e))
+
+### Features
+
+- **space**: A Space's processes name the kernel its notebooks start
+  ([`0b640cf`](https://github.com/dmenezesgabriel/jupydroid/commit/0b640cff21236ff5e5105d8bf67c5a86776abe38))
+
+- **space**: A terminal installs packages for the Space's kernel
+  ([`40280dd`](https://github.com/dmenezesgabriel/jupydroid/commit/40280ddbd63cbaedc92793704fa46fe17cbc4c2e))
+
+
 ## v0.8.1 (2026-12-02)
 
 ### Bug Fixes
