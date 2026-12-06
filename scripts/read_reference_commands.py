@@ -38,6 +38,8 @@ import subprocess
 from collections.abc import Iterator
 from pathlib import Path
 
+from git_environment import environment_without_git
+
 REPO = Path(__file__).resolve().parent.parent
 
 #: Where the clones live. Gitignored, so every function that reads it says what to do when it is absent.
@@ -132,7 +134,13 @@ def clone_head(clone: Path) -> str | None:
     A count measured against a different revision is a different count, so the report prints this
     beside every number instead of trusting the pin.
     """
-    found = subprocess.run(["git", "-C", str(clone), "rev-parse", "HEAD"], capture_output=True, text=True, check=False)
+    found = subprocess.run(
+        ["git", "-C", str(clone), "rev-parse", "HEAD"],
+        capture_output=True,
+        text=True,
+        check=False,
+        env=environment_without_git(),
+    )
     return found.stdout.strip() or None
 
 

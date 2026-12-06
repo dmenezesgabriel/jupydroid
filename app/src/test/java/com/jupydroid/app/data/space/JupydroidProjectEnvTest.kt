@@ -30,8 +30,11 @@ class JupydroidProjectEnvTest {
     assertEquals(SH_HOOK, hook.readText())
     val dropIn = File(spaceDir, "etc/zsh/zshrc.d/jupydroid-project-env.zsh")
     assertEquals(ZSH_DROP_IN, dropIn.readText())
+    val notice = File(spaceDir, "usr/local/share/jupydroid/pip-hint.sh")
+    assertEquals(PIP_HINT, notice.readText())
     assertEquals(READABLE_MODE, Files.getPosixFilePermissions(hook.toPath()))
     assertEquals(READABLE_MODE, Files.getPosixFilePermissions(dropIn.toPath()))
+    assertEquals(READABLE_MODE, Files.getPosixFilePermissions(notice.toPath()))
   }
 
   @Test
@@ -65,9 +68,11 @@ class JupydroidProjectEnvTest {
   private companion object {
     const val SH_HOOK = "#!/bin/sh\necho hi\n"
     const val ZSH_DROP_IN = ". /usr/local/share/jupydroid/project-env.sh\n"
+    const val PIP_HINT = "#!/bin/sh\npip() { :; }\n"
     val ASSETS = mapOf(
       "space-tools/project-env.sh" to SH_HOOK,
       "space-tools/project-env.zsh" to ZSH_DROP_IN,
+      "space-tools/pip-hint.sh" to PIP_HINT,
     )
 
     private fun asset(path: String): InputStream {

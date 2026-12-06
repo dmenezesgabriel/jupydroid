@@ -34,6 +34,8 @@ from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 
+from git_environment import environment_without_git
+
 REPO = Path(__file__).resolve().parent.parent
 DEFAULT_COMMIT_MAP = REPO / ".git" / "filter-repo" / "commit-map"
 #: `git filter-repo` skips a blob with a NUL in its first 8 KiB (`git_filter_repo.py`, `_tweak_blob`); so does this.
@@ -111,7 +113,12 @@ def remap_content(content: bytes, commits: CommitMap) -> tuple[bytes, int]:
 
 def tracked_files(root: Path) -> list[Path]:
     """Every file `git ls-files` lists under [root], as absolute paths."""
-    done = subprocess.run(["git", "-C", str(root), "ls-files", "-z"], capture_output=True, check=True)
+    done = subprocess.run(
+        ["git", "-C", str(root), "ls-files", "-z"],
+        capture_output=True,
+        check=True,
+        env=environment_without_git(),
+    )
     return [root / name.decode() for name in done.stdout.split(b"\0") if name]
 
 

@@ -15,6 +15,13 @@
 
 # `ENV` is read by an interactive shell alone; the drop-in is sourced for interactive zsh alone.
 # A non-interactive shell still gets the functions, but no hook is installed and nothing runs.
+# The bare-pip notice ships beside this hook and is sourced with it; a Space whose APK predates
+# it has no file and simply gets no notice.
+if [ -r /usr/local/share/jupydroid/pip-hint.sh ]; then
+  # shellcheck disable=SC1091 # installed beside this hook at Space start
+  . /usr/local/share/jupydroid/pip-hint.sh
+fi
+
 case $- in
   *i*) __jupydroid_project_interactive=1 ;;
   *) __jupydroid_project_interactive= ;;
@@ -24,6 +31,7 @@ __jupydroid_project_environment=
 __jupydroid_project_mirror=
 __jupydroid_project_old_path=
 __jupydroid_project_old_prompt=
+__jupydroid_project_old_virtual_env=
 
 __jupydroid_project_refresh() {
   if [ "${JUPYDROID_PROJECT_ENV:-1}" = "0" ]; then
@@ -48,6 +56,9 @@ __jupydroid_project_refresh() {
   __jupydroid_project_old_path=$PATH
   PATH=$__jupydroid_project_mirror:$PATH
   __jupydroid_project_environment=$venv
+  __jupydroid_project_old_virtual_env=${VIRTUAL_ENV:-}
+  VIRTUAL_ENV=$venv
+  export VIRTUAL_ENV
   project=${venv%/.venv}
   __jupydroid_project_mark "(${project##*/}) "
 }
@@ -59,6 +70,12 @@ __jupydroid_project_leave() {
     *) PATH=$__jupydroid_project_old_path ;;
   esac
   __jupydroid_project_unmark
+  if [ -n "${__jupydroid_project_old_virtual_env:-}" ]; then
+    VIRTUAL_ENV=$__jupydroid_project_old_virtual_env
+    export VIRTUAL_ENV
+  else
+    unset VIRTUAL_ENV
+  fi
   __jupydroid_project_environment=
   __jupydroid_project_mirror=
 }

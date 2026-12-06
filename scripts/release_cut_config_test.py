@@ -16,6 +16,7 @@ import tomllib
 import unittest
 from pathlib import Path
 
+from git_environment import environment_without_git
 from pending_release import pending_release
 from release_version import parse_release_tag
 
@@ -36,7 +37,14 @@ class ScratchRepo:
         self.commit("chore: scaffold")
 
     def git(self, *args: str) -> str:
-        done = subprocess.run(["git", *args], cwd=self.directory, check=True, capture_output=True, text=True)
+        done = subprocess.run(
+            ["git", *args],
+            cwd=self.directory,
+            check=True,
+            capture_output=True,
+            text=True,
+            env=environment_without_git(),
+        )
         return done.stdout
 
     def commit(self, subject: str) -> None:

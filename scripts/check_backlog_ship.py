@@ -23,6 +23,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from check_markdown_links import tracked_files
+from git_environment import environment_without_git
 
 ROOT = Path(__file__).resolve().parent.parent
 BACKLOG_REL = "docs/backlog.md"
@@ -106,6 +107,7 @@ def dangling_prd_problems(rows: Iterable[BacklogRow], tracked: Iterable[str]) ->
 def _git_output(root: Path, *arguments: str) -> str | None:
     completed = subprocess.run(
         ["git", "-C", str(root), *arguments],
+        env=environment_without_git(),
         capture_output=True,
         text=True,
         check=False,

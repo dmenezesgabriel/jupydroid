@@ -32,6 +32,8 @@ import re
 import subprocess
 import sys
 
+from git_environment import environment_without_git
+
 FENCED_BLOCK = re.compile(r"^(```|~~~).*?^\1", re.S | re.M)
 INLINE_CODE = re.compile(r"`[^`\n]*`")
 #: `<!-- … -->` renders nothing, so what it holds is an example like a code span's.
@@ -51,7 +53,14 @@ ADDRESS = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:")
 
 def tracked_files(root: pathlib.Path) -> frozenset[str]:
     """Every path git tracks under `root`, relative to it and with `/` separators."""
-    listing = subprocess.run(["git", "ls-files", "-z"], cwd=root, capture_output=True, text=True, check=True)
+    listing = subprocess.run(
+        ["git", "ls-files", "-z"],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        check=True,
+        env=environment_without_git(),
+    )
     return frozenset(name for name in listing.stdout.split("\0") if name)
 
 

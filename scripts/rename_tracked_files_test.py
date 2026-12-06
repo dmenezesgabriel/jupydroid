@@ -11,6 +11,7 @@ import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
 
+from git_environment import environment_without_git
 from rename_tracked_files import (
     apply_mapping,
     check_mapping,
@@ -137,7 +138,13 @@ class FixtureRepo:
         self.git("config", "user.name", "T")
 
     def git(self, *args: str) -> str:
-        done = subprocess.run(["git", "-C", str(self.root), *args], check=True, capture_output=True, text=True)
+        done = subprocess.run(
+            ["git", "-C", str(self.root), *args],
+            check=True,
+            capture_output=True,
+            text=True,
+            env=environment_without_git(),
+        )
         return done.stdout
 
     def add(self, files: dict[str, bytes]) -> None:

@@ -8,6 +8,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from git_environment import environment_without_git
 from read_history_markers import CLASS_NAMES, count_markers, main, report
 
 HOME = Path("/home/ana")
@@ -25,7 +26,9 @@ class FixtureRepo:
         self._git("config", "user.name", "T")
 
     def _git(self, *args: str) -> None:
-        subprocess.run(["git", "-C", str(self.root), *args], check=True, capture_output=True)
+        subprocess.run(
+            ["git", "-C", str(self.root), *args], check=True, capture_output=True, env=environment_without_git()
+        )
 
     def commit(self, files: dict[str, str], message: str = "add files") -> None:
         for name, text in files.items():
