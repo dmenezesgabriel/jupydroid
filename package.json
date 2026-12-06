@@ -20,7 +20,7 @@
     "@commitlint/cli": "21.3.0",
     "@commitlint/config-conventional": "21.3.0",
     "@commitlint/cz-commitlint": "21.3.0",
-    "@types/node": "24.19.2",
+    "@types/node": "24.19.4",
     "commitizen": "4.3.2",
     "inquirer": "12.11.1",
     "typescript": "7.0.2"
