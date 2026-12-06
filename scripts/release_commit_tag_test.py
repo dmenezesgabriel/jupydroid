@@ -15,6 +15,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager, redirect_stderr, redirect_stdout
 from pathlib import Path
 
+from git_environment import environment_without_git
 from release_commit_tag import main, release_tag_of_merge, release_tag_of_subjects
 from workflow_reader import load_workflow, steps_of
 
@@ -29,6 +30,7 @@ def git(repo: Path, *arguments: str) -> str:
         check=True,
         capture_output=True,
         text=True,
+        env=environment_without_git(),
     )
     return done.stdout.strip()
 
