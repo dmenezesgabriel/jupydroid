@@ -25,7 +25,7 @@ class TerminalPaneViewModelClipboardTest {
   @Test
   fun anOsc52PayloadAProgramPrintsComesOutAsAClipboardCopy() = runTest {
     val gateway = RecordingGateway()
-    val viewModel = TerminalPaneViewModel(TerminalSession("1"), gateway)
+    val viewModel = TerminalPaneViewModel(TerminalSession("1"), gateway, applicationScope = this)
     attachOn(viewModel)
     advanceUntilIdle()
 
@@ -39,7 +39,7 @@ class TerminalPaneViewModelClipboardTest {
   @Test
   fun aPasteUnderBracketedPasteReachesTheShellWrappedAndInOrder() = runTest {
     val gateway = RecordingGateway()
-    val viewModel = TerminalPaneViewModel(TerminalSession("1"), gateway)
+    val viewModel = TerminalPaneViewModel(TerminalSession("1"), gateway, applicationScope = this)
     attachOn(viewModel)
     advanceUntilIdle()
     gateway.push(TerminalEvent.Output("$ESC[?2004h"))

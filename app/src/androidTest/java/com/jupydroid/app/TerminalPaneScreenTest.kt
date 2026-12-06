@@ -2,6 +2,7 @@ package com.jupydroid.app
 
 import android.content.pm.ActivityInfo
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -20,11 +21,14 @@ import androidx.core.graphics.Insets
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jupydroid.app.data.fake.FakeTerminalGateway
+import com.jupydroid.app.domain.port.TerminalGateway
+import com.jupydroid.app.domain.port.TerminalSession
 import com.jupydroid.app.terminal.CellStyle
 import com.jupydroid.app.terminal.TerminalPalette
 import com.jupydroid.app.theme.JupydroidTheme
 import com.jupydroid.app.ui.setThemedContent
 import com.jupydroid.app.ui.terminal.TERMINAL_INPUT_TAG
+import com.jupydroid.app.ui.terminal.TerminalEmulatorSpec
 import com.jupydroid.app.ui.terminal.TerminalPaneScreen
 import com.jupydroid.app.ui.terminal.TerminalPaneViewModel
 import com.jupydroid.app.ui.terminal.terminalCellMetrics
@@ -55,7 +59,7 @@ class TerminalPaneScreenTest {
   fun theTerminalShrinksByRoughlyOneKeyboardsWorthOfRowsNotTwo() {
     val gateway = FakeTerminalGateway()
     val session = runBlocking { gateway.open() }
-    val viewModel = TerminalPaneViewModel(session, gateway)
+    val viewModel = TerminalPaneViewModel(session, gateway, applicationScope = testApplicationScope)
     var cell by mutableStateOf<Size?>(null)
 
     // Pinned rather than left to whatever the physical device was last rotated to - the tablet's
@@ -75,7 +79,12 @@ class TerminalPaneScreenTest {
     compose.setThemedContent {
       DeviceConfigurationOverride(DeviceConfigurationOverride.WindowInsets(imeInsets(imePixels))) {
         cell = terminalCellMetrics()
-        TerminalPaneScreen(session = session, terminalGateway = gateway, viewModel = viewModel)
+        TerminalPaneScreen(
+          session = session,
+          terminalGateway = gateway,
+          applicationScope = testApplicationScope,
+          viewModel = viewModel,
+        )
       }
     }
     val rowsWithoutIme = settledRows(viewModel)
@@ -109,13 +118,9 @@ class TerminalPaneScreenTest {
   fun aRetainedTerminalRedrawsInTheNewThemesPalette() {
     val gateway = FakeTerminalGateway()
     val session = runBlocking { gateway.open() }
-    val viewModel = TerminalPaneViewModel(session, gateway, palette = TerminalPalette.VS_CODE_LIGHT)
+    val viewModel = lightViewModel(session, gateway)
     var dark by mutableStateOf(false)
-    compose.setContent {
-      JupydroidTheme(darkTheme = dark) {
-        TerminalPaneScreen(session = session, terminalGateway = gateway, viewModel = viewModel)
-      }
-    }
+    compose.setContent { TerminalInTheme(dark, viewModel, session, gateway) }
     compose.waitForIdle()
 
     dark = true
@@ -128,6 +133,28 @@ class TerminalPaneScreenTest {
     val y = with(compose.density) { terminal.top.roundToPx() } + 2
     val pixels = compose.onRoot().captureToImage().toPixelMap()
     assertEquals(TerminalPalette.VS_CODE_DARK.at(CellStyle.COLOR_INDEX_BACKGROUND), pixels[x, y].toArgb())
+  }
+
+  /** Built light and passed in, the way a ViewModel the activity's relaunch retained is. */
+  private fun lightViewModel(session: TerminalSession, gateway: TerminalGateway): TerminalPaneViewModel =
+    TerminalPaneViewModel(
+      session,
+      gateway,
+      spec = TerminalEmulatorSpec(palette = TerminalPalette.VS_CODE_LIGHT),
+      applicationScope = testApplicationScope,
+    )
+
+  /** The theme the case turns from light to dark, around the one screen it built light. */
+  @Composable
+  private fun TerminalInTheme(
+    dark: Boolean,
+    viewModel: TerminalPaneViewModel,
+    session: TerminalSession,
+    gateway: TerminalGateway,
+  ) {
+    JupydroidTheme(darkTheme = dark) {
+      TerminalPaneScreen(session, gateway, applicationScope = testApplicationScope, viewModel = viewModel)
+    }
   }
 
   /**

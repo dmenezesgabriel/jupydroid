@@ -43,7 +43,13 @@ class TerminalPaneViewModelTest {
   @Test
   fun threadsTheGivenPaletteIntoTheEmulator() = runTest {
     val gateway = FakeTerminalGateway()
-    val viewModel = TerminalPaneViewModel(gateway.open(), gateway, palette = TerminalPalette.VS_CODE_LIGHT)
+    val viewModel =
+      TerminalPaneViewModel(
+        gateway.open(),
+        gateway,
+        spec = TerminalEmulatorSpec(palette = TerminalPalette.VS_CODE_LIGHT),
+        applicationScope = this,
+      )
 
     assertEquals(
       TerminalPalette.VS_CODE_LIGHT.at(CellStyle.COLOR_INDEX_BACKGROUND),
@@ -59,7 +65,7 @@ class TerminalPaneViewModelTest {
   @Test
   fun becomesReadyOnceTheGatewaySignalsIt() = runTest {
     val gateway = FakeTerminalGateway()
-    val viewModel = TerminalPaneViewModel(gateway.open(), gateway)
+    val viewModel = TerminalPaneViewModel(gateway.open(), gateway, applicationScope = this)
     attachOn(viewModel)
 
     advanceUntilIdle()
@@ -71,7 +77,7 @@ class TerminalPaneViewModelTest {
   @Test
   fun typedTextIsSentAndComesBackOntoTheScreen() = runTest {
     val gateway = FakeTerminalGateway()
-    val viewModel = TerminalPaneViewModel(gateway.open(), gateway)
+    val viewModel = TerminalPaneViewModel(gateway.open(), gateway, applicationScope = this)
     attachOn(viewModel)
     advanceUntilIdle()
 
@@ -93,7 +99,7 @@ class TerminalPaneViewModelTest {
   fun theEmulatorsOwnRepliesAreSentBackToTheShell() = runTest {
     val gateway = RecordingGateway()
     val session = TerminalSession("1")
-    val viewModel = TerminalPaneViewModel(session, gateway)
+    val viewModel = TerminalPaneViewModel(session, gateway, applicationScope = this)
     attachOn(viewModel)
     advanceUntilIdle()
 
@@ -109,7 +115,7 @@ class TerminalPaneViewModelTest {
   fun endingTheTerminalSurfacesItsReason() = runTest {
     val gateway = FakeTerminalGateway()
     val session = gateway.open()
-    val viewModel = TerminalPaneViewModel(session, gateway)
+    val viewModel = TerminalPaneViewModel(session, gateway, applicationScope = this)
     attachOn(viewModel)
     advanceUntilIdle()
 
@@ -129,7 +135,7 @@ class TerminalPaneViewModelTest {
   @Test
   fun cancellingAttachsJobStopsTheCollection() = runTest {
     val gateway = RecordingGateway()
-    val viewModel = TerminalPaneViewModel(TerminalSession("1"), gateway)
+    val viewModel = TerminalPaneViewModel(TerminalSession("1"), gateway, applicationScope = this)
     val job = attachOn(viewModel)
     advanceUntilIdle()
 
@@ -149,7 +155,7 @@ class TerminalPaneViewModelTest {
   @Test
   fun reattachingAfterACancelCollectsFreshEvents() = runTest {
     val gateway = RecordingGateway()
-    val viewModel = TerminalPaneViewModel(TerminalSession("1"), gateway)
+    val viewModel = TerminalPaneViewModel(TerminalSession("1"), gateway, applicationScope = this)
     attachOn(viewModel).also { advanceUntilIdle() }.cancel()
 
     attachOn(viewModel)
@@ -176,7 +182,7 @@ class TerminalPaneViewModelTest {
   @Test
   fun reattachingClearsPriorContentBeforeTheReplay() = runTest {
     val gateway = RecordingGateway()
-    val viewModel = TerminalPaneViewModel(TerminalSession("1"), gateway)
+    val viewModel = TerminalPaneViewModel(TerminalSession("1"), gateway, applicationScope = this)
     // Cancelled before the re-attach below, matching real usage - exactly one collector of
     // `terminalGateway.attach` is ever active - and not merely left to leak: two live collectors
     // on the same flow would double-apply the second push regardless of this fix.
@@ -208,7 +214,7 @@ class TerminalPaneViewModelTest {
   @Test
   fun resizeUpdatesTheEmulatorAndWritesTheGatewaysSetSize() = runTest {
     val gateway = RecordingGateway()
-    val viewModel = TerminalPaneViewModel(TerminalSession("1"), gateway)
+    val viewModel = TerminalPaneViewModel(TerminalSession("1"), gateway, applicationScope = this)
     advanceUntilIdle()
 
     viewModel.resize(IntSize(80, 24), cellWidthPixels = 10, cellHeightPixels = 20)
@@ -226,7 +232,7 @@ class TerminalPaneViewModelTest {
   @Test
   fun resizeIsANoOpWhenTheGridSizeIsUnchanged() = runTest {
     val gateway = RecordingGateway()
-    val viewModel = TerminalPaneViewModel(TerminalSession("1"), gateway)
+    val viewModel = TerminalPaneViewModel(TerminalSession("1"), gateway, applicationScope = this)
     advanceUntilIdle()
 
     viewModel.resize(IntSize(80, 24), cellWidthPixels = 10, cellHeightPixels = 20)
@@ -239,7 +245,7 @@ class TerminalPaneViewModelTest {
   @Test
   fun resizeWritesAgainWhenTheGridSizeActuallyChanges() = runTest {
     val gateway = RecordingGateway()
-    val viewModel = TerminalPaneViewModel(TerminalSession("1"), gateway)
+    val viewModel = TerminalPaneViewModel(TerminalSession("1"), gateway, applicationScope = this)
     advanceUntilIdle()
 
     viewModel.resize(IntSize(80, 24), cellWidthPixels = 10, cellHeightPixels = 20)
@@ -257,7 +263,7 @@ class TerminalPaneViewModelTest {
   @Test
   fun resizeBumpsRedrawSoTheCanvasPicksUpTheNewGrid() = runTest {
     val gateway = RecordingGateway()
-    val viewModel = TerminalPaneViewModel(TerminalSession("1"), gateway)
+    val viewModel = TerminalPaneViewModel(TerminalSession("1"), gateway, applicationScope = this)
     advanceUntilIdle()
     val before = viewModel.uiState.value.redraw
 
@@ -269,7 +275,7 @@ class TerminalPaneViewModelTest {
   @Test
   fun resizeDoesNotBumpRedrawWhenTheGridSizeIsUnchanged() = runTest {
     val gateway = RecordingGateway()
-    val viewModel = TerminalPaneViewModel(TerminalSession("1"), gateway)
+    val viewModel = TerminalPaneViewModel(TerminalSession("1"), gateway, applicationScope = this)
     advanceUntilIdle()
     viewModel.resize(IntSize(80, 24), cellWidthPixels = 10, cellHeightPixels = 20)
     val afterFirst = viewModel.uiState.value.redraw
@@ -284,7 +290,7 @@ class TerminalPaneViewModelTest {
   @Test
   fun typingAfterATappedCtrlSendsTheControlByteNotTheLetter() = runTest {
     val gateway = RecordingGateway()
-    val viewModel = TerminalPaneViewModel(TerminalSession("1"), gateway)
+    val viewModel = TerminalPaneViewModel(TerminalSession("1"), gateway, applicationScope = this)
     advanceUntilIdle()
 
     viewModel.tapModifier(TerminalModifierKey.CTRL)
@@ -297,7 +303,7 @@ class TerminalPaneViewModelTest {
   @Test
   fun aTappedCtrlLatchClearsAfterOneCharacter() = runTest {
     val gateway = RecordingGateway()
-    val viewModel = TerminalPaneViewModel(TerminalSession("1"), gateway)
+    val viewModel = TerminalPaneViewModel(TerminalSession("1"), gateway, applicationScope = this)
     advanceUntilIdle()
 
     viewModel.tapModifier(TerminalModifierKey.CTRL)
@@ -311,7 +317,7 @@ class TerminalPaneViewModelTest {
   @Test
   fun aLongPressedCtrlLatchConvertsEveryTypedCharacterUntilToggledOff() = runTest {
     val gateway = RecordingGateway()
-    val viewModel = TerminalPaneViewModel(TerminalSession("1"), gateway)
+    val viewModel = TerminalPaneViewModel(TerminalSession("1"), gateway, applicationScope = this)
     advanceUntilIdle()
 
     viewModel.longPressModifier(TerminalModifierKey.CTRL)
@@ -325,7 +331,7 @@ class TerminalPaneViewModelTest {
   @Test
   fun aTappedAltPrefixesTheNextCharacterWithEscape() = runTest {
     val gateway = RecordingGateway()
-    val viewModel = TerminalPaneViewModel(TerminalSession("1"), gateway)
+    val viewModel = TerminalPaneViewModel(TerminalSession("1"), gateway, applicationScope = this)
     advanceUntilIdle()
 
     viewModel.tapModifier(TerminalModifierKey.ALT)
@@ -338,7 +344,7 @@ class TerminalPaneViewModelTest {
   @Test
   fun theUiStateExposesTheCurrentLatches() = runTest {
     val gateway = RecordingGateway()
-    val viewModel = TerminalPaneViewModel(TerminalSession("1"), gateway)
+    val viewModel = TerminalPaneViewModel(TerminalSession("1"), gateway, applicationScope = this)
     advanceUntilIdle()
 
     viewModel.tapModifier(TerminalModifierKey.CTRL)
@@ -349,7 +355,7 @@ class TerminalPaneViewModelTest {
   @Test
   fun aTapOnAnActiveLatchDisarmsItWithoutTouchingTheNextCharacter() = runTest {
     val gateway = RecordingGateway()
-    val viewModel = TerminalPaneViewModel(TerminalSession("1"), gateway)
+    val viewModel = TerminalPaneViewModel(TerminalSession("1"), gateway, applicationScope = this)
     advanceUntilIdle()
 
     viewModel.tapModifier(TerminalModifierKey.CTRL)
@@ -367,7 +373,12 @@ class TerminalPaneViewModelTest {
   fun theUiStateExposesTheStoredFontSize() = runTest {
     val settings = FakeTerminalSettingsRepository(TerminalSettings(fontSizeSp = 20))
     val viewModel =
-      TerminalPaneViewModel(TerminalSession("1"), RecordingGateway(), terminalSettingsRepository = settings)
+      TerminalPaneViewModel(
+        TerminalSession("1"),
+        RecordingGateway(),
+        terminalSettingsRepository = settings,
+        applicationScope = this,
+      )
 
     advanceUntilIdle()
 
@@ -378,7 +389,12 @@ class TerminalPaneViewModelTest {
   fun increaseFontSizeStepsUpAndPersists() = runTest {
     val settings = FakeTerminalSettingsRepository(TerminalSettings(fontSizeSp = 20))
     val viewModel =
-      TerminalPaneViewModel(TerminalSession("1"), RecordingGateway(), terminalSettingsRepository = settings)
+      TerminalPaneViewModel(
+        TerminalSession("1"),
+        RecordingGateway(),
+        terminalSettingsRepository = settings,
+        applicationScope = this,
+      )
     advanceUntilIdle()
 
     viewModel.changeFontSize(TerminalFontSize.STEP)
@@ -392,7 +408,12 @@ class TerminalPaneViewModelTest {
   fun decreaseFontSizeStepsDownAndPersists() = runTest {
     val settings = FakeTerminalSettingsRepository(TerminalSettings(fontSizeSp = 20))
     val viewModel =
-      TerminalPaneViewModel(TerminalSession("1"), RecordingGateway(), terminalSettingsRepository = settings)
+      TerminalPaneViewModel(
+        TerminalSession("1"),
+        RecordingGateway(),
+        terminalSettingsRepository = settings,
+        applicationScope = this,
+      )
     advanceUntilIdle()
 
     viewModel.changeFontSize(-TerminalFontSize.STEP)
@@ -407,7 +428,12 @@ class TerminalPaneViewModelTest {
   fun increaseFontSizeStopsAtTheMaximum() = runTest {
     val settings = FakeTerminalSettingsRepository(TerminalSettings(fontSizeSp = TerminalFontSize.MAX))
     val viewModel =
-      TerminalPaneViewModel(TerminalSession("1"), RecordingGateway(), terminalSettingsRepository = settings)
+      TerminalPaneViewModel(
+        TerminalSession("1"),
+        RecordingGateway(),
+        terminalSettingsRepository = settings,
+        applicationScope = this,
+      )
     advanceUntilIdle()
 
     viewModel.changeFontSize(TerminalFontSize.STEP)
@@ -421,7 +447,12 @@ class TerminalPaneViewModelTest {
   fun decreaseFontSizeStopsAtTheMinimum() = runTest {
     val settings = FakeTerminalSettingsRepository(TerminalSettings(fontSizeSp = TerminalFontSize.MIN))
     val viewModel =
-      TerminalPaneViewModel(TerminalSession("1"), RecordingGateway(), terminalSettingsRepository = settings)
+      TerminalPaneViewModel(
+        TerminalSession("1"),
+        RecordingGateway(),
+        terminalSettingsRepository = settings,
+        applicationScope = this,
+      )
     advanceUntilIdle()
 
     viewModel.changeFontSize(-TerminalFontSize.STEP)
@@ -440,7 +471,7 @@ class TerminalPaneViewModelTest {
   @Test
   fun aKeystrokeOnAnEndedShellReachesNoSocket() = runTest {
     val gateway = RecordingGateway()
-    val viewModel = TerminalPaneViewModel(TerminalSession("1"), gateway)
+    val viewModel = TerminalPaneViewModel(TerminalSession("1"), gateway, applicationScope = this)
     attachOn(viewModel)
     advanceUntilIdle()
     viewModel.resize(IntSize(80, 24), 10, 20)
@@ -468,7 +499,7 @@ class TerminalPaneViewModelTest {
   fun typingOnAClosedShellDoesNotThrow() = runTest {
     val gateway = FakeTerminalGateway()
     val session = gateway.open()
-    val viewModel = TerminalPaneViewModel(session, gateway)
+    val viewModel = TerminalPaneViewModel(session, gateway, applicationScope = this)
     attachOn(viewModel)
     advanceUntilIdle()
 

@@ -36,7 +36,7 @@ class TerminalMarginTest {
 
   private val gateway = FakeTerminalGateway()
   private val session = runBlocking { gateway.open() }
-  private val viewModel = TerminalPaneViewModel(session, gateway)
+  private val viewModel = TerminalPaneViewModel(session, gateway, applicationScope = testApplicationScope)
   private var cell by mutableStateOf<Size?>(null)
 
   @Before
@@ -47,7 +47,12 @@ class TerminalMarginTest {
     compose.setContent {
       JupydroidTheme {
         cell = terminalCellMetrics()
-        TerminalPaneScreen(session = session, terminalGateway = gateway, viewModel = viewModel)
+        TerminalPaneScreen(
+          session = session,
+          terminalGateway = gateway,
+          applicationScope = testApplicationScope,
+          viewModel = viewModel,
+        )
       }
     }
   }

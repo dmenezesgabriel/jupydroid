@@ -228,7 +228,13 @@ class TerminalExtraKeysRowTest {
   private fun openTerminalScreenAtFontScale(scale: Float): RecordingTerminalGateway {
     val gateway = RecordingTerminalGateway()
     compose.setThemedContent {
-      AtFontScale(scale) { TerminalPaneScreen(session = TerminalSession("1"), terminalGateway = gateway) }
+      AtFontScale(scale) {
+        TerminalPaneScreen(
+          session = TerminalSession("1"),
+          terminalGateway = gateway,
+          applicationScope = testApplicationScope,
+        )
+      }
     }
     compose.waitUntil(TIMEOUT_MILLIS) { gateway.attached }
     return gateway
@@ -238,7 +244,11 @@ class TerminalExtraKeysRowTest {
   private fun openTerminalScreen(): RecordingTerminalGateway {
     val gateway = RecordingTerminalGateway()
     compose.setThemedContent {
-      TerminalPaneScreen(session = TerminalSession("1"), terminalGateway = gateway)
+      TerminalPaneScreen(
+        session = TerminalSession("1"),
+        terminalGateway = gateway,
+        applicationScope = testApplicationScope,
+      )
     }
     compose.waitUntil(TIMEOUT_MILLIS) { gateway.attached }
     return gateway
@@ -257,7 +267,11 @@ class TerminalExtraKeysRowTest {
     Row(modifier = Modifier.fillMaxSize()) {
       Box(modifier = Modifier.width(200.dp))
       Box(modifier = Modifier.weight(1f)) {
-        TerminalPaneScreen(session = TerminalSession("1"), terminalGateway = gateway)
+        TerminalPaneScreen(
+          session = TerminalSession("1"),
+          terminalGateway = gateway,
+          applicationScope = testApplicationScope,
+        )
       }
     }
   }

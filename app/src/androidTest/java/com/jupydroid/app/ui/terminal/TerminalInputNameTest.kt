@@ -6,6 +6,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jupydroid.app.data.fake.FakeTerminalGateway
+import com.jupydroid.app.testApplicationScope
 import com.jupydroid.app.theme.JupydroidTheme
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -28,7 +29,9 @@ class TerminalInputNameTest {
     val gateway = FakeTerminalGateway()
     val session = runBlocking { gateway.open() }
     compose.setContent {
-      JupydroidTheme { TerminalPaneScreen(session = session, terminalGateway = gateway) }
+      JupydroidTheme {
+        TerminalPaneScreen(session = session, terminalGateway = gateway, applicationScope = testApplicationScope)
+      }
     }
     compose.waitForIdle()
 

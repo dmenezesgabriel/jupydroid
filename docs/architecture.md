@@ -2389,14 +2389,18 @@ The profile holds no decode at 0.5 % (GAP-220), so no further windowing mechanis
 
     ANDROID_SERIAL=<serial> scripts/instrumented-suite-driver.sh com.jupydroid.app.ui.editor.EditorCellsWindowTest
 
-### GAP-222 — A long session keeps its memory, binders and shells after its tabs close
+### GAP-222 — A closed tab returns its shell, and the residue is the platform's high-water
 
-Ten terminal tabs open from a 105,529 kB workspace, cost about 1 MB each, and closing all ten
-leaves **+5,507 / +5,136 / +8,953 kB against the workspace baseline across three cycles**, with
-local binders up from 27–29 to 60–72. The Running panel still lists the shells after every tab is
-closed: the close is a detach, not a shutdown, and nothing disposes the per-tab state. Intellij's
-`Disposer` and vscode-jupyter's controller lifetimes are the references' shape; the repair ends the
-tab's shell and disposes its state, and the binder count returns to the baseline.
+Ten terminal tabs open from a 105,529 kB workspace, cost about 1 MB each, and closing all ten left
+**+5,507 / +5,136 / +8,953 kB against the workspace baseline across three cycles**, with local
+binders up from 27–29 to 60–72 — and the Running panel still listed the shells, because the close
+detached the socket without ending the pty. The same readings show the object graph was never the
+residue: the Java heap returns to (or below) the workspace baseline, so the entry's
+`ViewModelStore` was already cleared on pop. What stays is the platform's own: binder nodes and a
+small native-heap residue. A closed terminal tab now ends its shell (`TerminalPaneViewModel.onCleared` →
+`DELETE api/terminals/<name>` on the application scope), while a covered tab only detaches and the
+server replays it on return, so the panel holds no terminal once its tab is gone
+([ADR-0198](adr/0198-a-terminals-shell-ends-with-its-tab-and-a-covered-tab-is-not-a-close.md)).
 
 ### GAP-223 — The shipped APK is 74.5% assets and 24.4% unminified dex, and carries three non-arm64 ABIs
 
