@@ -72,6 +72,46 @@ class RootfsBaseTest(unittest.TestCase):
         self.assertEqual(1, len(pinned), f"expected `zlib=<version>` in the final stage's apk add, found {installs!r}")
         self.assertRegex(pinned[0], r"^zlib=\d[\w.]*-r\d+$")
 
+    def test_the_shipped_stage_pins_the_busybox_packages_at_one_exact_version(self) -> None:
+        # CVE-2026-140044 is fixed in busybox 1.37.0-r31, which the pinned base digest predates. The three
+        # subpackages are one source build, so a pin that lets them drift apart names a tree Alpine never
+        # produced; the same rule as zlib holds, because no advisory is waived.
+        packages = ("busybox", "busybox-binsh", "ssl_client")
+        installs = re.findall(r"apk add --no-cache[^\n\\]*(?:\\\n[^\n\\]*)*", final_stage_of(DOCKERFILE.read_text()))
+        pinned: dict[str, list[str]] = {package: [] for package in packages}
+        for line in installs:
+            for token in line.split():
+                for package in packages:
+                    if token.startswith(f"{package}="):
+                        pinned[package].append(token)
+        for package, tokens in pinned.items():
+            self.assertEqual(
+                1, len(tokens), f"expected `{package}=<version>` in the final stage's apk add, found {installs!r}"
+            )
+            self.assertRegex(tokens[0], rf"^{package}=\d[\w.]*-r\d+$")
+        versions = {tokens[0].split("=", 1)[1] for tokens in pinned.values()}
+        self.assertEqual(1, len(versions), f"the busybox subpackages are one build; found versions {versions!r}")
+
+
+class BusyboxSourceTest(unittest.TestCase):
+    def test_the_busybox_source_falls_back_to_alpines_mirror_under_one_checksum(self) -> None:
+        # On 2026-12-06 two grype runs on main failed before scanning: GitHub's runner timed out
+        # connecting to busybox.net (140.211.167.122) while the site answered elsewhere. Alpine's
+        # distfiles serves the byte-identical archive, so a second source changes no shipped byte
+        # as long as one pinned sha256 checks whichever source answered.
+        dockerfile = DOCKERFILE.read_text(encoding="utf-8")
+        sources = re.findall(r"https://\S+/busybox-1\.37\.0\.tar\.bz2", dockerfile)
+        self.assertEqual(
+            [
+                "https://busybox.net/downloads/busybox-1.37.0.tar.bz2",
+                "https://distfiles.alpinelinux.org/distfiles/v3.23/busybox-1.37.0.tar.bz2",
+            ],
+            sources,
+            f"expected busybox.net first and Alpine's distfiles second, found {sources!r}",
+        )
+        sums = set(re.findall(r"\b([0-9a-f]{64})\s+/tmp/busybox\.tar\.bz2", dockerfile))
+        self.assertEqual({"3311dff32e746499f4df0d5df04d7eb396382d7e108bb9250e7b519b837043a4"}, sums)
+
 
 class RootfsScanTest(unittest.TestCase):
     def test_grype_scans_the_image_built_from_the_dockerfile_and_not_the_bare_base(self) -> None:

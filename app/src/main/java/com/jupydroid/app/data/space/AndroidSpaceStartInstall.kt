@@ -33,6 +33,7 @@ internal fun installOnStartOf(context: Context, id: String): suspend () -> Unit 
     GnuPipConfig.ensure(spaceDir)
     SpaceKernelSpec.install(spaceDir)
     JupydroidEnvHelper.install(spaceDir, openAsset = { context.assets.open(it) })
+    JupydroidProjectEnv.install(spaceDir, openAsset = { context.assets.open(it) })
     JupydroidProotShim.install(spaceDir, openAsset = { context.assets.open(it) })
     JupydroidDockerFront.install(spaceDir, openAsset = { context.assets.open(it) })
     SpaceDirs(spaceDir).ensure()
