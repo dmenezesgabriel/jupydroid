@@ -114,6 +114,18 @@ class PipHintShellTest {
     return output
   }
 
+  /**
+   * The notice's gates belong to the Space's shell, not to whatever started this test: the
+   * unit-test hook runs Gradle under `uv run`, whose VIRTUAL_ENV (`.pre-commit-config.yaml`) would
+   * answer for a shell no Space has and silence the notice every time. Each case puts back the
+   * ones it is about.
+   */
+  private fun clearInheritedGates(environment: MutableMap<String, String>) {
+    environment.remove("VIRTUAL_ENV")
+    environment.remove("JUPYDROID_PIP_HINT")
+    environment.remove("__jupydroid_project_environment")
+  }
+
   private fun fakePip(): File {
     val fakeBin = File(tempFolder.root, "bin")
     fakeBin.mkdirs()
@@ -132,6 +144,7 @@ class PipHintShellTest {
     val builder = ProcessBuilder("script", "-q", "-e", "-c", body, "/dev/null")
     builder.redirectErrorStream(true)
     val environment = builder.environment()
+    clearInheritedGates(environment)
     environment.put("JUPYDROID_DEFAULT_KERNEL_IS_GNU", "1")
     environment.putAll(extraEnvironment)
     environment.put("PATH", "${fakeBin.path}:${System.getenv("PATH")}")
@@ -151,7 +164,12 @@ class PipHintShellTest {
   private companion object {
     const val FAKE_PIP = """#!/bin/sh
 echo "PIP-OUT ${'$'}*"
-if [ "${'$'}{FAKE_PIP_TOUCH:-0}" = 1 ]; then : > "${'$'}SITE/package-${'$'}${'$'}"; fi
+if [ "${'$'}{FAKE_PIP_TOUCH:-0}" = 1 ]; then
+  : > "${'$'}SITE/package-${'$'}${'$'}"
+  # The change is stated rather than left to the clock: a directory made and written in the same
+  # filesystem timestamp tick reads as unchanged, and a real install takes longer than that tick.
+  touch -m -d @4102444800 "${'$'}SITE"
+fi
 exit "${'$'}{FAKE_PIP_EXIT:-0}"
 """
 
