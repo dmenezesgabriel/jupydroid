@@ -2409,8 +2409,12 @@ rootfs 104.1 MB and the gnu 61.2 MB), dex 54.2 MB across four files with `isMini
 and `lib/x86`, `lib/x86_64` and `lib/armeabi-v7a` two entries each (685 KB) beside `lib/arm64-v8a`
 even though the runtime is arm64-only (ADR-0003). The built debug APK is 244.5 MB and the unsigned
 release 221.9 MB; the release's own assets carry `space-tools`' test files. The repair keeps every
-feature — arm64 only, minified, one rootfs delivery — and is measured by the built sizes and an
-install that still runs ([`JD-117` in the backlog](backlog.md)).
+feature — arm64 alone, an R8 dex, and one delivery per Space: its image and its glibc overlay, two
+archives installed in one start
+([ADR-0202](adr/0202-a-spaces-image-and-its-glibc-overlay-are-two-archives-and-one-install-pass.md)).
+The release measures **148,237,890 B**, its assets **140,078,104 B** over two payloads with no test
+or source material, and its dex **6,681,288 B in one file**, measured by the built artifact and an
+install that runs every feature.
 
 ### GAP-224 — The rootfs and the APK ship development materials
 

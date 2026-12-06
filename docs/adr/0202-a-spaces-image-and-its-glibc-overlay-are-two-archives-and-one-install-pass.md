@@ -29,8 +29,8 @@ zstd -dc app/src/main/assets/spaces/base/rootfs-arm64-v8a.tzst \
 139614534
 ```
 
-Merging saves **152,259 B — 0.11 % of the pair, 0.10 % of the 148,237,890 B APK**. The two archives
-share no member path, so there is nothing across them for the compressor to find.
+Merging saves **152,259 B — 0.11 % of the pair, 0.10 % of the 148,237,890 B APK**. The two
+archives share no member path, so there is nothing across them for the compressor to find.
 
 What a merge would cost is in the update semantics, because the two archives are not two halves of
 one tree:

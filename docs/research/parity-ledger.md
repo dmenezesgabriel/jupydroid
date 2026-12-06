@@ -5246,10 +5246,15 @@ and the unsigned release 221.9 MB (221,868,421 bytes, its payload groups read fr
 its assets carry `space-tools`' `docker_test.py`, `jupydroid_proot_test.py` and `ruff.toml`; the
 base rootfs extracts to 490 MB and the gnu to 281 MB, with debugpy's Windows PDBs and C sources and
 nbdime's source map inside. The installed image's blobs differ from the working tree's
-(`apk-sha256.txt`). That reading is 0.8.0's; the tree's release now measures **148,187,902 bytes**
-(assets 140,078,121, dex 6,631,284 in one file), arm64-only, R8-shrunk and stripped of its debug
-material ([ADR-0200](../adr/0200-the-release-dex-is-r8s-and-the-apps-own-names-survive-it.md),
-[ADR-0201](../adr/0201-the-shipped-rootfs-carries-neither-debug-material-nor-sources.md)). A Space's tree is **3,222.0 MB** over 22 paths: the app's own dirs 1,677.8 MB
+(`apk-sha256.txt`). That reading is 0.8.0's; the tree's unsigned release builds at **148,237,890
+bytes** (148,274,193 B signed and installed, the signature block being the difference), assets
+140,078,104, dex 6,681,288 in one file, arm64-only, R8-shrunk and stripped of its debug material
+([ADR-0200](../adr/0200-the-release-dex-is-r8s-and-the-apps-own-names-survive-it.md),
+[ADR-0201](../adr/0201-the-shipped-rootfs-carries-neither-debug-material-nor-sources.md)). Its two
+payloads stay two archives — 96,694,984 B and 43,071,809 B, 152,259 B more than one merged archive
+would measure — because each update then writes only what changed
+([ADR-0202](../adr/0202-a-spaces-image-and-its-glibc-overlay-are-two-archives-and-one-install-pass.md)).
+A Space's tree is **3,222.0 MB** over 22 paths: the app's own dirs 1,677.8 MB
 (`/home/jupydroid` 1,510.2, `/tmp` 163.4, `/pkgs` 3.0, `/server-logs` 1.1, `/run` 0.1) and the
 extracted image 1,544.1 MB (`/usr` 1,233.7, `/opt` 306.1); `dumpsys diskstats` reports 2,129.6 MB
 app data, 1,092.3 MB below the tree, and the before/after captures are identical on a tablet up 21
@@ -5280,7 +5285,7 @@ defect, and the rest `present` or `adapted` with the reason in the code.
 | cold-start time and stages | `present` in vscode (`prof-startup`); `absent` in the others | `adapted` — `am start -W` TotalTime plus the app's stage log, both reported | none |
 | app-process memory and object counts | `n/a` — our machinery (intellij owns disposal, not a reading) | `present` — `read_app_memory.py`; 85,950 kB PSS at the home | none |
 | storage by path | `present` in winlator (dialog); `absent` in the others | `adapted` on the measurement; `absent` as a surface — `GAP-147` | `GAP-147` already names it |
-| APK and rootfs payload | `n/a` — no reference ships this artifact | `absent` — 74.5% assets, 54.2% unminified dex, three non-arm64 ABIs, sources and tests inside | `GAP-223`, `GAP-224`; `JD-117` |
+| APK and rootfs payload | `n/a` — no reference ships this artifact | `present` — a 148,237,890 B release: assets 140,078,104 B over one image and one glibc overlay with no test or source material, a 6,681,288 B dex in one R8 file, `lib/arm64-v8a` alone ([ADR-0200](../adr/0200-the-release-dex-is-r8s-and-the-apps-own-names-survive-it.md), [ADR-0201](../adr/0201-the-shipped-rootfs-carries-neither-debug-material-nor-sources.md), [ADR-0202](../adr/0202-a-spaces-image-and-its-glibc-overlay-are-two-archives-and-one-install-pass.md)) | none |
 | notebook off-screen cost | `present` in jupyterlab (`windowingMode`) and vscode (virtual list) | `present` — `EditorContent`'s keyed `LazyColumn` composes 6 of 30 cells and disposes every cell between the viewport and the end; the focused head is the one Compose pins ([ADR-0197](../adr/0197-a-notebook-draws-its-viewport-and-renders-each-output-once.md)) | none |
 | output rendered once | `present` in jupyterlab/vscode | `present` — `CellOutput.render()` reads one content-keyed, weakly held memo shared by the list, the capped prefix, the table of contents and search ([ADR-0197](../adr/0197-a-notebook-draws-its-viewport-and-renders-each-output-once.md)) | none |
 | retention across a long session | `present` in intellij (`Disposer`) and vscode-jupyter (controller lifetimes) | `present` for the object graph and the shell — the entry's `ViewModelStore` was already cleared on pop, and a closed tab now ends its pty (`TerminalPaneViewModel.onCleared`); what ten closes leave is native-heap and JIT/code high-water and binder nodes, bytes no app can hand back ([ADR-0198](../adr/0198-a-terminals-shell-ends-with-its-tab-and-a-covered-tab-is-not-a-close.md)) | none |
