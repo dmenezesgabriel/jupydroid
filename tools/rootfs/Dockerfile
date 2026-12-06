@@ -96,7 +96,11 @@ RUN gcc -O2 -Wall -Wextra -Werror -o /tmp/shm_sem_probe /tmp/shm_sem_probe.c
 FROM alpine:3.23@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2 AS busybox-builder
 RUN apk add --no-cache gcc musl-dev make perl bzip2 linux-headers utmps-dev utmps-static pkgconf
 COPY busybox.config /tmp/busybox.config
-RUN wget -qO /tmp/busybox.tar.bz2 https://busybox.net/downloads/busybox-1.37.0.tar.bz2 \
+# Alpine's distfiles mirrors the byte-identical archive. GitHub's runners timed out reaching busybox.net
+# on 2026-12-06 while it answered elsewhere, so the build tries it second; the one pinned sha256 below
+# checks whichever source answered, so the fallback changes no shipped byte.
+RUN { wget -T 30 -qO /tmp/busybox.tar.bz2 https://busybox.net/downloads/busybox-1.37.0.tar.bz2 \
+      || wget -T 30 -qO /tmp/busybox.tar.bz2 https://distfiles.alpinelinux.org/distfiles/v3.23/busybox-1.37.0.tar.bz2; } \
  && echo "3311dff32e746499f4df0d5df04d7eb396382d7e108bb9250e7b519b837043a4  /tmp/busybox.tar.bz2" \
     | sha256sum -c - \
  && mkdir -p /tmp/busybox \
