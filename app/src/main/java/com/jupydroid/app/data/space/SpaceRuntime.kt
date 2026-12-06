@@ -7,6 +7,10 @@ import com.jupydroid.app.domain.model.TERMINAL_SHELL_CATALOG
 import com.jupydroid.app.domain.model.TerminalShell
 import com.jupydroid.app.domain.model.effectiveDefaultKernel
 import com.jupydroid.app.domain.model.effectiveTerminalShell
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
 
 /**
@@ -57,6 +61,25 @@ class SpaceRuntime(
   /** Every process starts in the workspace, which a terminal inherits when it is given no cwd. */
   private val proot = ProotCommand(nativeLibraryDir, spaceDir, dirs.inRoot(dirs.workspace))
 
+  /**
+   * The terminal's PATH: pkgs/bin first, so a user's console script shadows the shipped one - the
+   * precedence ~/.local/bin takes over /usr/bin on a desktop. gnu-bin trails it: the bridge's
+   * wrappers (SpaceDirs.gnuBin) answer for pkgs-gnu/bin's scripts under the glibc kernel env, and a
+   * musl-side install of the same name still shadows. The rest is the image's own login PATH
+   * (etc/profile in the shipped rootfs) - a Space's shell is never login, so this is the only PATH
+   * a terminal sees, and /sbin/apk must resolve through it.
+   */
+  private val spacePath: String = listOf(
+    dirs.inRoot(File(dirs.pkgs, "bin")),
+    dirs.inRoot(dirs.gnuBin),
+    "/usr/local/sbin",
+    "/usr/local/bin",
+    "/usr/sbin",
+    "/usr/bin",
+    "/sbin",
+    "/bin",
+  ).joinToString(":")
+
   /** The Space's interpreter run with [args], under proot. */
   fun command(vararg args: String): List<String> = proot.argv(listOf(SPACE_INTERPRETER) + args)
 
@@ -89,22 +112,12 @@ class SpaceRuntime(
     // one here - and that file follows `cd` into a project's environment. zsh's half is the drop-in
     // `/etc/zsh/zshrc.d/` this names, which Alpine's own zshrc sources; no shell's rc is edited.
     "ENV" to "/${JupydroidProjectEnv.HOOK_PATH}",
-    // pkgs/bin first, so a user's console script shadows the shipped one - the precedence
-    // ~/.local/bin takes over /usr/bin on a desktop. gnu-bin trails it: the bridge's wrappers
-    // (SpaceDirs.gnuBin) answer for pkgs-gnu/bin's scripts under the glibc kernel env, and a
-    // musl-side install of the same name still shadows. The rest is the image's own login PATH
-    // (etc/profile in the shipped rootfs) - a Space's shell is never login, so this is the
-    // only PATH a terminal sees, and /sbin/apk must resolve through it.
-    "PATH" to listOf(
-      dirs.inRoot(File(dirs.pkgs, "bin")),
-      dirs.inRoot(dirs.gnuBin),
-      "/usr/local/sbin",
-      "/usr/local/bin",
-      "/usr/sbin",
-      "/usr/bin",
-      "/sbin",
-      "/bin",
-    ).joinToString(":"),
+    "PATH" to spacePath,
+    "JUPYDROID_DEFAULT_KERNEL_IS_GNU" to
+      when (defaultKernelInterpreterIsGnu(spaceDir, defaultKernel)) {
+        true -> "1"
+        false -> "0"
+      },
   ) + pipInstallBase(dirs.inRoot(dirs.pkgs)) + spaceIdentity() + prootDistroProot() + sigsysHandler() +
     dnsResolverShim()
 
@@ -287,3 +300,25 @@ private fun pipInstallBase(pkgsInRoot: String): Map<String, String> = mapOf(
  */
 private fun resolveDefaultKernel(spaceDir: File, stored: String): String =
   effectiveDefaultKernel(stored, kernelDirsOf(SpaceDirs(spaceDir)).map { (name, _) -> name })
+
+/**
+ * Whether the default kernelspec starts the gnu payload's interpreter - `argv[0]` under
+ * `/opt/gnu/` - rather than the image's musl `python3`. A spec that is missing or malformed
+ * answers false: with no proven gnu kernel there is nothing for bare pip to be told apart from.
+ */
+private fun defaultKernelInterpreterIsGnu(spaceDir: File, kernelName: String): Boolean {
+  val specEntry = kernelDirsOf(SpaceDirs(spaceDir)).firstOrNull { it.first == kernelName }
+  val interpreter = specEntry?.let { entry ->
+    runCatching {
+      val specText = File(entry.second, "kernel.json").readText()
+      val spec = Json.parseToJsonElement(specText)
+      val specObject = spec.jsonObject
+      val argvValue = specObject["argv"] ?: error("no argv in '${entry.second}/kernel.json'")
+      val argv = argvValue.jsonArray
+      val first = argv[0]
+      val node = first.jsonPrimitive
+      node.content
+    }.getOrNull()
+  }
+  return interpreter?.startsWith("/opt/gnu/") == true
+}

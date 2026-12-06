@@ -68,6 +68,23 @@ class SpaceRuntimeTest {
   }
 
   /**
+   * The bare-`pip` notice is only truthful while the notebook's kernel is not the terminal's own
+   * interpreter: a Space whose default kernelspec runs `/usr/bin/python3` installs for itself with
+   * bare pip, and the terminal must say nothing.
+   */
+  @Test
+  fun environment_saysWhetherTheDefaultKernelsInterpreterIsGnu() {
+    val gnu = spaceWithKernel("python3", "/opt/gnu/python/bin/python3.12")
+    val musl = spaceWithKernel("musl", "/usr/bin/python3.12")
+
+    assertEquals("1", SpaceRuntime(gnu, nativeDir).environment()["JUPYDROID_DEFAULT_KERNEL_IS_GNU"])
+    assertEquals(
+      "0",
+      SpaceRuntime(musl, nativeDir, defaultKernel = "musl").environment()["JUPYDROID_DEFAULT_KERNEL_IS_GNU"],
+    )
+  }
+
+  /**
    * The kernel a Space's notebooks start by default, on every process: the terminal's
    * `jupydroid-env pip` reads it to install for the interpreter the notebooks run on. The server
    * receives the same value as a CLI argument (`JupyterServerLauncher`), which no child sees, so
@@ -507,6 +524,16 @@ class SpaceRuntimeTest {
   private fun rootOf(command: List<String>): String = command[command.indexOf("-r") + 1]
 
   private fun spaceWithHandler(): File = spaceWith("lib/libsigsys_report.so")
+
+  /** A Space whose `usr/share` carries a kernelspec [name] running [interpreter]. */
+  private fun spaceWithKernel(name: String, interpreter: String): File {
+    val space = spaceWith("lib/libsigsys_report.so")
+    val kernels = File(space, "usr/share/jupyter/kernels/$name")
+    kernels.mkdirs()
+    val spec = File(kernels, "kernel.json")
+    spec.writeText("{\"argv\":[\"$interpreter\",\"-m\",\"jupydroid_kernel\"]}")
+    return space
+  }
 
   private fun spaceWith(library: String): File = tempFolder.newFolder().apply {
     File(this, library).apply { parentFile!!.mkdirs() }.writeText("ELF")
