@@ -2333,17 +2333,32 @@ proving which start path the shipped build takes — a debuggable arm64 build or
 assertion in the launcher — then making a start leave only the new session's files; a second fix of
 the same code before the cause is established would be a guess.
 
-### GAP-220 — The notebook renders every output on every recomposition, and some twice
+### GAP-220 — A keystroke costs its two frames, and the four render sites share one render
 
-Every recomposition calls `EditorScreen.kt`'s `tableOfContentsHeadings`, which walks every cell and
+Every recomposition called `EditorScreen.kt`'s `tableOfContentsHeadings`, which walks every cell and
 calls `render()` on every output (`CellHeadings.kt`'s `outputHeadingsOf`), so base64 image payloads
-are decoded and discarded even for cells off screen. `CellOutputsView.kt` draws the whole list at
-`:81` and the drawn prefix again at `:89` under the output cap; `SearchHit.kt:88` and
-`CellHeadings.kt:95` render a third and a fourth time; `OutputImage` remembers the bitmap decode,
-not the base64 one. The measured cost is a keystroke whose price does not depend on the cell being
-edited — 270 ms in the image cell and 310 ms in the text cell — and 3,390 ms of CPU (69.5% of a
-core) to scroll. The repair is one render per output, cached by content and mime, and the headings
-read from that render rather than producing another.
+were decoded and discarded even for cells off screen. `CellOutputsView.kt` drew the whole list and
+the drawn prefix again under the output cap; `SearchHit.kt` and `CellHeadings.kt` rendered a third
+and a fourth time. `CellOutput.render()` now reads one memo per output content
+(`app/src/main/java/com/jupydroid/app/ui/editor/RenderedOutput.kt`), and `CellOutputs` draws its
+prefix as a slice of the one pass; the memo is confined by the mechanism its invariant needs
+([ADR-0185](adr/0185-a-shared-mutable-site-is-confined-by-the-mechanism-its-invariant-needs.md)).
+
+**What a keystroke spends, measured on `SM-X216B`** (debug build, the audit's fixture, ten against
+twenty keystrokes so the focus and IME setup cancels, three cycles, medians): **42 ms** in the image
+cell and **46 ms** in the text cell. The state's 400/440 ms at ten keystrokes fits `42·n - 20` and
+`46·n - 20`, so nothing is paid once at the start of a burst, and **the audit's 270/310 ms is not
+reproducible as the per-keystroke cost this way**. Attributed with `atrace gfx view` over exactly
+ten keystrokes (`FOOTPRINT_TRACE=1`): two frames per keystroke, and over the ten - 21 frames - the
+image cell spends recomposition 83 ms (21 × 4.0), draw-command recording 67 ms (21 × 3.2),
+RenderThread drawing 113 ms (21 × 5.4) and key dispatch 75 ms (20 × 3.7); `dumpsys gfxinfo
+framestats` puts measure/layout at 0.07 ms and the GPU at 2.3 ms a frame. The text cell has the same
+shape (recomposition 65 ms, draw recording 83 ms, key dispatch 95 ms over 21 frames). The window is
+one `AndroidComposeView`, so a frame re-records what is visible: a caret blink alone is 6 traversals
+and 6 draws in 3 s with a field focused and nothing typed.
+
+What is left is the frame, not a document walk: per-cell drawing isolation and the scroll's decode
+are `JD-115`'s remaining tasks.
 
 ### GAP-221 — The notebook has no windowing, so off-screen outputs cost what on-screen ones do
 

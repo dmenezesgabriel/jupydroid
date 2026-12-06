@@ -152,8 +152,10 @@ Ours is: windowing **complete** at cell granularity, render-once **absent**, hea
 2. **Whether an off-screen cell is composed at all today.** GAP-221 says the whole document is; the
    list says otherwise. T4's instrumented test settles it, and `GAP-221`'s closing text follows the
    measurement rather than the gap's wording.
-3. **What a keystroke actually spends.** The audit's attribution to the render walk did not survive
-   T1's A/B (T2 in the tasks), so the profile comes before any further repair.
+3. ~~**What a keystroke actually spends.**~~ Settled by T2: two frames per keystroke, and the cost
+   is the frame's own — recomposition of the field's scopes, the visible window's draw recording,
+   and RenderThread/GPU — not the document walk. The audit's 270/310 ms does not survive a marginal
+   measurement (`10` against `20` keystrokes gives `42`/`46` ms); `GAP-220` carries the breakdown.
 
 ## Surface
 
@@ -176,12 +178,17 @@ Ours is: windowing **complete** at cell granularity, render-once **absent**, hea
   `CellOutputs` draws its prefix as a slice of the one pass rather than a second one. Red first: the
   same output renders to the same instance (`RenderedOutputTest`), and the memo's own counts
   (`OutputRendersTest`) - both red against the uncached `render()`.
-- [ ] T2 — **Find what a keystroke actually spends.** The A/B on the audit's fixture (debug build,
+- [x] T2 — **Find what a keystroke actually spends.** The A/B on the audit's fixture (debug build,
   one cycle each side) moved nothing: open `14,030 -> 14,190 ms`, edit-image `410 -> 390 ms`,
   edit-text `430 -> 430 ms`, scroll `4,020 -> 4,980 ms`, PSS `183.6 -> 183.8 MB`. So the 270/310 ms
   keystroke the audit attributed to the render walk is spent elsewhere. T2 profiles the keystroke
   (`simpleperf` on the edit, or the frame's own trace) and names the cost before anything else is
-  changed; `GAP-220`'s attribution is corrected in the same commit.
+  changed; `GAP-220`'s attribution is corrected in the same commit. **Done:** ten against twenty
+  keystrokes (3 cycles each, medians) give `42 ms` in the image cell and `46 ms` in the text cell,
+  linear from zero, so the audit's figure is not a steady-state per-keystroke cost. The profile
+  names two frames per keystroke: recomposition ≈4 ms and draw-command recording ≈3 ms a frame,
+  RenderThread drawing ≈5 ms, key dispatch ≈4 ms an event, and measure/layout 0.07 ms. What remains
+  is the window's draw, not a document walk; `GAP-220`'s prose carries the numbers.
 - [ ] T3 — **Measure what is left of the scroll.** Re-run the footprint driver after T2's repair;
   if a decoded image still dominates, cache it by content with a byte bound, red-first on a decode
   count; if not, record the reading and build nothing.
