@@ -163,7 +163,7 @@ one that outlives the item becomes an ADR.
 - [x] T1 — the shipped `space-tools` set is exactly what the Space opens: the two tests and the
       ruff config move out of `assets/` to `tools/space-tools/`, the hook and lint config follow,
       a JVM test pins the set, and the tablet runs a cell and `docker --help` from the new APK.
-- [ ] T2 — the APK carries arm64 alone: `abiFilters` in `defaultConfig`, `check_shipped_apk.py`
+- [x] T2 — the APK carries arm64 alone: `abiFilters` in `defaultConfig`, `check_shipped_apk.py`
       refusing any other `lib/<abi>` group, run in `release.yml`.
 - [ ] T3 — the release dex is minified and resources shrunk: R8 on, a real `proguard-rules.pro`,
       the payload gate extended, and the full feature sweep on a release build.

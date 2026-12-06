@@ -80,6 +80,16 @@ android {
         // The Compose test deps were declared long before anything ran against them; this is
         // what lets androidTest actually execute (first used by CellHeaderTest).
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // arm64 alone, and in every variant rather than in `release`: a debug-only filter would
+        // make the artifact under test a different one from the artifact that ships. Android's
+        // seccomp policy is per-architecture and its x86_64 filter kills musl's libc startup, so
+        // no Space runs anywhere else (app/src/main/java/com/jupydroid/app/data/space/SpaceAbi.kt,
+        // ADR-0003). `libzstd-jni` and `androidx.graphics.path` publish all three ABIs beside
+        // arm64's, and neither is reachable where no Space runs; scripts/check_shipped_apk.py
+        // refuses a release that carries a foreign group anyway.
+        ndk {
+            abiFilters += "arm64-v8a"
+        }
     }
 
     signingConfigs {
