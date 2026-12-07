@@ -16,6 +16,7 @@ import com.jupydroid.app.data.fake.FakeSpaceEnvironments
 import com.jupydroid.app.data.fake.FakeSpaceRepository
 import com.jupydroid.app.data.fake.FakeSpaceServers
 import com.jupydroid.app.data.fake.FakeSpaceShell
+import com.jupydroid.app.data.fake.FakeSpaceSizes
 import com.jupydroid.app.domain.model.BASE_SPACE
 import com.jupydroid.app.domain.model.CHAT_HARNESS_CATALOG
 import com.jupydroid.app.domain.model.CatalogEntry
@@ -287,7 +288,8 @@ class SpaceSettingsDialogHarnessesTest {
     val servers = FakeSpaceServers()
     val environments = FakeSpaceEnvironments(mapOf(BASE_SPACE.id to emptyList(), thesis.id to emptyList()))
     val kernelSpecs = FakeKernelSpecs()
-    val spacesModel = SpacesViewModel(repository, servers, environments, kernelSpecs)
+    val sizes = FakeSpaceSizes(mapOf(BASE_SPACE.id to 0L, thesis.id to 0L))
+    val spacesModel = SpacesViewModel(repository, servers, environments, kernelSpecs, sizes)
     val harnessesModel = CatalogInstallsViewModel(shell, scripts, CHAT_HARNESS_CATALOG)
     compose.setThemedContent {
       SpacesHomeScreen(
@@ -295,6 +297,7 @@ class SpaceSettingsDialogHarnessesTest {
         servers,
         environments,
         kernelSpecs,
+        spaceSizes = sizes,
         spaceShell = shell,
         installScripts = scripts,
         onOpen = {},

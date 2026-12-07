@@ -159,7 +159,7 @@ One TDD unit each (red → green → refactor), one conventional commit each.
   driver above, with the marker across three starts.
 - [x] T2 — `SpaceSizes` port over `sizeTreeUnlinkingLinks` and `DiskSpaceSizes`, with
   `FakeSpaceSizes`: nested sums, a link not followed, a tree that is not there refused with its path.
-- [ ] T3 — the home reads and draws it: `SpacesPanelState.sizeBytes`, the measure rule (each listed
+- [x] T3 — the home reads and draws it: `SpacesPanelState.sizeBytes`, the measure rule (each listed
   Space once, the acted Space again), the row text; `ByteSizeText` extended to GB/TB and moved to
   `ui/`; `SpacesViewModelTest` and both instrumented home tests, the font-scale one seeded with
   sizes.

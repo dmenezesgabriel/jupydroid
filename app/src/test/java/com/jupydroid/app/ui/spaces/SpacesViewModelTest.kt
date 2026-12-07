@@ -8,6 +8,7 @@ import com.jupydroid.app.data.fake.FakeLanguageServerPort
 import com.jupydroid.app.data.fake.FakeSpaceEnvironments
 import com.jupydroid.app.data.fake.FakeSpaceRepository
 import com.jupydroid.app.data.fake.FakeSpaceServers
+import com.jupydroid.app.data.fake.FakeSpaceSizes
 import com.jupydroid.app.domain.model.BASE_SPACE
 import com.jupydroid.app.domain.model.KernelSpec
 import com.jupydroid.app.domain.model.PythonEnvironment
@@ -41,6 +42,9 @@ class SpacesViewModelTest {
   private val repository = FakeSpaceRepository()
   private val servers = FakeSpaceServers()
   private val environments = FakeSpaceEnvironments(mapOf(BASE_SPACE.id to listOf(STATS)))
+
+  /** Weighs base and the ids a create from it mints, so no row here reads as a refused Space. */
+  private val sizes = FakeSpaceSizes(mapOf(BASE_SPACE.id to 0L, "space-1" to 0L, "space-2" to 0L))
   private val kernelSpecs = ReadCountingKernelSpecs(
     FakeKernelSpecs(KernelSpecModels(default = "python3", specs = listOf(PYTHON3_SPEC, STATS_SPEC))),
   )
@@ -50,7 +54,7 @@ class SpacesViewModelTest {
   /** Settings reads a stopped Space's disk, so listing is not an act and never holds the panel. */
   @Test
   fun openSettingsShowsTheSpacesOwnWithoutHoldingThePanel() = runTest {
-    val model = SpacesViewModel(repository, servers, environments, kernelSpecs)
+    val model = SpacesViewModel(repository, servers, environments, kernelSpecs, sizes)
     advanceUntilIdle()
 
     model.openSpaceSettings(BASE_SPACE.id)
@@ -64,7 +68,7 @@ class SpacesViewModelTest {
   /** Settings shows what the disk now says, so a registered env reads as registered at once. */
   @Test
   fun registerEnvironmentRelistsTheSpacesEnvironmentsShowingItRegistered() = runTest {
-    val model = SpacesViewModel(repository, servers, environments, kernelSpecs)
+    val model = SpacesViewModel(repository, servers, environments, kernelSpecs, sizes)
     model.openSpaceSettings(BASE_SPACE.id)
     advanceUntilIdle()
 
@@ -78,7 +82,7 @@ class SpacesViewModelTest {
   /** The default kernel is picked among what the stopped Space's disk lists, so Settings reads them. */
   @Test
   fun openSettingsShowsTheSpacesKernelChoices() = runTest {
-    val model = SpacesViewModel(repository, servers, environments, kernelSpecs)
+    val model = SpacesViewModel(repository, servers, environments, kernelSpecs, sizes)
 
     model.openSpaceSettings(BASE_SPACE.id)
     advanceUntilIdle()
@@ -89,7 +93,7 @@ class SpacesViewModelTest {
   /** A registration adds a spec, so the choices are read again and the new kernel can be the default. */
   @Test
   fun registerEnvironmentRereadsTheKernelChoices() = runTest {
-    val model = SpacesViewModel(repository, servers, environments, kernelSpecs)
+    val model = SpacesViewModel(repository, servers, environments, kernelSpecs, sizes)
     model.openSpaceSettings(BASE_SPACE.id)
     advanceUntilIdle()
 
@@ -106,7 +110,7 @@ class SpacesViewModelTest {
   @Test
   fun registerEnvironmentKeepsTheListShownWhileItIsReread() = runTest {
     val gated = RereadGatedSpaceEnvironments(environments)
-    val model = SpacesViewModel(repository, servers, gated, kernelSpecs)
+    val model = SpacesViewModel(repository, servers, gated, kernelSpecs, sizes)
     model.openSpaceSettings(BASE_SPACE.id)
     advanceUntilIdle()
 
@@ -121,7 +125,7 @@ class SpacesViewModelTest {
 
   @Test
   fun aRefusedRegistrationIsReportedInThePortsWords() = runTest {
-    val model = SpacesViewModel(repository, servers, environments, kernelSpecs)
+    val model = SpacesViewModel(repository, servers, environments, kernelSpecs, sizes)
 
     model.registerEnvironment(BASE_SPACE.id, "envs/nowhere")
     advanceUntilIdle()
@@ -132,7 +136,7 @@ class SpacesViewModelTest {
   /** Settings shows the refusal of its own acts, so it opens on none left from an earlier one. */
   @Test
   fun openSettingsClearsAnEarlierRefusal() = runTest {
-    val model = SpacesViewModel(repository, servers, environments, kernelSpecs)
+    val model = SpacesViewModel(repository, servers, environments, kernelSpecs, sizes)
     model.registerEnvironment(BASE_SPACE.id, "envs/nowhere")
     advanceUntilIdle()
 
@@ -144,7 +148,7 @@ class SpacesViewModelTest {
 
   @Test
   fun aRefusedEnvironmentListingIsReportedAndShowsNone() = runTest {
-    val model = SpacesViewModel(repository, servers, environments, kernelSpecs)
+    val model = SpacesViewModel(repository, servers, environments, kernelSpecs, sizes)
     model.openSpaceSettings(BASE_SPACE.id)
     advanceUntilIdle()
 
@@ -157,7 +161,7 @@ class SpacesViewModelTest {
 
   @Test
   fun aPanelListsBaseOnOpen() = runTest {
-    val model = SpacesViewModel(repository, servers, environments, kernelSpecs)
+    val model = SpacesViewModel(repository, servers, environments, kernelSpecs, sizes)
     advanceUntilIdle()
 
     assertEquals(listOf(BASE_SPACE.id), ids(model))
@@ -165,7 +169,7 @@ class SpacesViewModelTest {
 
   @Test
   fun createListsTheNewSpaceAfterBase() = runTest {
-    val model = SpacesViewModel(repository, servers, environments, kernelSpecs)
+    val model = SpacesViewModel(repository, servers, environments, kernelSpecs, sizes)
 
     model.create("Thesis")
     advanceUntilIdle()
@@ -177,7 +181,7 @@ class SpacesViewModelTest {
   /** The id is the directory and keeps it for life (ADR-0010); only the row's name moves. */
   @Test
   fun renameChangesTheNameAndKeepsTheId() = runTest {
-    val model = SpacesViewModel(repository, servers, environments, kernelSpecs)
+    val model = SpacesViewModel(repository, servers, environments, kernelSpecs, sizes)
     model.create("Thesis")
     advanceUntilIdle()
 
@@ -189,7 +193,7 @@ class SpacesViewModelTest {
 
   @Test
   fun deleteRemovesTheRow() = runTest {
-    val model = SpacesViewModel(repository, servers, environments, kernelSpecs)
+    val model = SpacesViewModel(repository, servers, environments, kernelSpecs, sizes)
     model.create("Thesis")
     advanceUntilIdle()
 
@@ -202,7 +206,7 @@ class SpacesViewModelTest {
   @Test
   fun busyHoldsWhileAnActRunsAndClearsWhenItLands() = runTest {
     val gated = GatedSpaceRepository(repository)
-    val model = SpacesViewModel(gated, servers, environments, kernelSpecs)
+    val model = SpacesViewModel(gated, servers, environments, kernelSpecs, sizes)
     advanceUntilIdle()
 
     model.create("Thesis")
@@ -221,7 +225,7 @@ class SpacesViewModelTest {
   @Test
   fun aCreateShowsItsCopyFractionWhileInFlight() = runTest {
     val reporting = ReportingSpaceRepository(repository)
-    val model = SpacesViewModel(reporting, servers, environments, kernelSpecs)
+    val model = SpacesViewModel(reporting, servers, environments, kernelSpecs, sizes)
     advanceUntilIdle()
 
     model.create("Thesis")
@@ -239,7 +243,7 @@ class SpacesViewModelTest {
   @Test
   fun anActIsRefusedWhileAnotherIsInFlight() = runTest {
     val gated = GatedSpaceRepository(repository)
-    val model = SpacesViewModel(gated, servers, environments, kernelSpecs)
+    val model = SpacesViewModel(gated, servers, environments, kernelSpecs, sizes)
     advanceUntilIdle()
 
     model.create("Thesis")
@@ -253,7 +257,7 @@ class SpacesViewModelTest {
   /** The screen declines to draw delete on base; the port still refuses it, and says why. */
   @Test
   fun aRefusedDeleteSurfacesThePortsMessage() = runTest {
-    val model = SpacesViewModel(repository, servers, environments, kernelSpecs)
+    val model = SpacesViewModel(repository, servers, environments, kernelSpecs, sizes)
 
     model.delete(BASE_SPACE.id)
     advanceUntilIdle()
@@ -267,7 +271,7 @@ class SpacesViewModelTest {
   @Test
   fun aFailedListKeepsTheLastGoodRows() = runTest {
     val refusing = RefusingSpaceRepository(repository)
-    val model = SpacesViewModel(refusing, servers, environments, kernelSpecs)
+    val model = SpacesViewModel(refusing, servers, environments, kernelSpecs, sizes)
     advanceUntilIdle()
 
     refusing.refusingList = true
@@ -280,7 +284,7 @@ class SpacesViewModelTest {
 
   @Test
   fun theNextActClearsThePreviousFailure() = runTest {
-    val model = SpacesViewModel(repository, servers, environments, kernelSpecs)
+    val model = SpacesViewModel(repository, servers, environments, kernelSpecs, sizes)
     model.delete(BASE_SPACE.id)
     advanceUntilIdle()
 
@@ -292,7 +296,7 @@ class SpacesViewModelTest {
 
   @Test
   fun runMarksTheSpaceRunning() = runTest {
-    val model = SpacesViewModel(repository, servers, environments, kernelSpecs)
+    val model = SpacesViewModel(repository, servers, environments, kernelSpecs, sizes)
 
     model.run(BASE_SPACE.id)
     advanceUntilIdle()
@@ -302,7 +306,7 @@ class SpacesViewModelTest {
 
   @Test
   fun stopMarksTheSpaceStopped() = runTest {
-    val model = SpacesViewModel(repository, servers, environments, kernelSpecs)
+    val model = SpacesViewModel(repository, servers, environments, kernelSpecs, sizes)
     model.run(BASE_SPACE.id)
     advanceUntilIdle()
 
@@ -320,7 +324,7 @@ class SpacesViewModelTest {
   @Test
   fun stopEndsTheSpacesLanguageServerToo() = runTest {
     val languageServer = FakeLanguageServerPort()
-    val model = SpacesViewModel(repository, servers, environments, kernelSpecs, languageServer)
+    val model = SpacesViewModel(repository, servers, environments, kernelSpecs, sizes, languageServer)
     model.run(BASE_SPACE.id)
     advanceUntilIdle()
 
@@ -336,7 +340,7 @@ class SpacesViewModelTest {
    */
   @Test
   fun theRowsFollowAServerThatStartsAndStopsWithoutThePanel() = runTest {
-    val model = SpacesViewModel(repository, servers, environments, kernelSpecs)
+    val model = SpacesViewModel(repository, servers, environments, kernelSpecs, sizes)
     advanceUntilIdle()
 
     servers.run(BASE_SPACE.id)
@@ -352,7 +356,7 @@ class SpacesViewModelTest {
   @Test
   fun deleteStopsARunningSpaceBeforeRemovingIt() = runTest {
     val witness = DeleteWitnessSpaceRepository(repository, servers)
-    val model = SpacesViewModel(witness, servers, environments, kernelSpecs)
+    val model = SpacesViewModel(witness, servers, environments, kernelSpecs, sizes)
     model.create("Thesis")
     advanceUntilIdle()
     model.run("space-1")
@@ -373,7 +377,7 @@ class SpacesViewModelTest {
   fun deleteEndsTheSpacesLanguageServerBeforeRemovingIt() = runTest {
     val languageServer = FakeLanguageServerPort()
     val witness = DeleteWitnessSpaceRepository(repository, servers, languageServer)
-    val model = SpacesViewModel(witness, servers, environments, kernelSpecs, languageServer)
+    val model = SpacesViewModel(witness, servers, environments, kernelSpecs, sizes, languageServer)
     model.create("Thesis")
     advanceUntilIdle()
     model.run("space-1")
@@ -390,7 +394,7 @@ class SpacesViewModelTest {
   @Test
   fun aDeleteIsRefusedWhileTheServerOutlivesItsStop() = runTest {
     val outliving = OutlivingSpaceServers(servers)
-    val model = SpacesViewModel(repository, outliving, environments, kernelSpecs)
+    val model = SpacesViewModel(repository, outliving, environments, kernelSpecs, sizes)
     model.create("Thesis")
     advanceUntilIdle()
     model.run("space-1")
@@ -405,7 +409,7 @@ class SpacesViewModelTest {
 
   @Test
   fun configureStoresTheSettingsAndTheRowCarriesThem() = runTest {
-    val model = SpacesViewModel(repository, servers, environments, kernelSpecs)
+    val model = SpacesViewModel(repository, servers, environments, kernelSpecs, sizes)
     model.create("Thesis")
     advanceUntilIdle()
 
@@ -422,7 +426,7 @@ class SpacesViewModelTest {
    */
   @Test
   fun configuringARunningSpaceIsRefusedAndWritesNothing() = runTest {
-    val model = SpacesViewModel(repository, servers, environments, kernelSpecs)
+    val model = SpacesViewModel(repository, servers, environments, kernelSpecs, sizes)
     model.create("Thesis")
     advanceUntilIdle()
     model.run("space-1")
@@ -438,7 +442,7 @@ class SpacesViewModelTest {
   /** The port's own refusal of an out-of-range value reaches the panel as the port worded it. */
   @Test
   fun anOutOfRangeIdleShutdownSurfacesThePortsMessage() = runTest {
-    val model = SpacesViewModel(repository, servers, environments, kernelSpecs)
+    val model = SpacesViewModel(repository, servers, environments, kernelSpecs, sizes)
     advanceUntilIdle()
 
     model.configure(BASE_SPACE.id, SpaceSettings(idleShutdownMinutes = -1))

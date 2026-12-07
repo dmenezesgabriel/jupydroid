@@ -16,6 +16,7 @@ import com.jupydroid.app.data.fake.FakeSpaceEnvironments
 import com.jupydroid.app.data.fake.FakeSpaceRepository
 import com.jupydroid.app.data.fake.FakeSpaceServers
 import com.jupydroid.app.data.fake.FakeSpaceShell
+import com.jupydroid.app.data.fake.FakeSpaceSizes
 import com.jupydroid.app.domain.model.BASE_SPACE
 import com.jupydroid.app.domain.model.SpaceConfig
 import com.jupydroid.app.domain.model.defaultSpaceConfig
@@ -97,13 +98,16 @@ class SpacesHomeScreenFontScaleTest {
     val servers = FakeSpaceServers()
     val environments = FakeSpaceEnvironments(spaces.associate { it.id to emptyList() })
     val kernelSpecs = FakeKernelSpecs()
-    val model = SpacesViewModel(repository, servers, environments, kernelSpecs)
+    // The longest id line each row can carry: the widest unit a Space is read in.
+    val sizes = FakeSpaceSizes(spaces.associate { it.id to (1L shl 30) })
+    val model = SpacesViewModel(repository, servers, environments, kernelSpecs, sizes)
     compose.setThemedContentAtPhoneWidth(fontScale, width) {
       SpacesHomeScreen(
         repository,
         servers,
         environments,
         kernelSpecs,
+        spaceSizes = sizes,
         spaceShell = FakeSpaceShell(),
         installScripts = FakeInstallScripts(),
         onOpen = {},

@@ -1,6 +1,7 @@
 package com.jupydroid.app.ui.spaces
 
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -26,15 +27,16 @@ import com.jupydroid.app.data.fake.FakeSpaceEnvironments
 import com.jupydroid.app.data.fake.FakeSpaceRepository
 import com.jupydroid.app.data.fake.FakeSpaceServers
 import com.jupydroid.app.data.fake.FakeSpaceShell
+import com.jupydroid.app.data.fake.FakeSpaceSizes
 import com.jupydroid.app.domain.model.BASE_SPACE
 import com.jupydroid.app.domain.model.MAX_IDLE_SHUTDOWN_MINUTES
 import com.jupydroid.app.domain.model.PythonEnvironment
 import com.jupydroid.app.domain.model.SpaceConfig
 import com.jupydroid.app.domain.model.SpaceSettings
 import com.jupydroid.app.domain.model.defaultSpaceConfig
-import com.jupydroid.app.domain.port.KernelSpecs
 import com.jupydroid.app.domain.port.SpaceEnvironments
 import com.jupydroid.app.domain.port.SpaceRepository
+import com.jupydroid.app.domain.port.SpaceSizes
 import com.jupydroid.app.theme.JupydroidTheme
 import com.jupydroid.app.ui.environments.registerLabel
 import com.jupydroid.app.ui.environments.registeredLabel
@@ -42,6 +44,7 @@ import com.jupydroid.extension.api.RENAME_FIELD_TAG
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -68,6 +71,53 @@ class SpacesHomeScreenTest {
     compose.onNodeWithText("Spaces").assertIsDisplayed()
     compose.onNodeWithText(BASE_SPACE.name).assertIsDisplayed()
     compose.onNodeWithText("${BASE_SPACE.id} · ", substring = true).assertIsDisplayed()
+  }
+
+  /** The figure lands on the id's own line, after the age, so the row keeps its three lines. */
+  @Test
+  fun theRowsIdLineCarriesTheSizeItWasRead() {
+    show(FakeSpaceRepository())
+
+    val idAndAge = compose.onNodeWithText("${BASE_SPACE.id} · ", substring = true)
+
+    idAndAge.assertTextContains(SIZE_TEXT, substring = true)
+  }
+
+  /** What a screen reader gets from a row: its name, its id, age and size, and its state last. */
+  @Test
+  fun theRowAnnouncesItsSizeBetweenItsIdAndItsState() {
+    show(FakeSpaceRepository())
+
+    val row = compose.onNodeWithText(BASE_SPACE.name)
+    val node = row.fetchSemanticsNode()
+    val texts = node.config[SemanticsProperties.Text].map { it.text }
+
+    assertEquals(3, texts.size)
+    assertTrue("the id line carries the size, was $texts", texts[1].endsWith(" · $SIZE_TEXT"))
+    assertEquals(STOPPED, texts[2])
+  }
+
+  /** The row is usable before its figure lands: drawn with its id and age, no bar, no act held. */
+  @Test
+  fun aRowIsDrawnBeforeItsSizeLandsAndThePanelIsNotHeld() {
+    val held = HeldSpaceSizes()
+    val model = show(FakeSpaceRepository(), sizes = held)
+
+    val idAndAge = compose.onNodeWithText("${BASE_SPACE.id} · ", substring = true)
+    val sized = compose.onAllNodesWithText(SIZE_TEXT, substring = true)
+    val busy = compose.onAllNodesWithContentDescription(SPACES_BUSY)
+
+    idAndAge.assertIsDisplayed()
+    sized.assertCountEquals(0)
+    busy.assertCountEquals(0)
+    assertFalse(panelOf(model).busy)
+
+    held.release()
+    compose.waitUntil(TIMEOUT_MILLIS) {
+      val landed = compose.onAllNodesWithText(SIZE_TEXT, substring = true)
+      val nodes = landed.fetchSemanticsNodes()
+      nodes.isNotEmpty()
+    }
   }
 
   /** Below base, in the port's order - the home draws what it is handed and re-sorts nothing. */
@@ -402,22 +452,27 @@ class SpacesHomeScreenTest {
   /** The dialog's button, not its title - both say "Delete" (`ExplorerScreenTest.confirmDelete`). */
   private fun confirmDelete() = compose.onAllNodesWithText("Delete").filterToOne(hasClickAction()).performClick()
 
+  /**
+   * Every id this screen can draw weighs [SIZE_BYTES]: base, Thesis, and the id a create mints from
+   * them - a refused read would put a message on the screen no test here is about.
+   */
   private fun show(
     repository: SpaceRepository,
     servers: FakeSpaceServers = FakeSpaceServers(),
     onOpen: (String) -> Unit = {},
     environments: SpaceEnvironments =
       FakeSpaceEnvironments(mapOf(BASE_SPACE.id to emptyList(), thesis.id to emptyList())),
-    kernelSpecs: KernelSpecs = FakeKernelSpecs(),
+    sizes: SpaceSizes = DEFAULT_SIZES,
   ): SpacesViewModel {
-    val model = SpacesViewModel(repository, servers, environments, kernelSpecs)
+    val model = SpacesViewModel(repository, servers, environments, FakeKernelSpecs(), sizes)
     compose.setContent {
       JupydroidTheme {
         SpacesHomeScreen(
           repository,
           servers,
           environments,
-          kernelSpecs,
+          FakeKernelSpecs(),
+          spaceSizes = sizes,
           spaceShell = FakeSpaceShell(),
           installScripts = FakeInstallScripts(),
           onOpen = onOpen,
@@ -429,8 +484,21 @@ class SpacesHomeScreenTest {
     return model
   }
 
+  /** The panel's state in one link, so a test reads a property instead of a chain of three. */
+  private fun panelOf(model: SpacesViewModel): SpacesPanelState {
+    val ui = model.uiState
+    return ui.value
+  }
+
   private companion object {
     const val THESIS = "Thesis"
+
+    /** What every row this screen draws was read to weigh - one gibibyte, the broadest unit it shows. */
+    const val SIZE_BYTES = 1L shl 30
+    const val SIZE_TEXT = "1.0 GB"
+
+    /** The id a create from base and Thesis mints (`nextSpaceId`). */
+    const val CREATED_ID = "space-2"
     val openBase = "Open ${BASE_SPACE.name} (${BASE_SPACE.id})"
     val openThesis = "Open $THESIS (space-1)"
     val runBase = "Run ${BASE_SPACE.name} (${BASE_SPACE.id})"
@@ -440,6 +508,11 @@ class SpacesHomeScreenTest {
     const val TIMEOUT_MILLIS = 5_000L
     val base: SpaceConfig = defaultSpaceConfig(BASE_SPACE.id, Instant.EPOCH)
     val thesis = SpaceConfig(id = "space-1", name = THESIS, created = Instant.EPOCH)
+
+    /** Every id this screen can draw, all weighing [SIZE_BYTES]. */
+    val DEFAULT_SIZES = FakeSpaceSizes(
+      mapOf(BASE_SPACE.id to SIZE_BYTES, thesis.id to SIZE_BYTES, CREATED_ID to SIZE_BYTES),
+    )
   }
 }
 
@@ -466,5 +539,20 @@ private class CopyingSpaceRepository(private val fake: SpaceRepository) : SpaceR
     onProgress(0.5f)
     release.await()
     return fake.create(name, onProgress)
+  }
+}
+
+/** A read that lands only when [release] completes, so a test can look at a row before its figure does. */
+private class HeldSpaceSizes(private val bytes: Long = 1L shl 30) : SpaceSizes {
+  private val gate = CompletableDeferred<Unit>()
+
+  /** Lets every held read land - the moment a test stopped looking at the row without a figure. */
+  fun release() {
+    gate.complete(Unit)
+  }
+
+  override suspend fun bytesOf(spaceId: String): Long {
+    gate.await()
+    return bytes
   }
 }

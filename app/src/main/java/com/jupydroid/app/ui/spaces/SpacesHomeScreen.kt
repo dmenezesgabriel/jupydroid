@@ -52,8 +52,8 @@ import com.jupydroid.app.domain.port.SpaceEnvironments
 import com.jupydroid.app.domain.port.SpaceRepository
 import com.jupydroid.app.domain.port.SpaceServers
 import com.jupydroid.app.domain.port.SpaceShell
+import com.jupydroid.app.domain.port.SpaceSizes
 import com.jupydroid.app.theme.Spacing
-import com.jupydroid.app.ui.relativeTime
 import com.jupydroid.extension.api.DeleteFileDialog
 import com.jupydroid.extension.api.FocusRingIconButton
 import com.jupydroid.extension.api.FocusRingTextButton
@@ -62,7 +62,7 @@ import java.time.Instant
 
 /**
  * The app's first screen: every Space on the device, base first, each row its name over
- * `id · created` and an **Open** that enters it.
+ * `id · created` and - once the disk answers - `· size`, with an **Open** that enters it.
  *
  * **Every row reads Running or Stopped, and offers Run or Stop**: SageMaker Studio's shape, where
  * several spaces run at once and each is run and stopped by its own control (ADR-0074). The state
@@ -113,6 +113,8 @@ fun SpacesHomeScreen(
   spaceServers: SpaceServers,
   spaceEnvironments: SpaceEnvironments,
   stoppedKernelSpecs: KernelSpecs,
+  /** How big each Space's tree is, read on demand and drawn on its row (ADR-0204). */
+  spaceSizes: SpaceSizes,
   spaceShell: SpaceShell,
   installScripts: InstallScripts,
   onOpen: (spaceId: String) -> Unit,
@@ -120,7 +122,7 @@ fun SpacesHomeScreen(
   languageServer: LanguageServerPort = FakeLanguageServerPort(),
   modifier: Modifier = Modifier,
   viewModel: SpacesViewModel = viewModel {
-    SpacesViewModel(spaceRepository, spaceServers, spaceEnvironments, stoppedKernelSpecs, languageServer)
+    SpacesViewModel(spaceRepository, spaceServers, spaceEnvironments, stoppedKernelSpecs, spaceSizes, languageServer)
   },
   harnessesViewModel: CatalogInstallsViewModel = viewModel(key = "space-harnesses") {
     CatalogInstallsViewModel(spaceShell, installScripts, CHAT_HARNESS_CATALOG)
@@ -158,7 +160,7 @@ fun SpacesHomeScreen(
     Column(modifier = Modifier.padding(padding).fillMaxWidth().verticalScroll(rememberScrollState())) {
       SpacesProgress(state.progress, visible = state.busy)
       SpacesFailure(failure)
-      SpaceRows(state.spaces, state.running, state.defaultKernelNotes, actsEnabled = !state.busy, acts = acts)
+      SpaceRows(state, acts)
     }
   }
   if (creating) {
@@ -265,27 +267,31 @@ private class SpaceRowActs(
   val onDelete: (SpaceConfig) -> Unit,
 )
 
-/** The rows, aged against one `now` per listing, the way the explorer's rows are. */
+/**
+ * The rows of [state], aged against one `now` per listing, the way the explorer's rows are. Each
+ * takes its own reading out of the same state, so the panel's figure and the row's cannot disagree.
+ */
 @Composable
-private fun SpaceRows(
-  spaces: List<SpaceConfig>,
-  running: Set<String>,
-  defaultKernelNotes: Map<String, String>,
-  actsEnabled: Boolean,
-  acts: SpaceRowActs,
-) {
+private fun SpaceRows(state: SpacesPanelState, acts: SpaceRowActs) {
+  val spaces = state.spaces
   val now = remember(spaces) { Instant.now() }
+  val actsEnabled = !state.busy
   spaces.forEach { space ->
-    SpaceRow(space, now, RowStatus(space.id in running, defaultKernelNotes[space.id]), actsEnabled, acts)
+    val status = RowStatus(space.id in state.running, state.defaultKernelNotes[space.id], state.sizeBytes[space.id])
+    SpaceRow(space, now, status, actsEnabled, acts)
   }
 }
 
-/** What a row says changes about its Space: whether it runs, and why its default kernel fell back. */
-private class RowStatus(val isRunning: Boolean, val defaultKernelNote: String?)
+/**
+ * What a row says about its Space: whether it runs, why its default kernel fell back, and how big its
+ * tree was read to be - null until that reading lands, so the row draws without a figure meanwhile.
+ */
+private class RowStatus(val isRunning: Boolean, val defaultKernelNote: String?, val sizeBytes: Long?)
 
 /**
- * One Space: its name, and under it the id and age. The id is shown because names may repeat
- * (`SpaceRepositoryContract.twoSpacesMayShareAName`) and the id is what tells two such rows apart.
+ * One Space: its name, and under it the id, age and - once read - size. The id is shown because
+ * names may repeat (`SpaceRepositoryContract.twoSpacesMayShareAName`) and the id is what tells two
+ * such rows apart.
  * Base draws no rename or delete control at all: its directory is the rootfs every Space reads
  * (ADR-0074).
  *
@@ -380,7 +386,7 @@ private fun SpaceRowText(space: SpaceConfig, now: Instant, status: RowStatus, mo
       overflow = TextOverflow.Ellipsis,
     )
     Text(
-      text = "${space.id} · ${relativeTime(space.created, now)}",
+      text = spaceMetaLine(space, now, status.sizeBytes),
       style = MaterialTheme.typography.bodySmall,
       color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
