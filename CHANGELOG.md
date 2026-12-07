@@ -2,6 +2,43 @@
 
 <!-- version list -->
 
+## v0.12.0 (2026-12-07)
+
+### Bug Fixes
+
+- **editor**: A history walk writes the cell on the screen's thread
+  ([`194bf80`](https://github.com/dmenezesgabriel/jupydroid/commit/194bf808c174af57c9dbaa1bedb1d417bff91417))
+
+- **notebook**: A metadata field that is not a string opens the notebook
+  ([`a154253`](https://github.com/dmenezesgabriel/jupydroid/commit/a154253394f472a146008bfed901165b46561538))
+
+- **space**: A refused size is read again when the home returns
+  ([`083fc7e`](https://github.com/dmenezesgabriel/jupydroid/commit/083fc7e0a99ac9a119ff1ee4ec07852df5d08f1e))
+
+- **space**: A Space's stop reports it stopped and drops its spare kernel
+  ([`672651a`](https://github.com/dmenezesgabriel/jupydroid/commit/672651a4cb886bb549d9f8a3cf5115fdfca91dea))
+
+- **space**: A spawn socket's close waits for its accept loop
+  ([`6be3d1b`](https://github.com/dmenezesgabriel/jupydroid/commit/6be3d1b9d2fab08eca0930aace14c3b3819beb35))
+
+- **space**: An archive's link cannot carry a later entry out of the Space
+  ([`d7dccc7`](https://github.com/dmenezesgabriel/jupydroid/commit/d7dccc77715fc6a4256e1794284b881dfe0ef98f))
+
+- **space**: An idle stop reads the count again as the grace expires
+  ([`f522501`](https://github.com/dmenezesgabriel/jupydroid/commit/f5225011b08bdc037942caed305379cb0f4f9e5d))
+
+- **workspace**: A link out of the workspace is an entry, and only that
+  ([`dc2d123`](https://github.com/dmenezesgabriel/jupydroid/commit/dc2d1237b05e9d0c05db2fd5f741b260f81be483))
+
+### Features
+
+- **space**: A Space's row carries how big it was read to be
+  ([`cdd72a4`](https://github.com/dmenezesgabriel/jupydroid/commit/cdd72a4a7a49fe51dc2f6410f66d259a4b29b968))
+
+- **space**: A Space's tree is weighed behind one port
+  ([`4193885`](https://github.com/dmenezesgabriel/jupydroid/commit/41938858af816b9aa8b6991a06e056bec508faee))
+
+
 ## v0.11.0 (2026-12-07)
 
 ### Features
