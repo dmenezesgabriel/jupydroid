@@ -34,6 +34,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/debug-build-restore.sh
+. "$ROOT/scripts/debug-build-restore.sh"
 
 LABEL="${1:-}"
 [ -n "$LABEL" ] || { echo "usage: $0 <label>" >&2; exit 2; }
@@ -70,11 +72,9 @@ font_scale="$("${adb[@]}" shell settings get system font_scale | tr -d '\r')"
 restore() {
   local status=$?
   "${adb[@]}" shell am force-stop "$APP" || true
-  {
-    echo
-    echo "\$ adb install -r app-debug.apk     # the tree's own build, back again"
-    "${adb[@]}" install -r "$DEBUG_APK"
-  } >>"$OUT/install.txt" 2>&1 || echo "could not put the debug build back" >&2
+  # A failed restore fails the sweep: the tablet is the verification device, and leaving a release
+  # build on it makes every seeding driver after this one fail with "unknown package" and no reason.
+  restore_debug_build "$DEBUG_APK" "$OUT/install.txt" || status=1
   "${adb[@]}" shell settings put system user_rotation "$user_rotation" >/dev/null || true
   "${adb[@]}" shell settings put system accelerometer_rotation "$accelerometer_rotation" >/dev/null || true
   "${adb[@]}" shell settings put system font_scale "$font_scale" >/dev/null || true
