@@ -1549,11 +1549,19 @@ is unowned.
 
 `StorageInfoDialog` answers "how big is this container" — `FileUtils.getSizeAsync` over its
 `drive_c`, its cache and the global cache (`contentdialog/StorageInfoDialog.java` in the winlator
-clone), one of the five verbs on the per-row popup. Ours has no Space surface at all and no
-`du`-shaped measure anywhere: `files/spaces/base` holds ~268 MiB of extracted rootfs, and a
-second Space's site-packages would grow beside it, invisible
-(`app/src/main/java/com/jupydroid/app/data/space/`). The repair is a size measure on the
-lifecycle surface — `JD-002` names the list it hangs off but not the verb.
+clone), one of the five verbs on the per-row popup. Ours had no `du`-shaped measure anywhere and no
+figure beside the delete decision the Spaces home exists for. `SpaceSizes` now answers it
+(`app/src/main/java/com/jupydroid/app/domain/port/SpaceSizes.kt`): `DiskSpaceSizes` walks
+`files/spaces/<id>` off the caller's thread and sums `st_size` over its regular files, a link
+weighed as nothing and never followed, so the image, the workspace and the scratch are one reading
+(`sizeTreeUnlinkingLinks`, `app/src/main/java/com/jupydroid/app/data/disk/LinkSafeTreeSize.kt`). The
+row draws it on the id-and-age line — `base · Yesterday · 955.8 MB` — as a snapshot read when the
+row appears and again after an act on that Space, never a stored or polled figure
+([ADR-0204](adr/0204-a-spaces-size-is-a-reading-off-its-own-tree-drawn-on-its-row.md)). The walk is
+stat-bound: base's 41,902 regular files summed to 1,002,268,826 B in about two seconds, where
+`du -b -s` read 1,025,570,959 B because it also charges each directory entry, and `du -sk`
+1,105,736 KiB of allocated blocks — the figure a delete would free, rather than the one the row
+draws.
 
 ### GAP-148 — A Space's interpreter is written, never selected
 
@@ -1591,14 +1599,14 @@ and its own answer to the cascade question the audit's findings already record f
 (`tmp/.X11-unix/X0`, `.sound/`, `.virgl/`, `.vortek/`) and `shm/` live there, so a dead env's
 sockets and scratch never collide with the next start (`xenvironment/XEnvironment.java:55-58`,
 `XServerDisplayActivity.java:490`, `xconnector/UnixSocketConfig.java:8-13` in the winlator
-clone). Ours clears exactly one prefix — `JupyterRuntimeFile.clear` removes `jpserver-*.json`
-so a stale file never advertises a dead port — and nothing else: `spaces/base/tmp` is the
-Space's `TMPDIR`, where `sigsys.log` appends unbounded and kernel `ipykernel_*` scratch lands,
-and `run/` keeps `kernel-*.json` connection files a hard-killed server never reaped
+clone). Ours cleared exactly one prefix — `JupyterRuntimeFile.clear` removes `jpserver-*.json`
+so a stale file never advertises a dead port — and nothing else: `spaces/base/tmp` was the
+Space's `TMPDIR`, where `sigsys.log` appended unbounded and kernel `ipykernel_*` scratch landed,
+and `run/` kept `kernel-*.json` connection files a hard-killed server never reaped
 (`app/src/main/java/com/jupydroid/app/data/space/JupyterRuntimeFile.kt`,
-`JupyterServerLauncher.kt`, `SpaceRuntime.kt`). The repair is widening `clear`'s reach — the
-launcher's own `run/` residue and the Space's `tmp/` at the next start, the same moment the
-reference picks — not a new lifecycle act.
+`JupyterServerLauncher.kt`, `SpaceRuntime.kt`). The repair widened `clear`'s reach to the
+launcher's own `run/` residue and then to the Space's `tmp/` at the next start — the same moment
+the reference picks, not a new lifecycle act ([ADR-0203](adr/0203-a-spaces-scratch-is-emptied-at-every-start.md)).
 
 ### GAP-151 — "Every port gets a `Fake…`" is produced, never refused
 
@@ -2429,12 +2437,23 @@ APK's assets group; every feature stays.
 
 A Space's tree is 3,222.0 MB over 22 top-level paths: the app's own dirs 1,677.8 MB
 (`/home/jupydroid` 1,510.2, `/tmp` 163.4, `/pkgs` 3.0, `/server-logs` 1.1, `/run` 0.1) and the
-extracted image 1,544.1 MB. `SpaceDirs.clearRuntime` clears `run/`, not `tmp/`, and across five
-cycles `/tmp` grew 159,859 → 159,876 KiB; the workspace grew by the notebook save. Nothing on
-screen says how big a Space is (`GAP-147`), and `dumpsys diskstats` reported 2,129.6 MB app data,
-1,092.3 MB below the tree on a tablet up 21 days, so the platform's figure is not a live reading.
-The repair bounds or clears the scratch and shows the Space's own size on the lifecycle surface
-([`JD-118` in the backlog](backlog.md)).
+extracted image 1,544.1 MB. `SpaceDirs.clearRuntime` cleared `run/` and not `tmp/`, and across five
+cycles `/tmp` grew 159,859 → 159,876 KiB; the workspace grew by the notebook save. Nothing on screen
+said how big a Space is (`GAP-147`), and `dumpsys diskstats` reported 2,129.6 MB app data, 1,092.3 MB
+below the tree on a tablet up 21 days, so the platform's figure is not a live reading.
+
+The scratch is emptied at each start. `SpaceDirs.clearScratch()` runs where the server is built, in
+`prepareWritableDirs`, with the primitive `run/` already used — `Files.delete` per entry, so a
+socket or FIFO that a `deleteRecursively` fold leaves behind cannot survive — and keeps the
+directory, because the language server can outlive a server stop
+([ADR-0203](adr/0203-a-spaces-scratch-is-emptied-at-every-start.md)). Three start/stop cycles on the
+tablet then read 15 KiB seeded before each start and 7 KiB in two entries after it, returning to the
+same two entries rather than adding a set of `proot-*` directories per cycle; what is left is the
+running server's own `proot-*` directory and the SIGSYS log written after the clear. The workspace is
+deliberately not cleared — it is the developer's own files — and the row's figure is what makes its
+size visible ([ADR-0204](adr/0204-a-spaces-size-is-a-reading-off-its-own-tree-drawn-on-its-row.md)):
+`base · Yesterday · 955.8 MB`, 1,002,268,826 B over 41,902 regular files at a launch, and again
+after each Start and Stop once the walk lands.
 
 ### GAP-226 — Stop ends the server, kernel and terminal but not the language server
 
@@ -2466,7 +2485,8 @@ outside `{syscall=235, syscall=425}`, and a `syscall=439` (`faccessat2`) line an
 there is answered `ENOSYS` by the patched proot rather than killed. Each assertion now reads from a
 mark taken before its own run ([ADR-0191](adr/0191-a-refusal-assertion-reads-the-log-from-its-runs-mark.md)),
 so the stale line no longer fails it; `pylsp --version` appends nothing to it (31 lines before and
-after), and `/tmp` is never cleared ([`GAP-225`](#gap-225--the-spaces-scratch-and-workspace-are-unbounded-and-unsurfaced)).
+after), and a start now empties the Space's `tmp/`, so the log begins each run empty
+([`GAP-225`](#gap-225--the-spaces-scratch-and-workspace-are-unbounded-and-unsurfaced)).
 
 ### GAP-228 — `cell-selection` cannot pass on the tablet at either width
 

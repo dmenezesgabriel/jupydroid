@@ -104,6 +104,7 @@ Defined in `domain/port/`; each is contract-tested and has a real implementation
 | `WorkspaceSearcher` | find a query across the whole tree, and replace it there | `DiskWorkspaceSearcher` |
 | `RecentDocumentsRepository` | what was opened, persisted outside the workspace | `DiskRecentDocumentsRepository` |
 | `SpaceRepository` | the Spaces on this device — list/create/rename/delete, as directories under `files/spaces/` | `DiskSpaceRepository`, scanning the tree on every call |
+| `SpaceSizes` | how much disk a Space's tree occupies — the reading its home row draws, and a snapshot rather than state (ADR-0204) | `DiskSpaceSizes` over `LinkSafeTreeSize`, one walk of `files/spaces/<id>` |
 | `KernelGateway` | connect/execute/interrupt/restart/complete/history against a kernel session | `RealKernelGateway` over the kernel WebSocket, behind `BaseSpaceKernelGateway` |
 | `KernelDebugger` | DAP (`debug_request`/`debug_reply`) over the kernel's control channel — breakpoints, step/continue, call stack, variables | `RealKernelDebugger` over the same session's `KernelSockets`, behind `BaseSpaceKernelDebugger` |
 | `KernelSessions` | start, list, reattach and end kernel sessions on the server | `BaseSpaceKernelSessions` over `PerRunningServer<KernelSockets>` |
