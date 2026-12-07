@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # What ships runs: the *release* APK, signed with the same key as the debug install so the Spaces
 # survive the update, driven through every surface a release owes on the tablet - a notebook's
-# cell, the Space's terminal and its two shipped tools, the Git panel, the AI panel, Settings ->
-# Licences, the debugger, and a killed process relaunched with its notebook and its theme.
+# cell, the language server's popup, the Space's terminal and its two shipped tools, the Git panel,
+# the AI panel, Settings -> Licences, the debugger, and a killed process relaunched with its
+# notebook and its theme.
 #
 #   tools/rootfs/stage-app-artifacts.sh arm64-v8a       # once per rootfs build
 #   devjob scripts/gradlew-jbr :app:assembleRelease     # the artifact under test
@@ -13,17 +14,18 @@
 # gateway that echoes what it is sent, so a shell there proves nothing about the server.
 #
 # NOT A SUITE FLOW: its subject is a release APK, which `scripts/run-all-flows.sh` never builds, and
-# it installs that build over the debug one for the length of a six-flow sweep.
+# it installs that build over the debug one for the length of an eight-flow sweep.
 #
 # **A release APK is not debuggable, so `run-as` stops working the moment it is installed.** That is
-# why the workspace is reset and the debugger's fixture seeded *before* the install, and why every
+# why the workspace is reset and the debugger's and the language server's fixtures seeded *before*
+# the install, and why every
 # assertion after it is on the device's own screen: the terminal's grid reports empty to a11y
 # (`architecture/cross-cutting.md` §8.6), so its commands `tee` into the workspace and the file is
 # opened in the editor, where the answer is visible.
 #
 # Writes under the driver's own evidence directory (local, never committed - ADR-0132):
-#   install.txt              the signature and version before and after, and whether the install
-#                            under test is still debuggable
+#   install.txt              the signature and version before and after, whether the install
+#                            under test is still debuggable, and the teardown's own reinstall
 #   payload.txt, gate.txt    the installed base APK's groups, and check_shipped_apk.py's verdict
 #   <flow>/                  each flow's screenshots, maestro.log, logcat and a UI dump
 set -euo pipefail
@@ -34,6 +36,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/debug-build-restore.sh
+. "$ROOT/scripts/debug-build-restore.sh"
 
 LABEL="${1:-}"
 [ -n "$LABEL" ] || { echo "usage: $0 <label>" >&2; exit 2; }
@@ -70,11 +74,9 @@ font_scale="$("${adb[@]}" shell settings get system font_scale | tr -d '\r')"
 restore() {
   local status=$?
   "${adb[@]}" shell am force-stop "$APP" || true
-  {
-    echo
-    echo "\$ adb install -r app-debug.apk     # the tree's own build, back again"
-    "${adb[@]}" install -r "$DEBUG_APK"
-  } >>"$OUT/install.txt" 2>&1 || echo "could not put the debug build back" >&2
+  # A failed restore fails the sweep: the tablet is the verification device, and leaving a release
+  # build on it makes every seeding driver after this one fail with "unknown package" and no reason.
+  restore_debug_build "$DEBUG_APK" "$OUT/install.txt" || status=1
   "${adb[@]}" shell settings put system user_rotation "$user_rotation" >/dev/null || true
   "${adb[@]}" shell settings put system accelerometer_rotation "$accelerometer_rotation" >/dev/null || true
   "${adb[@]}" shell settings put system font_scale "$font_scale" >/dev/null || true
@@ -92,6 +94,10 @@ require_unlocked_device || exit 1
 # tap 39% were measured before the number column moved and arm nothing.
 reset_notebooks
 seed_notebook "$ROOT/.maestro/fixtures/debugger-stop.ipynb" "Debugger Stop"
+# The language server's own notebook, seeded here for the same reason: `run-as` is what puts a
+# fixture on the device, and only the debuggable build answers it. The sweep's language-server flow
+# opens it after the update, so the popup it asserts on comes from the shipped rootfs's `pylsp`.
+seed_notebook "$ROOT/.maestro/fixtures/language-completion.ipynb" "Language Completion"
 
 signature_of() {
   # The package's own certificate, as `dumpsys` prints it inside `PackageSignatures{}`. Anchored on
@@ -171,9 +177,27 @@ run_sweep_flow() {
   dump_ui "$OUT/$name/ui.xml"
 }
 
-# The PRD's own order: a cell, the shell and the Git panel, the AI panel and a setting, Settings ->
-# Licences, the debugger on the fixture the update kept, then a killed process relaunched.
+# The popup alone is half the claim: the kernel answers some completions too. `os.path.jo` is not
+# one of them - nothing ran `import os` in the kernel's namespace - so the answer is the language
+# server's, and `lsp.start` is the adapter's own record that it spawned the process at all
+# (`scripts/language-completion-driver.sh`'s two halves, on the release build's payload).
+require_language_server_answered() {
+  local dir="$1"
+  grep -q '"stage":"lsp.start"' "$dir/logcat.txt" ||
+    { echo "no lsp.start in $dir/logcat.txt: the release build never spawned the language server" >&2; return 1; }
+  grep -q 'Completion join' "$dir/maestro.log" ||
+    { echo "no 'Completion join' in $dir/maestro.log: the language server's answer never reached the popup" >&2; return 1; }
+}
+
+# The PRD's own order: a cell, the language server, the shell and the Git panel, the AI panel and a
+# setting, Settings -> Licences, the debugger on the fixture the update kept, then a killed process
+# relaunched.
 run_sweep_flow release-install-demo.yaml notebook
+# Cleared so `require_language_server_answered` reads only what this flow did: an `lsp.start` the
+# notebook flow left behind is in the same buffer and would satisfy it without a spawn here.
+"${adb[@]}" logcat -c
+run_sweep_flow language-completion.yaml language-server
+require_language_server_answered "$OUT/language-server" || exit 1
 run_sweep_flow release-sweep-terminal-and-git.yaml terminal-and-git
 run_sweep_flow release-sweep-compiling-install.yaml compiling-install
 run_sweep_flow release-sweep-chat-and-theme.yaml chat-and-theme

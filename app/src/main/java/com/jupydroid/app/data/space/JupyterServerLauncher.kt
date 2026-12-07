@@ -245,8 +245,8 @@ class JupyterServerLauncher(
 /**
  * The Space's writable state as a start leaves it: directories provisioned, both pip.confs in
  * place, `etc/resolv.conf` fresh for the gnu resolver, the finished run's server log archived, and
- * `run/` cleared of a dead server's files. All of it under [ioDispatcher] - none of it belongs on
- * the caller's thread.
+ * `run/` and `tmp/` cleared of a dead run's files. All of it under [ioDispatcher] - none of it
+ * belongs on the caller's thread.
  */
 private suspend fun prepareWritableDirs(
   dirs: SpaceDirs,
@@ -261,6 +261,7 @@ private suspend fun prepareWritableDirs(
     runtime.writeGnuResolvConf() // glibc's resolver reads etc/resolv.conf; musl's cannot (ADR-0166)
     rotateServerLog(dirs, serverLogCaps, clock()) // before the clear, or the log dies with run/ (ADR-0167)
     dirs.clearRuntime() // a stale jpserver-<pid>.json would advertise a dead port
+    dirs.clearScratch() // proot's and the kernels' temp dirs belong to runs that are over
   }
 }
 

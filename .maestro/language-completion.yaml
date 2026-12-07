@@ -52,6 +52,7 @@ appId: com.jupydroid.app
     visible: "Completions"
     timeout: 60000
 # Matched by contentDescription, never by the bare word - `completion-popup.yaml`'s own reason:
-# the Samsung keyboard offers the same word in its own suggestion bar.
-- assertVisible: "Completion join"
+# the Samsung keyboard offers the same word in its own suggestion bar. Full-string, so the
+# signature is part of the selector: pylsp resolves the label to `join(path, paths)`, not `join`.
+- assertVisible: "Completion join\\(path, paths\\)"
 - takeScreenshot: 02-completion-from-the-language-server

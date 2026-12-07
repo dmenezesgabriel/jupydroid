@@ -95,23 +95,44 @@ class SpaceDirs(val spaceDir: File) {
    * is only what a dead process left. Where the directory was never provisioned there is nothing
    * to clear.
    *
-   * Every entry is removed with [deleteTreeUnlinkingLinks] (`Files.delete`), never
-   * `File.deleteRecursively()`: that fold answers `delete() || !exists()`, and on Android both are
-   * false for a non-regular entry, so it reports a removal it did not make. A killed server's
-   * sockets and a FIFO survived every start while the fold returned success
-   * (`SpaceRunClearDeviceTest`). The directory is read back afterwards, so a clear that could not
-   * empty it fails the start instead of leaving a dead token beside the new one.
-   *
    * ```
    * dirs.clearRuntime() // before the server's process is built
    * ```
    */
-  fun clearRuntime() {
-    if (!runtime.isDirectory) return
-    Files.newDirectoryStream(runtime.toPath()).use { entries -> entries.forEach { deleteTreeUnlinkingLinks(it) } }
-    val leftover = Files.newDirectoryStream(runtime.toPath()).use { entries -> entries.firstOrNull() }
+  fun clearRuntime() = clear(runtime)
+
+  /**
+   * Empties [tmp] - the Space's `TMPDIR` - and keeps the directory, so a start begins without the
+   * scratch a dead run left: proot writes one `proot-<pid>-XXXXXX` directory per process, a killed
+   * interpreter leaves its `ipykernel_*` scratch, and the SIGSYS handler appends its log there.
+   * Nothing in it outlives a start - no file the app, a kernel or the server reads back - which is
+   * why the moment is the start and not a cap while the Space runs: at a start nothing of that
+   * Space is alive. The directory itself is kept, so a process still holding `TMPDIR` names one
+   * that exists.
+   *
+   * Cleared with [clearRuntime]'s primitive and read back the same way, so the two directories
+   * cannot disagree about what "empty" means.
+   *
+   * ```
+   * dirs.clearScratch() // after clearRuntime(), before the server's process is built
+   * ```
+   */
+  fun clearScratch() = clear(tmp)
+
+  /**
+   * Empties [dir] and keeps it. Every entry goes through [deleteTreeUnlinkingLinks] (`Files.delete`),
+   * never `File.deleteRecursively()`: that fold answers `delete() || !exists()`, and on Android both
+   * are false for a non-regular entry, so it reports a removal it did not make. A killed server's
+   * sockets and a FIFO survived every start while the fold returned success
+   * (`SpaceRunClearDeviceTest`). The directory is read back afterwards, so a clear that could not
+   * empty it fails the start instead of leaving a dead token beside the new one.
+   */
+  private fun clear(dir: File) {
+    if (!dir.isDirectory) return
+    Files.newDirectoryStream(dir.toPath()).use { entries -> entries.forEach { deleteTreeUnlinkingLinks(it) } }
+    val leftover = Files.newDirectoryStream(dir.toPath()).use { entries -> entries.firstOrNull() }
     check(leftover == null) {
-      "could not empty '$runtime': '$leftover' is still there after deleting every entry; expected an empty directory"
+      "could not empty '$dir': '$leftover' is still there after deleting every entry; expected an empty directory"
     }
   }
 

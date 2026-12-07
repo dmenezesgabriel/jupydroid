@@ -1,0 +1,10 @@
+appId: com.jupydroid.app
+---
+# Stops base from the Spaces home, which the start flow leaves running, and waits for Run to be
+# drawn again - the stop having landed. The driver reads `tmp/` after this, so the device is left
+# the way the driver found it.
+- tapOn: "Stop Base \\(base\\)"
+- extendedWaitUntil:
+    visible: "Run Base \\(base\\)"
+    timeout: 30000
+- takeScreenshot: 01-after-the-stop

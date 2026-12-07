@@ -257,6 +257,39 @@ class JupyterServerLauncherSpaceTest {
   }
 
   /**
+   * `tmp/` is the Space's `TMPDIR`, so a killed run leaves proot's own temp directories and the
+   * kernel's `ipykernel_*` scratch there where it leaves runtime files in `run/`. A start begins
+   * from an empty one, and what the workspace holds is untouched.
+   */
+  @Test
+  fun start_clearsWhatAKilledRunLeftInScratch() = runBlocking {
+    val launcher = launcherWith { FakeJupyterServerScript.listening(it, port = servingPort) }
+    val stale = staleScratch()
+    val kept = File(spaceOneDir(), "home/jupydroid/kept.txt").apply {
+      parentFile!!.mkdirs()
+      writeText("kept")
+    }
+
+    launcher.start(spaceOne)
+
+    assertEquals(emptyList<File>(), stale.filter(File::exists))
+    assertTrue("expected the workspace's own file to survive", kept.isFile)
+    assertEquals("a start leaves only what that run wrote", emptyList<File>(), scratchEntries())
+  }
+
+  /** What a dead run left in space-1's `tmp/`: proot's directory, a kernel's, and the SIGSYS log. */
+  private fun staleScratch(): List<File> =
+    listOf("proot-9-abCDef/conn.json", "ipykernel_42/conn.json", "sigsys.log").map(::staleScratchEntry)
+
+  private fun staleScratchEntry(name: String): File = File(spaceOneDir(), "tmp/$name").apply {
+    parentFile!!.mkdirs()
+    writeText("stale")
+  }
+
+  /** Every entry in space-1's `tmp/`, as the start left it. */
+  private fun scratchEntries(): List<File> = File(spaceOneDir(), "tmp").listFiles()!!.toList()
+
+  /**
    * The run before this one leaves its log in the Space's `server-logs/`, so the restart after a
    * crash does not overwrite the crash's account of itself (ADR-0167); `run/` still holds only
    * this run's files.
