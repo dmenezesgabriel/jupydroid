@@ -2,6 +2,33 @@
 
 <!-- version list -->
 
+## v0.11.0 (2026-12-07)
+
+### Features
+
+- **notebook**: Every output renders once and every caller reads that one answer
+  ([`3787901`](https://github.com/dmenezesgabriel/jupydroid/commit/3787901b07b6c030491694fb9d7f29a957e45d1e))
+
+### Performance Improvements
+
+- **release**: The shipped APK is 148 MB, down from 223 MB: arm64 alone, a minified dex, shrunk
+  resources and one image and one overlay per Space
+
+### Bug Fixes
+
+- **editor**: A closed notebook's run stops feeding the language server
+  ([`ec646b3`](https://github.com/dmenezesgabriel/jupydroid/commit/ec646b3325775f2bab9989639441925374d199cf))
+
+- **space**: A start empties the scratch a killed run left
+  ([`b68bf18`](https://github.com/dmenezesgabriel/jupydroid/commit/b68bf18840df6da81be2f721902ab9880465e16f))
+
+- **space**: A Stop and a notebook's last close end the language server
+  ([`931d9c8`](https://github.com/dmenezesgabriel/jupydroid/commit/931d9c8dc8a1a5469bc2a406e11597763dc71bff))
+
+- **terminal**: A closed tab ends the shell it was holding
+  ([`6484bc3`](https://github.com/dmenezesgabriel/jupydroid/commit/6484bc3a790416056ca64a0fdcc9d84190737a1c))
+
+
 ## v0.10.0 (2026-12-06)
 
 ### Features
