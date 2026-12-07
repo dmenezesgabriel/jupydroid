@@ -81,3 +81,10 @@ stated where the gate reads them, with the measurements that produced them besid
   version bump forced a re-extract on the release build — the sweep's Spaces already carried their
   image. `app/proguard-rules.pro` now keeps `com.github.luben.zstd.**`, the rule the library's own
   documentation asks for.
+- **The language server is proven on the minified build, and needs no rule of its own.** Its client
+  is Kotlin that the app calls directly (`app/src/main/java/com/jupydroid/app/data/space/StdioLanguageServer.kt`),
+  not a name-based consumer like JNI or reflection, so shrinking may remove what nothing calls and
+  the client still works: `scripts/shipped-release-sweep-driver.sh` runs
+  `.maestro/language-completion.yaml` on the release install and requires `pylsp`'s own answer
+  (`join(path, paths)` for `os.path.jo`) and the adapter's `lsp.start` line, measured with the
+  stripped payload at rootfs 27.
