@@ -3,6 +3,7 @@ package com.jupydroid.app.data.space
 import com.jupydroid.app.domain.model.Space
 import com.jupydroid.app.domain.port.ServerConnection
 import com.jupydroid.app.domain.port.ServerLauncher
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
@@ -34,14 +35,17 @@ data class StartedServer(val connection: ServerConnection, val generation: Int)
  * gateway would kill the kernel's server the first time anything else - an export, a terminal, a
  * language server - asked for one.
  *
- * Whether the Space runs goes out through [reportRunning]: true once a server has started, false
- * once its process has exited, which a watcher on [watchScope] waits for. So a server that stops
- * itself when idle is reported exactly like one that was told to stop.
+ * Whether the Space runs goes out through [reportRunning] once per start: true when a server has
+ * started, false when that generation ends - by [stop], or by the process exiting on its own,
+ * which a watcher on [watchScope] waits for ([awaitExitOf]). So a server that stops itself when
+ * idle is reported exactly like one that was told to stop, and a watcher left from an earlier start
+ * reports nothing about the one that replaced it.
  *
  * Each fresh start also pre-starts one spare kernel through [prestartKernel], on [watchScope] so
  * the start never waits for it, and the first session that suits it claims it with
  * [claimSpareKernel] (ADR-0080). The kernel's own start then runs while the user walks from Run
- * to the first cell, rather than after the cell asks for it.
+ * to the first cell, rather than after the cell asks for it. The spare lives no longer than the
+ * server that started it: a stop cancels it, so [claimSpareKernel] hands out nothing afterwards.
  *
  * ```
  * val space = SpaceServer(
@@ -65,6 +69,10 @@ class SpaceServer(
   private val prestartKernel: (suspend (ServerConnection) -> BareKernel)? = null,
 ) {
   private var started: StartedServer? = null
+
+  // The count outlives a stop on purpose: `PerRunningServer` keys its client cache on it, so a
+  // count that restarted at 1 would hand the stopped server's client to its replacement.
+  private var lastGeneration = 0
 
   // The running server's spare, null once claimed. Null inside, when its start failed: a spare is
   // an optimisation and never a reason for a start or a session to fail (ADR-0080).
@@ -94,12 +102,13 @@ class SpaceServer(
   suspend fun connection(): StartedServer = startLock.withLock {
     val cached = started
     if (cached != null && launcher.isRunning()) return@withLock cached
-    StartedServer(startSpace(), (cached?.generation ?: 0) + 1).also {
-      started = it
-      reportRunning(true)
-      watchForExit()
-      prestartSpare(it.connection)
-    }
+    val live = StartedServer(startSpace(), lastGeneration + 1)
+    lastGeneration = live.generation
+    started = live
+    reportRunning(true)
+    watchScope.launch { awaitExitOf(live.generation) }
+    prestartSpare(live.connection)
+    live
   }
 
   /**
@@ -118,30 +127,79 @@ class SpaceServer(
     return pending.await()?.takeIf { accepts(it) && spare.compareAndSet(pending, null) }
   }
 
-  /** Stops the server, under the start's own lock so a stop never lands halfway through a start. */
-  suspend fun stop() = startLock.withLock { launcher.stop() }
+  /**
+   * Stops the server and reports the Space stopped once, under the start's own lock so a stop never
+   * lands halfway through a start.
+   *
+   * The spare goes first: no session may be handed a kernel whose server is being shut down. A
+   * launcher that could not stop its process keeps it, and the Space keeps reading Running -
+   * [ServerLauncher.isRunning] is what the process is, and the process's own exit is what reports
+   * it stopped.
+   */
+  suspend fun stop() = startLock.withLock {
+    if (started == null) return@withLock
+    cancelSpare()
+    launcher.stop()
+    if (!launcher.isRunning()) endGeneration()
+  }
 
   /**
-   * Waits for the process just started to exit. The check after the wait is for a launcher whose
+   * Waits for [generation]'s process to exit and ends that generation - but only while it is still
+   * the current one: a watcher from start N that wakes after start N+1 is not news about it
+   * (`stop_thenStart_reportsStoppedBetweenTheRuns`). The `isRunning` check is for a launcher whose
    * stop outlived its timeout: the process it waited on is gone only if the launcher says so.
    */
-  private fun watchForExit() {
-    watchScope.launch {
-      launcher.awaitExit()
-      if (!launcher.isRunning()) reportRunning(false)
+  private suspend fun awaitExitOf(generation: Int) {
+    launcher.awaitExit()
+    startLock.withLock {
+      if (started?.generation != generation) return@withLock
+      if (launcher.isRunning()) return@withLock
+      endGeneration()
     }
+  }
+
+  /**
+   * Ends the running generation, under [startLock]: nothing it started may be handed out, and the
+   * Space reads Stopped. Its spare's kernel went with the server it ran on - a stop is
+   * `POST api/shutdown` and takes the whole tree (`TwoSpacesAtOnceDeviceTest`).
+   */
+  private fun endGeneration() {
+    started = null
+    cancelSpare()
+    reportRunning(false)
+  }
+
+  /** A cancelled spare is the server it belonged to going away, never a failure of its own. */
+  private fun cancelSpare() {
+    val pending = spare.getAndSet(null)
+    pending?.cancel()
   }
 
   /** A replaced server's spare is cancelled with it: its kernel went down with that server. */
   private fun prestartSpare(connection: ServerConnection) {
     val prestart = prestartKernel ?: return
-    val next = watchScope.async {
-      runCatching { prestart(connection) }
-        .onSuccess { log.reached(KernelLog.SPARE_STARTED, mapOf("kernelId" to it.kernelId, "name" to it.kernelName)) }
-        .onFailure { log.failed(KernelLog.SPARE_FAILED, it) }
-        .getOrNull()
+    val next = watchScope.async { startSpare(prestart, connection) }
+    val replaced = spare.getAndSet(next)
+    replaced?.cancel()
+  }
+
+  /** The spare's start, with its outcome logged: an optimisation, never a reason to fail. */
+  private suspend fun startSpare(
+    prestart: suspend (ServerConnection) -> BareKernel,
+    connection: ServerConnection,
+  ): BareKernel? {
+    val started = runCatching { prestart(connection) }
+    started.onSuccess(::reportSpareStarted)
+    started.onFailure { failure ->
+      // A cancelled spare is the server it belonged to going away, not a spare that failed.
+      if (failure is CancellationException) throw failure
+      log.failed(KernelLog.SPARE_FAILED, failure)
     }
-    spare.getAndSet(next)?.cancel()
+    return started.getOrNull()
+  }
+
+  private fun reportSpareStarted(kernel: BareKernel) {
+    log.reached(KernelLog.SPARE_STARTED, mapOf("kernelId" to kernel.kernelId, "name" to kernel.kernelName))
   }
 
   /**

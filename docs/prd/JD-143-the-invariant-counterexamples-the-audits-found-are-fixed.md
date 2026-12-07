@@ -196,7 +196,7 @@ merely for climbing: it rejects only one that leaves the root. Both shipped arch
       (`GAP-233`). Red: the instrumented rebind after a close; the JVM collector ordering and
       refusal. Green: `SpaceSpawnSockets` owns one socket per running Space, `listenIn` binds
       explicitly, `close` joins the accept loop, a refusal is logged and returned.
-- [ ] T2 — A stop is final: it cancels the spare, waits for the exit and reports Stopped once
+- [x] T2 — A stop is final: it cancels the spare, waits for the exit and reports Stopped once
       (`GAP-234`). Red: `SpaceServerTest` stop→start reports `[true,false,true]`; a stopped
       server's spare is gone.
 - [ ] T3 — A metadata string is read as a primitive, so a malformed file opens (`GAP-239`).

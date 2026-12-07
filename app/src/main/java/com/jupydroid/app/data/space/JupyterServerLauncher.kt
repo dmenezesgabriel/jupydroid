@@ -85,7 +85,7 @@ class JupyterServerLauncher(
   private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : ServerLauncher {
   /**
-   * The process [start] last launched. Atomic because [SpaceServer.watchForExit] reads it from
+   * The process [start] last launched. Atomic because [SpaceServer.awaitExitOf] reads it from
    * `applicationScope` without the start lock: the write must be published to that coroutine, or a
    * stale read tells [isRunning] a running server is gone and reports the Space stopped.
    */

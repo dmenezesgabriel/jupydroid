@@ -133,8 +133,8 @@ class TwoSpacesAtOnceDeviceTest {
 
   /**
    * The app's own `SpaceServers`: both Spaces read Running, and stopping the probe leaves base alone
-   * in the set while base still answers. The probe leaves the set because its process exited, not
-   * because `stop` was called.
+   * in the set while base still answers. The probe leaves the set when its stop reports it stopped,
+   * which the stop does itself once the process is gone.
    */
   @Test
   fun spaceServersRunBothAndAStopLeavesTheOtherRunning() {
@@ -155,7 +155,7 @@ class TwoSpacesAtOnceDeviceTest {
     assertEquals(HTTP_OK, base.get("api/status", base.token).first)
   }
 
-  /** Wait until the running set is base alone - the probe left it by exiting, not by a stop. */
+  /** Wait until the running set is base alone - the stop publishes that once the process is gone. */
   private suspend fun awaitOnlyBase(servers: JupyterSpaceServers) {
     withTimeout(STOP_TIMEOUT) { servers.running.first { it == setOf(BASE_SPACE.id) } }
   }
