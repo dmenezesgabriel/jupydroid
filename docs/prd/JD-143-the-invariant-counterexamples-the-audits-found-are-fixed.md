@@ -199,7 +199,7 @@ merely for climbing: it rejects only one that leaves the root. Both shipped arch
 - [x] T2 — A stop is final: it cancels the spare, waits for the exit and reports Stopped once
       (`GAP-234`). Red: `SpaceServerTest` stop→start reports `[true,false,true]`; a stopped
       server's spare is gone.
-- [ ] T3 — A metadata string is read as a primitive, so a malformed file opens (`GAP-239`).
+- [x] T3 — A metadata string is read as a primitive, so a malformed file opens (`GAP-239`).
 - [ ] T4 — An idle stop re-reads the count after the grace and stops only on zero (`GAP-238`).
 - [ ] T5 — A path is contained by its parent chain, and a dangling link holds its name (`GAP-235`).
 - [ ] T6 — An archive's symlink cannot carry a later entry out of the Space (`GAP-236`).

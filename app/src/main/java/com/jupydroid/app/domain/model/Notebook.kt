@@ -2,8 +2,9 @@ package com.jupydroid.app.domain.model
 
 import com.jupydroid.app.domain.port.KernelPreference
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
 
 /**
@@ -125,6 +126,12 @@ data class Notebook(
 
   private fun metadataObject(): JsonObject = preserved["metadata"] as? JsonObject ?: JsonObject(emptyMap())
 
+  /**
+   * A field the app preserves, read as data (ADR-0205): nbformat is an open format, so the value
+   * another tool wrote may not be the string it promises. `jsonPrimitive` throws on an object,
+   * which the editor drew as the notebook's whole error, and reads a JSON null as the literal
+   * `"null"`, which the kernel picker drew as *Start null Kernel*. Absent reads as no value.
+   */
   private fun metadataString(section: String, key: String): String? =
-    (metadataObject()[section] as? JsonObject)?.get(key)?.jsonPrimitive?.content
+    ((metadataObject()[section] as? JsonObject)?.get(key) as? JsonPrimitive)?.contentOrNull
 }
