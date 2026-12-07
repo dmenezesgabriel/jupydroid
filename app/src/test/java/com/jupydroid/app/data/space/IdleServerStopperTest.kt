@@ -79,6 +79,54 @@ class IdleServerStopperTest {
     assertEquals(listOf("stopped"), stops)
   }
 
+  /**
+   * The window `GAP-238` names: a run's increment reaches the counter as the grace's timeout
+   * fires, so the timeout's own answer - "nothing started" - is already stale, the increment
+   * having been applied to the source but never delivered. Waiting on that answer alone stopped
+   * the server under the cell; the read after the grace is what keeps it up.
+   */
+  @Test
+  fun aCellThatStartsAsTheGraceExpires_keepsTheServer() = runTest {
+    val running = MutableStateFlow(0)
+    val stopper = stopper(running)
+
+    stopper.onAppStopped()
+    advanceTimeBy(30.seconds) // up to the deadline, not past it
+    running.value = 1 // the tap lands as the grace fires
+    runCurrent()
+    assertTrue("a run applied as the grace expired must keep the server, stopped: $stops", stops.isEmpty())
+
+    // The countdown is still owed for that run; returning to the app is what cancels it, and
+    // without that the test scope would wait on a job nothing ends.
+    stopper.onAppStarted()
+  }
+
+  /**
+   * The same window, on the other side of the answer: once the read after the grace finds a run,
+   * that run has interrupted the idleness and the whole grace is owed again - the count falling
+   * back to zero at once must not be read as the end of the countdown.
+   */
+  @Test
+  fun aRunThatLandsAsTheGraceExpires_restartsTheGrace() = runTest {
+    val running = MutableStateFlow(0)
+    val stopper = stopper(running)
+
+    stopper.onAppStopped()
+    advanceTimeBy(30.seconds)
+    running.value = 1
+    runCurrent()
+    running.value = 0 // and it ended at once
+    runCurrent()
+
+    advanceTimeBy(29.seconds)
+    runCurrent()
+    assertTrue("the grace must restart for the run that landed, stopped: $stops", stops.isEmpty())
+
+    advanceTimeBy(2.seconds)
+    runCurrent()
+    assertEquals(listOf("stopped"), stops)
+  }
+
   @Test
   fun startedBeforeTheGraceExpires_keepsTheServerRunning() = runTest {
     val stopper = stopper(MutableStateFlow(0))
