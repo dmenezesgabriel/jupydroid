@@ -409,16 +409,41 @@ removes a feature.
 | `AUD-016` | **The call graph walked from every entry point to its leaves:** each entry point traced deterministically to its last dependency, asymptotic cost read off the walk, and shared mutable state surveyed for races; repairs reach first for throttle, debounce, exponential backoff, queue limits and conditional updates — findings become `GAP-NNN` rows and fix items | shipped | — | — |
 | `AUD-017` | **Memory, CPU and storage measured on the install devices:** the app's footprint profiled on `SM-X216B` and `dev36` without cutting a feature — retention leaks, duplicate work, oversized artifacts and payloads; findings become `GAP-NNN` rows and fix items that keep every feature and improve the numbers | shipped | — | — |
 
-### M14 — Complete workflows & daily-driver UX
+### M13.5 — Speed, Invariants, De-bloat & Islands UI
 
-**Why after M13's footprint fixes.** Once the app is fast, leak-free and right-sized, close the
-measured daily-driver UX holes and finish half-implemented verticals (read-only Git, LSP-less file
-editor, uncopyable outputs, missing empty-state pointers) so every shipped surface completes its
-user workflow end to end.
+**Why between M13 and M14.** M13's audits measured the app and M14 finishes its workflows, and what
+the measurements between them say is that the shipped release pays costs no feature accounts for: a
+Space's server answers seconds after its start, the tablet's cold launch and its notebook frames sit
+above what the hardware allows, and one Stop followed by a Run can still kill the app. The shell
+wears stock Material chrome where the reference wears its own theme, and the settings stores, the
+pass-through wrappers and the script tree carry weight no feature uses. Each row is one capability
+with its own demo on the tablet, or — for an `OPS` or `AUD` row — the command that reproduces it;
+the figures each one starts from are the `GAP` entries beside this milestone.
 
 | Id | Capability | State | PRD | Closes |
 |---|---|---|---|---|
-| `JD-132` | **A notebook shows its diagnostics on open:** opening a notebook with syntax or lint errors draws its gutter marks and squiggles without waiting for a cell to run; verified on the tablet with `.maestro/diagnostics.yaml` green end to end | open ← next | — | `GAP-227` |
+| `JD-143` | **The invariant counterexamples the audits found are proved and fixed:** a Stop and a Run in one sitting cannot kill the app on an already-bound spawn socket, a Space's stop cancels the spare kernel it started and reports Stopped deterministically, a path is addressed through a symlink without leaving the workspace or walking past a link that holds a name, an archive's link target cannot carry a later entry out of the Space, the history walk writes the cell on the screen's thread, an idle stop cannot land on a cell that just started, and a notebook whose metadata holds a non-primitive opens instead of failing; each fix begins with a red test that reproduces its own counterexample; verified on the tablet by Stop → Run → Stop → Run with no bind failure and no crash, and by the red-first tests green | open ← next | — | `GAP-233`–`GAP-239` |
+| `OPS-026` | **A fix is pinned by the class of input that broke it, not only by its example:** property and stateful-model suites over the families the history's `fix` commits name — server lifecycle and concurrency, cell editing and undo, parsers, paths and archive entries, the terminal grid, tabs and rename, and the gate scripts — with deterministic seeds printed on failure; verified by the suites green inside their stated budget and by a failing case that reproduces from its own printed seed | open | — | — |
+| `JD-144` | **A Space's server answers in a third of the time it takes now:** the warm boot from `starting jupyter_server` to a serving `api/status` falls to the target its PRD fixes against the measured baseline, by taking the MCP extension's import off the start path natively rather than by a shim and by not running a release server at debug verbosity — with Chat and the MCP `insert_cell` tool still working end to end; verified by the tablet's measured boot across repeated warm starts and a full release sweep green | open | — | `GAP-240` |
+| `JD-145` | **The app's first frame and its notebook frames stop paying for work nobody sees:** the five settings repositories become one store behind the five ports they implement, nothing the container builds reads the disk on the frame path, and the release ships a startup profile; verified on the tablet by repeated cold launches, by before-and-after scroll and edit frames, and by a launch that reads no file on the main thread | open | — | `GAP-241` |
+| `JD-146` | **A Space's first extraction costs what several writers can do:** the image and the glibc overlay are unpacked by writers over disjoint paths, with hard links deferred until the tree joins and the link guard kept, so a fresh Space is ready sooner; verified on the tablet by the extract probe before and after and by a fresh Space running a cell that imports `numpy` and `duckdb` | open | — | `GAP-242` |
+| `OPS-027` | **The tree loses the weight no feature uses:** the exact pass-through wrappers go, every long parameter list leaves the detekt baseline by restructuring rather than suppression, the UI files over the physical limit split, and the script and flow trees consolidate behind shared helpers with superseded drivers deleted once their replacement proves the same coverage; verified by re-running the censuses and by the consolidated tablet suite green | open | — | `GAP-243` |
+| `AUD-018` | **The design system is audited before it is changed:** every screen's current frame read against Nielsen's heuristics, Gestalt grouping and a modular ratio, with the contrast, touch-target and font-scale numbers measured rather than assumed; the audit decides in an ADR what the app adopts and what it declines, superseding the transcribed VS Code radius scale and the stock Material type scale only where the measurements say so; verified by the measurement committed with the command that reproduces it and by the ADR it produces | open | — | — |
+| `JD-147` | **The shell wears the reference's own theme:** the Islands dark and light canvases, islands, surfaces and borders become the app's colour and elevation scale, on the spacing and type scale `AUD-018`'s ADR fixes, with the active rail's indicator drawn the way the reference draws it; verified on the tablet in both themes at both font scales, with the spacing, touch-target and contrast readings green | open | — | — |
+| `JD-148` | **The Spaces home is a welcome rather than a list:** the Spaces sit on a centred stage bounded to a reading width, one card per Space carrying its monogram, a status pill and its id-and-age line, with its primary action beside its identity instead of after a row of text buttons; verified on the tablet in both themes at both font scales and at the one-pane width | open | — | — |
+| `JD-149` | **The notebook's chrome reads as one surface:** the completion row gives its kind badge a tinted tile and a gap from the label, the add-cell footer names its kinds as marked pills rather than two bare words, and whatever `AUD-018` measured as competing with the code goes; verified on the tablet in both themes at both font scales | open | — | — |
+| `JD-150` | **The Explorer, the Launcher and Chat invite the next step:** a launch card carries a glyph rather than the label's first letter, an Explorer row carries its file kind's badge, and Chat with no conversation frames its composer and says what it needs — the pointer to Space Settings stays `JD-137`'s; verified on the tablet in both themes at both font scales and on a fresh Space | open | — | — |
+
+### M14 — Complete workflows & daily-driver UX
+
+**Why after M13's footprint fixes and M13.5's speed and invariants work.** Once the app is fast,
+leak-free and right-sized, close the measured daily-driver UX holes and finish half-implemented
+verticals (read-only Git, LSP-less file editor, uncopyable outputs, missing empty-state pointers) so
+every shipped surface completes its user workflow end to end.
+
+| Id | Capability | State | PRD | Closes |
+|---|---|---|---|---|
+| `JD-132` | **A notebook shows its diagnostics on open:** opening a notebook with syntax or lint errors draws its gutter marks and squiggles without waiting for a cell to run; verified on the tablet with `.maestro/diagnostics.yaml` green end to end | open | — | `GAP-227` |
 | `JD-133` | **Cell output text can be selected and copied:** a long press on stream, traceback or `text/plain` output opens the platform selection handles and Copy puts the selection on the clipboard, in the notebook and the Console; verified on the tablet by selecting output text and pasting it into a cell | open | — | `GAP-017` |
 | `JD-134` | **Cell text edits have touch Undo and Redo:** while a cell editor holds focus, Undo and Redo reach `TextFieldState`'s text history on touch without needing a hardware keyboard, while cell-structure undo stays reachable when no field is focused; verified on the tablet typing, undoing and redoing inside a cell | open | — | `GAP-018` |
 | `JD-135` | **An open terminal keeps its Space alive, or tells the user when it stops:** an open terminal prevents silent idle shutdown (or reconnects/informs clearly when stopped) so typed input is never dropped into a dead tab; verified on the tablet across an idle window | open | — | `GAP-181` |
