@@ -207,7 +207,11 @@ merely for climbing: it rejects only one that leaves the root. Both shipped arch
       named), `servedAt` keeps every read, write, listing and watch refused through a link that
       leaves, `freeNameIn` asks `isPresent`, and the search declines a refused entry
       (ADR-0206).
-- [ ] T6 — An archive's symlink cannot carry a later entry out of the Space (`GAP-236`).
+- [x] T6 — An archive's symlink cannot carry a later entry out of the Space (`GAP-236`).
+      Red: `carrier -> /srv/http` then `carrier/payload` is written outside the Space, and an
+      absolute or leftover carrier is what the guard reads. Green: `ArchiveContainment` refuses a
+      relative link target that leaves the root and any entry whose parent chain does, while an
+      absolute target and a climbing-but-inside one stay legal (ADR-0207).
 - [ ] T7 — The history walk writes the cell on the screen's thread (`GAP-237`).
 
 ## Out of scope

@@ -1,11 +1,17 @@
 #!/usr/bin/env python3
-"""Refuses a shipped rootfs blob that still carries material a Space never loads.
+"""Refuses a shipped rootfs blob that still carries material a Space never loads, or a member the
+extractor would refuse.
 
-The four classes are the ones `strip_rootfs_payload.py` removes (ADR-0201): Windows debug symbols
-(`*.pdb`), source maps (`*.map`), the generated C a compiled extension was built from (`*.c`,
-`*.cpp`), and the `.debug_*` sections and symbol tables a shared object still carries. The suffix
-rule is imported from the filter rather than restated, so a class cannot be dropped by one and
-refused by the other.
+The four material classes are the ones `strip_rootfs_payload.py` removes (ADR-0201): Windows debug
+symbols (`*.pdb`), source maps (`*.map`), the generated C a compiled extension was built from
+(`*.c`, `*.cpp`), and the `.debug_*` sections and symbol tables a shared object still carries. The
+suffix rule is imported from the filter rather than restated, so a class cannot be dropped by one
+and refused by the other.
+
+The fifth is containment: a member whose name, parent chain or relative link target leaves the
+Space it is extracted into is refused by the extractor itself (`ArchiveContainment`, ADR-0207), and
+a payload carrying one would fail the install. The blobs are read in the order a Space installs
+them, as one tree, so a link in the image is what the overlay's members are read against.
 
 **A gate, not a measurement**: it exits 1 naming each member and its class, and 0 when the blob
 carries none of them. Its subject is the *shipped* `.tzst`, the one `tools/rootfs/build.sh` and
@@ -26,6 +32,7 @@ import dataclasses
 import pathlib
 import struct
 import sys
+import tarfile
 from collections.abc import Sequence
 from typing import IO
 
@@ -37,6 +44,9 @@ from strip_rootfs_payload import drop_reason
 #: The sections `strip --strip-unneeded` removes: the DWARF trees and the full symbol table.
 DEBUG_SECTION_PREFIX = ".debug"
 SYMBOL_TABLE_SECTIONS = frozenset({".symtab", ".strtab"})
+
+#: How many links one member may be resolved through before the chain reads as a loop.
+MAX_LINK_HOPS = 40
 
 
 @dataclasses.dataclass(frozen=True)
@@ -168,6 +178,137 @@ def report_text(reading: PayloadReading) -> str:
     return "\n".join(rows)
 
 
+def spaced_parts(name: str) -> tuple[str, ...] | None:
+    """`name` as the components of the path it names inside the Space, or None when it leaves lexically.
+
+    ```
+    spaced_parts("./usr/lib/./x")  # -> ("usr", "lib", "x")
+    spaced_parts("../outside")     # -> None
+    ```
+    """
+    if name.startswith("/"):
+        return None
+    parts: list[str] = []
+    for part in name.split("/"):
+        if part in ("", "."):
+            continue
+        if part == "..":
+            if not parts:
+                return None
+            parts.pop()
+            continue
+        parts.append(part)
+    return tuple(parts)
+
+
+@dataclasses.dataclass
+class SpacedTree:
+    """The links a payload has written so far, so a member is read as the host reads the tree.
+
+    A write follows every link on the way to the file, and the host resolves an absolute target from
+    its own root rather than the Space's - which is what carries an entry out of the Space even
+    though its own name resolves inside (ADR-0207).
+    """
+
+    links: dict[str, str] = dataclasses.field(default_factory=dict)
+
+    def admit(self, member: tarfile.TarInfo) -> str | None:
+        """Why the extractor refuses [member], or None when it writes it where the payload means."""
+        refusal = self._destination_refusal(member.name)
+        if refusal is not None:
+            return refusal
+        if member.islnk():
+            return self._destination_refusal(member.linkname, named_by=member.name)
+        if member.issym():
+            return self._link_refusal(member)
+        return None
+
+    def _destination_refusal(self, name: str, named_by: str | None = None) -> str | None:
+        """Why nothing may be written at [name]: the name and every directory above it stay inside."""
+        parts = spaced_parts(name)
+        if parts is None:
+            return f"{named_by or name} names '{name}', outside the Space"
+        resolved, why = self._resolve(parts[:-1])
+        if resolved is None:
+            return f"{named_by or name} passes through '{name}', {why}"
+        return None
+
+    def _link_refusal(self, member: tarfile.TarInfo) -> str | None:
+        """Why a symlink's target is refused; an accepted one is recorded as the tree now holds it."""
+        parts = spaced_parts(member.name)
+        if parts is None:
+            return f"{member.name} names a link outside the Space"
+        target = member.linkname
+        if not target.startswith("/"):
+            joined = "/".join((*parts[:-1], target))
+            if spaced_parts(joined) is None:
+                return f"{member.name} -> '{target}' resolves to '{joined}', outside the Space"
+        self.links["/".join(parts)] = target
+        return None
+
+    def _resolve(self, parts: tuple[str, ...]) -> tuple[tuple[str, ...] | None, str]:
+        """[parts] with every link followed as the host follows it, or None and why it leaves."""
+        resolved: list[str] = []
+        pending = list(parts)
+        hops = 0
+        while pending:
+            part = pending.pop(0)
+            if part in ("", "."):
+                continue
+            if part == "..":
+                if not resolved:
+                    return None, "which walks above the Space"
+                resolved.pop()
+                continue
+            link = self.links.get("/".join([*resolved, part]))
+            if link is None:
+                resolved.append(part)
+                continue
+            hops += 1
+            if hops > MAX_LINK_HOPS:
+                return None, f"through a chain of more than {MAX_LINK_HOPS} links"
+            if link.startswith("/"):
+                reached = "/".join([*resolved, part])
+                return None, f"through '{reached}' -> '{link}', an absolute path the host reads from its own root"
+            pending = [*link.split("/"), *pending]
+        return tuple(resolved), ""
+
+
+@dataclasses.dataclass(frozen=True)
+class ContainmentReading:
+    """What one containment walk read: each blob's member count in install order, and the refusals."""
+
+    members: tuple[tuple[pathlib.Path, int], ...]
+    problems: tuple[str, ...]
+
+    @property
+    def total(self) -> int:
+        """Every member the walk read, admitted or refused."""
+        return sum(count for _path, count in self.members)
+
+
+def read_containment(paths: Sequence[pathlib.Path]) -> ContainmentReading:
+    """Every member the extractor refuses, reading [paths] in the order a Space installs them.
+
+    ```
+    read_containment((image, overlay)).problems  # -> ("…/image.tzst: escape -> '../../outside' …",)
+    ```
+    """
+    tree = SpacedTree()
+    readings: list[tuple[pathlib.Path, int]] = []
+    problems: list[str] = []
+    for path in paths:
+        members = 0
+        with open_rootfs(path) as archive:
+            for member in archive:
+                members += 1
+                refusal = tree.admit(member)
+                if refusal is not None:
+                    problems.append(f"{path}: {refusal}")
+        readings.append((path, members))
+    return ContainmentReading(members=tuple(readings), problems=tuple(problems))
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Exit 1 naming each refused member across the blobs given; 0 when they all read clean."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -182,6 +323,16 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 1
         print(report_text(reading))
         problems.extend(reading.problems)
+    try:
+        containment = read_containment(arguments.rootfs)
+    except ValueError as error:
+        print(error, file=sys.stderr)
+        return 1
+    for problem in containment.problems:
+        print(problem)
+    problems.extend(containment.problems)
+    if not containment.problems:
+        print(f"ok: {containment.total} members over {len(containment.members)} blobs, every one inside the Space")
     return 1 if problems else 0
 
 

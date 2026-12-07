@@ -1,0 +1,56 @@
+appId: com.jupydroid.app
+---
+# Run is the install: a Space's first start extracts the image and the glibc overlay over it, the
+# one path that writes 45,553 archive members. A member the guard refused would leave this start
+# failed and the row never reading Stop - so Stop is the payload passing on the device (ADR-0207).
+# The tree is then proved to run: the cell seeded into Sealed's home before its first start answers
+# `42` from Sealed's own kernel.
+- launchApp
+- extendedWaitUntil:
+    visible: "Run Sealed \\(${SEALED}\\)"
+    timeout: 15000
+- tapOn: "Run Sealed \\(${SEALED}\\)"
+# 300 s: the tablet's own image extract measured 11.5-14.1 s before ADR-0201's stripping and the
+# overlay adds a second archive over it, with the server's boot behind both (ADR-0081).
+- extendedWaitUntil:
+    visible: "Stop Sealed \\(${SEALED}\\)"
+    timeout: 300000
+- takeScreenshot: 03-sealed-running-after-the-install
+- tapOn: "Open Sealed \\(${SEALED}\\)"
+- extendedWaitUntil:
+    visible: "Sealed Kernel.ipynb"
+    timeout: 20000
+- takeScreenshot: 04-sealed-workspace-lists-the-seed
+- tapOn: "Sealed Kernel.ipynb"
+- extendedWaitUntil:
+    visible: "Run cell"
+    timeout: 60000
+- tapOn:
+    text: "Run cell"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      text: "42"
+      childOf: {text: "Cell output"}
+    timeout: 120000
+- takeScreenshot: 05-the-cell-answered-42
+- back
+- waitForAnimationToEnd:
+    timeout: 3000
+# A run notebook can still be dirty when Back lands: the save-before-close gate answers it with a
+# dialog, and Discard leaves it rather than cancelling back into the editor.
+- runFlow:
+    when:
+      visible: "Discard"
+    commands:
+      - tapOn: "Discard"
+- repeat:
+    while:
+      notVisible: "Open Sealed \\(${SEALED}\\)"
+    times: 4
+    commands:
+      - back
+- extendedWaitUntil:
+    visible: "Stop Sealed \\(${SEALED}\\)"
+    timeout: 15000
+- takeScreenshot: 06-home-sealed-still-running

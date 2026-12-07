@@ -36,15 +36,19 @@ internal val TarArchiveEntry.isRegularFile: Boolean
 /**
  * Applies [TarStep]s to the tree under [root], one entry at a time and in the order the archive
  * lists them - which is what lets a hard link be materialised by copying a file the archive wrote
- * before it (ADR-0012). Single use: one instance per extract.
+ * before it (ADR-0012). Every entry is written only where [ArchiveContainment] admits it, so a
+ * link cannot carry a later entry out of the Space (ADR-0207). Single use: one instance per
+ * extract.
  *
  * ```
  * val written = TarEntryWriter(targetDir.canonicalFile).writeAll(steps, onProgress)
  * ```
  */
-internal class TarEntryWriter(private val root: File) {
+internal class TarEntryWriter(root: File) {
   /** The entry being written: from its header to its end, or within one [TarStep.Whole]. */
   private class OpenEntry(val header: TarArchiveEntry, val destination: File, val begun: Boolean)
+
+  private val containment = ArchiveContainment(root)
 
   private var current: OpenEntry? = null
   private var output: OutputStream? = null
@@ -87,11 +91,11 @@ internal class TarEntryWriter(private val root: File) {
   }
 
   private fun begin(header: TarArchiveEntry) {
-    val destination = resolveInside(root, header.name)
+    val destination = containment.destinationFor(header)
     val begun = when (kindOf(header)) {
       EntryKind.DIRECTORY -> destination.mkdirs()
-      EntryKind.SYMLINK -> destination.linkTo(header.linkName)
-      EntryKind.HARDLINK -> destination.copyFrom(resolveInside(root, header.linkName))
+      EntryKind.SYMLINK -> destination.linkTo(containment.targetFor(header))
+      EntryKind.HARDLINK -> destination.copyFrom(containment.sourceFor(header))
       EntryKind.FILE -> true.also { output = destination.openReplacing() }
       null -> false
     }
@@ -134,21 +138,6 @@ internal class TarEntryWriter(private val root: File) {
 
   private companion object {
     const val OWNER_EXECUTE = 0b001_000_000
-  }
-
-  /**
-   * Guards against `../` entries in a crafted archive escaping the Space directory.
-   *
-   * Lexical (`normalize`) rather than `canonicalFile`, which resolves symlinks: on a
-   * re-extract the loader link already points at nativeLibraryDir, outside the tree
-   * by design, and canonicalising would reject the very entry we mean to replace.
-   */
-  private fun resolveInside(root: File, name: String): File {
-    val resolved = root.toPath().resolve(name).normalize()
-    require(resolved.startsWith(root.toPath())) {
-      "archive entry '$name' resolves to '$resolved', outside '$root'"
-    }
-    return resolved.toFile()
   }
 
   private fun File.openReplacing(): OutputStream {
