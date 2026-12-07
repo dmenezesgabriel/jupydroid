@@ -192,7 +192,7 @@ merely for climbing: it rejects only one that leaves the root. Both shipped arch
 
 ## Tasks
 
-- [ ] T1 — A held spawn socket is a refusal and a finished close, never a process death
+- [x] T1 — A held spawn socket is a refusal and a finished close, never a process death
       (`GAP-233`). Red: the instrumented rebind after a close; the JVM collector ordering and
       refusal. Green: `SpaceSpawnSockets` owns one socket per running Space, `listenIn` binds
       explicitly, `close` joins the accept loop, a refusal is logged and returned.
