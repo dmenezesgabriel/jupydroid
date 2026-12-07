@@ -8,3 +8,10 @@ appId: com.jupydroid.app
     visible: "Run Base \\(base\\)"
     timeout: 30000
 - takeScreenshot: 01-after-the-stop
+# The act clears the row's figure and the walk reads it again about two seconds later (ADR-0204),
+# so the frame above is the loading state on purpose. The second waits for the reading to land:
+# "the row still reads its size" is a claim about the settled frame.
+- extendedWaitUntil:
+    visible: "base .* [0-9.]+ (MB|GB|TB)"
+    timeout: 30000
+- takeScreenshot: 02-after-the-stop-with-the-size

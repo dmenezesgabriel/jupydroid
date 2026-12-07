@@ -92,6 +92,9 @@ select = ["E", "F", "I", "B", "UP", "S"]
 # S314: the XML parsed is this build's own detekt report and the repository's own baseline files, both
 # generated or committed here; no untrusted document is on the path.
 "scripts/read_calisthenics_census.py" = ["S314"]
+# S314: the XML is a `uiautomator dump` of this build's own Spaces home, taken by the driver on the
+# device under test; no document from outside the build is on the path.
+"scripts/read_space_size_row.py" = ["S314"]
 # S108: the Space's guest tree has its own /tmp, which the size reading names; no host temp path is built.
 "scripts/read_space_dirs.py" = ["S108"]
 "scripts/read_space_dirs_test.py" = ["S108"]

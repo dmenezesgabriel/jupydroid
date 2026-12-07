@@ -1,0 +1,21 @@
+appId: com.jupydroid.app
+---
+# The Spaces home as a person meets it: the row is drawn at once with its name, id and age, and
+# base's size lands on the same line once its tree has been walked. Nothing is pressed - the
+# reading is what a launch does - so no assertion here can tell whether the figure is the tree's;
+# `scripts/space-size-driver.sh` reads the disk beside the frame and holds the row to it.
+#
+# The first frame is taken the moment Run is drawn and is not asserted on: the walk lands in about
+# two seconds on the tablet, so whether that frame already carries the figure is the device's
+# timing and not a claim this flow makes.
+- launchApp
+- waitForAnimationToEnd:
+    timeout: 5000
+- extendedWaitUntil:
+    visible: "Run Base \\(base\\)"
+    timeout: 20000
+- takeScreenshot: 01-home-before-the-walk-lands
+- extendedWaitUntil:
+    visible: "base .* [0-9.]+ (MB|GB|TB)"
+    timeout: 60000
+- takeScreenshot: 02-home-with-the-size

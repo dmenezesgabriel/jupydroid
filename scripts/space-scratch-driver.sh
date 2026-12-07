@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # A start empties a Space's scratch: `files/spaces/base/tmp` holds a marker and a dead run's
-# `proot-*` directory before the start, and neither is there afterwards.
+# `proot-*` directory before the start, and neither is there afterwards. The home row's figure is
+# held to the same Space's tree after each start and stop (`scripts/space-size-row.sh`), because
+# "the row still reads its size" is a claim about what the number stands for.
 #
 #   ANDROID_SERIAL=<serial> scripts/space-scratch-driver.sh <label> [cycles]
 #
@@ -22,6 +24,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/space-size-row.sh
+. "$ROOT/scripts/space-size-row.sh"
 
 LABEL="${1:-}"
 CYCLES="${2:-3}"
@@ -51,26 +55,30 @@ adb_host() {
   "${adb[@]}" "$@"
 }
 
-# One command in the app's own uid. Single-quoted inside the adb command, so it carries no quote.
-run_as() {
-  local adb
-  mapfile -t adb < <(device_adb)
-  "${adb[@]}" shell "run-as $APP sh -c '$1'"
-}
-
 # What the scratch holds right now: the listing, its size and the number of entries.
 capture_tmp() { # capture_tmp <file>
   {
     echo "# $(date -Iseconds)"
-    run_as "ls -A $SCRATCH" || true
-    echo "# entries: $(run_as "ls -A $SCRATCH | wc -l")"
-    run_as "du -sk $SCRATCH" || true
+    space_run_as "ls -A $SCRATCH" || true
+    echo "# entries: $(space_run_as "ls -A $SCRATCH | wc -l")"
+    space_run_as "du -sk $SCRATCH" || true
   } >"$1"
+}
+
+# The home row's figure beside the scratch, after [when] moved the tree: "the row still reads its
+# size" is a claim about the reading, and a screenshot cannot say what the figure stands for.
+hold_row() { # hold_row <evidence dir> <when>
+  local bytes
+  wait_for_row "$1/row.xml" || fail "no reading on the row after $2 (see $1)"
+  bytes="$(space_disk_bytes "$SPACE_ROW_SPACE" "$1/disk-regular-files.txt")"
+  row_holds_tree "$1/row.xml" "$SPACE_ROW_SPACE" "$bytes" 2>&1 | tee "$1/row-and-tree.txt" ||
+    fail "the row after $2 does not read the tree (see $1)"
+  printf '  row after %s: %s\n' "$2" "$(cat "$1/row-and-tree.txt")" >>"$EVIDENCE/summary.txt"
 }
 
 # The claim: an entry the start should have removed is gone from the app's disk.
 require_absent() { # require_absent <relative path>
-  if run_as "test -e $1"; then
+  if space_run_as "test -e $1"; then
     fail "$1 survived the start; expected an empty scratch"
   fi
   echo "$1 gone, as a start leaves it"
@@ -103,19 +111,21 @@ for cycle in $(seq 1 "$CYCLES"); do
   echo "cycle $cycle: seeding the scratch and starting base" >&2
 
   # A dead run's residue: proot's own temp directory, and a file the app never wrote.
-  run_as "mkdir -p $STALE && echo seeded > $STALE/bind && echo seeded > $MARKER"
+  space_run_as "mkdir -p $STALE && echo seeded > $STALE/bind && echo seeded > $MARKER"
   capture_tmp "$dir/01-tmp-before.txt"
-  before="$(run_as "du -sk $SCRATCH" | tr -d '\r' | awk '{ print $1 }')"
+  before="$(space_run_as "du -sk $SCRATCH" | tr -d '\r' | awk '{ print $1 }')"
 
   run_flow "$ROOT/.maestro/space-scratch.yaml" "$dir/start" || exit 1
   capture_tmp "$dir/02-tmp-after-the-start.txt"
   require_absent "$MARKER"
   require_absent "$STALE"
-  after="$(run_as "du -sk $SCRATCH" | tr -d '\r' | awk '{ print $1 }')"
-  entries="$(run_as "ls -A $SCRATCH | wc -l" | tr -d ' \r')"
+  after="$(space_run_as "du -sk $SCRATCH" | tr -d '\r' | awk '{ print $1 }')"
+  entries="$(space_run_as "ls -A $SCRATCH | wc -l" | tr -d ' \r')"
+  hold_row "$dir/start" "the start"
 
   run_flow "$ROOT/.maestro/space-scratch-stop.yaml" "$dir/stop" || exit 1
   capture_tmp "$dir/03-tmp-after-the-stop.txt"
+  hold_row "$dir/stop" "the stop"
 
   printf 'cycle %s: %s KiB seeded, %s KiB after the start, %s entries after the start\n' \
     "$cycle" "$before" "$after" "$entries" >>"$EVIDENCE/summary.txt"
