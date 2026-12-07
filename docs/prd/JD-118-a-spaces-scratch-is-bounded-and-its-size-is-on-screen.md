@@ -157,7 +157,7 @@ One TDD unit each (red → green → refactor), one conventional commit each.
   `JupyterServerLauncherSpaceTest.start_clearsWhatAKilledRunLeftInScratch` (a real launcher over the
   fake proot and server scripts, seeded `tmp/` gone, a workspace file kept). Demo: the flow and
   driver above, with the marker across three starts.
-- [ ] T2 — `SpaceSizes` port over `sizeTreeUnlinkingLinks` and `DiskSpaceSizes`, with
+- [x] T2 — `SpaceSizes` port over `sizeTreeUnlinkingLinks` and `DiskSpaceSizes`, with
   `FakeSpaceSizes`: nested sums, a link not followed, a tree that is not there refused with its path.
 - [ ] T3 — the home reads and draws it: `SpacesPanelState.sizeBytes`, the measure rule (each listed
   Space once, the acted Space again), the row text; `ByteSizeText` extended to GB/TB and moved to

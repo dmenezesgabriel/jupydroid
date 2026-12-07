@@ -23,6 +23,7 @@ import com.jupydroid.app.data.fake.FakeSpaceKernelRegistration
 import com.jupydroid.app.data.fake.FakeSpaceRepository
 import com.jupydroid.app.data.fake.FakeSpaceServers
 import com.jupydroid.app.data.fake.FakeSpaceShell
+import com.jupydroid.app.data.fake.FakeSpaceSizes
 import com.jupydroid.app.data.fake.FakeTerminalSettingsRepository
 import com.jupydroid.app.data.fake.FakeThemeSettingsRepository
 import com.jupydroid.app.data.fake.FakeWheelIndex
@@ -55,6 +56,7 @@ import com.jupydroid.app.domain.port.SpaceKernelRegistration
 import com.jupydroid.app.domain.port.SpaceRepository
 import com.jupydroid.app.domain.port.SpaceServers
 import com.jupydroid.app.domain.port.SpaceShell
+import com.jupydroid.app.domain.port.SpaceSizes
 import com.jupydroid.app.domain.port.TerminalSettingsRepository
 import com.jupydroid.app.domain.port.ThemeSettingsRepository
 import com.jupydroid.app.domain.port.WheelIndex
@@ -118,6 +120,11 @@ class AppContainer(
    * home's Settings picks that default among. Read off disk, so the app wires it real everywhere.
    */
   val stoppedSpaceKernelSpecs: KernelSpecs = FakeKernelSpecs(),
+  /**
+   * How big each Space's tree is, which its row reads. Read off disk, so the app wires it real
+   * everywhere, as it does [spaceRepository]; the fake holds base weighing nothing.
+   */
+  val spaceSizes: SpaceSizes = FakeSpaceSizes(),
   /**
    * A stopped Space's proot shell, which the Settings' harness installs and probes run through.
    * Null on a device that cannot run a Space becomes the fake, as every Space-backed port does.
