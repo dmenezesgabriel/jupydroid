@@ -71,8 +71,9 @@ data class SpacesPanelState(
  *
  * **A size is a reading, not state** (ADR-0204): each listed Space is weighed once when its row
  * appears, and the one an act touched is weighed again after it, because an act is the moment that
- * Space's tree may have moved. Nothing is stored, nothing is polled, and a refused read is the
- * port's own words rather than a figure.
+ * Space's tree may have moved. A row that still holds no figure when the home is shown again is
+ * asked once more - the one recovery a refused read has besides an act. Nothing is stored, nothing
+ * is polled, and a refused read is the port's own words rather than a figure.
  *
  * ```
  * SpacesViewModel(
@@ -134,7 +135,7 @@ class SpacesViewModel(
    */
   fun openSpaceSettings(id: String) {
     _uiState.update { it.copy(environments = null, kernelChoices = null, failure = null) }
-    readSpaceSettings(id)
+    _uiState.readSpaceSettings(spaceEnvironments, stoppedKernelSpecs, viewModelScope, id)
   }
 
   /**
@@ -145,13 +146,7 @@ class SpacesViewModel(
    */
   fun registerEnvironment(id: String, path: String) = act(id) {
     spaceEnvironments.register(id, path)
-    readSpaceSettings(id)
-  }
-
-  /** Reads the Space [id]'s environments and kernel choices into the state, each as it arrives. */
-  private fun readSpaceSettings(id: String) {
-    viewModelScope.launch { _uiState.reportingFailure { _uiState.showEnvironments(spaceEnvironments, id) } }
-    viewModelScope.launch { _uiState.reportingFailure { _uiState.showKernelChoices(stoppedKernelSpecs, id) } }
+    _uiState.readSpaceSettings(spaceEnvironments, stoppedKernelSpecs, viewModelScope, id)
   }
 
   /** Starts the Space [id]'s server; the act lasts until it serves. */
@@ -208,8 +203,26 @@ class SpacesViewModel(
       }
       val notes = defaultKernelNotesOf(listed, stoppedKernelSpecs, spaceEnvironments)
       _uiState.update { it.copy(defaultKernelNotes = notes) }
-      _uiState.weighUnread(spaceSizes, viewModelScope)
+      weighUnread()
     }
+  }
+
+  /**
+   * Asks the port once for each listed Space whose row holds no figure, and nothing for one that
+   * holds a figure, so showing the home again never re-walks a tree (ADR-0204). The home calls it
+   * whenever it is shown: the ViewModel outlives the screen, so without it a refused read would
+   * keep its row without a figure until an act. Each read is its own coroutine - base's tree is
+   * 41,905 files, and one slow Space must not hold the others' figures.
+   *
+   * ```
+   * viewModel.weighUnread()   // the home composed again after a refused reading: the row re-asked
+   * ```
+   */
+  fun weighUnread() {
+    val state = _uiState.value
+    val listed = state.spaces
+    val unread = listed.filterNot { it.id in state.sizeBytes }
+    for (space in unread) viewModelScope.launch { _uiState.readSize(spaceSizes, space.id) }
   }
 }
 
@@ -220,14 +233,19 @@ private fun MutableStateFlow<SpacesPanelState>.forgetSize(spaceId: String?) {
 }
 
 /**
- * Asks the port once for each listed Space the panel holds no reading of. Each read is its own
- * coroutine: base's tree is 41,905 files, and one slow Space must not hold the others' figures.
+ * Launches both of Settings' reads for [id], each reporting its own refusal into the panel - what
+ * opening the dialog reads, and what registering an environment re-reads without dropping the lists
+ * already shown.
  */
-private fun MutableStateFlow<SpacesPanelState>.weighUnread(spaceSizes: SpaceSizes, scope: CoroutineScope) {
-  val state = value
-  val listed = state.spaces
-  val unread = listed.filterNot { it.id in state.sizeBytes }
-  for (space in unread) scope.launch { readSize(spaceSizes, space.id) }
+private fun MutableStateFlow<SpacesPanelState>.readSpaceSettings(
+  environments: SpaceEnvironments,
+  kernelSpecs: KernelSpecs,
+  scope: CoroutineScope,
+  id: String,
+) {
+  val panel = this
+  scope.launch { panel.reportingFailure { panel.showEnvironments(environments, id) } }
+  scope.launch { panel.reportingFailure { panel.showKernelChoices(kernelSpecs, id) } }
 }
 
 /** Keeps what the Space's tree weighs now, or puts the port's refusal on screen leaving it unread. */

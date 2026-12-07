@@ -36,7 +36,10 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jupydroid.app.data.fake.FakeLanguageServerPort
 import com.jupydroid.app.domain.model.BASE_SPACE
@@ -136,6 +139,7 @@ fun SpacesHomeScreen(
   val state by viewModel.uiState.collectAsStateWithLifecycle()
   val harnessesState by harnessesViewModel.uiState.collectAsStateWithLifecycle()
   val shellsState by shellsViewModel.uiState.collectAsStateWithLifecycle()
+  WeighUnreadRowsWhenTheHomeIsShown(viewModel::weighUnread)
   var creating by remember { mutableStateOf(false) }
   var renaming by remember { mutableStateOf<SpaceConfig?>(null) }
   var deleting by remember { mutableStateOf<SpaceConfig?>(null) }
@@ -416,6 +420,24 @@ private fun SpacesFailure(message: String?) {
     color = MaterialTheme.colorScheme.error,
     modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm),
   )
+}
+
+/**
+ * Asks for every row that still holds no figure each time the home is shown again, and nothing for
+ * a row that holds one, so a return from a Space never re-walks a tree (ADR-0204). The ViewModel
+ * outlives the screen through the back stack, so this is what retries a refused read; only a row
+ * without a figure is asked, and only when the screen is in front of someone.
+ *
+ * ```
+ * WeighUnreadRowsWhenTheHomeIsShown(viewModel::weighUnread)
+ * ```
+ */
+@Composable
+private fun WeighUnreadRowsWhenTheHomeIsShown(weighUnread: () -> Unit) {
+  val lifecycleOwner = LocalLifecycleOwner.current
+  LaunchedEffect(lifecycleOwner) {
+    lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) { weighUnread() }
+  }
 }
 
 /** A row's state while its Space's server is alive. */

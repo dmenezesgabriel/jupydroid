@@ -20,6 +20,7 @@ import com.jupydroid.app.data.fake.FakeLauncherSettingsRepository
 import com.jupydroid.app.data.fake.FakeSharedDocumentReader
 import com.jupydroid.app.data.fake.FakeSpaceRepository
 import com.jupydroid.app.data.fake.FakeSpaceServers
+import com.jupydroid.app.data.fake.FakeSpaceSizes
 import com.jupydroid.app.di.AppContainer
 import com.jupydroid.app.di.EnteredSpacePorts
 import com.jupydroid.app.domain.model.BASE_SPACE
@@ -30,6 +31,7 @@ import com.jupydroid.app.domain.model.Notebook
 import com.jupydroid.app.domain.model.SpaceConfig
 import com.jupydroid.app.domain.model.defaultSpaceConfig
 import com.jupydroid.app.domain.model.spaceWithId
+import com.jupydroid.app.domain.port.SpaceSizes
 import com.jupydroid.app.import.SharedNotebook
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -54,6 +56,9 @@ class SpacesHomeNavigationTest {
   @get:Rule val tempFolder = TemporaryFolder()
 
   private val spaceServers = FakeSpaceServers()
+
+  /** How each row's tree weighs, so a test can refuse one read and lift the refusal later. */
+  private var sizePort: SpaceSizes = FakeSpaceSizes()
 
   @Test
   fun aColdStartLandsOnTheHome() {
@@ -85,6 +90,35 @@ class SpacesHomeNavigationTest {
 
     waitForText(BASE)
     compose.onNodeWithContentDescription(OPEN_BASE_SPACE).assertIsDisplayed()
+  }
+
+  /**
+   * A refused reading is retried when the home is shown again, and only for the row that holds no
+   * figure: the ViewModel outlives the workspace, so the return is what recovers the row, and a row
+   * that already read its tree is not walked again.
+   */
+  @Test
+  fun aRefusedRowsFigureLandsWhenTheHomeIsShownAgainAndAReadRowIsNotAskedAgain() {
+    val sizes = GatedSpaceSizes(
+      bytesBySpace = mapOf(BASE_SPACE.id to 0L, THESIS_ID to FOUR_MEBIBYTES),
+      refusedIds = setOf(THESIS_ID),
+    )
+    val reads = sizes.reads
+    sizePort = sizes
+    runBlocking { spaceServers.run(BASE_SPACE.id) }
+    startApp(twoPane = false)
+
+    waitForText(BASE)
+    compose.waitUntil(TIMEOUT_MILLIS) { reads.contains(THESIS_ID) }
+    sizes.allow(THESIS_ID)
+    compose.enterBaseSpace()
+    waitForText(LISTED_FILE)
+    val askedBeforeTheReturn = reads.toList()
+
+    Espresso.pressBack()
+
+    waitForFigure(THESIS_FIGURE)
+    assertEquals(listOf(THESIS_ID), reads.drop(askedBeforeTheReturn.size))
   }
 
   /**
@@ -226,6 +260,7 @@ class SpacesHomeNavigationTest {
           SpaceConfig(id = THESIS_ID, name = THESIS_NAME, created = Instant.EPOCH),
         ),
       ),
+      spaceSizes = sizePort,
       launcherSettings = FakeLauncherSettingsRepository(LauncherSettings(launcherSeen = true)),
       spaceServers = spaceServers,
       sharedDocumentReader = FakeSharedDocumentReader(mapOf(SHARED_URI to SHARED_JSON.toByteArray())),
@@ -237,6 +272,15 @@ class SpacesHomeNavigationTest {
 
   private fun waitForText(text: String) = compose.waitUntil(TIMEOUT_MILLIS) {
     compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+  }
+
+  /** Waits for a figure on a row's id line, which carries it beside the id and age in one text. */
+  private fun waitForFigure(figure: String) {
+    val figures = compose.onAllNodesWithText(figure, substring = true)
+    compose.waitUntil(TIMEOUT_MILLIS) {
+      val nodes = figures.fetchSemanticsNodes()
+      nodes.isNotEmpty()
+    }
   }
 
   private companion object {
@@ -252,5 +296,28 @@ class SpacesHomeNavigationTest {
     const val SHARED_URI = "content://media/external/file/7"
     const val SHARED_NOTEBOOK = "Imported.ipynb"
     const val SHARED_JSON = """{"cells": [], "metadata": {}, "nbformat": 4, "nbformat_minor": 5}"""
+
+    /** 4 MiB as a person reads it on the row, so a lone figure names its own Space. */
+    const val FOUR_MEBIBYTES = 4L * 1024 * 1024
+    const val THESIS_FIGURE = "4.0 MB"
+  }
+}
+
+/** Answers each Space's tree once [allow] lifts its refusal, counting every ask. */
+private class GatedSpaceSizes(private val bytesBySpace: Map<String, Long>, refusedIds: Set<String>) : SpaceSizes {
+  private var refused: Set<String> = refusedIds
+  val reads: MutableList<String> = mutableListOf()
+
+  override suspend fun bytesOf(spaceId: String): Long {
+    reads += spaceId
+    require(spaceId !in refused) { "no Space with id '$spaceId'; expected one the disk can read" }
+    return requireNotNull(bytesBySpace[spaceId]) {
+      "no Space with id '$spaceId'; expected one of ${bytesBySpace.keys}"
+    }
+  }
+
+  /** Stops refusing [spaceId], so the next ask answers as the disk now does. */
+  fun allow(spaceId: String) {
+    refused = refused - spaceId
   }
 }

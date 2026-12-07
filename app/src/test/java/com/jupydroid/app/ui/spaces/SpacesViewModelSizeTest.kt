@@ -126,6 +126,43 @@ class SpacesViewModelSizeTest {
     assertEquals(mapOf(BASE_SPACE.id to BASE_BYTES), panelOf(model).sizeBytes)
   }
 
+  /**
+   * A refused read is the one thing the panel retries when it is shown again: the row holding no
+   * figure is asked once more, and the row that already read its tree is not asked again.
+   */
+  @Test
+  fun aRefusedRowIsWeighedAgainWhenTheHomeIsShown() = runTest {
+    val sizes = RefusingUntilAllowedSpaceSizes(
+      bytesBySpace = mapOf(BASE_SPACE.id to BASE_BYTES, thesis.id to THESIS_BYTES),
+      refusedIds = setOf(thesis.id),
+    )
+    val model = viewModelWeighing(sizes)
+    advanceUntilIdle()
+
+    assertEquals(listOf(BASE_SPACE.id, thesis.id), sizes.reads)
+    assertEquals(mapOf(BASE_SPACE.id to BASE_BYTES), panelOf(model).sizeBytes)
+
+    sizes.allow(thesis.id)
+    model.weighUnread()
+    advanceUntilIdle()
+
+    assertEquals(listOf(BASE_SPACE.id, thesis.id, thesis.id), sizes.reads)
+    assertEquals(mapOf(BASE_SPACE.id to BASE_BYTES, thesis.id to THESIS_BYTES), panelOf(model).sizeBytes)
+  }
+
+  /** A return from a Space asks nothing when every row already holds a figure. */
+  @Test
+  fun showingTheHomeAgainAsksNothingForARowThatHoldsAFigure() = runTest {
+    val sizes = ReadCountingSpaceSizes(FIGURES)
+    val model = viewModelWeighing(sizes)
+    advanceUntilIdle()
+
+    model.weighUnread()
+    advanceUntilIdle()
+
+    assertEquals(listOf(BASE_SPACE.id, thesis.id), sizes.reads)
+  }
+
   /** The panel's state in one link, so a test reads a property instead of a chain of three. */
   private fun panelOf(model: SpacesViewModel): SpacesPanelState {
     val ui = model.uiState
@@ -152,6 +189,29 @@ private class ReadCountingSpaceSizes(figures: Map<String, Long>) : SpaceSizes {
   override suspend fun bytesOf(spaceId: String): Long {
     reads += spaceId
     return weighed.bytesOf(spaceId)
+  }
+}
+
+/**
+ * Refuses every id in [refusedIds] until [allow] lifts it, counting each ask - a read refused at
+ * launch that the next showing of the home retries.
+ */
+private class RefusingUntilAllowedSpaceSizes(private val bytesBySpace: Map<String, Long>, refusedIds: Set<String>) :
+  SpaceSizes {
+  private var refused: Set<String> = refusedIds
+  val reads: MutableList<String> = mutableListOf()
+
+  override suspend fun bytesOf(spaceId: String): Long {
+    reads += spaceId
+    require(spaceId !in refused) { "no Space with id '$spaceId'; expected one the disk can read" }
+    return requireNotNull(bytesBySpace[spaceId]) {
+      "no Space with id '$spaceId'; expected one of ${bytesBySpace.keys}"
+    }
+  }
+
+  /** Stops refusing [spaceId], so the next ask answers as the disk now does. */
+  fun allow(spaceId: String) {
+    refused = refused - spaceId
   }
 }
 
