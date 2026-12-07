@@ -26,13 +26,13 @@ class DiskWorkspaceRepository(rootDir: File, private val ioDispatcher: Coroutine
   private val root = WorkspaceRoot(rootDir)
 
   override suspend fun list(path: String): List<WorkspaceEntry> = withContext(ioDispatcher) {
-    val directory = root.fileAt(path)
+    val directory = root.servedAt(path)
     require(directory.isDirectory) { "no directory at '$path' in the workspace" }
     directory.workspaceEntriesUnder(path)
   }
 
   override suspend fun readStampedText(path: String): StampedText = withContext(ioDispatcher) {
-    val file = root.fileAt(path)
+    val file = root.servedAt(path)
     require(file.isFile) { "no file at '$path' in the workspace" }
     // Stamped before the read: a write landing in between leaves a stamp older than the text,
     // which the next save refuses - the safe side of that race.
@@ -46,13 +46,13 @@ class DiskWorkspaceRepository(rootDir: File, private val ioDispatcher: Coroutine
   private fun writeTextFile(path: String, text: String, expected: FileStamp?): FileStamp {
     // `resolve` refuses an escape before anything is written, so a bad path cannot reach the
     // filesystem at all - jupyter_server validates before it saves for the same reason.
-    val file = root.fileAt(path)
+    val file = root.servedAt(path)
     require(!file.isDirectory) { "'$path' is a directory in the workspace, not a file" }
     return file.writeIfUnchanged(expected, text.toByteArray(), named = path)
   }
 
   override suspend fun readBytes(path: String): ByteArray = withContext(ioDispatcher) {
-    val file = root.fileAt(path)
+    val file = root.servedAt(path)
     require(file.isFile) { "no file at '$path' in the workspace" }
     file.readBytes()
   }
@@ -60,7 +60,7 @@ class DiskWorkspaceRepository(rootDir: File, private val ioDispatcher: Coroutine
   override suspend fun writeBytes(path: String, bytes: ByteArray): Unit = withContext(ioDispatcher) {
     // The same order [writeText] uses: `resolve` refuses an escape before anything is written, so
     // a bad path never reaches the filesystem.
-    val file = root.fileAt(path)
+    val file = root.servedAt(path)
     require(!file.isDirectory) { "'$path' is a directory in the workspace, not a file" }
     file.writeAtomically { it.write(bytes) }
   }

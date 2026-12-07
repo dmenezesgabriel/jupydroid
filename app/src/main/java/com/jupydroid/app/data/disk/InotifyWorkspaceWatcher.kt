@@ -42,11 +42,12 @@ class InotifyWorkspaceWatcher(rootDir: File) : WorkspaceWatcher {
    * there is nothing left for a document to read.
    */
   override fun writesTo(path: String): Flow<FileStamp> = callbackFlow {
-    val file = root.fileAt(path).absoluteFile
-    val folder = checkNotNull(file.parentFile) {
+    val file = root.servedAt(path)
+    val absolute = file.absoluteFile
+    val folder = checkNotNull(absolute.parentFile) {
       "'$path' has no folder to watch; expected a path under the workspace"
     }
-    val listener = stampListener(file) { trySend(it) }
+    val listener = stampListener(absolute) { trySend(it) }
     listen(folder, listener)
     awaitClose { stopListening(folder, listener) }
   }.conflate()

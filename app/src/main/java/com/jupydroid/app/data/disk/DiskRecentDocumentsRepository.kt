@@ -102,10 +102,10 @@ class DiskRecentDocumentsRepository(
    * `isPresent`, not `exists`: a dangling symlink is still something the browser lists.
    */
   private fun stillThere(document: RecentDocument): Boolean =
-    isInsideTheWorkspace(document) && workspace.isPresent(workspace.fileAt(document.path))
+    isInsideTheWorkspace(document) && workspace.isPresent(workspace.servedAt(document.path))
 
   private fun isInsideTheWorkspace(document: RecentDocument): Boolean = try {
-    workspace.fileAt(document.path)
+    workspace.servedAt(document.path)
     true
   } catch (refused: IllegalArgumentException) {
     false

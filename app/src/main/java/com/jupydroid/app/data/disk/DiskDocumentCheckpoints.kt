@@ -30,7 +30,7 @@ class DiskDocumentCheckpoints(rootDir: File, private val ioDispatcher: Coroutine
 
   /** `create_checkpoint`: the file copied aside, its mtime with it as `copystat` carries it. */
   override suspend fun create(path: String): Checkpoint = withContext(ioDispatcher) {
-    val file = root.fileAt(path)
+    val file = root.servedAt(path)
     require(file.isFile) { "no file at '$path' in the workspace to checkpoint" }
     val copy = checkpointFiles.fileOf(path)
     copy.parentFile?.mkdirs()
@@ -61,7 +61,8 @@ class DiskDocumentCheckpoints(rootDir: File, private val ioDispatcher: Coroutine
     val copy = checkpointFiles.fileOf(path)
     require(copy.isFile) { "no checkpoint for '$path' in the workspace to restore" }
     val bytes = copy.readBytes()
-    root.fileAt(path).writeAtomically { it.write(bytes) }
+    val file = root.servedAt(path)
+    file.writeAtomically { it.write(bytes) }
   }
 
   private fun File.asCheckpoint() = Checkpoint(CHECKPOINT_ID, Instant.ofEpochMilli(lastModified()))

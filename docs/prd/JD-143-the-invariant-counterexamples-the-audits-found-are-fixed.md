@@ -201,7 +201,12 @@ merely for climbing: it rejects only one that leaves the root. Both shipped arch
       server's spare is gone.
 - [x] T3 — A metadata string is read as a primitive, so a malformed file opens (`GAP-239`).
 - [x] T4 — An idle stop re-reads the count after the grace and stops only on zero (`GAP-238`).
-- [ ] T5 — A path is contained by its parent chain, and a dangling link holds its name (`GAP-235`).
+- [x] T5 — A path is contained by its parent chain, and a dangling link holds its name (`GAP-235`).
+      Red: a link out of the workspace refused by a delete and a rename, and a dangling link read as
+      a free name. Green: `fileAt` names an entry (parent chain canonical, final component as
+      named), `servedAt` keeps every read, write, listing and watch refused through a link that
+      leaves, `freeNameIn` asks `isPresent`, and the search declines a refused entry
+      (ADR-0206).
 - [ ] T6 — An archive's symlink cannot carry a later entry out of the Space (`GAP-236`).
 - [ ] T7 — The history walk writes the cell on the screen's thread (`GAP-237`).
 

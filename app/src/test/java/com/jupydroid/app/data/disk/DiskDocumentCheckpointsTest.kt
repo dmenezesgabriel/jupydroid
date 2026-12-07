@@ -72,4 +72,25 @@ class DiskDocumentCheckpointsTest : DocumentCheckpointsContract() {
 
     assertTrue(File(root, ".ipynb_checkpoints/Makefile-checkpoint").isFile)
   }
+
+  /**
+   * Restoring is a save, so it is served only from inside: a document whose path became a link out
+   * of the workspace must not write through it. The checkpoint was made while the file was real.
+   */
+  @Test
+  fun restoringThroughALinkThatLeavesTheWorkspaceIsRefused() = runTest {
+    val workspaceDir = File(root, "workspace").apply { mkdirs() }
+    val repository = DiskWorkspaceRepository(workspaceDir)
+    val checkpoints = DiskDocumentCheckpoints(workspaceDir)
+    repository.writeText("notes.py", "before")
+    checkpoints.create("notes.py")
+    File(root, "outside.py").writeText("outside")
+    File(workspaceDir, "notes.py").delete()
+    Files.createSymbolicLink(File(workspaceDir, "notes.py").toPath(), File("../outside.py").toPath())
+
+    val refused = runCatching { checkpoints.restore("notes.py", "checkpoint") }
+
+    assertTrue("expected a refusal, got $refused", refused.isFailure)
+    assertEquals("outside", File(root, "outside.py").readText())
+  }
 }

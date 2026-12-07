@@ -1,0 +1,70 @@
+appId: com.jupydroid.app
+---
+# A link that leaves the workspace is an entry in it, and only an entry: the browser lists it, the
+# row can be deleted, and a tap that would follow it is refused. A broken link holds the name it
+# sits on.
+#
+# The three fixtures are seeded by `scripts/workspace-link-driver.sh` with `run-as` - the access a
+# seeded notebook already uses. What this flow proves is the Explorer's half. The refused tap comes
+# last on purpose: a listing that fails leaves the browser where it was and says so, so the acts on
+# the tree are done while the root is the directory on screen, and the tap is followed by the
+# crumb that returns to it.
+- launchApp
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow: open-base-space.yaml
+- assertVisible: "Files"
+- assertVisible: "escape"
+- assertVisible: "follow"
+- assertVisible: "untitled.py"
+- takeScreenshot: 01-the-links-in-the-workspace
+
+# Addressing the entry is not following it: the row menu deletes it like any other, and asks first.
+- longPressOn: "escape"
+- extendedWaitUntil:
+    visible: "Delete"
+    timeout: 5000
+- tapOn: "Delete"
+- extendedWaitUntil:
+    visible: "Are you sure you want to permanently delete: escape?"
+    timeout: 5000
+- takeScreenshot: 02-it-asks-first
+- tapOn:
+    text: "Delete"
+    index: 1
+- extendedWaitUntil:
+    notVisible: "escape"
+    timeout: 10000
+- assertVisible: "follow"
+- assertVisible: "untitled.py"
+- takeScreenshot: 03-the-link-is-gone
+
+# The broken link still holds `untitled.py`, so the creation takes `untitled1.py` and makes a real
+# file, instead of reporting a name it never wrote.
+- tapOn: "New"
+- extendedWaitUntil:
+    visible: "New Python file"
+    timeout: 5000
+- tapOn: "New Python file"
+- extendedWaitUntil:
+    visible: "untitled1.py"
+    timeout: 10000
+- assertVisible: "untitled.py"
+- takeScreenshot: 04-the-next-name-was-taken
+
+# A directory link is drawn as a directory, so a tap navigates. The listing is refused: what is
+# behind the link is not the workspace's to serve, and the app's own files are not browsed.
+- tapOn: "follow"
+- extendedWaitUntil:
+    visible: ".*outside the workspace.*"
+    timeout: 10000
+- assertVisible: "untitled1.py"
+- takeScreenshot: 05-following-it-is-refused
+
+# The crumb returns to the workspace, which is still the directory it lists.
+- tapOn: "Workspace"
+- extendedWaitUntil:
+    visible: "untitled1.py"
+    timeout: 10000
+- assertVisible: "follow"
+- takeScreenshot: 06-back-at-the-workspace

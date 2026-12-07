@@ -33,6 +33,14 @@ class DiskWorkspaceSearcherTest : WorkspaceSearcherContract() {
   private suspend fun progressFor(text: String, searcher: WorkspaceSearcher = searcher()): List<SearchProgress> =
     searcher.search(SearchQuery(text), SearchScope()).toList()
 
+  /** The files one walk reports for [text], asked of a searcher the caller built over its own tree. */
+  private suspend fun foundIn(searcher: WorkspaceSearcher, text: String): List<String> {
+    val progress = progressFor(text, searcher)
+    val hits = progress.filterIsInstance<SearchProgress.Found>()
+    val files = hits.map { it.file }
+    return files.map { it.path }
+  }
+
   /** Directories first then natural name order, at every level - the browser's own order. */
   @Test
   fun theWalkIsInWorkspaceOrder() = runTest {
@@ -194,6 +202,37 @@ class DiskWorkspaceSearcherTest : WorkspaceSearcherContract() {
     Files.createSymbolicLink(File(temp.root, "gone.py").toPath(), File(temp.root, "nowhere.py").toPath())
 
     assertEquals(listOf("notes.py"), found("cat"))
+  }
+
+  /**
+   * A link that leaves the workspace is declined, not followed and not thrown on.
+   *
+   * The walk meets two shapes of it. A **directory** link pointing out would have been descended
+   * into; a **file** link would have been read, and today its refusal ends the whole walk. Both are
+   * the fifth kind the walk declines, beside binary bytes and a notebook it cannot read - the rule
+   * ADR-0060 states for every other entry a workspace can hold.
+   */
+  @Test
+  fun aFileLinkThatLeavesTheWorkspaceIsDeclined() = runTest {
+    val workspace = File(temp.root, "workspace").apply { mkdirs() }
+    File(workspace, "notes.py").writeText("needle")
+    File(temp.root, "outside.py").writeText("needle")
+    Files.createSymbolicLink(File(workspace, "leak.py").toPath(), File("../outside.py").toPath())
+
+    assertEquals(listOf("notes.py"), foundIn(DiskWorkspaceSearcher(workspace), "needle"))
+  }
+
+  @Test
+  fun aDirectoryLinkThatLeavesTheWorkspaceIsNotFollowed() = runTest {
+    val workspace = File(temp.root, "workspace").apply { mkdirs() }
+    File(workspace, "notes.py").writeText("needle")
+    val secret = File(temp.root, "outside/secret.py")
+    val parent = secret.parentFile
+    parent?.mkdirs()
+    secret.writeText("needle")
+    Files.createSymbolicLink(File(workspace, "escape").toPath(), File("../outside").toPath())
+
+    assertEquals(listOf("notes.py"), foundIn(DiskWorkspaceSearcher(workspace), "needle"))
   }
 
   /** `search.maxResults`' registered default, which is the only thing bounding a phone's walk. */

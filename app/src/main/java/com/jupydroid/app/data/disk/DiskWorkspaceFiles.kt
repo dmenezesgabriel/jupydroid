@@ -44,20 +44,24 @@ class DiskWorkspaceFiles(rootDir: File, private val ioDispatcher: CoroutineDispa
 
   override suspend fun createFile(directory: String, extension: String): String = withContext(ioDispatcher) {
     val name = root.freeNameIn(directory, "$UNTITLED_FILE.$extension")
-    root.fileAt(root.pathIn(directory, name)).createNewFile()
-    root.pathIn(directory, name)
+    val path = root.pathIn(directory, name)
+    val created = root.servedAt(path)
+    created.createNewFile()
+    path
   }
 
   override suspend fun createFolder(directory: String): String = withContext(ioDispatcher) {
     // The space is the server's `insert` for a directory and for nothing else, so the second one
     // is `Untitled Folder 1` while a second file is `untitled1.txt`.
     val name = root.freeNameIn(directory, UNTITLED_FOLDER, insert = " ")
-    root.fileAt(root.pathIn(directory, name)).mkdir()
-    root.pathIn(directory, name)
+    val path = root.pathIn(directory, name)
+    val folder = root.servedAt(path)
+    folder.mkdir()
+    path
   }
 
   override suspend fun createIfAbsent(path: String, text: String): Boolean = withContext(ioDispatcher) {
-    val file = root.fileAt(path)
+    val file = root.servedAt(path)
     if (root.isPresent(file)) return@withContext false
     file.parentFile?.mkdirs()
     file.writeAtomically { it.write(text.toByteArray()) }
@@ -124,11 +128,11 @@ class DiskWorkspaceFiles(rootDir: File, private val ioDispatcher: CoroutineDispa
   }
 
   override suspend fun copy(path: String): String = withContext(ioDispatcher) {
-    val source = root.fileAt(path)
+    val source = root.servedAt(path)
     require(source.isFile) { "no file at '$path' in the workspace to copy; a folder cannot be copied" }
     val folder = path.substringBeforeLast('/', missingDelimiterValue = "")
     val copied = root.pathIn(folder, root.freeNameIn(folder, nameBeforeCopies(source.name), insert = COPY_INSERT))
-    copyInto(source, root.fileAt(copied))
+    copyInto(source, root.servedAt(copied))
     copied
   }
 
