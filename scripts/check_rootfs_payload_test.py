@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import contextlib
+import dataclasses
 import io
 import pathlib
 import struct
@@ -12,7 +13,7 @@ import tempfile
 import unittest
 from compression import zstd
 
-from check_rootfs_payload import main, read_payload, report_text
+from check_rootfs_payload import main, read_containment, read_payload, report_text
 
 ELF64_AARCH64_MACHINE = 183
 X86_64_MACHINE = 62
@@ -77,13 +78,42 @@ def elf_with_sections(sections: tuple[str, ...], machine: int = ELF64_AARCH64_MA
 
 def write_tzst(directory: pathlib.Path, members: tuple[tuple[str, bytes], ...]) -> pathlib.Path:
     """A zstd-compressed tar holding `members`, the shape `docker export | zstd` writes."""
+    return write_payload(directory, tuple(Entry(name, data) for name, data in members))
+
+
+@dataclasses.dataclass(frozen=True)
+class Entry:
+    """One member of a synthetic payload: a file with `data`, a directory, or a symlink to `link`."""
+
+    name: str
+    data: bytes = b""
+    link: str | None = None
+    directory: bool = False
+
+    def tarinfo(self) -> tarfile.TarInfo:
+        info = tarfile.TarInfo(f"{self.name}/" if self.directory else self.name)
+        if self.link is not None:
+            info.type = tarfile.SYMTYPE
+            info.linkname = self.link
+        elif self.directory:
+            info.type = tarfile.DIRTYPE
+        else:
+            info.size = len(self.data)
+        return info
+
+
+def write_payload(
+    directory: pathlib.Path,
+    entries: tuple[Entry, ...],
+    name: str = "rootfs-arm64-v8a.tzst",
+) -> pathlib.Path:
+    """A zstd-compressed tar holding `entries` in order, links and directories included."""
     payload = io.BytesIO()
     with tarfile.open(fileobj=payload, mode="w", format=tarfile.PAX_FORMAT) as archive:
-        for name, data in members:
-            info = tarfile.TarInfo(name)
-            info.size = len(data)
-            archive.addfile(info, io.BytesIO(data))
-    path = directory / "rootfs-arm64-v8a.tzst"
+        for entry in entries:
+            body = None if entry.directory or entry.link is not None else io.BytesIO(entry.data)
+            archive.addfile(entry.tarinfo(), body)
+    path = directory / name
     path.write_bytes(zstd.compress(payload.getvalue()))
     return path
 
@@ -157,6 +187,60 @@ class VerdictTest(unittest.TestCase):
         self.assertIn(f"{len(CLEAN)} regular files", text)
 
 
+class ContainmentTest(unittest.TestCase):
+    """The members `ArchiveContainment` refuses, read off the blobs in the order a Space installs them."""
+
+    def problems_of(self, *blobs: tuple[Entry, ...]) -> tuple[str, ...]:
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = tuple(
+                write_payload(pathlib.Path(tmp), blob, name=f"blob-{index}.tzst") for index, blob in enumerate(blobs)
+            )
+            return read_containment(paths).problems
+
+    def test_the_shapes_the_shipped_payloads_carry_are_accepted(self) -> None:
+        entries = (
+            Entry("bin", directory=True),
+            Entry("bin/cat", link="/bin/busybox"),
+            Entry("usr/lib/libz.so", link="../../bin/busybox"),
+            Entry("bin/busybox", b"elf"),
+        )
+        self.assertEqual((), self.problems_of(entries))
+
+    def test_a_root_entry_is_accepted(self) -> None:
+        self.assertEqual((), self.problems_of((Entry(".", directory=True),)))
+
+    def test_a_link_target_that_leaves_the_space_is_refused_naming_it(self) -> None:
+        problems = self.problems_of((Entry("escape", link="../../outside"),))
+        self.assertEqual(1, len(problems))
+        self.assertIn("escape", problems[0])
+        self.assertIn("../../outside", problems[0])
+        self.assertIn("blob-0.tzst", problems[0])
+
+    def test_an_entry_under_a_link_that_leaves_the_space_is_refused_naming_it(self) -> None:
+        problems = self.problems_of((Entry("carrier", link="/srv/http"), Entry("carrier/payload", b"escaped")))
+        self.assertEqual(1, len(problems))
+        self.assertIn("carrier/payload", problems[0])
+        self.assertIn("blob-0.tzst", problems[0])
+
+    def test_a_link_in_one_blob_refuses_an_entry_of_the_blob_installed_over_it(self) -> None:
+        carrier = (Entry("carrier", link="/srv/http"),)
+        written = (Entry("carrier/payload", b"escaped"),)
+        problems = self.problems_of(carrier, written)
+        self.assertEqual(1, len(problems))
+        self.assertIn("carrier/payload", problems[0])
+        self.assertIn("blob-1.tzst", problems[0])
+
+    def test_it_counts_every_member_it_read(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = pathlib.Path(tmp)
+            linked = (Entry("bin", directory=True), Entry("bin/cat", link="busybox"))
+            first = write_payload(directory, linked, "a.tzst")
+            second = write_payload(directory, (Entry("opt/gnu/python3.12", b"elf"),), "b.tzst")
+            reading = read_containment((first, second))
+        self.assertEqual(((first, 2), (second, 1)), reading.members)
+        self.assertEqual(3, reading.total)
+
+
 class MainTest(unittest.TestCase):
     def test_it_exitsOneAndNamesTheRefusedMember(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -175,6 +259,16 @@ class MainTest(unittest.TestCase):
                 status = main([str(path)])
         self.assertEqual(0, status)
         self.assertIn("ok:", output.getvalue())
+
+    def test_a_blob_whose_link_carries_an_entry_out_is_refused(self) -> None:
+        entries = (Entry("carrier", link="/srv/http"), Entry("carrier/payload", b"escaped"))
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write_payload(pathlib.Path(tmp), entries)
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
+                status = main([str(path)])
+        self.assertEqual(1, status)
+        self.assertIn("carrier/payload", output.getvalue())
 
     def test_a_file_that_is_not_a_tzst_is_refused_naming_it(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

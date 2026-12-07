@@ -5,6 +5,7 @@ import com.jupydroid.app.domain.port.WorkspaceFilesContract
 import com.jupydroid.app.domain.port.WorkspaceRepository
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -76,5 +77,63 @@ class DiskWorkspaceFilesTest : WorkspaceFilesContract() {
 
     assertEquals(listOf("real"), repository.list("").map { it.name })
     assertTrue("the target must survive", File(temp.root, "real/inside.txt").exists())
+  }
+
+  /**
+   * A link that points **out** of the workspace is still a link in it, so it can be unlinked.
+   *
+   * The containment check must not decide this: a delete addresses the entry the list showed, and
+   * a link whose target is outside still holds a name inside. Refusing it left the Explorer with a
+   * row nobody could remove, which is the defect this test pins.
+   */
+  @Test
+  fun deletingASymlinkThatLeavesTheWorkspaceUnlinksItAndLeavesItsTarget() = runTest {
+    val workspace = File(temp.root, "workspace").apply { mkdirs() }
+    val precious = File(temp.root, "outside/precious.txt")
+    val parent = precious.parentFile
+    parent?.mkdirs()
+    precious.writeText("keep me")
+    Files.createSymbolicLink(File(workspace, "escape").toPath(), File("../outside").toPath())
+
+    DiskWorkspaceFiles(workspace).delete("escape")
+
+    assertFalse("the link should be gone", File(workspace, "escape").exists())
+    assertEquals("the target must survive", "keep me", File(temp.root, "outside/precious.txt").readText())
+  }
+
+  /** The same, for the other act that names a link rather than what is behind it. */
+  @Test
+  fun renamingASymlinkThatLeavesTheWorkspaceMovesTheLink() = runTest {
+    val workspace = File(temp.root, "workspace").apply { mkdirs() }
+    val precious = File(temp.root, "outside/precious.txt")
+    val parent = precious.parentFile
+    parent?.mkdirs()
+    precious.writeText("keep me")
+    Files.createSymbolicLink(File(workspace, "escape").toPath(), File("../outside").toPath())
+
+    DiskWorkspaceFiles(workspace).rename("escape", "renamed")
+
+    assertTrue("the link should have moved", Files.isSymbolicLink(File(workspace, "renamed").toPath()))
+    assertFalse("the old name should be free", File(workspace, "escape").exists())
+    assertEquals("keep me", File(temp.root, "outside/precious.txt").readText())
+  }
+
+  /**
+   * A dangling link holds its name, so a creation beside it takes the next one.
+   *
+   * `freeNameIn` asked `exists`, which follows the link and answers "free" for a name that is not;
+   * `createNewFile` then refused the symlink and reported a file it never made. The name the server
+   * would hand out is `untitled1.py`, and the link stays exactly as it was.
+   */
+  @Test
+  fun aDanglingLinkHoldsTheNameACreationWouldTake() = runTest {
+    Files.createSymbolicLink(File(temp.root, "untitled.py").toPath(), File("nowhere.py").toPath())
+
+    val created = files().createFile("", "py")
+
+    assertEquals("untitled1.py", created)
+    assertTrue("the broken link must still be there", Files.isSymbolicLink(File(temp.root, "untitled.py").toPath()))
+    assertTrue("the new file must be a file", File(temp.root, "untitled1.py").isFile)
+    assertFalse("nothing may be created behind the link", File(temp.root, "nowhere.py").exists())
   }
 }

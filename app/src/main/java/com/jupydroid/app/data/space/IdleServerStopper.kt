@@ -62,9 +62,21 @@ class IdleServerStopper(
     }
   }
 
-  /** True when the grace elapsed with nothing having started, which is the whole condition. */
+  /**
+   * True when the grace elapsed with nothing having started **and** nothing is running now.
+   *
+   * The timeout's own answer cannot be the whole condition: its cancellation drops an increment
+   * the counter had already applied but the collector had not delivered, so a cell that starts as
+   * the grace fires would be running under the stop the timeout allows. Asking [activity] again is
+   * what makes the answer current at the instant the decision is taken.
+   *
+   * That reading is deliberately the last step before the stop. An increment landing after it
+   * starts a run against a server the app is already ending, and the stale-session re-open answers
+   * that with exactly one retry (ADR-0024). Holding a lock across the stop instead would make the
+   * tap wait out a server start, so the window is kept to one read rather than closed by waiting.
+   */
   private suspend fun isQuietForGrace(activity: Flow<Int>): Boolean =
-    withTimeoutOrNull(grace) { activity.first { running -> running > 0 } } == null
+    withTimeoutOrNull(grace) { activity.first { running -> running > 0 } } == null && activity.first() == 0
 
   fun onAppStarted() {
     stopJob?.cancel()

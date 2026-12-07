@@ -48,11 +48,13 @@ class SiblingProotServiceDeviceTest {
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
   private val socketName = SocketProotLauncherService.socketNameFor(BASE_SPACE.id)
 
-  private fun serviceJob(): AutoCloseable = SocketProotLauncherService(
-    socketName = socketName,
-    spaceDir = baseSpaceDir(context),
-    launcher = ProotSiblingLauncher(File(context.applicationInfo.nativeLibraryDir)),
-  ).listenIn(scope)
+  private fun serviceJob(): SpawnSocket = checkNotNull(
+    SocketProotLauncherService(
+      socketName = socketName,
+      spaceDir = baseSpaceDir(context),
+      launcher = ProotSiblingLauncher(File(context.applicationInfo.nativeLibraryDir)),
+    ).listenIn(scope),
+  ) { "the spawn socket for ${BASE_SPACE.id} could not bind" }
 
   private fun client(): LocalSocket = LocalSocket().apply {
     connect(LocalSocketAddress(socketName))

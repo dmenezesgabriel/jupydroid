@@ -1,0 +1,15 @@
+appId: com.jupydroid.app
+---
+# The Space is still running from the flow before, so the app comes back where it was rather than
+# being stopped and relaunched: a relaunch takes the Space's server with it, and the row would read
+# Run before this flow asked for anything.
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible: "Stop Sealed \\(${SEALED}\\)"
+    timeout: 20000
+- tapOn: "Stop Sealed \\(${SEALED}\\)"
+- extendedWaitUntil:
+    visible: "Run Sealed \\(${SEALED}\\)"
+    timeout: 120000
+- takeScreenshot: 07-sealed-stopped

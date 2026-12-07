@@ -42,7 +42,7 @@ class IntentDocumentSharer(
    * root, which is the check rather than a silent wrong answer.
    *
    * The provider's root is every Space's directory (`res/xml/exported_documents.xml`), which also
-   * holds each Space's rootfs. So the workspace is checked here first: `fileAt` throws
+   * holds each Space's rootfs. So the workspace is checked here first: `servedAt` throws
    * `IllegalArgumentException` for any [path] that leaves it, the same type the provider throws.
    *
    * The check runs when the URI is minted, while the provider resolves it again when the receiver
@@ -53,7 +53,10 @@ class IntentDocumentSharer(
    * name a path of its own. Termux checks at open time instead, in an exported provider
    * (termux-app@3df69d1da197dd9bd71a3bafd902dffd720576b4 `TermuxOpenReceiver$ContentProvider.openFile`).
    */
-  fun uriFor(path: String): Uri = FileProvider.getUriForFile(context, authority, WorkspaceRoot(workspace).fileAt(path))
+  fun uriFor(path: String): Uri {
+    val file = WorkspaceRoot(workspace).servedAt(path)
+    return FileProvider.getUriForFile(context, authority, file)
+  }
 
   override fun share(path: String, mediaType: String) {
     val uri = uriFor(path)

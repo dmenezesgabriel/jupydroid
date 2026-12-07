@@ -21,6 +21,7 @@ import com.jupydroid.app.data.disk.DiskRecentDocumentsFile
 import com.jupydroid.app.data.disk.DiskRecentDocumentsRepository
 import com.jupydroid.app.data.disk.DiskSpaceEnvironments
 import com.jupydroid.app.data.disk.DiskSpaceRepository
+import com.jupydroid.app.data.disk.DiskSpaceSizes
 import com.jupydroid.app.data.disk.DiskTerminalSettingsRepository
 import com.jupydroid.app.data.disk.DiskThemeSettingsRepository
 import com.jupydroid.app.data.disk.DiskWorkspaceFiles
@@ -241,6 +242,9 @@ class JupydroidApplication : Application() {
     spaceRepository = spaceRepository,
     spaceEnvironments = DiskSpaceEnvironments(spacesDir(this)),
     stoppedSpaceKernelSpecs = kernelSpecsOnDisk,
+    // The tree off the disk of every Space, image and workspace alike - reads only, so it needs no
+    // running process, exactly as the environments and the records do.
+    spaceSizes = DiskSpaceSizes(spacesDir(this)),
     // Null where no Space can run, as the servers are - the fake then answers the section's
     // probes and installs the way every other Space-backed surface does on such a device.
     spaceShell = shell,

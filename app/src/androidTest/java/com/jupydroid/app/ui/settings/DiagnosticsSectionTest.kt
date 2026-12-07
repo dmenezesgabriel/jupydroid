@@ -19,6 +19,7 @@ import com.jupydroid.app.domain.model.ErrorLogEntry
 import com.jupydroid.app.domain.model.ErrorLogKind
 import com.jupydroid.app.ui.AtFontScale
 import com.jupydroid.app.ui.PHONE_WIDTH
+import com.jupydroid.app.ui.byteSizeText
 import com.jupydroid.app.ui.isCut
 import com.jupydroid.app.ui.setThemedContent
 import kotlinx.coroutines.runBlocking

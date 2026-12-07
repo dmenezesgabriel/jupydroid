@@ -151,6 +151,105 @@ class TarZstdExtractorTest {
   }
 
   /**
+   * The message an extract of [archive] is refused with, after proving nothing reached [escaped] -
+   * the file a link out of the root would carry a later entry to. Fails where the extract is
+   * accepted, and where it writes outside the root and only then refuses.
+   */
+  private suspend fun refusalOf(archive: ByteArray, target: File, escaped: File? = null): String {
+    val refusal = runCatching { extractor.extract({ archive.inputStream() }, target) }.exceptionOrNull()
+    if (escaped != null) assertFalse("nothing may be written outside the Space: '$escaped' exists", escaped.exists())
+    assertTrue("expected the extract to be refused, got $refusal", refusal is IllegalArgumentException)
+    val reported = (refusal as IllegalArgumentException).message
+    return reported.orEmpty()
+  }
+
+  /**
+   * A link the archive plants must not point out of the Space: the host follows its target, and
+   * `../../outside` is a host path, not a guest one (ADR-0207).
+   */
+  @Test
+  fun extract_rejectsASymlinkWhoseTargetLeavesTheRoot() = runTest {
+    val archive = tarZst { symlink(name = "escape", target = "../../outside") }
+    val target = tempFolder.newFolder("rootfs")
+
+    val message = refusalOf(archive, target)
+
+    assertFalse("the escaping link must not be created", File(target, "escape").isSymlink())
+    assertTrue("message must name the link, was '$message'", message.contains("escape"))
+    assertTrue("message must name the target, was '$message'", message.contains("../../outside"))
+  }
+
+  /**
+   * The escape the whole guard exists for: a link whose target the archive states as an absolute
+   * path is guest-rooted and created as stated, so the *next* entry is what must be refused - its
+   * name resolves inside the root lexically while the host walks the link out of it (ADR-0207).
+   */
+  @Test
+  fun extract_refusesAnEntryWrittenThroughALinkThatLeavesTheRoot() = runTest {
+    val outside = tempFolder.newFolder("outside")
+    val archive = tarZst {
+      symlink(name = "carrier", target = outside.canonicalPath)
+      file("carrier/payload", "escaped")
+    }
+    val target = tempFolder.newFolder("rootfs")
+    val escaped = File(outside, "payload")
+
+    val message = refusalOf(archive, target, escaped)
+
+    assertTrue("message must name the entry, was '$message'", message.contains("carrier/payload"))
+  }
+
+  /**
+   * The tree a previous extract left can carry the carrier too, so the guard reads the tree it
+   * writes into and not only the archive it is handed.
+   */
+  @Test
+  fun extract_refusesAnEntryWrittenThroughALinkAPreviousExtractLeft() = runTest {
+    val target = tempFolder.newFolder("rootfs")
+    val outside = tempFolder.newFolder("outside")
+    val carrier = File(target, "carrier")
+    Files.createSymbolicLink(carrier.toPath(), File("../outside").toPath())
+    val archive = tarZst { file("carrier/payload", "escaped") }
+    val escaped = File(outside, "payload")
+
+    val message = refusalOf(archive, target, escaped)
+
+    assertTrue("message must name the entry, was '$message'", message.contains("carrier/payload"))
+  }
+
+  /**
+   * The image's links are guest-rooted - `bin/cat -> /bin/busybox` is 307 of the shipped 513 - so
+   * an absolute target is created as the archive states it and proot resolves it inside the Space.
+   */
+  @Test
+  fun extract_keepsAnAbsoluteSymlinkTarget() = runTest {
+    val archive = tarZst { symlink(name = "bin/cat", target = "/bin/busybox") }
+    val target = tempFolder.newFolder("rootfs")
+
+    extractor.extract({ archive.inputStream() }, target)
+
+    val link = File(target, "bin/cat")
+    assertTrue("expected a symlink at $link", link.isSymlink())
+    assertEquals("/bin/busybox", Files.readSymbolicLink(link.toPath()).toString())
+  }
+
+  /** Climbing is not leaving: 467 shipped links reach their target through `..` and stay inside. */
+  @Test
+  fun extract_keepsARelativeSymlinkTargetThatClimbsButStaysInsideTheRoot() = runTest {
+    val archive = tarZst {
+      file("bin/busybox", "elf")
+      symlink(name = "usr/lib/libz.so", target = "../../bin/busybox")
+    }
+    val target = tempFolder.newFolder("rootfs")
+
+    extractor.extract({ archive.inputStream() }, target)
+
+    val link = File(target, "usr/lib/libz.so")
+    assertTrue("expected a symlink at $link", link.isSymlink())
+    assertEquals("elf", link.readText())
+  }
+
+  /**
    * The fraction reported is of the *compressed* stream consumed: it is the one denominator the
    * archive answers for free, so progress needs no second pass over it.
    */

@@ -1,0 +1,20 @@
+appId: com.jupydroid.app
+---
+# A Space is created and left stopped, so `scripts/archive-containment-demo-driver.sh` can seed a
+# notebook into its home before anything extracts over it. The id is whatever the device gives the
+# row, so every step below matches the space's own words and the driver passes the id on from here.
+- launchApp
+- extendedWaitUntil:
+    visible: "Open Base \\(base\\)"
+    timeout: 60000
+- takeScreenshot: 01-home-with-base
+- tapOn: "New Space"
+- extendedWaitUntil:
+    visible: "Create"
+    timeout: 5000
+- inputText: "Sealed"
+- tapOn: "Create"
+- extendedWaitUntil:
+    visible: "Run Sealed .*"
+    timeout: 60000
+- takeScreenshot: 02-sealed-created-stopped

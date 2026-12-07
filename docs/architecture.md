@@ -1549,11 +1549,19 @@ is unowned.
 
 `StorageInfoDialog` answers "how big is this container" — `FileUtils.getSizeAsync` over its
 `drive_c`, its cache and the global cache (`contentdialog/StorageInfoDialog.java` in the winlator
-clone), one of the five verbs on the per-row popup. Ours has no Space surface at all and no
-`du`-shaped measure anywhere: `files/spaces/base` holds ~268 MiB of extracted rootfs, and a
-second Space's site-packages would grow beside it, invisible
-(`app/src/main/java/com/jupydroid/app/data/space/`). The repair is a size measure on the
-lifecycle surface — `JD-002` names the list it hangs off but not the verb.
+clone), one of the five verbs on the per-row popup. Ours had no `du`-shaped measure anywhere and no
+figure beside the delete decision the Spaces home exists for. `SpaceSizes` now answers it
+(`app/src/main/java/com/jupydroid/app/domain/port/SpaceSizes.kt`): `DiskSpaceSizes` walks
+`files/spaces/<id>` off the caller's thread and sums `st_size` over its regular files, a link
+weighed as nothing and never followed, so the image, the workspace and the scratch are one reading
+(`sizeTreeUnlinkingLinks`, `app/src/main/java/com/jupydroid/app/data/disk/LinkSafeTreeSize.kt`). The
+row draws it on the id-and-age line — `base · Yesterday · 955.8 MB` — as a snapshot read when the
+row appears and again after an act on that Space, never a stored or polled figure
+([ADR-0204](adr/0204-a-spaces-size-is-a-reading-off-its-own-tree-drawn-on-its-row.md)). The walk is
+stat-bound: base's 41,902 regular files summed to 1,002,268,826 B in about two seconds, where
+`du -b -s` read 1,025,570,959 B because it also charges each directory entry, and `du -sk`
+1,105,736 KiB of allocated blocks — the figure a delete would free, rather than the one the row
+draws.
 
 ### GAP-148 — A Space's interpreter is written, never selected
 
@@ -1591,14 +1599,14 @@ and its own answer to the cascade question the audit's findings already record f
 (`tmp/.X11-unix/X0`, `.sound/`, `.virgl/`, `.vortek/`) and `shm/` live there, so a dead env's
 sockets and scratch never collide with the next start (`xenvironment/XEnvironment.java:55-58`,
 `XServerDisplayActivity.java:490`, `xconnector/UnixSocketConfig.java:8-13` in the winlator
-clone). Ours clears exactly one prefix — `JupyterRuntimeFile.clear` removes `jpserver-*.json`
-so a stale file never advertises a dead port — and nothing else: `spaces/base/tmp` is the
-Space's `TMPDIR`, where `sigsys.log` appends unbounded and kernel `ipykernel_*` scratch lands,
-and `run/` keeps `kernel-*.json` connection files a hard-killed server never reaped
+clone). Ours cleared exactly one prefix — `JupyterRuntimeFile.clear` removes `jpserver-*.json`
+so a stale file never advertises a dead port — and nothing else: `spaces/base/tmp` was the
+Space's `TMPDIR`, where `sigsys.log` appended unbounded and kernel `ipykernel_*` scratch landed,
+and `run/` kept `kernel-*.json` connection files a hard-killed server never reaped
 (`app/src/main/java/com/jupydroid/app/data/space/JupyterRuntimeFile.kt`,
-`JupyterServerLauncher.kt`, `SpaceRuntime.kt`). The repair is widening `clear`'s reach — the
-launcher's own `run/` residue and the Space's `tmp/` at the next start, the same moment the
-reference picks — not a new lifecycle act.
+`JupyterServerLauncher.kt`, `SpaceRuntime.kt`). The repair widened `clear`'s reach to the
+launcher's own `run/` residue and then to the Space's `tmp/` at the next start — the same moment
+the reference picks, not a new lifecycle act ([ADR-0203](adr/0203-a-spaces-scratch-is-emptied-at-every-start.md)).
 
 ### GAP-151 — "Every port gets a `Fake…`" is produced, never refused
 
@@ -2429,12 +2437,23 @@ APK's assets group; every feature stays.
 
 A Space's tree is 3,222.0 MB over 22 top-level paths: the app's own dirs 1,677.8 MB
 (`/home/jupydroid` 1,510.2, `/tmp` 163.4, `/pkgs` 3.0, `/server-logs` 1.1, `/run` 0.1) and the
-extracted image 1,544.1 MB. `SpaceDirs.clearRuntime` clears `run/`, not `tmp/`, and across five
-cycles `/tmp` grew 159,859 → 159,876 KiB; the workspace grew by the notebook save. Nothing on
-screen says how big a Space is (`GAP-147`), and `dumpsys diskstats` reported 2,129.6 MB app data,
-1,092.3 MB below the tree on a tablet up 21 days, so the platform's figure is not a live reading.
-The repair bounds or clears the scratch and shows the Space's own size on the lifecycle surface
-([`JD-118` in the backlog](backlog.md)).
+extracted image 1,544.1 MB. `SpaceDirs.clearRuntime` cleared `run/` and not `tmp/`, and across five
+cycles `/tmp` grew 159,859 → 159,876 KiB; the workspace grew by the notebook save. Nothing on screen
+said how big a Space is (`GAP-147`), and `dumpsys diskstats` reported 2,129.6 MB app data, 1,092.3 MB
+below the tree on a tablet up 21 days, so the platform's figure is not a live reading.
+
+The scratch is emptied at each start. `SpaceDirs.clearScratch()` runs where the server is built, in
+`prepareWritableDirs`, with the primitive `run/` already used — `Files.delete` per entry, so a
+socket or FIFO that a `deleteRecursively` fold leaves behind cannot survive — and keeps the
+directory, because the language server can outlive a server stop
+([ADR-0203](adr/0203-a-spaces-scratch-is-emptied-at-every-start.md)). Three start/stop cycles on the
+tablet then read 15 KiB seeded before each start and 7 KiB in two entries after it, returning to the
+same two entries rather than adding a set of `proot-*` directories per cycle; what is left is the
+running server's own `proot-*` directory and the SIGSYS log written after the clear. The workspace is
+deliberately not cleared — it is the developer's own files — and the row's figure is what makes its
+size visible ([ADR-0204](adr/0204-a-spaces-size-is-a-reading-off-its-own-tree-drawn-on-its-row.md)):
+`base · Yesterday · 955.8 MB`, 1,002,268,826 B over 41,902 regular files at a launch, and again
+after each Start and Stop once the walk lands.
 
 ### GAP-226 — Stop ends the server, kernel and terminal but not the language server
 
@@ -2466,7 +2485,8 @@ outside `{syscall=235, syscall=425}`, and a `syscall=439` (`faccessat2`) line an
 there is answered `ENOSYS` by the patched proot rather than killed. Each assertion now reads from a
 mark taken before its own run ([ADR-0191](adr/0191-a-refusal-assertion-reads-the-log-from-its-runs-mark.md)),
 so the stale line no longer fails it; `pylsp --version` appends nothing to it (31 lines before and
-after), and `/tmp` is never cleared ([`GAP-225`](#gap-225--the-spaces-scratch-and-workspace-are-unbounded-and-unsurfaced)).
+after), and a start now empties the Space's `tmp/`, so the log begins each run empty
+([`GAP-225`](#gap-225--the-spaces-scratch-and-workspace-are-unbounded-and-unsurfaced)).
 
 ### GAP-228 — `cell-selection` cannot pass on the tablet at either width
 
@@ -2576,6 +2596,167 @@ the flow's deletion half alone, bound the name fresh and passed, so the state ne
 Start-then-Stop-then-Start inside one process to reappear. The repair first reproduces that sequence
 (a Stop and a Run in one process), then makes a bind that finds the name held a refusal it reports
 and retries rather than an exception that ends the app.
+
+### GAP-234 — A Space's stop leaves its spare, its running report and its exit watch to the next start
+
+`SpaceServer.stop()` is `startLock.withLock { launcher.stop() }`
+(`app/src/main/java/com/jupydroid/app/data/space/SpaceServer.kt:121-122`), and three things a start
+began outlive it. The `spare` deferred (`:71`) is cancelled only by the *next* start's
+`prestartSpare` (`:135-145`), so a stopped server's spare kernel is still awaitable and
+`claimSpareKernel` (`:116-119`) hands it out with no check that the server it was started on still
+runs. `reportRunning(false)` is not `stop`'s to publish either: it comes from `watchForExit()`
+(`:124-133`), which takes no generation, and `JupyterServerLauncher.awaitExit` reads `process.get()`
+at call time (`app/src/main/java/com/jupydroid/app/data/space/JupyterServerLauncher.kt:172-175`), so
+a watcher left from start N returns on the `process.set(null)` a stop performs (`:158-159`) and then
+finds start N+1 alive at its `isRunning()` check (`:162-165`) - the `false` that says the Space
+stopped is dropped. The rebind half is `GAP-233`'s: `SocketProotLauncherService.listenIn` binds in
+its default argument (`SocketProotLauncherService.kt:74-80`) inside the running collector's
+`syncSpawnServices` (`:30-44`), so an `IOException` from a still-held abstract name reaches a
+`launch` on `Dispatchers.IO` with nothing to catch it and the process exits. Reproduced by the
+sequence `GAP-233` records, and by reading the three fields a `Stop` leaves untouched. The repair is
+a `watchForExit(generation)` whose report is dropped when the generation moved, a `stop()` that
+cancels the spare, awaits the exit and reports Stopped under the start's lock, and a `listenIn`
+whose close joins its accept loop while a held name is a bounded retry it can refuse.
+
+### GAP-235 — A symlink out of the workspace cannot be addressed, and a broken one does not hold its name
+
+`WorkspaceRoot.fileAt` checks containment with `rootDir.canonicalFile` and
+`File(root, path).canonicalFile` (`app/src/main/java/com/jupydroid/app/data/disk/WorkspaceRoot.kt:38-44`),
+and `getCanonicalFile` resolves the **final** component, so `root/out -> ../outside` fails the
+`require` even for an operation that only addresses the link - a delete or a rename from the
+Explorer - although the class's own contract returns "the file the path *names*, not the file it
+resolves to", because a move or a delete built on the canonical path would touch the target
+(`:26-36`). `freeNameIn` then asks the opposite question from `isPresent` beside it:
+`incrementedFileName(wanted, insert) { File(parent, it).exists() }` (`:74-82`) follows links, so a
+name a dangling symlink holds reads free and a create lands on it, while `isPresent` exists for
+exactly that case and says a broken link is something and the name it holds is taken (`:45-53`).
+Reproduced in a JVM test: a link to a directory outside the root makes `fileAt` throw, and a
+dangling link inside it leaves `freeNameIn` answering its own name. The repair checks containment on
+the parent chain without resolving the final component, and routes `freeNameIn` through `isPresent`.
+
+### GAP-236 — A symlink entry's target is unchecked, so a later entry can be written through it
+
+`TarEntryWriter` resolves an entry's own name lexically (`resolveInside`,
+`app/src/main/java/com/jupydroid/app/data/space/TarEntryWriter.kt:146-152`), validates a **hard**
+link's target through that same guard (`:94`), and creates a **symlink** with whatever target the
+archive states (`:93`, `linkTo` at `:165-170`). An archive can therefore carry
+`link -> ../../outside` followed by `link/file`, whose lexical resolve passes, and `openReplacing`
+(`:154-163`) then deletes and writes outside the Space. The lexical resolve is deliberate and
+documented - `canonicalFile` would reject the loader link the image is built with (`:139-145`) - so
+the repair is not "canonicalise": it is to refuse a symlink whose target leaves `root`, and to check
+that every intermediate directory an entry passes through is not such a link. A two-entry archive in
+a JVM test over a temporary root reproduces the write outside it.
+
+### GAP-237 — The history walk writes the cell from the kernel's IO pool
+
+`NotebookHistory.commit` calls `into(entry)` inside `synchronized(state)`
+(`app/src/main/java/com/jupydroid/app/ui/editor/NotebookHistory.kt:190-200`), and the walk runs on
+`applicationScope` - a `Dispatchers.IO` pool (`app/src/main/java/com/jupydroid/app/JupydroidApplication.kt:156`)
+- which `NotebookKernel` keeps as its `kernelScope` (`.../ui/editor/NotebookKernel.kt:117`). `into`
+is `FocusedCellInput.replaceAll`, which reads the attached `TextFieldState` - a `mutableStateOf`
+its fields attach and detach on the screen's thread (`.../ui/editor/FocusedCellInput.kt:47-60`) -
+and edits it (`:117-123`). JD-120 deliberately put the write inside the monitor
+(`.../ui/editor/NotebookHistory.kt:184-200`) so a `reset()` landing between the generation check and
+the write cannot move an old walk's entry into the cell focus moved to, so the repair is not "move
+the write out of the lock": it is to make the write main-confined and snapshot-safe while the
+generation check and the write stay one step under the monitor. No deadlock is claimed - `reset()`
+takes `state` and writes only an `AtomicReference` (`:124-137`) - and no flow has failed on it: it is
+a reading of the code, not an incident, which is why it is an item rather than a hot fix.
+
+### GAP-238 — An idle stop can land on a cell that started as the grace expired
+
+`IdleServerStopper.onAppStopped` waits out the grace and calls `stopServer()`
+(`app/src/main/java/com/jupydroid/app/data/space/IdleServerStopper.kt:48-55`) with no second look at
+`cellsInFlight` or `terminalsOpen`: `isQuietForGrace` times out (`:66-67`), `awaitIdle` returns, and
+the coroutine is between that timeout and the `stopServer()` suspension when another thread can begin
+a cell - which the backstop then stops the server under. Reproduced by a fake activity flow that
+turns busy as the timeout fires; the repair re-reads the combined count and stops only if it is still
+zero, in one step. The lazy `container` the lifecycle callback names
+(`.../JupydroidApplication.kt:125-127`) is **not** a second defect: the first activity's frame reads
+it (`app/src/main/java/com/jupydroid/app/MainActivity.kt:40`), so it is built before any `onStop`
+can arrive.
+
+### GAP-239 — A notebook whose metadata holds an object where a string belongs opens in the error state
+
+`Notebook.metadataString` ends `?.jsonPrimitive?.content`
+(`app/src/main/java/com/jupydroid/app/domain/model/Notebook.kt:128-129`). `jsonPrimitive` throws
+`IllegalArgumentException` for a `JsonObject` or `JsonArray`, and `JsonNull`'s `content` is the
+string `"null"`, so a notebook carrying `"language_info": {"name": {}}` fails
+`kernelLanguage` → `kernelPreference`, and the editor's read catches that exception and shows its
+message as the notebook's error (`.../ui/editor/EditorViewModel.kt:314-321`) - the file does not
+open. A notebook carrying `"language_info": null` opens and asks for a kernel whose language is the
+literal `"null"`. No shipped writer emits either; a hand-edited file or another tool's does, and
+`preserved` exists to carry "anything a newer tool wrote" (`Notebook.kt:88-90`). The repair reads the
+field as `(… as? JsonPrimitive)?.contentOrNull`. `DeletedDocumentSessions.stopIfNeeded`'s
+`singleOrNull` (`.../domain/model/DeletedDocumentSessions.kt:52-55`) is *not* a defect beside it: it
+transcribes `SessionManager.stopIfNeeded` (`jupyterlab@7f0e6906 packages/services/src/session/manager.ts`),
+which stops a session only when exactly one holds the path, and this app's console shares its
+notebook's session rather than minting a second one (`NotebookKernel.attachConsole`,
+`.../ui/editor/NotebookKernel.kt:258`).
+
+### GAP-240 — A Space's server takes seconds to answer, and one extension's import is most of it
+
+Eight flows run back to back against the installed release on `SM-X216B` read the pair
+`starting jupyter_server for Space base` → `jupyter_server listening on` in
+`adb logcat -s JupydroidSpace` at **8.395, 8.477, 8.801, 8.806, 8.886, 8.886, 8.940 and 9.029
+seconds**, where ADR-0081 measured the same pair at 2.37-3.56 s before the extension set grew. The
+server's own log names where the time goes: `jupyter_ai_persona_manager` imports in **0.9294 s**, and
+`jupyter_server_mcp`'s `start_extension` - where `tools/rootfs/mcp_lazy_import_patch.py` moved the
+`MCPServer` import - spends **4.792 s** between its own "extension was successfully started" and
+"Starting MCP server", printing FastMCP's banner and an `Update available: 4.2.6` check on the way;
+the first request after it is answered in **2026.88 ms**. ADR-0193 made a start wait for a serving
+server, and Jupyter Server awaits the extension start hooks before it serves (`_post_start` →
+`extension_manager.start_all_extensions`), so that import is on the boot. The release also runs
+`--ServerApp.log_level=DEBUG` (`app/src/main/java/com/jupydroid/app/data/space/JupyterServerLauncher.kt:377`)
+with no `INFO` path a shipped build needs. Reproduced by the two logcat lines of any start, and by
+the Space's `run/` `jupyter_server.log` that carries the import, the banner and the request timing.
+
+### GAP-241 — A cold launch costs more than the frame it draws, and the notebook's run frame janks almost always
+
+`scripts/footprint-cold-path-driver.sh` read five cold launches on `SM-X216B` at 544, 388, 410, 281
+and 273 ms - a **median of 388 ms**, the first run the slowest of the five - and
+`scripts/footprint-notebook-driver.sh` read **10.28 %** janky frames scrolling, **54.55 %** editing
+an image cell, **54.55 %** editing a text cell and **90.91 %** on the run frame (11 frames, p50
+85 ms). No profile has attributed those frames to a cause yet, and what the code says meanwhile is
+where the repairs belong: `buildContainer` runs on the first activity's thread and calls
+`migrateNotebooksOnce` (`app/src/main/java/com/jupydroid/app/JupydroidApplication.kt:167`), which on
+a launch that needs it copies and deletes a legacy notebook directory before the repository reads
+(a stamp short-circuits every launch after); the five `Disk*SettingsRepository` classes are **342**
+lines of one load-save-suppress shape behind five ports with **121** lines of fakes beside them and
+one `@file:Suppress("SwallowedException")` each, each reading its file synchronously wherever its
+first read lands; and `getPackageInfo` is called twice in one function (`:148`, `:281`) with
+`getExternalFilesDir(null)` twice beside it (`:288-289`). The Spaces home also starts a whole-tree
+size walk per listed Space when it first draws
+(`.../ui/spaces/SpacesViewModel.kt:211`, `weighUnread` at `:226-231`), a background read of every
+file in a Space (JD-118 read 41,902 of them in base). No startup profile ships: no
+`baseline-prof.txt` is tracked and `androidx.profileinstaller` is not a dependency. The repair is one
+store behind the five facades, the container's disk work off the frame path, and a startup profile.
+
+### GAP-242 — A first install unpacks two archives one writer at a time
+
+ADR-0079 measured `TarZstdExtractor` at 11.5-14.1 s over six runs (median ≈12.4 s) with one ordered
+writer, and at 9.8 s with four writers reordering, declining the fan-out for ADR-0012's ordering
+guarantee. A Space's first install then unpacks a second archive over the first: the image is
+96,694,984 B and 431,121,365 B extracted over 24,645 files, the glibc overlay 43,071,809 B and
+172,722,595 B over 13,949 files (ADR-0202's table, read off `scripts/read_rootfs_payload.py`), and
+`ExtractProbeDeviceTest` is what measures one on the tablet. The repair takes the fan-out ADR-0079
+declined with its condition met - writers over disjoint paths, hard links deferred until the tree
+joins, and the link guard `GAP-236` names.
+
+### GAP-243 — The tree carries weight no feature uses, and the scripts are larger than the app
+
+Three censuses, each a command rather than a taste. The vendored
+`.claude/skills/find-pass-through-functions/scripts/find_pass_through.py` over `app/src/main`
+reports **67** exact forwarding functions, **36** of them in `data/space/`; each is a smell to judge
+by its module's depth, not a defect by itself. `app/detekt-baseline-debug.xml` holds
+**88** `LongParameterList` entries. **4** Kotlin files under `app/src/main` exceed 500 *physical*
+lines - 513 (`WorkspaceDestinations.kt`), 512 (`FindTopBar.kt`), 511 (`ExplorerScreen.kt`), 503
+(`EditorScreen.kt`) - which the 500-line gate does not see because it counts non-blank lines (496,
+476, 488 and 500). And the tree carries more lines outside the app than in it: `git ls-files -z
+scripts .maestro | xargs -0 wc -l` reads **122,549** lines across **1,948** tracked files, against
+80,887 lines in 770 Kotlin files under the modules' `src/main`. The repair drains the baselines by
+restructuring rather than suppression, splits the four files, and consolidates the script and flow
+trees behind shared helpers once a replacement proves the same coverage.
 
 ---
 

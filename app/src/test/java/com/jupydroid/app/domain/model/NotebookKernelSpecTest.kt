@@ -67,6 +67,31 @@ class NotebookKernelSpecTest {
     assertEquals(null, notebook.copy(preserved = JsonObject(emptyMap())).kernelLanguage)
   }
 
+  /**
+   * nbformat is an open format, so a field the app did not write may not hold the type it
+   * promises. An object under `name` is data to read past, not a reason to refuse the document:
+   * `jsonPrimitive` throws on a non-primitive, and the editor drew that throw as the notebook's
+   * whole error, so the file never opened.
+   */
+  @Test
+  fun kernelLanguage_isNullWhenTheNameIsNotAPrimitive() {
+    val editedElsewhere = notebook.copy(
+      preserved = metadata("language_info" to specObject("name" to JsonObject(emptyMap()))),
+    )
+    val preference = editedElsewhere.kernelPreference
+
+    assertEquals(null, editedElsewhere.kernelLanguage)
+    assertEquals(null, preference.language)
+  }
+
+  /** `JsonNull.content` is the string `"null"`, which the picker drew as *Start null Kernel*. */
+  @Test
+  fun kernelLanguage_readsAJsonNullAsNoLanguage() {
+    val editedElsewhere = notebook.copy(preserved = metadata("language_info" to specObject("name" to null)))
+
+    assertEquals(null, editedElsewhere.kernelLanguage)
+  }
+
   private fun Notebook.metadataJson(): JsonObject = preserved["metadata"] as? JsonObject ?: JsonObject(emptyMap())
 
   private fun Notebook.kernelspecJson(): JsonObject =

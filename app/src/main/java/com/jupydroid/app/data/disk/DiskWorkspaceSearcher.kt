@@ -109,8 +109,8 @@ class DiskWorkspaceSearcher(
    */
   @Suppress("TooGenericExceptionCaught", "SwallowedException")
   private fun matchedCellsAt(path: String, regex: Regex): List<MatchedLine>? {
-    val file = root.fileAt(path)
-    if (!file.isFile) return null
+    val file = root.servedFileAt(path)
+    if (file == null || !file.isFile) return null
     return try {
       matchedCellsIn(json.readNotebook(file, path), regex)
     } catch (unreadable: Exception) {
@@ -168,8 +168,8 @@ class DiskWorkspaceSearcher(
    * passed over here, which is where a walk meets one.
    */
   private fun readableTextAt(path: String): String? {
-    val file = root.fileAt(path)
-    if (!file.isFile) return null
+    val file = root.servedFileAt(path)
+    if (file == null || !file.isFile) return null
     val bytes = file.readBytes()
     return bytes.asText()
   }
@@ -186,6 +186,22 @@ class DiskWorkspaceSearcher(
 private fun MatchedFile.cappedAt(budget: Int): MatchedFile {
   if (matches.size <= budget) return this
   return copy(matches = matches.take(budget))
+}
+
+/**
+ * The file at [path], or null when the root refuses to serve it - a link that leaves the
+ * workspace.
+ *
+ * The fifth kind the walk declines, beside a binary file, an unreadable notebook and one too large
+ * to hold. A cell can make such a link in the shared workspace, and one entry it made must not end
+ * the walk over every other: a refusal is serving nothing, which the walk reports as no hit.
+ * Refused per path rather than per walk, because the entry is one file and the rest are readable.
+ */
+@Suppress("SwallowedException")
+private fun WorkspaceRoot.servedFileAt(path: String): File? = try {
+  servedAt(path)
+} catch (refused: IllegalArgumentException) {
+  null
 }
 
 /** `search.maxResults`' registered default (`search.contribution.ts:202-205`, `search.ts:32`). */

@@ -1,0 +1,20 @@
+appId: com.jupydroid.app
+---
+# Leaves a Space's workspace for the Spaces home the way a person does - the rail's "Spaces"
+# control, not a relaunch: `leaveWorkspace` drops the browser and keeps the home's ViewModel, so
+# this is the showing that must ask again for a row a refused read left without a figure, and must
+# not re-walk a row that already holds one (`SpacesViewModel.weighUnread`, ADR-0204).
+#
+# The frame is a claim `scripts/space-size-return-driver.sh` holds to the disk: the figure on the
+# row is the reading taken before the walk into the Space, not one taken on the way back. The walk
+# into the Space left base running, which is why Stop, not Run, is the row's control here.
+- tapOn: "Spaces"
+- waitForAnimationToEnd:
+    timeout: 5000
+- extendedWaitUntil:
+    visible: "Stop Base \\(base\\)"
+    timeout: 20000
+- extendedWaitUntil:
+    visible: "base .* [0-9.]+ (MB|GB|TB)"
+    timeout: 60000
+- takeScreenshot: 01-home-again-with-the-figure

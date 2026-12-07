@@ -50,11 +50,13 @@ class ProotShimDeviceTest {
 
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-  private fun serviceJob(): AutoCloseable = SocketProotLauncherService(
-    socketName = SocketProotLauncherService.socketNameFor(BASE_SPACE.id),
-    spaceDir = spaceDir,
-    launcher = ProotSiblingLauncher(File(context.applicationInfo.nativeLibraryDir)),
-  ).listenIn(scope)
+  private fun serviceJob(): SpawnSocket = checkNotNull(
+    SocketProotLauncherService(
+      socketName = SocketProotLauncherService.socketNameFor(BASE_SPACE.id),
+      spaceDir = spaceDir,
+      launcher = ProotSiblingLauncher(File(context.applicationInfo.nativeLibraryDir)),
+    ).listenIn(scope),
+  ) { "the spawn socket for ${BASE_SPACE.id} could not bind" }
 
   /** The headline: the shim's own argv crosses the socket, a guest echoes, its status comes back. */
   @Test

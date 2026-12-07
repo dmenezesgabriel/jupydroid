@@ -59,11 +59,13 @@ class DockerFrontDeviceTest {
     }
   }
 
-  private fun serviceJob(): AutoCloseable = SocketProotLauncherService(
-    socketName = SocketProotLauncherService.socketNameFor(BASE_SPACE.id),
-    spaceDir = spaceDir,
-    launcher = ProotSiblingLauncher(File(context.applicationInfo.nativeLibraryDir)),
-  ).listenIn(scope)
+  private fun serviceJob(): SpawnSocket = checkNotNull(
+    SocketProotLauncherService(
+      socketName = SocketProotLauncherService.socketNameFor(BASE_SPACE.id),
+      spaceDir = spaceDir,
+      launcher = ProotSiblingLauncher(File(context.applicationInfo.nativeLibraryDir)),
+    ).listenIn(scope),
+  ) { "the spawn socket for ${BASE_SPACE.id} could not bind" }
 
   /** `docker <args>` as a Space process - what a terminal's `docker …` line runs. */
   private fun dockerInSpace(vararg args: String): ProcessOutcome {

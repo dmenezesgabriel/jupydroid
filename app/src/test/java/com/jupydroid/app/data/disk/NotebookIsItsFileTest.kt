@@ -42,6 +42,32 @@ class NotebookIsItsFileTest {
     assertEquals("Analysis of sales.ipynb", notebook.title)
   }
 
+  /**
+   * A notebook written by another tool opens: nbformat is an open format, and a
+   * `metadata.language_info.name` that holds an object is a value to read past rather than a
+   * reason for the read to fail. The failure used to reach the editor as the notebook's error.
+   */
+  @Test
+  fun aMetadataFieldThatIsNotAStringStillOpens() = runTest {
+    File(temp.root, "Edited Elsewhere.ipynb").writeText(
+      """
+      {"cells": [{"id": "c1", "cell_type": "code", "metadata": {}, "execution_count": null,
+                  "outputs": [], "source": ["print(6 * 7)"]}],
+       "metadata": {"kernelspec": {"name": "python3", "display_name": "Python 3"},
+                    "language_info": {"name": {}}},
+       "nbformat": 4, "nbformat_minor": 5}
+      """.trimIndent(),
+    )
+
+    val stamped = repository.readStampedNotebook("Edited Elsewhere.ipynb")
+    val notebook = stamped.notebook
+    val cells = notebook.cells
+    val cell = cells.single()
+
+    assertEquals("print(6 * 7)", cell.source)
+    assertEquals(null, notebook.kernelLanguage)
+  }
+
   /** Creating with a name already taken gets a suffix: the user asked for a new notebook. */
   @Test
   fun creatingWithATakenNameIsSuffixed() = runTest {

@@ -112,6 +112,57 @@ class DiskWorkspaceRepositoryTest : WorkspaceRepositoryContract() {
     assertEquals(listOf("notes.txt"), temp.root.list()?.toList())
   }
 
+  /**
+   * A link is addressed by the name it holds; what is behind it is only served from inside.
+   *
+   * These three are the guard the addressing change must not break: `fileAt` stops resolving the
+   * final component so a delete can name a link that points out, and reading, listing or writing
+   * through that link must still be refused - otherwise the repair would hand the browser the
+   * app's own private files. Each was green before the change and stays green.
+   */
+  @Test
+  fun readingThroughALinkThatLeavesTheWorkspaceIsRefused() = runTest {
+    val workspace = File(temp.root, "workspace").apply { mkdirs() }
+    val secret = File(temp.root, "outside/secret.txt")
+    val parent = secret.parentFile
+    parent?.mkdirs()
+    secret.writeText("secret")
+    Files.createSymbolicLink(File(workspace, "leak.txt").toPath(), File("../outside/secret.txt").toPath())
+
+    val refused = runCatching { DiskWorkspaceRepository(workspace).readText("leak.txt") }
+
+    assertTrue("expected a refusal, got $refused", refused.isFailure)
+  }
+
+  @Test
+  fun listingThroughALinkThatLeavesTheWorkspaceIsRefused() = runTest {
+    val workspace = File(temp.root, "workspace").apply { mkdirs() }
+    val secret = File(temp.root, "outside/secret.txt")
+    val parent = secret.parentFile
+    parent?.mkdirs()
+    secret.writeText("secret")
+    Files.createSymbolicLink(File(workspace, "escape").toPath(), File("../outside").toPath())
+
+    val refused = runCatching { DiskWorkspaceRepository(workspace).list("escape") }
+
+    assertTrue("expected a refusal, got $refused", refused.isFailure)
+  }
+
+  @Test
+  fun writingThroughALinkThatLeavesTheWorkspaceIsRefused() = runTest {
+    val workspace = File(temp.root, "workspace").apply { mkdirs() }
+    val secret = File(temp.root, "outside/secret.txt")
+    val parent = secret.parentFile
+    parent?.mkdirs()
+    secret.writeText("secret")
+    Files.createSymbolicLink(File(workspace, "leak.txt").toPath(), File("../outside/secret.txt").toPath())
+
+    val refused = runCatching { DiskWorkspaceRepository(workspace).writeText("leak.txt", "no") }
+
+    assertTrue("expected a refusal, got $refused", refused.isFailure)
+    assertEquals("the file outside must be untouched", "secret", File(temp.root, "outside/secret.txt").readText())
+  }
+
   private fun linkTakenBeforeTheSave(path: String): File = File(temp.root, "taken-before-the-save").also {
     Files.createLink(it.toPath(), File(temp.root, path).toPath())
   }

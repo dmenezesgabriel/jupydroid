@@ -177,6 +177,7 @@ private fun SpacesHomeDestination(shell: WorkspaceShell) {
     spaceServers = container.spaceServers,
     spaceEnvironments = container.spaceEnvironments,
     stoppedKernelSpecs = container.stoppedSpaceKernelSpecs,
+    spaceSizes = container.spaceSizes,
     spaceShell = container.spaceShell,
     installScripts = container.installScripts,
     languageServer = container.languageServer,

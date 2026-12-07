@@ -3,6 +3,7 @@ package com.jupydroid.app.data.space
 import android.content.Context
 import android.net.LocalServerSocket
 import android.net.LocalSocket
+import android.net.LocalSocketAddress
 import android.os.ParcelFileDescriptor
 import android.system.Os
 import com.jupydroid.app.domain.port.SiblingProotLauncher
@@ -18,28 +19,86 @@ import java.io.FileDescriptor
  * connects to `jupydroid-proot-<id>` to ask the app for a sibling proot - the only container
  * mechanism, since a tracee cannot trace ([SocketProotLauncherService], ADR-0183). The socket
  * dies with the server because every Space process that could reach it dies with it.
+ *
+ * ```
+ * spaceServers(context, scope, …)   // opens one on each start and closes it on each stop
+ * ```
  */
-fun JupyterSpaceServers.watchSiblingProotSpawns(context: Context, watchScope: CoroutineScope, nativeLibraryDir: File) {
-  val services = mutableMapOf<String, AutoCloseable>()
+fun JupyterSpaceServers.watchSiblingProotSpawns(
+  context: Context,
+  watchScope: CoroutineScope,
+  nativeLibraryDir: File,
+  log: SpaceLifecycleLog = LogcatSpaceLifecycleLog,
+) {
+  val sockets = SpaceSpawnSockets(
+    open = { id ->
+      SocketProotLauncherService(
+        socketName = SocketProotLauncherService.socketNameFor(id),
+        spaceDir = spaceDirIn(spacesDir(context), id),
+        launcher = ProotSiblingLauncher(nativeLibraryDir),
+      ).listenIn(watchScope, log)
+    },
+    log = log,
+  )
   watchScope.launch {
-    running.collect { ids -> syncSpawnServices(context, nativeLibraryDir, services, ids) }
+    running.collect { ids -> sockets.sync(ids) }
   }
 }
 
-/** One service per Space that came up, and none for a Space that went down. */
-private fun CoroutineScope.syncSpawnServices(
-  context: Context,
-  nativeLibraryDir: File,
-  services: MutableMap<String, AutoCloseable>,
-  ids: Set<String>,
+/** A running Space's spawn socket. [close] returns only once its accept loop has ended. */
+internal interface SpawnSocket {
+  suspend fun close()
+}
+
+/**
+ * One spawn socket per running Space, and none for a Space that went down.
+ *
+ * **It never throws**, and that is the whole point of its existence: the collector that drives it
+ * runs on `applicationScope`, where a throw is the process. A name the platform still holds used
+ * to arrive as an `IOException` from a constructor inside that collector, and the app died on the
+ * Stop→Run that produced it (`docs/architecture.md`'s `GAP-233`). Here a socket that will not open
+ * or close is reported through [log] and the rest carry on.
+ *
+ * A departing Space is closed **before** the next one opens, in one step, so the name it held is
+ * free - with a close that waits for the accept loop - before any bind can ask for it.
+ *
+ * ```
+ * SpaceSpawnSockets(open = { id -> serviceFor(id).listenIn(scope, log) }).sync(setOf("base"))
+ * ```
+ */
+internal class SpaceSpawnSockets(
+  private val open: suspend (spaceId: String) -> SpawnSocket?,
+  private val log: SpaceLifecycleLog = SpaceLifecycleLog.Silent,
 ) {
-  services.keys.filter { it !in ids }.forEach { services.remove(it)?.close() }
-  ids.filter { it !in services }.forEach { id ->
-    services[id] = SocketProotLauncherService(
-      socketName = SocketProotLauncherService.socketNameFor(id),
-      spaceDir = spaceDirIn(spacesDir(context), id),
-      launcher = ProotSiblingLauncher(nativeLibraryDir),
-    ).listenIn(this)
+  private val sockets = mutableMapOf<String, SpawnSocket>()
+
+  /** What the running set is now: the departed closed first, then the arrived opened. */
+  suspend fun sync(ids: Set<String>) {
+    val known = sockets.keys
+    for (spaceId in known.toList()) {
+      if (spaceId !in ids) closeDeparted(spaceId)
+    }
+    for (spaceId in ids) {
+      if (spaceId !in sockets) openArrived(spaceId)
+    }
+  }
+
+  private suspend fun closeDeparted(spaceId: String) {
+    val socket = sockets.remove(spaceId) ?: return
+    runCatching { socket.close() }.onFailure {
+      log.failed("spawn socket for Space $spaceId would not close", it)
+    }
+  }
+
+  private suspend fun openArrived(spaceId: String) {
+    val socket = runCatching { open(spaceId) }.getOrElse {
+      log.failed("spawn socket for Space $spaceId would not open", it)
+      return
+    }
+    // A refusal is the opener's to report; the Space keeps running without a spawn point until
+    // its next start, which is better than the process ending over one.
+    if (socket == null) return
+    sockets[spaceId] = socket
   }
 }
 
@@ -64,28 +123,67 @@ class SocketProotLauncherService(
   private val launcher: SiblingProotLauncher,
 ) {
   /**
-   * Runs the accept loop on [scope]'s IO dispatcher until closed - a Space's `running` window
-   * ([AndroidBaseSpace]'s watcher) is the service's lifetime. [server] is taken already bound so
-   * the name is connectable before this returns, never racing a first client.
+   * Binds the Space's name and runs the accept loop on [scope]'s IO dispatcher until [SpawnSocket.close].
    *
-   * The handle's `close` ends the loop: `accept()` cannot be coroutine-cancelled - only closing
-   * its socket unblocks it - so the close is what frees the name, and it happens first.
+   * **A name the platform still holds is an answer, not a throw.** The bind happens here, inside a
+   * `runCatching`, so an `IOException` reaches [log] and returns null - the Space keeps running
+   * without a spawn point until its next start. Binding in a default argument, as this did, put
+   * that throw straight into the collector on `applicationScope`, and the app died with it.
+   *
+   * [SpawnSocket.close] cancels and **joins** the loop, which is what frees the name: closing a
+   * listening socket does not wake a thread parked in `accept()` (the parked call keeps the socket
+   * alive), so the close wakes it with a self-connection first. Measured on `SM-X216B`: a close that
+   * returns while `accept()` is parked leaves the next bind answering `Address already in use`.
    */
-  fun listenIn(scope: CoroutineScope, server: LocalServerSocket = LocalServerSocket(socketName)): AutoCloseable {
-    val loop = scope.launch(Dispatchers.IO) { acceptUntilClosed(server) }
-    return AutoCloseable {
-      runCatching { server.close() }
-      loop.cancel()
+  internal fun listenIn(scope: CoroutineScope, log: SpaceLifecycleLog = SpaceLifecycleLog.Silent): SpawnSocket? {
+    val server = runCatching { LocalServerSocket(socketName) }.getOrElse {
+      log.failed(
+        "spawn socket '$socketName' could not bind; no sibling spawn until the next start",
+        it,
+      )
+      return null
     }
+    val loop = scope.launch(Dispatchers.IO) { acceptUntilClosed(server) }
+    return object : SpawnSocket {
+      override suspend fun close() {
+        // Cancelled before the wake, so the loop ends on the wake connection instead of serving it.
+        loop.cancel()
+        wakeParkedAccept()
+        loop.join()
+        runCatching { server.close() }.onFailure {
+          log.failed("spawn socket '$socketName' would not close", it)
+        }
+      }
+    }
+  }
+
+  /**
+   * Makes a parked `accept()` return, so the loop can see the cancellation and end.
+   *
+   * A self-connection to the abstract name is the mechanism: Linux does not interrupt a thread
+   * blocked in `accept()` when another thread closes the listening socket, and the blocked call
+   * holds the socket - so the name stays bound and the next bind is refused. It fails only when
+   * nothing is listening any more, which is the loop having already ended: no wake needed.
+   */
+  private fun wakeParkedAccept() {
+    runCatching { LocalSocket().use { it.connect(LocalSocketAddress(socketName)) } }
   }
 
   /** The accept loop itself; `accept()` throwing is the handle's close landing under it, not a fault. */
   private fun CoroutineScope.acceptUntilClosed(server: LocalServerSocket) {
     while (isActive) {
-      val socket = runCatching { server.accept() }.getOrElse { break }
+      val socket = acceptedOrNull(server) ?: return
+      // The wake connection is not a client: it exists to end the parked `accept()`.
+      if (!isActive) {
+        socket.close()
+        return
+      }
       serveInBackground(socket)
     }
   }
+
+  /** The next connection, or null when the handle's close has landed under `accept()`. */
+  private fun acceptedOrNull(server: LocalServerSocket): LocalSocket? = runCatching { server.accept() }.getOrNull()
 
   /** One connection on its own coroutine, a failure of it confined to that connection. */
   private fun CoroutineScope.serveInBackground(socket: LocalSocket) {

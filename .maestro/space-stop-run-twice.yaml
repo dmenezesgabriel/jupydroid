@@ -1,0 +1,84 @@
+appId: com.jupydroid.app
+---
+# **A Stop and a Run can be repeated in one sitting, and the app is still the app afterwards.**
+#
+# A Space's spawn socket is an abstract name the process binds: `jupydroid-proot-<spaceId>`. The
+# socket's close used to return while its accept loop was still parked in `accept()`, and a parked
+# call keeps the socket - so the name stayed bound, the next Run's bind answered
+# `Address already in use`, that `IOException` reached the `running` collector on
+# `applicationScope`, and the process died. The flow drives the sequence that produced it.
+#
+# TABLET ONLY (`SM-X216B`): the last step runs a cell, and on the x86_64 emulator the app falls
+# back to `FakeKernelGateway`, which echoes the source back. The process-death half needs no
+# kernel, but a green run that never served would say nothing about the second start.
+#
+# The notebook is seeded by `scripts/space-stop-run-twice-driver.sh` from `real-kernel.ipynb`,
+# whose cells carry no outputs - so `42` can only come from the server that is up now.
+- launchApp
+- waitForAnimationToEnd:
+    timeout: 10000
+- takeScreenshot: 01-home
+- runFlow: open-base-space.yaml
+- takeScreenshot: 02-base-running
+# Back to the home, where Run and Stop live.
+- repeat:
+    while:
+      notVisible: "Stop Base \\(base\\)"
+    times: 4
+    commands:
+      - back
+- extendedWaitUntil:
+    visible: "Stop Base \\(base\\)"
+    timeout: 10000
+- tapOn: "Stop Base \\(base\\)"
+- extendedWaitUntil:
+    visible: "Run Base \\(base\\)"
+    timeout: 60000
+- takeScreenshot: 03-stopped
+- tapOn: "Run Base \\(base\\)"
+- extendedWaitUntil:
+    visible: "Stop Base \\(base\\)"
+    timeout: 300000
+- takeScreenshot: 04-run-again
+# The second cycle. This is the one that died: the first Stop had left the name bound.
+- tapOn: "Stop Base \\(base\\)"
+- extendedWaitUntil:
+    visible: "Run Base \\(base\\)"
+    timeout: 60000
+- tapOn: "Run Base \\(base\\)"
+- extendedWaitUntil:
+    visible: "Stop Base \\(base\\)"
+    timeout: 300000
+- takeScreenshot: 05-run-twice
+# Same process, and a cell still runs: the second start serves, and nothing was left half-bound.
+- tapOn: "Open Base \\(base\\)"
+- extendedWaitUntil:
+    visible: "Files"
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      text: "Stop Run Twice.ipynb"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Stop Run Twice.ipynb"
+- extendedWaitUntil:
+    visible: "print\\(6 \\* 7\\)"
+    timeout: 60000
+- tapOn:
+    text: "Run cell"
+    index: 0
+- extendedWaitUntil:
+    visible: "42"
+    timeout: 120000
+- takeScreenshot: 06-cell-ran-after-two-stops
+- back
+- extendedWaitUntil:
+    visible: "Files"
+    timeout: 10000
+# Home, with the app still up: the process that bound, closed and rebound three spawn sockets is
+# the one drawing this frame.
+- back
+- extendedWaitUntil:
+    visible: "Stop Base \\(base\\)"
+    timeout: 10000
+- takeScreenshot: 07-back-home

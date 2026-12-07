@@ -15,7 +15,9 @@ import com.jupydroid.app.domain.port.LanguageServerPort
 import com.jupydroid.app.domain.port.SpaceEnvironments
 import com.jupydroid.app.domain.port.SpaceRepository
 import com.jupydroid.app.domain.port.SpaceServers
+import com.jupydroid.app.domain.port.SpaceSizes
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -36,6 +38,8 @@ import kotlinx.coroutines.launch
  *   default kernel is picked among, or null while they are read or when the read was refused.
  * @property defaultKernelNotes by Space id, why its server starts another kernel than its stored
  *   default - `defaultKernelFallbackNote` - for each Space where it does.
+ * @property sizeBytes by Space id, how big its tree was read to be - absent until that reading lands,
+ *   and again after an act on that Space, because an act is the moment its tree may have moved.
  */
 data class SpacesPanelState(
   val spaces: List<SpaceConfig> = emptyList(),
@@ -46,6 +50,7 @@ data class SpacesPanelState(
   val environments: List<PythonEnvironment>? = null,
   val kernelChoices: List<KernelSpec>? = null,
   val defaultKernelNotes: Map<String, String> = emptyMap(),
+  val sizeBytes: Map<String, Long> = emptyMap(),
 )
 
 /**
@@ -64,10 +69,16 @@ data class SpacesPanelState(
  * **Running follows the port, not the panel's calls**, so a cell's lazy start of base and an idle
  * server's self-stop reach the rows without a tap here.
  *
+ * **A size is a reading, not state** (ADR-0204): each listed Space is weighed once when its row
+ * appears, and the one an act touched is weighed again after it, because an act is the moment that
+ * Space's tree may have moved. A row that still holds no figure when the home is shown again is
+ * asked once more - the one recovery a refused read has besides an act. Nothing is stored, nothing
+ * is polled, and a refused read is the port's own words rather than a figure.
+ *
  * ```
  * SpacesViewModel(
  *   appContainer.spaceRepository, appContainer.spaceServers, appContainer.spaceEnvironments,
- *   appContainer.stoppedSpaceKernelSpecs,
+ *   appContainer.stoppedSpaceKernelSpecs, appContainer.spaceSizes,
  * ).run("space-1")
  * ```
  */
@@ -77,6 +88,8 @@ class SpacesViewModel(
   private val spaceEnvironments: SpaceEnvironments,
   /** Any Space's kernelspecs as its disk holds them - Settings is only open on a stopped Space. */
   private val stoppedKernelSpecs: KernelSpecs,
+  /** How big each Space's tree is, read on demand - never cached, since the tree moves under it. */
+  private val spaceSizes: SpaceSizes,
   /**
    * The app's one language server, because Stop and Delete are the Space's own controls: a Space
    * that is stopped must leave no `pylsp` process behind either. Defaulted for a test that never
@@ -95,19 +108,19 @@ class SpacesViewModel(
   }
 
   /** Makes a Space called [name]; the port mints its id and reports the image copy's fraction. */
-  fun create(name: String) = act {
+  fun create(name: String) = act(actedSpaceId = null) {
     spaceRepository.create(name) { fraction -> _uiState.showCopyProgress(fraction) }
   }
 
   /** Renames the Space [id] to [name]; its directory keeps the id. */
-  fun rename(id: String, name: String) = act { spaceRepository.rename(id, name) }
+  fun rename(id: String, name: String) = act(id) { spaceRepository.rename(id, name) }
 
   /**
    * Saves [settings] as the Space [id]'s, for its next start. Refused while the Space runs: nothing
    * is applied to a running process, and a save it would not honour until some later restart is a
    * change the row would misreport. The port refuses an invalid value in its own words.
    */
-  fun configure(id: String, settings: SpaceSettings) = act {
+  fun configure(id: String, settings: SpaceSettings) = act(id) {
     check(id !in spaceServers.running.value) {
       "Space '$id' is running; expected it stopped before its settings change"
     }
@@ -122,7 +135,7 @@ class SpacesViewModel(
    */
   fun openSpaceSettings(id: String) {
     _uiState.update { it.copy(environments = null, kernelChoices = null, failure = null) }
-    readSpaceSettings(id)
+    _uiState.readSpaceSettings(spaceEnvironments, stoppedKernelSpecs, viewModelScope, id)
   }
 
   /**
@@ -131,26 +144,20 @@ class SpacesViewModel(
    * shown stay until the new ones arrive: dropping them collapsed the dialog and scrolled the row
    * just registered out of view. A refused registration reads nothing.
    */
-  fun registerEnvironment(id: String, path: String) = act {
+  fun registerEnvironment(id: String, path: String) = act(id) {
     spaceEnvironments.register(id, path)
-    readSpaceSettings(id)
-  }
-
-  /** Reads the Space [id]'s environments and kernel choices into the state, each as it arrives. */
-  private fun readSpaceSettings(id: String) {
-    viewModelScope.launch { _uiState.reportingFailure { _uiState.showEnvironments(spaceEnvironments, id) } }
-    viewModelScope.launch { _uiState.reportingFailure { _uiState.showKernelChoices(stoppedKernelSpecs, id) } }
+    _uiState.readSpaceSettings(spaceEnvironments, stoppedKernelSpecs, viewModelScope, id)
   }
 
   /** Starts the Space [id]'s server; the act lasts until it serves. */
-  fun run(id: String) = act { spaceServers.run(id) }
+  fun run(id: String) = act(id) { spaceServers.run(id) }
 
   /**
    * Stops the Space [id]'s server and the language server it started, keeping its files. The
    * language server is the app's own subprocess, so the server's Stop cannot end it
    * (GAP-226 / ADR-0199).
    */
-  fun stop(id: String) = act {
+  fun stop(id: String) = act(id) {
     spaceServers.stop(id)
     languageServer.stop(spaceWithId(id))
   }
@@ -160,7 +167,7 @@ class SpacesViewModel(
    * that outlives its stop - `JupyterServerLauncher` keeps one rather than signal it - keeps its
    * files too, since deleting them would pull the tree out from under a live process.
    */
-  fun delete(id: String) = act {
+  fun delete(id: String) = act(id) {
     spaceServers.stop(id)
     check(id !in spaceServers.running.value) {
       "Space '$id' is still running after Stop; expected it stopped before delete"
@@ -169,10 +176,17 @@ class SpacesViewModel(
     spaceRepository.delete(id)
   }
 
-  private fun act(change: suspend () -> Unit) {
+  /**
+   * One act, on the Space [actedSpaceId] where it has one - a create makes a Space that is not
+   * listed yet, so it invalidates nothing. The Space an act touched loses its reading before the
+   * relist, because an act is the moment its tree may have moved; every other row keeps the figure
+   * it was read to, so one act never re-walks the whole device.
+   */
+  private fun act(actedSpaceId: String?, change: suspend () -> Unit) {
     if (_uiState.value.busy) return
     _uiState.update { it.copy(busy = true, failure = null) }
     viewModelScope.launch {
+      _uiState.forgetSize(actedSpaceId)
       _uiState.reportingFailure { change() }
       relist()
       _uiState.update { it.copy(busy = false, progress = null) }
@@ -183,10 +197,62 @@ class SpacesViewModel(
   private suspend fun relist() {
     _uiState.reportingFailure {
       val listed = spaceRepository.spaces()
-      _uiState.update { it.copy(spaces = listed) }
+      _uiState.update {
+        val readings = it.sizeBytes
+        it.copy(spaces = listed, sizeBytes = readings.restrictedTo(listed))
+      }
       val notes = defaultKernelNotesOf(listed, stoppedKernelSpecs, spaceEnvironments)
       _uiState.update { it.copy(defaultKernelNotes = notes) }
+      weighUnread()
     }
+  }
+
+  /**
+   * Asks the port once for each listed Space whose row holds no figure, and nothing for one that
+   * holds a figure, so showing the home again never re-walks a tree (ADR-0204). The home calls it
+   * whenever it is shown: the ViewModel outlives the screen, so without it a refused read would
+   * keep its row without a figure until an act. Each read is its own coroutine - base's tree is
+   * 41,905 files, and one slow Space must not hold the others' figures.
+   *
+   * ```
+   * viewModel.weighUnread()   // the home composed again after a refused reading: the row re-asked
+   * ```
+   */
+  fun weighUnread() {
+    val state = _uiState.value
+    val listed = state.spaces
+    val unread = listed.filterNot { it.id in state.sizeBytes }
+    for (space in unread) viewModelScope.launch { _uiState.readSize(spaceSizes, space.id) }
+  }
+}
+
+/** Drops the Space's reading, so the relist after an act on it weighs it again. */
+private fun MutableStateFlow<SpacesPanelState>.forgetSize(spaceId: String?) {
+  if (spaceId == null) return
+  update { it.copy(sizeBytes = it.sizeBytes - spaceId) }
+}
+
+/**
+ * Launches both of Settings' reads for [id], each reporting its own refusal into the panel - what
+ * opening the dialog reads, and what registering an environment re-reads without dropping the lists
+ * already shown.
+ */
+private fun MutableStateFlow<SpacesPanelState>.readSpaceSettings(
+  environments: SpaceEnvironments,
+  kernelSpecs: KernelSpecs,
+  scope: CoroutineScope,
+  id: String,
+) {
+  val panel = this
+  scope.launch { panel.reportingFailure { panel.showEnvironments(environments, id) } }
+  scope.launch { panel.reportingFailure { panel.showKernelChoices(kernelSpecs, id) } }
+}
+
+/** Keeps what the Space's tree weighs now, or puts the port's refusal on screen leaving it unread. */
+private suspend fun MutableStateFlow<SpacesPanelState>.readSize(spaceSizes: SpaceSizes, spaceId: String) {
+  reportingFailure {
+    val bytes = spaceSizes.bytesOf(spaceId)
+    update { it.copy(sizeBytes = it.sizeBytes + (spaceId to bytes)) }
   }
 }
 
@@ -232,4 +298,10 @@ private suspend fun MutableStateFlow<SpacesPanelState>.showEnvironments(environm
 private suspend fun MutableStateFlow<SpacesPanelState>.showKernelChoices(kernelSpecs: KernelSpecs, id: String) {
   val choices = kernelSpecs.specs(spaceWithId(id))
   update { it.copy(kernelChoices = choices.specs) }
+}
+
+/** The readings that still describe a listed Space: a deleted one's figure has no row left to sit on. */
+private fun Map<String, Long>.restrictedTo(spaces: List<SpaceConfig>): Map<String, Long> {
+  val ids = spaces.map { it.id }
+  return filterKeys { it in ids.toSet() }
 }

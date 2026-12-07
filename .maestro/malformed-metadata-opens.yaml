@@ -1,0 +1,71 @@
+appId: com.jupydroid.app
+---
+# A notebook another tool wrote opens, whatever its metadata holds.
+#
+# nbformat is an open format: `metadata.language_info.name` is documented as a string, and a file
+# written by hand or by another tool can hold an object or a JSON null there instead. The app read
+# it with `jsonPrimitive`, which throws on an object - the editor drew that throw as the notebook's
+# whole error, so the file never opened - and reads a JSON null as the literal `"null"`, which the
+# kernel picker draws as *Start null Kernel*. Both fixtures are seeded by
+# `scripts/malformed-metadata-opens-driver.sh`.
+#
+# TABLET ONLY (SM-X216B): the first notebook runs a cell, and on x86_64 the app falls back to
+# `FakeKernelGateway`, which echoes the source back. `42` is computed by the interpreter and appears
+# nowhere in the cell's source, so only a real run puts it on screen.
+- launchApp
+- waitForAnimationToEnd:
+    timeout: 10000
+- runFlow: open-base-space.yaml
+- takeScreenshot: 01-files
+
+# ---- a name that holds an object: the notebook opens, and its cell runs ----
+- scrollUntilVisible:
+    element:
+      text: "Malformed Metadata.ipynb"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Malformed Metadata.ipynb"
+# The cell is drawn rather than the editor's error message: the open no longer throws.
+- extendedWaitUntil:
+    visible: "print\\(6 \\* 7\\)"
+    timeout: 30000
+- takeScreenshot: 02-malformed-notebook-opened
+- tapOn:
+    text: "Run cell"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      text: "42"
+      childOf: {text: "Cell output"}
+    timeout: 180000
+- takeScreenshot: 03-malformed-notebook-ran-a-cell
+- back
+- extendedWaitUntil:
+    visible: "Files"
+    timeout: 10000
+
+# ---- a name that is JSON null: no language, so the picker keeps the flat shape ----
+- scrollUntilVisible:
+    element:
+      text: "Null Language.ipynb"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Null Language.ipynb"
+- extendedWaitUntil:
+    visible: "print\\(8 \\* 8\\)"
+    timeout: 30000
+- takeScreenshot: 04-null-language-notebook-opened
+- tapOn: "No Kernel"
+- extendedWaitUntil:
+    visible: "Select Kernel"
+    timeout: 10000
+# `KernelPicker.groupsForLanguage` heads the first group with the session's language, so a
+# `"null"` read that got through would draw "Start null Kernel" - and the language-split shape
+# would have replaced "Start python Kernel" with it.
+- assertVisible: "Start python Kernel"
+- assertNotVisible: "Start null Kernel"
+- takeScreenshot: 05-null-language-picker-has-no-null
+# The dismiss label reads the kernel's display name while no kernel is bound
+# (`app/src/main/java/com/jupydroid/app/ui/editor/KernelPickerDialog.kt`), so this state names it
+# "No Kernel" rather than "Cancel"; the back gesture closes the dialog in every state.
+- back

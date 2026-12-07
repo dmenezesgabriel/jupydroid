@@ -1,0 +1,20 @@
+appId: com.jupydroid.app
+---
+# The Space this run made leaves the device, so the demo takes only its evidence: the delete asks
+# first, and the row is gone afterwards.
+- launchApp
+- extendedWaitUntil:
+    visible: "Delete Sealed \\(${SEALED}\\)"
+    timeout: 20000
+- tapOn: "Delete Sealed \\(${SEALED}\\)"
+- extendedWaitUntil:
+    visible: "Are you sure.*"
+    timeout: 5000
+# The button, not the title: both read "Delete", and only the button sits below the question.
+- tapOn:
+    text: "Delete"
+    below: "Are you sure.*"
+- extendedWaitUntil:
+    notVisible: "Sealed"
+    timeout: 60000
+- takeScreenshot: 08-sealed-deleted
