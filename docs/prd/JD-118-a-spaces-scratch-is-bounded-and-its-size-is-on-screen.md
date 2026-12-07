@@ -151,7 +151,7 @@ Every port gets a `Fake…` in `data/fake/`, which is also what `AppContainer` d
 
 One TDD unit each (red → green → refactor), one conventional commit each.
 
-- [ ] T1 — `SpaceDirs.clearScratch()` empties `tmp/` with the same primitive as `run/`, and
+- [x] T1 — `SpaceDirs.clearScratch()` empties `tmp/` with the same primitive as `run/`, and
   `prepareWritableDirs` calls it: `SpaceDirsTest` (files and nested directories, a link unlinked and
   not followed, what the workspace holds survives, a no-op where nothing was provisioned) and
   `JupyterServerLauncherSpaceTest.start_clearsWhatAKilledRunLeftInScratch` (a real launcher over the

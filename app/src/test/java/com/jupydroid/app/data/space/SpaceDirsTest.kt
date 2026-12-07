@@ -144,6 +144,62 @@ class SpaceDirsTest {
     assertFalse("clearing must not create ${dirs.runtime}", dirs.runtime.exists())
   }
 
+  /**
+   * `tmp/` is the Space's `TMPDIR`: proot leaves one `proot-<pid>-XXXXXX` directory per run there,
+   * a killed interpreter leaves its `ipykernel_*` scratch, and the SIGSYS handler appends its log.
+   * A start behaves as if none of them were there.
+   */
+  @Test
+  fun clearScratch_removesTheScratchADeadRunLeftAndKeepsTheDirectory() {
+    val dirs = SpaceDirs(configOnlySpace()).apply { ensure() }
+    listOf("sigsys.log", "ipykernel_42/conn.json", "proot-9-abCDef/bind").forEach { name ->
+      val stale = File(dirs.tmp, name)
+      stale.parentFile!!.mkdirs()
+      stale.writeText("stale")
+    }
+
+    dirs.clearScratch()
+
+    assertEquals(emptyList<File>(), entriesIn(dirs.tmp))
+  }
+
+  /** A link in the scratch is unlinked, never followed out of it. */
+  @Test
+  fun clearScratch_unlinksALinkWithoutFollowingIt() {
+    val dirs = SpaceDirs(configOnlySpace()).apply { ensure() }
+    val notebook = File(dirs.workspace, "kept.ipynb").apply { writeText("{}") }
+    Files.createSymbolicLink(File(dirs.tmp, "link-into-the-workspace").toPath(), notebook.toPath())
+
+    dirs.clearScratch()
+
+    assertEquals(emptyList<File>(), entriesIn(dirs.tmp))
+    assertTrue("expected the notebook to survive its link", notebook.isFile)
+  }
+
+  /** Only the scratch: the notebook's own tree, the server's `run/` and the packages stay. */
+  @Test
+  fun clearScratch_leavesWhatTheNotebooksAndPackagesHold() {
+    val dirs = SpaceDirs(configOnlySpace()).apply { ensure() }
+    val kept = listOf(dirs.workspace, dirs.runtime, dirs.pkgs).map { File(it, "kept.txt").apply { writeText("kept") } }
+
+    dirs.clearScratch()
+
+    assertTrue("expected $kept to survive", kept.all(File::isFile))
+  }
+
+  @Test
+  fun clearScratch_isANoOperationWhereNothingWasProvisionedYet() {
+    val dirs = SpaceDirs(configOnlySpace())
+    val scratch = dirs.tmp
+
+    dirs.clearScratch()
+
+    assertFalse("clearing must not create $scratch", scratch.exists())
+  }
+
+  /** Every entry under [dir], which a test compares against the empty list a clear leaves. */
+  private fun entriesIn(dir: File): List<File> = dir.listFiles()!!.toList()
+
   private fun configOnlySpace(): File = tempFolder.newFolder("space-1").apply {
     File(this, "config.json").writeText("{}")
   }

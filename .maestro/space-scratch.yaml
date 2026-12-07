@@ -1,0 +1,24 @@
+appId: com.jupydroid.app
+---
+# Starts base from the Spaces home and stops there, with the server running.
+#
+# The driver seeds `files/spaces/base/tmp/` through `run-as` before this flow and reads it back
+# after `Stop Base (base)` is drawn: the row saying Running is not what the claim is about, and a
+# `takeScreenshot` of the home cannot show what happened to the scratch.
+#
+# Base reads Stopped because the driver force-stopped the app first, which kills its server; Run is
+# the only state change asked for. `launchApp` stops the app, so the app opens on its Spaces home.
+- launchApp
+- waitForAnimationToEnd:
+    timeout: 5000
+- extendedWaitUntil:
+    visible: "Run Base \\(base\\)"
+    timeout: 15000
+- takeScreenshot: 01-before-the-start
+- tapOn: "Run Base \\(base\\)"
+# Stop is drawn only once Run has returned, which for a real server's first start on the tablet is
+# long; the wait is the reference's own.
+- extendedWaitUntil:
+    visible: "Stop Base \\(base\\)"
+    timeout: 120000
+- takeScreenshot: 02-after-the-start
