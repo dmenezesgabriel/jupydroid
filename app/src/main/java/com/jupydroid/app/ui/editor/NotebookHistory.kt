@@ -1,10 +1,13 @@
 package com.jupydroid.app.ui.editor
 
 import com.jupydroid.app.domain.port.KernelGateway
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicReference
 
 /**
@@ -29,6 +32,12 @@ class NotebookHistory(
   private val session: NotebookKernelSession,
   private val kernelGateway: KernelGateway,
   private val scope: CoroutineScope,
+  /**
+   * The thread the cell is written on, which is the screen's because the field the entry lands in
+   * is. Injected rather than read from [Dispatchers] at the write so a test can point it at a real
+   * thread and answer *which* one ran the write; the app passes nothing (ADR-0208).
+   */
+  private val screenDispatcher: CoroutineDispatcher = Dispatchers.Main,
 ) {
   /**
    * Guards [cursor], [entries], [batch], [generation] and [wrote]'s ordering against them, and the
@@ -177,21 +186,39 @@ class NotebookHistory(
   }
 
   /**
-   * Hands the entry to the cell as the last step of the monitor that checked the generation.
+   * Hands the entry to the cell as the last step of the monitor that checked the generation, on the
+   * screen's thread.
+   *
+   * Dispatched to [screenDispatcher] because the cell is the screen's: [into] is
+   * `FocusedCellInput.replaceAll`, which resolves the attached `TextFieldState` - a Compose state
+   * whose `attach`/`detach` are the screen's - and edits it, while this walk runs on the notebook's
+   * kernel scope, an IO pool. Nothing throws when it is written from there, which is what makes the
+   * thread the whole of the claim (ADR-0208).
    *
    * The write is inside [state] rather than after it because the caller's field code resolves the
-   * focused field when it runs: `FocusedCellInput.replaceAll` edits whichever state is attached, so
-   * a reset landing between the check and the write could move the old walk's entry into the cell
-   * focus moved to. A reset that arrives first bumps the generation and this drops the entry; one
-   * that arrives during the write waits for it to finish, so the entry only ever reaches the cell
-   * that held the caret when the walk committed. [into] is a field's own `edit` and never suspends,
-   * so no suspension is held under the monitor.
+   * focused field when it runs: a reset landing between the check and the write could move the old
+   * walk's entry into the cell focus moved to. A reset that arrives first bumps the generation and
+   * this drops the entry; one that arrives during the write waits for it to finish, so the entry
+   * only ever reaches the cell that held the caret when the walk committed. The dispatch is outside
+   * the monitor and [into] is a field's own `edit` and never suspends, so no suspension is held
+   * under it (ADR-0185).
    */
-  private fun commit(at: NotebookHistoryCursor, mine: Int, into: (String) -> Unit) {
+  private suspend fun commit(at: NotebookHistoryCursor, mine: Int, into: (String) -> Unit) {
     // Read before the monitor: the cursor belongs to this walk alone, and taking `state` first
     // would put one of the cursor's own reads under a lock the others are not under - which reads
     // as a race in the race survey, where the ownership it cannot see is the answer.
     val entry = at.current
+    withContext(screenDispatcher) { writeIfMine(entry, mine, into) }
+  }
+
+  /**
+   * The generation check, the marker and the cell write, as one step under [state].
+   *
+   * Apart from [commit] so the dispatch and the guarded write are two flat functions rather than a
+   * block inside a block: neither is comprehensible without the other, and nesting them reads as
+   * two conditions where there is one.
+   */
+  private fun writeIfMine(entry: String, mine: Int, into: (String) -> Unit) {
     synchronized(state) {
       if (generation != mine) return
       wrote.set(entry)

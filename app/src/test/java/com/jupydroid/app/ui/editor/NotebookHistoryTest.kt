@@ -6,35 +6,26 @@ import com.jupydroid.app.data.fake.FakeKernelGateway
 import com.jupydroid.app.domain.model.Space
 import com.jupydroid.app.domain.port.KernelGateway
 import com.jupydroid.app.domain.port.KernelSession
-import com.jupydroid.app.domain.port.StaleKernelSessionException
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.ExecutorCoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.asCoroutineDispatcher
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Assert.fail
 import org.junit.Test
-import java.lang.management.ManagementFactory
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.Executors
-import kotlin.concurrent.thread
 
 /**
  * `notebook:access-previous-history-entry` and `notebook:access-next-history-entry`, from the cell
  * being edited (`packages/notebook/src/actions.tsx:2613-2643`).
  *
  * What is asserted here is the **session**: when one is opened, what ends it, how it grows, and
- * what reaches the cell. Where in a filtered list the cursor lands is [NotebookHistoryCursorTest]'s.
+ * what reaches the cell. Where in a filtered list the cursor lands is [NotebookHistoryCursorTest]'s,
+ * and which thread the entry reaches the cell on - with what a reset may interleave with - is
+ * [NotebookHistoryThreadTest]'s.
  */
 class NotebookHistoryTest {
   private val space = Space(id = "base", name = "Base", kernels = emptyList())
@@ -328,53 +319,6 @@ class NotebookHistoryTest {
     assertEquals(listOf(10, 20, 10), held.batches)
   }
 
-  /**
-   * The reset has to be atomic with the **write**, not only with the cursor and the tail.
-   *
-   * The defect this pins: `NotebookHistory.commit` took the generation under the monitor and then
-   * handed the entry to the caller's field code. That code resolves the focused field when it runs
-   * (`FocusedCellInput`'s `replaceAll`), so a reset landing between the check and the write could
-   * have the old walk put its entry into the cell focus moved to. The gate holds the write open, the
-   * reset arrives in that window, and the cell the reset's focus moved to must stay untouched.
-   *
-   * A reset cannot return while the write is under way: the monitor the generation is checked under
-   * is the one that makes the pair one step. The proof is the reset thread's own state - seen parked
-   * on that monitor while the write is held - never a wait for a duration, which measures the host.
-   */
-  @Test
-  fun aResetDuringTheWriteCannotMoveItIntoTheNextCell() = walkWhileResetArrives()
-
-  private fun walkWhileResetArrives() {
-    val gate = GatedWrite()
-    val dispatcher = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
-    try {
-      walkOn(dispatcher, gate)
-    } finally {
-      gate.releaseWrite()
-      dispatcher.close()
-    }
-    gate.assertOnlyTheFirstCellWasWritten()
-  }
-
-  private fun walkOn(dispatcher: ExecutorCoroutineDispatcher, gate: GatedWrite) = runBlocking {
-    val walk = historyOver(listOf("x = 1", "x + 1"), CoroutineScope(dispatcher))
-    walk.recallPrevious("") { entry -> gate.write(entry) }
-    driveResetDuringTheWrite(walk, gate)
-  }
-
-  /** The window itself: the walk is in `into`, and the reset must wait for it rather than move it. */
-  private fun driveResetDuringTheWrite(walk: NotebookHistory, gate: GatedWrite) {
-    gate.awaitWriteStarted()
-    val reset = gate.startReset(walk)
-    try {
-      gate.awaitResetParkedOnTheHistoryMonitor(reset)
-    } finally {
-      gate.releaseWrite()
-    }
-    gate.awaitWriteFinished()
-    reset.join()
-  }
-
   // --- the doubles -------------------------------------------------------------------------
 
   private suspend fun TestScope.historyOver(entries: List<String>, withAnOpenKernel: Boolean = true) {
@@ -382,22 +326,13 @@ class NotebookHistoryTest {
     historyOverGateway(gateway, withAnOpenKernel)
   }
 
-  /**
-   * The same walk on a real dispatcher, for the one test that needs a second thread: the ordering
-   * between `reset()` and the caller's write is only observable when they do not share a scheduler.
-   */
-  private suspend fun historyOver(entries: List<String>, scope: CoroutineScope): NotebookHistory {
-    gateway = ScriptedHistoryGateway(entries)
-    val session = NotebookKernelSession(gateway, space) { "n.ipynb" }
-    session.open()
-    return NotebookHistory(session, gateway, scope)
-  }
-
   private suspend fun TestScope.historyOverGateway(answering: KernelGateway, withAnOpenKernel: Boolean = true) {
     val session = NotebookKernelSession(answering, space) { "n.ipynb" }
     // What running a cell would already have done. History never opens one itself.
     if (withAnOpenKernel) session.open()
-    history = NotebookHistory(session, answering, this)
+    // Unconfined, from this test's own scheduler: the write runs inline, so what these tests
+    // observe is the walk's own ordering rather than a dispatch.
+    history = NotebookHistory(session, answering, this, UnconfinedTestDispatcher(testScheduler))
   }
 
   /** Taps the key and settles, since the fetch and the write happen on a launched job. */
@@ -411,26 +346,6 @@ class NotebookHistoryTest {
     history.recallNext(placeholder) { inCell = it }
     advanceUntilIdle()
     return inCell
-  }
-
-  /** Answers a fixed history, records the tail lengths it was asked for, and can refuse. */
-  private class ScriptedHistoryGateway(
-    private val recorded: List<String>,
-    /** Whether the server behind this session has stopped, as the idle backstop can make it. */
-    var stale: Boolean = false,
-  ) : KernelGateway by FakeKernelGateway() {
-    val batches = mutableListOf<Int>()
-
-    override suspend fun executionHistory(session: KernelSession, entries: Int): List<String> {
-      // Recorded before the refusal, not after: what was *asked for* is what says whether a failed
-      // walk was ended or kept, and an ask that throws still says which.
-      batches += entries
-      // The real one is a websocket round trip and suspends; a double that answered without ever
-      // suspending would hide every ordering question this class has.
-      yield()
-      if (stale) throw StaleKernelSessionException(session.id)
-      return recorded.takeLast(entries)
-    }
   }
 
   /**
@@ -459,84 +374,8 @@ class NotebookHistoryTest {
     }
   }
 
-  /**
-   * A cell write held open, so a reset can arrive between the generation check and the write.
-   *
-   * [write] is the caller's `into`: it records the thread that holds the history's monitor, signals
-   * that the walk reached the field, waits for the test to let it proceed, then resolves the focused
-   * cell at that moment - the behaviour of `FocusedCellInput.replaceAll`, which reads whichever field
-   * is attached when it runs. [startReset] models the cell change in the order the screen makes it
-   * (`cellFocusChanged`): `reset()` first, then focus in the other cell.
-   */
-  private class GatedWrite {
-    private val entered = CountDownLatch(1)
-    private val mayProceed = CountDownLatch(1)
-    private val writeFinished = CountDownLatch(1)
-    private var focusedCell = "first"
-    private val cells = mutableMapOf<String, String>()
-
-    /** The thread inside [write]'s `into`, which is the thread holding the history's monitor. */
-    @Volatile private var writingOn: Thread? = null
-
-    fun write(entry: String) {
-      writingOn = Thread.currentThread()
-      entered.countDown()
-      mayProceed.await()
-      cells[focusedCell] = entry
-      writeFinished.countDown()
-    }
-
-    fun awaitWriteStarted() = entered.await()
-
-    fun startReset(history: NotebookHistory): Thread = thread {
-      history.reset()
-      focusedCell = "second"
-    }
-
-    /**
-     * Polls the platform's record of the reset thread until it is parked on the monitor the walk
-     * holds. A reset that returns instead is the defect: its thread is gone before it ever blocked,
-     * which an earlier one-second wait used to guess at and could miss on a loaded host.
-     *
-     * `getId()` rather than JDK 19's `threadId()`: the unit-test worker runs on Java 17, where it is
-     * the same value.
-     */
-    @Suppress("DEPRECATION")
-    fun awaitResetParkedOnTheHistoryMonitor(reset: Thread) {
-      val walk = checkNotNull(writingOn) { "the write never started" }
-      val threads = ManagementFactory.getThreadMXBean()
-      val pollUntil = threads.currentThreadCpuTime + PARK_CPU_BUDGET_NANOS
-      while (threads.currentThreadCpuTime < pollUntil) {
-        val observed = threads.getThreadInfo(reset.id) ?: throw AssertionError(
-          "the reset returned while the walk still held the write, so the entry can land in the next cell",
-        )
-        val parked = observed.threadState == Thread.State.BLOCKED && observed.lockOwnerId == walk.id
-        if (parked) return
-        Thread.yield()
-      }
-      fail("the reset neither parked on the history's monitor nor returned; the write and the reset are not one step")
-    }
-
-    fun awaitWriteFinished() = writeFinished.await()
-
-    fun releaseWrite() {
-      mayProceed.countDown()
-    }
-
-    fun assertOnlyTheFirstCellWasWritten() {
-      assertEquals("x + 1", cells["first"])
-      assertFalse("the reset's cell must be untouched, got ${cells["second"]}", cells.containsKey("second"))
-    }
-  }
-
   private companion object {
     /** One tap onto the newest entry, then ten more - the eleventh runs off the first batch of ten. */
     const val WALKS_PAST_THE_FIRST_BATCH = 11
-
-    /**
-     * Bounds the state poll by this thread's CPU time, never the host's wall clock; the pass
-     * condition is the observed state, and this only turns a hang into a failure.
-     */
-    const val PARK_CPU_BUDGET_NANOS = 5_000_000_000L
   }
 }

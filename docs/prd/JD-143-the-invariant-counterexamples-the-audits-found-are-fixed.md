@@ -212,7 +212,10 @@ merely for climbing: it rejects only one that leaves the root. Both shipped arch
       absolute or leftover carrier is what the guard reads. Green: `ArchiveContainment` refuses a
       relative link target that leaves the root and any entry whose parent chain does, while an
       absolute target and a climbing-but-inside one stay legal (ADR-0207).
-- [ ] T7 — The history walk writes the cell on the screen's thread (`GAP-237`).
+- [x] T7 — The history walk writes the cell on the screen's thread (`GAP-237`). Red:
+      `theEntryReachesTheCellOnTheScreensThread` read `expected:<the-screen> but was:<the-walk>`.
+      Green: `commit` dispatches to the screen's dispatcher and the generation check, the marker and
+      the write stay one step under the monitor (ADR-0208).
 
 ## Out of scope
 
