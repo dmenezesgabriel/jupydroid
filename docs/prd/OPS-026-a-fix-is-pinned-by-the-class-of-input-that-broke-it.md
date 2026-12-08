@@ -164,7 +164,7 @@ passes against a mutated line is the failure this item exists to prevent.
 - [x] **T3 — server lifecycle and concurrency**: `StatefulRuns` (the command-sequence driver), the
       idle-stop model against virtual time, the in-flight counter never negative, a start's `run/`
       freshness, and one real spawn-socket bind/close cycle.
-- [ ] **T4 — cell editing and undo**: a model over `EditorUiState`'s pure transforms and
+- [x] **T4 — cell editing and undo**: a model over `EditorUiState`'s pure transforms and
       `CellUndo` — insert/move/delete/merge/split, undo restores exactly, redo replays.
 - [ ] **T5 — parsers**: syntax spans in bounds and ordered, markdown tables and heading numbering,
       HTML fragments, and an nbformat round-trip for a notebook whose fields are not strings.
