@@ -22,7 +22,9 @@ host = [
 # and mypy type-checks scripts/ (ADR-0131). types-PyYAML because PyYAML ships no inline types; Pillow does.
 # pre-commit is the gate's runner and zizmor audits .github/workflows/: locked here so CI runs the versions a commit does.
 # python-semantic-release computes the next version from the commit subjects in release-cut.yml (no wheel is built).
+# hypothesis runs the property suites in scripts/: imported by them, never by a gate (ADR-0211).
 dev = [
+    "hypothesis>=6.170,<7",
     "mypy>=2.0,<3",
     "pre-commit>=4.6,<5",
     "python-semantic-release>=10.7,<11",

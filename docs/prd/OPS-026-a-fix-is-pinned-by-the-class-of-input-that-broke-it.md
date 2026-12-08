@@ -126,8 +126,10 @@ The seven families, and the fixes that name them (`git log --pretty=%h%x20%s`):
 - Whether a family's suite may drive a real process (the spawn socket, a server start) or must stay
   on fakes. Evidence gathered in T3: a real bind/close cycle costs milliseconds and proves the
   mechanism; a fake proves our own call order. Leaning to one bounded real cycle per property.
-- Whether hypothesis's `.hypothesis/` example database is kept in CI. Leaning no: `derandomize` plus
-  the printed example is enough and the directory is not portable.
+- Whether hypothesis's `.hypothesis/` example database is kept in CI. **No**, settled by the Python
+  half's suite: `database=None`, because the printed seed is the replay and a stored example is keyed
+  to the test rather than to the run. hypothesis still caches constant strategies there, and writes its
+  own `.gitignore` into that directory.
 
 ## Surface
 
@@ -153,7 +155,7 @@ passes against a mutated line is the failure this item exists to prevent.
       iteration count), and properties over `ArchiveContainment.destinationFor`/`sourceFor`/
       `targetFor` and `WorkspaceRoot.fileAt`/`servedAt` — for every generated name, a returned file
       is inside the root by the JDK's own `Path` oracle and a name that climbs out is refused.
-- [ ] **T2 — the gate scripts**: hypothesis adopted; `kotlin_source.without_comments` keeps length
+- [x] **T2 — the gate scripts**: hypothesis adopted; `kotlin_source.without_comments` keeps length
       and newlines and loses every comment, `script_source` and `xml_source` the same over their
       syntaxes, and a `//` inside a literal is never prose.
 - [ ] **T3 — server lifecycle and concurrency**: `StatefulRuns` (the command-sequence driver), the

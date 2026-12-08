@@ -78,6 +78,25 @@ class PythonProseTest(unittest.TestCase):
         self.assertEqual(3, python_prose(source).count("\n"))
         self.assertIn("three", python_prose(source).splitlines()[2])
 
+    def test_a_docstring_delimiter_inside_a_quoted_string_is_not_prose(self):
+        """Python's syntax, read by Python's tokenizer: the quotes belong to the one-line string."""
+        source = 's = \'he wrote """x""" here\'\nDATA = """body"""\n'
+
+        prose = python_prose(source)
+
+        self.assertNotIn("x", prose)
+        self.assertNotIn("body", prose)
+
+    def test_a_triple_quoted_argument_to_a_call_is_not_prose(self):
+        """An operand inside brackets is code, even when the line that opened the bracket ended."""
+        source = 'text = dedent(\n    """body"""\n)\n'
+
+        self.assertNotIn("body", python_prose(source))
+
+    def test_a_file_that_ends_inside_a_string_still_keeps_its_comments(self):
+        """A file mid-edit is read for what the tokenizer could name before it stopped."""
+        self.assertIn("# why", python_prose('# why\nx = """open\n'))
+
 
 class ProseCostTest(unittest.TestCase):
     """Reading one megabyte of Python costs bytes, not time, and that is what this bounds.
