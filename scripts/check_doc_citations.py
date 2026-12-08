@@ -160,6 +160,7 @@ SCANNERS: dict[str, Callable[[str], str]] = {
     ".yaml": hash_comments,
     "Dockerfile": hash_comments,
     "gradlew-jbr": hash_comments,
+    "gradle-gate": hash_comments,
     ".ipynb": notebook_code_comments,
     ".editorconfig": hash_comments,
     ".gitignore": hash_comments,

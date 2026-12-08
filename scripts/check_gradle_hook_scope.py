@@ -1,19 +1,26 @@
 #!/usr/bin/env python3
-"""The Gradle hooks run when a Gradle input is committed, and every tracked file has been decided.
+"""The Gradle gate runs when a Gradle input is committed, in one invocation, with every task named.
 
-The five Gradle hooks (ktlint, detekt, cpd, Android Lint, unit tests) cost about 2 minutes, 3.5 CPU-minutes
-and 1 GB per run, and they used to run on every commit (`always_run`). 214 of the last 300 commits touched no
-file Gradle reads (ADR-0151), so each hook now carries one `files` pattern, and a commit that matches none
-of it skips them. CI still runs every hook with `--all-files`, which is the witness a path rule needs.
+The five Gradle gate groups (ktlint, detekt, cpd, Android Lint, unit tests with the `androidTest` compile) cost
+about 2 minutes, 3.5 CPU-minutes and 1 GB per run, and they used to run on every commit (`always_run`). 214 of
+the last 300 commits touched no file Gradle reads (ADR-0151), so one hook carries one `files` pattern, and a
+commit that matches none of it skips it. CI still runs the hook with `--all-files`, which is the witness a path
+rule needs.
 
-A path rule is only as safe as its list, and a list nobody checks goes stale the day someone adds a file.
-So this gate fails closed, the way `check_doc_citations.py` does for a file type with no scanner:
+They were five hooks until one commit started five Gradle clients at once: 9 min 41 s of wall time and 23 min
+of CPU for a Kotlin-touching commit on this host. One hook now calls `scripts/gradle-gate`, which makes one
+invocation with `--continue` and `--max-workers` at half the cores.
 
-- the five hooks must share one `files` pattern and none may keep `always_run`;
-- the detekt hook may name only per-compilation tasks: the `detekt` aggregate and the `*SourceSet`
-  tasks run `--analysis-mode light`, which drops `RequiresAnalysisApi` rules without a word, and no
-  light task reads `src/androidTest` — a gate that covered less while passing (ADR-0016's failure
-  mode), so the entry's task names are checked rather than trusted;
+A path rule is only as safe as its list, and a list nobody checks goes stale the day someone adds a file. So
+this gate fails closed, the way `check_doc_citations.py` does for a file type with no scanner:
+
+- the Gradle hook must carry one `files` pattern and must not keep `always_run`, and no other hook may start
+  Gradle, which would split the one invocation back up;
+- the entry must name every task in [REQUIRED_TASKS]: a merged entry is easy to trim by accident, and a
+  dropped task stops checking while the hook still reports "Passed" (ADR-0016's failure mode);
+- it may name only per-compilation detekt tasks: the `detekt` aggregate and the `*SourceSet` tasks run
+  `--analysis-mode light`, which drops `RequiresAnalysisApi` rules without a word, and no light task reads
+  `src/androidTest`;
 - every tracked file must either match that pattern or be named in [NOT_GRADLE_INPUTS] with the reason no
   Gradle task reads it, so a new module or a new root file cannot arrive unclassified;
 - every path a Gradle build script names outside its own module (`$rootDir/...`, `dir("../...")`) must
@@ -38,7 +45,53 @@ from check_markdown_links import tracked_files
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG = ROOT / ".pre-commit-config.yaml"
 
-GRADLE_HOOK_IDS = ("ktlint-check", "detekt", "cpd", "android-lint", "unit-tests")
+GRADLE_HOOK_IDS = ("gradle-gate",)
+
+#: Every task the gate must run, in the order `.pre-commit-config.yaml` names them. A merged hook is one
+#: entry, and an entry loses a task silently: `ktlintCheck` alone checked no Kotlin for months and
+#: `compileDebugAndroidTestKotlin` was reached by nothing until each was named (ADR-0016). Spelled per module
+#: because an unqualified task runs wherever it exists, and says nothing about a module that does not have it.
+REQUIRED_TASKS: tuple[str, ...] = (
+    "ktlintCheck",
+    "ktlintMainSourceSetCheck",
+    "ktlintTestSourceSetCheck",
+    "ktlintAndroidTestSourceSetCheck",
+    ":extension-api:ktlintMainSourceSetCheck",
+    ":extension-api:ktlintTestSourceSetCheck",
+    ":extensions:git:ktlintMainSourceSetCheck",
+    ":extensions:git:ktlintTestSourceSetCheck",
+    ":extensions:ai:ktlintMainSourceSetCheck",
+    ":extensions:ai:ktlintTestSourceSetCheck",
+    ":detekt-rules:ktlintMainSourceSetCheck",
+    ":detekt-rules:ktlintTestSourceSetCheck",
+    ":call-graph:ktlintMainSourceSetCheck",
+    ":call-graph:ktlintTestSourceSetCheck",
+    ":app:detektDebug",
+    ":app:detektDebugUnitTest",
+    ":app:detektDebugAndroidTest",
+    ":extension-api:detektDebug",
+    ":extension-api:detektDebugUnitTest",
+    ":extensions:git:detektDebug",
+    ":extensions:git:detektDebugUnitTest",
+    ":extensions:ai:detektDebug",
+    ":extensions:ai:detektDebugUnitTest",
+    ":detekt-rules:detektMain",
+    ":detekt-rules:detektTest",
+    ":call-graph:detektMain",
+    ":call-graph:detektTest",
+    ":app:cpd",
+    ":app:lintDebug",
+    ":extension-api:lintDebug",
+    ":extensions:git:lintDebug",
+    ":extensions:ai:lintDebug",
+    ":app:testDebugUnitTest",
+    ":app:compileDebugAndroidTestKotlin",
+    ":extension-api:testDebugUnitTest",
+    ":extensions:git:testDebugUnitTest",
+    ":extensions:ai:testDebugUnitTest",
+    ":detekt-rules:test",
+    ":call-graph:test",
+)
 
 #: A tracked path no Gradle task reads, with the reason. A directory ends in `/`; anything else is one file.
 #: Matched only when the hook's pattern does not already claim the path, so `scripts/gradlew-jbr` and
@@ -49,7 +102,7 @@ NOT_GRADLE_INPUTS: tuple[tuple[str, str], ...] = (
     (".claude/", "agent skills and settings: read by agents"),
     ("docs/", "documentation"),
     ("docs-site/", "the user documentation site: read by MkDocs, never by Gradle"),
-    ("scripts/", "host tooling and device drivers; the two wrappers the hooks call match the pattern first"),
+    ("scripts/", "host tooling and device drivers; the three wrappers the hook calls match the pattern first"),
     ("tools/", "rootfs and grammar tooling; the vendored grammar the build reads matches the pattern first"),
     (".gitignore", "git"),
     (".gitleaks.toml", "gitleaks' rules for the Security workflow's scan of the history"),
@@ -90,40 +143,79 @@ def _hooks_by_id(config_text: str) -> dict[str, dict[str, object]]:
 
 
 def gradle_inputs_pattern(config_text: str) -> str:
-    """The `files` pattern the five Gradle hooks share, or why they do not share one.
+    """The `files` pattern the Gradle hook carries, or why it carries none.
 
     ```
-    gradle_inputs_pattern(Path(".pre-commit-config.yaml").read_text())  # r"^(app/|extension-api/|...)"
+    gradle_inputs_pattern(CONFIG.read_text())  # r"^(app/|extension-api/|...)"
     ```
 
     Args:
         config_text: the contents of `.pre-commit-config.yaml`.
 
     Returns:
-        The one pattern, as pre-commit applies it with `re.search` to a path relative to the root.
+        The pattern, as pre-commit applies it with `re.search` to a path relative to the root.
 
     Raises:
-        ValueError: a hook is missing, has no `files`, still has `always_run`, or differs from the others.
+        ValueError: the hook is missing, has no `files`, or still has `always_run`.
     """
     hooks = _hooks_by_id(config_text)
-    patterns: dict[str, str] = {}
     for hook_id in GRADLE_HOOK_IDS:
         if hook_id not in hooks:
-            raise ValueError(f"hook {hook_id!r} is not in .pre-commit-config.yaml; expected one of {GRADLE_HOOK_IDS}")
+            raise ValueError(f"hook {hook_id!r} is not in .pre-commit-config.yaml; expected {GRADLE_HOOK_IDS}")
         hook = hooks[hook_id]
         if hook.get("always_run"):
             raise ValueError(f"hook {hook_id!r} still has always_run: true; expected a `files` pattern instead")
         if not isinstance(hook.get("files"), str):
             raise ValueError(f"hook {hook_id!r} has no `files` pattern: got {hook.get('files')!r}, expected a string")
-        patterns[hook_id] = str(hook["files"])
-    first_id, first = next(iter(patterns.items()))
-    for hook_id, pattern in patterns.items():
-        if pattern != first:
-            raise ValueError(
-                f"hooks {first_id!r} and {hook_id!r} have different `files` patterns "
-                f"({first!r} and {pattern!r}); expected one shared pattern"
-            )
-    return first
+        return str(hook["files"])
+    raise ValueError(f"no hook of {GRADLE_HOOK_IDS} is configured")
+
+
+def missing_tasks(config_text: str) -> list[str]:
+    """One message per gate task the Gradle hook's entry no longer names.
+
+    ```
+    missing_tasks(CONFIG.read_text())   # [] - the entry names every task
+    ```
+
+    Args:
+        config_text: the contents of `.pre-commit-config.yaml`.
+
+    Returns:
+        The messages; empty when every [REQUIRED_TASKS] task is named.
+    """
+    entry = _hooks_by_id(config_text).get(GRADLE_HOOK_IDS[0], {}).get("entry")
+    if not isinstance(entry, str):
+        return [f"hook {GRADLE_HOOK_IDS[0]!r} has no `entry`; expected every gate task named"]
+    named = set(entry.split())
+    return [
+        f"the {GRADLE_HOOK_IDS[0]} hook no longer names {task}: a dropped task stops checking while the"
+        " hook still passes (ADR-0016)"
+        for task in REQUIRED_TASKS
+        if task not in named
+    ]
+
+
+def stray_gradle_hooks(config_text: str) -> list[str]:
+    """One message per hook that starts Gradle besides the gate's, which splits the invocation again.
+
+    ```
+    stray_gradle_hooks(CONFIG.read_text())   # [] - one hook runs Gradle
+    ```
+
+    Args:
+        config_text: the contents of `.pre-commit-config.yaml`.
+
+    Returns:
+        The messages; empty when [GRADLE_HOOK_IDS] is the only hook naming a Gradle entry point.
+    """
+    return [
+        f"hook {hook_id!r} runs Gradle too; every gate task belongs to {GRADLE_HOOK_IDS[0]}'s one invocation"
+        for hook_id, hook in _hooks_by_id(config_text).items()
+        if hook_id not in GRADLE_HOOK_IDS
+        and isinstance(hook.get("entry"), str)
+        and ("gradle-gate" in str(hook["entry"]) or "gradlew-jbr" in str(hook["entry"]))
+    ]
 
 
 def unclassified(tracked: Iterable[str], pattern: str) -> list[str]:
@@ -189,7 +281,7 @@ FULL_DETEKT_TASK = re.compile(r"(?::[\w-]+)+:detekt(?:Debug|DebugUnitTest|DebugA
 
 
 def light_detekt_tasks(config_text: str) -> list[str]:
-    """One message per detekt task in the `detekt` hook's entry that is not a per-compilation task.
+    """One message per detekt task in the Gradle hook's entry that is not a per-compilation task.
 
     Args:
         config_text: the contents of `.pre-commit-config.yaml`.
@@ -197,12 +289,11 @@ def light_detekt_tasks(config_text: str) -> list[str]:
     Returns:
         Messages naming the offending tokens; empty when the entry names only full-analysis tasks.
     """
-    hook = _hooks_by_id(config_text).get("detekt", {})
-    entry = hook.get("entry")
+    entry = _hooks_by_id(config_text).get(GRADLE_HOOK_IDS[0], {}).get("entry")
     if not isinstance(entry, str):
-        return ["hook 'detekt' has no `entry`; expected the per-compilation tasks"]
+        return [f"hook {GRADLE_HOOK_IDS[0]!r} has no `entry`; expected the per-compilation tasks"]
     return [
-        f"the detekt hook names {token!r}: only per-compilation tasks run full analysis - "
+        f"the {GRADLE_HOOK_IDS[0]} hook names {token!r}: only per-compilation tasks run full analysis - "
         "an aggregate or *SourceSet task runs light, dropping RequiresAnalysisApi rules "
         "and never seeing src/androidTest"
         for token in entry.split()
@@ -229,7 +320,13 @@ def find_problems(config_text: str, tracked: Iterable[str], scripts: dict[str, s
         f"{path}: tracked, and neither a Gradle input nor in NOT_GRADLE_INPUTS"
         for path in unclassified(tracked, pattern)
     ]
-    return unknown + unmatched_references(scripts, pattern) + light_detekt_tasks(config_text)
+    return (
+        unknown
+        + unmatched_references(scripts, pattern)
+        + light_detekt_tasks(config_text)
+        + missing_tasks(config_text)
+        + stray_gradle_hooks(config_text)
+    )
 
 
 def main() -> int:

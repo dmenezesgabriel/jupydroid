@@ -185,9 +185,13 @@ closed by its own before/after timing and the `diff` of that gate's output.
       fails with the block printed, and removing it leaves a 0-byte report and an up-to-date run. The task
       action captures a local `minimumTokens` rather than the script property, because the configuration
       cache refuses a script object reference. Commit `build(gates)`.
-- [ ] T9 — the Gradle hooks: one `gradle-gate` hook naming every task, one invocation, `--continue`, and
-      `--max-workers` at half the cores computed by the wrapper; `check_gradle_hook_scope.py` and its
-      tests follow the new shape, every task, worker rule and host rule kept. Commit `build(gates)`.
+- [x] T9 — the Gradle hooks: one `gradle-gate` hook naming every task, one invocation through
+      `scripts/gradle-gate` with `--continue` and `--max-workers` at half the machine's cores;
+      `check_gradle_hook_scope.py` follows the new shape and gains two fail-closed rules — the entry must
+      still name every `REQUIRED_TASKS` task, and no second hook may start Gradle. Measured over the whole
+      hook set with a cold daemon: CPU 129.4 s → 101.0 s (−22 %), wall 207.1 s → 213.5 s, largest reaped
+      process 130 MB → 129 MB, every hook green. The wall time is the half-cores cap the item names.
+      Commit `build(gates)`.
 - [ ] T10 — ADR-0209 (the gate's cost decisions), `AGENTS.md`'s documented verification command, the
       backlog row and this PRD deleted once every measurement above is recorded. Commit `docs(adr)`.
 

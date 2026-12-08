@@ -221,65 +221,45 @@ repos:
         language: system
         files: '^(\.claude/(skills/|agent-harness-skills\.sha256)|scripts/check_agent_harness_skills\.py)'
         pass_filenames: false
-      # The five Gradle hooks run when a commit touches something Gradle reads, not on every commit: 214
-      # of the last 300 touched nothing it reads, and each run is about 2 minutes, 3.5 CPU-minutes and 1 GB
-      # (ADR-0151). One pattern, defined once on ktlint-check and shared through its anchor, and
-      # scripts/check_gradle_hook_scope.py fails the commit if the five stop sharing it, if a tracked file is
-      # neither matched nor named as not an input, or if a build script reads a path the pattern misses. CI
-      # runs each hook with --all-files, so it still checks everything. This config is in the pattern, so a
-      # change to a hook runs them all.
+      # The Gradle gate runs when a commit touches something Gradle reads, not on every commit: 214 of
+      # the last 300 touched nothing it reads (ADR-0151). One pattern decides that, and
+      # scripts/check_gradle_hook_scope.py fails the commit if a tracked file is neither matched nor named as
+      # not an input, if a build script reads a path the pattern misses, if the entry stops naming a gate task,
+      # or if a second hook starts Gradle. CI runs it with --all-files, so it still checks everything. This
+      # config is in the pattern, so a change to a hook re-runs it.
       - id: gradle-hook-scope
-        name: the Gradle hooks' file scope is complete
+        name: the Gradle gate's file scope and task list are complete
         entry: uv run --locked python scripts/check_gradle_hook_scope.py
         language: system
         pass_filenames: false
         always_run: true
-      - id: ktlint-check
-        name: ktlint format check
+      # One invocation, not five hooks. Five hooks meant five Gradle clients on one commit, each queueing on
+      # the same daemon: 9 min 41 s of wall time, 23 min of CPU and 3.5 GB at peak for a Kotlin-touching commit
+      # on this host. `scripts/gradle-gate` runs every task below in one build, with --continue so one run
+      # reports every failing group, and --max-workers at half the machine's cores (AGENTS.md host rules).
+      # require_serial keeps it the one heavy command running. The task list is not a summary:
+      # `scripts/check_gradle_hook_scope.py` fails a commit that drops one (ADR-0016).
+      - id: gradle-gate
+        name: ktlint, detekt, cpd, Android Lint and the unit tests in one Gradle run
         entry: >-
-          scripts/gradlew-jbr ktlintCheck ktlintMainSourceSetCheck ktlintTestSourceSetCheck ktlintAndroidTestSourceSetCheck
+          scripts/gradle-gate
+          ktlintCheck ktlintMainSourceSetCheck ktlintTestSourceSetCheck ktlintAndroidTestSourceSetCheck
           :extension-api:ktlintMainSourceSetCheck :extension-api:ktlintTestSourceSetCheck
           :extensions:git:ktlintMainSourceSetCheck :extensions:git:ktlintTestSourceSetCheck
           :extensions:ai:ktlintMainSourceSetCheck :extensions:ai:ktlintTestSourceSetCheck
           :detekt-rules:ktlintMainSourceSetCheck :detekt-rules:ktlintTestSourceSetCheck
           :call-graph:ktlintMainSourceSetCheck :call-graph:ktlintTestSourceSetCheck
-        language: system
-        pass_filenames: false
-        files: &gradle_inputs '^(app/|extension-api/|extensions/|detekt-rules/|call-graph/|gradle/|config/|tools/grammars/|(build|settings)\.gradle\.kts$|gradle\.properties$|(settings|buildscript)-gradle\.lockfile$|\.editorconfig$|gradlew(\.bat)?$|(LICENSE|NOTICE|THIRD_PARTY\.md|SOURCE_OFFER\.md)$|scripts/(gradlew-jbr|java-home\.sh)$|\.pre-commit-config\.yaml$)'
-      # Per-compilation tasks only: the `detekt` aggregate and `*SourceSet` tasks run
-      # --analysis-mode light, which drops RequiresAnalysisApi rules without a word, and no light
-      # task reads src/androidTest - the aggregate is a strict subset of these (ADR-0016).
-      - id: detekt
-        name: detekt static analysis
-        entry: >-
-          scripts/gradlew-jbr :app:detektDebug :app:detektDebugUnitTest :app:detektDebugAndroidTest
+          :app:detektDebug :app:detektDebugUnitTest :app:detektDebugAndroidTest
           :extension-api:detektDebug :extension-api:detektDebugUnitTest
           :extensions:git:detektDebug :extensions:git:detektDebugUnitTest
           :extensions:ai:detektDebug :extensions:ai:detektDebugUnitTest
           :detekt-rules:detektMain :detekt-rules:detektTest
           :call-graph:detektMain :call-graph:detektTest
+          :app:cpd
+          :app:lintDebug :extension-api:lintDebug :extensions:git:lintDebug :extensions:ai:lintDebug
+          :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :extension-api:testDebugUnitTest
+          :extensions:git:testDebugUnitTest :extensions:ai:testDebugUnitTest :detekt-rules:test :call-graph:test
         language: system
         pass_filenames: false
-        files: *gradle_inputs
-      - id: cpd
-        name: no Kotlin block copied past 150 tokens
-        entry: scripts/gradlew-jbr :app:cpd
-        language: system
-        pass_filenames: false
-        files: *gradle_inputs
-      - id: android-lint
-        name: android lint
-        entry: scripts/gradlew-jbr :app:lintDebug :extension-api:lintDebug :extensions:git:lintDebug :extensions:ai:lintDebug
-        language: system
-        pass_filenames: false
-        files: *gradle_inputs
-      # `compileDebugAndroidTestKotlin` rides the same call because nothing else reaches the
-      # source set: `assembleDebug` compiles `main`, `testDebugUnitTest` compiles `test`, and
-      # `ktlintAndroidTestSourceSetCheck` is a formatter, which parses without resolving - so a
-      # test file that cannot compile still passed the gate until it was named (ADR-0016).
-      - id: unit-tests
-        name: unit tests, and androidTest compiles
-        entry: scripts/gradlew-jbr :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :extension-api:testDebugUnitTest :extensions:git:testDebugUnitTest :extensions:ai:testDebugUnitTest :detekt-rules:test :call-graph:test
-        language: system
-        pass_filenames: false
-        files: *gradle_inputs
+        require_serial: true
+        files: &gradle_inputs '^(app/|extension-api/|extensions/|detekt-rules/|call-graph/|gradle/|config/|tools/grammars/|(build|settings)\.gradle\.kts$|gradle\.properties$|(settings|buildscript)-gradle\.lockfile$|\.editorconfig$|gradlew(\.bat)?$|(LICENSE|NOTICE|THIRD_PARTY\.md|SOURCE_OFFER\.md)$|scripts/(gradle-gate|gradlew-jbr|java-home\.sh)$|\.pre-commit-config\.yaml$)'

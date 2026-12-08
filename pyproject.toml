@@ -149,6 +149,8 @@ select = ["E", "F", "I", "B", "UP", "S"]
 "scripts/pull_app_logs_script_test.py" = ["S603", "S607"]
 # The test sources maestro-run.sh with `bash` beside a fake `adb`; the argv is literal.
 "scripts/reset_notebooks_script_test.py" = ["S603", "S607"]
+# The test runs this repository's own gate script and `nproc` beside a fake `gradlew-jbr`; the argv is literal.
+"scripts/gradle_gate_script_test.py" = ["S603", "S607"]
 # The test builds a scratch git repository and runs semantic-release from this process's own interpreter,
 # so S607 sees a partial executable path and S603 a non-literal one; both argv forms are this test's own.
 "scripts/release_cut_config_test.py" = ["S603", "S607"]
