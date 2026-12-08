@@ -41,6 +41,18 @@ class WorkspaceRootTest {
     assertEquals(File(workspace, "fresh.txt").path, fresh.path)
   }
 
+  /** A root spelled with a trailing separator is the same workspace, and names itself the same. */
+  @Test
+  fun theRootSpelledWithATrailingSeparatorIsNamed() {
+    val spelled = WorkspaceRoot(File(workspace.path + File.separator))
+
+    val named = spelled.fileAt("")
+    val served = spelled.servedAt("")
+
+    assertEquals(workspace.canonicalPath, named.canonicalPath)
+    assertEquals(workspace.canonicalPath, served.canonicalPath)
+  }
+
   /**
    * `..` is refused in the final position too, which is the case a parent-chain-only rule misses:
    * the parent of `workspace/..` is the workspace itself, so it would read as contained.
@@ -68,6 +80,25 @@ class WorkspaceRootTest {
     Files.createSymbolicLink(File(workspace, "escape").toPath(), File("../outside").toPath())
 
     assertThrows(IllegalArgumentException::class.java) { root.fileAt("escape/notes.txt") }
+  }
+
+  /**
+   * The whole path's canonical form landing inside does not make it a name inside.
+   *
+   * Two hops: `workspace/escape` points at `../outside`, and `outside/notes.txt` points back at
+   * `../workspace/real.txt` - so the path would resolve to a file in the workspace even though its
+   * parent is not. A rule that asks the *whole* path and returns early when it reads as contained
+   * lets the entry through, and the delete built on it unlinks `outside/notes.txt`: a file outside
+   * the workspace, removed by a path the workspace never held.
+   */
+  @Test
+  fun aPathThroughALinkWhoseTargetPointsBackInsideIsStillRefused() {
+    File(workspace, "real.txt").writeText("inside")
+    Files.createSymbolicLink(File(outside, "notes.txt").toPath(), File("../workspace/real.txt").toPath())
+    Files.createSymbolicLink(File(workspace, "escape").toPath(), File("../outside").toPath())
+
+    assertThrows(IllegalArgumentException::class.java) { root.fileAt("escape/notes.txt") }
+    assertThrows(IllegalArgumentException::class.java) { root.servedAt("escape/notes.txt") }
   }
 
   @Test
