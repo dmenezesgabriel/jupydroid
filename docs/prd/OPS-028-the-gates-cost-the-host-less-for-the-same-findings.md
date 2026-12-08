@@ -175,9 +175,10 @@ closed by its own before/after timing and the `diff` of that gate's output.
       two frame-test files fell from 3.53 s to 2.23 s and 1.93 s to 1.07 s. The reader's own loop was only
       0.7 ms of the 26 ms a 1600×1000 frame costs, because the PNG decode is the rest — measured, and said
       so rather than claimed. Commit `perf(gates)`.
-- [ ] T7 — `release_cut_config_test`: ask the running interpreter's locked `semantic_release` instead of
-      spawning `uv run` per version, and drop the now-unneeded ruff exemption. Verified by the 11 tests
-      green and the before/after timing. Commit `test(release)`.
+- [x] T7 — `release_cut_config_test`: ask the running interpreter's locked `semantic_release` instead of
+      spawning `uv run` per version, so a version costs no `uv` bootstrap and the test needs no `uv` on
+      `PATH`. The 11 tests green and the file 8.5 s → 7.4 s; the ruff exemption stays, because S607 fires
+      on `sys.executable` as a partial path, and its comment now says so. Commit `test(release)`.
 - [ ] T8 — `:app:cpd`: declare the source trees as inputs and a `--report-file` as the output, so Gradle
       skips it when no Kotlin changed. Verified by `--info` showing `UP-TO-DATE` on an unchanged tree and a
       planted copy still failing. Commit `build(gates)`.

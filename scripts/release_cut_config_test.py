@@ -2,8 +2,9 @@
 """Tests for the [tool.semantic_release] table in pyproject.toml.
 
 Each test builds a scratch git repository, commits conventional subjects and asks python-semantic-release
-(the locked one, through `uv run --locked --project`) which version the release cut would produce. No network:
-`--noop` stops before any push or file write.
+which version the release cut would produce. The release binary is the one this interpreter carries -
+`uv run --locked` put it there, and asking it directly is what keeps a version from costing an `uv`
+bootstrap. No network: `--noop` stops before any push or file write.
 """
 
 from __future__ import annotations
@@ -11,6 +12,7 @@ from __future__ import annotations
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import tomllib
 import unittest
@@ -56,7 +58,7 @@ class ScratchRepo:
     def next_version(self) -> str | None:
         """The version the cut would release, or None when no commit since the last tag bumps it."""
         done = subprocess.run(
-            ["uv", "run", "--locked", "--project", str(REPO_ROOT), "semantic-release", "--noop", "version", "--print"],
+            [sys.executable, "-m", "semantic_release", "--noop", "version", "--print"],
             cwd=self.directory,
             capture_output=True,
             text=True,
