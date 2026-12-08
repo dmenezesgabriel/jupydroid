@@ -170,7 +170,7 @@ passes against a mutated line is the failure this item exists to prevent.
       HTML fragments, and an nbformat round-trip for a notebook whose fields are not strings.
 - [x] **T6 — the terminal grid**: a char-array model of writes and scrolling, wide/combining/
       surrogate characters, and a reflow that keeps the text and puts the cursor in bounds.
-- [ ] **T7 — tabs and rename**: the back stack against `openDocumentPaths`, a close that activates
+- [x] **T7 — tabs and rename**: the back stack against `openDocumentPaths`, a close that activates
       its neighbour, and a rename that moves every occurrence and no other.
 - [ ] **T8 — the remaining gate scripts**: citation extraction, the backlog's one marker, evidence
       citations, and the hook-scope classification.
