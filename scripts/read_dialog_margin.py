@@ -23,7 +23,7 @@ import pathlib
 import sys
 
 from PIL import Image
-from pixel_reads import pixel_at
+from pixel_reads import pixels_in_row
 from read_layout_spacing import column_layouts
 
 BASELINE_DPI = 160
@@ -40,7 +40,7 @@ def surface_margins_px(image_path: str, y: int) -> tuple[int, int]:
     """
     image = Image.open(image_path).convert("RGB")
     width = image.size[0]
-    row = [pixel_at(image, (x, y)) for x in range(width)]
+    row = pixels_in_row(image, y)
     ground = collections.Counter(row[width // 4 : width - width // 4]).most_common(1)[0][0]
     on_surface = [x for x, pixel in enumerate(row) if pixel == ground]
     return on_surface[0], width - 1 - on_surface[-1]

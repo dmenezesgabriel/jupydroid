@@ -169,9 +169,12 @@ closed by its own before/after timing and the `diff` of that gate's output.
       read the driver tree twice and read no driver afterwards, which is 6 reads and 0 on the old shape;
       every flow's fixture is identical to the one the scan found (305 placed of 854, 0 differing), and
       the gate fell from 19.1 s to 1.66 s at the same 36.8 MB peak. Commit `perf(gates)`.
-- [ ] T6 — the image readers and the frame tests: `surface_margins_px` reads its row in one slice, the
-      frame tests paint whole bands. Red: the existing pixel expectations, unchanged, against a reader
-      that no longer walks columns. Commit `perf(gates)`.
+- [x] T6 — the image readers and the frame tests: `surface_margins_px` reads its row in one slice through a
+      new `pixel_reads.pixels_in_row`, and the frame tests paint bands with one rectangle per band instead
+      of one `putpixel` per pixel. The painting was the cost: 295 ms → 0.25 ms per synthetic frame, and the
+      two frame-test files fell from 3.53 s to 2.23 s and 1.93 s to 1.07 s. The reader's own loop was only
+      0.7 ms of the 26 ms a 1600×1000 frame costs, because the PNG decode is the rest — measured, and said
+      so rather than claimed. Commit `perf(gates)`.
 - [ ] T7 — `release_cut_config_test`: ask the running interpreter's locked `semantic_release` instead of
       spawning `uv run` per version, and drop the now-unneeded ruff exemption. Verified by the 11 tests
       green and the before/after timing. Commit `test(release)`.

@@ -7,7 +7,7 @@ import pathlib
 import tempfile
 import unittest
 
-from PIL import Image
+from PIL import Image, ImageDraw
 from read_chrome_parts import chrome_bands, part_seams
 
 RAIL = (0x19, 0x1A, 0x1B)
@@ -20,11 +20,10 @@ TESTDATA = pathlib.Path(__file__).resolve().parent / "testdata"
 def _painted(bands: list[tuple[int, tuple[int, int, int]]], height: int = 200) -> str:
     """A PNG built from `(width, colour)` bands, left to right, saved to a temporary path."""
     image = Image.new("RGB", (sum(width for width, _ in bands), height))
+    draw = ImageDraw.Draw(image)
     x = 0
     for width, colour in bands:
-        for column in range(x, x + width):
-            for row in range(height):
-                image.putpixel((column, row), colour)
+        draw.rectangle([x, 0, x + width - 1, height - 1], fill=colour)
         x += width
     path = pathlib.Path(tempfile.mkdtemp()) / "frame.png"
     image.save(path)

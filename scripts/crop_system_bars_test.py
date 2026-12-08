@@ -13,7 +13,7 @@ from crop_system_bars import (
     main,
     read_system_bar_insets,
 )
-from PIL import Image
+from PIL import Image, ImageDraw
 from pixel_reads import pixel_at
 
 FIXTURE = pathlib.Path(__file__).parent / "testdata" / "system-bars-dumpsys-window" / "landscape-tablet.txt"
@@ -24,9 +24,9 @@ PAGE = (10, 20, 30)
 def frame_with_bars(width: int, height: int, top: int, bottom: int) -> Image.Image:
     """A page-coloured frame whose first `top` and last `bottom` rows are BAR-coloured."""
     image = Image.new("RGB", (width, height), PAGE)
-    for y in list(range(top)) + list(range(height - bottom, height)):
-        for x in range(width):
-            image.putpixel((x, y), BAR)
+    draw = ImageDraw.Draw(image)
+    draw.rectangle([0, 0, width - 1, top - 1], fill=BAR)
+    draw.rectangle([0, height - bottom, width - 1, height - 1], fill=BAR)
     return image
 
 
