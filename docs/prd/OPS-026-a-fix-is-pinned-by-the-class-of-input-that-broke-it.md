@@ -166,7 +166,7 @@ passes against a mutated line is the failure this item exists to prevent.
       freshness, and one real spawn-socket bind/close cycle.
 - [x] **T4 — cell editing and undo**: a model over `EditorUiState`'s pure transforms and
       `CellUndo` — insert/move/delete/merge/split, undo restores exactly, redo replays.
-- [ ] **T5 — parsers**: syntax spans in bounds and ordered, markdown tables and heading numbering,
+- [x] **T5 — parsers**: syntax spans in bounds and ordered, markdown tables and heading numbering,
       HTML fragments, and an nbformat round-trip for a notebook whose fields are not strings.
 - [ ] **T6 — the terminal grid**: a char-array model of writes and scrolling, wide/combining/
       surrogate characters, and a reflow that keeps the text and puts the cursor in bounds.
