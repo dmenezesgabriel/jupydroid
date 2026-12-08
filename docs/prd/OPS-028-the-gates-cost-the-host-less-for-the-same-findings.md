@@ -179,9 +179,12 @@ closed by its own before/after timing and the `diff` of that gate's output.
       spawning `uv run` per version, so a version costs no `uv` bootstrap and the test needs no `uv` on
       `PATH`. The 11 tests green and the file 8.5 s → 7.4 s; the ruff exemption stays, because S607 fires
       on `sys.executable` as a partial path, and its comment now says so. Commit `test(release)`.
-- [ ] T8 — `:app:cpd`: declare the source trees as inputs and a `--report-file` as the output, so Gradle
-      skips it when no Kotlin changed. Verified by `--info` showing `UP-TO-DATE` on an unchanged tree and a
-      planted copy still failing. Commit `build(gates)`.
+- [x] T8 — `:app:cpd`: declare the Kotlin trees as inputs and a `--report-file` as the output, so Gradle
+      skips it when no Kotlin changed; the report is the verdict, so a failing run still prints the copied
+      block. Verified: up-to-date in 5 s against 37 s executed, a planted copy of 60 identical lines still
+      fails with the block printed, and removing it leaves a 0-byte report and an up-to-date run. The task
+      action captures a local `minimumTokens` rather than the script property, because the configuration
+      cache refuses a script object reference. Commit `build(gates)`.
 - [ ] T9 — the Gradle hooks: one `gradle-gate` hook naming every task, one invocation, `--continue`, and
       `--max-workers` at half the cores computed by the wrapper; `check_gradle_hook_scope.py` and its
       tests follow the new shape, every task, worker rule and host rule kept. Commit `build(gates)`.

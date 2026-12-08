@@ -471,10 +471,12 @@ androidComponents {
 // Fails on a copy of at least CPD_MINIMUM_TOKENS tokens anywhere in the modules' Kotlin, tests
 // included. 150 is where the tree measured zero in main and test sources; 100 finds the
 // NotebookSaveConflict/FileSaveConflict pair, which is real and not yet merged.
-val cpdMinimumTokens = 150
-
 tasks.register<JavaExec>("cpd") {
-    description = "Fails when a block of at least $cpdMinimumTokens tokens is copied within the Kotlin sources."
+    // A local, not a script property: a task action may capture a value with the configuration cache but
+    // not a reference to this build script.
+    val minimumTokens = 150
+    val reportFile = layout.buildDirectory.file("reports/cpd/cpd.txt")
+    description = "Fails when a block of at least $minimumTokens tokens is copied within the Kotlin sources."
     group = "verification"
     classpath = cpdTool
     mainClass = "net.sourceforge.pmd.cli.PmdCli"
@@ -482,7 +484,33 @@ tasks.register<JavaExec>("cpd") {
         .flatMap { module -> listOf("src/main", "src/test").map { "$module/$it" } }
         .map { layout.projectDirectory.dir(it).asFile }
         .filter { it.isDirectory }
-    val cpdOptions = listOf("cpd", "--language", "kotlin", "--minimum-tokens", "$cpdMinimumTokens", "--format", "text")
-    args(cpdOptions + sourceDirs.flatMap { listOf("--dir", it.absolutePath) })
+    // Declared, so Gradle skips the run when no Kotlin changed. Undeclared, the detector was executed on
+    // every run of the gate with nothing changed (ADR-0151 measured 68-110 s of gate time there), because
+    // a task with no inputs and no outputs is never up to date. The inputs are exactly what the detector
+    // reads - the Kotlin trees it is pointed at - and the output is the report it writes.
+    inputs.files(sourceDirs.map { fileTree(it) { include("**/*.kt") } })
+        .withPropertyName("kotlinSources")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+        .ignoreEmptyDirectories()
+    inputs.property("minimumTokens", minimumTokens)
+    outputs.file(reportFile)
+    val cpdOptions = listOf("cpd", "--language", "kotlin", "--minimum-tokens", "$minimumTokens", "--format", "text")
+    // The report is a file so the task has an output, and it is also the verdict: CPD writes the copied
+    // blocks into it, so a clean run writes an empty one and a failing run writes the finding a person
+    // needs to read in the hook's own output. `println` and not `logger`, which would capture the script.
+    isIgnoreExitValue = true
+    doLast {
+        val report = reportFile.get().asFile
+        val finding = report.takeIf { it.exists() }?.readText().orEmpty()
+        if (finding.isNotBlank()) {
+            println(finding)
+            throw GradleException("cpd: a block of at least $minimumTokens tokens is copied; report: $report")
+        }
+    }
+    args(
+        cpdOptions +
+            listOf("--report-file", reportFile.get().asFile.absolutePath) +
+            sourceDirs.flatMap { listOf("--dir", it.absolutePath) },
+    )
     jvmArgs("-Xmx1g")
 }
