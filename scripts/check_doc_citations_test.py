@@ -14,6 +14,7 @@ from check_doc_citations import (
     citations_in,
     is_binary,
     module_source_trees,
+    problems_in,
     scanned_files,
     scanner_for,
     unknown_adrs_in,
@@ -24,6 +25,32 @@ from notebook_source import notebook_code_comments
 from patch_source import patch_prose
 from script_source import hash_comments, python_prose
 from xml_source import xml_comments
+
+
+class OneScanPerFileTest(unittest.TestCase):
+    """A file's prose is read once, because the gate reads every file in its trees on every commit.
+
+    The gate took 18.8 s on this tree while both searches scanned each file, and a Kotlin file's
+    prose cost 5.9 s of CPU a pass before the scanner stepped by token. Both searches work on prose,
+    so the pass belongs to the caller and happens once.
+    """
+
+    def test_both_searches_read_one_pass_of_a_file(self):
+        passes = []
+
+        def counting(source: str) -> str:
+            passes.append(source)
+            return comments_only(source)
+
+        problems = problems_in("Cell.kt", "// see docs/PLAN.md\n// see ADR-9999\n", {"0002"}, counting)
+        self.assertEqual(1, len(passes))
+        self.assertEqual(
+            [
+                "Cell.kt:1: cites `docs/PLAN.md` - a deleted planning document",
+                "Cell.kt:2: cites `ADR-9999`, which has no file in docs/adr/",
+            ],
+            problems,
+        )
 
 
 class CitationsInTest(unittest.TestCase):
@@ -108,7 +135,7 @@ class CitationsInTest(unittest.TestCase):
 
     def test_an_audit_id_is_banned(self):
         """An audit item's PRD is deleted when it ships, as a JD item's is (ADR-0067)."""
-        found = citations_in("# AUD-012's scan read it\n", hash_comments)
+        found = citations_in(hash_comments("# AUD-012's scan read it\n"))
         self.assertEqual(["AUD-012"], [t for _, t, _ in found])
 
     def test_a_possessive_step_code_is_banned(self):
@@ -148,7 +175,7 @@ class ScannerForTest(unittest.TestCase):
         self.assertIs(patch_prose, scanner_for(".patch"))
 
     def test_a_comment_in_a_typescript_source_is_a_citation(self):
-        found = citations_in("const x = 1; // see docs/PLAN.md\n", scanner_for(".ts"))
+        found = citations_in(scanner_for(".ts")("const x = 1; // see docs/PLAN.md\n"))
         self.assertEqual(["docs/PLAN.md"], [text for _, text, _ in found])
 
     def test_the_manifest_gets_the_xml_scanner(self):
@@ -171,7 +198,7 @@ class ScannerForTest(unittest.TestCase):
 
     def test_a_comment_in_a_notebook_code_cell_is_a_citation(self):
         source = json.dumps({"cells": [{"cell_type": "code", "source": ["# see docs/PLAN.md\n"]}]})
-        found = citations_in(source, scanner_for(".ipynb"))
+        found = citations_in(scanner_for(".ipynb")(source))
         self.assertEqual(["docs/PLAN.md"], [text for _, text, _ in found])
 
     def test_fixture_data_with_no_comment_syntax_is_not_prose(self):
@@ -191,11 +218,11 @@ class ScannerForTest(unittest.TestCase):
         self.assertIsNone(scanner_for(".rb"))
 
     def test_a_hash_comment_citation_is_found(self):
-        found = citations_in("OUT=out  # see docs/PLAN.md\n", scanner_for(".sh"))
+        found = citations_in(scanner_for(".sh")("OUT=out  # see docs/PLAN.md\n"))
         self.assertEqual(["docs/PLAN.md"], [text for _, text, _ in found])
 
     def test_a_banned_token_in_shell_code_is_not_a_citation(self):
-        self.assertEqual([], citations_in('EVIDENCE="evidence/p1"\n', scanner_for(".sh")))
+        self.assertEqual([], citations_in(scanner_for(".sh")('EVIDENCE="evidence/p1"\n')))
 
 
 class ScannedFilesTest(unittest.TestCase):
@@ -308,13 +335,13 @@ class OnlyProseIsCheckedTest(unittest.TestCase):
     """The defect two gates in this repository already shipped: reading code as if it were prose."""
 
     def test_a_banned_word_in_code_is_not_a_citation(self):
-        self.assertEqual([], citations_in('val d = "docs/PLAN.md"\n'))
+        self.assertEqual([], citations_in(comments_only('val d = "docs/PLAN.md"\n')))
 
     def test_an_evidence_path_in_a_string_is_not_a_citation(self):
-        self.assertEqual([], citations_in('val out = "evidence/step8.3"\n'))
+        self.assertEqual([], citations_in(comments_only('val out = "evidence/step8.3"\n')))
 
     def test_a_declaration_that_merely_looks_like_a_code_is_left_alone(self):
-        self.assertEqual([], citations_in("val P6d = 1\n"))
+        self.assertEqual([], citations_in(comments_only("val P6d = 1\n")))
 
 
 class NotFalsePositivesTest(unittest.TestCase):
@@ -350,7 +377,7 @@ class UnknownAdrsTest(unittest.TestCase):
         self.assertEqual([], unknown_adrs_in("// see ADR-0002\n", {"0002"}))
 
     def test_an_adr_named_in_code_is_not_checked(self):
-        self.assertEqual([], unknown_adrs_in('val s = "ADR-9999"\n', {"0002"}))
+        self.assertEqual([], unknown_adrs_in(comments_only('val s = "ADR-9999"\n'), {"0002"}))
 
 
 class ModuleSourceTreesTest(unittest.TestCase):

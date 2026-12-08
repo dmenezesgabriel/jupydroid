@@ -159,10 +159,11 @@ closed by its own before/after timing and the `diff` of that gate's output.
       never closes, and byte-identical output on all 1772 tracked `.kt` files. Over the tree,
       `comments_only` fell from 5.89 s to 0.54 s of CPU and `without_comments` from 5.42 s to 0.56 s.
       Commit `perf(gates)`.
-- [ ] T4 — `check_doc_citations`: scan each file once, handing the prose to both searches, and drop the
-      two `source`-taking wrappers rather than keeping them as pass-throughs. Red: a scanner that must be
-      called once per file (counted through a wrapper), and the fixture tree's findings unchanged.
-      Commit `perf(gates)`.
+- [x] T4 — `check_doc_citations`: scan each file once, handing the prose to both searches, and drop the
+      two `source`-taking wrappers rather than keeping them as pass-throughs. Red: `problems_in`'s
+      counting scanner, which must be called once per file with the two messages still exact. The gate
+      fell from 18.8 s to 9.1 s of wall time and from 18.5 s to 8.9 s of CPU, 0 findings before and
+      after. Commit `perf(gates)`.
 - [ ] T5 — `check_maestro_output_assertions`: one driver index per run instead of 499 reads per flow, and
       libyaml through `CSafeLoader` when the interpreter has it. Red: the driver reads counted through one
       index build, and the offending-flow fixtures unchanged. Commit `perf(gates)`.
