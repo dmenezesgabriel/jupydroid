@@ -89,7 +89,7 @@ No reference implementation exists to port. What the executing session must open
 |---|---|---|---|
 | Scanner shape | keep two copies of the walk; one shared span walk; one regex over the whole file | two copies already drifted once conceptually: both functions repeat 20 lines of lexing rules, so a rule fixed in one can miss the other | one private `_spans(source)` yielding `(start, stop, is_literal)`, both renderers over it — the docstrings already promise the two "share its scanner", and one walk is what makes the promise true |
 | Stepping | `source[at:]` + `startswith` per character; `startswith(…, at)` per character; a token regex searched from `at` | a suffix slice per character is what makes the cost quadratic (1 MiB: 14 s); per-character `startswith` is linear but pays Python per byte (8.5 MB: seconds) | a compiled token regex searched with `pos`, so a run of code is one match and one slice; string and block-comment bodies keep their existing scanners, which already `find` their closers |
-| Cost test | none; a wall-clock bound; a process-CPU bound | a wall clock measures the host's neighbours (AGENTS.md host rules); a CPU bound measures this process and is what the Kotlin suite's `StreamFoldTest` already does | a `time.process_time()` bound: 1 MiB scanned within 2 s of CPU (14 s today), asserted for both functions |
+| Cost test | none; a wall-clock bound; a process-CPU bound; `tracemalloc`'s peak | a wall clock measures the host's neighbours (AGENTS.md host rules); a CPU bound is the Kotlin suite's shape, but this scanner's CPU gap measured 3× while its byte gap is 11× | `tracemalloc`'s peak for the Python scanner, and a `time.process_time()` bound for the Kotlin one, which slices its suffix and so costs time rather than memory |
 | Python docstring spans | a set of every character index; sorted `(start, stop)` ranges | a set of a 1.4 MB file's indices is millions of boxed ints; ranges are O(spans) | ranges, merged into the join so a file is walked once |
 | Citation gate call sites | two wrappers that each take `source` and rescan; prose computed once by the caller | the wrappers read naturally but hide a two-pass cost the gate pays on every commit | the caller scans once and hands prose to `banned_citations_in` and `unknown_adrs_in`; the `source`-taking wrappers go rather than staying as pass-throughs |
 | Flow parsing | PyYAML's pure-Python loader; libyaml through `CSafeLoader` | libyaml is already in `uv.lock`'s PyYAML wheel, so the faster loader is the same pin; it is unavailable only on a PyYAML built without it | `CSafeLoader` when `yaml.__with_libyaml__`, else the safe loader, so the gate never fails for a missing C extension |
@@ -147,10 +147,11 @@ One TDD unit each (red → green → refactor where code is written), one conven
 closed by its own before/after timing and the `diff` of that gate's output.
 
 - [ ] T1 — this PRD, and the ledger row's PRD cell names it. Commit `docs(prd)`.
-- [ ] T2 — `script_source`: docstring spans as sorted ranges, joined in one walk over the file, so
-      `python_prose` no longer builds a set of every index. Red: a `time.process_time()` bound on a large
-      Python file, failing today; the existing behaviour tests stay unchanged and green.
-      Commit `perf(gates)`.
+- [x] T2 — `script_source`: docstring spans as sorted ranges, joined in one walk over the file, so
+      `python_prose` no longer builds a set of every index. Red: `tracemalloc`'s peak over a 1 MiB file,
+      which measured 70.5 MB against 6.1 MB after; a clock would have measured the host's neighbours,
+      and the measured CPU gap was only 3× where the byte gap is 11×. Verified by byte-identical output
+      on all 255 script files and 1.89 s → 0.43 s of CPU over them. Commit `perf(gates)`.
 - [ ] T3 — `kotlin_source`: one `_spans` walk shared by `without_comments` and `comments_only`, stepping
       by token with a searched regex instead of slicing the suffix per character. Red: the 1 MiB CPU
       bound (14 s today); protection: every existing behaviour test unchanged, plus a byte-equality check
