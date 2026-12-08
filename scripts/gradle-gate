@@ -2,14 +2,15 @@
 # The commit gate's one Gradle invocation.
 #
 # The gate's Gradle tasks used to arrive as five separate hooks, so a commit that touched anything Gradle
-# reads started five Gradle clients, each queuing on the same daemon: measured on this host, 9 min 41 s of
-# wall time, 23 min of CPU and 3.5 GB at peak for one commit. One invocation runs the same tasks on one
-# build, and `--continue` makes it report every failing group in that one run instead of stopping at the
+# reads started five Gradle clients, each of which starts another daemon when the first is busy: measured on
+# this host, 9 min 41 s of wall time and 23 min of CPU for one commit. One invocation runs the same tasks on
+# one build, and `--continue` makes it report every failing group in that one run instead of stopping at the
 # first.
 #
-# `--max-workers` is half the machine's logical cores because this host is shared with other repositories'
-# work (AGENTS.md's host rules): the rest of the host needs the other half. It is computed here rather than
-# written into the hook's entry, because CI's runner has a core count nobody here knows.
+# `--max-workers` is half the machine's logical cores locally, because this host is shared with other
+# repositories' work and they need the other half (AGENTS.md's host rules). CI runs on a runner that belongs
+# to this job alone, so there it takes every core. The count is computed here rather than written into the
+# hook's entry, because CI's runner has a core count nobody here knows.
 #
 # Usage: scripts/gradle-gate <task>... ; tests in gradle_gate_script_test.py
 set -euo pipefail
@@ -18,6 +19,9 @@ cores="$(nproc 2>/dev/null || getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)"
 workers=$((cores / 2))
 if [ "${workers}" -lt 1 ]; then
     workers=1
+fi
+if [ -n "${CI:-}" ]; then
+    workers="${cores}"
 fi
 
 exec "$(dirname "${BASH_SOURCE[0]}")/gradlew-jbr" --continue --max-workers="${workers}" "$@"

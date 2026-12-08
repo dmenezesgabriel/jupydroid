@@ -187,8 +187,11 @@ is skipped "for speed". A step is only finished when all of them hold.
 
 ### 7. Git hooks gate every commit (husky/pre-commit analogue)
 - **pre-commit framework** with local Gradle hooks: file-length → ktlint →
-  detekt → Android Lint → unit tests. Commit is blocked on any failure. The five Gradle hooks run when
-  a commit touches a file Gradle reads, and skip on one that touches none ([ADR-0151](docs/adr/0151-the-gradle-hooks-run-when-a-commit-touches-what-gradle-reads.md)); CI runs every hook
+  detekt → Android Lint → unit tests. Commit is blocked on any failure. The Gradle gate is **one
+  invocation** (`scripts/gradle-gate`: `--continue`, so one run reports every failing group, and
+  `--max-workers` at half the machine's cores) and it runs when a commit touches a file Gradle reads,
+  skipping on one that touches none ([ADR-0151](docs/adr/0151-the-gradle-hooks-run-when-a-commit-touches-what-gradle-reads.md),
+  [ADR-0209](docs/adr/0209-the-gates-gradle-tasks-run-as-one-invocation-capped-at-half-the-cores.md)); CI runs every hook
   with `--all-files`, so the whole tree is still checked before it reaches `main`.
 - Hooks are pure checkers (no mutation). Format locally with `ktlintFormat`.
 - Install: `pip install pre-commit && pre-commit install && npm ci`. `pre-commit install` sets up the
@@ -252,7 +255,7 @@ step runs this loop start to finish; no stage is skipped or reordered.
 | commit writer | `npm run commit` asks for the type, scope and subject from the same rules the gate checks | `package.json` (`config.commitizen`), `commitizen.config.test.mjs` |
 | autopilot loop | `scripts/autopilot/` repeats `prompt-execution.md` one session per commit, a Claude session answering its questions from `ORCHESTRATOR.md`, its agent, Claude or Devin by `--agent` (model by `--model`, effort by `--effort`, switched between iterations by `ctl use`, [ADR-0157](docs/adr/0157-the-loop-drives-claude-or-devin-chosen-when-it-starts-and-switchable-between-iterations.md)), running every demo itself with `adb` and Maestro and saying no human did ([ADR-0150](docs/adr/0150-the-loops-agent-runs-every-demo-itself-and-says-no-human-did.md)); tests by `node --test`, types by `tsc` | `package.json` (`test`, `typecheck`), `.pre-commit-config.yaml` (`commitlint-config-tests`, `autopilot-typecheck`), [ADR-0147](docs/adr/0147-a-claude-session-orchestrates-a-loop-that-runs-one-execution-session-per-commit.md) |
 | agent-harness skills | 28 skills vendored unedited at a pin under `.claude/skills/`, each file's sha256 in a manifest the gate checks; every autopilot session is told to use `engineering-mode`, with `AGENTS.md` above the skills | `scripts/check_agent_harness_skills.py` (+ `_test.py`), `.claude/agent-harness-skills.sha256`, `STANDING_RULES` in `scripts/autopilot/run.ts`, [ADR-0149](docs/adr/0149-the-agent-harness-skills-are-vendored-at-a-pin-and-a-session-is-told-to-use-them.md) |
-| Gradle-hook scope | the five Gradle hooks share one `files` pattern instead of `always_run`; every tracked file is matched or named as no Gradle input, and every path a build script reads is matched, so a new module, root file or build input cannot arrive unclassified | `scripts/check_gradle_hook_scope.py` (+ `_test.py`), `.pre-commit-config.yaml` (`gradle-hook-scope`, the `&gradle_inputs` anchor), [ADR-0151](docs/adr/0151-the-gradle-hooks-run-when-a-commit-touches-what-gradle-reads.md) |
+| Gradle-hook scope | the Gradle gate is one hook with one `files` pattern instead of `always_run`; every tracked file is matched or named as no Gradle input, every path a build script reads is matched, the entry still names every gate task, and no second hook may start Gradle — so a new module, root file, build input or dropped task cannot arrive unclassified | `scripts/check_gradle_hook_scope.py` (+ `_test.py`), `.pre-commit-config.yaml` (`gradle-hook-scope`, the `&gradle_inputs` anchor), [ADR-0151](docs/adr/0151-the-gradle-hooks-run-when-a-commit-touches-what-gradle-reads.md), [ADR-0209](docs/adr/0209-the-gates-gradle-tasks-run-as-one-invocation-capped-at-half-the-cores.md) |
 | npm supply chain | no install script, git dependency or release younger than 7 days; exact pins; `npm ci` from a sha512 lock | `.npmrc` (+ `npmrc.test.mjs`), `package-lock.json`, `.github/dependabot.yml` (`npm`) |
 | CI | the hooks above, verbatim, on every push to `main` and every pull request: `python-gate` for the Python and ShellCheck hooks, `gradle-gate` for the Gradle ones and `assembleDebug`; `commit-messages` on a pull request only, for its commits and its title | `.github/workflows/ci.yml` |
 | duplication gate | no Kotlin block of 150+ tokens is copied, tests included; PMD CPD, which Gradle's PMD plugin does not run | `:app:cpd` in `app/build.gradle.kts` (`cpdTool`, `libs.versions.toml` `pmd`) |
@@ -286,7 +289,7 @@ step runs this loop start to finish; no stage is skipped or reordered.
 
 Local verification command (same as the commit gate):
 ```sh
-JAVA_HOME=<jdk> ./gradlew \
+JAVA_HOME=<jdk> scripts/gradle-gate \
   ktlintCheck ktlintMainSourceSetCheck ktlintTestSourceSetCheck ktlintAndroidTestSourceSetCheck \
   :extension-api:ktlintMainSourceSetCheck :extension-api:ktlintTestSourceSetCheck \
   :extensions:git:ktlintMainSourceSetCheck :extensions:git:ktlintTestSourceSetCheck \
@@ -305,6 +308,12 @@ JAVA_HOME=<jdk> ./gradlew \
   :detekt-rules:test :call-graph:test \
   compileDebugAndroidTestKotlin assembleDebug
 ```
+
+`scripts/gradle-gate` is the wrapper the `gradle-gate` hook calls, and the list above is that hook's entry
+plus `assembleDebug`: one invocation, `--continue` so a single run reports every failing group, and
+`--max-workers` at half the machine's cores ([ADR-0209](docs/adr/0209-the-gates-gradle-tasks-run-as-one-invocation-capped-at-half-the-cores.md)).
+`scripts/check_gradle_hook_scope.py` checks the hook's entry, not this block, so a task added to one must
+be added to both.
 
 **No aggregate detekt task is in the list.** `detekt` and the `*SourceSet` tasks run
 `--analysis-mode light`, which drops every `RequiresAnalysisApi` rule without a word and never
