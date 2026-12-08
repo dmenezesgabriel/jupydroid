@@ -152,10 +152,13 @@ closed by its own before/after timing and the `diff` of that gate's output.
       which measured 70.5 MB against 6.1 MB after; a clock would have measured the host's neighbours,
       and the measured CPU gap was only 3× where the byte gap is 11×. Verified by byte-identical output
       on all 255 script files and 1.89 s → 0.43 s of CPU over them. Commit `perf(gates)`.
-- [ ] T3 — `kotlin_source`: one `_spans` walk shared by `without_comments` and `comments_only`, stepping
+- [x] T3 — `kotlin_source`: one `_spans` walk shared by `without_comments` and `comments_only`, stepping
       by token with a searched regex instead of slicing the suffix per character. Red: the 1 MiB CPU
-      bound (14 s today); protection: every existing behaviour test unchanged, plus a byte-equality check
-      of both functions over every tracked `.kt` file. Commit `perf(gates)`.
+      bound, measured at 12.7 s and 13.0 s against 2 s, green at 0.21 s for the file's 21 tests;
+      protection: every existing behaviour test unchanged, a new pair for a comment or literal that
+      never closes, and byte-identical output on all 1772 tracked `.kt` files. Over the tree,
+      `comments_only` fell from 5.89 s to 0.54 s of CPU and `without_comments` from 5.42 s to 0.56 s.
+      Commit `perf(gates)`.
 - [ ] T4 — `check_doc_citations`: scan each file once, handing the prose to both searches, and drop the
       two `source`-taking wrappers rather than keeping them as pass-throughs. Red: a scanner that must be
       called once per file (counted through a wrapper), and the fixture tree's findings unchanged.
