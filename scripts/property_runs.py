@@ -28,8 +28,10 @@ from __future__ import annotations
 
 import os
 import secrets
+import tempfile
 from collections.abc import Callable
 from functools import wraps
+from pathlib import Path
 from typing import Any
 
 from hypothesis import given, seed, settings
@@ -43,6 +45,18 @@ SEED_VARIABLE = "JUPYDROID_PROPERTY_SEED"
 
 #: Bits drawn for a run without the knob: positive, so a seed reads as the number a person copies.
 _SEED_BITS = 63
+
+#: hypothesis's own knob for where it keeps its cache of constant strategies.
+STORAGE_VARIABLE = "HYPOTHESIS_STORAGE_DIRECTORY"
+
+#: Where that cache lives: the system's scratch, never a checkout.
+STORAGE_DIRECTORY = Path(tempfile.gettempdir()) / "jupydroid-hypothesis"
+
+# hypothesis writes `.hypothesis` under the working directory by default, which is `scripts/` when
+# the suite is run from there - and a gate that walks the tree then reads a file with no prose
+# scanner (`check_doc_citations.py` found `constants/<hash>` that way). The cache is tool state, not
+# repository content, so it is put outside every checkout; a caller's own value still wins.
+os.environ.setdefault(STORAGE_VARIABLE, str(STORAGE_DIRECTORY))
 
 
 def runs(*strategies: SearchStrategy[Any]) -> Callable[[Callable[..., None]], Callable[..., None]]:

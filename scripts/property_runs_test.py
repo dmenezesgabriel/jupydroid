@@ -6,13 +6,14 @@ import contextlib
 import io
 import os
 import re
+import tempfile
 import unittest
 from collections.abc import Callable
 from pathlib import Path
 from unittest import mock
 
 from hypothesis import strategies as st
-from property_runs import MAX_EXAMPLES, SEED_VARIABLE, runs
+from property_runs import MAX_EXAMPLES, SEED_VARIABLE, STORAGE_VARIABLE, runs
 
 _SEED_LINE = re.compile(rf"^{SEED_VARIABLE}=(\d+)$", re.MULTILINE)
 
@@ -103,6 +104,33 @@ class FailureReplaysFromItsSeedTest(unittest.TestCase):
             _run(self, _failing_property([]))
 
         self.assertEqual(existed, database.exists(), f"a failing run wrote {database}")
+
+
+class StorageStaysOutOfTheTreeTest(unittest.TestCase):
+    """hypothesis's cache is tool state: a directory left in the checkout is a file every gate reads.
+
+    `check_doc_citations.py` reads every file under `scripts/` for its comments, and an extensionless
+    cache entry has no prose scanner - so a run that left `scripts/.hypothesis` behind failed the
+    gate it had just passed. The cache lives in the system's scratch instead.
+    """
+
+    def test_the_cache_directory_is_outside_the_repository(self) -> None:
+        storage = Path(os.environ[STORAGE_VARIABLE])
+        repository = Path(__file__).resolve().parent
+
+        self.assertFalse(storage.is_relative_to(repository), f"{storage} is inside {repository}")
+
+    def test_a_run_leaves_no_hypothesis_directory_where_it_ran(self) -> None:
+        with tempfile.TemporaryDirectory() as elsewhere, mock.patch.dict(os.environ):
+            os.environ.pop(SEED_VARIABLE, None)
+            previous = Path.cwd()
+            os.chdir(elsewhere)
+            try:
+                _run(self, _passing_property([]))
+            finally:
+                os.chdir(previous)
+
+            self.assertEqual([], [name for name in os.listdir(elsewhere) if name == ".hypothesis"])
 
 
 class SeedKnobTest(unittest.TestCase):

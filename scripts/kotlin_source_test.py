@@ -46,6 +46,16 @@ class WithoutCommentsTest(unittest.TestCase):
         source = 'val j = """"cat""""\n// why\n'
         self.assertEqual(['val j = """"cat""""', " " * len("// why")], without_comments(source).splitlines())
 
+    def test_a_run_of_six_quotes_is_an_empty_raw_string_and_the_fragment_after_it_is_not_its_body(self):
+        # The same rule read the other way: `""""""` is an empty raw string, so the `a"""` after it
+        # opens another that this file never closes - the `//` below is that literal's content, not
+        # prose. The property's generator drew this shape as ONE fragment and asserted its trailing
+        # comment was prose, which is why a raw string's body now forbids a triple quote.
+        source = '""""""a"""\n// \n'
+        self.assertEqual(source, without_comments(source))
+        self.assertEqual("          \n   \n", comments_only(source))
+        self.assertEqual('""""""     ', without_comments('""""""//"""'))
+
     def test_an_escaped_quote_does_not_end_the_literal(self):
         self.assertEqual('val q = "a\\"// b"', without_comments('val q = "a\\"// b"'))
 

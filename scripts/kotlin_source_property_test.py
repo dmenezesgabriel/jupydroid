@@ -71,13 +71,25 @@ def _string() -> st.SearchStrategy[_Fragment]:
 
 
 def _raw_string() -> st.SearchStrategy[_Fragment]:
-    """A raw string, which Kotlin closes at the last triple of a run: three to five quotes end it."""
+    """A raw string, which Kotlin closes at the last triple of a run: three to five quotes end it.
+
+    Its body may hold a quote but never three in a row: a run of three closes the literal, so the
+    fragment would end early and the fragment after it - a comment included - would be read as its
+    content. A body opening with three quotes does exactly that (the empty literal closes, and a
+    name plus three more opens a second one), and the filter is what keeps the promise above that
+    every fragment is token-complete.
+    """
     parts = st.lists(st.sampled_from(["a", " ", "//", "/*", "#", "'", '"', "ü", "\n"]), max_size=6)
     return st.builds(
         lambda pieces, quotes: _Fragment('"""' + "".join(pieces) + '"' * quotes, prose=False),
-        parts,
+        parts.filter(_holds_no_triple_quote),
         st.integers(min_value=3, max_value=5),
     )
+
+
+def _holds_no_triple_quote(pieces: list[str]) -> bool:
+    """True when no run of three quotes sits in a raw string's body, where Kotlin would close it."""
+    return '"""' not in "".join(pieces)
 
 
 def _character() -> st.SearchStrategy[_Fragment]:
