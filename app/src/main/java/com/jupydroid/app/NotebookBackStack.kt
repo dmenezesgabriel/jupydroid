@@ -87,7 +87,12 @@ fun MutableList<NavKey>.openStandaloneConsole(path: String, title: String) {
 /**
  * Opens the Settings screen - [openConsole]'s own shape, not [openNotebook]'s: it stacks on top of
  * whatever is open rather than replacing it, since visiting Settings should not dispose the
- * document beneath it, and a second tap reveals the one already on top rather than duplicating it.
+ * document beneath it, and a Settings already in the stack is promoted rather than duplicated.
+ *
+ * The [remove] is [openInMainArea]'s invariant applied to a `data object`: equal keys share one
+ * `contentKey`, so a `Settings` left deeper in the stack - `[Explorer, Settings, Editor("nb-1")]`,
+ * reachable because a document opened over Settings stacks above it - would collide with a second
+ * push on one `ViewModelStore`. Guarding only [lastOrNull] left exactly that duplicate behind.
  *
  * ```
  * backStack.openSettings()   // [Explorer, Editor("nb-1")] -> [Explorer, Editor("nb-1"), Settings]
@@ -95,18 +100,15 @@ fun MutableList<NavKey>.openStandaloneConsole(path: String, title: String) {
  */
 fun MutableList<NavKey>.openSettings() {
   if (lastOrNull() == Settings) return
+  remove(Settings)
   add(Settings)
 }
 
 /**
  * Opens the Launcher - [openSettings]'s own shape for the same reason: reaching it should not
- * dispose the document beneath, and a second tap reveals the one already on top. The reference
- * adds it as a main-area tab beside the open widgets (`launcher:create`).
- *
- * The extra [remove] over `openSettings`'s body is [openInMainArea]'s invariant applied to a
- * `data object`: equal keys share one `contentKey`, so a `Launcher` left deeper in the stack -
- * `[Explorer, Launcher, Settings]` - would collide with a second push on one `ViewModelStore`.
- * It is promoted to the top instead.
+ * dispose the document beneath, and a second tap reveals the one already on top; a Launcher deeper
+ * in the stack is promoted for the same `contentKey` reason. The reference adds it as a main-area
+ * tab beside the open widgets (`launcher:create`).
  *
  * ```
  * backStack.openLauncher()   // [Explorer, Editor("nb-1")] -> [Explorer, Editor("nb-1"), Launcher]
