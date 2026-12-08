@@ -164,9 +164,11 @@ closed by its own before/after timing and the `diff` of that gate's output.
       counting scanner, which must be called once per file with the two messages still exact. The gate
       fell from 18.8 s to 9.1 s of wall time and from 18.5 s to 8.9 s of CPU, 0 findings before and
       after. Commit `perf(gates)`.
-- [ ] T5 — `check_maestro_output_assertions`: one driver index per run instead of 499 reads per flow, and
-      libyaml through `CSafeLoader` when the interpreter has it. Red: the driver reads counted through one
-      index build, and the offending-flow fixtures unchanged. Commit `perf(gates)`.
+- [x] T5 — `check_maestro_output_assertions`: one driver index per run instead of 499 reads per flow, and
+      libyaml through `CSafeLoader` when the interpreter has it. Red: three flows over two drivers must
+      read the driver tree twice and read no driver afterwards, which is 6 reads and 0 on the old shape;
+      every flow's fixture is identical to the one the scan found (305 placed of 854, 0 differing), and
+      the gate fell from 19.1 s to 1.66 s at the same 36.8 MB peak. Commit `perf(gates)`.
 - [ ] T6 — the image readers and the frame tests: `surface_margins_px` reads its row in one slice, the
       frame tests paint whole bands. Red: the existing pixel expectations, unchanged, against a reader
       that no longer walks columns. Commit `perf(gates)`.

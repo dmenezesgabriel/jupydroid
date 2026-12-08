@@ -18,10 +18,24 @@ import json
 import pathlib
 import tempfile
 import unittest
+from unittest import mock
 
-from check_maestro_output_assertions import offences
+from check_maestro_output_assertions import driver_sources, offences
 
 FIXTURE = {"cells": [{"cell_type": "code", "source": ["print('omega')\n"]}]}
+
+_READ_TEXT = pathlib.Path.read_text
+
+
+def counting_reads(directory: pathlib.Path, counter: list[int]) -> object:
+    """A stand-in for `Path.read_text` that counts the files it opens under [directory]."""
+
+    def read_text(path: pathlib.Path, *args: object, **kwargs: object) -> str:
+        if path.parent == directory:
+            counter[0] += 1
+        return _READ_TEXT(path, *args, **kwargs)
+
+    return read_text
 
 
 class FlowUnderTest:
@@ -56,7 +70,60 @@ class FlowUnderTest:
             )
 
     def offences(self) -> list[str]:
-        return offences(self.flow, self.scripts)
+        return offences(self.flow, driver_sources(self.scripts))
+
+
+class DriverTreeReadOnceTest(unittest.TestCase):
+    """A run over the flows reads the driver tree once, not once per flow.
+
+    `fixture_of` globbed and sorted 499 drivers and read every one of them for each flow it placed:
+    1708 globs and 714k opens, 39 s of a profiled run over the 854 flows. What a driver seeds is read
+    once, and a flow looks itself up in what was read.
+    """
+
+    def test_the_tree_is_read_once_and_a_flow_reads_no_driver_at_all(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            flows, scripts = root / ".maestro", root / "scripts"
+            flows.mkdir()
+            scripts.mkdir()
+            (flows / "seed.ipynb").write_text(json.dumps(FIXTURE))
+            names = ("one", "two", "three")
+            for name in names:
+                (flows / f"{name}.yaml").write_text(f"appId: com.jupydroid.app\n---\n- tapOn: {name}\n")
+            for index in (1, 2):
+                seed = 'seed_notebook "$ROOT/.maestro/seed.ipynb" seed\n'
+                (scripts / f"driver-{index}.sh").write_text(seed + "".join(f"maestro test {n}.yaml\n" for n in names))
+
+            reads = [0]
+            with mock.patch.object(pathlib.Path, "read_text", counting_reads(scripts, reads)):
+                drivers = driver_sources(scripts)
+                read_to_build = reads[0]
+                for name in names:
+                    offences(flows / f"{name}.yaml", drivers)
+
+            self.assertEqual(2, read_to_build)
+            self.assertEqual(0, reads[0] - read_to_build)
+
+    def test_the_first_driver_in_order_that_seeds_a_flow_names_its_fixture(self):
+        """Two drivers can run the same flow; the gate has always believed the first one sorted.
+
+        Keep that, because changing which driver a flow is read through changes what the gate
+        believes about it, and that is a decision, not a tidy-up.
+        """
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            flows, scripts = root / ".maestro", root / "scripts"
+            flows.mkdir()
+            scripts.mkdir()
+            (flows / "shared.ipynb").write_text(json.dumps({"cells": []}))
+            (flows / "shared.yaml").write_text("appId: com.jupydroid.app\n---\n- tapOn: Run cell\n")
+            (scripts / "a-first.sh").write_text('FIXTURE="$ROOT/.maestro/shared.ipynb"\nmaestro test shared.yaml\n')
+            (scripts / "b-second.sh").write_text('FIXTURE="$ROOT/.maestro/nope.ipynb"\nmaestro test shared.yaml\n')
+
+            problems = offences(flows / "shared.yaml", driver_sources(scripts))
+
+            self.assertEqual([], problems)
 
 
 class MaestroGateTest(unittest.TestCase):

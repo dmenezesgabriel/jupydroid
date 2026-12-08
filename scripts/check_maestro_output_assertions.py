@@ -40,12 +40,16 @@ import json
 import pathlib
 import re
 import sys
-from typing import Any
+from typing import Any, NamedTuple
 
 import yaml
 
 FLOWS = pathlib.Path(".maestro")
 SCRIPTS = pathlib.Path("scripts")
+#: PyYAML's libyaml loader when the interpreter has it, which the locked wheel does: 854 flows parse
+#: in 0.35 s that way against 3.42 s through the Python loader. The safe loader stays the fallback,
+#: so a wheel built without the C extension slows the gate rather than failing it.
+_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 # Every label in the app that starts cells running, because this gate is blind to any it does not
 # name. `"Run All"` never matched anything: the bar's row reads **"Run all cells"**, and neither of
 # the two shipped strings is a substring of it - so the seven flows that tap it were ungated, and a
@@ -75,22 +79,47 @@ FIXTURE_PATTERNS = (
 )
 
 
-def fixture_of(flow: pathlib.Path, scripts: pathlib.Path) -> pathlib.Path | None:
-    """The notebook a driver seeds before running this flow, if it has one."""
+class DriverSource(NamedTuple):
+    """One driver's text and the notebook it seeds, or None when it names no fixture this gate reads."""
+
+    text: str
+    seeded: str | None
+
+
+def driver_sources(scripts: pathlib.Path) -> list[DriverSource]:
+    """Every driver under [scripts], read once, in the order [fixture_of] matches a flow against them.
+
+    The gate placed each flow by scanning the whole tree for a driver naming it, so a tree of 499
+    drivers was globbed, sorted and read once per flow - 714k file opens across the 854 flows, and 39
+    s of a profiled run. A run reads the tree once here; a flow then looks itself up in what was read.
+    """
+    sources = []
     for driver in sorted(scripts.glob("*.sh")):
         text = driver.read_text()
-        if flow.name not in text:
-            continue
-        for pattern in FIXTURE_PATTERNS:
-            match = re.search(pattern, text)
-            if match:
-                return flow.parent.parent / match.group(1)
+        sources.append(DriverSource(text, _seeded_fixture(text)))
+    return sources
+
+
+def _seeded_fixture(text: str) -> str | None:
+    """The notebook one driver's own text names, or None when it names none this gate can read."""
+    for pattern in FIXTURE_PATTERNS:
+        match = re.search(pattern, text)
+        if match:
+            return match.group(1)
     return None
 
 
-def seeded_sources(flow: pathlib.Path, scripts: pathlib.Path) -> str:
+def fixture_of(flow: pathlib.Path, drivers: list[DriverSource]) -> pathlib.Path | None:
+    """The notebook the driver that runs this flow seeds, if one does and it names one."""
+    for driver in drivers:
+        if flow.name in driver.text and driver.seeded is not None:
+            return flow.parent.parent / driver.seeded
+    return None
+
+
+def seeded_sources(flow: pathlib.Path, drivers: list[DriverSource]) -> str:
     """Every cell source in this flow's fixture, joined - or "" when it seeds nothing."""
-    fixture = fixture_of(flow, scripts)
+    fixture = fixture_of(flow, drivers)
     if fixture is None or not fixture.exists():
         return ""
     try:
@@ -100,7 +129,7 @@ def seeded_sources(flow: pathlib.Path, scripts: pathlib.Path) -> str:
     return "\n".join("".join(cell.get("source", [])) for cell in notebook.get("cells", []))
 
 
-def missing_fixture(flow: pathlib.Path, scripts: pathlib.Path) -> list[str]:
+def missing_fixture(flow: pathlib.Path, drivers: list[DriverSource]) -> list[str]:
     """A driver naming a fixture the filesystem does not have, which silently disables rule 1.
 
     Not the same as seeding nothing. `seeded_sources` returns "" either way, and with "" every
@@ -109,14 +138,14 @@ def missing_fixture(flow: pathlib.Path, scripts: pathlib.Path) -> list[str]:
     1 ever having been applied. That is the failure this file was written to stop, so it cannot
     be allowed in through the back door.
     """
-    fixture = fixture_of(flow, scripts)
+    fixture = fixture_of(flow, drivers)
     if fixture is None or fixture.exists():
         return []
     return [f"{flow}: its driver names a fixture that is not on disk ({fixture}); an unexpanded shell variable?"]
 
 
 def steps(flow: pathlib.Path) -> list[Any]:
-    documents = list(yaml.safe_load_all(flow.read_text()))
+    documents = list(yaml.load_all(flow.read_text(), Loader=_LOADER))
     return documents[-1] if len(documents) > 1 and isinstance(documents[-1], list) else []
 
 
@@ -181,10 +210,10 @@ def complaints(flow: pathlib.Path, step: object, sources: str) -> list[str]:
     return found
 
 
-def offences(flow: pathlib.Path, scripts: pathlib.Path = SCRIPTS) -> list[str]:
+def offences(flow: pathlib.Path, drivers: list[DriverSource]) -> list[str]:
     """Everything this flow asserts after a Run that a kernel need not have produced."""
-    sources = seeded_sources(flow, scripts)
-    found, after_run = missing_fixture(flow, scripts), False
+    sources = seeded_sources(flow, drivers)
+    found, after_run = missing_fixture(flow, drivers), False
     for step in steps(flow):
         if taps_run(step):
             after_run = True
@@ -196,7 +225,8 @@ def offences(flow: pathlib.Path, scripts: pathlib.Path = SCRIPTS) -> list[str]:
 
 def main() -> int:
     flows = [pathlib.Path(a) for a in sys.argv[1:]] or sorted(FLOWS.glob("*.yaml"))
-    problems = [problem for flow in flows if flow.exists() for problem in offences(flow)]
+    drivers = driver_sources(SCRIPTS)
+    problems = [problem for flow in flows if flow.exists() for problem in offences(flow, drivers)]
     for problem in problems:
         print(f"check-maestro-output-assertions: {problem}", file=sys.stderr)
     if problems:
