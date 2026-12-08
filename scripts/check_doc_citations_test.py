@@ -74,6 +74,17 @@ class CitationsInTest(unittest.TestCase):
                 found = citations_in(f"// tolerated since {phrase}\n")
                 self.assertEqual([phrase], [text for _, text, _ in found])
 
+    def test_a_step_phrase_inside_a_longer_word_is_not_a_citation(self):
+        """A plan phrase glued into a longer word is one token, and the gate read its last word.
+
+        The optional `sub-` is a group whose boundary sits before the whole phrase, so the search
+        could still start one word later, where the hyphen that joins the phrase is a word boundary.
+        A property over generated prose found it; this pins the member it shrank to.
+        """
+        for phrase in ("0sub-step 2", "my-step 8", "-step 2"):
+            with self.subTest(phrase=phrase):
+                self.assertEqual([], citations_in(f"// {phrase}\n"))
+
     def test_a_maestro_flow_name_is_not_a_step_reference(self):
         """`.maestro/gutter-wrapped-line.yaml` is a file that exists, and a flow is a test name.
 

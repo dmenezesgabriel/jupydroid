@@ -172,7 +172,7 @@ passes against a mutated line is the failure this item exists to prevent.
       surrogate characters, and a reflow that keeps the text and puts the cursor in bounds.
 - [x] **T7 — tabs and rename**: the back stack against `openDocumentPaths`, a close that activates
       its neighbour, and a rename that moves every occurrence and no other.
-- [ ] **T8 — the remaining gate scripts**: citation extraction, the backlog's one marker, evidence
+- [x] **T8 — the remaining gate scripts**: citation extraction, the backlog's one marker, evidence
       citations, and the hook-scope classification.
 
 ## Out of scope

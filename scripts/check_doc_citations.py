@@ -102,9 +102,11 @@ BANNED: tuple[tuple[re.Pattern[str], str], ...] = (
     # Case-insensitive, and the space is what makes it a citation rather than a filename:
     # `.maestro/gutter-wrapped-line.yaml` is a flow that exists and 20 comments name one that way,
     # while a spaced `step` plus number, and the `sub-` prefixed form, point at a plan nothing
-    # resolves any more.
+    # resolves any more. The boundary excludes `-` as well as word characters: the optional `sub-`
+    # is inside the group, so a `\b` before it let the search start one word later, where the hyphen
+    # joining the phrase is a boundary - and a token that merely contains the phrase reported it.
     (
-        re.compile(r"\b(?:sub-)?step \d+(?:\.\d+)?[a-z]?\b", re.IGNORECASE),
+        re.compile(r"(?<![\w-])(?:sub-)?step \d+(?:\.\d+)?[a-z]?\b", re.IGNORECASE),
         "a plan step code",
     ),
     (re.compile(r"\b[XU]\d[a-z]?\b"), "a retired step family (Phase X / Phase U)"),

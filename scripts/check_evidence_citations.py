@@ -19,8 +19,10 @@ import re
 import sys
 
 #: A named run directory: the tree's name, a slash, then a letter or digit. `<`, `*` and `…`
-#: start a placeholder or a glob, so they are left alone.
-EVIDENCE_DIR = re.compile(r"evidence/[A-Za-z0-9][^\s`)/]*")
+#: start a placeholder or a glob, so they are left alone. Nothing word-like may join the name on the
+#: left: the lookbehind excludes a word character, a dot and a hyphen, because `myevidence/a` is one
+#: word and the gate read the tree's name inside it (ADR-0212's expensive direction).
+EVIDENCE_DIR = re.compile(r"(?<![\w.-])evidence/[A-Za-z0-9][^\s`)/]*")
 
 
 def cites_evidence_dir(text: str) -> list[str]:
