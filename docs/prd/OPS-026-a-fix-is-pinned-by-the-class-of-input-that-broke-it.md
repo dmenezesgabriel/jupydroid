@@ -168,7 +168,7 @@ passes against a mutated line is the failure this item exists to prevent.
       `CellUndo` — insert/move/delete/merge/split, undo restores exactly, redo replays.
 - [x] **T5 — parsers**: syntax spans in bounds and ordered, markdown tables and heading numbering,
       HTML fragments, and an nbformat round-trip for a notebook whose fields are not strings.
-- [ ] **T6 — the terminal grid**: a char-array model of writes and scrolling, wide/combining/
+- [x] **T6 — the terminal grid**: a char-array model of writes and scrolling, wide/combining/
       surrogate characters, and a reflow that keeps the text and puts the cursor in bounds.
 - [ ] **T7 — tabs and rename**: the back stack against `openDocumentPaths`, a close that activates
       its neighbour, and a rename that moves every occurrence and no other.
