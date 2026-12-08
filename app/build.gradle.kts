@@ -58,6 +58,15 @@ fun releaseSigningValues(): Map<String, String>? {
 
 val releaseSigning: Map<String, String>? = releaseSigningValues()
 
+// A property failure prints the seed that produced it, and re-running with
+// `-Djupydroid.property.seed=<n>` must reproduce it (ADR-0211). A system property set on the
+// Gradle build does not reach the forked test JVM by itself, so it is forwarded here - the one
+// place a test JVM's system properties are configured.
+tasks.withType<Test>().configureEach {
+    val propertySeed = providers.systemProperty("jupydroid.property.seed").orNull
+    if (propertySeed != null) systemProperty("jupydroid.property.seed", propertySeed)
+}
+
 android {
     namespace = "com.jupydroid.app"
     // 37 because `adaptive-*:1.3.0` refuses to be consumed below it (`checkDebugAarMetadata`:
@@ -240,6 +249,7 @@ dependencies {
 
     // Local tests: jUnit, coroutines, Android runner
     testImplementation(libs.junit)
+    testImplementation(libs.jetcheck)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.okhttp.mockwebserver)
 

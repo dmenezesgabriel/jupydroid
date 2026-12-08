@@ -30,6 +30,12 @@ jsoup = "1.23.2"
 coroutines = "1.10.2"
 detekt = "2.0.0-alpha.5"
 junit = "4.13.2"
+# JetBrains' own property engine, and the one intellij-community's `testFramework/propertyBased/`
+# runs (there at 0.2.2). One 86 KB jar whose only compile dependency is the annotations jar, so it
+# costs the test classpath nothing to carry: it prints the seed a failure needs
+# (`withSeed(n)` / `recheckingIteration(n)`), and `checkScenarios` shrinks a *sequence* of commands -
+# the model-based half ADR-0211 asks for, which the JUnit 4 runner can host as it is.
+jetcheck = "0.3.0"
 # >=2.4.20-Beta1 is the GHSA-r937-wjx7-w2jp fix line (unsafe deserialization in the Kotlin
 # build cache, on the build host only); 2.4.21 is the newest stable past it. The ref also
 # versions the compose-compiler and kotlin-serialization plugins, which release on KGP's train.
@@ -135,6 +141,9 @@ commonmark-ext-autolink = { module = "org.commonmark:commonmark-ext-autolink", v
 # tree builder is the point: a kernel's HTML is whatever a library chose to emit.
 jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup" }
 okhttp-mockwebserver = { module = "com.squareup.okhttp3:mockwebserver3-junit4", version.ref = "okhttp" }
+# Test-only: the property engine behind a seeded invariant, shrunk to the smallest input that
+# breaks it and replayable by the seed it prints (ADR-0211).
+jetcheck = { module = "org.jetbrains:jetCheck", version.ref = "jetcheck" }
 androidx-navigation3-runtime = { module = "androidx.navigation3:navigation3-runtime", version.ref = "nav3Core" }
 androidx-navigation3-ui = { module = "androidx.navigation3:navigation3-ui", version.ref = "nav3Core" }
 androidx-lifecycle-viewmodel-navigation3 = { module = "androidx.lifecycle:lifecycle-viewmodel-navigation3", version.ref = "lifecycleViewmodelNav3" }
