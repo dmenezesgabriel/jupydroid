@@ -5,7 +5,9 @@ Milestone: `M13.5` · State: in-progress · Depends on: — · Closes: —
 > An `OPS-NNN` item ships no app capability: it changes the repository and closes on the command
 > that reproduces it ([ADR-0122](../adr/0122-work-that-ships-no-app-capability-is-an-ops-item.md)).
 > **Delete this file when the item ships**; its durable residue is
-> [ADR-0211](../adr/0211-a-seeded-property-pins-the-class-of-input-and-its-seed-replays-it.md) and
+> [ADR-0211](../adr/0211-a-seeded-property-pins-the-class-of-input-and-its-seed-replays-it.md),
+> [ADR-0212](../adr/0212-pythons-prose-is-what-its-own-tokenizer-names.md),
+> [ADR-0213](../adr/0213-a-scenario-drives-the-real-object-on-virtual-time-and-the-device-keeps-one-real-cycle.md) and
 > the code comments ([ADR-0001](../adr/0001-split-durable-decisions-from-ephemeral-build-evidence.md)).
 
 ## Outcome
@@ -96,7 +98,7 @@ Anything here that outlives the item becomes an ADR before this file is deleted.
 | Property engine, Python | absent | none — `jupyter-server==2.21.1`'s `test` extra is pytest only | absent; hypothesis is the ecosystem's |
 | Seeded input in one suite | present and partial: `app/src/test/java/com/jupydroid/app/terminal/TerminalRowTest.kt` (`FUZZ_SEED`, transcribed from termux's unseeded `Random`) | `termux-app@3df69d1 terminal-emulator/src/test/java/com/termux/terminal/TerminalRowTest.java` | one suite, one fixed seed, no shrinking, no replay knob |
 | A class pinned rather than an example | present per fix only (`ArchiveContainmentTest` does not exist; the coverage is the example-level `TarZstdExtractorTest`) | `intellij`'s generated sequences | every family named below |
-| Sequence shrinking | absent | `org.jetbrains.jetCheck.Scenario` | absent until T3 |
+| Sequence shrinking | present: `StatefulRuns.scenarios` runs `checkScenarios`, which shrinks the command sequence that failed | `org.jetbrains.jetCheck.Scenario` | — |
 
 The seven families, and the fixes that name them (`git log --pretty=%h%x20%s`):
 
@@ -123,9 +125,10 @@ The seven families, and the fixes that name them (`git log --pretty=%h%x20%s`):
 
 ## Open decisions
 
-- Whether a family's suite may drive a real process (the spawn socket, a server start) or must stay
-  on fakes. Evidence gathered in T3: a real bind/close cycle costs milliseconds and proves the
-  mechanism; a fake proves our own call order. Leaning to one bounded real cycle per property.
+- ~~Whether a family's suite may drive a real process (the spawn socket, a server start) or must stay
+  on fakes.~~ Settled in T3: a class whose mechanism exists only on the device keeps one bounded real
+  cycle there and the generated sequence on the JVM, and a device test that passes under the defect it
+  names is not shipped ([ADR-0213](../adr/0213-a-scenario-drives-the-real-object-on-virtual-time-and-the-device-keeps-one-real-cycle.md)).
 - Whether hypothesis's `.hypothesis/` example database is kept in CI. **No**, settled by the Python
   half's suite: `database=None`, because the printed seed is the replay and a stored example is keyed
   to the test rather than to the run. hypothesis still caches constant strategies there, and writes its
@@ -158,7 +161,7 @@ passes against a mutated line is the failure this item exists to prevent.
 - [x] **T2 — the gate scripts**: hypothesis adopted; `kotlin_source.without_comments` keeps length
       and newlines and loses every comment, `script_source` and `xml_source` the same over their
       syntaxes, and a `//` inside a literal is never prose.
-- [ ] **T3 — server lifecycle and concurrency**: `StatefulRuns` (the command-sequence driver), the
+- [x] **T3 — server lifecycle and concurrency**: `StatefulRuns` (the command-sequence driver), the
       idle-stop model against virtual time, the in-flight counter never negative, a start's `run/`
       freshness, and one real spawn-socket bind/close cycle.
 - [ ] **T4 — cell editing and undo**: a model over `EditorUiState`'s pure transforms and

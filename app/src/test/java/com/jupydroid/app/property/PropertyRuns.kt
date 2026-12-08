@@ -38,14 +38,22 @@ internal object PropertyRuns {
    * own exception is jetCheck's, and its message carries the seed to repeat it with.
    */
   fun <A> forAll(generator: Generator<A>, check: (A) -> Unit) {
-    val parameters = PropertyChecker.customized()
-    val bounded = parameters.withIterationCount(ITERATIONS)
-    val seeded = replaying(bounded)
     val property = Predicate<A> { value ->
       check(value)
       true
     }
-    seeded.forAll(generator, property)
+    parameters().forAll(generator, property)
+  }
+
+  /**
+   * The run policy both shapes share: [ITERATIONS], and [SEED_PROPERTY]'s value when it is set.
+   *
+   * [forAll] and [StatefulRuns] take it from here, so a value property and a scenario cannot
+   * disagree about the budget or about what a printed seed replays.
+   */
+  fun parameters(): PropertyChecker.Parameters {
+    val bounded = PropertyChecker.customized().withIterationCount(ITERATIONS)
+    return replaying(bounded)
   }
 
   /**
