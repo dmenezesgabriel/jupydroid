@@ -1,0 +1,23 @@
+appId: com.jupydroid.app
+---
+# Part 2: the notebook's own stop - the ⋮ menu's "Shut Down Kernel" (`notebook:shutdown-kernel`).
+#
+# `stopApp: false` is the test, not a detail: `launchApp` force-stops the app, and the server is a
+# child of that process, so a force-stop would take every kernel with it and part 2's claim would
+# pass without the command having done anything.
+#
+# The document stays and its output stays, which is what tells a shutdown from a close. What the
+# kernel did is the driver's to read: `GET api/kernels` and `ps`.
+- launchApp:
+    stopApp: false
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertVisible: "42"
+- tapOn: "Kernel actions"
+- assertVisible: "Shut Down Kernel"
+- takeScreenshot: 03-kernel-menu
+- tapOn: "Shut Down Kernel"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertVisible: "42"
+- takeScreenshot: 04-notebook-stop-left-the-document

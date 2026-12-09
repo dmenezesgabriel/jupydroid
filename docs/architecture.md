@@ -2851,6 +2851,19 @@ kernel whose `execution_state` stayed `starting` until its first cell ran. The r
 reproducing the report on the tablet with each stop, reading `api/kernels` and `ps -A` before and
 after. It then checks the result against `GAP-234`'s and `GAP-238`'s stop fixes.
 
+**Repaired.** Measured on `SM-X216B` with `scripts/stop-leaves-no-kernel-driver.sh`. The kernel that
+survived was the **pre-started spare**: a notebook in a folder cannot bind it (a bound kernel keeps
+the spare's root cwd), so the first session started its own kernel and left the spare. After the
+notebook's stop the server held 0 sessions, and `GET api/kernels` still listed the spare at
+`execution_state: "starting"` with no connection, `ps -A` still showed its `ipykernel`, and
+`GET api/kernels/<id>` answered 200. The Space's Stop and the Running panel's stop each ended the
+kernel they addressed; neither reached the spare, and the cull ADR-0080 left it to is disabled when
+a Space's idle setting is `0`. The first session now settles the spare - bound, or ended with
+`DELETE api/kernels/<id>` (ADR-0214, amending ADR-0080) - so every stop leaves no session, no
+kernel, and no process. The notebook's Stop square is an **interrupt**, and the reading after it is
+a kernel still listed and answering, which is what an interrupt is; the notebook's stop is the ⋮
+menu's Shut Down Kernel (or Close and Shut Down), and that one leaves nothing.
+
 ### GAP-249 — A code cell's gutter covers the frame's top-left corner and sits half a line high
 
 Reported on the latest published build, from a phone screenshot in portrait taken on 2026-12-08.

@@ -89,3 +89,7 @@ The obligations, each with its answer:
 
 **This forbids** a session waiting on, or failing because of, a spare, and holding more than one
 spare per running Space.
+
+Amended by [ADR-0214](0214-a-spare-kernel-is-settled-by-the-first-session-that-starts.md): a spare
+the first session cannot bind is ended by that session, rather than left to the server's cull,
+because it is otherwise a kernel in `GET api/kernels` that no stop addresses.

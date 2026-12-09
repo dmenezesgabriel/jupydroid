@@ -3,14 +3,10 @@ package com.jupydroid.app.data.space
 import com.jupydroid.app.domain.model.Space
 import com.jupydroid.app.domain.port.ServerConnection
 import com.jupydroid.app.domain.port.ServerLauncher
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Deferred
-import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import java.util.concurrent.atomic.AtomicReference
 
 /**
  * A live server and which start it was, so a client can tell a replacement from the same one.
@@ -41,11 +37,13 @@ data class StartedServer(val connection: ServerConnection, val generation: Int)
  * idle is reported exactly like one that was told to stop, and a watcher left from an earlier start
  * reports nothing about the one that replaced it.
  *
- * Each fresh start also pre-starts one spare kernel through [prestartKernel], on [watchScope] so
+ * Each fresh start also pre-starts one spare kernel through [spareKernel], on [watchScope] so
  * the start never waits for it, and the first session that suits it claims it with
  * [claimSpareKernel] (ADR-0080). The kernel's own start then runs while the user walks from Run
  * to the first cell, rather than after the cell asks for it. The spare lives no longer than the
  * server that started it: a stop cancels it, so [claimSpareKernel] hands out nothing afterwards.
+ * A first session that cannot bind it retires it with [retireSpare], so no pre-started kernel is
+ * left listed by `GET api/kernels` with no stop addressing it (ADR-0214).
  *
  * ```
  * val space = SpaceServer(
@@ -65,8 +63,8 @@ class SpaceServer(
   private val watchScope: CoroutineScope,
   private val reportRunning: (Boolean) -> Unit,
   private val log: SpaceLifecycleLog = SpaceLifecycleLog.Silent,
-  /** Starts the Space's spare kernel on a server that has just started; null means no spare. */
-  private val prestartKernel: (suspend (ServerConnection) -> BareKernel)? = null,
+  /** The Space's spare kernel - start and end; null means this Space has no spare. */
+  private val spareKernel: SpareKernelLifecycle? = null,
 ) {
   private var started: StartedServer? = null
 
@@ -74,9 +72,10 @@ class SpaceServer(
   // count that restarted at 1 would hand the stopped server's client to its replacement.
   private var lastGeneration = 0
 
-  // The running server's spare, null once claimed. Null inside, when its start failed: a spare is
-  // an optimisation and never a reason for a start or a session to fail (ADR-0080).
-  private val spare = AtomicReference<Deferred<BareKernel?>?>(null)
+  // The running server's spare, null once claimed or retired. Null when this Space has no spare,
+  // and the kernel inside is null when its start failed: a spare is an optimisation and never a
+  // reason for a start or a session to fail (ADR-0080).
+  private val spareKernels = spareKernel?.let { SpareKernels(watchScope, it, log) }
 
   // Two cells run at once would otherwise each find no server and each start one; the second
   // would bind a different port and the first would be orphaned.
@@ -116,15 +115,26 @@ class SpaceServer(
    *
    * A spare still starting is waited for: a second kernel would be one nobody uses, and the
    * kernel's socket waits for its first answer anyway. A spare [accepts] refuses stays for a
-   * session it suits.
+   * session it suits - until a session that cannot use it runs [retireSpare].
    *
    * ```
    * server.claimSpareKernel { it.kernelName == "python3" }  // -> BareKernel("kernel-abc", "python3"), then null
    * ```
    */
-  suspend fun claimSpareKernel(accepts: (BareKernel) -> Boolean = { true }): BareKernel? {
-    val pending = spare.get() ?: return null
-    return pending.await()?.takeIf { accepts(it) && spare.compareAndSet(pending, null) }
+  suspend fun claimSpareKernel(accepts: (BareKernel) -> Boolean = { true }): BareKernel? = spareKernels?.claim(accepts)
+
+  /**
+   * Ends the spare no session bound, so it stops being a kernel in `GET api/kernels` that no stop
+   * addresses (ADR-0214). The settlement is one atomic take against [claimSpareKernel], so exactly
+   * one of them decides the spare's fate; it is off the caller's path, and waits out a spare still
+   * starting rather than cancelling it.
+   *
+   * ```
+   * server.retireSpare()   // after a session started with a kernel that is not the spare's
+   * ```
+   */
+  fun retireSpare() {
+    spareKernels?.retire()
   }
 
   /**
@@ -171,35 +181,12 @@ class SpaceServer(
 
   /** A cancelled spare is the server it belonged to going away, never a failure of its own. */
   private fun cancelSpare() {
-    val pending = spare.getAndSet(null)
-    pending?.cancel()
+    spareKernels?.cancel()
   }
 
   /** A replaced server's spare is cancelled with it: its kernel went down with that server. */
   private fun prestartSpare(connection: ServerConnection) {
-    val prestart = prestartKernel ?: return
-    val next = watchScope.async { startSpare(prestart, connection) }
-    val replaced = spare.getAndSet(next)
-    replaced?.cancel()
-  }
-
-  /** The spare's start, with its outcome logged: an optimisation, never a reason to fail. */
-  private suspend fun startSpare(
-    prestart: suspend (ServerConnection) -> BareKernel,
-    connection: ServerConnection,
-  ): BareKernel? {
-    val started = runCatching { prestart(connection) }
-    started.onSuccess(::reportSpareStarted)
-    started.onFailure { failure ->
-      // A cancelled spare is the server it belonged to going away, not a spare that failed.
-      if (failure is CancellationException) throw failure
-      log.failed(KernelLog.SPARE_FAILED, failure)
-    }
-    return started.getOrNull()
-  }
-
-  private fun reportSpareStarted(kernel: BareKernel) {
-    log.reached(KernelLog.SPARE_STARTED, mapOf("kernelId" to kernel.kernelId, "name" to kernel.kernelName))
+    spareKernels?.prestart(connection)
   }
 
   /**

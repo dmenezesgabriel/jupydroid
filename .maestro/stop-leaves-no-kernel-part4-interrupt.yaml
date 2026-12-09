@@ -1,0 +1,43 @@
+appId: com.jupydroid.app
+---
+# Part 4: the notebook's Stop square interrupts a running cell - and an interrupt is not a stop.
+#
+# The kernel must still be listed by `GET api/kernels` and still answer afterwards; that is what
+# the driver reads between this part and part 5, and the cell's own `KeyboardInterrupt` is what the
+# screen shows. The long cell is `cell-stop.ipynb`: one tick a second, so the stop lands mid-run.
+- launchApp:
+    stopApp: false
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn: "Files"
+- tapOn: "reports"
+- scrollUntilVisible:
+    element:
+      text: "Long Run.ipynb"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Long Run.ipynb"
+- extendedWaitUntil:
+    visible: "Run cell"
+    timeout: 30000
+- tapOn:
+    text: "Run cell"
+    index: 0
+- extendedWaitUntil:
+    visible: "\\[\\*\\]:"
+    timeout: 120000
+- extendedWaitUntil:
+    visible: "Stop cell"
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      text: "(?s).*tick [0-9]+.*"
+      childOf:
+        text: "Cell output"
+    timeout: 60000
+- takeScreenshot: 07-running-mid-cell
+- tapOn: "Stop cell"
+- extendedWaitUntil:
+    visible: "(?s).*KeyboardInterrupt.*"
+    timeout: 30000
+- takeScreenshot: 08-the-interrupt-left-the-cell-stopped

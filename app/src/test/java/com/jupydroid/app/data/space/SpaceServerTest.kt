@@ -274,6 +274,92 @@ class SpaceServerTest {
     assertEquals("spare", server.claimSpareKernel()?.kernelId)
   }
 
+  /**
+   * A session that cannot bind the spare is the spare's last chance: from here nothing in the app
+   * knows the kernel except `SpaceServer`, and no stop addresses it. It is ended rather than left
+   * to the server's cull, which cannot tell a spare nobody will use from one a later root document
+   * could still bind (ADR-0214).
+   */
+  @Test
+  fun retireSpare_endsTheKernelTheFirstSessionDidNotBind() = runTest {
+    val server = server(RecordingServerLauncher(), prestart = { BareKernel("spare", "python3") })
+    server.connection()
+    runCurrent()
+
+    server.retireSpare()
+    runCurrent()
+
+    assertEquals(listOf(BareKernel("spare", "python3")), retiredSpares)
+    assertEquals("spare", recordingLog.fieldsOf(KernelLog.SPARE_RETIRED)["kernelId"])
+  }
+
+  /** One settlement per spare: a later session starts its kernel by name. */
+  @Test
+  fun retireSpare_handsOutNothingToALaterSession() = runTest {
+    val server = server(RecordingServerLauncher(), prestart = { BareKernel("spare", "python3") })
+    server.connection()
+    runCurrent()
+
+    server.retireSpare()
+    runCurrent()
+
+    assertNull(server.claimSpareKernel())
+  }
+
+  /**
+   * A claim and a retirement are the two possible ends of one spare, never both: whichever takes it
+   * out first decides, and the other finds nothing. A session that loses the race starts its own
+   * kernel, which is the cost of a spare, not a failure.
+   */
+  @Test
+  fun claimSpareKernel_andRetireSpare_leaveExactlyOneOutcome() = runTest {
+    val server = server(RecordingServerLauncher(), prestart = { BareKernel("spare", "python3") })
+    server.connection()
+
+    val claim = async { server.claimSpareKernel() }
+    val retire = async { server.retireSpare() }
+    runCurrent()
+    val claimed = claim.await()
+    retire.await()
+
+    val claimedIt = claimed != null
+    val retiredIt = retiredSpares.size == 1
+    assertTrue(
+      "exactly one settlement, got claimed=$claimed and retirements=${retiredSpares.size}",
+      claimedIt != retiredIt,
+    )
+  }
+
+  /** A spare still starting is waited out and then ended, not cancelled into an orphaned kernel. */
+  @Test
+  fun retireSpare_waitsForAStartingSpareAndEndsIt() = runTest {
+    val spareStarted = CompletableDeferred<BareKernel>()
+    val server = server(RecordingServerLauncher(), prestart = { spareStarted.await() })
+    server.connection()
+    runCurrent()
+
+    server.retireSpare()
+    runCurrent()
+    assertEquals(emptyList<BareKernel>(), retiredSpares)
+
+    spareStarted.complete(BareKernel("spare", "python3"))
+    runCurrent()
+
+    assertEquals(listOf(BareKernel("spare", "python3")), retiredSpares)
+  }
+
+  /** Nothing to end is the normal second session, not a failure. */
+  @Test
+  fun retireSpare_isNothingWhenNoSpareIsLeft() = runTest {
+    val server = server(RecordingServerLauncher())
+    server.connection()
+
+    server.retireSpare()
+    runCurrent()
+
+    assertEquals(emptyList<BareKernel>(), retiredSpares)
+  }
+
   /** A spare is an optimisation, never a reason for a start or a session to fail. */
   @Test
   fun claimSpareKernel_isNothingWhenThePrestartFailed() = runTest {
@@ -435,11 +521,13 @@ class SpaceServerTest {
   private val installedThenStarted = mutableListOf<String>()
   private val recordingLog = RecordingSpaceLifecycleLog()
   private val reported = mutableListOf<Boolean>()
+  private val retiredSpares = mutableListOf<BareKernel>()
   private var prestarts = 0
 
   private fun TestScope.server(
     launcher: RecordingServerLauncher,
     prestart: (suspend (ServerConnection) -> BareKernel)? = null,
+    retire: (suspend (ServerConnection, BareKernel) -> Unit)? = null,
   ) = SpaceServer(
     space = SPACE,
     installSpace = { installedThenStarted += "install" },
@@ -447,11 +535,17 @@ class SpaceServerTest {
     watchScope = backgroundScope,
     reportRunning = { reported += it },
     log = recordingLog,
-    prestartKernel = prestart?.let { start ->
-      { connection ->
-        prestarts++
-        start(connection)
-      }
+    spareKernel = prestart?.let { start ->
+      SpareKernelLifecycle(
+        start = { connection ->
+          prestarts++
+          start(connection)
+        },
+        shutdown = { connection, kernel ->
+          retiredSpares += kernel
+          retire?.invoke(connection, kernel)
+        },
+      )
     },
   )
 
