@@ -2,6 +2,46 @@
 
 <!-- version list -->
 
+## v0.12.1 (2026-12-09)
+
+### Bug Fixes
+
+- **ai**: A chat's chosen permission reads on a line of its own
+  ([`032965e`](https://github.com/dmenezesgabriel/jupydroid/commit/032965e4c23472a9ccdeed8228dc1bf7e5ed46e6))
+
+- **ai**: A long command leaves a chat's permission choices readable
+  ([`70b29cd`](https://github.com/dmenezesgabriel/jupydroid/commit/70b29cd94a37fe20354cdc5b9122adff8e87319e))
+
+- **ai**: A question asked behind a waiting permission is queued
+  ([`6dd91b4`](https://github.com/dmenezesgabriel/jupydroid/commit/6dd91b4c7e63375a3cfce21a06abf35f3d548e60))
+
+- **editor**: A code cell's frame wraps its line numbers
+  ([`af658e6`](https://github.com/dmenezesgabriel/jupydroid/commit/af658e66735a6b9f42c4ac7bce47f98cb940ccfa))
+
+- **tabs**: Settings reopened over an open document is promoted, not duplicated
+  ([`15eda8b`](https://github.com/dmenezesgabriel/jupydroid/commit/15eda8b157e2ec7caa9a895ef69ff0ecbbada264))
+
+- **workspace**: A path is refused by its parent chain, not by what it resolves to
+  ([`8e94d6b`](https://github.com/dmenezesgabriel/jupydroid/commit/8e94d6bdb37c391b49e6576ccc0bfe63b6cae4c3))
+
+### Performance Improvements
+
+- **gates**: A file's prose is scanned once for both searches
+  ([`39265a1`](https://github.com/dmenezesgabriel/jupydroid/commit/39265a119d5a4fde621dc07d1f16a3b8a084d313))
+
+- **gates**: A Kotlin file's prose is one walk stepped by token
+  ([`4dd2cb6`](https://github.com/dmenezesgabriel/jupydroid/commit/4dd2cb6023545a5a7087931461e3838cbe294e24))
+
+- **gates**: A Python file's docstring spans are ranges, joined in one walk
+  ([`5b44c78`](https://github.com/dmenezesgabriel/jupydroid/commit/5b44c781c36fe8a2460009dfc3a7187716c263a8))
+
+- **gates**: Frame tests paint bands, and a dialog's row is read in one slice
+  ([`45b5578`](https://github.com/dmenezesgabriel/jupydroid/commit/45b55783969b86b0eb5243f5d8d56ed9f31f87fe))
+
+- **gates**: The flow gate reads the driver tree once, and parses flows with libyaml
+  ([`3b42004`](https://github.com/dmenezesgabriel/jupydroid/commit/3b42004c17f120859678d7f2c2bfd62c216efe39))
+
+
 ## v0.12.0 (2026-12-07)
 
 ### Bug Fixes
