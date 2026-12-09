@@ -1,0 +1,28 @@
+appId: com.jupydroid.app
+---
+# One code cell with the line-number gutter showing and **Wrap code lines off** - the branch the
+# report's phone frame was in, where the gutter is a sibling of the field rather than part of its
+# chain (app/src/main/java/com/jupydroid/app/ui/editor/CodeCellField.kt, `CodeCellArea`).
+#
+# What the driver reads from this frame afterwards: the cell's left edge is a stroke and not the
+# page behind it, and the number's ink ends on the same row as the code's on its line
+# (`CellGutterFrameTest` asserts the same two readings in a composition test).
+#
+# Runs no cell; landscape is two panes on SM-X216B and the driver pins it there.
+- launchApp
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow: open-base-space.yaml
+- assertVisible: "Files"
+- scrollUntilVisible:
+    element:
+      text: "tabs-first.ipynb"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "tabs-first.ipynb"
+- extendedWaitUntil:
+    visible: "Tab: tabs-first.ipynb"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 01-wrap-off

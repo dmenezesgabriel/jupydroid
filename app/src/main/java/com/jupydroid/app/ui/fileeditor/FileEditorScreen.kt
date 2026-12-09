@@ -275,7 +275,8 @@ private fun FileEditorText(
     input = fileInput,
     onLayoutMeasured = { layout = it },
     fieldName = FILE_EDITOR_NAME,
-    modifier = Modifier.fillMaxSize().verticalScroll(scroll),
+    modifier = Modifier.fillMaxSize(),
+    fieldModifier = Modifier.verticalScroll(scroll),
   )
 }
 

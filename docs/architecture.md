@@ -2833,12 +2833,22 @@ Every code cell has the same two faults:
   (`1` above `import sys`, `3` above `sys.executable`).
 
 The tablet's screenshot of 2026-11-29 shows a code cell (`import os` / `os.getc`) with all four
-corners rounded and its numbers on their lines. So this came in after that build. Candidates are
-the editor refactors of 2026-12-01 to 2026-12-04 that touched
-`app/src/main/java/com/jupydroid/app/ui/editor/LineNumbers.kt` and its callers (`3edbf8e82`,
-`8c973592d`, `5f8de42fe`). The repair starts with a red screenshot or layout test of one code cell.
-That test asserts the gutter is clipped to the frame's shape and that a number's baseline matches
-its line's baseline in the `TextLayoutResult`, before `git bisect` names the commit.
+corners rounded and its numbers on their lines.
+
+Repaired where it was measured, and the report's inference was wrong: this is not a regression from
+the refactors of 2026-12-01 to 2026-12-04, it is the **wrap-off branch**, which the phone's capture
+was in and the tablet's was not. With Wrap code lines off the gutter is a sibling of the field
+(`GutterOverlay`, outside the horizontal scroll so it does not scroll away with the code), and that
+sibling sat at the area's origin while the field's own background, border and inner padding were
+applied to the *field* - so the gutter's background covered the frame's left side, and its numbers
+were drawn one inner padding above the text they number. Both faults are that one cause. The frame
+moved to the area that holds both children (`CodeCellArea`,
+`app/src/main/java/com/jupydroid/app/ui/editor/CodeCellField.kt`), and the handles that belong to the
+editable node - a flow's tag, a focus observer, a scroll - moved to their own parameter. Measured on
+`SM-X216B`, 1280dp landscape at 240dpi: the cell's left edge is its border colour again and a
+number's ink shares its line's row, in both wrap modes. The sibling shape is unchanged since the
+branch shipped (`8a16b1dfc`, `e8d554b21`, 2026-09-15), so the two later refactors that touched the
+file kept a fault that was already there.
 
 ### GAP-250 — Packages a `%pip` installed into a venv kernel are still squiggled as missing
 

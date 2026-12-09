@@ -232,7 +232,7 @@ class SymbolRowTest {
       CodeCellField(
         state = state,
         onSourceEdited = { edits += it },
-        modifier = androidx.compose.ui.Modifier.testTag(FIELD),
+        fieldModifier = androidx.compose.ui.Modifier.testTag(FIELD),
         input = input,
       )
       SymbolRow(

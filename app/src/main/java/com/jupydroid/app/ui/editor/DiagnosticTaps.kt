@@ -44,7 +44,7 @@ private fun widenedTo(rect: Rect, minWidthPx: Float): Rect {
  * are the text layout's own - and a horizontal scroll carries the hit areas with the text.
  *
  * ```
- * fieldModifier.diagnosticSquiggles(diagnostics, layout).diagnosticTaps(diagnostics, layout) { detailLine = it }
+ * fieldChain.diagnosticSquiggles(diagnostics, layout).diagnosticTaps(diagnostics, layout) { detailLine = it }
  * ```
  */
 internal fun Modifier.diagnosticTaps(

@@ -1,0 +1,26 @@
+appId: com.jupydroid.app
+---
+# The same cell with **Wrap code lines on**, which is the state the reference frame of 2026-11-29
+# was in: the gutter is drawn in the field's own chain there, so the frame's edge and each number's
+# baseline are the readings this half has to leave untouched.
+#
+# It starts from the notebook the previous flow left open, so the cell is the very one the wrap-off
+# frame measured - one cell, two branches.
+- launchApp:
+    stopApp: false
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn:
+    text: "^Settings$"
+    leftOf: "Tab: Launcher"
+- extendedWaitUntil:
+    visible: "Wrap code lines"
+    timeout: 10000
+- tapOn: "Wrap code lines"
+- tapOn: "Tab: tabs-first.ipynb"
+- extendedWaitUntil:
+    visible: "Tab: tabs-first.ipynb"
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 01-wrap-on

@@ -115,7 +115,7 @@ class DefinitionLandingTest {
         onSourceEdited = {},
         caretLanding = landing,
         onCaretLanded = onCaretLanded,
-        modifier = Modifier.testTag(FIELD_TAG),
+        fieldModifier = Modifier.testTag(FIELD_TAG),
       )
     }
   }

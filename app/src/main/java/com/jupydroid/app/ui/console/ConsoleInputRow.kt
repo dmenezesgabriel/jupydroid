@@ -154,8 +154,8 @@ private fun ConsolePromptField(
       // `RenameFileDialog`'s own reason: an empty field with no placeholder has nothing a
       // Maestro flow can tap by visible text, unlike a notebook cell that always has `[ ]:` or
       // a source line to land on.
-      modifier = Modifier.fillMaxWidth()
-        .cellEditorBox(editing = focused)
+      modifier = Modifier.fillMaxWidth().cellEditorBox(editing = focused),
+      fieldModifier = Modifier
         .onFocusChanged { focused = it.isFocused }
         .semantics { testTagsAsResourceId = true }
         .testTag(CONSOLE_INPUT_FIELD_TAG),
