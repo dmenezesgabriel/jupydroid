@@ -17,11 +17,13 @@ import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Assert.fail
 import org.junit.Test
 import java.lang.management.ManagementFactory
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.concurrent.thread
 import kotlin.time.Duration.Companion.seconds
 
@@ -66,11 +68,17 @@ class NotebookHistoryThreadTest {
    */
   @Test
   fun theEntryReachesTheCellOnTheScreensThread() {
-    val screenThread = Executors.newSingleThreadExecutor { work -> Thread(work, "the-screen") }
+    val screenWorker = AtomicReference<Thread?>()
+    val screenThread = Executors.newSingleThreadExecutor { work ->
+      Thread(work, "the-screen").also(screenWorker::set)
+    }
     val walkThread = Executors.newSingleThreadExecutor { work -> Thread(work, "the-walk") }
     Dispatchers.setMain(screenThread.asCoroutineDispatcher())
     try {
-      assertEquals("the-screen", walkOnTheScreensThread(walkThread.asCoroutineDispatcher()))
+      // The **thread**, not its name: coroutine debug mode appends `@coroutine#N` to a thread that
+      // runs a coroutine, so a name comparison answers for the host's debug flag, not the write.
+      val arrived = walkOnTheScreensThread(walkThread.asCoroutineDispatcher())
+      assertSame("the entry was written on ${arrived.name}", screenWorker.get(), arrived)
     } finally {
       Dispatchers.resetMain()
       screenThread.shutdown()
@@ -78,13 +86,12 @@ class NotebookHistoryThreadTest {
     }
   }
 
-  /** One walk on [walkDispatcher], answering the name of the thread its entry was written on. */
-  private fun walkOnTheScreensThread(walkDispatcher: ExecutorCoroutineDispatcher): String = runBlocking {
+  /** One walk on [walkDispatcher], answering the thread its entry was written on. */
+  private fun walkOnTheScreensThread(walkDispatcher: ExecutorCoroutineDispatcher): Thread = runBlocking {
     val walk = historyOver(listOf("x = 1"), CoroutineScope(walkDispatcher), Dispatchers.Main)
     val wroteOn = CompletableDeferred<Thread>()
     walk.recallPrevious("") { wroteOn.complete(Thread.currentThread()) }
-    val arrived = withTimeout(SCREEN_WAIT) { wroteOn.await() }
-    arrived.name
+    withTimeout(SCREEN_WAIT) { wroteOn.await() }
   }
 
   private fun walkWhileResetArrives() {
