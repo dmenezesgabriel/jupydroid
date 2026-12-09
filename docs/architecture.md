@@ -2826,6 +2826,20 @@ as `((.venv) )`, with the venv's name wrapped twice. The repair starts by naming
 syscall (`strace -f` under proot, or the SIGSYS `si_syscall`), and by reading why `~/.ipython`
 cannot be written.
 
+**Repaired.** Measured on `SM-X216B` with `scripts/ipython-in-activated-venv-driver.sh`: in
+`~/test-123`, `source .venv/bin/activate` then `ipython -c 'print(6*7)'` prints `42` and exits 0,
+the prompt reads `(.venv) (test-123)`, and `os.access` reports `~/.ipython` as a writable directory.
+The refused call was named by a `SA_SIGINFO` handler reading `si_syscall` out of the kernel's
+`siginfo_t`: **`faccessat2`, arm64 439**, `si_code` 1 (`SYS_SECCOMP`), `si_arch` `AUDIT_ARCH_AARCH64`.
+Two causes met. CPython 3.12's own `activate` put the environment's raw `bin` ahead of the wrapper
+mirror ADR-0195 installs, so `ipython` ran as a glibc process with the terminal's musl environment,
+without `PROOT_SIGSYS_ENOSYS`. And `tools/proot/patches/`'s arm64 table has no `[439]` row, so even
+the `os.access` that survives answers for a path the kernel never sees. The activation now enters
+the mirror and names the environment once
+([ADR-0215](adr/0215-an-activated-gnu-environment-is-entered-through-its-wrapper-mirror.md)), which
+answers the trap with `-ENOSYS` - after which glibc falls back to `faccessat`, a call proot does
+translate - and repairs the doubled prompt.
+
 ### GAP-247 — `pip install streamlit` in the terminal resolves nothing installable
 
 Reported from the published build on SM-X216B, from screenshots dated 2026-11-29. In a Space's

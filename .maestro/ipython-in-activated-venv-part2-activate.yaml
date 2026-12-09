@@ -1,0 +1,23 @@
+appId: com.jupydroid.app
+---
+# Part 2 of scripts/ipython-in-activated-venv-driver.sh: the activation the report typed, and the
+# three questions it left open - the prompt, which `ipython` PATH resolves, and whether
+# `~/.ipython` is a directory the interpreter can write.
+#
+# `stopApp: false` keeps part 1's terminal: the shell outlives a flow, and part 1's create ran to
+# its marker, so the prompt is idle.
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: "terminal-input"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn:
+    id: "terminal-input"
+- inputText: "cd \"$HOME/test-123\"; . .venv/bin/activate; echo \"$PS1\" > \"$HOME/20-prompt.txt\"; command -v ipython > \"$HOME/20-which.txt\" 2>&1; head -1 .venv/bin/ipython >> \"$HOME/20-which.txt\" 2>&1; python -c 'import os,sys; p=os.path.expanduser(\"~/.ipython\"); print(sys.executable); print(p, os.path.exists(p), os.path.isdir(p), os.access(p, os.W_OK)); print(oct(os.stat(p).st_mode))' > \"$HOME/20-ipythondir.txt\" 2>&1; echo done > \"$HOME/00-activate-done.txt\""
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 02-activated

@@ -112,6 +112,50 @@ write_environment_wrapper() { # write_environment_wrapper <env dir> <source> <na
   chmod 0755 "$wrapper"
 }
 
+# The marker a rewritten activation carries, so a second sync leaves the file alone.
+ACTIVATION_MARKER="# jupydroid-env: an activated environment is entered through its wrapper mirror"
+
+# enter_through_the_mirror <env dir>: the environment's own `activate` enters the wrapper mirror,
+# and names the environment once.
+#
+# CPython 3.12 puts `$VIRTUAL_ENV/bin` first (`Lib/venv/scripts/common/activate`), so a console
+# script the environment owns ran as its raw glibc start under the terminal's musl environment -
+# the seccomp death ADR-0195's mirror exists to avoid - and its `context.prompt = '(%s) '` beside
+# the template's own pair rendered `((.venv) )`. 3.13 fixed the prompt, not the PATH order, so both
+# are answered here, at the one file a person sources. `venv` writes this file once and pip never
+# owns it; the block is marked so a second sync cannot stack it, and every part of it is a no-op
+# once the environment is already right.
+enter_through_the_mirror() { # enter_through_the_mirror <env dir>
+  activation=$1/bin/activate
+  [ -f "$activation" ] || return 0
+  grep -qF "$ACTIVATION_MARKER" "$activation" && return 0
+  cat >>"$activation" <<'SH'
+
+# jupydroid-env: an activated environment is entered through its wrapper mirror
+#
+# A wrapper is the activation, not a PATH export (ADR-0195): the environment's own bin cannot
+# carry the gnu half of the env split (ADR-0182), so the mirror answers first and every name it
+# holds runs under it. Done here as well as by the `cd` hook, because a person who sources this
+# file must land where a `cd` already put them. Tested by first position, not presence: the hook
+# may already have put the mirror behind this file's own `bin` prepend.
+case "$PATH" in
+  "$VIRTUAL_ENV/.jupydroid/bin:"*|"$VIRTUAL_ENV/.jupydroid/bin") ;;
+  *) PATH="$VIRTUAL_ENV/.jupydroid/bin:$PATH"; export PATH ;;
+esac
+# CPython 3.12 names an activated environment twice: its `(%s) ` prompt and the template's own
+# pair. Name it once. 3.13 and later write one pair, and this leaves those untouched.
+case "${PS1:-}" in
+  "(("*") ) "*)
+    __jupydroid_activation_label=${PS1#"(("}
+    __jupydroid_activation_rest=${PS1#*) ) }
+    PS1="(${__jupydroid_activation_label%") ) "*}) $__jupydroid_activation_rest"
+    unset __jupydroid_activation_label __jupydroid_activation_rest
+    ;;
+esac
+hash -r 2>/dev/null
+SH
+}
+
 drop_stale_environment_wrappers() { # drop_stale_environment_wrappers <env dir> <mirror>
   env_dir=$1 mirror=$2
   for wrapper in "$mirror"/*; do
@@ -126,7 +170,8 @@ drop_stale_environment_wrappers() { # drop_stale_environment_wrappers <env dir> 
 # jupydroid-env sync <environment>: one `#!/bin/sh` wrapper per executable of a gnu environment's
 # `bin`, under the environment's own `.jupydroid/bin` - the directory a project's activation puts
 # on PATH. A wrapper is the env: PATH cannot carry the gnu half (ADR-0182), so each executable is
-# run under it instead of the terminal's musl environment.
+# run under it instead of the terminal's musl environment. The environment's own `activate` gains
+# the same entry and one name for the prompt ([enter_through_the_mirror]).
 #
 # A musl environment is refused: its interpreter already inherits the terminal's env, and the gnu
 # half would be the contamination ADR-0166 forbids.
@@ -144,6 +189,9 @@ sync_environment() {
     *) refuse "'$env_dir' is no gnu environment; pyvenv.cfg's home is '$home', expected a path under /opt/gnu" ;;
   esac
   mirror=$env_dir/.jupydroid/bin
+  # Before the freshness check: an environment last synced by an APK that did not rewrite the
+  # activation still needs it, and its mirror can look current.
+  enter_through_the_mirror "$env_dir"
   # Nothing to do when the last sync is newer than the environment's own bin: `create`, the pip
   # wrapper and a `cd` all call this, and only a changed bin can have made a wrapper stale.
   if [ -d "$mirror" ] && [ "$mirror" -nt "$env_dir/bin" ]; then return 0; fi
@@ -161,6 +209,9 @@ sync_environment() {
     write_environment_wrapper "$env_dir" "$source" "$name" "$preload"
   done
   drop_stale_environment_wrappers "$env_dir" "$mirror"
+  # The sync's own timestamp: the activation rewrite above bumps `bin`, and a mirror left older
+  # than it would make every following `cd` pay for a sync that has nothing to do.
+  touch "$mirror"
 }
 
 # The spec's name is PythonEnvironment.kernelName's rule

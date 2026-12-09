@@ -1,0 +1,28 @@
+appId: com.jupydroid.app
+---
+# Part 1 of scripts/ipython-in-activated-venv-driver.sh: make the project and its gnu
+# environment in a terminal, the way the report did. `jupydroid-env create` pips ipykernel into
+# the venv, so the flow only types it; the driver waits for the marker file, because a wait on the
+# terminal's canvas is what cross-cutting.md §8.6 forbids.
+#
+# TABLET ONLY (SM-X216B): the create runs the gnu payload and pip under the Space's proot, which
+# only arm64 ships a rootfs for.
+- launchApp
+- extendedWaitUntil:
+    visible: "Open Base \\(base\\)"
+    timeout: 180000
+- runFlow: open-base-space.yaml
+- runFlow: open-new-terminal.yaml
+- extendedWaitUntil:
+    visible:
+      id: "terminal-input"
+    timeout: 300000
+- waitForAnimationToEnd:
+    timeout: 20000
+- tapOn:
+    id: "terminal-input"
+- inputText: "mkdir -p \"$HOME/test-123\"; cd \"$HOME/test-123\"; if [ ! -d .venv ]; then jupydroid-env create test-123 > \"$HOME/10-create.txt\" 2>&1; fi; echo create-rc=$? >> \"$HOME/10-create.txt\"; echo done > \"$HOME/00-create-done.txt\""
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 01-created
