@@ -30,8 +30,8 @@ import com.jupydroid.extensions.ai.domain.ToolCallStatus
 import kotlinx.coroutines.launch
 
 /**
- * An agent's tool calls, one row each: a mark for where the call stands, then its title, then the
- * option chosen if it was asked about. One that waits on the user offers the agent's options beneath.
+ * An agent's tool calls, one row each: a mark for where the call stands, then its title, the option
+ * chosen beneath when it was asked about, and the agent's options beneath that while one waits.
  * This is jupyter-chat-components' row, the one jupyter-ai's own frontend draws
  * (jupyter-chat-components@992c6fb `src/components/grouped-tool-calls.tsx`, `ToolCallRow`).
  *
@@ -48,7 +48,10 @@ internal fun ToolCallRows(calls: List<ToolCall>, onChoose: suspend (ToolCall, Pe
   }
 }
 
-/** `style/base.css` pads the row 4 px by 8 px with an 8 px gap, the title at weight 500 in the second font colour. */
+/**
+ * `style/base.css` pads the row 4 px by 8 px with an 8 px gap, the title at weight 500 in the second
+ * font colour.
+ */
 @Composable
 private fun ToolCallRow(call: ToolCall, onChoose: suspend (ToolCall, PermissionOption) -> Boolean) {
   val muted = MaterialTheme.colorScheme.onSurfaceVariant
@@ -56,13 +59,18 @@ private fun ToolCallRow(call: ToolCall, onChoose: suspend (ToolCall, PermissionO
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
       Text(call.shownStatus.mark, color = call.shownStatus.markColor(muted))
       Text(call.title, color = muted, fontWeight = FontWeight.Medium, style = MaterialTheme.typography.bodyMedium)
-      ChosenName(call, muted)
     }
+    ChosenName(call, muted)
     (call.permission as? ToolCallPermission.Pending)?.let { PermissionButtons(call, it.options, onChoose) }
   }
 }
 
-/** The option a resolved call was answered with, after the ones on offer, when it was answered. */
+/**
+ * The option a resolved call was answered with, on the line beneath the call rather than after its
+ * title: a `Row` measures its children in order against what the ones before left, so a title that
+ * wraps to the row's width leaves a label beside it one character wide, which is what a chosen
+ * "Always allow" under a long `ps aux … | head` was drawn as on `SM-X216B`.
+ */
 @Composable
 private fun ChosenName(call: ToolCall, muted: Color) {
   call.chosenName?.let { Text("- $it", color = muted, style = MaterialTheme.typography.bodyMedium) }
