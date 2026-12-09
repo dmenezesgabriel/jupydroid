@@ -6,10 +6,11 @@ package com.jupydroid.extensions.ai.domain
  * A question asked while a reply arrives would cut it short: jupyter-ai's ACP client cancels the turn
  * in flight before it takes the next prompt (`prompt_and_reply` in
  * `usr/lib/python3.12/site-packages/jupyter_ai_acp_client/default_acp_client.py`, in the shipped
- * rootfs). So every question goes through here, and one is [due] only when no agent writes and the
- * last one asked has had its reply, one at a time, as VS Code sends its pending requests
- * (vscode@3f3380c `src/vs/workbench/contrib/chat/common/chatService/chatServiceImpl.ts`,
- * `processNextPendingRequest`).
+ * rootfs). A call waiting on the user holds the queue too: the agent is inside that turn until the
+ * choice is made, so a question asked now would cancel it. So every question goes through here, and
+ * one is [due] only when no agent writes, no call waits on the user, and the last one asked has had
+ * its reply, one at a time, as VS Code sends its pending requests (vscode@3f3380c
+ * `src/vs/workbench/contrib/chat/common/chatService/chatServiceImpl.ts`, `processNextPendingRequest`).
  *
  * ```
  * val queue = QuestionQueue().sent("What is 2+2?")
@@ -36,9 +37,12 @@ data class QuestionQueue(
     return copy(awaitingReply = false)
   }
 
-  /** The question to ask now, or null while a reply arrives or is still to start. */
-  fun due(transcript: ChatTranscript): String? =
-    pending.firstOrNull()?.takeUnless { transcript.agentWriting || awaitingReply || it == held }
+  /** The question to ask now, or null while a reply arrives, a call waits on the user, or one is still to start. */
+  fun due(transcript: ChatTranscript): String? {
+    val busy = transcript.agentWriting || transcript.awaitingChoice || awaitingReply
+    val question = pending.firstOrNull() ?: return null
+    return question.takeUnless { busy || question == held }
+  }
 
   /** The queue once its [due] question has been asked. */
   fun asked(): QuestionQueue = copy(pending = pending.drop(1), awaitingReply = true)

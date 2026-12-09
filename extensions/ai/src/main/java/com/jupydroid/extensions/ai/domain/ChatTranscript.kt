@@ -17,7 +17,11 @@ data class ChatMessage(
   val toolCalls: List<ToolCall> = emptyList(),
   val sender: String? = null,
   val askedOf: String? = null,
-)
+) {
+  /** Whether one of its calls waits on the user to allow it. */
+  val awaitsChoice: Boolean
+    get() = toolCalls.any { call -> call.permission is ToolCallPermission.Pending }
+}
 
 /**
  * A tool the agent called: reading a file, running a command.
@@ -94,6 +98,15 @@ data class ChatTranscript(
     if (message.fromMe) return null
     return message.sender?.let { senderNames[it] ?: it }
   }
+
+  /**
+   * Whether a call waits on the user to allow it. The agent is inside a turn until it is answered, so
+   * a question asked now would cancel that turn and the request with it (`prompt_and_reply` in
+   * `usr/lib/python3.12/site-packages/jupyter_ai_acp_client/default_acp_client.py`, in the shipped
+   * rootfs).
+   */
+  val awaitingChoice: Boolean
+    get() = messagesShown.any { message -> message.awaitsChoice }
 
   /**
    * The name drawn above each of [messagesShown], in its order: [senderName], unless the message shown

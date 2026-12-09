@@ -4,9 +4,22 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
+/** One call's message, as the server sends it: no body, the calls in its metadata. */
+private fun callWith(permission: ToolCallPermission?) = ChatMessage(
+  id = "t",
+  body = "",
+  fromMe = false,
+  toolCalls = listOf(ToolCall("c1", "echo probe", ToolCallStatus.Running, permission)),
+)
+
+/** opencode's "Always allow", as its `bash` request offers it. */
+private val ALLOW = PermissionOption(id = "always", name = "Always allow", rejects = false)
+
 class QuestionQueueTest {
   private val idle = ChatTranscript()
   private val writing = ChatTranscript(agentWriting = true)
+  private val awaitingChoice = ChatTranscript(listOf(callWith(ToolCallPermission.Pending("s1", listOf(ALLOW)))))
+  private val answeredChoice = ChatTranscript(listOf(callWith(ToolCallPermission.Resolved(ALLOW))))
 
   @Test
   fun aQuestionSentWhileNothingIsWritingIsDueAtOnce() {
@@ -53,6 +66,27 @@ class QuestionQueueTest {
     val asked = QuestionQueue().sent("first").sent("second").asked()
 
     assertEquals("second", asked.seen(writing).seen(idle).due(idle))
+  }
+
+  /**
+   * A call waiting on the user holds the queue too: the agent is inside that turn until the choice is
+   * made, and the ACP client cancels it before taking another prompt (`prompt_and_reply` in
+   * `usr/lib/python3.12/site-packages/jupyter_ai_acp_client/default_acp_client.py`, in the shipped
+   * rootfs). Nothing writes while a request waits, so `agentWriting` alone would let the question cut in.
+   */
+  @Test
+  fun aQuestionSentWhileACallWaitsOnTheUserWaits() {
+    val queue = QuestionQueue().sent("is it working?")
+
+    assertNull(queue.due(awaitingChoice))
+    assertEquals(listOf("is it working?"), queue.pending)
+  }
+
+  @Test
+  fun theQuestionIsDueOnceTheCallIsAnswered() {
+    val queue = QuestionQueue().sent("is it working?")
+
+    assertEquals("is it working?", queue.due(answeredChoice))
   }
 
   @Test
