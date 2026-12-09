@@ -1,0 +1,33 @@
+appId: com.jupydroid.app
+---
+# Landscape, two panes, in base, with opencode installed in base. Driven by
+# scripts/chat-permission-reads-driver.sh, which empties the workspace first.
+#
+# opencode's bash tool asks before it runs, and this command is longer than the side panel's line, so
+# the row has to wrap it and still leave opencode's three choices readable and pressable. The driver
+# reads the window here (`dump_named_bounds`, `read_touch_targets.py`), which a frame cannot: the
+# prompt's own line count is what the instrumented test asserts, and this is the same prompt on the
+# device's screen.
+- launchApp
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow: open-base-space.yaml
+- tapOn: "Chat"
+- extendedWaitUntil:
+    visible: "No chat opened"
+    timeout: 30000
+- tapOn: "New chat"
+- extendedWaitUntil:
+    visible: "Ask the agent"
+    timeout: 30000
+- tapOn: "Ask the agent"
+- inputText: "Run this command with your bash tool, then answer with only its first line: ps aux 2>/dev/null | grep -i ipykernel | grep -v grep; echo --- logs ---; ls -la; echo --- tails ---; ps aux | head -3; echo --- done ---"
+- hideKeyboard
+- tapOn: "Send"
+# The first message spawns `opencode acp` under proot and the model answers over the network.
+- extendedWaitUntil:
+    visible: ".*Allow\\?"
+    timeout: 300000
+- assertVisible: "Always allow"
+- assertVisible: "Reject"
+- takeScreenshot: 01-the-long-command-still-offers-every-choice

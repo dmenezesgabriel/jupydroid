@@ -2771,6 +2771,35 @@ once, no reject). In that tab, three prompts typed after it ("is it working?",
 repair starts with a Compose test that lays the prompt out with a long command at the panel's width
 and asserts the button keeps its label on one line.
 
+**Repaired where it was measured, and the column was not a button.** Re-read at the pixel, the panel
+capture's column starts with a hyphen on its own line: it is the option the call was *answered* with,
+`- Always allow` through `ChosenName`, drawn at the command's own 34 px line pitch and interleaved
+with the command's lines. `ToolCallRow` is a `Column` whose first child is a `Row(mark, title,
+chosenName)`, and a `Row` measures its children in order against what those before it left, so a
+command that wrapped to the row's width left the name about one character wide and it broke at every
+character - the space of "Always allow" taking a line of its own, which is the gap the report read as
+a word break. The choices were never in that `Row`: they are a `FlowRow` of their own beneath it, and
+they measured healthy on the tablet - `Allow once`, `Always allow` and `Reject` on one line each, 77,
+91 and 44 dp wide at a 427 dp panel, on two rows. What the capture shows as "no other choice" is a
+row already answered, which draws no choices at all.
+
+The repair moves the name out of the command's `Row` onto a line beneath it, where its width is the
+pane's and not what the command left. Measured: `- Always allow` drew on **14 lines** at a 360 dp
+panel under the long command and draws on **1**
+(`ChatSidePanelTest.aChosenOptionIsNamedOnOneLineUnderALongCommand`); on the tablet it reads on one
+line beneath the command, in the side panel and in a `.chat` tab. The choices' own rows were already
+right and a test now says so at both widths
+(`ChatSidePanelTest.aWaitingCallsOptionsStayOnOneLineAtThePanelsWidth`, `…InATab`).
+
+**The hung turn was a second defect, and it is fixed.** The three later prompts are messages, not
+queue pills: `QuestionQueue.due` held a question only while `agentWriting`, and an agent writes
+nothing while a permission waits, so each question was asked into the waiting turn - and
+`prompt_and_reply` cancels the pending work before it takes the next prompt
+(`usr/lib/python3.12/site-packages/jupyter_ai_acp_client/default_acp_client.py` in the shipped
+rootfs), which drops the very request on screen. `ChatTranscript.awaitingChoice` now says a call
+waits on the user and `QuestionQueue.due` holds while it does, so the question waits with its
+`N queued` pill and is asked once the choice lands.
+
 ### GAP-245 — OpenCode's TUI draws broken cells in a Space's terminal
 
 Reported from the published build on SM-X216B, opencode 1.19.3, from screenshots dated 2026-11-29.
