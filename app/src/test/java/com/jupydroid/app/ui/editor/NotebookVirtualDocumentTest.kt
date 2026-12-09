@@ -30,6 +30,31 @@ class NotebookVirtualDocumentTest {
     assertEquals("a = 1\nb = 2\n\n\nc = 3\n", document.text)
   }
 
+  /**
+   * A line magic or a shell escape is not Python, and sending it verbatim made `pylsp` report
+   * `invalid syntax` and `E225` on it. It goes as a comment of the *same* length and on the same
+   * line, so every position the document maps is still true.
+   */
+  @Test
+  fun theText_sendsAnIpythonMagicAsAComment_ofTheSameLengthAndLine() {
+    val document = documentOf(code("c1", "%pip install -q tabulate\n!ls"), code("c2", "x = 1"))
+
+    assertEquals("# ip install -q tabulate\n# s\n\n\nx = 1\n", document.text)
+    assertEquals(
+      "a mask must not move a position",
+      LanguagePosition(4, 5),
+      document.positionOf("c2", "x = 1".length),
+    )
+  }
+
+  /** Only a line's first non-space character is IPython's; a `%` inside an expression is Python's. */
+  @Test
+  fun theText_leavesAPercentThatDoesNotStartTheLine() {
+    val document = documentOf(code("c1", "total = 5 % 2"))
+
+    assertEquals("total = 5 % 2\n", document.text)
+  }
+
   @Test
   fun markdownAndRawCells_areNotInTheDocument() {
     val document =
@@ -246,6 +271,47 @@ class NotebookVirtualDocumentTest {
     val edits = listOf(edit(0, 0, 4, 0, "x=1\n\n\ny = 2\n\n"))
 
     assertEquals("y = 2\n", document.cellSourceAfterEdits("c2", edits))
+  }
+
+  /**
+   * A formatter's reply is in the masked coordinates: its whole-document text carries the magic
+   * line as a comment. The cell gets the *user's* magic back, not the comment the server saw.
+   */
+  @Test
+  fun cellSourceAfterEdits_restoresTheMagicLineTheServerSawAsAComment() {
+    val document = documentOf(code("c1", "%pip install -q tabulate\nx=1"))
+    val edits = listOf(edit(0, 0, 2, 0, "# ip install -q tabulate\nx = 1\n"))
+
+    assertEquals("%pip install -q tabulate\nx = 1", document.cellSourceAfterEdits("c1", edits))
+  }
+
+  /** A reply that changed a magic cell's line count has no line to map the magic back to. */
+  @Test
+  fun cellSourceAfterEdits_aMagicCellsReplyWithAnotherLineCount_isRefused() {
+    val document = documentOf(code("c1", "%pip install -q tabulate\nx=1"))
+    val edits = listOf(edit(0, 0, 2, 0, "# ip install -q tabulate\n\nx = 1\n"))
+
+    assertNull(document.cellSourceAfterEdits("c1", edits))
+  }
+
+  /** A rename's whole-document answer is masked too; the cells get their own magic lines back. */
+  @Test
+  fun cellSourcesAfterEdits_restoresMagicLinesThroughARename() {
+    val document = documentOf(
+      code("c1", "%pip install -q tabulate\ndef total(x):\n    return x"),
+      code("c2", "y = total(1)"),
+    )
+    val edits = listOf(
+      edit(0, 0, 6, 0, "# ip install -q tabulate\ndef summed(x):\n    return x\n\n\ny = summed(1)\n"),
+    )
+
+    assertEquals(
+      mapOf(
+        "c1" to "%pip install -q tabulate\ndef summed(x):\n    return x",
+        "c2" to "y = summed(1)",
+      ),
+      document.cellSourcesAfterEdits(edits),
+    )
   }
 
   // --- A rename's whole-document WorkspaceEdit, sliced back into cells -------------------

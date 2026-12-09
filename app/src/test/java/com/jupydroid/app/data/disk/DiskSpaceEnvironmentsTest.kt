@@ -194,7 +194,10 @@ class DiskSpaceEnvironmentsTest : SpaceEnvironmentsContract() {
 
     val specs = DiskKernelSpecs(tempFolder.root).specs(Space(EMPTY_SPACE_ID, "Thesis", emptyList())).specs
 
-    assertTrue(specs.toString(), KernelSpec("stats", "Python (stats)", "python") in specs)
+    assertTrue(
+      specs.toString(),
+      KernelSpec("stats", "Python (stats)", "python", interpreter = "/home/jupydroid/envs/stats/bin/python") in specs,
+    )
   }
 
   /** A spec the person put on any searched path already owns the name: the server shows only one. */
@@ -263,7 +266,14 @@ class DiskSpaceEnvironmentsTest : SpaceEnvironmentsContract() {
     assertEquals("proj-a-.venv", name)
     assertEquals("/home/jupydroid/proj-a/.venv/bin/python", registeredArgv("proj-a-.venv").first())
     val specs = DiskKernelSpecs(tempFolder.root).specs(Space(EMPTY_SPACE_ID, "Thesis", emptyList())).specs
-    assertTrue(KernelSpec("proj-a-.venv", "Python (proj-a/.venv)", "python") in specs)
+    assertTrue(
+      KernelSpec(
+        "proj-a-.venv",
+        "Python (proj-a/.venv)",
+        "python",
+        interpreter = "/home/jupydroid/proj-a/.venv/bin/python",
+      ) in specs,
+    )
   }
 
   /** `rm -r proj-a/.venv` after Register: the spec stays, naming an interpreter that is gone. */

@@ -211,7 +211,15 @@ class NotebookKernel internal constructor(
    * it on every ask, and the diagnostics watch both keeps it synced with the cells and maps
    * `publishDiagnostics` ranges back through its mirror - one truth for both feeds.
    */
-  private val languageDocument = NotebookLanguageDocument(languageServer, space) { uiState.value.notebookId }
+  private val languageDocument = NotebookLanguageDocument(
+    languageServer,
+    space,
+    notebookId = { uiState.value.notebookId },
+    kernel = {
+      val opened = session.opened
+      opened?.kernelName
+    },
+  )
 
   private val completion = NotebookCompletion(session, kernelGateway, languageServer, languageDocument)
 

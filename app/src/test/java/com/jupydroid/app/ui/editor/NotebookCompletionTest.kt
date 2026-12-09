@@ -348,7 +348,12 @@ class NotebookCompletionTest {
     var failure: Exception? = null
     var completions: List<LanguageCompletion> = emptyList()
 
-    override suspend fun changeDocument(space: com.jupydroid.app.domain.model.Space, uri: String, text: String) {
+    override suspend fun changeDocument(
+      space: com.jupydroid.app.domain.model.Space,
+      uri: String,
+      text: String,
+      kernel: String?,
+    ) {
       syncs += Sync(uri, text)
     }
 

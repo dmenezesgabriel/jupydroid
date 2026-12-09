@@ -109,6 +109,10 @@ class FakeLanguageServerPort : LanguageServerPort {
   val changes = mutableListOf<String>()
   val closed = mutableListOf<String>()
 
+  /** The kernel each `didOpen`/`didChange` named, in the same order - null when none was named. */
+  val openedKernels = mutableListOf<String?>()
+  val changedKernels = mutableListOf<String?>()
+
   /** The Space ids a `stop` ended, in arrival order - the Spaces' Stop and a notebook's last close. */
   val stoppedSpaces = mutableListOf<String>()
   var stopAllCalls = 0
@@ -129,12 +133,14 @@ class FakeLanguageServerPort : LanguageServerPort {
 
   override suspend fun capabilities(space: Space): LanguageCapabilities = capabilitiesAnswer
 
-  override suspend fun openDocument(space: Space, uri: String, languageId: String, text: String) {
+  override suspend fun openDocument(space: Space, uri: String, languageId: String, text: String, kernel: String?) {
     opened += uri
+    openedKernels += kernel
   }
 
-  override suspend fun changeDocument(space: Space, uri: String, text: String) {
+  override suspend fun changeDocument(space: Space, uri: String, text: String, kernel: String?) {
     changes += uri
+    changedKernels += kernel
   }
 
   override suspend fun closeDocument(space: Space, uri: String) {

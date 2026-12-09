@@ -5,11 +5,14 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.jupydroid.app.data.disk.DiskSpaceRepository
 import com.jupydroid.app.domain.model.BASE_SPACE
+import com.jupydroid.app.domain.model.Cell
+import com.jupydroid.app.domain.model.CellKind
 import com.jupydroid.app.domain.model.IndentUnit
 import com.jupydroid.app.domain.port.LanguagePosition
 import com.jupydroid.app.domain.port.LanguageRange
 import com.jupydroid.app.domain.port.LanguageServerPort
 import com.jupydroid.app.domain.port.formattingOptions
+import com.jupydroid.app.ui.editor.NotebookVirtualDocument
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
@@ -88,6 +91,98 @@ class StdioLanguageServerDeviceTest {
     } finally {
       languageServer.stopAll()
     }
+  }
+
+  /**
+   * A later cell's import is not a style error: the document is a notebook, and the settings the
+   * port sends tell the server that. Without them pycodestyle answers `E402` for this document.
+   */
+  /**
+   * The notebook's own document draws none of the false positives: its magic line is masked before
+   * the port sends it, and a later cell's import is not `E402` under the settings the port sends.
+   */
+  @Test(timeout = 120_000)
+  fun aNotebooksMagicAndImports_drawNoFalseDiagnostics() = runBlocking {
+    val languageServer = baseSpaceLanguageServerPort(context, spaceRepository)!!
+    try {
+      val notebook = NotebookVirtualDocument(
+        "lsp-rules.ipynb",
+        listOf(
+          Cell("warm-up", CellKind.CODE, "x = 1"),
+          Cell("magic", CellKind.CODE, "%pip install -q tabulate"),
+          Cell("imports", CellKind.CODE, "import tabulate as tb\n\ntb"),
+          Cell("unused", CellKind.CODE, "import json"),
+        ),
+      )
+      val messages = diagnosticsFor(languageServer, notebook.text, notebook.uri)
+
+      assertOnlyTheRealWarning(messages)
+    } finally {
+      languageServer.stopAll()
+    }
+  }
+
+  /**
+   * Completion resolves against the *kernel's* user base, not `pylsp`'s own musl one: the module is
+   * written where the gnu kernel's `%pip` installs, and only the settings that name the kernel's
+   * interpreter and environment make jedi see it.
+   */
+  @Test(timeout = 180_000)
+  fun completion_resolvesTheKernelsUserBase() = runBlocking {
+    val module = kernelUserBaseModule()
+    val languageServer = baseSpaceLanguageServerPort(context, spaceRepository)!!
+    try {
+      val labels = completionsFor(languageServer, "import jupydroid_lsp_probe as p\n\np.\n")
+
+      assertTrue("jedi must resolve against the kernel's user base - got $labels", hasProbeMember(labels))
+    } finally {
+      languageServer.stopAll()
+      module.delete()
+    }
+  }
+
+  /** The marks a document draws once its first publication lands. */
+  private suspend fun CoroutineScope.diagnosticsFor(
+    languageServer: LanguageServerPort,
+    text: String,
+    uri: String,
+  ): List<String> {
+    val diagnostics = languageServer.diagnostics
+    val received = async { diagnostics.first { pushed -> pushed.uri == uri } }
+    languageServer.openDocument(BASE_SPACE, uri, "python", text, kernel = "python3")
+    val pushed = withTimeout(60.seconds) { received.await() }
+    val marks = pushed.diagnostics
+    return marks.map { diagnostic -> diagnostic.message }
+  }
+
+  /** The completion labels a document draws in the kernel's environment. */
+  private suspend fun completionsFor(languageServer: LanguageServerPort, text: String): List<String> {
+    val uri = "file:///home/jupydroid/kernel-env-probe.py"
+    languageServer.openDocument(BASE_SPACE, uri, "python", text, kernel = "python3")
+    val items = languageServer.completion(BASE_SPACE, uri, LanguagePosition(line = 2, character = 2))
+    return items.map { item -> item.label }
+  }
+
+  /** A module in the gnu kernel's user base - where its `%pip` installs, and jedi's probe reads. */
+  private fun kernelUserBaseModule(): File {
+    val module = File(baseDir, "pkgs-gnu/lib/python3.12/site-packages/jupydroid_lsp_probe.py")
+    val parent = module.parentFile
+    parent?.mkdirs()
+    module.writeText("def probe_member():\n    return 42\n")
+    return module
+  }
+
+  /** Whether any label names a member only the kernel's user base holds. */
+  private fun hasProbeMember(labels: List<String>): Boolean = labels.any { label -> label.startsWith("probe_member") }
+
+  /**
+   * The document's only legitimate finding is the unused import: pyflakes' `F401` on `import json`.
+   * Nothing about the magic, its line, or the later import's place.
+   */
+  private fun assertOnlyTheRealWarning(messages: List<String>) {
+    val unused = messages.filter { message -> "imported but unused" in message }
+    assertEquals("only pyflakes' unused-import warning may remain: $messages", 1, unused.size)
+    assertEquals("no other mark may remain: $messages", 1, messages.size)
   }
 
   /** Waits until the uid holds (or no longer holds) a `pylsp`. */

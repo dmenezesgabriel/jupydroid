@@ -137,8 +137,9 @@ fun baseSpaceLanguageServerPort(context: Context, spaceRepository: SpaceReposito
   if (runCatching { deviceAbi() }.isFailure) return null
   return StdioLanguageServer(
     installSpace = { baseSpaceInstaller(context).installIfNeeded() },
-    spawn = { space, _ ->
-      startPylsp(spaceRuntime(context, space, spaceRepository.storedSettingsOf(space)), spaceDirs(context, space))
+    spawn = { space, _, kernel ->
+      val runtime = spaceRuntime(context, space, spaceRepository.storedSettingsOf(space))
+      startPylsp(runtime, spaceDirs(context, space), kernel)
     },
     log = LogcatSpaceLifecycleLog,
   )

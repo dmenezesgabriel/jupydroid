@@ -141,7 +141,7 @@ class NotebookSignatureHelpTest {
     var failure: Exception? = null
     var answer: LanguageSignatureHelp? = null
 
-    override suspend fun changeDocument(space: Space, uri: String, text: String) {
+    override suspend fun changeDocument(space: Space, uri: String, text: String, kernel: String?) {
       syncs += Sync(uri, text)
     }
 

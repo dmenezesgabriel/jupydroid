@@ -7,8 +7,13 @@ package com.jupydroid.app.domain.model
  * `kernelspecs` maps it under and what `kernel.name` sends back - `display_name` is what a row
  * shows (`KernelSpec.ISpecModel`, `packages/services/src/kernelspec/`); `language` is what the
  * picker's groups split on (`kernelOptions`, `sessioncontext.tsx:1666-1672`).
+ *
+ * [interpreter] is the spec's `argv[0]` - the Python a kernel started from this spec resolves its
+ * imports against, which is what a language server must be pointed at to answer for that notebook.
+ * Null where the catalogue could not read an argv (a spec assembled by a fake, a spec whose
+ * `kernel.json` does not parse).
  */
-data class KernelSpec(val name: String, val displayName: String, val language: String)
+data class KernelSpec(val name: String, val displayName: String, val language: String, val interpreter: String? = null)
 
 /**
  * A Space: the directory `files/spaces/<id>/` holding its own packages, kernelspecs and

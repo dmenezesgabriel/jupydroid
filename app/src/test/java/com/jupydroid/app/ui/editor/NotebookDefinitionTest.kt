@@ -249,7 +249,7 @@ class NotebookDefinitionTest {
     var failure: Exception? = null
     var answer: List<LanguageLocation> = emptyList()
 
-    override suspend fun changeDocument(space: Space, uri: String, text: String) {
+    override suspend fun changeDocument(space: Space, uri: String, text: String, kernel: String?) {
       syncs += Sync(uri, text)
     }
 

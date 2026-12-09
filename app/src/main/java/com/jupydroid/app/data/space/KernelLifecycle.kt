@@ -145,7 +145,8 @@ interface KernelLifecycle {
    * `GET api/kernelspecs` - the `KernelSpec.IManager.specs` feed the picker's "Start Kernel"
    * groups are built from (`sessioncontext.tsx:1657-1663`). The answer is
    * `{default, kernelspecs: {<name>: {name, spec: {display_name, language, …}}}}`
-   * (`services/kernelspecs/handlers.py:65-89`); `argv`, `env` and `resources` stay the server's.
+   * (`services/kernelspecs/handlers.py:65-89`); `argv[0]` is read as the spec's interpreter, while
+   * the rest of `argv`, `env` and `resources` stay the server's.
    */
   suspend fun kernelSpecs(): KernelSpecModels
 

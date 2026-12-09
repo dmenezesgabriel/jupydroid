@@ -1,0 +1,12 @@
+appId: com.jupydroid.app
+---
+# The half of the report that is a real finding: a name imported and never used is still pyflakes'
+# `F401`. The fix removes the notebook-shaped false positives, not the correct warnings.
+- launchApp:
+    stopApp: false
+- scrollUntilVisible:
+    element:
+      text: ".*import json.*"
+    direction: DOWN
+    timeout: 20000
+- takeScreenshot: 04b-unused-import-warning

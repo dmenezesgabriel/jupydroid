@@ -49,7 +49,7 @@ class StartPylspTest {
   }
 
   private fun runPylsp() {
-    val process = startPylsp(SpaceRuntime(spaceOneDir, nativeDir), SpaceDirs(spaceOneDir))
+    val process = startPylsp(SpaceRuntime(spaceOneDir, nativeDir), SpaceDirs(spaceOneDir)).process
     assertTrue("fake pylsp did not exit", process.waitFor(10, TimeUnit.SECONDS))
     assertEquals(0, process.exitValue())
   }

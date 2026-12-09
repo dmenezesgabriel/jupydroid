@@ -194,7 +194,7 @@ class NotebookFormatTest {
     var failure: Exception? = null
     var answer: List<LanguageEdit> = emptyList()
 
-    override suspend fun changeDocument(space: Space, uri: String, text: String) {
+    override suspend fun changeDocument(space: Space, uri: String, text: String, kernel: String?) {
       syncs += Sync(uri, text)
     }
 

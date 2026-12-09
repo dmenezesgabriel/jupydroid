@@ -1,0 +1,29 @@
+appId: com.jupydroid.app
+---
+# The demo's own environment: a project venv made the way a person makes one, by the gnu payload's
+# interpreter (`jupydroid-env create`), which also registers its kernelspec. The notebook's cells
+# then run on that interpreter, not the Space's default.
+#
+# The driver waits for the marker file, because an answer on the terminal's canvas is what
+# docs/architecture/cross-cutting.md §8.6 forbids gating on.
+#
+# TABLET ONLY: the create runs the gnu payload under the Space's proot, which only arm64 ships a
+# rootfs for (ADR-0003).
+- launchApp
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow: open-base-space.yaml
+- runFlow: open-new-terminal.yaml
+- extendedWaitUntil:
+    visible:
+      id: "terminal-input"
+    timeout: 300000
+- waitForAnimationToEnd:
+    timeout: 20000
+- tapOn:
+    id: "terminal-input"
+- inputText: "mkdir -p \"$HOME/test-123\"; jupydroid-env create test-123 > \"$HOME/10-create.txt\" 2>&1; echo create-rc=$? >> \"$HOME/10-create.txt\"; echo done > \"$HOME/00-create-done.txt\""
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 00-env-create-typed

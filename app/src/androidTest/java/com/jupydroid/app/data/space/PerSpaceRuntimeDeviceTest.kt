@@ -144,7 +144,7 @@ class PerSpaceRuntimeDeviceTest {
   /** `pylsp` started for space-1, as the port starts it, serves a session and exits cleanly. */
   @Test(timeout = 120_000)
   fun theSpacesLanguageServerServes() {
-    val process = startPylsp(spaceRuntime(context, SPACE_ONE), spaceOneDirs)
+    val process = startPylsp(spaceRuntime(context, SPACE_ONE), spaceOneDirs).process
 
     LspStdioSession(process).use { session ->
       assertTrue("no capabilities; stderr: ${session.stderr}", "\"capabilities\"" in session.initialize())

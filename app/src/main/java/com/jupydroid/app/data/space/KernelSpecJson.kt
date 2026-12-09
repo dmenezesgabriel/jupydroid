@@ -1,5 +1,6 @@
 package com.jupydroid.app.data.space
 
+import com.jupydroid.app.data.disk.kernelInterpreterOf
 import com.jupydroid.app.domain.model.KernelSpec
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -21,5 +22,6 @@ fun kernelSpecOf(name: String, spec: JsonObject): KernelSpec? {
     name = name,
     displayName = displayName,
     language = spec["language"]?.jsonPrimitive?.content.orEmpty(),
+    interpreter = kernelInterpreterOf(spec),
   )
 }

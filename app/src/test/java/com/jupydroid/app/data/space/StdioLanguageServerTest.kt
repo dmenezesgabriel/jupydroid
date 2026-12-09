@@ -444,7 +444,6 @@ class StdioLanguageServerTest {
     put("contents", markedString(language, value))
   }
 
-  /** A `hover` reply whose `contents` are the legacy list of MarkedStrings. */
   private fun markedStringListHover(vararg contents: JsonElement): JsonObject = buildJsonObject {
     put("contents", JsonArray(contents.toList()))
   }

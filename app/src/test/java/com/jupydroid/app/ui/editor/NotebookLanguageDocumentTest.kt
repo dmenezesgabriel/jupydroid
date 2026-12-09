@@ -93,15 +93,37 @@ class NotebookLanguageDocumentTest {
     assertEquals(listOf("space-1", "space-1", "space-1"), recording.spaceIds)
   }
 
+  /** The server is chosen by the kernel's interpreter, so the sync names the notebook's kernel. */
+  @Test
+  fun aSync_namesTheKernelspecTheNotebookIsBoundTo() = runTest {
+    val kernelDocument =
+      NotebookLanguageDocument(server, BASE_SPACE, kernel = { "test-123-.venv" }, notebookId = { notebookId })
+
+    kernelDocument.sync(listOf(code("c1", "x = 1")))
+
+    assertEquals(listOf<String?>("test-123-.venv"), server.changedKernels)
+  }
+
+  /** No bound kernel is no kernel named - the adapter keeps the server it would have had. */
+  @Test
+  fun aSyncWithNoBoundKernel_namesNone() = runTest {
+    document.sync(listOf(code("c1", "x = 1")))
+
+    assertEquals(listOf<String?>(null), server.changedKernels)
+  }
+
   /** The syncs the adapter would hear, recorded for the tests to assert on. */
-  private class RecordingSyncServer(private val fake: FakeLanguageServerPort = FakeLanguageServerPort()) :
+  private class RecordingSyncServer(val fake: FakeLanguageServerPort = FakeLanguageServerPort()) :
     LanguageServerPort by fake {
     data class Sync(val uri: String, val text: String)
 
+    /** The fake's own record, forwarded so a test reads the kernel each sync named. */
+    val changedKernels: List<String?> get() = fake.changedKernels
     val syncs = mutableListOf<Sync>()
     val closes = mutableListOf<String>()
 
-    override suspend fun changeDocument(space: Space, uri: String, text: String) {
+    override suspend fun changeDocument(space: Space, uri: String, text: String, kernel: String?) {
+      fake.changeDocument(space, uri, text, kernel)
       syncs += Sync(uri, text)
     }
 

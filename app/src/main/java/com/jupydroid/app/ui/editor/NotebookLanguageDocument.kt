@@ -27,10 +27,17 @@ import kotlinx.coroutines.sync.withLock
 class NotebookLanguageDocument(
   private val languageServer: LanguageServerPort,
   /**
-   * The entered Space, whose own `pylsp` holds this document - `StdioLanguageServer` runs one per
-   * Space, so every ask about this document names it too.
+   * The entered Space, whose own `pylsp` holds this document - `StdioLanguageServer` runs one
+   * server per Space and kernel, so every ask about this document names both.
    */
   val space: Space,
+  /**
+   * The kernelspec the notebook is on, read lazily: the server is chosen by the kernel's
+   * interpreter, so this is what tells the port which one. Null before a kernel is bound, when
+   * there is nothing to resolve against yet. Declared before [notebookId] so the trailing lambda
+   * every call site writes stays the notebook's name.
+   */
+  private val kernel: () -> String? = { null },
   /** The notebook's workspace name, read lazily - see `NotebookKernel`'s own provider. */
   private val notebookId: () -> String,
 ) {
@@ -55,7 +62,7 @@ class NotebookLanguageDocument(
     val document = NotebookVirtualDocument(notebookId(), cells)
     _synced.value?.takeIf { it.uri != document.uri }
       ?.let { languageServer.closeDocument(space, it.uri) }
-    languageServer.changeDocument(space, document.uri, document.text)
+    languageServer.changeDocument(space, document.uri, document.text, kernel())
     _synced.value = document
     document
   }
