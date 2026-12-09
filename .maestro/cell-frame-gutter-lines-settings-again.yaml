@@ -1,0 +1,15 @@
+appId: com.jupydroid.app
+---
+# Settings again, over the same cell, with the switch still off and nothing else touched: the state
+# the next flow's tap starts from, captured before it changes.
+- launchApp:
+    stopApp: false
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    text: "^Settings$"
+    leftOf: "Tab: gutter-lines.ipynb"
+- extendedWaitUntil:
+    visible: "Wrap code lines"
+    timeout: 10000
+- takeScreenshot: 05-settings-before-the-tap-back-on

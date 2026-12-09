@@ -1,0 +1,14 @@
+appId: com.jupydroid.app
+---
+# The same switch tapped back on, over the same cell: the state the reference frame of 2026-11-29 was
+# in, where the gutter is drawn in the field's own chain. The driver dumps this screen and reads the
+# switch out of it before the next flow returns to the cell.
+- launchApp:
+    stopApp: false
+- waitForAnimationToEnd:
+    timeout: 3000
+- extendedWaitUntil:
+    visible: "Wrap code lines"
+    timeout: 10000
+- tapOn: "Wrap code lines"
+- takeScreenshot: 06-settings-after-the-tap-back-on

@@ -35,6 +35,12 @@ import kotlin.math.abs
  * way, by nearest palette colour rather than equality, because an antialiased stroke's edge pixel is
  * a blend of the stroke and what is behind it.
  *
+ * **The dark theme is named rather than followed**, because both readings name
+ * `DarkEditorPalette`'s colours and the ink threshold a dark background carries: on a light device
+ * the composition would take `LightEditorPalette`, whose border is not the colour asserted and
+ * whose background is above `INK_LUMINANCE`, so every column would read as ink. `CellEditorBoxTest`
+ * pins the same palette assertion the same way.
+ *
  * **Only the wrapping-off branch is asserted**, and that is the branch's own history rather than a
  * gap in the test: with wrapping on the gutter is drawn inside the field's own chain
  * (`Modifier.lineNumbers`), so it shares the field's node and cannot be placed wrongly. With
@@ -53,7 +59,7 @@ class CellGutterFrameTest {
    */
   @Test
   fun theFramesLeftEdgeIsItsBorderWithTheGutterShowingAndWrappingOff() {
-    compose.setThemedContent { Cell(wrapEnabled = false) }
+    compose.setThemedContent(darkTheme = true) { Cell(wrapEnabled = false) }
 
     assertEquals(DarkEditorPalette.cellEditorBorder, nearestPaletteColourAtLeftEdge())
   }
@@ -68,7 +74,7 @@ class CellGutterFrameTest {
    */
   @Test
   fun eachNumberSitsOnItsLinesBaselineWithWrappingOff() {
-    compose.setThemedContent { Cell(wrapEnabled = false) }
+    compose.setThemedContent(darkTheme = true) { Cell(wrapEnabled = false) }
 
     val pixels = capturedPixels()
     // The frame's own edge carries a few columns at each side; they are not text and are dropped

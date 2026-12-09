@@ -1,0 +1,15 @@
+appId: com.jupydroid.app
+---
+# The Settings screen the previous flow left open, with Wrap code lines tapped once: the switch goes
+# from the default `true` to `false`, which is the branch the report's phone frame was in - the gutter
+# drawn as a sibling of the field (app/src/main/java/com/jupydroid/app/ui/editor/CodeCellField.kt,
+# `CodeCellArea`). It stops here so the driver dumps the screen the tap left behind.
+- launchApp:
+    stopApp: false
+- waitForAnimationToEnd:
+    timeout: 3000
+- extendedWaitUntil:
+    visible: "Wrap code lines"
+    timeout: 10000
+- tapOn: "Wrap code lines"
+- takeScreenshot: 03-settings-after-the-tap

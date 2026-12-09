@@ -1,0 +1,35 @@
+appId: com.jupydroid.app
+---
+# The notebook the report is shaped like - `import sys`, a blank line, `sys.executable`, and a comment
+# longer than the cell's own width - opened, with the Settings screen over it and its Wrap code lines
+# switch still at the default it ships with (`EditorSettings.codeWrapEnabled` is `true`).
+#
+# It stops on Settings because that is the screen the driver dumps and reads the switch out of
+# (`scripts/read_settings_switch.py`): the next flow taps it, and a state nobody captured before the
+# tap is a state the tap could have been claimed to produce.
+#
+# Runs no cell; landscape is two panes on SM-X216B and the driver pins it there.
+- launchApp
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow: open-base-space.yaml
+- assertVisible: "Files"
+- scrollUntilVisible:
+    element:
+      text: "gutter-lines.ipynb"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "gutter-lines.ipynb"
+- extendedWaitUntil:
+    visible: "Tab: gutter-lines.ipynb"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 01-cell-with-wrapping-still-on
+- tapOn:
+    text: "^Settings$"
+    leftOf: "Tab: gutter-lines.ipynb"
+- extendedWaitUntil:
+    visible: "Wrap code lines"
+    timeout: 10000
+- takeScreenshot: 02-settings-before-the-tap

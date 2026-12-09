@@ -1,0 +1,17 @@
+appId: com.jupydroid.app
+---
+# The cell with the wrap back on: the frame's edge and each number's baseline are the readings this
+# half has to leave untouched, and the long comment now takes two rows where it took one - the field
+# is a text row taller than the frame the wrap-off flow measured, which the driver reads from the
+# window rather than from the picture.
+- launchApp:
+    stopApp: false
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn: "Tab: gutter-lines.ipynb"
+- extendedWaitUntil:
+    visible: "Tab: gutter-lines.ipynb"
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 07-cell-with-wrapping-back-on

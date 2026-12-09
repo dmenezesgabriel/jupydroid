@@ -43,6 +43,25 @@ def capture(path: Path, *, stroke: bool, number_bottom: int, code_bottom: int) -
     image.save(path)
 
 
+def multi_line_capture(path: Path, *, code_bottoms: list[int], number_offset: int = 0) -> None:
+    """One code cell of several lines: a number and a bar of code on each, one number optionally off."""
+    image = Image.new("RGB", (200, 120), PAGE)
+    left, top, right, bottom = (40, 10, 180, 110)
+    for y in range(top, bottom):
+        for x in range(left, right):
+            image.putpixel((x, y), CELL)
+    for y in range(top, bottom):
+        image.putpixel((left - 8, y), STROKE)
+    for at, code_bottom in enumerate(code_bottoms):
+        offset = number_offset if at == 1 else 0
+        for y in range(code_bottom - 6, code_bottom + 1):
+            for x in range(left + 4, left + 9):
+                image.putpixel((x, y + offset), INK)
+            for x in range(left + 40, left + 120):
+                image.putpixel((x, y), INK)
+    image.save(path)
+
+
 class CodeEditorBoundsTest(unittest.TestCase):
     def test_the_field_is_found_by_its_accessible_name(self) -> None:
         self.assertEqual((40, 10, 180, 70), code_editor_bounds(DUMP))
@@ -103,6 +122,22 @@ class FrameReadingTest(unittest.TestCase):
 
         capture(self.path, stroke=False, number_bottom=38, code_bottom=50)
         self.assertEqual(1, main([str(self.path), self._dump()]))
+
+    def test_every_line_of_a_cell_is_read_and_they_all_agree(self) -> None:
+        multi_line_capture(self.path, code_bottoms=[30, 50, 70])
+
+        reading = read(self.path, DUMP)
+
+        self.assertEqual(3, len(reading.lines), reading)
+        self.assertEqual([], reading.faults)
+
+    def test_a_number_off_its_line_in_a_cell_of_several_is_the_line_reported(self) -> None:
+        multi_line_capture(self.path, code_bottoms=[30, 50, 70], number_offset=-9)
+
+        faults = read(self.path, DUMP).faults
+
+        self.assertEqual(1, len(faults), faults)
+        self.assertIn("share a baseline", faults[0])
 
     def test_a_capture_with_one_band_of_ink_is_refused_rather_than_called_aligned(self) -> None:
         capture(self.path, stroke=True, number_bottom=50, code_bottom=50)
