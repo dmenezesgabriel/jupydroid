@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+# Reaching for Settings again over an open document promotes the one Settings tab instead of
+# opening a second: a notebook, Settings over it, a second notebook over that, and the rail's gear
+# again - one node named "Tab: Settings", its own rows on screen, the document's cell source gone.
+# The strip keeps that tab where it first took either way, a promotion being `activateById`'s and
+# never a re-open (app/src/main/java/com/jupydroid/app/MainAreaTabs.kt, `orderedAsOpened`).
+#
+# TWO PANES: the gear is the activity rail's foot, and only a two-pane window has the rail.
+# Pinned to landscape, which is two panes on SM-X216B; every setting written is put back from what
+# it read first, on the way out.
+#
+# Runs no cell, so an emulator at >=840dp would be evidence; the tablet is where it runs.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+# shellcheck source=scripts/java-home.sh
+. "$ROOT/scripts/java-home.sh"   # maestro is a JVM tool and needs JAVA_HOME too
+# shellcheck source=scripts/maestro-run.sh
+. "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/rotation-reads.sh
+. "$ROOT/scripts/rotation-reads.sh"   # sets "adb" for the reads and the writes below
+
+OUT="$ROOT/evidence/settings-tab-promoted"
+
+# What the device is set to before anything here touches it, put back on the way out - read, never
+# remembered: the tablet is the user's own and its rotation is theirs.
+setting() { "${adb[@]}" shell settings get system "$1" | tr -d '\r'; }
+SAVED_USER_ROTATION="$(setting user_rotation)"
+SAVED_ACCELEROMETER_ROTATION="$(setting accelerometer_rotation)"
+SAVED_FONT_SCALE="$(setting font_scale)"
+restore_setting() { # restore_setting <name> <value as read>
+  case "$2" in
+    null | "") return 0 ;;
+  esac
+  "${adb[@]}" shell settings put system "$1" "$2"
+}
+restore_device() {
+  restore_setting user_rotation "$SAVED_USER_ROTATION"
+  restore_setting accelerometer_rotation "$SAVED_ACCELEROMETER_ROTATION"
+  restore_setting font_scale "$SAVED_FONT_SCALE"
+}
+trap restore_device EXIT
+
+rotate_to 1
+WIDTH_DP="$(window_width_dp)"
+if [ "$WIDTH_DP" -lt 840 ]; then
+  echo "skipped: the gear needs two panes and the window is ${WIDTH_DP}dp"
+  exit 1
+fi
+echo "=== one Settings tab over a document, at ${WIDTH_DP}dp ==="
+
+reset_notebooks
+seed_notebook "$ROOT/.maestro/fixtures/tabs-first.ipynb" "tabs-first"
+seed_notebook "$ROOT/.maestro/fixtures/tabs-second.ipynb" "tabs-second"
+
+run_flow "$ROOT/.maestro/settings-tab-promoted.yaml" "$OUT"
+
+# The window's own hierarchy into the evidence beside the frames. Two nodes named "Tab: Settings"
+# is the duplicate this driver exists for; Settings' own rows on screen, with the document's cell
+# source gone, is the promotion - `selected` is not usable here, this platform reports every tab
+# with `selected="false"`.
+"${adb[@]}" shell uiautomator dump /sdcard/settings-tab-promoted.xml >/dev/null
+"${adb[@]}" exec-out cat /sdcard/settings-tab-promoted.xml >"$OUT/window.xml"
+"${adb[@]}" shell rm -f /sdcard/settings-tab-promoted.xml
+python3 -I - "$OUT/window.xml" <<'PY' | tee "$OUT/tab-strip.txt"
+import re
+import sys
+
+xml = open(sys.argv[1], encoding="utf-8").read()
+tabs = re.findall(r'content-desc="Tab: ([^"]*)"[^>]*bounds="\[(\d+),', xml)
+order = [title for title, _ in sorted(tabs, key=lambda tab: int(tab[1]))]
+settings = [node for node in re.findall(r"<node [^>]*>", xml) if 'content-desc="Tab: Settings"' in node]
+print("strip, left to right:", ", ".join(order))
+print("Settings tabs:", len(settings))
+print("Settings' own rows drawn:", "Theme" in xml)
+print("the document beneath drawn:", "tab_marker_second" in xml)
+if len(settings) != 1:
+    sys.exit(f"expected one Settings tab, found {len(settings)} in {order}")
+if "Theme" not in xml:
+    sys.exit("expected Settings' rows on screen, and Theme is not there")
+if "tab_marker_second" in xml:
+    sys.exit("expected the document covered, and its cell source is on screen")
+PY
+echo "one Settings tab, in front of the document it was reached from"

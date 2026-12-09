@@ -1,0 +1,47 @@
+appId: com.jupydroid.app
+---
+# A `.chat` tab, whose pane is wider than the side panel's: the same request there wraps its command
+# and still offers every choice.
+#
+# In a new chat, because "Always allow" answered in part 2 holds that session's bash calls: a fresh
+# chat is a fresh agent session, and only one it has not been answered in asks again. The tab is
+# opened before the question, so the prompt this asserts is the tab's own row.
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    notVisible: ".*queued"
+    timeout: 300000
+# Part 2 left the panel on the chat it answered; the list, where a chat is started, is behind it.
+- tapOn: "All chats"
+- extendedWaitUntil:
+    visible: "New chat"
+    timeout: 10000
+- tapOn: "New chat"
+- extendedWaitUntil:
+    visible: "Ask the agent"
+    timeout: 30000
+- tapOn: "Move to tab"
+- extendedWaitUntil:
+    visible: "Tab: untitled.*"
+    timeout: 10000
+- extendedWaitUntil:
+    visible: "Ask the agent"
+    timeout: 10000
+- tapOn: "Ask the agent"
+- inputText: "Run this command with your bash tool, then answer with only its first line: ps aux 2>/dev/null | grep -i ipykernel | grep -v grep; echo --- logs ---; ls -la; echo --- tails ---; ps aux | head -3; echo --- done ---"
+- hideKeyboard
+- tapOn: "Send"
+- extendedWaitUntil:
+    visible: ".*Allow\\?"
+    timeout: 300000
+- assertVisible: "Always allow"
+- assertVisible: "Reject"
+- takeScreenshot: 05-in-a-tab-the-long-command-still-offers-every-choice
+- tapOn: "Always allow"
+- extendedWaitUntil:
+    visible: ".*- Always allow"
+    timeout: 60000
+- extendedWaitUntil:
+    notVisible: ".*Allow\\?"
+    timeout: 60000
+- takeScreenshot: 06-in-a-tab-the-chosen-option-is-named-on-its-own-line

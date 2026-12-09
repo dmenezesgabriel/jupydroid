@@ -20,6 +20,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -44,6 +45,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.jupydroid.app.RecordingClipboard
 import com.jupydroid.app.ui.setThemedContent
 import com.jupydroid.app.ui.shell.UntitledChatPanel.Companion.TIMEOUT_MILLIS
+import com.jupydroid.app.ui.textLayout
 import com.jupydroid.extensions.ai.data.fake.FakeAgentChat
 import com.jupydroid.extensions.ai.domain.AgentChat
 import com.jupydroid.extensions.ai.domain.ChatMessage
@@ -309,6 +311,55 @@ class ChatSidePanelTest {
     compose.onNodeWithText("- Allow once").assertIsDisplayed()
   }
 
+  /**
+   * A waiting call's options stay readable and pressable however long the command it asks to run: the
+   * command wraps within its block, and each of opencode's three choices keeps its label on one line
+   * and its face a finger wide at the side panel's width. A row the command fills to its end leaves
+   * each choice as wide as one character, its label drawn one letter per line down the bubble's edge -
+   * what a `bash` request for a long `ps aux … | head` drew in a Space's chat on `SM-X216B`.
+   */
+  @Test
+  fun aWaitingCallsOptionsStayOnOneLineAtThePanelsWidth() {
+    val panel = UntitledChatPanel(compose, width = SIDE_PANE)
+    panel.show(FakeAgentChat(history = listOf(callsMessage(awaiting(LONG_COMMAND)))))
+
+    assertEveryChoiceIsReadable()
+  }
+
+  /** The same request in a `.chat` tab, whose pane is wider than the command's own line: still readable. */
+  @Test
+  fun aWaitingCallsOptionsStayOnOneLineInATab() {
+    val panel = UntitledChatPanel(compose, width = TAB_PANE)
+    panel.show(FakeAgentChat(history = listOf(callsMessage(awaiting(LONG_COMMAND)))))
+
+    assertEveryChoiceIsReadable()
+  }
+
+  /** The option taken is named where it can be read: one line under the long command, not one letter per line. */
+  @Test
+  fun aChosenOptionIsNamedOnOneLineUnderALongCommand() {
+    val panel = UntitledChatPanel(compose, width = SIDE_PANE)
+    panel.show(FakeAgentChat(history = listOf(callsMessage(awaiting(LONG_COMMAND).chosenBy(ALWAYS_ALLOW)))))
+
+    val named = compose.onNodeWithText("- Always allow")
+    val drawn = named.textLayout()
+    assertEquals("'- Always allow' is drawn on ${drawn.lineCount} lines", 1, drawn.lineCount)
+  }
+
+  /**
+   * Every choice handable to the agent under "Allow?" keeps its label on one line and its face a finger
+   * wide - not the one character a command that took the row's width leaves it.
+   */
+  private fun assertEveryChoiceIsReadable() {
+    OPTION_LABELS.forEach { label ->
+      val choice = compose.onNode(hasTestTag("chat-tool-call-option") and hasText(label) and hasClickAction())
+      val drawn = choice.textLayout()
+      val face = choice.getBoundsInRoot()
+      assertEquals("'$label' is drawn on ${drawn.lineCount} lines", 1, drawn.lineCount)
+      assertTrue("'$label' is $face wide, narrower than a finger", face.right - face.left >= FINGER)
+    }
+  }
+
   /** jupyter-chat enables Stop only while a bot writes (jupyter-chat@2c224bc `stop-button.tsx`). */
   @Test
   fun stopIsNotOfferedWhileNoAgentWrites() {
@@ -414,12 +465,15 @@ class ChatSidePanelTest {
   private fun scrollRange(): ScrollAxisRange = compose.onNodeWithTag("chat-messages").fetchSemanticsNode()
     .config[SemanticsProperties.VerticalScrollAxisRange]
 
-  private fun awaiting() = ToolCall(
+  private fun awaiting(title: String = "echo probe") = ToolCall(
     id = "c1",
-    title = "echo probe",
+    title = title,
     status = ToolCallStatus.Running,
     permission = ToolCallPermission.Pending(sessionId = "s1", options = listOf(ALLOW_ONCE, ALWAYS_ALLOW, REJECT)),
   )
+
+  /** The same call once the user answered it with [option], as the server reports it afterwards. */
+  private fun ToolCall.chosenBy(option: PermissionOption) = copy(permission = ToolCallPermission.Resolved(option))
 
   private fun callsMessage(call: ToolCall) = ChatMessage(id = "t", body = "", fromMe = false, toolCalls = listOf(call))
 
@@ -485,9 +539,23 @@ class ChatSidePanelTest {
     const val CHAT_KEY_ROW = "chat_key_row"
     val SIDE_PANE = 360.dp
 
+    /** The smallest face a finger can hit. */
+    val FINGER = 48.dp
+
+    /** A `.chat` tab's pane on the tablet, wider than the panel and narrower than the window. */
+    val TAB_PANE = 900.dp
+
+    /** A command longer than either pane's line: the `bash` request a Space's chat asked about on `SM-X216B`. */
+    const val LONG_COMMAND = "ps aux 2>/dev/null | grep -i \"ipykernel\" | grep -v grep; echo \"--- logs ---\"; " +
+      "find jupyter -name \"*.log\" 2>/dev/null; ls -la runtime 2>/dev/null; " +
+      "echo \"--- server log tails ---\"; find / -name \"jupyter_server*.log\" 2>/dev/null | head"
+
     /** opencode's three, as its `bash` request was logged on the tablet. */
     val ALLOW_ONCE = PermissionOption(id = "once", name = "Allow once", rejects = false)
     val ALWAYS_ALLOW = PermissionOption(id = "always", name = "Always allow", rejects = false)
     val REJECT = PermissionOption(id = "reject", name = "Reject", rejects = true)
+
+    /** Their labels, as the buttons read them. */
+    val OPTION_LABELS = listOf(ALLOW_ONCE, ALWAYS_ALLOW, REJECT).map(PermissionOption::name)
   }
 }

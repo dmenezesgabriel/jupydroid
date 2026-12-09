@@ -2,9 +2,23 @@
 
 from __future__ import annotations
 
+import time
 import unittest
 
 from kotlin_source import comments_only, without_comments
+
+#: A unit of Kotlin holding every shape the scanner has to step over: a KDoc block, a nested block
+#: comment, a line comment, a quoted and a raw string, and an `https://` URL inside one. Repeated to a
+#: megabyte by [ScanCostTest], so its figure is a file's.
+_KOTLIN_UNIT = '''/**
+ * A KDoc block that explains why, with an `https://example.com/x` link inside it,
+ * nested /* like Kotlin allows */ and a closing line.
+ */
+internal class CellRenderer(private val label: String = "a // b") {
+    // one line of prose
+    fun render(): String = """raw ${label} // still raw""" + "tail"
+}
+'''
 
 
 class WithoutCommentsTest(unittest.TestCase):
@@ -31,6 +45,16 @@ class WithoutCommentsTest(unittest.TestCase):
         # kept a citation of a deleted document past check_doc_citations.py.
         source = 'val j = """"cat""""\n// why\n'
         self.assertEqual(['val j = """"cat""""', " " * len("// why")], without_comments(source).splitlines())
+
+    def test_a_run_of_six_quotes_is_an_empty_raw_string_and_the_fragment_after_it_is_not_its_body(self):
+        # The same rule read the other way: `""""""` is an empty raw string, so the `a"""` after it
+        # opens another that this file never closes - the `//` below is that literal's content, not
+        # prose. The property's generator drew this shape as ONE fragment and asserted its trailing
+        # comment was prose, which is why a raw string's body now forbids a triple quote.
+        source = '""""""a"""\n// \n'
+        self.assertEqual(source, without_comments(source))
+        self.assertEqual("          \n   \n", comments_only(source))
+        self.assertEqual('""""""     ', without_comments('""""""//"""'))
 
     def test_an_escaped_quote_does_not_end_the_literal(self):
         self.assertEqual('val q = "a\\"// b"', without_comments('val q = "a\\"// b"'))
@@ -98,6 +122,41 @@ class CommentsOnlyTest(unittest.TestCase):
             if kept == "\n":
                 continue  # a newline is kept by both halves on purpose, so line numbers hold
             self.assertTrue(kept == " " or dropped == " ", f"{kept!r} survived both")
+
+
+class UnterminatedTest(unittest.TestCase):
+    """A file that ends inside a comment or a literal still blanks to its own end.
+
+    Both closers are found by searching for the terminator rather than by reading on, so the case
+    where the search finds nothing is the one a rewrite can lose.
+    """
+
+    def test_a_block_comment_that_never_closes_blanks_to_the_end(self):
+        source = "val a = 1\n/* open /* nested\nval b = 2\n"
+        self.assertEqual("val a = 1\n" + " " * 17 + "\n" + " " * 9 + "\n", without_comments(source))
+
+    def test_a_literal_that_never_closes_is_left_alone(self):
+        self.assertEqual('val u = "open', without_comments('val u = "open'))
+
+
+class ScanCostTest(unittest.TestCase):
+    """Reading one megabyte of Kotlin costs what stepping by token costs, not what copying costs.
+
+    `check_doc_citations.py` runs this scanner over every `.kt` file on every commit, and both
+    functions used to copy the rest of the file at every character: 14.1 s of CPU for 1 MiB, where a
+    walk that steps over tokens pays a fraction of a second. The bound is process CPU rather than wall
+    time because the host is shared - a wall clock there measures the neighbours (AGENTS.md) - which
+    is the shape the Kotlin suite's `StreamFoldTest` bounds a runaway print with.
+    """
+
+    def test_a_megabyte_of_kotlin_is_scanned_within_two_cpu_seconds(self):
+        source = _KOTLIN_UNIT * (1048576 // len(_KOTLIN_UNIT) + 1)
+        for scanner in (without_comments, comments_only):
+            with self.subTest(scanner=scanner.__name__):
+                started = time.process_time()
+                scanner(source)
+                elapsed = time.process_time() - started
+                self.assertLess(elapsed, 2.0, f"{scanner.__name__} took {elapsed:.2f}s for {len(source)} characters")
 
 
 if __name__ == "__main__":

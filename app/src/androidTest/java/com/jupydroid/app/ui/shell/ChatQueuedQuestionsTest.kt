@@ -21,6 +21,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jupydroid.app.ui.shell.UntitledChatPanel.Companion.TIMEOUT_MILLIS
 import com.jupydroid.extensions.ai.domain.ChatMessage
 import com.jupydroid.extensions.ai.domain.ChatTranscript
+import com.jupydroid.extensions.ai.domain.PermissionOption
+import com.jupydroid.extensions.ai.domain.ToolCall
+import com.jupydroid.extensions.ai.domain.ToolCallPermission
+import com.jupydroid.extensions.ai.domain.ToolCallStatus
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -52,6 +56,33 @@ class ChatQueuedQuestionsTest {
    * Asked now, it would cut the reply short (`QuestionQueue`). It waits in a box above the input, as
    * jupyter-chat-components draws its queue (jupyter-chat-components@992c6fb `src/components/message-queue.tsx`).
    */
+  /**
+   * A question asked while a call waits on the user is kept, not sent: the agent is inside that turn
+   * until the choice is made, and the ACP client cancels it before it takes another prompt
+   * (`prompt_and_reply` in
+   * `usr/lib/python3.12/site-packages/jupyter_ai_acp_client/default_acp_client.py`, in the shipped
+   * rootfs). The queue's own pill is the sign of it waiting, so a turn held here cannot look hung.
+   */
+  @Test
+  fun aQuestionSentWhileACallWaitsOnTheUserWaitsAsAPendingRow() {
+    val waiting = ToolCall("c1", "echo probe", ToolCallStatus.Running, ToolCallPermission.Pending("s1", listOf(ALLOW)))
+    val asked = ChatTranscript(listOf(ChatMessage("t", "", fromMe = false, toolCalls = listOf(waiting))))
+    val chat = SettableAgentChat(asked)
+    panel.show(chat)
+
+    panel.send("is it working?")
+
+    compose.onNodeWithText("1 queued").assertIsDisplayed()
+    assertTrue("asked ${chat.asked} while a call waited on the user", chat.asked.isEmpty())
+
+    chat.shown.value = ChatTranscript(
+      listOf(ChatMessage("t", "", fromMe = false, toolCalls = listOf(waiting.copy(permission = answered)))),
+    )
+
+    compose.waitUntil(TIMEOUT_MILLIS) { chat.asked == listOf("is it working?") }
+    compose.onNodeWithTag("chat-queued").assertDoesNotExist()
+  }
+
   @Test
   fun aQuestionSentWhileTheAgentWritesWaitsAsAPendingRow() {
     val chat = SettableAgentChat(ChatTranscript(agentWriting = true))
@@ -210,5 +241,11 @@ class ChatQueuedQuestionsTest {
     const val REMOVE_QUEUED = "Remove from queue"
     const val EDIT_QUEUED = "Edit message"
     const val SAVE_QUEUED = "Save"
+
+    /** opencode's "Always allow", as its `bash` request offers it. */
+    val ALLOW = PermissionOption(id = "always", name = "Always allow", rejects = false)
+
+    /** The same option once it was taken: what the server reports for the call afterwards. */
+    val answered: ToolCallPermission = ToolCallPermission.Resolved(ALLOW)
   }
 }

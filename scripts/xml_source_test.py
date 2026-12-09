@@ -29,6 +29,13 @@ class XmlCommentsTest(unittest.TestCase):
         source = "<a>\n<!-- forever\n"
         self.assertEqual(["   ", "<!-- forever"], xml_comments(source).splitlines())
 
+    def test_a_comment_opener_inside_cdata_is_not_a_comment(self):
+        """A CDATA section is character data, so its `<!--` opens nothing."""
+        source = "<a><![CDATA[ <!-- not a comment --> ]]></a>\n"
+
+        self.assertNotIn("not a comment", xml_comments(source))
+        self.assertEqual(len(source), len(xml_comments(source)))
+
 
 if __name__ == "__main__":
     unittest.main()

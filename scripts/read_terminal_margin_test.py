@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from PIL import Image
+from PIL import Image, ImageDraw
 from read_terminal_margin import first_row_centre_y, last_cell_centre_x, read_terminal_margin
 
 _BACKGROUND = (25, 26, 27)  # measured off a real VS_CODE_DARK capture
@@ -41,10 +41,10 @@ class _Frame:
 
     def ruler(self, first_x: int, glyphs: int, y: int = _RULER_Y, pitch: float = _PITCH) -> None:
         """[glyphs] ink cells, [pitch] apart, a thin stroke tall, the first drawn at [first_x]."""
+        draw = ImageDraw.Draw(self.image)
         for glyph in range(glyphs):
             start = round(first_x + glyph * pitch)
-            for x in range(start, start + _GLYPH_WIDTH):
-                self.image.putpixel((x, y), _INK)
+            draw.rectangle([start, y, start + _GLYPH_WIDTH - 1, y], fill=_INK)
 
     def save(self) -> str:
         self.image.save(self.path)

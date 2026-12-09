@@ -1,11 +1,11 @@
 name: CI
 
 # The commit gate (AGENTS.md rule 7), run where the author's machine is not the only witness. The
-# job runs `pre-commit run --all-files` verbatim. A commit runs the five Gradle hooks only when it touches
+# job runs `pre-commit run --all-files` verbatim. A commit runs the Gradle gate only when it touches
 # a file Gradle reads (ADR-0151), so CI, which runs every hook over the whole tree, is the check a
-# commit that skipped them still owes. This file carries the Python and ShellCheck half; the Gradle hooks
-# are skipped by id and get a job of their own, because they take far longer and one job would report
-# nothing until they ended.
+# commit that skipped them still owes. This file carries the Python and ShellCheck half; the Gradle gate
+# is skipped by id and gets a job of its own, because it takes far longer and one job would report
+# nothing until it ended.
 #
 # Job `name:` values are what a required-check ruleset binds to, so renaming one means updating the
 # ruleset in the same commit.
@@ -51,12 +51,12 @@ jobs:
       - name: Install the locked tooling
         run: uv sync --locked
 
-      # The Gradle hooks run in gradle-gate. A hook renamed in .pre-commit-config.yaml is no
+      # The Gradle gate hook runs in gradle-gate's job. A hook renamed in .pre-commit-config.yaml is no
       # longer skipped by this list and starts running here, where there is no Gradle setup.
       # commitlint-config-tests and autopilot-typecheck need Node and `npm ci`, which this job does not set up.
       - name: Python and ShellCheck hooks
         env:
-          SKIP: ktlint-check,detekt,cpd,android-lint,unit-tests,commitlint-config-tests,autopilot-typecheck
+          SKIP: gradle-gate,commitlint-config-tests,autopilot-typecheck
         run: uv run --locked pre-commit run --all-files
 
   gradle-gate:
@@ -90,17 +90,10 @@ jobs:
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
-      # One step per hook, in the order .pre-commit-config.yaml runs them, so the log times each.
-      - name: ktlint
-        run: uv run --locked pre-commit run ktlint-check --all-files
-      - name: detekt
-        run: uv run --locked pre-commit run detekt --all-files
-      - name: copy-paste detector
-        run: uv run --locked pre-commit run cpd --all-files
-      - name: Android Lint
-        run: uv run --locked pre-commit run android-lint --all-files
-      - name: Unit tests
-        run: uv run --locked pre-commit run unit-tests --all-files
+      # One step, because the hook is one invocation (ADR-0209): `scripts/gradle-gate` adds --continue and
+      # the worker count, and every gate task is in the hook's entry.
+      - name: The Gradle gate
+        run: uv run --locked pre-commit run gradle-gate --all-files
 
       - name: Assemble the debug APK
         run: ./gradlew assembleDebug

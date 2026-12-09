@@ -119,6 +119,31 @@ class DiskWorkspaceFilesTest : WorkspaceFilesContract() {
   }
 
   /**
+   * A path through a link out of the workspace is refused by the acts that address it, so nothing
+   * outside can be deleted through one - even when the far end points back inside.
+   *
+   * The whole path canonicalised reads as a workspace file here, which is why the containment rule
+   * is about the parent chain: `workspace/escape` is `outside`, so the name has no place in this
+   * tree whatever its target happens to be. A delete that followed it unlinked `outside/precious`.
+   */
+  @Test
+  fun deletingAFileBehindALinkOutIsRefusedAndLeavesIt() = runTest {
+    val workspace = File(temp.root, "workspace").apply { mkdirs() }
+    File(workspace, "real.txt").writeText("inside")
+    val precious = File(temp.root, "outside/precious.txt")
+    val parent = precious.parentFile
+    parent?.mkdirs()
+    Files.createSymbolicLink(precious.toPath(), File("../workspace/real.txt").toPath())
+    Files.createSymbolicLink(File(workspace, "escape").toPath(), File("../outside").toPath())
+
+    val refused = runCatching { DiskWorkspaceFiles(workspace).delete("escape/precious.txt") }
+
+    assertTrue("outside/precious.txt must survive", Files.isSymbolicLink(precious.toPath()))
+    val failure = refused.exceptionOrNull()
+    assertTrue("expected a refusal, got $failure", failure is IllegalArgumentException)
+  }
+
+  /**
    * A dangling link holds its name, so a creation beside it takes the next one.
    *
    * `freeNameIn` asked `exists`, which follows the link and answers "free" for a name that is not;

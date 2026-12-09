@@ -2758,6 +2758,140 @@ scripts .maestro | xargs -0 wc -l` reads **122,549** lines across **1,948** trac
 restructuring rather than suppression, splits the four files, and consolidates the script and flow
 trees behind shared helpers once a replacement proves the same coverage.
 
+### GAP-244 — A Chat permission prompt draws "Always allow" one letter per line
+
+Reported from the published build on SM-X216B, from screenshots dated 2026-11-29. A tool call's
+permission prompt in Chat shows the command it asks to run (an OpenCode `ps aux … | head`, then a
+`python3 -c "import sklearn, matplotlib; …"`), and its "Always allow" button is drawn as a column
+one character wide down the bubble's right edge: `A l w a y s  a l l o w`. The long command text
+leaves the button no width. This happens in the side panel, where the column overlaps the command
+text, and in the `untitled1.chat` tab. Neither capture shows any other choice beside it (no allow
+once, no reject). In that tab, three prompts typed after it ("is it working?",
+"hi?", "hi") show no reply, so a turn held by a prompt the user cannot read or press looks hung. The
+repair starts with a Compose test that lays the prompt out with a long command at the panel's width
+and asserts the button keeps its label on one line.
+
+**Repaired where it was measured, and the column was not a button.** Re-read at the pixel, the panel
+capture's column starts with a hyphen on its own line: it is the option the call was *answered* with,
+`- Always allow` through `ChosenName`, drawn at the command's own 34 px line pitch and interleaved
+with the command's lines. `ToolCallRow` is a `Column` whose first child is a `Row(mark, title,
+chosenName)`, and a `Row` measures its children in order against what those before it left, so a
+command that wrapped to the row's width left the name about one character wide and it broke at every
+character - the space of "Always allow" taking a line of its own, which is the gap the report read as
+a word break. The choices were never in that `Row`: they are a `FlowRow` of their own beneath it, and
+they measured healthy on the tablet - `Allow once`, `Always allow` and `Reject` on one line each, 77,
+91 and 44 dp wide at a 427 dp panel, on two rows. What the capture shows as "no other choice" is a
+row already answered, which draws no choices at all.
+
+The repair moves the name out of the command's `Row` onto a line beneath it, where its width is the
+pane's and not what the command left. Measured: `- Always allow` drew on **14 lines** at a 360 dp
+panel under the long command and draws on **1**
+(`ChatSidePanelTest.aChosenOptionIsNamedOnOneLineUnderALongCommand`); on the tablet it reads on one
+line beneath the command, in the side panel and in a `.chat` tab. The choices' own rows were already
+right and a test now says so at both widths
+(`ChatSidePanelTest.aWaitingCallsOptionsStayOnOneLineAtThePanelsWidth`, `…InATab`).
+
+**The hung turn was a second defect, and it is fixed.** The three later prompts are messages, not
+queue pills: `QuestionQueue.due` held a question only while `agentWriting`, and an agent writes
+nothing while a permission waits, so each question was asked into the waiting turn - and
+`prompt_and_reply` cancels the pending work before it takes the next prompt
+(`usr/lib/python3.12/site-packages/jupyter_ai_acp_client/default_acp_client.py` in the shipped
+rootfs), which drops the very request on screen. `ChatTranscript.awaitingChoice` now says a call
+waits on the user and `QuestionQueue.due` holds while it does, so the question waits with its
+`N queued` pill and is asked once the choice lands.
+
+### GAP-245 — OpenCode's TUI draws broken cells in a Space's terminal
+
+Reported from the published build on SM-X216B, opencode 1.19.3, from screenshots dated 2026-11-29.
+The OpenCode tab runs `opencode` in a Space's terminal and draws it wrong in several places:
+- On the start screen, the logo's half-block glyphs break into separate grey fragments.
+- A dashed row of cells runs under the prompt box.
+- Mid-session, the footer's `ctrl+p commands` is clipped to `rl+p commands`.
+- The spinner row leaves stray cells (`…▪…`) to the left of the prompt.
+
+Other TUIs in the same terminal were not compared. The repair starts by capturing the byte stream
+(`script` or the emulator's own trace) on the screens that break, and replaying it against the
+emulator in a JVM test. That shows whether the cause is a missing escape sequence, a cell-width
+disagreement on the block and box-drawing glyphs, or a resize race.
+
+### GAP-246 — `ipython` in a project's venv dies of SIGSYS in the terminal
+
+Reported from the published build on SM-X216B, from screenshots dated 2026-11-29. In a Space's
+terminal, `source .venv/bin/activate` in `~/test-123`, then `ipython`, prints two lines and ends.
+First: `IPython dir '/home/jupydroid/.ipython' is not a writable location, using a temp
+directory`. Then: `[1] 9443 invalid system call ipython`. The kernel survives seccomp's SIGSYS by
+handling it in-process. This interpreter, started from a terminal, evidently does not, and the
+home directory's `.ipython` is not writable from it. The same capture shows the activated prompt
+as `((.venv) )`, with the venv's name wrapped twice. The repair starts by naming the refused
+syscall (`strace -f` under proot, or the SIGSYS `si_syscall`), and by reading why `~/.ipython`
+cannot be written.
+
+### GAP-247 — `pip install streamlit` in the terminal resolves nothing installable
+
+Reported from the published build on SM-X216B, from screenshots dated 2026-11-29. In a Space's
+terminal, with no venv active, `pip install streamlit` backtracks through streamlit's releases down
+to 0.8.2. It then ends with `ERROR: ResolutionImpossible`, saying no matching distributions are
+available for `aiohttp`, `enum-compat`, `futures`, `pandas`, `pillow`, `tensorflow`, `tornado` and
+`watchdog`. The terminal's interpreter is `/usr/bin/python3`, which is musl, on Alpine 3.23, while
+the kernel's is `/opt/gnu/python/bin/python3`, which is glibc 2.41 (the same session's OpenCode
+probe). A musl wheel's absence would explain some of these packages, but not `tornado` or `futures`.
+So the repair starts by reading the terminal pip's configuration (`pip config debug`, any
+`--only-binary`), and by running `scripts/read_wheel_platforms.py` over the named packages. Then it
+decides what the terminal's install should do for a package that has only a glibc wheel. This is
+related to `GAP-195` and to the pip hint `JD-141` ships, but neither covers an install that cannot
+resolve.
+
+### GAP-248 — The stop button leaves a stale kernel
+
+Reported by the user on the published build on SM-X216B, 2026-11-29, with no capture. After the stop
+button is pressed, the kernel it should have ended is still shown, or still answers, as stale. The
+report does not yet say which stop it was: the Space's Stop, the Running panel's kernel stop, or the
+notebook's interrupt. Separately, in the same session, OpenCode's reading of the server shows a
+kernel whose `execution_state` stayed `starting` until its first cell ran. The repair starts by
+reproducing the report on the tablet with each stop, reading `api/kernels` and `ps -A` before and
+after. It then checks the result against `GAP-234`'s and `GAP-238`'s stop fixes.
+
+### GAP-249 — A code cell's gutter covers the frame's top-left corner and sits half a line high
+
+Reported on the latest published build, from a phone screenshot in portrait taken on 2026-12-08.
+Every code cell has the same two faults:
+- The line-number gutter paints over the cell frame's top-left. The frame's top border starts only
+  where the code column begins, the rounded top-left corner is gone, and the left border shows
+  only from about the last line down to the bottom-left corner, which is still rounded.
+- Each line number sits about half a line above its code line, the same offset on every line
+  (`1` above `import sys`, `3` above `sys.executable`).
+
+The tablet's screenshot of 2026-11-29 shows a code cell (`import os` / `os.getc`) with all four
+corners rounded and its numbers on their lines.
+
+Repaired where it was measured, and the report's inference was wrong: this is not a regression from
+the refactors of 2026-12-01 to 2026-12-04, it is the **wrap-off branch**, which the phone's capture
+was in and the tablet's was not. With Wrap code lines off the gutter is a sibling of the field
+(`GutterOverlay`, outside the horizontal scroll so it does not scroll away with the code), and that
+sibling sat at the area's origin while the field's own background, border and inner padding were
+applied to the *field* - so the gutter's background covered the frame's left side, and its numbers
+were drawn one inner padding above the text they number. Both faults are that one cause. The frame
+moved to the area that holds both children (`CodeCellArea`,
+`app/src/main/java/com/jupydroid/app/ui/editor/CodeCellField.kt`), and the handles that belong to the
+editable node - a flow's tag, a focus observer, a scroll - moved to their own parameter. Measured on
+`SM-X216B`, 1280dp landscape at 240dpi: the cell's left edge is its border colour again and a
+number's ink shares its line's row, in both wrap modes. The sibling shape is unchanged since the
+branch shipped (`8a16b1dfc`, `e8d554b21`, 2026-09-15), so the two later refactors that touched the
+file kept a fault that was already there.
+
+### GAP-250 — Packages a `%pip` installed into a venv kernel are still squiggled as missing
+
+Reported on the latest published build, from the same phone screenshot. On a notebook whose kernel
+is a project venv (`sys.executable` → `/home/jupydroid/test1/.venv/bin/python`), the cell
+`%pip install -q pandas 'scikit…'` prints `Note: you may need to restart the kernel`. The next
+cell's `import pandas as pd`, `import sklearn as sk` and two `from sklearn… import` lines then run,
+and `sk.__version__` prints, yet all four import lines keep a yellow squiggle. The `%pip` line
+itself carries a red squiggle under `pip` and a yellow one under the rest, where `GAP-034` recorded
+that a `!pip` cell gets no diagnostic at all. The likely reading is that the Space's `pylsp`
+resolves imports against its own interpreter, not the kernel's venv. The repair starts by reading
+the squiggles' messages (the finding a tap on a squiggle shows) and `pylsp`'s
+`jedi.environment` for that notebook.
+
 ---
 
 ## 12. Glossary

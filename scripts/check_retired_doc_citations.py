@@ -27,7 +27,8 @@ RETIRED = ("docs/PLAN.md", "docs/DECISIONS.md", "docs/environment-fidelity.md")
 
 #: Naming a retired document is these files' job: two ADRs record the retirement and the rule for
 #: a retired attribution, the triage is the map of where its entries went, `docs/README.md` gives
-#: the `git show` that recovers one, and the citation gate quotes the banned forms as test data.
+#: the `git show` that recovers one, and the citation gate and its property suite quote the banned
+#: forms as test data.
 RECORDING_SITES = (
     "docs/adr/0001-split-durable-decisions-from-ephemeral-build-evidence.md",
     "docs/adr/0066-a-retired-attribution-is-deleted-not-rewritten.md",
@@ -35,6 +36,7 @@ RECORDING_SITES = (
     "docs/README.md",
     "scripts/check_doc_citations.py",
     "scripts/check_doc_citations_test.py",
+    "scripts/check_doc_citations_property_test.py",
     # This gate holds the three names in `RETIRED`, and its test asserts on each of them.
     "scripts/check_retired_doc_citations.py",
     "scripts/check_retired_doc_citations_test.py",

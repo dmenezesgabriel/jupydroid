@@ -2,9 +2,23 @@
 
 from __future__ import annotations
 
+import tracemalloc
 import unittest
 
 from script_source import hash_comments, python_prose
+
+#: A unit of Python with the two shapes a gate has to tell apart: docstrings it reads and code it does
+#: not. Repeated to a megabyte by [ProseCostTest], so the figure is a file's, not a fixture's.
+_PYTHON_UNIT = '''"""One module's docstring, which is where a script explains itself.
+
+It names a path and a reason, and it is long enough to be worth reading.
+"""
+import os  # a comment
+
+def run(value):
+    """A function docstring."""
+    return os.path.join(value, "x")  # trailing
+'''
 
 
 class HashCommentsTest(unittest.TestCase):
@@ -63,6 +77,46 @@ class PythonProseTest(unittest.TestCase):
         source = 'x = 1\n"""two\nthree"""\n'
         self.assertEqual(3, python_prose(source).count("\n"))
         self.assertIn("three", python_prose(source).splitlines()[2])
+
+    def test_a_docstring_delimiter_inside_a_quoted_string_is_not_prose(self):
+        """Python's syntax, read by Python's tokenizer: the quotes belong to the one-line string."""
+        source = 's = \'he wrote """x""" here\'\nDATA = """body"""\n'
+
+        prose = python_prose(source)
+
+        self.assertNotIn("x", prose)
+        self.assertNotIn("body", prose)
+
+    def test_a_triple_quoted_argument_to_a_call_is_not_prose(self):
+        """An operand inside brackets is code, even when the line that opened the bracket ended."""
+        source = 'text = dedent(\n    """body"""\n)\n'
+
+        self.assertNotIn("body", python_prose(source))
+
+    def test_a_file_that_ends_inside_a_string_still_keeps_its_comments(self):
+        """A file mid-edit is read for what the tokenizer could name before it stopped."""
+        self.assertIn("# why", python_prose('# why\nx = """open\n'))
+
+
+class ProseCostTest(unittest.TestCase):
+    """Reading one megabyte of Python costs bytes, not time, and that is what this bounds.
+
+    `check_doc_citations.py` runs this scanner over every script on every commit, so its cost is the
+    commit's. The spans were once a set of every character index inside a docstring - 657k ints for
+    1 MiB - and a byte count is the property that shows it: 70.5 MB at peak against 6.1 MB for sorted
+    ranges, on a figure that does not move with the host's load the way a clock does (AGENTS.md's
+    host rules), which is why this is not a timing assertion.
+    """
+
+    def test_a_megabyte_of_python_is_prosed_without_holding_its_every_index(self):
+        source = _PYTHON_UNIT * (1048576 // len(_PYTHON_UNIT) + 1)
+        tracemalloc.start()
+        try:
+            python_prose(source)
+            peak = tracemalloc.get_traced_memory()[1]
+        finally:
+            tracemalloc.stop()
+        self.assertLess(peak, 16 * 1024 * 1024, f"{peak} bytes at peak for {len(source)} characters")
 
 
 if __name__ == "__main__":

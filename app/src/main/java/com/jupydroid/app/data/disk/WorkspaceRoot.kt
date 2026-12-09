@@ -36,15 +36,33 @@ internal class WorkspaceRoot(private val rootDir: File) {
    * named even when its target is outside, which is what makes it removable; a path *through* that
    * link, and `..` in the final position, are still refused.
    *
+   * **The chain is asked first, and that order is the rule.** A parent outside the tree refuses the
+   * path whatever the whole of it canonicalises to: `outside/notes.txt` can itself be a link back to
+   * a workspace file, and a rule that resolved the whole path first read `escape/notes.txt` as
+   * contained - a delete built on it unlinked `outside/notes.txt`.
+   *
    * Serving what a path points at is [servedAt]'s question, never this one's.
    */
   fun fileAt(path: String): File {
     val named = File(rootDir, path)
-    if (isInside(named.canonicalFile)) return named
-    val parent = named.parentFile
-    val container = parent?.canonicalFile
-    require(container != null && isInside(container) && isLink(named)) { refusal(path) }
+    val canonical = named.canonicalFile
+    val container = containerOf(named, canonical)
+    require(container != null && isInside(container)) { refusal(path) }
+    require(isInside(canonical) || isLink(named)) { refusal(path) }
     return named
+  }
+
+  /**
+   * The directory [named] sits in, or the workspace itself for the workspace.
+   *
+   * A name that *is* the workspace has no parent inside the tree, so its container is itself - and
+   * that is compared canonically, because the empty path comes back spelled with a trailing
+   * separator on the device, which is the same entry.
+   */
+  private fun containerOf(named: File, canonical: File): File? {
+    if (canonical == rootDir.canonicalFile) return canonical
+    val parent = named.parentFile
+    return parent?.canonicalFile
   }
 
   /**

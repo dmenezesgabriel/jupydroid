@@ -22,7 +22,9 @@ host = [
 # and mypy type-checks scripts/ (ADR-0131). types-PyYAML because PyYAML ships no inline types; Pillow does.
 # pre-commit is the gate's runner and zizmor audits .github/workflows/: locked here so CI runs the versions a commit does.
 # python-semantic-release computes the next version from the commit subjects in release-cut.yml (no wheel is built).
+# hypothesis runs the property suites in scripts/: imported by them, never by a gate (ADR-0211).
 dev = [
+    "hypothesis>=6.170,<7",
     "mypy>=2.0,<3",
     "pre-commit>=4.6,<5",
     "python-semantic-release>=10.7,<11",
@@ -149,7 +151,10 @@ select = ["E", "F", "I", "B", "UP", "S"]
 "scripts/pull_app_logs_script_test.py" = ["S603", "S607"]
 # The test sources maestro-run.sh with `bash` beside a fake `adb`; the argv is literal.
 "scripts/reset_notebooks_script_test.py" = ["S603", "S607"]
-# The test builds a scratch git repository and runs the locked semantic-release in it; both argvs are literal.
+# The test runs this repository's own gate script and `nproc` beside a fake `gradlew-jbr`; the argv is literal.
+"scripts/gradle_gate_script_test.py" = ["S603", "S607"]
+# The test builds a scratch git repository and runs semantic-release from this process's own interpreter,
+# so S607 sees a partial executable path and S603 a non-literal one; both argv forms are this test's own.
 "scripts/release_cut_config_test.py" = ["S603", "S607"]
 "scripts/check_retired_doc_citations_test.py" = ["S607"]
 "scripts/check_evidence_citations_test.py" = ["S607"]
@@ -168,6 +173,7 @@ select = ["E", "F", "I", "B", "UP", "S"]
 "scripts/read_search_box_width.py" = ["S314"]
 "scripts/read_terminal_margin.py" = ["S314"]
 "scripts/read_touch_targets.py" = ["S314"]
+"scripts/read_settings_switch.py" = ["S314"]
 "scripts/read_text_contrast.py" = ["S314"]
 "scripts/read_touch_target_bounds.py" = ["S314"]
 "scripts/read_ui_labels.py" = ["S314"]

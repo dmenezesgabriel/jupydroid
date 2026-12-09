@@ -156,7 +156,7 @@ class BreakpointGutterTapTest {
         breakpoints = breakpoints,
         onGutterTap = onGutterTap,
         onGutterLongPress = onGutterLongPress,
-        modifier = Modifier.testTag(FIELD_TAG),
+        fieldModifier = Modifier.testTag(FIELD_TAG),
       )
     }
   }

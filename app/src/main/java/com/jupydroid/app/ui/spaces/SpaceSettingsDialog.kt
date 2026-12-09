@@ -231,8 +231,8 @@ internal fun StartupScriptField(script: TextFieldState) {
       typing = InputTransformation { },
       completionEnabled = false,
       fieldName = STARTUP_SCRIPT_NAME,
-      modifier = Modifier.fillMaxWidth()
-        .cellEditorBox(editing = focused)
+      modifier = Modifier.fillMaxWidth().cellEditorBox(editing = focused),
+      fieldModifier = Modifier
         .onFocusChanged { focused = it.isFocused }
         .semantics { testTagsAsResourceId = true }
         .testTag(STARTUP_SCRIPT_FIELD_TAG),

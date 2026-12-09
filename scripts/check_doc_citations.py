@@ -102,9 +102,11 @@ BANNED: tuple[tuple[re.Pattern[str], str], ...] = (
     # Case-insensitive, and the space is what makes it a citation rather than a filename:
     # `.maestro/gutter-wrapped-line.yaml` is a flow that exists and 20 comments name one that way,
     # while a spaced `step` plus number, and the `sub-` prefixed form, point at a plan nothing
-    # resolves any more.
+    # resolves any more. The boundary excludes `-` as well as word characters: the optional `sub-`
+    # is inside the group, so a `\b` before it let the search start one word later, where the hyphen
+    # joining the phrase is a boundary - and a token that merely contains the phrase reported it.
     (
-        re.compile(r"\b(?:sub-)?step \d+(?:\.\d+)?[a-z]?\b", re.IGNORECASE),
+        re.compile(r"(?<![\w-])(?:sub-)?step \d+(?:\.\d+)?[a-z]?\b", re.IGNORECASE),
         "a plan step code",
     ),
     (re.compile(r"\b[XU]\d[a-z]?\b"), "a retired step family (Phase X / Phase U)"),
@@ -160,6 +162,7 @@ SCANNERS: dict[str, Callable[[str], str]] = {
     ".yaml": hash_comments,
     "Dockerfile": hash_comments,
     "gradlew-jbr": hash_comments,
+    "gradle-gate": hash_comments,
     ".ipynb": notebook_code_comments,
     ".editorconfig": hash_comments,
     ".gitignore": hash_comments,
@@ -209,11 +212,38 @@ def scanner_for(suffix: str) -> Callable[[str], str] | None:
     return SCANNERS.get(suffix)
 
 
-def citations_in(
+def problems_in(
+    rel: str,
     source: str,
-    comment_scanner: Callable[[str], str] = comments_only,
-) -> list[tuple[int, str, str]]:
-    """Every banned citation in the *comments* of one file.
+    known: set[str],
+    comment_scanner: Callable[[str], str],
+) -> list[str]:
+    """Everything this gate has to say about one file, from **one** scan of it.
+
+    The gate reads every file under [SCANNED_TREES] on every commit, and both searches below work on
+    prose - so the scan that produces it belongs here, once, rather than once per search.
+
+    ```
+    problems_in("Cell.kt", "// see ADR-0002\\n", known, comments_only)   # [] - it resolves
+    ```
+
+    Args:
+        rel: the file's path as the gate reports it.
+        source: the contents of one file.
+        known: the four-digit numbers of the ADRs that exist.
+        comment_scanner: what reads that language's comments - [scanner_for] picks it.
+
+    Returns:
+        One message per problem, in file order; empty when the file is clean.
+    """
+    prose = comment_scanner(source)
+    return [f"{rel}:{line}: cites `{text}` - {why}" for line, text, why in citations_in(prose)] + [
+        f"{rel}:{line}: cites `{text}`, which has no file in docs/adr/" for line, text in unknown_adrs_in(prose, known)
+    ]
+
+
+def citations_in(prose: str) -> list[tuple[int, str, str]]:
+    """Every banned citation in the *prose* of one file.
 
     ```
     citations_in('// see ADR-0002\\n')   # [] - a citation that resolves is allowed
@@ -222,13 +252,12 @@ def citations_in(
     `CitationsInTest` holds an example of every banned shape.
 
     Args:
-        source: the contents of one source file.
-        comment_scanner: what reads that language's comments - [scanner_for] picks it.
+        prose: the file's comments, as its own scanner renders them - [scanner_for] picks it, and
+            [problems_in] is what scans once and calls this.
 
     Returns:
         `(line number, the offending text, why it is banned)`, in file order.
     """
-    prose = comment_scanner(source)
     found = [
         (prose.count("\n", 0, m.start()) + 1, m.group(0), why)
         for pattern, why in BANNED
@@ -237,12 +266,8 @@ def citations_in(
     return sorted(found, key=lambda hit: (hit[0], hit[1]))
 
 
-def unknown_adrs_in(
-    source: str,
-    known: set[str],
-    comment_scanner: Callable[[str], str] = comments_only,
-) -> list[tuple[int, str]]:
-    """Every `ADR-NNNN` a comment cites that has no file in `docs/adr/`.
+def unknown_adrs_in(prose: str, known: set[str]) -> list[tuple[int, str]]:
+    """Every `ADR-NNNN` the *prose* of one file cites that has no file in `docs/adr/`.
 
     A citation that resolves to nothing is the failure ADR-0001 exists to prevent, so the gate that
     bans the old pointers also checks the new ones.
@@ -254,14 +279,12 @@ def unknown_adrs_in(
     `UnknownAdrsTest.test_an_adr_that_does_not_exist_is_reported` shows the failing shape.
 
     Args:
-        source: the contents of one source file.
+        prose: the file's comments, as its own scanner renders them.
         known: the four-digit numbers of the ADRs that exist.
-        comment_scanner: what reads that language's comments - [scanner_for] picks it.
 
     Returns:
         `(line number, the citation)`, in file order.
     """
-    prose = comment_scanner(source)
     return [
         (prose.count("\n", 0, m.start()) + 1, m.group(0)) for m in ADR_CITED.finditer(prose) if m.group(1) not in known
     ]
@@ -373,12 +396,10 @@ def main() -> int:
             failures += 1
             continue
         source = path.read_text(encoding="utf-8", errors="replace")
-        for line, text, why in citations_in(source, scanner):
-            print(f"{rel}:{line}: cites `{text}` - {why}")
-            failures += 1
-        for line, text in unknown_adrs_in(source, adrs, scanner):
-            print(f"{rel}:{line}: cites `{text}`, which has no file in docs/adr/")
-            failures += 1
+        problems = problems_in(rel, source, adrs, scanner)
+        for problem in problems:
+            print(problem)
+        failures += len(problems)
 
     if failures:
         print(f"\n{failures} problem(s). What a comment may cite: docs/README.md.")

@@ -8,7 +8,7 @@ import tempfile
 import unittest
 
 from check_chrome_parts import frame_failures
-from PIL import Image
+from PIL import Image, ImageDraw
 
 RAIL = (0x19, 0x1A, 0x1B)
 PAGE = (0x12, 0x13, 0x14)
@@ -22,11 +22,10 @@ TESTDATA = pathlib.Path(__file__).resolve().parent / "testdata"
 
 def _painted(bands: list[tuple[int, tuple[int, int, int]]], name: str) -> str:
     image = Image.new("RGB", (sum(width for width, _ in bands), 200))
+    draw = ImageDraw.Draw(image)
     x = 0
     for width, colour in bands:
-        for column in range(x, x + width):
-            for row in range(200):
-                image.putpixel((column, row), colour)
+        draw.rectangle([x, 0, x + width - 1, 199], fill=colour)
         x += width
     path = pathlib.Path(tempfile.mkdtemp()) / name
     image.save(path)

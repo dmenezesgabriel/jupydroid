@@ -3,50 +3,86 @@ import unittest
 
 import check_gradle_hook_scope as gate
 
-PATTERN = r"^(app/|gradle/|config/|tools/grammars/|build\.gradle\.kts$|LICENSE$|scripts/gradlew-jbr$)"
+PATTERN = r"^(app/|gradle/|config/|tools/grammars/|build\.gradle\.kts$|LICENSE$|scripts/(gradle-gate|gradlew-jbr)$)"
 IDS = gate.GRADLE_HOOK_IDS
+ENTRY = "scripts/gradle-gate " + " ".join(gate.REQUIRED_TASKS)
 
 
 def config(
-    files: dict[str, str | None],
-    always_run: tuple[str, ...] = (),
-    detekt_entry: str = ":app:detektDebug :app:detektDebugUnitTest",
+    files: str | None = PATTERN,
+    always_run: bool = False,
+    entry: str = ENTRY,
 ) -> str:
-    """A `.pre-commit-config.yaml` holding one hook per id, each with the given `files` pattern."""
-    rows = []
-    for hook_id in IDS:
-        pattern = files.get(hook_id, PATTERN)
-        row = f"      - id: {hook_id}\n        language: system\n"
-        if hook_id == "detekt":
-            row += f"        entry: {detekt_entry}\n"
-        if pattern is not None:
-            row += f"        files: '{pattern}'\n"
-        if hook_id in always_run:
-            row += "        always_run: true\n"
-        rows.append(row)
-    return "repos:\n  - repo: local\n    hooks:\n" + "".join(rows)
+    """A `.pre-commit-config.yaml` holding the Gradle hook, with the given pattern and entry."""
+    row = f"      - id: {IDS[0]}\n        language: system\n        entry: {entry}\n"
+    if files is not None:
+        row += f"        files: '{files}'\n"
+    if always_run:
+        row += "        always_run: true\n"
+    return "repos:\n  - repo: local\n    hooks:\n" + row
+
+
+class RequiredTasksTest(unittest.TestCase):
+    """One hook is one entry, and an entry is easy to trim by accident."""
+
+    def test_the_list_still_names_what_a_past_defect_lost(self):
+        """`compileDebugAndroidTestKotlin` is in it because nothing else reached `src/androidTest`, and
+        `ktlintCheck` alone checked no Kotlin for months (ADR-0016)."""
+        for task in (
+            "ktlintCheck",
+            "ktlintMainSourceSetCheck",
+            ":app:detektDebugAndroidTest",
+            ":app:cpd",
+            ":app:lintDebug",
+            ":app:testDebugUnitTest",
+            ":app:compileDebugAndroidTestKotlin",
+            ":detekt-rules:test",
+            ":call-graph:test",
+        ):
+            with self.subTest(task=task):
+                self.assertIn(task, gate.REQUIRED_TASKS)
+
+    def test_a_dropped_task_is_named_with_the_task(self):
+        trimmed = ENTRY.replace(" :app:cpd", "")
+        (message,) = gate.missing_tasks(config(entry=trimmed))
+        self.assertIn(":app:cpd", message)
+
+    def test_a_sound_entry_has_none_missing(self):
+        self.assertEqual([], gate.missing_tasks(config()))
+
+    def test_an_entry_that_is_not_a_string_is_named(self):
+        (message,) = gate.missing_tasks("repos:\n  - repo: local\n    hooks:\n      - id: gradle-gate\n")
+        self.assertIn("gradle-gate", message)
 
 
 class GradleInputsPatternTest(unittest.TestCase):
-    def test_returns_the_pattern_the_five_hooks_share(self):
-        self.assertEqual(PATTERN, gate.gradle_inputs_pattern(config({})))
+    def test_returns_the_pattern_the_gradle_hook_carries(self):
+        self.assertEqual(PATTERN, gate.gradle_inputs_pattern(config()))
 
     def test_a_hook_still_marked_always_run_is_named(self):
-        with self.assertRaisesRegex(ValueError, "detekt.*always_run"):
-            gate.gradle_inputs_pattern(config({}, always_run=("detekt",)))
+        with self.assertRaisesRegex(ValueError, "gradle-gate.*always_run"):
+            gate.gradle_inputs_pattern(config(always_run=True))
 
     def test_a_hook_with_no_files_pattern_is_named(self):
-        with self.assertRaisesRegex(ValueError, "cpd.*files"):
-            gate.gradle_inputs_pattern(config({"cpd": None}))
-
-    def test_two_hooks_with_different_patterns_are_both_named(self):
-        with self.assertRaisesRegex(ValueError, r"android-lint.*ktlint-check|ktlint-check.*android-lint"):
-            gate.gradle_inputs_pattern(config({"android-lint": "^app/"}))
+        with self.assertRaisesRegex(ValueError, "gradle-gate.*files"):
+            gate.gradle_inputs_pattern(config(files=None))
 
     def test_a_missing_hook_is_named(self):
-        text = config({}).replace("id: unit-tests", "id: something-else")
-        with self.assertRaisesRegex(ValueError, "unit-tests"):
+        text = config().replace("id: gradle-gate", "id: something-else")
+        with self.assertRaisesRegex(ValueError, "gradle-gate"):
             gate.gradle_inputs_pattern(text)
+
+
+class StrayGradleHooksTest(unittest.TestCase):
+    """A second hook that starts Gradle splits the one invocation back into two clients."""
+
+    def test_a_second_hook_running_gradle_is_named(self):
+        text = config() + "      - id: extra\n        language: system\n        entry: scripts/gradlew-jbr :app:cpd\n"
+        (message,) = gate.stray_gradle_hooks(text)
+        self.assertIn("extra", message)
+
+    def test_the_repository_has_one_gradle_hook(self):
+        self.assertEqual([], gate.stray_gradle_hooks(gate.CONFIG.read_text(encoding="utf-8")))
 
 
 class UnclassifiedTest(unittest.TestCase):
@@ -96,57 +132,61 @@ class BuildReferencesTest(unittest.TestCase):
 
 
 class LightDetektTasksTest(unittest.TestCase):
-    """The detekt hook must name per-compilation tasks: anything else runs `--analysis-mode light`,
+    """The Gradle hook must name per-compilation detekt tasks: anything else runs `--analysis-mode light`,
     which drops `RequiresAnalysisApi` rules silently and never sees `src/androidTest`."""
 
     def test_per_compilation_task_names_pass(self):
         entry = (
-            "scripts/gradlew-jbr :app:detektDebug :app:detektDebugUnitTest :app:detektDebugAndroidTest"
+            "scripts/gradle-gate :app:detektDebug :app:detektDebugUnitTest :app:detektDebugAndroidTest"
             " :detekt-rules:detektMain :detekt-rules:detektTest"
         )
-        self.assertEqual([], gate.light_detekt_tasks(config({}, detekt_entry=entry)))
+        self.assertEqual([], gate.light_detekt_tasks(config(entry=entry)))
 
     def test_a_nested_module_path_passes(self):
         self.assertEqual(
             [],
-            gate.light_detekt_tasks(config({}, detekt_entry=":extensions:git:detektDebugUnitTest")),
+            gate.light_detekt_tasks(config(entry="scripts/gradle-gate :extensions:git:detektDebugUnitTest")),
         )
 
     def test_the_bare_aggregate_is_named(self):
-        (message,) = gate.light_detekt_tasks(config({}, detekt_entry="scripts/gradlew-jbr detekt"))
+        (message,) = gate.light_detekt_tasks(config(entry="scripts/gradle-gate detekt"))
         self.assertIn("detekt", message)
 
     def test_a_module_aggregate_is_named(self):
-        (message,) = gate.light_detekt_tasks(config({}, detekt_entry=":extension-api:detekt"))
+        (message,) = gate.light_detekt_tasks(config(entry="scripts/gradle-gate :extension-api:detekt"))
         self.assertIn(":extension-api:detekt", message)
 
     def test_a_source_set_task_is_named(self):
-        (message,) = gate.light_detekt_tasks(config({}, detekt_entry=":app:detektMainSourceSet"))
+        (message,) = gate.light_detekt_tasks(config(entry="scripts/gradle-gate :app:detektMainSourceSet"))
         self.assertIn(":app:detektMainSourceSet", message)
 
     def test_a_baseline_task_is_named(self):
-        (message,) = gate.light_detekt_tasks(config({}, detekt_entry=":app:detektBaselineDebug"))
+        (message,) = gate.light_detekt_tasks(config(entry="scripts/gradle-gate :app:detektBaselineDebug"))
         self.assertIn(":app:detektBaselineDebug", message)
 
     def test_non_detekt_tokens_and_flags_are_not_task_names(self):
-        entry = "scripts/gradlew-jbr --build-cache :app:detektDebug config/detekt/detekt.yml"
-        self.assertEqual([], gate.light_detekt_tasks(config({}, detekt_entry=entry)))
+        entry = "scripts/gradle-gate --build-cache :app:detektDebug config/detekt/detekt.yml"
+        self.assertEqual([], gate.light_detekt_tasks(config(entry=entry)))
 
-    def test_the_repositorys_detekt_entry_names_only_full_analysis_tasks(self):
+    def test_the_repositorys_entry_names_only_full_analysis_tasks(self):
         self.assertEqual([], gate.light_detekt_tasks(gate.CONFIG.read_text(encoding="utf-8")))
 
 
 class FindProblemsTest(unittest.TestCase):
     def test_a_sound_config_and_tree_has_no_problems(self):
-        self.assertEqual([], gate.find_problems(config({}), {"app/src/A.kt", "docs/x.md"}, {}))
+        self.assertEqual([], gate.find_problems(config(), {"app/src/A.kt", "docs/x.md"}, {}))
 
     def test_a_config_error_is_one_readable_problem_and_not_a_traceback(self):
-        (problem,) = gate.find_problems(config({}, always_run=("detekt",)), {"app/src/A.kt"}, {})
-        self.assertIn("detekt", problem)
+        (problem,) = gate.find_problems(config(always_run=True), {"app/src/A.kt"}, {})
+        self.assertIn("gradle-gate", problem)
+
+    def test_a_dropped_task_is_reported_with_the_rest(self):
+        problems = gate.find_problems(config(entry=ENTRY.replace(" :app:cpd", "")), {"app/src/A.kt"}, {})
+        self.assertTrue(any(":app:cpd" in problem for problem in problems))
 
     def test_an_unclassified_file_and_an_unmatched_reference_are_both_reported(self):
         scripts = {"build.gradle.kts": 'file("$rootDir/tools/rootfs/Dockerfile")'}
-        problems = gate.find_problems(config({}), {"app/src/A.kt", "stray.txt"}, scripts)
+        problems = gate.find_problems(config(), {"app/src/A.kt", "stray.txt"}, scripts)
         self.assertEqual(2, len(problems))
         self.assertTrue(any("stray.txt" in problem for problem in problems))
         self.assertTrue(any("tools/rootfs/Dockerfile" in problem for problem in problems))

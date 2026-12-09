@@ -1,0 +1,15 @@
+appId: com.jupydroid.app
+---
+# Back to the cell the switch was turned off for: the frame this half measures. Four numbers, one per
+# line of the cell, with the long comment on a single row because nothing wraps it here.
+- launchApp:
+    stopApp: false
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn: "Tab: gutter-lines.ipynb"
+- extendedWaitUntil:
+    visible: "Tab: gutter-lines.ipynb"
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 04-cell-with-wrapping-off

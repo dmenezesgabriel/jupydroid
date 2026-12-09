@@ -5,6 +5,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -70,7 +71,24 @@ import kotlinx.coroutines.flow.drop
 fun CodeCellField(
   state: TextFieldState,
   onSourceEdited: (String) -> Unit,
+  /**
+   * The framed area holding the gutter and the field - what `cellEditorBox` draws.
+   *
+   * The frame goes here rather than on the field because with wrapping off the gutter is a
+   * **sibling** of the field (`GutterOverlay`, outside the horizontal scroll so it does not scroll
+   * away with the code). A sibling cannot be inside a border drawn on the field: applied there, the
+   * frame's top-left is painted over by the gutter and the names start one inner padding above
+   * their lines - measured on `SM-X216B`, 49dp of missing border and 7.3dp of offset.
+   */
   modifier: Modifier = Modifier,
+  /**
+   * What belongs to the field's own node and not to the framed area: a `testTag` a flow types
+   * into, the focus observer a box's active colour reads, a scroll.
+   *
+   * Split from [modifier] for [modifier]'s reason: a tag on the area would leave `inputText` no
+   * editable node to type into, and a `FocusRequester` on the area would never take the caret.
+   */
+  fieldModifier: Modifier = Modifier,
   completionsAt: suspend (code: String, cursorOffset: Int) -> CompletionResult = NO_COMPLETIONS,
   /**
    * The "Symbol info" ask - `textDocument/hover` at the caret. Unlike [completionsAt]
@@ -204,15 +222,20 @@ fun CodeCellField(
 
   // The field's own modifier: the focus requester a definition landing asks for is hoisted out
   // of the wrap/no-wrap split, since both branches want the same one - and `symbolFlash` lands
-  // on the same `TextLayoutResult` coordinates `diagnosticSquiggles` draws in.
-  val fieldModifier = modifier.focusRequester(landingFocus).semantics { contentDescription = fieldName }
+  // on the same `TextLayoutResult` coordinates `diagnosticSquiggles` draws in. It starts from
+  // [fieldModifier] rather than from the caller's `modifier`: that one frames the area, so the
+  // field's node begins where the frame's inner padding leaves it, which is where the sibling
+  // gutter starts too - one origin for the numbers and the text they number.
+  val fieldChain = Modifier.fillMaxWidth().then(fieldModifier).focusRequester(landingFocus).semantics {
+    contentDescription = fieldName
+  }
   // Hoisted above the field rather than written in its arguments: under the box and the keyboard
   // wrapper, a `when` there put the wrap/no-wrap split and the decorator three levels down.
   val lineTapped = { line: Int -> detailLine = line }
   // The squiggle sits after `lineNumbers`: its own trailing `.padding(start = gutter)` makes this
   // `drawBehind` the innermost one, so its draw scope starts at the code's left edge - the
   // `TextLayoutResult` coordinates `drawSquiggleSpan` resolves, one-to-one.
-  val lined = fieldModifier.lineNumbers(
+  val lined = fieldChain.lineNumbers(
     state.text,
     layout,
     numberStyle,
@@ -226,7 +249,7 @@ fun CodeCellField(
   val squiggled = lined.diagnosticSquiggles(diagnostics, layout)
   val tapped = squiggled.diagnosticTaps(diagnostics, layout, onTap = lineTapped)
   val wrapped = tapped.symbolFlash(symbolFlash, layout)
-  val scrolled = fieldModifier.horizontalScroll(scroll)
+  val scrolled = fieldChain.horizontalScroll(scroll)
   val padded = scrolled.padding(start = gutter)
   val squiggledUnwrapped = padded.diagnosticSquiggles(diagnostics, layout)
   val tappedUnwrapped = squiggledUnwrapped.diagnosticTaps(diagnostics, layout, onTap = lineTapped)
@@ -265,6 +288,7 @@ fun CodeCellField(
 
   CodeCellArea(
     wrapEnabled = wrapEnabled,
+    modifier = modifier,
     gutter = {
       GutterOverlay(
         text = state.text,
@@ -317,8 +341,13 @@ fun CodeCellField(
  * keyboard wrapper and the gutter sit are this composable's decisions.
  */
 @Composable
-private fun CodeCellArea(wrapEnabled: Boolean, gutter: @Composable () -> Unit, field: @Composable () -> Unit) {
-  Box {
+private fun CodeCellArea(
+  wrapEnabled: Boolean,
+  modifier: Modifier,
+  gutter: @Composable () -> Unit,
+  field: @Composable () -> Unit,
+) {
+  Box(modifier) {
     SourceKeyboard(content = field)
     if (!wrapEnabled) gutter()
   }

@@ -273,6 +273,23 @@ class NotebookBackStackTest {
   }
 
   /**
+   * A Settings left **beneath** something stacked over it is promoted, not duplicated: the key is a
+   * `data object`, so two equal entries share one `contentKey` - one `ViewModelStore` and one
+   * `SaveableStateHolder` slot - and popping either would clear state the other still needs.
+   *
+   * This is [openLauncher]'s invariant, and it was missing here while only the top was checked: a
+   * terminal or a document opened over Settings made the next Settings tap a second entry.
+   */
+  @Test
+  fun openingSettingsStackedBeneathSomethingElsePromotesItInstead() {
+    val backStack = mutableListOf<NavKey>(Explorer(BASE_SPACE.id), Settings, Editor("nb-1"))
+
+    backStack.openSettings()
+
+    assertEquals(listOf(Explorer(BASE_SPACE.id), Editor("nb-1"), Settings), backStack)
+  }
+
+  /**
    * Settings stacks on top of an open notebook rather than replacing it - [openConsole]'s own
    * reason: visiting it should not dispose the document underneath, so Back has to return there.
    */

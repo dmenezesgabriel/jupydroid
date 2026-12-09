@@ -26,6 +26,17 @@ class CitesEvidenceDirTest(unittest.TestCase):
     def test_the_bare_directory_is_not_named(self):
         self.assertEqual([], cites_evidence_dir("`evidence/` is local (ADR-0132)"))
 
+    def test_a_word_that_merely_ends_in_the_tree_name_is_not_named(self):
+        """`myevidence/a` is one word, and the gate reported the tree's name inside it.
+
+        A false positive is the expensive direction for a gate whose message looks like a finding
+        (ADR-0212), so nothing word-like may join the tree's name on the left. A property over
+        generated prose found it; this pins the member it shrank to.
+        """
+        for text in ("myevidence/a", "0evidence/x", "v1.evidence/notes"):
+            with self.subTest(text=text):
+                self.assertEqual([], cites_evidence_dir(text))
+
     def test_a_glob_is_not_named(self):
         """A `--path-glob` over the tree and `.gitignore` patterns name no directory."""
         for glob in ("evidence/*", "evidence/**/*logcat*.txt", "evidence/…"):
