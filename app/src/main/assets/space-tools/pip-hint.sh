@@ -43,10 +43,39 @@ __jupydroid_pip_notice() { # __jupydroid_pip_notice <subcommand> <arguments...>
   printf '%s\n' "Run: $command_line" >&2
 }
 
+# Whether pip reports the terminal's Python without every package the uninstall names. A package it
+# has is a decision the person already made - an answered `n` removed nothing either - so the kernel
+# must not be asked twice; and a requirement file's list is pip's to read, never ours to guess.
+# Flags are dropped as they are walked, and `-r`/`--requirement` takes its value with it, so the
+# check needs no list of names: a list word-split into a loop would be one word in the zsh this
+# hook runs under.
+__jupydroid_pip_uninstalled_absent() { # __jupydroid_pip_uninstalled_absent <subcommand> <arguments...>
+  shift
+  __jupydroid_seen=0
+  __jupydroid_skip_next=0
+  for argument in "$@"; do
+    if [ "$__jupydroid_skip_next" = 1 ]; then
+      __jupydroid_skip_next=0
+      continue
+    fi
+    case "$argument" in
+      -r | --requirement) __jupydroid_skip_next=1 ;;
+      -*) ;;
+      *)
+        __jupydroid_seen=1
+        if command pip show "$argument" >/dev/null 2>&1; then
+          return 1
+        fi
+        ;;
+    esac
+  done
+  [ "$__jupydroid_seen" = 1 ]
+}
+
 # Completes for the kernel the verb the terminal's Python did not do: an install it could not
-# resolve (no wheel for its libc) installed nothing, and an uninstall that left the base untouched
-# removed nothing - possibly the package the first case put there. The two lines say why the
-# kernel's pip is about to speak; its own output and status are the command's.
+# resolve (no wheel for its libc) installed nothing, and an uninstall of a package the terminal's
+# Python did not have removed nothing - possibly the package the first case put there. The two
+# lines say why the kernel's pip is about to speak; its own output and status are the command's.
 __jupydroid_pip_complete() { # __jupydroid_pip_complete <subcommand> <arguments...>
   sub=$1
   shift
@@ -86,7 +115,10 @@ pip() {
     __jupydroid_pip_complete "$@"
     return $?
   fi
-  if [ "$1" = uninstall ] && [ "$before" = "$after" ]; then
+  # An uninstall that left the base untouched is completed only when pip says the terminal's Python
+  # did not have the package at all: a person who answered pip's `n` removed nothing either, and
+  # asking the kernel the same question would be a second decision nobody made.
+  if [ "$1" = uninstall ] && [ "$before" = "$after" ] && __jupydroid_pip_uninstalled_absent "$@"; then
     __jupydroid_pip_complete "$@"
     return $?
   fi

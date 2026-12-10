@@ -135,9 +135,52 @@ class PipHintShellTest {
     assertTrue(output, output.contains("rc=0"))
   }
 
+  /**
+   * A person answering `n` to pip's own prompt removed nothing either, but pip reports the package
+   * as installed: the kernel must not be asked the same question again.
+   */
+  @Test
+  fun aDeclinedUninstallOfAPackageTheTerminalHasAsksTheKernelNothing() {
+    val output = shell(
+      "pip uninstall tabulate",
+      touchSite = false,
+      extraEnvironment = mapOf("FAKE_PIP_PRESENT" to "tabulate"),
+    )
+
+    assertTrue(output, output.contains("PIP-OUT uninstall tabulate"))
+    assertFalse(output, output.contains("KERNEL-PIP"))
+    assertFalse(output, output.contains("uninstalled nothing from the terminal's Python."))
+    assertTrue(output, output.contains("rc=0"))
+  }
+
+  /** One package of several present is still a decision the person made about the list. */
+  @Test
+  fun aDeclinedUninstallWithOnePackagePresentAsksTheKernelNothing() {
+    val output = shell(
+      "pip uninstall tabulate streamlit",
+      touchSite = false,
+      extraEnvironment = mapOf("FAKE_PIP_PRESENT" to "tabulate"),
+    )
+
+    assertFalse(output, output.contains("KERNEL-PIP"))
+    assertTrue(output, output.contains("rc=0"))
+  }
+
+  /** A requirement file's list is pip's to read; the completion does not guess at it. */
+  @Test
+  fun anUninstallFromARequirementFileIsNotCompleted() {
+    val output = shell("pip uninstall -r requirements.txt", touchSite = false)
+
+    assertFalse(output, output.contains("KERNEL-PIP"))
+  }
+
   @Test
   fun anUninstallThatRemovedSomethingOnlyNamesTheKernelsCommand() {
-    val output = shell("pip uninstall tabulate", touchSite = true)
+    val output = shell(
+      "pip uninstall tabulate",
+      touchSite = true,
+      extraEnvironment = mapOf("FAKE_PIP_PRESENT" to "tabulate"),
+    )
 
     assertTrue(output, output.contains("Run: jupydroid-env pip uninstall tabulate"))
     assertFalse(output, output.contains("KERNEL-PIP"))
@@ -280,6 +323,13 @@ class PipHintShellTest {
 
   private companion object {
     const val FAKE_PIP = """#!/bin/sh
+# `show` is the question the completion asks: which packages the terminal's Python has.
+if [ "${'$'}1" = show ]; then
+  case ",${'$'}{FAKE_PIP_PRESENT:-}," in
+    *",${'$'}2,"*) echo "Name: ${'$'}2"; exit 0 ;;
+  esac
+  exit 1
+fi
 echo "PIP-OUT ${'$'}*"
 if [ "${'$'}{FAKE_PIP_TOUCH:-0}" = 1 ]; then
   : > "${'$'}SITE/package-${'$'}${'$'}"
