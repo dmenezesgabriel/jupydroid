@@ -136,17 +136,29 @@ cell's.
 - The vertical seam is not silently "fixed" by changing the terminal's line height: the type scale
   is shared with the editor (`CodeText`), and the change would move every grid's row count. It gets
   its own measurement and, if taken, its own ADR.
+- **The fixture is a pty recording, not a `script(1)` typescript**: the image ships no util-linux
+  `script` and busybox is built without the applet, so `scripts/record_terminal_stream.py` runs the
+  program on a pty of its own and tees what it wrote. It is the same stream a terminal is handed.
+- **The fixture reaches both test source sets through one Gradle resource root** rather than a copy:
+  `app/build.gradle.kts` names `scripts/testdata/` as a resources directory for `test` and
+  `androidTest`, so a JVM replay and a frame test read `/opencode-1.19.3/stream.bin` from the same
+  file. The Gradle hook's `files` pattern names that path, which is what makes it a declared input.
 
 ## Open decisions
 
-- **What the footer's two missing glyphs are.** `ctrl+p commands` shows as `rl+p commands` on
-  cells at the *normal* 14–15 px pitch, so the row itself holds 13 glyphs: either the model lost
-  the first two or OpenCode's own diff never rewrote them. T1's replay and the dump's row text
-  answer it before any fix; if it is the app's diff, the run scale still removes the drift that
-  caused it, and the demo is the proof.
+- **What the footer's two missing glyphs are.** Answered by T1's capture: opencode writes the footer
+  as four runs at explicit columns (`tab `, `agents`, `ctrl+p `, `commands`) and the emulator holds
+  all thirteen glyphs, which `OpencodeSplashReplayTest` pins. So the clipped `rl+p` in the report was
+  opencode's own diff against a screen it believed it already knew, not cells this app lost; the run
+  scale still removes the drift that could make a program's model disagree with the cells.
 - **Whether the vertical seam is joined in this item.** Measured in T2 after the scale: block ink
   1.213 em in a 1.3077 em row leaves ≈2 px. Joined only by a row-height change, which is a separate
   decision.
+- **What the seam measurement counts.** Not background columns inside the block band: the frame's
+  seam pixels are dim (`#262626`–`#444444` in the report's screenshots), never the background
+  `#0d0d0d`, so that count is 0 before *and* after. T3 measures the step between adjacent block
+  cells against the cell pitch (17.4 px against 14.8 px before), and whether a cell's ink crosses its
+  own right edge - both read off a real frame, and both different on the two sides of the fix.
 
 ## Surface
 
@@ -161,17 +173,22 @@ cell's.
 | unit tests | `app/src/test/java/com/jupydroid/app/terminal/…` for the replay (`TerminalEmulator` is pure Kotlin) |
 | instrumented tests | `app/src/androidTest/java/com/jupydroid/app/TerminalCanvasTest.kt` - a frame test over the captured stream |
 | `.maestro/` flow + `scripts/` driver | `.maestro/opencode-draws-whole-cells.yaml`, `scripts/opencode-draws-whole-cells-driver.sh`, `scripts/read_terminal_block_seams.py` (+ `_test.py`) |
+| recorder | `scripts/record_terminal_stream.py` (+ `_test.py`) - runs on the Space's own python3, seeded by the driver |
 | fixture | `scripts/testdata/opencode-1.19.3/` - the capture, its size, and how it was taken |
 
 Every port gets a `Fake…` in `data/fake/`: no port changes here.
 
 ## Tasks
 
-- [ ] T1 — capture opencode 1.19.3's byte stream on the tablet at the terminal's real size, commit
+- [x] T1 — capture opencode 1.19.3's byte stream on the tablet at the terminal's real size, commit
   it as a fixture, and pin what the rows must hold with a JVM replay through `TerminalEmulator`
-  plus a frame test over the drawn canvas. Red: the frame test on the logo's and the border's cells.
-- [ ] T2 — draw each run into the cells it was measured for (Termux's rule), in `drawRun`; measure
-  the vertical seam and record the row-height decision. Red: T1's frame test.
+  (`OpencodeSplashReplayTest`). The frame test moved to T2: a red instrumented test committed on its
+  own would leave the series broken, and T2 is where the drawing changes.
+- [ ] T2 — the frame test red first, then draw each run into the cells it was measured for (Termux's
+  rule), in `drawRun`; measure the vertical seam and record the row-height decision. The rule - run
+  boundaries split where a code point's own advance disagrees with its cells, and each run scaled
+  into the columns it was measured for - gets its own ADR, since it reverses what `GAP-092` recorded
+  (`docs/architecture.md`, section 11) and that entry is corrected when the item ships.
 - [ ] T3 — the tablet demo and the seam measurement script; screenshots and dumps of the splash and
   (if a provider answers) the chat frame, rendered and looked at.
 

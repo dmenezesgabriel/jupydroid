@@ -180,7 +180,9 @@ SCANNERS: dict[str, Callable[[str], str]] = {
 #: fixture and a run's journal is output.
 #: So are the `.txt`, `.csv` and `.chat` files a flow opens or types into the app: plain text with
 #: no comment syntax, whose content is what the screen shows.
-NO_PROSE = frozenset({".md", ".json", ".ndjson", ".jsonl", ".txt", ".csv", ".chat"})
+#: A `.bin` is a recorded byte stream a test replays - `scripts/testdata/opencode-1.19.3/stream.bin`
+#: is what a TUI wrote into a pty - so it is data, not prose, and has no comment syntax to read.
+NO_PROSE = frozenset({".md", ".json", ".ndjson", ".jsonl", ".txt", ".csv", ".chat", ".bin"})
 
 #: How many leading bytes decide whether a file is binary. Git's own rule, so the gate agrees with
 #: the tool that decides what `git diff` will show: `buffer_is_binary()` looks for a NUL byte in the

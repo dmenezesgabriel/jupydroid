@@ -236,6 +236,8 @@ class RealConfigTest(unittest.TestCase):
         self.assertEqual([], missed, "a Gradle input that would skip the hooks")
 
     def test_what_no_gradle_task_reads_skips_them(self):
+        # No `scripts/testdata/` path here: that tree is a resource root for both test source sets
+        # (`app/build.gradle.kts`), so a fixture under it *is* a Gradle input and runs the hooks.
         unread = [
             "docs/adr/0001-x.md",
             "docs/backlog.md",
@@ -243,8 +245,8 @@ class RealConfigTest(unittest.TestCase):
             "AGENTS.md",
             "README.md",
             "scripts/check_doc_citations.py",
+            "scripts/read_terminal_margin.py",
             "scripts/autopilot/run.ts",
-            "scripts/testdata/dialog-margin/delete-320dp.png",
             ".maestro/flows/x.yaml",
             ".github/workflows/ci.yml",
             ".claude/skills/tdd/SKILL.md",
