@@ -143,6 +143,16 @@ cell's.
   `app/build.gradle.kts` names `scripts/testdata/` as a resources directory for `test` and
   `androidTest`, so a JVM replay and a frame test read `/opencode-1.19.3/stream.bin` from the same
   file. The Gradle hook's `files` pattern names that path, which is what makes it a declared input.
+- **The frame test lives in its own file, not in `TerminalCanvasTest`**: what it asserts is the run
+  rule rather than the canvas's other drawing (backgrounds, cursor, grid reporting), and
+  `TerminalCanvasTest` was 392 lines against the 500-line gate. The cursor's half of the rule -
+  Termux's `invertCursorTextColor` repaint - stays there, where the cursor's own tests already are.
+- **A block-run expectation is read as a pixel span, not as a gap count**: on the tablet the seams
+  between block cells are dim antialiased pixel columns (`#262626`-`#444444`), never the background,
+  so "no background column inside the band" is 0 before and after. The test asserts the frame's own
+  facts instead: the ink begins in the cell that starts the letter (12.8 px late before the rule),
+  the blank cell between two letters is blank (it held ink at 326-333), and the border's ink stops
+  at its last cell (it reached 1203 against a cell ending at 1066).
 
 ## Open decisions
 
@@ -171,7 +181,7 @@ cell's.
 | `ui/<screen>` | `app/src/main/java/com/jupydroid/app/ui/terminal/TerminalCanvas.kt` (`drawRun`, `GlyphStyle.kt`'s text), `TerminalCellMetrics.kt` if the row height moves |
 | `di/AppContainer` | — |
 | unit tests | `app/src/test/java/com/jupydroid/app/terminal/…` for the replay (`TerminalEmulator` is pure Kotlin) |
-| instrumented tests | `app/src/androidTest/java/com/jupydroid/app/TerminalCanvasTest.kt` - a frame test over the captured stream |
+| instrumented tests | `app/src/androidTest/java/com/jupydroid/app/TerminalRunScaleTest.kt` - the frame test over the captured stream, with `OpencodeSplash.kt` replaying it at its own grid; `TerminalCanvasTest.kt` holds the cursor's half of the rule |
 | `.maestro/` flow + `scripts/` driver | `.maestro/opencode-draws-whole-cells.yaml`, `scripts/opencode-draws-whole-cells-driver.sh`, `scripts/read_terminal_block_seams.py` (+ `_test.py`) |
 | recorder | `scripts/record_terminal_stream.py` (+ `_test.py`) - runs on the Space's own python3, seeded by the driver |
 | fixture | `scripts/testdata/opencode-1.19.3/` - the capture, its size, and how it was taken |
@@ -184,7 +194,7 @@ Every port gets a `Fake…` in `data/fake/`: no port changes here.
   it as a fixture, and pin what the rows must hold with a JVM replay through `TerminalEmulator`
   (`OpencodeSplashReplayTest`). The frame test moved to T2: a red instrumented test committed on its
   own would leave the series broken, and T2 is where the drawing changes.
-- [ ] T2 — the frame test red first, then draw each run into the cells it was measured for (Termux's
+- [x] T2 — the frame test red first, then draw each run into the cells it was measured for (Termux's
   rule), in `drawRun`; measure the vertical seam and record the row-height decision. The rule - run
   boundaries split where a code point's own advance disagrees with its cells, and each run scaled
   into the columns it was measured for - gets its own ADR, since it reverses what `GAP-092` recorded

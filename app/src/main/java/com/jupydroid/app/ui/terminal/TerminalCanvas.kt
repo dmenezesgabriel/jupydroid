@@ -13,10 +13,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntSize
 import com.jupydroid.app.terminal.CellStyle
 import com.jupydroid.app.terminal.CharacterWidth
@@ -26,6 +26,7 @@ import com.jupydroid.app.terminal.TerminalGrid
 import com.jupydroid.app.terminal.TerminalRow
 import com.jupydroid.app.terminal.TerminalScreen
 import com.jupydroid.app.ui.editor.codeTextStyle
+import kotlin.math.abs
 
 /**
  * The grid [emulator] holds, drawn as batched-run glyphs on a `Canvas` - 2d,
@@ -34,6 +35,15 @@ import com.jupydroid.app.ui.editor.codeTextStyle
  * run boundary is a style change, not a character change, so equal-styled neighbours draw in one
  * [drawText] call rather than one per cell. `GlyphStyle.kt` is where a run's [CellStyle] becomes a
  * resolved colour pair and a Compose [TextStyle]; this file is layout and drawing only.
+ *
+ * **A run is drawn into the columns it was measured for, not at the grid's pitch.** The terminal's
+ * monospace family is 0.600 em a glyph and holds no block or box-drawing code point, so the platform
+ * falls back to a symbol font whose advance is 0.708 em - 17.35 px against a 14.81 px cell on the
+ * tablet. Drawn at one cell per column, each such glyph landed 2.5 px further right than the last,
+ * and a TUI's logo, its box border and its spinner came out as separated squares and a dashed row
+ * (ADR-0219). `TerminalRenderer.render` answers the same way: it splits a run where a code point's
+ * measured advance disagrees with `wcwidth`, and `drawTextRun` scales the run horizontally into its
+ * columns. [TerminalGlyphAdvances] is that measurement, held across redraws.
  *
  * The caller is responsible for forcing a fresh draw on every mutation - `TerminalPaneScreen`'s own
  * `key(state.redraw)` wrapper, since `emulator.screen.grid` is mutated in place and this composable
@@ -102,25 +112,29 @@ import com.jupydroid.app.ui.editor.codeTextStyle
  *   `[topRow, topRow + rows)` - made an explicit condition here since this file's loop bounds
  *   are a parameter now rather than always `0`.
  * @param selection what a long press selected, drawn reversed, or `null` for nothing.
+ * @param advances how wide this screen's font draws each code point, and the style it measures and
+ *   draws with - one object because a table measured at another style would scale every run by the
+ *   wrong factor. `TerminalPaneBody` holds one for the screen so the table outlives a redraw; a
+ *   caller that passes nothing gets one for this composition.
  */
 @Composable
 fun TerminalCanvas(
   emulator: TerminalEmulator,
   onGridSizeChanged: (grid: IntSize, cellPixels: Size) -> Unit = { _, _ -> },
   modifier: Modifier = Modifier,
-  textStyle: TextStyle = codeTextStyle(),
+  advances: TerminalGlyphAdvances = rememberTerminalGlyphAdvances(codeTextStyle()),
   topRow: Int = 0,
   selection: TerminalTextSelection? = null,
 ) {
-  val cell = terminalCellMetrics(textStyle)
-  val renderer = GlyphRenderer(cell, textStyle, rememberTextMeasurer(), emulator.screen.colors, selection)
+  val cell = terminalCellMetrics(advances.style)
+  val renderer = GlyphRenderer(cell, advances, emulator.screen.colors, selection)
   val screen = emulator.screen
 
   BoxWithConstraints(modifier = modifier.imePadding()) {
     val gridSize = terminalGridSize(IntSize(constraints.maxWidth, constraints.maxHeight), cell)
     LaunchedEffect(gridSize, cell) { onGridSizeChanged(gridSize, cell) }
     TerminalScreenCanvas(emulator, screen, topRow, renderer)
-    TerminalRowTexts(screen.grid, topRow, screen.rows, textStyle)
+    TerminalRowTexts(screen.grid, topRow, screen.rows, advances.style)
   }
 }
 
@@ -161,11 +175,99 @@ private fun TerminalRowTexts(grid: TerminalGrid, topRow: Int, rows: Int, textSty
 /** What every run needs to draw itself - one parameter instead of five, kept under detekt's cap. */
 private class GlyphRenderer(
   val cell: Size,
-  val style: TextStyle,
-  val measurer: TextMeasurer,
+  val advances: TerminalGlyphAdvances,
   val colors: TerminalColors,
   val selection: TerminalTextSelection?,
+) {
+  val measurer: TextMeasurer get() = advances.measurer
+  val textStyle: TextStyle get() = advances.style
+
+  fun advanceOf(codePoint: Int): Float = advances.advanceOf(codePoint)
+
+  fun fillsItsCells(codePoint: Int, cells: Int): Boolean = advances.fillsItsCells(codePoint, cells, cell.width)
+
+  /**
+   * Draws [text] into [columns] cells of the grid: at the cell pitch when the font's own advance
+   * already agrees with it, and scaled horizontally into the columns the run was measured for when
+   * it does not - `TerminalRenderer.drawTextRun`'s `canvas.scale(runWidthColumns / mes, 1.f)`, whose
+   * pivot this keeps at the run's own left edge rather than at the canvas origin.
+   *
+   * A glyph the fallback font drew at another advance is therefore drawn in the cell its column
+   * names, block art and box drawing included; ordinary text measures its own columns and takes the
+   * unscaled path, so a screen holding no such glyph is drawn exactly as it was (ADR-0219).
+   */
+  fun DrawScope.drawIntoColumns(text: String, columns: Int, measuredWidth: Float, topLeft: Offset, style: TextStyle) {
+    val drawnColumns = measuredWidth / cell.width
+    if (measuredWidth <= 0f || abs(drawnColumns - columns) <= columns * SCALE_TOLERANCE) {
+      drawText(measurer, text, topLeft, style)
+      return
+    }
+    val layout = measurer.measure(text, style, softWrap = false, maxLines = 1)
+    scale(scaleX = columns / drawnColumns, scaleY = 1f, pivot = topLeft) { drawText(layout, topLeft = topLeft) }
+  }
+}
+
+/**
+ * One glyph of a row: the code point, the columns `wcwidth` gives it, and the index into the row's
+ * chars it ends at - the combining marks a column carries included, as `RowText.findStartOfColumn`
+ * assigns them to the glyph they modify.
+ */
+private class Glyph(val codePoint: Int, val cells: Int, val endIndex: Int)
+
+/**
+ * One run of equal-styled columns whose glyphs were measured alike: where it starts and ends in both
+ * columns and chars, and how wide the font draws it - the width [drawRun] scales into its columns,
+ * `TerminalRenderer.drawTextRun`'s `mes`.
+ */
+private class Run(
+  val startColumn: Int,
+  val endColumn: Int,
+  val startIndex: Int,
+  val endIndex: Int,
+  val measuredWidth: Float,
 )
+
+/**
+ * What one row's run walk reads: the grid row, the columns it draws, and the renderer that knows how
+ * wide each glyph is. One object per row keeps the walk's helpers under detekt's parameter cap
+ * without a second way to ask the same question.
+ */
+private class RowRuns(
+  private val grid: TerminalGrid,
+  private val rowIndex: Int,
+  private val row: TerminalRow,
+  private val columns: Int,
+  private val renderer: GlyphRenderer,
+) {
+  /** The row's own chars, which a run's drawn text is a slice of. */
+  val chars: CharArray get() = row.text
+
+  fun styleAt(column: Int): CellStyle = shownStyleAt(grid, rowIndex, column, renderer.selection)
+
+  /**
+   * The run that starts at [column] in [runStyle]: it ends at the grid's edge, where the style
+   * changes, or where a glyph's own advance stops matching the columns `wcwidth` gave it - Termux's
+   * `fontWidthMismatch` boundary, which is what keeps a block from being scaled together with the
+   * spaces around it.
+   */
+  fun runAt(column: Int, index: Int, runStyle: CellStyle): Run {
+    val first = glyphAt(row.text, index, row.spaceUsed)
+    val mismatched = isMismatched(first)
+    var endColumn = column + first.cells
+    var endIndex = first.endIndex
+    var measured = renderer.advanceOf(first.codePoint)
+    while (endColumn < columns) {
+      val next = glyphAt(row.text, endIndex, row.spaceUsed)
+      if (styleAt(endColumn) != runStyle || isMismatched(next) != mismatched) break
+      measured += renderer.advanceOf(next.codePoint)
+      endColumn += next.cells
+      endIndex = next.endIndex
+    }
+    return Run(column, endColumn, index, endIndex, measured)
+  }
+
+  private fun isMismatched(glyph: Glyph): Boolean = !renderer.fillsItsCells(glyph.codePoint, glyph.cells)
+}
 
 /**
  * [rowIndex] is the external row read from [grid] (negative once scrolled back); [topRow] is
@@ -175,15 +277,15 @@ private class GlyphRenderer(
  * [rowIndex] reaches.
  */
 private fun DrawScope.drawRow(grid: TerminalGrid, rowIndex: Int, topRow: Int, columns: Int, renderer: GlyphRenderer) {
-  val row = grid.rowAt(rowIndex)
-  val drawRowIndex = rowIndex - topRow
+  val runs = RowRuns(grid, rowIndex, grid.rowAt(rowIndex), columns, renderer)
   var column = 0
+  var index = 0
   while (column < columns) {
-    val runStyle = shownStyleAt(grid, rowIndex, column, renderer.selection)
-    var end = column + 1
-    while (end < columns && shownStyleAt(grid, rowIndex, end, renderer.selection) == runStyle) end++
-    drawRun(row, drawRowIndex, column, end, runStyle, renderer)
-    column = end
+    val runStyle = runs.styleAt(column)
+    val run = runs.runAt(column, index, runStyle)
+    drawRun(runs.chars, rowIndex - topRow, run, runStyle, renderer)
+    column = run.endColumn
+    index = run.endIndex
   }
 }
 
@@ -204,22 +306,22 @@ private fun shownStyleAt(grid: TerminalGrid, row: Int, column: Int, selection: T
  * text - skipped entirely under [CellStyle.INVISIBLE], which the reference also draws nothing for.
  */
 private fun DrawScope.drawRun(
-  row: TerminalRow,
+  chars: CharArray,
   rowIndex: Int,
-  startColumn: Int,
-  endColumn: Int,
+  run: Run,
   runStyle: CellStyle,
   renderer: GlyphRenderer,
 ) {
-  val topLeft = Offset(startColumn * renderer.cell.width, rowIndex * renderer.cell.height)
+  val topLeft = Offset(run.startColumn * renderer.cell.width, rowIndex * renderer.cell.height)
   val (foreColor, backColor) = resolvedRunColors(runStyle, renderer.colors)
   if (backColor != renderer.colors.at(CellStyle.COLOR_INDEX_BACKGROUND)) {
-    val runWidth = (endColumn - startColumn) * renderer.cell.width
+    val runWidth = (run.endColumn - run.startColumn) * renderer.cell.width
     drawRect(Color(backColor), topLeft = topLeft, size = Size(runWidth, renderer.cell.height))
   }
   if (runStyle.effect and CellStyle.INVISIBLE != 0) return
-  val text = textOf(row, startColumn, endColumn)
-  drawText(renderer.measurer, text, topLeft, styleFor(renderer.style, runStyle, foreColor))
+  val text = String(chars, run.startIndex, run.endIndex - run.startIndex)
+  val drawnStyle = styleFor(renderer.textStyle, runStyle, foreColor)
+  with(renderer) { drawIntoColumns(text, run.endColumn - run.startColumn, run.measuredWidth, topLeft, drawnStyle) }
 }
 
 /**
@@ -238,13 +340,34 @@ private fun DrawScope.drawCursor(grid: TerminalGrid, row: Int, column: Int, rend
     true -> column - 1
     false -> column
   }
-  val glyphCells = CharacterWidth.at(terminalRow.text, glyphIndex)
+  val glyph = glyphAt(terminalRow.text, glyphIndex, terminalRow.spaceUsed)
   val topLeft = Offset(glyphColumn * renderer.cell.width, row * renderer.cell.height)
-  val size = Size(glyphCells * renderer.cell.width, renderer.cell.height)
+  val size = Size(glyph.cells * renderer.cell.width, renderer.cell.height)
   drawRect(Color(renderer.colors.at(CellStyle.COLOR_INDEX_CURSOR)), topLeft = topLeft, size = size)
   val runStyle = grid.styleAt(row, column)
-  val text = textOf(terminalRow, glyphColumn, glyphColumn + glyphCells)
+  val text = String(terminalRow.text, glyphIndex, glyph.endIndex - glyphIndex)
   if (text.isBlank() || runStyle.effect and CellStyle.INVISIBLE != 0) return
   val ink = resolvedRunColors(runStyle, renderer.colors).second
-  drawText(renderer.measurer, text, topLeft, styleFor(renderer.style, runStyle, ink))
+  val drawnStyle = styleFor(renderer.textStyle, runStyle, ink)
+  with(renderer) { drawIntoColumns(text, glyph.cells, advanceOf(glyph.codePoint), topLeft, drawnStyle) }
 }
+
+/**
+ * The glyph that starts at [index]: its code point, the columns `wcwidth` gives it, and the index it
+ * ends at with the combining marks that column carries - `RowText.findStartOfColumn`'s own
+ * assignment of them. A row whose chars run out is blank to the grid's last column, which is what
+ * `RowText`'s own trailing blanks are.
+ */
+private fun glyphAt(chars: CharArray, index: Int, used: Int): Glyph {
+  if (index >= used) return Glyph(SPACE_CODE_POINT, 1, index + 1)
+  val codePoint = Character.codePointAt(chars, index)
+  var end = index + Character.charCount(codePoint)
+  while (end < used && CharacterWidth.at(chars, end) == 0) end += Character.charCount(Character.codePointAt(chars, end))
+  return Glyph(codePoint, CharacterWidth.of(codePoint).coerceAtLeast(1), end)
+}
+
+/** The blank a row draws past its own chars. */
+private const val SPACE_CODE_POINT = 0x20
+
+/** How far a run's drawn width may differ from its own columns before it is scaled into them. */
+private const val SCALE_TOLERANCE = 0.01f

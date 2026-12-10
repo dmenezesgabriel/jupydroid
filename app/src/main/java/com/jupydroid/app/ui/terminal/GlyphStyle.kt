@@ -10,19 +10,13 @@ import com.jupydroid.app.terminal.TerminalColors
 import com.jupydroid.app.terminal.TerminalRow
 
 /**
- * What one [CellStyle] becomes for Compose to draw: a resolved colour pair, a [TextStyle] and the
- * text a run of columns holds - split out of `TerminalCanvas.kt` on detekt's own `TooManyFunctions`
- * cap, and a real seam besides: this is style resolution, `TerminalCanvas.kt` is layout and drawing.
+ * What one [CellStyle] becomes for Compose to draw: a resolved colour pair and a [TextStyle] - split
+ * out of `TerminalCanvas.kt` on detekt's own `TooManyFunctions` cap, and a real seam besides: this is
+ * style resolution, `TerminalCanvas.kt` is layout and drawing.
  *
  * Mirrors `TerminalRenderer.drawTextRun` (termux-app `3df69d1d`, Apache 2.0 - see `TerminalGrid`'s
  * own citation).
  */
-internal fun textOf(row: TerminalRow, startColumn: Int, endColumn: Int): String {
-  val start = row.findStartOfColumn(startColumn)
-  val end = row.findStartOfColumn(endColumn)
-  return String(row.text, start, end - start)
-}
-
 internal fun textOfRow(row: TerminalRow): String = String(row.text, 0, row.spaceUsed).trimEnd()
 
 /** Weight, slant and decoration from [runStyle]'s effect bits - `TerminalRenderer.drawTextRun`'s own mapping. */
