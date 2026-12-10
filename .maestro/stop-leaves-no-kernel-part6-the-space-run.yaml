@@ -1,0 +1,30 @@
+appId: com.jupydroid.app
+---
+# Part 6a: the Space's Stop, measured from a kernel that is up. A cell starts it first - part 5
+# left no kernel at all - and the driver reads `GET api/kernels` and `ps` before part 6b goes home
+# and stops the Space, so the stop has a state to have ended.
+- launchApp:
+    stopApp: false
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn: "Files"
+- tapOn: "reports"
+- scrollUntilVisible:
+    element:
+      text: "Long Run.ipynb"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Long Run.ipynb"
+- extendedWaitUntil:
+    visible: "Run cell"
+    timeout: 30000
+- tapOn:
+    text: "Run cell"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      text: "(?s).*tick [0-9]+.*"
+      childOf:
+        text: "Cell output"
+    timeout: 120000
+- takeScreenshot: 09-the-running-cell-before-the-space-stop

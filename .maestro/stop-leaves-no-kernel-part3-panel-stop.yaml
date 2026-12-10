@@ -1,29 +1,17 @@
 appId: com.jupydroid.app
 ---
-# Part 3: the Running panel's own kernel stop - `running:kernel-shut-down`, one
+# Part 3b: the Running panel's own kernel stop - `running:kernel-shut-down`, one
 # `DELETE api/sessions/<id>` from the row's ✕, with the notebook open beside it.
 #
-# The session this stops is a fresh one: part 2 ended the first, and the spare was retired when
-# part 1's session could not bind it, so nothing is waiting to take its place.
+# It runs on the session part 3a started and the driver read; `stopApp: false` is the test, since a
+# force-stop would take the server, and every kernel with it, out of the run.
 - launchApp:
     stopApp: false
 - waitForAnimationToEnd:
     timeout: 5000
-- assertVisible: "42"
-- assertVisible: "No Kernel"
-- tapOn:
-    text: "Run cell"
-    index: 0
-# The indicator leaves No Kernel when the session connects; a new kernel's first count is 1, so
-# the count cannot tell this run from the first one.
-- extendedWaitUntil:
-    notVisible: "No Kernel"
-    timeout: 120000
-- tapOn: "Sessions and Tabs"
 - extendedWaitUntil:
     visible: "Open kernel session: Real Kernel.ipynb"
     timeout: 15000
-- takeScreenshot: 05-the-session-before-the-panel-stop
 - tapOn: "Shut Down Kernel: Real Kernel.ipynb"
 - extendedWaitUntil:
     notVisible: "Open kernel session: Real Kernel.ipynb"

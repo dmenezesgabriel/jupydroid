@@ -1,0 +1,28 @@
+appId: com.jupydroid.app
+---
+# Part 8: a kernel the Close and Shut Down below ends, up first - the fourth stop, and the third
+# the ⋮ menu offers. Part 7 left a fresh server with its spare and no session; this folder
+# document cannot bind that spare (it runs at the workspace root, ADR-0080), so the run starts a
+# kernel of its own and leaves the spare retired.
+#
+# The driver reads `GET api/kernels` and `ps` between this part and part 9.
+- launchApp:
+    stopApp: false
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn: "Files"
+- tapOn: "reports"
+- extendedWaitUntil:
+    visible: "Real Kernel.ipynb"
+    timeout: 10000
+- tapOn: "Real Kernel.ipynb"
+- extendedWaitUntil:
+    visible: "Run cell"
+    timeout: 30000
+- tapOn:
+    text: "Run cell"
+    index: 0
+- extendedWaitUntil:
+    visible: "42"
+    timeout: 120000
+- takeScreenshot: 12-the-fresh-spaces-kernel-ran

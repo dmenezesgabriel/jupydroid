@@ -89,8 +89,8 @@ require_sessions() { # require_sessions <want> <label>
   body="$(sessions_json)"
   printf '%s\n' "$body" >"$EVIDENCE/sessions-$label.json"
   count="$(printf '%s' "$body" | python3 -c 'import json,sys; print(len(json.load(sys.stdin)))')"
-  [ "$count" = "$want" ] || { echo "sessions after $label: $count, expected $want" >&2; return 1; }
-  echo "sessions after $label: $count"
+  [ "$count" = "$want" ] || { echo "sessions at $label: $count, expected $want" >&2; return 1; }
+  echo "sessions at $label: $count"
 }
 
 require_kernels() { # require_kernels <want> <label>
@@ -99,11 +99,32 @@ require_kernels() { # require_kernels <want> <label>
   printf '%s\n' "$body" >"$EVIDENCE/kernels-$label.json"
   count="$(printf '%s' "$body" | python3 -c 'import json,sys; print(len(json.load(sys.stdin)))')"
   [ "$count" = "$want" ] || {
-    echo "kernels after $label: $count, expected $want - see $EVIDENCE/kernels-$label.json" >&2
+    echo "kernels at $label: $count, expected $want - see $EVIDENCE/kernels-$label.json" >&2
     cat "$EVIDENCE/kernels-$label.json" >&2
     return 1
   }
-  echo "kernels after $label: $count"
+  echo "kernels at $label: $count"
+}
+
+# The spare is a `POST api/kernels` the server makes as it connects, so it lands a moment after the
+# screen that follows the connect: this waits for the count a fresh server should list instead of
+# reading once and racing the start.
+await_kernels() { # await_kernels <want> <label>
+  local want="$1" label="$2" tries=0 body="" count=""
+  while [ "$tries" -lt 15 ]; do
+    body="$(kernels_json)"
+    count="$(printf '%s' "$body" | python3 -c 'import json,sys; print(len(json.load(sys.stdin)))' 2>/dev/null || true)"
+    [ "$count" = "$want" ] && break
+    tries=$((tries + 1))
+    sleep 2
+  done
+  printf '%s\n' "$body" >"$EVIDENCE/kernels-$label.json"
+  [ "$count" = "$want" ] || {
+    echo "kernels at $label: ${count:-unreadable}, expected $want - see $EVIDENCE/kernels-$label.json" >&2
+    cat "$EVIDENCE/kernels-$label.json" >&2
+    return 1
+  }
+  echo "kernels at $label: $count"
 }
 
 require_no_kernel_process() { # require_no_kernel_process <label>
@@ -184,6 +205,13 @@ require_sessions 0 "notebook-stop" || exit 1
 require_kernels 0 "notebook-stop" || exit 1
 require_no_kernel_process "notebook-stop" || exit 1
 
+# --- the Running panel's stop, with the kernel it ends read first -------------------------------
+run_part part3-the-kernel-runs part3-the-kernel-runs
+require_same_app || exit 1
+require_sessions 1 "panel-stop-before" || exit 1
+require_kernels 1 "panel-stop-before" || exit 1
+kernel_pids >"$EVIDENCE/ps-panel-stop-before.txt"
+
 run_part part3-panel-stop part3-panel-stop
 require_same_app || exit 1
 require_sessions 0 "panel-stop" || exit 1
@@ -203,15 +231,39 @@ require_sessions 0 "notebook-stop-after-interrupt" || exit 1
 require_kernels 0 "notebook-stop-after-interrupt" || exit 1
 require_no_kernel_process "notebook-stop-after-interrupt" || exit 1
 
+# --- the Space's Stop, with the kernel it ends read first ---------------------------------------
+run_part part6-the-space-run part6-the-space-run
+require_same_app || exit 1
+require_sessions 1 "space-stop-before" || exit 1
+require_kernels 1 "space-stop-before" || exit 1
+kernel_pids >"$EVIDENCE/ps-space-stop-before.txt"
+
 run_part part6-space-stop part6-space-stop
 require_same_app || exit 1
 require_no_server "space-stop" || exit 1
 require_no_kernel_process "space-stop" || exit 1
 
+# --- a fresh server, before any notebook has asked it for a kernel ------------------------------
+# A stop took the server away and Run started another, so this is what a person's Run really lists:
+# one kernel the app pre-started (ADR-0080) and no session, since the Running panel lists sessions.
 run_part part7-fresh-run part7-fresh-run
 require_same_app || exit 1
-require_sessions 1 "fresh-space" || exit 1
-require_kernels 1 "fresh-space" || exit 1
+require_sessions 0 "fresh-space-before-a-notebook" || exit 1
+await_kernels 1 "fresh-space-before-a-notebook" || exit 1
+kernel_pids >"$EVIDENCE/ps-fresh-space-before-a-notebook.txt"
+
+# --- the menu's close-and-shut-down, with its kernel read first ---------------------------------
+run_part part8-the-kernel-runs part8-the-kernel-runs
+require_same_app || exit 1
+require_sessions 1 "close-and-shut-down-before" || exit 1
+require_kernels 1 "close-and-shut-down-before" || exit 1
+kernel_pids >"$EVIDENCE/ps-close-and-shut-down-before.txt"
+
+run_part part9-close-and-shut-down part9-close-and-shut-down
+require_same_app || exit 1
+require_sessions 0 "close-and-shut-down" || exit 1
+require_kernels 0 "close-and-shut-down" || exit 1
+require_no_kernel_process "close-and-shut-down" || exit 1
 
 "${DEVICE_ADB[@]}" shell "run-as $APP cat $RUN_DIR/jupyter_server.log" >"$EVIDENCE/jupyter_server.log" 2>/dev/null || true
 
@@ -220,6 +272,7 @@ require_kernels 1 "fresh-space" || exit 1
 
 echo
 echo "a stop leaves no kernel behind:"
-echo "  the notebook's stop, the Running panel's stop and the Space's Stop each ended their kernel;"
-echo "  the interrupt kept its kernel, still answering; a folder notebook retired the spare."
+echo "  the notebook's stop, the Running panel's stop, the Space's Stop and Close and Shut Down each"
+echo "  ended a kernel that was listed and running before them; the interrupt kept its kernel, still"
+echo "  answering; a fresh server lists the one kernel it pre-started and no session."
 echo "Evidence: $EVIDENCE"
