@@ -16,8 +16,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
 import com.jupydroid.app.ShownPanel
 import com.jupydroid.app.railOrder
@@ -94,7 +96,13 @@ fun SidePanelRail(
       onClick = onOpenSettings,
       icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
       label = null,
-      modifier = Modifier.semantics { contentDescription = OPEN_SETTINGS }.focusRing(),
+      modifier = Modifier
+        .semantics {
+          contentDescription = OPEN_SETTINGS
+          testTagsAsResourceId = true
+        }
+        .testTag(SETTINGS_ENTRY_TAG)
+        .focusRing(),
     )
   }
 }
@@ -104,6 +112,17 @@ fun SidePanelRail(
  * reader and a Maestro flow address Settings the same way at either width.
  */
 const val OPEN_SETTINGS = "Settings"
+
+/**
+ * The resource-id the app's own Settings entry answers to at either width, as
+ * `testTagsAsResourceId` publishes it to the platform. **A flow taps this, never the bare name.**
+ *
+ * The name alone is ambiguous on the tablet: `tapOn: "Settings"` has opened Android's own Settings
+ * app twice - once from the launcher's icon while it held the foreground under a flow, once from
+ * the taskbar's. A resource-id is namespaced per app, so no other window can answer to this one,
+ * and the `.maestro/open-settings.yaml` sub-flow is its single reach point.
+ */
+const val SETTINGS_ENTRY_TAG = "app-settings"
 
 /**
  * The panel region: every destination in `railOrder`, then the launcher's `+` - scrolled inside the
