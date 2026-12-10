@@ -1,0 +1,17 @@
+appId: com.jupydroid.app
+---
+# Types one line into the terminal on screen and presses Enter - a command, or the answer to a
+# prompt the command is about to draw. Not a flow: `LINE` is the driver's, so the same four steps
+# send `pip uninstall streamlit` and then the `y` it waits for.
+#
+# A line typed before pip asks is not lost: the terminal's pty buffers it, and pip reads stdin when
+# it prompts. The driver still frames the prompt first, because the frame is the evidence.
+#
+# A cell flow in between relaunches the app and leaves its document on the floating area, so the
+# terminal the previous line went to is no longer on screen: this fragment opens one again.
+- runFlow: open-terminal-if-needed.yaml
+- tapOn:
+    id: "terminal-input"
+- inputText: "${LINE}"
+- pressKey: Enter
+- hideKeyboard

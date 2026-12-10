@@ -203,6 +203,21 @@ class PipHintShellTest {
     assertFalse(output, output.contains("KERNEL-PIP"))
   }
 
+  /**
+   * A project environment is entered by the shell hook, which sets its own variable rather than
+   * VIRTUAL_ENV, so a failed install inside it is the project's business and is not completed.
+   */
+  @Test
+  fun aProjectEnvironmentCompletesNothing() {
+    val output = shell(
+      "pip install streamlit",
+      touchSite = false,
+      extraEnvironment = mapOf("FAKE_PIP_EXIT" to "1", "__jupydroid_project_environment" to "/root/project/.venv"),
+    )
+
+    assertFalse(output, output.contains("KERNEL-PIP"))
+  }
+
   private fun shell(command: String, touchSite: Boolean, extraEnvironment: Map<String, String> = emptyMap()): String {
     val fakeBin = fakePip()
     val body = "exec 2>&1; . \"${asset.path}\"; $command; echo rc=\$?"
