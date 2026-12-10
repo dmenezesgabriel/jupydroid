@@ -2814,6 +2814,27 @@ Other TUIs in the same terminal were not compared. The repair starts by capturin
 emulator in a JVM test. That shows whether the cause is a missing escape sequence, a cell-width
 disagreement on the block and box-drawing glyphs, or a resize race.
 
+**Repaired.** The cause was the drawing rule, not the program. The terminal draws every run at the
+grid's cell pitch - 14.81 px on `SM-X216B` - while the font family that supplies `U+2588` and its
+neighbours holds none of them, so Android falls back to a face whose advance is 0.708 em, 17.35 px.
+Each such glyph therefore landed 2.5 px further right than the one before it, and a 38-column logo
+ended six cells from where the grid put it: the letters overlapped and the box's border drew one
+17.35 px dash per cell, running on past the box. `TerminalCanvas.drawRow` now ends a run where a
+code point's advance disagrees with its columns, and `drawIntoColumns` scales it into the columns it
+occupies ([ADR-0219](adr/0219-a-runs-glyphs-are-scaled-into-the-cells-they-were-measured-for.md));
+ordinary text measures its own columns and takes the unscaled path, so a screen with no such glyph
+is drawn exactly as before. The footer's clipped `rl+p` was opencode's own diff, not cells this app
+lost: it writes the footer as four runs at explicit columns, the emulator holds all thirteen glyphs
+of `ctrl+p commands` (`OpencodeSplashReplayTest`), and the drift that could make a program's model
+disagree with the cells is what the scale removes. Measured on the tablet by
+`scripts/opencode-splash-cells-driver.sh` over `scripts/read_terminal_block_seams.py`: on the fixed
+splash adjacent block cells step 15 px - the pitch the terminal drew with a calibration line in the
+same run - with 0 runs wider than their cells, where the pre-fix capture of the same splash reads
+17 px against that pitch with 15 crossing runs. What remains is recorded rather than claimed fixed
+(ADR-0219): a ~1 px antialiased seam between adjacent blocks, from ink ~8 % narrower than the
+fallback's advance, and a **2 px** seam between stacked block rows, which is the row height shared
+with the editor's code lines - `JD-160` owns that decision.
+
 ### GAP-246 — `ipython` in a project's venv dies of SIGSYS in the terminal
 
 Reported from the published build on SM-X216B, from screenshots dated 2026-11-29. In a Space's
