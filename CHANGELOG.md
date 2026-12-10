@@ -2,6 +2,26 @@
 
 <!-- version list -->
 
+## v0.12.2 (2026-12-10)
+
+### Bug Fixes
+
+- **editor**: A notebook's language server speaks for its kernel
+  ([`fba0915`](https://github.com/dmenezesgabriel/jupydroid/commit/fba09153003b2c18b13edcb64717cfe006641bbd))
+
+- **space**: A stop leaves no kernel behind
+  ([`0caede4`](https://github.com/dmenezesgabriel/jupydroid/commit/0caede4dd386b57a764b05b8ed3f2cce5e8f0f1a))
+
+- **terminal**: A TUI's block and box glyphs are drawn in their own cells
+  ([`d00d9d1`](https://github.com/dmenezesgabriel/jupydroid/commit/d00d9d1c6ba352a0a356af8dbd33e538db49b70a))
+
+- **terminal**: An activated environment answers ipython through its wrappers
+  ([`5487bb0`](https://github.com/dmenezesgabriel/jupydroid/commit/5487bb0ce757d3cd1fc96f739268a3d19ebaad82))
+
+- **terminal**: An environment made before the update repairs itself when entered
+  ([`7bcbcba`](https://github.com/dmenezesgabriel/jupydroid/commit/7bcbcbaf6ed6547fe1b75e4cb7bb4742451cb2be))
+
+
 ## v0.12.1 (2026-12-09)
 
 ### Bug Fixes
