@@ -148,6 +148,37 @@ class JupydroidEnvSyncTest {
     assertTrue(path, path.startsWith("${venv.path}/.jupydroid/bin:"))
   }
 
+  /**
+   * An environment made by an APK that predates the activation rewrite: its mirror is newer than
+   * its own `bin` (the old sync ran after pip), so the timestamps alone answer "current" while
+   * `activate` is still CPython's own - and `ipython` resolves to the raw console script the
+   * seccomp trap kills. The rewrite is part of what makes an environment current, so the helper
+   * must ask for the sync the timestamps cannot see.
+   */
+  @Test
+  fun needsSync_anEnvironmentWhoseActivationPredatesTheRewriteNeedsOne() {
+    val venv = gnuVenv()
+    assertEquals(0, sync(venv).exit)
+    File(venv, "bin/activate").writeText(cpython312Activate(venv))
+
+    assertTrue("expected the raw activation to need a sync", needsSync(venv))
+  }
+
+  /** The mirror's absence is the same answer: the first entry into a project syncs. */
+  @Test
+  fun needsSync_anEnvironmentWithNoMirrorNeedsOne() {
+    assertTrue(needsSync(gnuVenv()))
+  }
+
+  /** A synced environment needs nothing, so a `cd` into it pays for no sync at all. */
+  @Test
+  fun needsSync_aSyncedEnvironmentNeedsNone() {
+    val venv = gnuVenv()
+    assertEquals(0, sync(venv).exit)
+
+    assertFalse("expected a synced environment to be current", needsSync(venv))
+  }
+
   /** A gnu environment on the host: `pyvenv.cfg` names the payload, `bin/` holds a pip and an activate. */
   private fun gnuVenv(): File {
     val venv = File(tempFolder.root, "hello/.venv").apply { mkdirs() }
@@ -207,8 +238,17 @@ class JupydroidEnvSyncTest {
 
   private data class Run(val exit: Int, val output: String)
 
-  private fun sync(venv: File): Run {
-    val builder = ProcessBuilder("sh", script.path, "sync", venv.path)
+  private fun sync(venv: File): Run = run("sync", venv)
+
+  /** `needs-sync` answers by exit code alone: 0 needs a sync, 1 is current, anything else is a fault. */
+  private fun needsSync(venv: File): Boolean {
+    val run = run("needs-sync", venv)
+    assertTrue("expected 0 or 1 from needs-sync, got ${run.exit}:\n${run.output}", run.exit in 0..1)
+    return run.exit == 0
+  }
+
+  private fun run(verb: String, venv: File): Run {
+    val builder = ProcessBuilder("sh", script.path, verb, venv.path)
     builder.redirectErrorStream(true)
     val process = builder.start()
     val stream = process.inputStream

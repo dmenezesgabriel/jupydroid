@@ -1,0 +1,36 @@
+appId: com.jupydroid.app
+---
+# Part 1 of scripts/environment-repairs-after-update-driver.sh: an environment made **the old
+# way**, by the build that predates the activation rewrite (0caede4dd). `jupydroid-env create`
+# makes `~/test-123/.venv`; the `cd` hook puts its mirror on PATH, and `pip install ipython` goes
+# through the mirror's own wrapper, which syncs *after* pip - so the mirror is the newest thing in
+# the environment and the environment's `activate` is still CPython's own. That is the state
+# GAP-246 was reported on, and the state the first `cd` after an update has to repair.
+#
+# The flow only types: the driver waits for `00-old-done.txt`, because a wait on the terminal's
+# canvas is what docs/architecture/cross-cutting.md §8.6 forbids.
+#
+# TABLET ONLY (SM-X216B): the create runs the gnu payload and pip under the Space's proot, which
+# only arm64 ships a rootfs for (ADR-0003).
+- launchApp
+- extendedWaitUntil:
+    visible: "Open Base \\(base\\)"
+    timeout: 180000
+- runFlow: open-base-space.yaml
+- runFlow: open-new-terminal.yaml
+- extendedWaitUntil:
+    visible:
+      id: "terminal-input"
+    timeout: 300000
+- waitForAnimationToEnd:
+    timeout: 20000
+- tapOn:
+    id: "terminal-input"
+- inputText: "mkdir -p \"$HOME/test-123\"; cd \"$HOME/test-123\"; jupydroid-env create test-123 > \"$HOME/10-create.txt\" 2>&1; echo create-rc=$? >> \"$HOME/10-create.txt\"; cd \"$HOME/test-123\"; command -v pip > \"$HOME/11b-which-pip.txt\" 2>&1; pip install --no-input ipython > \"$HOME/11-pip.txt\" 2>&1; echo pip-rc=$? >> \"$HOME/11-pip.txt\"; grep -c 'jupydroid-env: an activated environment' .venv/bin/activate > \"$HOME/12-rewritten.txt\" 2>&1; if [ .venv/.jupydroid/bin -nt .venv/bin ]; then echo mirror-newer > \"$HOME/13-times.txt\"; else echo bin-newer > \"$HOME/13-times.txt\"; fi; echo done > \"$HOME/00-old-done.txt\""
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 5000
+# Hidden before the capture so the screenshot and the dump are the app's window, not the keyboard's
+# (`uiautomator dump` reads the focused window, and an open IME is the focused one).
+- hideKeyboard
+- takeScreenshot: 01-old-environment

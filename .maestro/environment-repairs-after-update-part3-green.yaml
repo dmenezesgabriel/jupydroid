@@ -1,0 +1,29 @@
+appId: com.jupydroid.app
+---
+# Part 3 of scripts/environment-repairs-after-update-driver.sh: the same environment entered by
+# this tree **with** the fix, and with no `jupydroid-env sync` typed. The `cd` asks the helper
+# whether anything is stale, the helper answers that the activation predates the rewrite, and the
+# sync it runs repairs it - so `ipython` answers through the mirror and the prompt names the
+# environment once. This is the **green** state, pinned by the driver.
+- launchApp
+- extendedWaitUntil:
+    visible: "Open Base \\(base\\)"
+    timeout: 180000
+- runFlow: open-base-space.yaml
+- runFlow: open-new-terminal.yaml
+- extendedWaitUntil:
+    visible:
+      id: "terminal-input"
+    timeout: 120000
+- waitForAnimationToEnd:
+    timeout: 20000
+- tapOn:
+    id: "terminal-input"
+- inputText: "cd \"$HOME/test-123\"; grep -c 'jupydroid-env: an activated environment' .venv/bin/activate > \"$HOME/30-rewritten-after-cd.txt\" 2>&1; . .venv/bin/activate; echo \"$PS1\" > \"$HOME/31-prompt.txt\"; command -v ipython > \"$HOME/32-which.txt\" 2>&1; ipython -c 'print(6*7)' > \"$HOME/33-ipython.txt\" 2>&1; echo rc=$? >> \"$HOME/33-ipython.txt\"; cat \"$HOME/33-ipython.txt\"; echo done > \"$HOME/00-green-done.txt\""
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 5000
+# Hidden before the capture so the screenshot and the dump are the app's window, not the keyboard's
+# (`uiautomator dump` reads the focused window, and an open IME is the focused one).
+- hideKeyboard
+- takeScreenshot: 03-green

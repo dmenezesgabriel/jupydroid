@@ -45,9 +45,12 @@ __jupydroid_project_refresh() {
   fi
   __jupydroid_project_leave
   [ -n "$venv" ] || return 0
-  # The wrappers are only stale when the environment's own bin has changed since the last sync;
-  # `cd` into the folder twice must not pay for a sync that has nothing to do.
-  if [ ! -d "$venv/.jupydroid/bin" ] || [ "$venv/bin" -nt "$venv/.jupydroid/bin" ]; then
+  # Whether anything is stale is the helper's answer, not this hook's: the mirror missing or older
+  # than the environment's own bin, or an `activate` that does not carry the rewrite yet. An
+  # environment made by an APK that predates the rewrite has a mirror newer than its bin and would
+  # look current for ever, so the timestamps alone cannot see it (ADR-0218). Asking costs one short
+  # process when the environment changes, and a `cd` that stays in it asks nothing.
+  if jupydroid-env needs-sync "$venv"; then
     if ! jupydroid-env sync "$venv"; then
       return 0
     fi
