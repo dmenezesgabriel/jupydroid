@@ -210,8 +210,12 @@ patches, and each adopted patch is added there.
   over a real tree (every path, asked through the library and through proot, must agree), then the
   five cases and `stat-loop` against the shipped build. **A delivered gain under the 1.30 gate on
   every person-facing case rejects the lane**, and the ADR records that verdict instead.
-- [ ] T6 — The ADR: each idea's measured gain, cost, risk and adopted/rejected verdict; then
-  `JD-144`'s baseline re-read on the adopted build.
+- [x] T6 — The ADR ([ADR-0221](../adr/0221-a-spaces-guest-runs-on-the-proot-we-build-changed-where-its-own-measurements-say-so.md)):
+  each idea's measured gain, cost, risk and adopted/rejected verdict; then `JD-144`'s baseline re-read
+  on the adopted build. Read on `SM-X216B` with this build installed: five warm starts of base at
+  **6,580 / 7,220 / 6,627 / 6,911 / 7,074 ms, median 6.911 s** (`scripts/warm-start-driver.sh`),
+  against the 8.846 s that item recorded before these changes; the server's log from the same session
+  names persona-manager's 0.611 s import, the MCP server's start and the first answered `api/status`.
 
 ## Out of scope
 

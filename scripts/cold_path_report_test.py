@@ -123,5 +123,36 @@ class ParseLogcatTest(unittest.TestCase):
         self.assertNotIn("activity.displayed", [stage for stage, _, _ in rows])
 
 
+class WarmPairTest(unittest.TestCase):
+    """Every `server.starting` → `server.listening` pair, in the order the capture holds them.
+
+    One capture is one flow run; a flow that Stops and Runs twice holds two pairs, and the warm
+    one is the second. `marks_of` keeps first occurrences only, so the pair list is what a repeated
+    start is read from.
+    """
+
+    TWO_STARTS = """\
+12-05 17:22:25.829 I/JupydroidSpace( 2038): {"stage":"starting jupyter_server for Space base"}
+12-05 17:22:35.058 I/JupydroidSpace( 2038): {"stage":"jupyter_server listening on http://127.0.0.1:40733/"}
+12-05 17:23:33.589 I/JupydroidSpace( 2038): {"stage":"starting jupyter_server for Space base"}
+12-05 17:23:40.651 I/JupydroidSpace( 2038): {"stage":"jupyter_server listening on http://127.0.0.1:37797/"}
+"""
+
+    def test_two_starts_are_two_pairs_in_order(self) -> None:
+        pairs = report.pairs_of(self.TWO_STARTS)
+
+        self.assertEqual(2, len(pairs))
+        self.assertEqual(9_229, pairs[0][1] - pairs[0][0])
+        self.assertEqual(7_062, pairs[1][1] - pairs[1][0])
+
+    def test_a_start_that_never_listened_is_not_a_pair(self) -> None:
+        pending = '12-05 17:22:25.829 I/JupydroidSpace( 2038): {"stage":"starting jupyter_server for Space base"}\n'
+
+        self.assertEqual([], report.pairs_of(pending))
+
+    def test_the_warm_pair_is_the_last(self) -> None:
+        self.assertEqual(7_062, report.pairs_of(self.TWO_STARTS)[-1][1] - report.pairs_of(self.TWO_STARTS)[-1][0])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -23,6 +23,7 @@ from __future__ import annotations
 import json
 import re
 import sys
+from collections.abc import Sequence
 from statistics import median
 
 #: `adb logcat -d` brief format, which is what maestro's `device-logcat.txt` captures:
@@ -126,6 +127,35 @@ def marks_of(logcat: str) -> dict[str, int]:
     return marks
 
 
+def pairs_of(logcat: str) -> list[tuple[int, int]]:
+    """Every `server.starting` → `server.listening` pair, in the order the capture holds them.
+
+    `marks_of` keeps one mark per stage, so a capture holding several starts - one flow that Stops
+    and Runs twice - would read only the first. This walks the stage lines instead, and a start
+    whose server never listened closes no pair.
+
+    ```
+    pairs_of(capture)[-1]  # the warm start's (start, listening) milliseconds-of-day
+    ```
+    """
+    pairs: list[tuple[int, int]] = []
+    start: int | None = None
+    for line in logcat.splitlines():
+        stamp = THREADTIME.match(line)
+        if stamp is None:
+            continue
+        payload = STAGE_JSON.search(line)
+        if payload is None:
+            continue
+        stage = _normalize(str(json.loads(payload.group(1))["stage"]))
+        if stage == "server.starting":
+            start = _ms_of_day(stamp)
+        elif stage == "server.listening" and start is not None:
+            pairs.append((start, _ms_of_day(stamp)))
+            start = None
+    return pairs
+
+
 def displayed_ms_of(logcat: str) -> int | None:
     """The system's own launch duration, from `Displayed …: +NsMMMms` - None when never logged."""
     match = DISPLAYED.search(logcat)
@@ -184,9 +214,11 @@ def aggregate_md(captures: list[str]) -> str:
 
 
 def main(argv: list[str]) -> int:
-    if not argv:
+    if not argv or argv[0] in ("--help", "-h"):
         print(__doc__)
         return 0
+    if argv[0] == "--pairs":
+        return _pairs_table(argv[1:])
     captures = [open(path).read() for path in argv]
     for path, capture in zip(argv, captures, strict=True):
         print(f"### `{path}`\n")
@@ -195,6 +227,26 @@ def main(argv: list[str]) -> int:
     if len(captures) > 1:
         print("### median over runs\n")
         print(aggregate_md(captures))
+    return 0
+
+
+def _pairs_table(paths: Sequence[str]) -> int:
+    """One row per capture's warm (last) pair and the median across captures, as TSV."""
+    if not paths:
+        print("expected at least one logcat capture after --pairs; got none", file=sys.stderr)
+        return 2
+    deltas: list[int] = []
+    for path in paths:
+        pairs = pairs_of(open(path, encoding="utf-8").read())
+        if not pairs:
+            print(f"no server.starting -> server.listening pair in {path}", file=sys.stderr)
+            continue
+        delta = pairs[-1][1] - pairs[-1][0]
+        deltas.append(delta)
+        print(f"{path}\t{pairs[-1][0]}\t{pairs[-1][1]}\t{delta}")
+    if not deltas:
+        return 1
+    print(f"median\t\t\t{int(median(deltas))}")
     return 0
 
 

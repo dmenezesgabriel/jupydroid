@@ -1,0 +1,46 @@
+appId: com.jupydroid.app
+---
+# **One warm start of a Space's server, from the home's Run to the home's Running row.**
+#
+# The measurement is the app's own logcat pair `starting jupyter_server for Space base` →
+# `jupyter_server listening on …`. The flow may hold a start of its own — a Space the launch
+# restored, or the one it needs before a Stop can be tapped — so a capture can hold more than one
+# pair; `scripts/cold_path_report.py --pairs` reads the last, which is the Stop-then-Run below, and
+# `scripts/warm-start-driver.sh` runs the flow once per start to get five of them.
+#
+# TABLET ONLY (`SM-X216B`): a Space's server exists only under arm64; on the x86_64 emulator the
+# app falls back to `FakeKernelGateway` and no `jupyter_server` starts at all.
+- launchApp
+- waitForAnimationToEnd:
+    timeout: 10000
+- takeScreenshot: 01-home
+# The app restores the screen it was left on; at most three backs reach the home, where either
+# "Run Base (base)" or "Stop Base (base)" is drawn.
+- repeat:
+    while:
+      notVisible: "Open Base \\(base\\)|Run Base \\(base\\)|Stop Base \\(base\\)"
+    times: 3
+    commands:
+      - back
+- extendedWaitUntil:
+    visible: "Open Base \\(base\\)|Run Base \\(base\\)|Stop Base \\(base\\)"
+    timeout: 20000
+# A stopped Space has to be running before a Stop means anything; this start is not the measured one.
+- runFlow:
+    when:
+      visible: "Run Base \\(base\\)"
+    commands:
+      - tapOn: "Run Base \\(base\\)"
+      - extendedWaitUntil:
+          visible: "Stop Base \\(base\\)"
+          timeout: 300000
+- tapOn: "Stop Base \\(base\\)"
+- extendedWaitUntil:
+    visible: "Run Base \\(base\\)"
+    timeout: 60000
+- takeScreenshot: 02-stopped
+- tapOn: "Run Base \\(base\\)"
+- extendedWaitUntil:
+    visible: "Stop Base \\(base\\)"
+    timeout: 300000
+- takeScreenshot: 03-running
