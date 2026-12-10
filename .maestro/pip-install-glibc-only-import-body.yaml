@@ -1,0 +1,36 @@
+appId: com.jupydroid.app
+---
+# The cell that reads the package the terminal installed: the kernel prints its version and the
+# interpreter that answered, so a pass names the gnu payload and not the musl one. The notebook is
+# seeded by the driver before this flow, with no saved output, so the text asserted here is this
+# run's.
+#
+# **Not a flow.** The three import parts call it, so the launch, the notebook and the run are
+# written once.
+#
+# TABLET ONLY (SM-X216B): the cell runs on the Space's kernel.
+- launchApp
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow: open-base-space.yaml
+- extendedWaitUntil:
+    visible: "${NOTEBOOK}\\.ipynb"
+    timeout: 60000
+- tapOn: "${NOTEBOOK}\\.ipynb"
+- extendedWaitUntil:
+    visible: "Run cell"
+    timeout: 60000
+- runFlow:
+    file: focus-cell.yaml
+    env:
+      CELL_INDEX: 0
+- hideKeyboard
+- tapOn:
+    text: "Run cell"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      text: "${EXPECTED}"
+      childOf: {text: "Cell output"}
+    timeout: 180000
+- takeScreenshot: 01-the-cell-answered

@@ -1,0 +1,13 @@
+appId: com.jupydroid.app
+---
+# After the terminal's install - and again after a kill and relaunch: the cell imports what the
+# terminal could not install for itself and prints the interpreter that answered, so the assertion
+# names the gnu payload and not the musl one. The driver re-seeds this notebook with no saved
+# output before every run, so the frame and the assertion are that run's.
+#
+# TABLET ONLY (SM-X216B): the cell runs on the Space's kernel.
+- runFlow:
+    file: pip-install-glibc-only-import-body.yaml
+    env:
+      NOTEBOOK: Streamlit
+      EXPECTED: "[\\s\\S]*STREAMLIT [0-9][^ ]* /opt/gnu/python/bin/python3\\.12[\\s\\S]*"

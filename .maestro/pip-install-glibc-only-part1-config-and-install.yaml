@@ -1,0 +1,28 @@
+appId: com.jupydroid.app
+---
+# What the reported failure depends on, then the reported command itself, typed in the Space's
+# terminal as one line: the configuration is redirected so `run-as` can read it back (the canvas's
+# per-row Text column reads "" on this device, and the Files pane's refresh is not an oracle -
+# `architecture/cross-cutting.md` §8.6); the install is NOT redirected, because bare `pip`'s
+# completion for the kernel is offered to a terminal only. The driver waits for the rc file and
+# frames the finished screen; the two lines it prints are the screenshot's to show.
+#
+# TABLET ONLY (SM-X216B): the terminal and the kernel exist only under the arm64 rootfs, and this
+# install downloads from PyPI.
+- launchApp
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow: open-base-space.yaml
+- runFlow: open-new-terminal.yaml
+- extendedWaitUntil:
+    visible:
+      id: "terminal-input"
+    timeout: 300000
+- waitForAnimationToEnd:
+    timeout: 20000
+- tapOn:
+    id: "terminal-input"
+- inputText: "pip config debug > pip-config.txt 2>&1; python3 -c 'import sys, sysconfig; print(sys.executable, sysconfig.get_platform())' >> pip-config.txt 2>&1; env > pip-env.txt 2>&1; pip install streamlit; echo rc=$? > streamlit-install.rc"
+- pressKey: Enter
+- hideKeyboard
+- takeScreenshot: 01-the-reported-command-running
