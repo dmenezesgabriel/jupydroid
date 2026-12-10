@@ -1,0 +1,21 @@
+appId: com.jupydroid.app
+---
+# A second document opened above Settings leaves it a tab beneath - still one entry, drawn where it
+# first took (`orderedAsOpened`).
+- launchApp:
+    stopApp: false
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertVisible: "Tab: Settings"
+- scrollUntilVisible:
+    element:
+      text: "tabs-second.ipynb"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "tabs-second.ipynb"
+- extendedWaitUntil:
+    visible: "Tab: tabs-second.ipynb"
+    timeout: 30000
+- assertVisible: "Tab: Settings"
+- assertNotVisible: "Theme"
+- takeScreenshot: 02-second-notebook-over-settings

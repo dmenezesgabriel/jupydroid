@@ -1,0 +1,25 @@
+appId: com.jupydroid.app
+---
+# The gear again - Settings is what is drawn, and the document beneath it is not.
+#
+# The strip keeps Settings where it first took, because a promotion is `activateById`'s and never a
+# re-open (`app/src/main/java/com/jupydroid/app/MainAreaTabs.kt`, `orderedAsOpened`) - so the claim
+# here is the scene, not the tab's place in the row. The tap is the same scoped one the first flow
+# makes.
+- launchApp:
+    stopApp: false
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertVisible: "Tab: tabs-second.ipynb"
+- tapOn:
+    text: "^Settings$"
+    leftOf: "Tab: Launcher"
+- extendedWaitUntil:
+    visible: "Tab: Settings"
+    timeout: 10000
+- extendedWaitUntil:
+    visible: "Theme"
+    timeout: 10000
+- assertVisible: "Close tab: Settings"
+- assertNotVisible: "(?s).*tab_marker_second.*"
+- takeScreenshot: 03-one-settings-promoted

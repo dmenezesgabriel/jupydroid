@@ -1,0 +1,45 @@
+appId: com.jupydroid.app
+---
+# The promotion's first move: a notebook, then Settings over it from the rail's gear.
+#
+# `^Settings$` is anchored on purpose. The open tab answers to "Tab: Settings", so a bare
+# `Settings` could be matched to the tab instead of the gear - a tap that reveals it without ever
+# calling the opener, which would prove nothing about the promotion. It is scoped to the app's own
+# rail for a second reason: the launcher's Settings icon answers to the name too, and a run has
+# already tapped that icon when the launcher came to the foreground under it.
+#
+# `leftOf: "Tab: Launcher"` is that scope - the rail is left of the strip, and the launcher's window
+# has no "Tab: Launcher" to be left of.
+#
+# Runs no cell. Landscape is two panes on SM-X216B and the driver pins it there.
+- launchApp
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow: open-base-space.yaml
+- assertVisible: "Files"
+- scrollUntilVisible:
+    element:
+      text: "tabs-first.ipynb"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "tabs-first.ipynb"
+- extendedWaitUntil:
+    visible: "Tab: tabs-first.ipynb"
+    timeout: 30000
+# The app's strip is asserted in front before the gear is tapped, and its own Settings tab after.
+- launchApp:
+    stopApp: false
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertVisible: "Tab: tabs-first.ipynb"
+- tapOn:
+    text: "^Settings$"
+    leftOf: "Tab: Launcher"
+- extendedWaitUntil:
+    visible: "Tab: Settings"
+    timeout: 10000
+- extendedWaitUntil:
+    visible: "Theme"
+    timeout: 10000
+- assertVisible: "Close tab: Settings"
+- takeScreenshot: 01-settings-over-a-notebook
