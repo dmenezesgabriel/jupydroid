@@ -1,0 +1,26 @@
+appId: com.jupydroid.app
+---
+# Part 3 of `scripts/opencode-splash-cells-driver.sh`: the same opencode, asked a question so its
+# working state draws - the spinner row and footer the report captured mid-session. `stopApp: false`
+# keeps opencode's pty: this flow opens no base and no terminal.
+#
+# Whether a provider answers is not this flow's to promise; if none does, the driver keeps the frame
+# it got and says so, which the item's Demo allows.
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: "terminal-input"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn:
+    id: "terminal-input"
+- inputText: "What is the tech stack of this project?"
+- waitForAnimationToEnd:
+    timeout: 3000
+- pressKey: Enter
+- hideKeyboard
+- waitForAnimationToEnd:
+    timeout: 20000
+- takeScreenshot: 02-working

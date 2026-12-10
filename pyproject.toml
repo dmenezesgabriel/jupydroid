@@ -176,6 +176,8 @@ select = ["E", "F", "I", "B", "UP", "S"]
 "scripts/read_tab_close_reach.py" = ["S314"]
 "scripts/read_search_box_width.py" = ["S314"]
 "scripts/read_terminal_margin.py" = ["S314"]
+# S314: the dump is `adb uiautomator dump` of our own terminal, taken by the demo driver on the tablet.
+"scripts/read_terminal_block_seams.py" = ["S314"]
 "scripts/read_touch_targets.py" = ["S314"]
 "scripts/read_settings_switch.py" = ["S314"]
 "scripts/read_text_contrast.py" = ["S314"]

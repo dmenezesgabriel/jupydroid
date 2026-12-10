@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='UTF-8' standalone='yes' ?>
+<!-- What a uiautomator dump of the terminal actually holds on SM-X216B: the input field spans the
+     canvas, and the per-row Texts the canvas composes are NOT in the tree (measured 2026-12-10 on
+     the tablet; the rows exist for Compose's own `onNodeWithText`). So the area is the only
+     thing read from it. -->
+<hierarchy rotation="1">
+  <node index="0" text="" resource-id="" class="android.widget.FrameLayout" content-desc="" bounds="[0,0][1920,1200]">
+    <node index="0" text="" resource-id="" class="android.widget.EditText" content-desc="Terminal input" bounds="[774,192][1920,984]"/>
+    <node index="1" text="Home" resource-id="" class="android.widget.TextView" content-desc="" bounds="[851,1072][919,1112]"/>
+  </node>
+</hierarchy>
