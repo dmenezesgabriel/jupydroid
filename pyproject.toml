@@ -120,6 +120,10 @@ select = ["E", "F", "I", "B", "UP", "S"]
 # S310: the URL is the driver's own --base-url (a loopback MobSF container), never a string from outside.
 "scripts/mobsf_scan.py" = ["S310"]
 "scripts/clear_system_anr.py" = ["S603"]
+# S311: a seeded PRNG shuffles the rounds so a rerun replays the same order; nothing here is a secret.
+# S603: argv is a list of our own adb and the pushed case script; the variant and case are CLI input.
+"scripts/proot_bench.py" = ["S311", "S603"]
+"scripts/proot_bench_test.py" = ["S311"]
 "scripts/focus_samples.py" = ["S603"]
 "scripts/count_anr_per_boot.py" = ["S603"]
 "scripts/read_apk_native_libs.py" = ["S603", "S607"]
