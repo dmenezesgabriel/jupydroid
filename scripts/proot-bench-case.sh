@@ -214,7 +214,19 @@ case "$CASE" in
     [ "$RC" = 0 ] || fail "kernel-first-reply rc=$RC: $(printf '%s' "$OUT" | tail -3)"
     report "$(inner_ms)" "$(md5_of "$(inner_hash)")"
     ;;
+  parallel-hash)
+    # Four CPU-bound guests at once: the guard against pinning that serialises work the tracer
+    # does not touch. The files are made once, outside the timed region, so only the hashing is
+    # measured; every file holds zeros, so the digest is the same on both variants.
+    for index in 1 2 3 4; do
+      [ -f "$ROOT/tmp/bench-par-$index" ] ||
+        dd if=/dev/zero of="$ROOT/tmp/bench-par-$index" bs=1M count=32 2>/dev/null
+    done
+    measure "$BASE_ENV" "for file in /tmp/bench-par-1 /tmp/bench-par-2 /tmp/bench-par-3 /tmp/bench-par-4; do /usr/bin/md5sum \$file & done; wait"
+    [ "$RC" = 0 ] || fail "parallel-hash rc=$RC: $OUT"
+    report "$WALL_MS" "$(md5_of "$(printf '%s\n' "$OUT" | awk '{print $1}' | sort | tr '\n' ' ')")"
+    ;;
   *)
-    fail "unknown case '$CASE'; expected warm-boot, kernel-first-reply, import-pandas, pip-wheel or ls-lR"
+    fail "unknown case '$CASE'; expected warm-boot, kernel-first-reply, import-pandas, pip-wheel, ls-lR or parallel-hash"
     ;;
 esac

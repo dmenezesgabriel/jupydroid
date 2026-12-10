@@ -47,9 +47,15 @@ Tablet only (`SM-X216B`): a Space runs nowhere else ([ADR-0003](../adr/0003-musl
 4. For T3 only: `cp -al` a tree whose entries were linked through `--link2symlink`, and link 1100
    files named `__init__.py` under 1100 directories; the listing shows the link alone and both
    answer 0.
-5. After the last adopted patch: `JD-144`'s five-start warm-boot measurement on the installed app,
+5. For T4 only: `python3 scripts/proot_affinity_probe.py <shipped>,<candidate>` - the tracer and a
+   syscall-heavy tracee on the highest-capacity CPU, the tracee released while it computes, the
+   guest still reading every CPU, a guest's own affinity left alone. Then, with a Space running,
+   `adb shell` reads `/proc/<pid>/status` and `/proc/<pid>/cgroup` for the app and for its proot
+   tree in the foreground, presses Home, reads again and relaunches: a cgroup cpuset cannot be
+   made from the shell user, so the app is where Android's own transition is observed.
+6. After the last adopted patch: `JD-144`'s five-start warm-boot measurement on the installed app,
    with the same flow, device and reading as its baseline.
-6. Kill and relaunch; Run again, so the binary rather than a warm process is what answered.
+7. Kill and relaunch; Run again, so the binary rather than a warm process is what answered.
 
 Screenshots, UI dumps, bench CSVs and `logcat` go under `evidence/<flow-name>/` (local, never
 committed, [ADR-0132](../adr/0132-evidence-is-local-and-reproduction-is-a-tested-script.md)).
@@ -97,7 +103,7 @@ it patches. The mechanisms are settled by measurement on our build, not ported w
 | Our proot vs Termux's | keep 5.4.0 + patches vs move forks | Termux's is newer but is a different tree, and a fork move re-proves every seccomp and link change this app made | Keep ours; take the reference's designs one at a time |
 | Kill tracees | `--kill-on-exit` (normal exits only) vs `PTRACE_O_EXITKILL` | The kernel's option covers SIGKILL; no app code to run | T2, if the red reproduces |
 | Hard-link files | beside the link vs one directory named by inode | A shared directory removes guest-visible noise and the suffix ceiling; it is a real change to a working extension | adopted in T3: 2405 files from beside their members to 2402 in `/.l2s`, `cp -al` 1 → 0 |
-| Pinning | every tracee vs syscall-heavy tracees only | Pinning a CPU-bound worker would waste a core | T4, the reference's rule, measured |
+| Pinning | every tracee vs syscall-heavy tracees only | Pinning a CPU-bound worker would waste a core | adopted in T4: every user case faster, its interval clear of 1.0 — `ls -lR` 4.246 (3.439–4.288), warm boot 1.179, kernel first reply 1.223, `import pandas` 1.126, pip wheel 1.242 — and the `parallel-hash` guard 0.962 (0.893–1.000), not proven slower |
 | Fast lane | 1800 lines of preload vs nothing | 2–8× on file-heavy work, but a shared on-disk generation state and forced permissions | T5, only on a measured gap the smaller ideas leave |
 
 ## Gap analysis — what we already have vs the references
@@ -106,8 +112,8 @@ it patches. The mechanisms are settled by measurement on our build, not ported w
 |---|---|---|---|
 | Tracees die with a SIGKILLed tracer | `ProotCommand.KILL_ON_EXIT` runs `--kill-on-exit`, which is proot's own atexit path | `omalauncher` 0007 | absent: SIGKILL runs no atexit |
 | Hidden files behind faked links | `ProotCommand` passes `--link2symlink` and names `PROOT_L2S_DIR=<root>/.l2s`, where the extension keeps one file per group, slot by inode (`tools/proot/patches/link2symlink-l2s-dir.patch`) | `omalauncher` 0004 / `termux/proot` | closed: the guest sees `/.l2s`, 9999 slots per name, an inode first slot |
-| Tracer/tracee locality | none | `omalauncher` 0002 | absent |
-| A bench that can decide | none for proot; `scripts/cold_path_report.py` reads the app's logcat | `omalauncher` `scripts/proot-bench` | absent |
+| Tracer/tracee locality | `tools/proot/patches/affinity-pin-syscall-heavy-tracees.patch`: the tracer on the highest-capacity CPU, syscall-heavy tracees joining it, computing ones released, `sched_getaffinity` rewritten so the guest sees every CPU | `omalauncher` 0002 | closed: every user case faster in the A/B, `ls -lR` 4.2× |
+| A bench that can decide | `scripts/proot_bench.py` over variants under `/data/local/tmp/pb`, six cases, seeded interleave, bootstrap intervals, output hashes, thermal reading | `omalauncher` `scripts/proot-bench` | closed |
 | Fast lane | none | `omalauncher` 0003 + `fastpath.c` | absent, and deliberately last |
 
 ## Deviations
@@ -139,6 +145,8 @@ patches, and each adopted patch is added there.
 | the app's use of it | `app/src/main/java/com/jupydroid/app/data/space/ProotCommand.kt`, `SpaceDirs.kt` |
 | the bench | `scripts/proot_bench.py`, `scripts/proot-bench-case.sh`, `scripts/proot_bench_test.py` |
 | the kill probe | `scripts/proot_orphan_probe.py`, `scripts/proot-orphan-probe.sh`, `scripts/proot_orphan_probe_test.py` |
+| the affinity probe | `scripts/proot_affinity_probe.py`, `scripts/proot-affinity-probe.sh`, `scripts/proot_affinity_probe_test.py` |
+| the in-app reading | `scripts/proot-affinity-driver.sh` (nproc and `os.sched_getaffinity(0)` in a Space, and where Android puts the Space's tree) |
 | tests | the bench's unit tests; the device red/green each task records |
 
 ## Tasks
@@ -158,8 +166,21 @@ patches, and each adopted patch is added there.
   ../../../../../../../../user/0/…`, `cp -al` answering 0 with a `cat` that answered "No such file
   or directory"). The extension took the shared directory without the newer fork's rewrite: one
   file, the last-four-digit count untouched. `fix(space): …`.
-- [ ] T4 — Tracer/tracee pinning: a 5.4.0 port of the reference's rule; the guest still sees every
-  CPU, cpuset moves re-pin, and the speedups clear 1.0. `perf(space): …`.
+- [x] T4 — Tracer/tracee pinning: the reference's rule ported to the 5.4.0 tree, with its own
+  `ITIMER_REAL` wake-up because 5.4.0 has no timer. Verified by `scripts/proot_affinity_probe.py`
+  on `SM-X216B`: against the shipped build, proot sat on CPU 7 in 0 of 26 busy samples and no tracee
+  joined it; with the patch, proot sat there in 22 of 22, a tracee joined it, left it for the last
+  14 of 22 samples while it computed, the guest still read CPUs 0-7, and a guest's own
+  `sched_setaffinity` stuck. A/B against the shipped build (`after`,`pinned`, 5 rounds, seed 3,
+  every output hash equal, 130048 millidegrees and no throttled run): warm boot 1.179
+  (1.165–1.303), kernel first reply 1.223 (1.153–1.507), `import pandas` 1.126 (1.045–1.164), pip
+  wheel 1.242 (1.196–1.301), `ls -lR` 4.246 (3.439–4.288), and the `parallel-hash` guard 0.962
+  (0.893–1.000) — not proven slower. In a Space, with the shipped build, a process the pinning
+  had caught read `nproc` 8 and `os.sched_getaffinity(0)` `0,1,2,3,4,5,6,7`; the same reading from
+  the same patch with its `sched_getaffinity` rewrite removed read 1 and `7`, so the rewrite is
+  what keeps the guest whole. Android does move the Space's tree: foreground `cpus=7` for the
+  tracer, background `/background cpus=0-5` for the app and every proot process, and `cpus=7`
+  again for the tracer three seconds after the app came back. `perf(space): …`.
 - [ ] T5 — The fast lane, decided by measurement: build the reference's design only if T2–T4 leave a
   user-visible gap, and weigh its state and permissions; a rejection is a measured verdict.
 - [ ] T6 — The ADR: each idea's measured gain, cost, risk and adopted/rejected verdict; then

@@ -25,7 +25,7 @@ import sys
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 
-CASES = ("warm-boot", "kernel-first-reply", "import-pandas", "pip-wheel", "ls-lR")
+CASES = ("warm-boot", "kernel-first-reply", "import-pandas", "pip-wheel", "ls-lR", "parallel-hash")
 CASE_SCRIPT = "sh /data/local/tmp/pb/case.sh"
 RESAMPLES = 4000
 

@@ -126,6 +126,7 @@ select = ["E", "F", "I", "B", "UP", "S"]
 "scripts/proot_bench_test.py" = ["S311"]
 # S603: argv is a list of our own adb and the pushed probe script; the variant is CLI input.
 "scripts/proot_orphan_probe.py" = ["S603"]
+"scripts/proot_affinity_probe.py" = ["S603"]
 "scripts/proot_link_probe.py" = ["S603"]
 "scripts/focus_samples.py" = ["S603"]
 "scripts/count_anr_per_boot.py" = ["S603"]

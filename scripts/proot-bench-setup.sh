@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Stands up the proot benchmark under /data/local/tmp/pb: one copy of base's rootfs, the shipped
-# proot pair as one variant, the case script, the orphan and link probes and one wheel. Nothing in
-# the app's Spaces or sign-ins is written; the app is force-stopped only so the rootfs copy is
-# quiescent.
+# proot pair as one variant, the case script, the orphan, link and affinity probes and one wheel.
+# Nothing in the app's Spaces or sign-ins is written; the app is force-stopped only so the rootfs
+# copy is quiescent.
 #
 #   nice -n 10 timeout 1800 scripts/proot-bench-setup.sh [--force] [--candidate NAME=PATH]...
 #
@@ -86,7 +86,8 @@ device shell "chmod 755 $PB/v/*/proot.static $PB/v/*/proot-loader.so"
 device push "$ROOT/scripts/proot-bench-case.sh" "$PB/case.sh" >/dev/null
 device push "$ROOT/scripts/proot-orphan-probe.sh" "$PB/orphan-probe.sh" >/dev/null
 device push "$ROOT/scripts/proot-link-probe.sh" "$PB/link-probe.sh" >/dev/null
-device shell "chmod 755 $PB/case.sh $PB/orphan-probe.sh $PB/link-probe.sh"
+device push "$ROOT/scripts/proot-affinity-probe.sh" "$PB/affinity-probe.sh" >/dev/null
+device shell "chmod 755 $PB/case.sh $PB/orphan-probe.sh $PB/link-probe.sh $PB/affinity-probe.sh"
 
 if [ ! -f "$STAGE/$(basename "$WHEEL_URL")" ] ||
   ! (cd "$STAGE" && echo "$WHEEL_SHA256  $(basename "$WHEEL_URL")" | sha256sum -c - >/dev/null 2>&1); then
