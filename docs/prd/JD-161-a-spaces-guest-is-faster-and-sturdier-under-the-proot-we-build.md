@@ -1,6 +1,6 @@
 # JD-161 — A Space's guest is faster and sturdier under the proot we build
 
-Milestone: `M13.5` · State: open · Depends on: — · Closes: —
+Milestone: `M13.5` · State: in-progress · Depends on: — · Closes: —
 
 > Delete this file when the item ships ([ADR-0001](../adr/0001-split-durable-decisions-from-ephemeral-build-evidence.md)).
 >
@@ -139,7 +139,7 @@ patches, and each adopted patch is added there.
 
 ## Tasks
 
-- [ ] T1 — The bench and the shipped baseline: a tested `scripts/proot_bench.py` over variants under
+- [x] T1 — The bench and the shipped baseline: a tested `scripts/proot_bench.py` over variants under
   `/data/local/tmp/pb`, the five user cases, random interleave, five rounds, median and a bootstrap
   95 % CI, output hashes, thermal reading; two names for the shipped binary prove the interval
   contains 1.0. Red: the analysis tests fail before the functions exist; green: the baseline table.
