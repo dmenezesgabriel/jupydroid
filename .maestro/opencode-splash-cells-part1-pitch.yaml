@@ -31,6 +31,28 @@ appId: com.jupydroid.app
 - waitForAnimationToEnd:
     timeout: 5000
 # Hidden before the capture: an open IME is a different window and shrinks the grid, and the pitch
-# is read from the frame the terminal drew.
+# is read from the frame the terminal drew. The calibration is captured before the grid command
+# below, whose long echo is another row of many runs that would outvote the pipes' even step.
 - hideKeyboard
+- waitForAnimationToEnd:
+    timeout: 20000
 - takeScreenshot: 00-pitch
+# The pty's own answer at the grid the splash is drawn at - the keyboard closed, not the IME's
+# smaller grid. `stty size` answers this rootfs's fixed `25 80` rather than the live ioctl
+# (docs/research/closed-questions.md CLOSED-006), while `os.get_terminal_size` is a raw
+# `TIOCGWINSZ` on fd 0 - stdout under the `tee` pipe is the pipe, not the pty, and an ioctl on it
+# raises `ENOTTY`. The shell waits in `read`; hiding the keyboard fires `SIGWINCH`, whose trap
+# writes the new size, and the Enter below releases the `read`.
+- tapOn:
+    id: "terminal-input"
+- inputText: "trap 'python3 -c \"import os;print(*os.get_terminal_size(0))\" | tee splash-grid.txt' WINCH; read -r _"
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 3000
+- hideKeyboard
+- waitForAnimationToEnd:
+    timeout: 5000
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 00-grid

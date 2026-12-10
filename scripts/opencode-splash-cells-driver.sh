@@ -20,6 +20,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/rotation-reads.sh
+. "$ROOT/scripts/rotation-reads.sh"   # sets "adb" and `rotate_to`
 
 EVIDENCE="${EVIDENCE_ROOT:-$ROOT/evidence/jd-157-t3}/${1:-run}"
 FLOWS="$ROOT/.maestro"
@@ -83,7 +85,37 @@ esac
 mapfile -t DEVICE_ADB < <(device_adb)
 require_installed_app
 require_unlocked_device
+
+# The window's width decides the shell's panes, and the terminal's grid is measured from the
+# container: the tablet in portrait is 800dp, one pane, and owes the splash its own run
+# (docs/architecture/cross-cutting.md §8.6). `ROTATION=0` locks the window to portrait for the run;
+# unset leaves the device as it is. Every setting this driver could touch is read before the first
+# write and put back on exit, whichever path the run takes.
+setting() { "${DEVICE_ADB[@]}" shell settings get system "$1" | tr -d '\r'; }
+restore_setting() { # restore_setting <name> <value as read>
+  case "$2" in
+    null | "") return 0 ;;
+  esac
+  "${DEVICE_ADB[@]}" shell settings put system "$1" "$2" || true
+}
+SAVED_USER_ROTATION="$(setting user_rotation)"
+SAVED_ACCELEROMETER_ROTATION="$(setting accelerometer_rotation)"
+SAVED_FONT_SCALE="$(setting font_scale)"
+restore_device_settings() {
+  restore_setting user_rotation "$SAVED_USER_ROTATION"
+  restore_setting accelerometer_rotation "$SAVED_ACCELEROMETER_ROTATION"
+  restore_setting font_scale "$SAVED_FONT_SCALE"
+}
+trap restore_device_settings EXIT
 mkdir -p "$EVIDENCE"
+{
+  echo "user_rotation $SAVED_USER_ROTATION"
+  echo "accelerometer_rotation $SAVED_ACCELEROMETER_ROTATION"
+  echo "font_scale $SAVED_FONT_SCALE"
+} >"$EVIDENCE/settings-before.txt"
+if [ -n "${ROTATION:-}" ]; then
+  rotate_to "$ROTATION"
+fi
 : >"$ASSERTIONS"
 "${DEVICE_ADB[@]}" install -r "$APK" 2>&1 | tr -d '\r' >"$EVIDENCE/install.txt"
 
@@ -91,7 +123,15 @@ reset_notebooks
 
 echo "=== 1. the pitch, drawn by the terminal ==="
 run_flow "$FLOWS/opencode-splash-cells-part1-pitch.yaml" "$EVIDENCE"
-capture_hierarchy 00-pitch
+capture_hierarchy 00-grid
+
+# The pty's own `TIOCGWINSZ` answer, written by part 1 after the keyboard closed. `stty size`
+# reports this rootfs's fixed `25 80` rather than the live ioctl
+# (docs/research/closed-questions.md CLOSED-006), so the grid is read through
+# `os.get_terminal_size` and stated here, not derived from the canvas.
+GRID="$("${DEVICE_ADB[@]}" shell "run-as $APP cat \"$NOTEBOOK_DIR/splash-grid.txt\" 2>/dev/null" | tr -d '\r\n')"
+[ -n "$GRID" ] || fail "part 1 wrote no grid report at $NOTEBOOK_DIR/splash-grid.txt"
+echo "grid (cols rows): $GRID" | tee "$EVIDENCE/grid.txt"
 
 echo "=== 2. opencode's splash at the full grid ==="
 run_flow "$FLOWS/opencode-splash-cells-part2-splash.yaml" "$EVIDENCE"
