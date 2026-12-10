@@ -1,0 +1,380 @@
+link2symlink: keep the file behind a faked hard link in one directory
+
+Android refuses link() in app-private storage, so --link2symlink replaces a
+guest's hard link with a symlink to a file the extension keeps.  Beside the
+member, that file is a second entry the guest lists, and a tool that hard links
+a tree entry by entry - uv installing wheels out of its cache, `cp -al` - links
+it too: the intermediate is a symlink the kernel refuses to link again ("cp:
+can't create 'd2/.l2s.f0001': Operation not permitted"), and the file behind it
+gets a group of its own.
+
+PROOT_L2S_DIR names the one directory those files live in, created on first use
+at 0700.  The app names <root>/.l2s, so the guest sees /.l2s and every other
+listing shows the member alone; a rootfs a nested PRoot runs names its own.
+Members keep the targets link2symlink-symlinkat.patch gives them - relative to
+their own directory - so nothing needs rewriting when a Space's directory moves,
+which is the whole of proot-distro@f8abdd9957f80586fb184fdd7d558950b8e641db's
+l2s.py and none of which this needs.
+
+That directory holds the files of every directory of the guest, so the slots of
+a name common in a site tree - __init__.py, one per package - share one
+namespace: counting them up from 1 runs out at 5.4.0's 1000 slots of a name
+(9999 in the fork this design comes from), and makes every PRoot of the root
+retry the same taken slots first.  The first slot is
+therefore the file's own inode number, its own for as long as the file exists
+and unchanged by the move; the link count still lives in the final name's last
+four digits, so that model is untouched.
+
+A path that names the file behind a link is its member's group, not a new one.
+A kernel's follower hands the extension one when a caller links a member with
+the final component dereferenced, and under the shared directory the guest can
+name it directly; without that, the store grew a second group no member named
+and `ln`/`cp -al` corrupted it instead of counting up.
+
+A member's own target is relative to its directory, which means the two sides
+of that ratio have to be spelled alike: the tracee's canonicalized path and
+PROOT_L2S_DIR arrive from different callers, and Android names one directory
+/data/data/com.jupydroid.app and the same one /data/user/0/com.jupydroid.app.
+Compared as text they share nothing, and every member came out pointing eight
+".." above a path no guest resolves - inside the app, `cp -al` answered 0 and
+the copy listed both names, while `cat` answered "No such file or directory".
+Each side's directory is now resolved before the two are compared.
+
+Measured on SM-X216B against the build the app ships (nativeLibraryDir's
+libproot.so 715ff38a), the cases of scripts/proot_link_probe.py - a link a
+person makes, then `cp -al`, then 1200 files named __init__.py under 1200
+directories, the shape of a tool that links a tree entry by entry:
+
+  variant    ln_entries  ln_noise  cp_al_rc  direct_rc  direct_added  links_created  l2s_files  l2s_root_files
+  before     6           4         1         127        127          1200           2405       0
+  dir only   2           0         0         0          0            1000           2002       2002
+  this patch 2           0         0         0          0            1200           2402       2402
+
+and inside the app, where the two spellings meet: before, base's own listing
+read `f -> ../../../../../../../../user/0/com.jupydroid.app/...`, and after,
+`f -> ../.l2s/.l2s.f<inode>`, `cat` of the copy answering `hi` and the count 4.
+
+The middle row is the same patch with the slots counted up from 1, which is
+what the directory alone does: the shared namespace runs out at 5.4.0's 1000
+and the inode slot is what carries the 1200.  The count itself reads 1 before
+and 5 after, where the names linked are 5.
+
+The design is omalauncher@6b30eec9a1ce85c5ef17422e71858267191f9608
+(patches/proot/0004-link2symlink-shared-directory.patch), read and re-applied
+to proot 5.4.0's own extension rather than ported: that tree is not vendored.
+GPL-2.0-or-later, like proot.
+
+--- a/src/extension/link2symlink/link2symlink.c
++++ b/src/extension/link2symlink/link2symlink.c
+@@ -20,6 +20,10 @@
+ #define PREFIX ".l2s."
+ #define DELETED_SUFFIX " (deleted)"
+ 
++/* The link count a backing file's name ends with: ".0002" - a dot and the four
++ * digits the count model reads and writes. */
++#define BACKING_SUFFIX 5
++
+ /**
+  * Copy the contents of the @symlink into @value (nul terminated).
+  * A relative target is re-anchored against the link's own directory, so
+@@ -70,34 +74,97 @@
+ }
+ 
+ /**
++ * Whether @path names the file behind a link: ".l2s.<name><slot>.<NNNN>",
++ * where the last four digits are the group's link count.  A kernel's
++ * follower hands one to the extension when a caller links a member with the
++ * final component dereferenced, and the guest itself can name it under a
++ * shared l2s directory - both mean that member's group, not a new one.
++ */
++static bool carries_link_count(const char *path)
++{
++	const char *name = base_name(path);
++	size_t length = strlen(name);
++	int index;
++
++	if (length < strlen(PREFIX) + BACKING_SUFFIX || strncmp(name, PREFIX, strlen(PREFIX)) != 0)
++		return false;
++	for (index = (int) length - 4; index < (int) length; index++)
++		if (name[index] < '0' || name[index] > '9')
++			return false;
++
++	return name[length - BACKING_SUFFIX] == '.';
++}
++
++/**
++ * @path with its directory resolved and its last component kept as written:
++ * realpath(3) follows that component too, and a member has to carry the
++ * intermediate's own name, not the file it points at.  A path whose
++ * directory cannot be resolved is kept as it came.
++ */
++static void resolve_directory(const char path[PATH_MAX], char resolved[PATH_MAX])
++{
++	char dir[PATH_MAX];
++	char canonical[PATH_MAX];
++	char *sep;
++	const char *name;
++
++	strcpy(dir, path);
++	sep = strrchr(dir, '/');
++	if (sep == NULL) {
++		strcpy(resolved, path);
++		return;
++	}
++	*sep = '\0';
++	name = sep + 1;
++	if (realpath(dir, canonical) == NULL) {
++		strcpy(resolved, path);
++		return;
++	}
++	if (strcmp(canonical, "/") == 0)
++		snprintf(resolved, PATH_MAX, "/%s", name);
++	else
++		snprintf(resolved, PATH_MAX, "%s/%s", canonical, name);
++}
++
++/**
+  * Write @rel as the text a symlink created at @member must carry so it
+  * resolves to @target: the literal travels in the tracee's syscall, so it
+  * has to be right from the member's directory, whatever that directory
+  * maps to on either side of the root.  Both inputs are canonicalized
+- * absolute paths.  Returns -errno on overflow, otherwise 0.
++ * absolute paths, and each one's directory is resolved first: the tracee's
++ * path and PROOT_L2S_DIR reach this point spelled by different callers, and
++ * Android names one directory /data/data and the same one /data/user/0 -
++ * compared as text they share nothing, and the member was left pointing
++ * eight ".." above a path no guest resolves.  Returns -errno on overflow,
++ * otherwise 0.
+  */
+ static int relativize(const char member[PATH_MAX], const char target[PATH_MAX],
+ 		      char rel[PATH_MAX])
+ {
+ 	char dir[PATH_MAX];
++	char canonical_target[PATH_MAX];
++	char resolved[PATH_MAX];
+ 	char *sep;
+ 	size_t shared;
+ 	size_t rest;
+ 	size_t n;
+ 	const char *p;
+ 
+-	strcpy(dir, member);
+-	sep = strrchr(dir, '/');
++	strcpy(resolved, member);
++	sep = strrchr(resolved, '/');
+ 	if (sep == NULL)
+ 		return -EINVAL;
+ 	*sep = '\0';
++	if (realpath(resolved, dir) == NULL)
++		strcpy(dir, resolved);
++	resolve_directory(target, canonical_target);
+ 
+ 	/* Longest shared prefix that ends on a component boundary. */
+ 	shared = 0;
+-	for (n = 0; dir[n] != '\0' && dir[n] == target[n]; n++)
++	for (n = 0; dir[n] != '\0' && dir[n] == canonical_target[n]; n++)
+ 		if (dir[n] == '/')
+ 			shared = n + 1;
+-	if (dir[n] == '\0' && target[n] == '/')
++	if (dir[n] == '\0' && canonical_target[n] == '/')
+ 		shared = n + 1;
+ 
+ 	/* One ".." per component @member's directory still carries.  shared
+@@ -111,14 +178,14 @@
+ 				rest++;
+ 	}
+ 
+-	if (rest * 3 + strlen(target + shared) + 1 > PATH_MAX)
++	if (rest * 3 + strlen(canonical_target + shared) + 1 > PATH_MAX)
+ 		return -ENAMETOOLONG;
+ 	n = 0;
+ 	while (rest-- > 0) {
+ 		memcpy(rel + n, "../", 3);
+ 		n += 3;
+ 	}
+-	strcpy(rel + n, target + shared);
++	strcpy(rel + n, canonical_target + shared);
+ 	if (rel[0] == '\0')
+ 		strcpy(rel, ".");
+ 
+@@ -126,6 +193,74 @@
+ }
+ 
+ /**
++ * The directory PROOT_L2S_DIR names, created on first use, or empty when it
++ * is unset - the intermediate then sits beside its member, as it always has.
++ *
++ * One directory for the whole root keeps the file behind a faked hard link
++ * out of every guest listing: without it a tool that links a tree entry by
++ * entry (uv installing wheels out of its cache, `cp -al`) meets that file,
++ * which is a symlink the kernel refuses to link again ("Operation not
++ * permitted"), and lists it beside the member it stands in for.  The app
++ * names <root>/.l2s; a rootfs a nested proot runs names its own, and this
++ * creates it, so no caller has to provision one.
++ *
++ * Returns 0 with @directory set, or -errno when the named directory cannot
++ * be one - the link then fails with that error instead of quietly writing
++ * the files somewhere the caller did not ask for.
++ */
++static int l2s_directory(char directory[PATH_MAX])
++{
++	static char resolved[PATH_MAX];
++	static int failure = 0;
++	static int ready = 0;
++	const char *value;
++
++	if (!ready) {
++		ready = 1;
++		value = getenv("PROOT_L2S_DIR");
++		if (value != NULL && value[0] == '/') {
++			if (strlen(value) >= PATH_MAX)
++				failure = ENAMETOOLONG;
++			else if (mkdir(value, 0700) < 0 && errno != EEXIST)
++				failure = errno;
++			else
++				strcpy(resolved, value);
++		}
++	}
++	strcpy(directory, resolved);
++	return failure == 0 ? 0 : -failure;
++}
++
++/**
++ * Name the intermediate that stands in for @original: inside @l2s_dir when
++ * the root has one, so the member's own directory gains no entry, and beside
++ * @original otherwise.  @name is @original's last component.  Returns
++ * -errno when the name would not fit in PATH_MAX.
++ */
++static int name_intermediate(char intermediate[PATH_MAX], const char *l2s_dir,
++			     const char *original, const char *name)
++{
++	size_t length;
++
++	if (l2s_dir[0] != '\0') {
++		if (strlen(l2s_dir) + 1 + strlen(PREFIX) + strlen(name) + 1 > PATH_MAX)
++			return -ENAMETOOLONG;
++		strcpy(intermediate, l2s_dir);
++		strcat(intermediate, "/");
++	} else {
++		length = strlen(original) - strlen(name);
++		if (length + strlen(PREFIX) + strlen(name) + 1 > PATH_MAX)
++			return -ENAMETOOLONG;
++		memcpy(intermediate, original, length);
++		intermediate[length] = '\0';
++	}
++	strcat(intermediate, PREFIX);
++	strcat(intermediate, name);
++
++	return 0;
++}
++
++/**
+  * Move the path pointed to by @tracee's @sysarg to a new location,
+  * symlink the original path to this new one, and make @tracee's @sysarg
+  * point to the new location *relative to @new_sysarg's directory* - the
+@@ -142,13 +277,20 @@
+ 	char new_final[PATH_MAX];
+ 	char newpath[PATH_MAX];
+ 	char relative[PATH_MAX];
++	char l2s_dir[PATH_MAX];
+ 	char * name;
+ 	struct stat statl;
+ 	ssize_t size;
+ 	int status;
+ 	int link_count;
+ 	int first_link = 1;
+-	int intermediate_suffix = 1;
++	unsigned long long first_suffix = 1;
++	unsigned long long suffix;
++	int attempts;
++
++	status = l2s_directory(l2s_dir);
++	if (status < 0)
++		return status;
+ 
+ 	/* Note: this path was already canonicalized.  */
+ 	size = read_string(tracee, original, peek_reg(tracee, CURRENT, sysarg), PATH_MAX);
+@@ -177,31 +319,54 @@
+ 		else
+ 			name++;
+ 
+-		if (strncmp(name, PREFIX, strlen(PREFIX)) == 0)
++		if (strncmp(name, PREFIX, strlen(PREFIX)) == 0) {
+ 			first_link = 0;
++			/* The intermediate names the backing file, which is the
++			 * one the guest linked. */
++			if (carries_link_count(intermediate))
++				intermediate[strlen(intermediate) - BACKING_SUFFIX] = '\0';
++		}
++	} else if (carries_link_count(original)) {
++		/* The file behind a link, named directly - a link of a member
++		 * handed over dereferenced.  It belongs to that member's group,
++		 * so the count goes up instead of a second group appearing that
++		 * no member names. */
++		strcpy(intermediate, original);
++		intermediate[strlen(intermediate) - BACKING_SUFFIX] = '\0';
++		first_link = 0;
+ 	} else {
+ 		/* compute new name */
+-		if (strlen(PREFIX) + strlen(original) + 5 >= PATH_MAX)
+-			return -ENAMETOOLONG;
+-
+ 		name = strrchr(original,'/');
+ 		if (name == NULL)
+ 			name = original;
+ 		else
+ 			name++;
+ 
+-		strncpy(intermediate, original, strlen(original) - strlen(name));
+-		intermediate[strlen(original) - strlen(name)] = '\0';
+-		strcat(intermediate, PREFIX);
+-		strcat(intermediate, name);
++		status = name_intermediate(intermediate, l2s_dir, original, name);
++		if (status < 0)
++			return status;
+ 	}
+ 
+ 	if (first_link) {
+-		/*Move the original content to the new path. */
+-		do {
+-			sprintf(new_intermediate, "%s%04d", intermediate, intermediate_suffix);
+-			intermediate_suffix++;
+-		} while ((access(new_intermediate,F_OK) != -1) && (intermediate_suffix < 1000));
++		/* In a shared l2s directory the intermediates of every directory
++		 * of the guest share one namespace, so counting a name's slots up
++		 * from 1 runs out once 9999 "__init__.py" of a site tree are
++		 * linked, and makes every PRoot of the root retry the same taken
++		 * slots first.  There the first slot is the file's own inode
++		 * number, unique for as long as the file exists and unchanged by
++		 * the move; the link count still lives in the final name's last
++		 * four digits, so that model is untouched.  */
++		if (l2s_dir[0] != '\0')
++			first_suffix = (unsigned long long) statl.st_ino;
++
++		for (attempts = 0; attempts < 9999; attempts++) {
++			suffix = first_suffix + (unsigned long long) attempts;
++			sprintf(new_intermediate, "%s%04llu", intermediate, suffix);
++			if (access(new_intermediate, F_OK) == -1)
++				break;
++		}
++		if (attempts == 9999)
++			return -EMLINK;
+ 		strcpy(intermediate, new_intermediate);
+ 
+ 		strcpy(final, intermediate);
+@@ -217,8 +382,13 @@
+ 		if (status < 0)
+ 			return status;
+ 
+-		/* Symlink the original path to the intermediate one.  */
+-		status = symlink(base_name(intermediate), original);
++		/* Symlink the original path to the intermediate one, relative to
++		 * the member's directory: with a shared l2s directory the two no
++		 * longer sit in one.  */
++		status = relativize(original, intermediate, relative);
++		if (status < 0)
++			return status;
++		status = symlink(relative, original);
+ 		if (status < 0)
+ 			return status;
+ 	} else {

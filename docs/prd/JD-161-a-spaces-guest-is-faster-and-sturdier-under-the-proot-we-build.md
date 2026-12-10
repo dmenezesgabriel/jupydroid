@@ -44,8 +44,9 @@ Tablet only (`SM-X216B`): a Space runs nowhere else ([ADR-0003](../adr/0003-musl
    tablet's thermal reading are in the table.
 3. For T2 only: start a shell whose child spins, SIGKILL proot, and read the child's CPU over one
    second and whether it still exists.
-4. For T3 only: `cp -al` a tree whose entries were linked through `--link2symlink`, and link one
-   name 1000 times in one directory; the listing shows the link alone and both answer 0.
+4. For T3 only: `cp -al` a tree whose entries were linked through `--link2symlink`, and link 1100
+   files named `__init__.py` under 1100 directories; the listing shows the link alone and both
+   answer 0.
 5. After the last adopted patch: `JD-144`'s five-start warm-boot measurement on the installed app,
    with the same flow, device and reading as its baseline.
 6. Kill and relaunch; Run again, so the binary rather than a warm process is what answered.
@@ -95,7 +96,7 @@ it patches. The mechanisms are settled by measurement on our build, not ported w
 |---|---|---|---|
 | Our proot vs Termux's | keep 5.4.0 + patches vs move forks | Termux's is newer but is a different tree, and a fork move re-proves every seccomp and link change this app made | Keep ours; take the reference's designs one at a time |
 | Kill tracees | `--kill-on-exit` (normal exits only) vs `PTRACE_O_EXITKILL` | The kernel's option covers SIGKILL; no app code to run | T2, if the red reproduces |
-| Hard-link files | beside the link vs one directory named by inode | A shared directory removes guest-visible noise and the suffix ceiling; it is a real change to a working extension | T3, red first |
+| Hard-link files | beside the link vs one directory named by inode | A shared directory removes guest-visible noise and the suffix ceiling; it is a real change to a working extension | adopted in T3: 2405 files from beside their members to 2402 in `/.l2s`, `cp -al` 1 → 0 |
 | Pinning | every tracee vs syscall-heavy tracees only | Pinning a CPU-bound worker would waste a core | T4, the reference's rule, measured |
 | Fast lane | 1800 lines of preload vs nothing | 2–8× on file-heavy work, but a shared on-disk generation state and forced permissions | T5, only on a measured gap the smaller ideas leave |
 
@@ -104,7 +105,7 @@ it patches. The mechanisms are settled by measurement on our build, not ported w
 | Concern | Ours today (file) | Best reference | Gap |
 |---|---|---|---|
 | Tracees die with a SIGKILLed tracer | `ProotCommand.KILL_ON_EXIT` runs `--kill-on-exit`, which is proot's own atexit path | `omalauncher` 0007 | absent: SIGKILL runs no atexit |
-| Hidden files behind faked links | `ProotCommand` passes `--link2symlink`; 5.4.0 writes `.l2s.*` siblings, 1000 per name per directory, racy reservation | `omalauncher` 0004 / `termux/proot` | absent: no `PROOT_L2S_DIR`, no inode suffix |
+| Hidden files behind faked links | `ProotCommand` passes `--link2symlink` and names `PROOT_L2S_DIR=<root>/.l2s`, where the extension keeps one file per group, slot by inode (`tools/proot/patches/link2symlink-l2s-dir.patch`) | `omalauncher` 0004 / `termux/proot` | closed: the guest sees `/.l2s`, 9999 slots per name, an inode first slot |
 | Tracer/tracee locality | none | `omalauncher` 0002 | absent |
 | A bench that can decide | none for proot; `scripts/cold_path_report.py` reads the app's logcat | `omalauncher` `scripts/proot-bench` | absent |
 | Fast lane | none | `omalauncher` 0003 + `fastpath.c` | absent, and deliberately last |
@@ -122,8 +123,10 @@ patches, and each adopted patch is added there.
 
 ## Open decisions
 
-1. Whether 5.4.0's link2symlink can take the shared directory and inode suffix without the newer
-   fork's rewrite; the red and the diff size decide.
+1. ~~Whether 5.4.0's link2symlink can take the shared directory and inode suffix without the newer
+   fork's rewrite~~ — settled by T3: it can. The naming decision sits in one helper, the member's
+   target stays the relative path our own patch already writes, and the count keeps living in the
+   final's last four digits, so no part of the newer fork's count model came along.
 2. Whether pinning survives Android moving the app between cpusets on this tablet, and whether the
    guest still sees every CPU; the device check decides.
 3. Whether the smaller ideas leave a gap large enough to justify the fast lane at all.
@@ -146,9 +149,15 @@ patches, and each adopted patch is added there.
   contains 1.0. Red: the analysis tests fail before the functions exist; green: the baseline table.
 - [x] T2 — `PTRACE_O_EXITKILL`: red on the tablet (a SIGKILLed proot leaves a spinning tracee), green
   with the option; no speed regression in T1's cases. `fix(space): …`.
-- [ ] T3 — `PROOT_L2S_DIR` and an inode suffix: red on the tablet (`cp -al` meets `.l2s.*`, the
-  1000th link of one name fails or overwrites), green with the patch; `ProotCommand` names a
-  per-Space directory outside the rootfs. `fix(space): …`.
+- [x] T3 — `PROOT_L2S_DIR` with the file's inode as the first slot: red on the tablet against the
+  shipped build - a guest directory showed 6 entries for the 2 names linked, `cp -al` answered 1,
+  and every one of 2405 files behind a faked link sat beside it - green with `ProotCommand` naming
+  `<root>/.l2s`: 2 entries, `cp -al` 0, 1200 `__init__.py` across 1200 directories linked, and the
+  count read back as 5 - and inside the app, where Android spells one directory `/data/data` and
+  `/data/user/0`, a member's target no longer compares the two (its red: `f ->
+  ../../../../../../../../user/0/…`, `cp -al` answering 0 with a `cat` that answered "No such file
+  or directory"). The extension took the shared directory without the newer fork's rewrite: one
+  file, the last-four-digit count untouched. `fix(space): …`.
 - [ ] T4 — Tracer/tracee pinning: a 5.4.0 port of the reference's rule; the guest still sees every
   CPU, cpuset moves re-pin, and the speedups clear 1.0. `perf(space): …`.
 - [ ] T5 — The fast lane, decided by measurement: build the reference's design only if T2–T4 leave a

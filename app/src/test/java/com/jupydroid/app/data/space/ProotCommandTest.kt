@@ -66,4 +66,17 @@ class ProotCommandTest {
   fun prootKeepsItsScratchInsideTheSpace() {
     assertEquals(File(root, "tmp").path, proot.environment().getValue("PROOT_TMP_DIR"))
   }
+
+  /**
+   * The file behind a faked hard link lives in one directory of the Space's own, so a guest
+   * listing shows the link alone and a tool that links a tree entry by entry never meets it
+   * (`tools/proot/patches/link2symlink-l2s-dir.patch`). The extension creates the directory;
+   * the app only names it, for every process the Space runs.
+   */
+  @Test
+  fun theFilesBehindFakedHardLinksLiveInOneDirectoryUnderTheSpace() {
+    val environment = proot.environment()
+
+    assertEquals(File(root, LINK2SYMLINK_DIR).path, environment["PROOT_L2S_DIR"])
+  }
 }

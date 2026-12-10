@@ -21,10 +21,13 @@ built from upstream `proot-me/proot` tag `v5.4.0` plus patches. Licence: GPL-2.0
 `seccomp-sigsys-enosys.patch` is this project's: it makes the tracer answer ENOSYS instead of
 delivering SIGSYS to a tracee whose environment marks it `PROOT_SIGSYS_ENOSYS`, which is how the
 Space's glibc kernel survives the loader-startup syscalls Android's seccomp filter refuses while
-the musl tree keeps the delivered signal. Two more patches are this project's:
+the musl tree keeps the delivered signal. Three more patches are this project's:
 `link2symlink-symlinkat.patch` makes a guest's absolute hard link be created as the link it states
-rather than written through, and `exitkill.patch` sets `PTRACE_O_EXITKILL`, so the kernel ends a
-Space's processes when Android SIGKILLs the proot that traces them and no handler of proot's runs.
+rather than written through, `exitkill.patch` sets `PTRACE_O_EXITKILL`, so the kernel ends a
+Space's processes when Android SIGKILLs the proot that traces them and no handler of proot's runs,
+and `link2symlink-l2s-dir.patch` keeps the file behind a faked hard link in one directory of the
+Space's, named by `PROOT_L2S_DIR` and created on first use, so a guest listing shows the link alone
+and a tool that hard links a tree entry by entry copies it.
 The other six patches under `tools/proot/patches/` are
 Alpine's, vendored verbatim: their sha512s are the ones `community/proot`'s APKBUILD records at
 [aports commit a9e2a2dc](https://github.com/alpinelinux/aports/tree/a9e2a2dc46f377eb25884f7fea9834492de7f518/community/proot),

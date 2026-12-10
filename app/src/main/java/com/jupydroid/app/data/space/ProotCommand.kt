@@ -52,10 +52,18 @@ data class ProotCommand(val nativeLibraryDir: File, val root: File, val inRootWo
     "--link2symlink",
   ) + command
 
-  /** What proot itself reads, as opposed to what the process it runs reads. */
+  /**
+   * What proot itself reads, as opposed to what the process it runs reads.
+   *
+   * `PROOT_L2S_DIR` is where `--link2symlink` keeps the file behind each faked hard link: one
+   * directory of the Space's own, so a guest listing shows the link alone and a tool that links a
+   * tree entry by entry copies it (`tools/proot/patches/link2symlink-l2s-dir.patch`). The
+   * extension creates it on the first link, so a rootfs nothing has linked in needs nothing.
+   */
   fun environment(): Map<String, String> = mapOf(
     "PROOT_LOADER" to File(nativeLibraryDir, PROOT_LOADER).path,
     "PROOT_TMP_DIR" to File(root, "tmp").path,
+    "PROOT_L2S_DIR" to File(root, LINK2SYMLINK_DIR).path,
   )
 
   companion object {

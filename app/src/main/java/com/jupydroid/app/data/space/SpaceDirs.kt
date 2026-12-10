@@ -20,6 +20,13 @@ const val SPACE_GNU_PKGS_DIR = "pkgs-gnu"
 const val SPACE_DEV_SHM_DIR = "dev-shm"
 
 /**
+ * Where `--link2symlink` keeps the file behind each faked hard link, as `PROOT_L2S_DIR`
+ * (`ProotCommand.environment`): the guest sees `/.l2s`, and every other directory in it lists the
+ * link alone. The extension creates it on the first link, so nothing provisions it.
+ */
+const val LINK2SYMLINK_DIR = ".l2s"
+
+/**
  * The writable directories a Space's processes need, provisioned the first time the Space runs.
  *
  * First launch rather than create, because creating is not the only way a directory becomes a
