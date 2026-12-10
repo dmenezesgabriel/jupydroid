@@ -1,0 +1,161 @@
+# JD-161 — A Space's guest is faster and sturdier under the proot we build
+
+Milestone: `M13.5` · State: open · Depends on: — · Closes: —
+
+> Delete this file when the item ships ([ADR-0001](../adr/0001-split-durable-decisions-from-ephemeral-build-evidence.md)).
+>
+> This item improves the proot this repository builds (`tools/proot/`, proot-me 5.4.0 plus
+> `tools/proot/patches/`) and does not move to Termux's proot or another fork. Every idea below
+> comes from `omalauncher@6b30eec9a1ce85c5ef17422e71858267191f9608` (`patches/proot/*.patch`,
+> their commit messages, `scripts/proot-bench/README.md`); a patch to proot is GPL like proot, and
+> `tools/proot/SOURCE_OFFER.md` already covers our build.
+
+## Outcome
+
+The waits a person meets in a Space shrink on the runtime we ship: a warm `Run` reaches a serving
+`api/status` sooner, a kernel answers its first cell sooner, `import pandas` and a pip install cost
+less, a SIGKILLed proot leaves no tracee spinning at full CPU, and a tool that hard-links a tree
+entry by entry installs instead of failing on proot's own hidden files.
+
+### Completeness & UX states
+
+No screen changes: this item is the runtime under every screen. The rows are the states a Runtime
+operation can be in, so a regression has somewhere to land.
+
+| Dimension | Expected behavior |
+|---|---|
+| Loading | Unchanged shape, shorter: a Run shows Running from tap until `api/status` answers |
+| Empty (with actionable CTA) | Unchanged: a Space with no notebooks lists none |
+| Error (cause + recovery / retry) | Unchanged: a start that never answers still fails at `START_TIMEOUT` with the log tail; a killed proot no longer leaves a live tracee behind |
+| Success | A cell runs, a terminal installs, a Space stops; each measured case's output hashes are identical to the shipped build's |
+| Persisted after kill & relaunch | The adopted behaviour is in the binary, not in session state; a relaunch's Run is measured again |
+| Layouts & accessibility | `—`: no layout changes |
+| Paired follow-up (only if intentionally narrower than the whole workflow) | `JD-144` re-baselines the app's warm boot on the adopted proot |
+
+## Demo
+
+Tablet only (`SM-X216B`): a Space runs nowhere else ([ADR-0003](../adr/0003-musl-not-glibc-and-arm64-only-at-runtime.md)).
+
+1. Build the shipped proot and stage it (`tools/proot/build.sh`,
+   `python3 scripts/stage_proot_patched.py`, `./gradlew :app:assembleDebug`); install; open `base`;
+   run a cell.
+2. Run `python3 scripts/proot_bench.py --variants shipped,<candidate> --rounds 5` for each adopted
+   patch. Every case's median, its speedup's 95 % confidence interval, both output hashes and the
+   tablet's thermal reading are in the table.
+3. For T2 only: start a shell whose child spins, SIGKILL proot, and read the child's CPU over one
+   second and whether it still exists.
+4. For T3 only: `cp -al` a tree whose entries were linked through `--link2symlink`, and link one
+   name 1000 times in one directory; the listing shows the link alone and both answer 0.
+5. After the last adopted patch: `JD-144`'s five-start warm-boot measurement on the installed app,
+   with the same flow, device and reading as its baseline.
+6. Kill and relaunch; Run again, so the binary rather than a warm process is what answered.
+
+Screenshots, UI dumps, bench CSVs and `logcat` go under `evidence/<flow-name>/` (local, never
+committed, [ADR-0132](../adr/0132-evidence-is-local-and-reproduction-is-a-tested-script.md)).
+
+## Who else implements this
+
+| Reference | Has it | Entry points | Approach in one line |
+|---|---|---|---|
+| `omalauncher@6b30eec9a1ce85c5ef17422e71858267191f9608` | FULL | `patches/proot/0002-pin-syscall-heavy-tracees.patch`, `0003-fast-lane-handshake-and-filter-rule.patch`, `0004-link2symlink-shared-directory.patch`, `0007-kill-tracees-when-proot-is-killed.patch`, `patches/proot/fastpath/fastpath.c`, `scripts/proot-bench/bench.py` | Four measured proot changes and an A/B bench on a real device: EXITKILL, an L2S directory named by inode, tracer/tracee CPU pinning, and a preloaded fast lane; each patch's message carries its measurement |
+| `proot-me/proot@v5.4.0` | PARTIAL | `src/tracee/event.c`, `src/extension/link2symlink/link2symlink.c` | The base we build: no `PTRACE_O_EXITKILL`; link2symlink puts its hidden files beside the link with a four-digit suffix that wraps at 1000 per directory and is reserved with `access()`-then-create |
+| `termux/proot` | PARTIAL | `patches/proot/0002`, `0004` (the fork the reference patches target) | Newer link2symlink (atomic slots, `PROOT_L2S_DIR`, inode suffix, `linkat(AT_SYMLINK_FOLLOW)`) and the pinning machinery; read through the reference's patches, not vendored |
+| `termux/proot-distro@f8abdd9957f80586fb184fdd7d558950b8e641db` | PARTIAL | `proot_distro/commands/login/proot_cmd.py` | Enables `--link2symlink` by default for the same Android `link(2)` refusal this app meets |
+| `winlator` | ABSENT | — | Runs containers without proot; no proot performance work to take |
+| `termux-app` | ABSENT | — | Its terminal is its own; proot is a package there, not its runtime |
+| the shipped rootfs | PARTIAL | `tools/proot/`, `app/src/main/java/com/jupydroid/app/data/space/ProotCommand.kt` | Our build and its staging; `--link2symlink` already on, no L2S directory, no pinning |
+
+**Count:** 1 of 7 has a measured proot improvement set (`omalauncher`); one fork supplies the designs
+it patches. The mechanisms are settled by measurement on our build, not ported wholesale.
+
+## Implementation inventory
+
+### `omalauncher@6b30eec9a1ce85c5ef17422e71858267191f9608`
+
+| Concern | Files |
+|---|---|
+| Kill tracees with the tracer | `patches/proot/0007-kill-tracees-when-proot-is-killed.patch` (`compat.h`, `tracee/event.c`) |
+| Hidden hard-link files in one directory | `patches/proot/0004-link2symlink-shared-directory.patch` (`extension/link2symlink/link2symlink.c`) |
+| Tracer/tracee CPU pinning | `patches/proot/0002-pin-syscall-heavy-tracees.patch` (`tracee/affinity.c`, `syscall/exit.c`, `GNUmakefile`) |
+| The fast lane | `patches/proot/0003-fast-lane-handshake-and-filter-rule.patch`, `patches/proot/fastpath/fastpath.c` |
+| The A/B bench | `scripts/proot-bench/bench.py`, `device.sh`, `check.sh`, `variant.sh`, `README.md` |
+
+### `proot-me/proot@v5.4.0` (our tarball, `tools/proot/proot-5.4.0.tar.gz`)
+
+| Concern | Files |
+|---|---|
+| Tracee options | `src/tracee/event.c` (`default_ptrace_options`) |
+| Kill-on-exit today | `src/cli/proot.c`, `src/tracee/event.c` (`--kill-on-exit` is proot's own option, not the kernel's guarantee) |
+| link2symlink | `src/extension/link2symlink/link2symlink.c` (`move_and_symlink_path`) |
+| Seccomp syscall stops | `src/tracee/seccomp.c`, `src/tracee/event.c` |
+
+## Trade-offs and what we adopt
+
+| Axis | Options seen | Trade-off | Our choice, and why |
+|---|---|---|---|
+| Our proot vs Termux's | keep 5.4.0 + patches vs move forks | Termux's is newer but is a different tree, and a fork move re-proves every seccomp and link change this app made | Keep ours; take the reference's designs one at a time |
+| Kill tracees | `--kill-on-exit` (normal exits only) vs `PTRACE_O_EXITKILL` | The kernel's option covers SIGKILL; no app code to run | T2, if the red reproduces |
+| Hard-link files | beside the link vs one directory named by inode | A shared directory removes guest-visible noise and the suffix ceiling; it is a real change to a working extension | T3, red first |
+| Pinning | every tracee vs syscall-heavy tracees only | Pinning a CPU-bound worker would waste a core | T4, the reference's rule, measured |
+| Fast lane | 1800 lines of preload vs nothing | 2–8× on file-heavy work, but a shared on-disk generation state and forced permissions | T5, only on a measured gap the smaller ideas leave |
+
+## Gap analysis — what we already have vs the references
+
+| Concern | Ours today (file) | Best reference | Gap |
+|---|---|---|---|
+| Tracees die with a SIGKILLed tracer | `ProotCommand.KILL_ON_EXIT` runs `--kill-on-exit`, which is proot's own atexit path | `omalauncher` 0007 | absent: SIGKILL runs no atexit |
+| Hidden files behind faked links | `ProotCommand` passes `--link2symlink`; 5.4.0 writes `.l2s.*` siblings, 1000 per name per directory, racy reservation | `omalauncher` 0004 / `termux/proot` | absent: no `PROOT_L2S_DIR`, no inode suffix |
+| Tracer/tracee locality | none | `omalauncher` 0002 | absent |
+| A bench that can decide | none for proot; `scripts/cold_path_report.py` reads the app's logcat | `omalauncher` `scripts/proot-bench` | absent |
+| Fast lane | none | `omalauncher` 0003 + `fastpath.c` | absent, and deliberately last |
+
+## Deviations
+
+The bench runs a copied Space under `/data/local/tmp` as the shell user, not the app's process: the
+app's Spaces and sign-ins are never touched, and the app's proot binary cannot be swapped without
+reinstalling. Its warm-boot case reproduces the shipped server arguments; it is not the app's
+`JupydroidSpace` logcat window, so `JD-144` re-measures in-app. Absolute times therefore differ from
+the app's; only the variants are compared.
+
+A patch to proot is GPL-2.0-or-later; the source offer already names the pinned tarball and the
+patches, and each adopted patch is added there.
+
+## Open decisions
+
+1. Whether 5.4.0's link2symlink can take the shared directory and inode suffix without the newer
+   fork's rewrite; the red and the diff size decide.
+2. Whether pinning survives Android moving the app between cpusets on this tablet, and whether the
+   guest still sees every CPU; the device check decides.
+3. Whether the smaller ideas leave a gap large enough to justify the fast lane at all.
+
+## Surface
+
+| Layer | Files |
+|---|---|
+| the binary | `tools/proot/patches/*.patch`, `tools/proot/Dockerfile` |
+| the app's use of it | `app/src/main/java/com/jupydroid/app/data/space/ProotCommand.kt`, `SpaceDirs.kt` |
+| the bench | `scripts/proot_bench.py`, `scripts/proot-bench-case.sh`, `scripts/proot_bench_test.py` |
+| tests | the bench's unit tests; the device red/green each task records |
+
+## Tasks
+
+- [ ] T1 — The bench and the shipped baseline: a tested `scripts/proot_bench.py` over variants under
+  `/data/local/tmp/pb`, the five user cases, random interleave, five rounds, median and a bootstrap
+  95 % CI, output hashes, thermal reading; two names for the shipped binary prove the interval
+  contains 1.0. Red: the analysis tests fail before the functions exist; green: the baseline table.
+- [ ] T2 — `PTRACE_O_EXITKILL`: red on the tablet (a SIGKILLed proot leaves a spinning tracee), green
+  with the option; no speed regression in T1's cases. `fix(space): …`.
+- [ ] T3 — `PROOT_L2S_DIR` and an inode suffix: red on the tablet (`cp -al` meets `.l2s.*`, the
+  1000th link of one name fails or overwrites), green with the patch; `ProotCommand` names a
+  per-Space directory outside the rootfs. `fix(space): …`.
+- [ ] T4 — Tracer/tracee pinning: a 5.4.0 port of the reference's rule; the guest still sees every
+  CPU, cpuset moves re-pin, and the speedups clear 1.0. `perf(space): …`.
+- [ ] T5 — The fast lane, decided by measurement: build the reference's design only if T2–T4 leave a
+  user-visible gap, and weigh its state and permissions; a rejection is a measured verdict.
+- [ ] T6 — The ADR: each idea's measured gain, cost, risk and adopted/rejected verdict; then
+  `JD-144`'s baseline re-read on the adopted build.
+
+## Out of scope
+
+Moving to Termux's proot or another fork; changing the proot version; the fast lane if T1–T4 leave
+no gap; any screen or terminal change (those are `JD-144`, `JD-160` and their items).
