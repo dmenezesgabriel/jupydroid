@@ -3,14 +3,15 @@
 #
 # A Space's terminal `pip` is the image's musl interpreter and installs into the terminal's user
 # base; a notebook's kernel is the gnu payload and imports from `/pkgs-gnu` (ADR-0166, ADR-0192).
-# `jupydroid-env pip` is the command that installs for the kernel, and this is what tells a person
-# it exists at the moment bare pip answers them.
+# `jupydroid-env pip` is the command that installs for the kernel: this names it after a bare pip
+# that changed the terminal's base, and completes for the kernel the install or uninstall the
+# terminal's Python could not do (ADR-0220).
 #
 # `pip` is a shell function, not a PATH wrapper: `/pkgs/bin` is the user base's own bin and comes
 # first on PATH, so a wrapper in any other directory would lose, and one written into `/pkgs/bin`
 # is a file pip owns. The function exists only in an interactive shell, so a script or
-# `python3 -m pip` never sees it. pip's stdout, stderr and exit code pass through untouched; the
-# notice is two lines on stderr, after pip finishes.
+# `python3 -m pip` never sees it. pip's stdout and stderr pass through untouched; the notice is two
+# lines on stderr after pip finishes, and a completed install returns the kernel pip's status.
 
 # Where the terminal's pip puts what it installs; the app gives every process `PYTHONUSERBASE=/pkgs`.
 __jupydroid_pip_site() {
@@ -42,6 +43,23 @@ __jupydroid_pip_notice() { # __jupydroid_pip_notice <subcommand> <arguments...>
   printf '%s\n' "Run: $command_line" >&2
 }
 
+# Completes for the kernel the verb the terminal's Python did not do: an install it could not
+# resolve (no wheel for its libc) installed nothing, and an uninstall that left the base untouched
+# removed nothing - possibly the package the first case put there. The two lines say why the
+# kernel's pip is about to speak; its own output and status are the command's.
+__jupydroid_pip_complete() { # __jupydroid_pip_complete <subcommand> <arguments...>
+  sub=$1
+  shift
+  if [ "$sub" = uninstall ]; then
+    printf '%s\n' "That uninstalled nothing from the terminal's Python." >&2
+    printf '%s\n' "Uninstalling it from the notebook's kernel instead." >&2
+  else
+    printf '%s\n' "That could not be installed into the terminal's Python." >&2
+    printf '%s\n' "Installing it for the notebook's kernel instead." >&2
+  fi
+  jupydroid-env pip "$sub" "$@"
+}
+
 pip() {
   case "${1:-}" in
     install | uninstall) ;;
@@ -64,6 +82,14 @@ pip() {
   command pip "$@"
   rc=$?
   after=$(stat -c %y "$site" 2>/dev/null || printf 0)
+  if [ "$1" = install ] && [ "$rc" -ne 0 ]; then
+    __jupydroid_pip_complete "$@"
+    return $?
+  fi
+  if [ "$1" = uninstall ] && [ "$before" = "$after" ]; then
+    __jupydroid_pip_complete "$@"
+    return $?
+  fi
   [ "$before" != "$after" ] || return $rc
   __jupydroid_pip_notice "$@"
   return $rc

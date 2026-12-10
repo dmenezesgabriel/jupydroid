@@ -209,11 +209,11 @@ One TDD unit each (red → green → refactor), one conventional commit each.
 - [ ] T2 — Reproduce on the tablet and record the configuration: `pip config debug`, the
   interpreter and platform, `PIP_ONLY_BINARY`, the failing `pip install streamlit` and the cell's
   `ModuleNotFoundError` (red), into `evidence/<flow-name>/` (`test(terminal)`).
-- [ ] T3 — Red test then green: a failed `pip install` is completed for the kernel, prints the two
+- [x] T3 — Red test then green: a failed `pip install` is completed for the kernel, prints the two
   lines, and returns the kernel run's status (`test(terminal)`, `fix(terminal)`).
-- [ ] T4 — Red test then green: a `pip uninstall` that changed nothing in the terminal's base is
+- [x] T4 — Red test then green: a `pip uninstall` that changed nothing in the terminal's base is
   completed for the kernel (`test(terminal)`, `fix(terminal)`).
-- [ ] T5 — Red tests then green: the gates — a successful install, a query, a redirected stdout, a
+- [x] T5 — Red tests then green: the gates — a successful install, a query, a redirected stdout, a
   venv, a project environment, a musl default kernel and `JUPYDROID_PIP_HINT=0` (`test(terminal)`).
 - [x] T6 — ADR-0220, the docs-site's "Installing from the terminal", and the asset's header comment
   (`docs(terminal)`).
