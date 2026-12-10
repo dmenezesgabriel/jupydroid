@@ -25,6 +25,7 @@ class FakeKernelLifecycle(
   val interrupted = mutableListOf<String>()
   val restarted = mutableListOf<String>()
   val shutDownSessions = mutableListOf<String>()
+  val shutDownBareKernels = mutableListOf<String>()
   val kernelChanges = mutableListOf<Pair<String, KernelChoice>>()
 
   /** The `kernel` field of each [start], so a preference's path through the gateway is assertable. */
@@ -119,5 +120,10 @@ class FakeKernelLifecycle(
     failWith?.let { throw it }
     shutDownSessions += serverSessionId
     issued.remove(serverSessionId)
+  }
+
+  override suspend fun shutdownBareKernel(kernelId: String) {
+    failWith?.let { throw it }
+    shutDownBareKernels += kernelId
   }
 }

@@ -1,0 +1,34 @@
+appId: com.jupydroid.app
+---
+# Part 3a of scripts/environment-repairs-after-update-driver.sh: the first `cd` into an environment
+# made before the update, entered by this tree **with** the fix and with no `jupydroid-env sync`
+# typed. The hook asks the helper whether anything is stale, the helper answers that the activation
+# predates the rewrite, and the sync it runs repairs the file (ADR-0218) - so this step's own frame
+# is the project named once and the repair already on disk, taken before `activate` is sourced.
+#
+# This is a flow of its own, rather than one line with part 3b, because the driver takes a UI dump
+# at the `cd` and again at the `42`; `uiautomator dump` reads only the screen in front of it, so a
+# step that changes the screen has to end before the dump. The answer files are typed into the
+# workspace because the terminal draws to a Canvas (docs/architecture/cross-cutting.md §8.6).
+- launchApp
+- extendedWaitUntil:
+    visible: "Open Base \\(base\\)"
+    timeout: 180000
+- runFlow: open-base-space.yaml
+- runFlow: open-new-terminal.yaml
+- extendedWaitUntil:
+    visible:
+      id: "terminal-input"
+    timeout: 120000
+- waitForAnimationToEnd:
+    timeout: 20000
+- tapOn:
+    id: "terminal-input"
+- inputText: "cd \"$HOME/test-123\"; grep -c 'jupydroid-env: an activated environment' .venv/bin/activate > \"$HOME/30-rewritten-after-cd.txt\" 2>&1; echo done > \"$HOME/00-cd-done.txt\""
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 5000
+# Hidden before the capture so the screenshot and the dump are the app's window, not the keyboard's
+# (`uiautomator dump` reads the focused window, and an open IME is the focused one).
+- hideKeyboard
+- takeScreenshot: 03a-cd

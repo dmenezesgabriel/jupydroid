@@ -82,8 +82,7 @@ fun spaceServers(
       watchScope = watchScope,
       reportRunning = reportRunning,
       log = LogcatSpaceLifecycleLog,
-      // The Space's spare kernel, started while the user walks to the first cell (ADR-0080).
-      prestartKernel = { connection -> OkHttpKernelLifecycle(connection).startBareKernel() },
+      spareKernel = baseSpaceSpareKernel(),
     )
   }.also { it.watchSpaceServices(context, watchScope, nativeLibraryDir) }
 }
@@ -138,8 +137,9 @@ fun baseSpaceLanguageServerPort(context: Context, spaceRepository: SpaceReposito
   if (runCatching { deviceAbi() }.isFailure) return null
   return StdioLanguageServer(
     installSpace = { baseSpaceInstaller(context).installIfNeeded() },
-    spawn = { space, _ ->
-      startPylsp(spaceRuntime(context, space, spaceRepository.storedSettingsOf(space)), spaceDirs(context, space))
+    spawn = { space, _, kernel ->
+      val runtime = spaceRuntime(context, space, spaceRepository.storedSettingsOf(space))
+      startPylsp(runtime, spaceDirs(context, space), kernel)
     },
     log = LogcatSpaceLifecycleLog,
   )

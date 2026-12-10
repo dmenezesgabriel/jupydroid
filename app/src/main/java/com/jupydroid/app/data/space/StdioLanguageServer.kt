@@ -52,11 +52,17 @@ import kotlin.time.Duration.Companion.seconds
  * version that only ever counts up; shutdown is `shutdown` then `exit`. The frames' own
  * shapes live in [LspWire].
  */
+/** A started server and the settings it is told once the handshake lands - one launch, two halves. */
+class PylspStart(val process: Process, val settings: JsonObject = JsonObject(emptyMap()))
+
 @Suppress("TooManyFunctions") // The port's surface, plus the one shutdown helper every stop shares.
 class StdioLanguageServer(
   private val installSpace: suspend () -> InstalledSpace,
-  /** Starts the server for a Space - in that Space's environment and its own image. */
-  private val spawn: suspend (Space, InstalledSpace) -> Process,
+  /**
+   * Starts the server for a Space and the notebook's kernel - in that Space's environment and its
+   * own image - and answers the settings its handshake is owed.
+   */
+  private val spawn: suspend (Space, InstalledSpace, kernel: String?) -> PylspStart,
   private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
   private val requestTimeout: Duration = 30.seconds,
   private val shutdownGrace: Duration = 15.seconds,
@@ -69,6 +75,12 @@ class StdioLanguageServer(
 
   /** What one server was last told about a document - the text lets a sync skip a no-change. */
   private data class SyncedDocument(val version: Int, val text: String)
+
+  /** Which server a document belongs to: a Space and the kernel whose interpreter it resolves against. */
+  private data class ServerKey(val spaceId: String, val kernel: String?)
+
+  /** A document inside one Space - the identity an ask's kernel is looked up by. */
+  private data class DocumentKey(val spaceId: String, val uri: String)
 
   /** A live server plus the document state only it may see - versions live with the process. */
   private inner class RunningServer(
@@ -101,6 +113,12 @@ class StdioLanguageServer(
       channel.notify("textDocument/didOpen", LspWire.didOpenParams(uri, languageId, text))
     }
 
+    /** `didClose` for a document this server holds - a no-op when it never opened it. */
+    suspend fun close(uri: String) {
+      if (documents.remove(uri) == null) return
+      channel.notify("textDocument/didClose", LspWire.didCloseParams(uri))
+    }
+
     /** `shutdown` then `exit`, the grace, then a destroy for a process that would not go. */
     suspend fun shutDown() = withContext(ioDispatcher + NonCancellable) {
       requestShutdown()
@@ -120,16 +138,23 @@ class StdioLanguageServer(
     }
   }
 
-  override suspend fun capabilities(space: Space): LanguageCapabilities = pool.serverFor(space).capabilities
-
-  override suspend fun openDocument(space: Space, uri: String, languageId: String, text: String) {
-    val server = pool.serverFor(space)
-    server.documentLock.withLock { server.open(uri, languageId, text) }
+  override suspend fun capabilities(space: Space): LanguageCapabilities {
+    val server = pool.serverFor(space, kernel = null)
+    return server.capabilities
   }
 
-  override suspend fun changeDocument(space: Space, uri: String, text: String) {
-    val server = pool.serverFor(space)
-    server.documentLock.withLock {
+  override suspend fun openDocument(space: Space, uri: String, languageId: String, text: String, kernel: String?) {
+    pool.moveDocument(space, uri, kernel)
+    val server = pool.serverFor(space, kernel)
+    val lock = server.documentLock
+    lock.withLock { server.open(uri, languageId, text) }
+  }
+
+  override suspend fun changeDocument(space: Space, uri: String, text: String, kernel: String?) {
+    pool.moveDocument(space, uri, kernel)
+    val server = pool.serverFor(space, kernel)
+    val lock = server.documentLock
+    lock.withLock {
       val synced = server.documents[uri]
       if (synced == null) {
         // `_sendChange`'s rule: a sync can never be the first frame a document hears.
@@ -148,11 +173,11 @@ class StdioLanguageServer(
   }
 
   override suspend fun closeDocument(space: Space, uri: String) {
-    val server = pool.serverFor(space)
-    server.documentLock.withLock {
-      if (server.documents.remove(uri) == null) return@withLock
-      server.channel.notify("textDocument/didClose", LspWire.didCloseParams(uri))
-    }
+    val kernel = pool.kernelOf(space, uri)
+    pool.forgetDocument(space, uri)
+    val server = pool.running(space.id, kernel) ?: return
+    val lock = server.documentLock
+    lock.withLock { server.close(uri) }
   }
 
   override suspend fun completion(space: Space, uri: String, position: LanguagePosition): List<LanguageCompletion> =
@@ -197,14 +222,16 @@ class StdioLanguageServer(
 
   private inner class PositionRequests {
     suspend fun completion(space: Space, uri: String, position: LanguagePosition): List<LanguageCompletion> =
-      LspCompletion.completionItems(request(pool.serverFor(space), "textDocument/completion", uri, position)["result"])
+      LspCompletion.completionItems(
+        request(pool.serverFor(space, pool.kernelOf(space, uri)), "textDocument/completion", uri, position)["result"],
+      )
 
     /**
      * A server that never advertised `hoverProvider` is never asked - LSP's rule that an
      * undeclared capability is an unsupported one. The scripted default's `true` is pylsp's.
      */
     suspend fun hover(space: Space, uri: String, position: LanguagePosition): LanguageHover? {
-      val server = pool.serverFor(space)
+      val server = pool.serverFor(space, pool.kernelOf(space, uri))
       if (!server.capabilities.hoverProvider) return null
       return LspMarkup.hoverFrom(request(server, "textDocument/hover", uri, position)["result"])
     }
@@ -214,7 +241,7 @@ class StdioLanguageServer(
      * is never asked. The scripted default advertises the object form pylsp itself replies.
      */
     suspend fun signatureHelp(space: Space, uri: String, position: LanguagePosition): LanguageSignatureHelp? {
-      val server = pool.serverFor(space)
+      val server = pool.serverFor(space, pool.kernelOf(space, uri))
       if (!server.capabilities.signatureHelpProvider) return null
       return LspSignatureHelp.signatureHelpFrom(request(server, "textDocument/signatureHelp", uri, position)["result"])
     }
@@ -225,7 +252,7 @@ class StdioLanguageServer(
      * surfaces as such.
      */
     suspend fun definition(space: Space, uri: String, position: LanguagePosition): List<LanguageLocation> {
-      val server = pool.serverFor(space)
+      val server = pool.serverFor(space, pool.kernelOf(space, uri))
       if (!server.capabilities.definitionProvider) return emptyList()
       log.reached(
         "lsp.ask",
@@ -252,7 +279,7 @@ class StdioLanguageServer(
       range: LanguageRange,
       options: LanguageFormatOptions,
     ): List<LanguageEdit> {
-      val server = pool.serverFor(space)
+      val server = pool.serverFor(space, pool.kernelOf(space, uri))
       if (!server.capabilities.documentRangeFormattingProvider) return emptyList()
       log.reached("lsp.ask", mapOf("method" to "rangeFormatting", "uri" to uri))
       val edits =
@@ -269,7 +296,7 @@ class StdioLanguageServer(
      * the [request] convenience that only takes a position.
      */
     suspend fun rename(space: Space, uri: String, position: LanguagePosition, newName: String): LanguageWorkspaceEdit {
-      val server = pool.serverFor(space)
+      val server = pool.serverFor(space, pool.kernelOf(space, uri))
       if (!server.capabilities.renameProvider) return LanguageWorkspaceEdit(emptyMap())
       log.reached(
         "lsp.ask",
@@ -306,8 +333,8 @@ class StdioLanguageServer(
 
   /** @see LanguageServerPort.stop */
   override suspend fun stop(space: Space) {
-    val server = pool.remove(space.id) ?: return
-    shutDown(space.id, server)
+    val ended = pool.removeSpace(space.id)
+    ended.forEach { server -> shutDown(space.id, server) }
   }
 
   override suspend fun stopAll() {
@@ -322,72 +349,132 @@ class StdioLanguageServer(
   }
 
   /**
-   * The running servers, one per [Space] - the spawn/handshake/register half of the lifecycle,
-   * an inner class for the reason [PositionRequests] is one: it uses the class's own
+   * The running servers, one per (Space, kernel) - the spawn/handshake/register half of the
+   * lifecycle, an inner class for the reason [PositionRequests] is one: it uses the class's own
    * [installSpace]/[spawn]/[requestTimeout], and a named holder keeps the "which process does a
-   * Space have" logic greppable in one place.
+   * document have" logic greppable in one place.
    */
   private val pool = ServerPool()
 
   private inner class ServerPool {
     private val startup = Mutex()
-    private val servers = mutableMapOf<String, RunningServer>()
+    private val servers = mutableMapOf<ServerKey, RunningServer>()
 
     /**
-     * The running server for [space], starting one if needed - inside [startup], so a call made
-     * while the handshake is still in flight queues behind it exactly like the reference's
-     * `sendOpenWhenReady`, and a dead process respawns on the next call rather than in the
-     * background.
+     * Which kernel's server each document was last synced to. An ask about a uri finds its server
+     * through this, so a notebook on one kernel never reaches another kernel's interpreter.
      */
-    suspend fun serverFor(space: Space): RunningServer = startup.withLock {
-      servers[space.id]?.takeIf { it.process.isAlive }?.let { return@withLock it }
-      // A dead server's channel and process are already gone; close/destroy is cheap and not
-      // worth a graceful shutdown - `exit` only matters to a process still there to hear it.
-      servers.remove(space.id)?.let {
-        it.diagnosticsPump.cancel()
-        it.channel.close()
-        it.process.destroy()
-      }
-      startServer(space)
+    private val documentKernels = mutableMapOf<DocumentKey, String?>()
+
+    /**
+     * The running server for [space] and [kernel], starting one if needed - inside [startup], so a
+     * call made while the handshake is still in flight queues behind it exactly like the
+     * reference's `sendOpenWhenReady`, and a dead process respawns on the next call rather than in
+     * the background.
+     */
+    suspend fun serverFor(space: Space, kernel: String?): RunningServer = startup.withLock {
+      val key = ServerKey(space.id, kernel)
+      val alive = runningOrNull(key)
+      if (alive != null) return@withLock alive
+      val dead = servers.remove(key)
+      if (dead != null) discard(dead)
+      startServer(space, kernel)
+    }
+
+    /** [key]'s server while its process lives, or null - a dead one is removed by the caller. */
+    private fun runningOrNull(key: ServerKey): RunningServer? {
+      val server = servers[key] ?: return null
+      return server.takeIf { it.process.isAlive }
+    }
+
+    /** A dead server's channel and process are already gone; closing them costs nothing. */
+    private fun discard(server: RunningServer) {
+      val pump = server.diagnosticsPump
+      pump.cancel()
+      val channel = server.channel
+      channel.close()
+      val process = server.process
+      process.destroy()
+    }
+
+    /** The server the document at [uri] was synced to - null before its first sync, the default's. */
+    suspend fun kernelOf(space: Space, uri: String): String? =
+      startup.withLock { documentKernels[DocumentKey(space.id, uri)] }
+
+    /** [spaceId]'s running server for [kernel], or null - never starts one. */
+    suspend fun running(spaceId: String, kernel: String?): RunningServer? =
+      startup.withLock { servers[ServerKey(spaceId, kernel)] }
+
+    /**
+     * Binds [uri] to [kernel] and closes it on the server it was bound to before when the kernel
+     * changed. Two servers publishing for one uri would double every mark, and the old server
+     * would keep answering at the old environment, so a kernel change is a move, not an add.
+     */
+    suspend fun moveDocument(space: Space, uri: String, kernel: String?) {
+      val key = DocumentKey(space.id, uri)
+      val previous = startup.withLock { documentKernels.put(key, kernel) }
+      if (previous == null || previous == kernel) return
+      val old = startup.withLock { servers[ServerKey(space.id, previous)] } ?: return
+      val lock = old.documentLock
+      lock.withLock { old.close(uri) }
+    }
+
+    /** Forgets a document's binding - a rename's orphan and the port's own `didClose`. */
+    suspend fun forgetDocument(space: Space, uri: String) {
+      startup.withLock { documentKernels.remove(DocumentKey(space.id, uri)) }
     }
 
     /**
      * Every server out of the map without a shutdown - the caller owns the graceful
      * `shutdown`/`exit` pair. Under the one lock, so no handshake lands between two removes.
      */
-    suspend fun removeAll(): Map<String, RunningServer> = startup.withLock {
-      servers.toMap().also { servers.clear() }
+    suspend fun removeAll(): List<Pair<String, RunningServer>> = startup.withLock {
+      documentKernels.clear()
+      val ended = servers.map { (key, server) -> key.spaceId to server }
+      servers.clear()
+      ended
     }
 
     /**
-     * [spaceId]'s server out of the map, or null when it never started - the caller owns the
-     * graceful `shutdown`/`exit` pair. Under the one lock, so a handshake cannot land between the
-     * remove and the caller's shutdown.
+     * One Space's servers - every interpreter it has a document on - out of the map, without a
+     * shutdown; the caller owns the graceful pair. Under the one lock, so a handshake cannot land
+     * between the remove and the caller's shutdown.
      */
-    suspend fun remove(spaceId: String): RunningServer? = startup.withLock { servers.remove(spaceId) }
+    suspend fun removeSpace(spaceId: String): List<RunningServer> = startup.withLock {
+      val documents = documentKernels.keys
+      documents.removeAll { it.spaceId == spaceId }
+      val matching = servers.filterKeys { it.spaceId == spaceId }
+      val values = matching.values
+      val ended = values.toList()
+      val keys = servers.keys
+      keys.removeAll { it.spaceId == spaceId }
+      ended
+    }
 
     /**
-     * Spawns, handshakes and registers a fresh server for [space] - called under [startup]'s
-     * lock, so at most one handshake per Space is ever in flight. A failed handshake leaves no
-     * half-open channel and no interpreter running. **Non-cancellable**: a caller cancelled
-     * mid-handshake - the diagnostics watch's `collectLatest` cancels its previous sync on every
-     * state change - waits for the one start to register instead of abandoning a spawned interpreter
-     * and letting the next sync start a second.
+     * Spawns, handshakes and registers a fresh server for [space] and [kernel] - called under
+     * [startup]'s lock, so at most one handshake per (Space, kernel) is ever in flight. A failed
+     * handshake leaves no half-open channel and no interpreter running. **Non-cancellable**: a
+     * caller cancelled mid-handshake - the diagnostics watch's `collectLatest` cancels its previous
+     * sync on every state change - waits for the one start to register instead of abandoning a
+     * spawned interpreter and letting the next sync start a second.
      */
-    private suspend fun startServer(space: Space): RunningServer =
-      withContext(NonCancellable) { spawnAndRegister(space) }
+    private suspend fun startServer(space: Space, kernel: String?): RunningServer =
+      withContext(NonCancellable) { spawnAndRegister(space, kernel) }
 
     /** The spawn, handshake and register, under [startServer]'s non-cancellable context. */
-    private suspend fun spawnAndRegister(space: Space): RunningServer {
+    private suspend fun spawnAndRegister(space: Space, kernel: String?): RunningServer {
       val installed = installSpace()
       // Starting a process and provisioning its dirs both block on the filesystem.
-      val process = withContext(ioDispatcher) { spawn(space, installed) }
-      log.reached("lsp.start", mapOf("space" to space.id, "rootfs" to "${installed.version}"))
+      val start = withContext(ioDispatcher) { spawn(space, installed, kernel) }
+      val process = start.process
+      val started = mapOf("space" to space.id, "rootfs" to "${installed.version}", "kernel" to kernel.orEmpty())
+      log.reached("lsp.start", started)
       val channel = JsonRpcChannel(process.inputStream, process.outputStream, log)
       return runCatching {
         val reply = channel.request("initialize", LspWire.initializeParams(), requestTimeout)
         RunningServer(process, channel, LspWire.capabilitiesFrom(reply["result"]), mutableMapOf()).also {
-          register(space, it)
+          register(space, kernel, start.settings, it)
         }
       }.getOrElse {
         channel.close()
@@ -396,13 +483,17 @@ class StdioLanguageServer(
       }
     }
 
-    /** A handshaken server in the map, its stderr drained and its readiness announced. */
-    private suspend fun register(space: Space, server: RunningServer) {
+    /** A handshaken server in the map, its settings sent, stderr drained and its readiness announced. */
+    private suspend fun register(space: Space, kernel: String?, settings: JsonObject, server: RunningServer) {
       val channel = server.channel
       channel.notify("initialized", buildJsonObject {})
+      if (settings.isNotEmpty()) {
+        channel.notify("workspace/didChangeConfiguration", buildJsonObject { put("settings", settings) })
+        log.reached("lsp.settings", mapOf("space" to space.id, "kernel" to kernel.orEmpty()))
+      }
       val process = server.process
       drainStderr(process.errorStream, log)
-      servers[space.id] = server
+      servers[ServerKey(space.id, kernel)] = server
     }
   }
 }
@@ -416,13 +507,17 @@ class StdioLanguageServer(
  * The script must run through `execProcessBuilder`, not `processBuilder` - see
  * [SpaceRuntime.execProcessBuilder].
  *
+ * [pylspSettings] is read here, beside the spec the process is started from, so the notebook's
+ * interpreter and rules travel with the one launch that serves it.
+ *
  * ```
- * startPylsp(spaceRuntime(context, space), spaceDirs(context, space))
+ * startPylsp(spaceRuntime(context, space), spaceDirs(context, space), kernel = "python3")
  * ```
  */
-internal fun startPylsp(runtime: SpaceRuntime, dirs: SpaceDirs): Process {
+internal fun startPylsp(runtime: SpaceRuntime, dirs: SpaceDirs, kernel: String? = null): PylspStart {
   dirs.ensure()
-  return runtime.execProcessBuilder(listOf(SPACE_PYLSP)).start()
+  val settings = pylspSettings(dirs, kernel, runtime.environment())
+  return PylspStart(runtime.execProcessBuilder(listOf(SPACE_PYLSP)).start(), settings)
 }
 
 /**

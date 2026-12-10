@@ -90,8 +90,37 @@ class ProjectEnvHookTest {
 
     val path = linesOf(shell("i", "cd ${project.path}; echo \"\$PATH\"")).last()
 
-    assertEquals(listOf("sync ${project.path}/.venv"), fakeEnv.recorded())
+    assertEquals(listOf("sync ${project.path}/.venv"), fakeEnv.syncs())
     assertEquals("${project.path}/.venv/.jupydroid/bin:$pathBefore", path)
+  }
+
+  /**
+   * The report's environment: made by an APK that predates the activation rewrite, so its mirror
+   * is newer than its own `bin` and its `activate` is still CPython's own. Nothing but a sync
+   * repairs it, and the timestamps cannot see it - so the hook asks the helper, which owns the
+   * rule, rather than deciding from timestamps alone.
+   */
+  @Test
+  fun anEnvironmentMadeBeforeTheRewrite_isRepairedOnTheFirstEntry() {
+    val project = gnuProject()
+    fakeEnv.needsSync(true)
+
+    val output = linesOf(shell("i", "cd ${project.path}; echo \"\$PATH\"; echo \"\$PS1\""))
+
+    assertEquals(listOf("sync ${project.path}/.venv"), fakeEnv.syncs())
+    assertEquals("${project.path}/.venv/.jupydroid/bin:$pathBefore", output[output.size - 2])
+    assertEquals("(hello) PROMPT$ ", output.last())
+  }
+
+  /** An environment the helper calls current is entered without a sync: the ask is the whole cost. */
+  @Test
+  fun aCurrentEnvironment_isEnteredWithoutASync() {
+    val project = gnuProject()
+
+    val path = linesOf(shell("i", "cd ${project.path}; echo \"\$PATH\"")).last()
+
+    assertEquals(emptyList<String>(), fakeEnv.syncs())
+    assertTrue(path, path.startsWith("${project.path}/.venv/.jupydroid/bin:"))
   }
 
   /** Leaving and re-entering an unchanged environment must not pay for a sync that has nothing to do. */
@@ -101,7 +130,7 @@ class ProjectEnvHookTest {
 
     val path = linesOf(shell("i", "cd ${project.path}; cd ..; cd ${project.path}; echo \"\$PATH\"")).last()
 
-    assertEquals(1, fakeEnv.callCount())
+    assertEquals(1, fakeEnv.syncCount())
     assertTrue(path, path.startsWith("${project.path}/.venv/.jupydroid/bin:"))
   }
 
@@ -118,7 +147,7 @@ class ProjectEnvHookTest {
     assertTrue(output.toString(), output.contains("the environment's interpreter is gone"))
     assertTrue(output.toString(), output.contains("PATH=$pathBefore"))
     assertTrue(output.toString(), output.contains("PS1=PROMPT$ "))
-    assertEquals(2, fakeEnv.callCount())
+    assertEquals(2, fakeEnv.syncCount())
   }
 
   /** An environment whose own `bin` changed since the last sync is wrapped again on the next entry. */
@@ -131,7 +160,7 @@ class ProjectEnvHookTest {
 
     val path = linesOf(shell("i", "cd ${project.path}; echo \"\$PATH\"")).last()
 
-    assertEquals(1, fakeEnv.callCount())
+    assertEquals(1, fakeEnv.syncCount())
     assertTrue(path, path.startsWith("${project.path}/.venv/.jupydroid/bin:"))
   }
 
@@ -149,39 +178,59 @@ class ProjectEnvHookTest {
 
   /**
    * The Space's `jupydroid-env` as the hook's PATH resolves it: every call is appended to `calls`,
-   * a sync writes the mirror a successful one would, and [answer] states the status and the stderr
-   * message a case is about. The rest of the real script is not the hook's business.
+   * `needs-sync` answers from the environment's own timestamps (or the rewrite a case plants), a
+   * sync writes the mirror a successful one would, and [answer] states the status and the stderr
+   * message a case is about. The rest of the real script is not the hook's business - the rule
+   * itself is [JupydroidEnvSyncTest]'s.
    */
   private class FakeJupydroidEnv(val bin: File) {
     val path: String get() = bin.path
     val calls = File(bin.parentFile, "jupydroid-env.calls")
     private val messageFile = File(bin, "message.txt")
 
+    /** Set by [needsSync]: an environment whose activation predates the rewrite, whatever its times. */
+    private val unrewritten = File(bin.parentFile, "needs-sync.flag")
+
     init {
       bin.mkdirs()
       answer()
     }
 
-    /** How many times the hook asked `jupydroid-env`, whatever the verb. */
-    fun callCount(): Int = recorded().size
+    /** Every sync the hook asked for, in order - the verb a case counts. */
+    fun syncs(): List<String> = recorded().filter { it.startsWith("sync ") }
+
+    fun syncCount(): Int = syncs().size
+
+    /** What `needs-sync` answers about the activation: `true` is the environment made before it. */
+    fun needsSync(needsIt: Boolean) {
+      unrewritten.delete()
+      if (needsIt) unrewritten.writeText("")
+    }
 
     /** What the next call answers; a case that needs a failure says so before its shell runs. */
     fun answer(status: Int = 0, message: String = "") {
       messageFile.writeText(message)
       if (message.isNotEmpty()) messageFile.appendText("\n")
       File(bin, "jupydroid-env").apply {
-        writeText(
-          """
-          #!/bin/sh
-          echo "${'$'}*" >> '${calls.path}'
-          if [ "${'$'}1" = sync ] && [ $status -eq 0 ]; then mkdir -p "${'$'}2/.jupydroid/bin"; fi
-          if [ -s '${messageFile.path}' ]; then cat '${messageFile.path}' >&2; fi
-          exit $status
-          """.trimIndent() + "\n",
-        )
+        writeText(fakeScript(status))
         setExecutable(true)
       }
     }
+
+    /** The fake's whole behaviour: one line per verb it answers, and the case's status and message. */
+    private fun fakeScript(status: Int): String =
+      """
+      #!/bin/sh
+      echo "${'$'}*" >> '${calls.path}'
+      if [ "${'$'}1" = needs-sync ]; then
+        if [ -f '${unrewritten.path}' ]; then exit 0; fi
+        if [ ! -d "${'$'}2/.jupydroid/bin" ] || [ "${'$'}2/bin" -nt "${'$'}2/.jupydroid/bin" ]; then exit 0; fi
+        exit 1
+      fi
+      if [ "${'$'}1" = sync ] && [ $status -eq 0 ]; then mkdir -p "${'$'}2/.jupydroid/bin"; fi
+      if [ -s '${messageFile.path}' ]; then cat '${messageFile.path}' >&2; fi
+      exit $status
+      """.trimIndent() + "\n"
 
     fun recorded(): List<String> {
       if (!calls.isFile) return emptyList()

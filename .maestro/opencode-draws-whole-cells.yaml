@@ -1,0 +1,38 @@
+appId: com.jupydroid.app
+---
+# Records opencode 1.19.3's splash byte stream out of base's own terminal, so the emulator that drew
+# it can be replayed at the size it was drawn at. Driven by
+# `scripts/opencode-draws-whole-cells-driver.sh`, which takes the frames while the recorder runs and
+# reads the stream back off the device: the terminal draws to a Canvas, so no assertion here can
+# read it (`docs/architecture/cross-cutting.md` §8.6).
+#
+# `scripts/record_terminal_stream.py` runs opencode on a pty of its own and tees what opencode wrote
+# to the screen and to `opencode-stream.bin`, with the grid it was given in `capture-size.txt`.
+# `timeout` ends the recording: the recorder restores this terminal and closes opencode's pty, the
+# shell prints its prompt again, and the marker file says the driver may read the stream.
+#
+# TABLET ONLY (SM-X216B): only arm64 ships a rootfs (ADR-0003), and opencode's musl build is arm64.
+- launchApp
+- extendedWaitUntil:
+    visible: "Open Base \\(base\\)"
+    timeout: 180000
+- runFlow: open-base-space.yaml
+- runFlow: open-new-terminal.yaml
+- extendedWaitUntil:
+    visible:
+      id: "terminal-input"
+    timeout: 300000
+- waitForAnimationToEnd:
+    timeout: 20000
+- tapOn:
+    id: "terminal-input"
+- inputText: "sh opencode-install.sh > install.txt 2>&1; rm -f opencode-stream.bin capture-size.txt capture-done.txt; timeout 90 python3 record_terminal_stream.py opencode-stream.bin --size capture-size.txt -- /usr/local/bin/opencode; echo rc=$? > capture-done.txt"
+- pressKey: Enter
+# The keyboard must not be part of the frame: opencode lays its splash out for the grid the pty
+# has, and a 14-row grid (the height left under an open IME) draws a compact splash nothing like the
+# report's. Hidden before the recorder starts, so the size it copies is the one the splash was
+# designed for.
+- hideKeyboard
+- waitForAnimationToEnd:
+    timeout: 20000
+- takeScreenshot: 01-splash

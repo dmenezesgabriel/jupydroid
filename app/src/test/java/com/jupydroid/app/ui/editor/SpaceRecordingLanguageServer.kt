@@ -33,11 +33,15 @@ internal class SpaceRecordingLanguageServer(private val answering: LanguageServe
   override suspend fun capabilities(space: Space): LanguageCapabilities =
     answering.capabilities(space).also { spaceIds += space.id }
 
-  override suspend fun openDocument(space: Space, uri: String, languageId: String, text: String) =
-    answering.openDocument(space, uri, languageId, text).also { spaceIds += space.id }
+  override suspend fun openDocument(space: Space, uri: String, languageId: String, text: String, kernel: String?) {
+    answering.openDocument(space, uri, languageId, text, kernel)
+    spaceIds += space.id
+  }
 
-  override suspend fun changeDocument(space: Space, uri: String, text: String) =
-    answering.changeDocument(space, uri, text).also { spaceIds += space.id }
+  override suspend fun changeDocument(space: Space, uri: String, text: String, kernel: String?) {
+    answering.changeDocument(space, uri, text, kernel)
+    spaceIds += space.id
+  }
 
   override suspend fun closeDocument(space: Space, uri: String) =
     answering.closeDocument(space, uri).also { spaceIds += space.id }

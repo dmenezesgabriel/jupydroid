@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -31,6 +32,7 @@ import com.jupydroid.app.ui.editor.codeTextStyle
 import com.jupydroid.app.ui.setThemedContent
 import com.jupydroid.app.ui.terminal.TerminalCanvas
 import com.jupydroid.app.ui.terminal.TerminalTextSelection
+import com.jupydroid.app.ui.terminal.rememberTerminalGlyphAdvances
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -254,12 +256,12 @@ class TerminalCanvasTest {
     compose.setThemedContent {
       TerminalCanvas(
         emulator,
-        textStyle = codeTextStyle(fontSize = 10.sp),
+        advances = rememberTerminalGlyphAdvances(codeTextStyle(fontSize = 10.sp)),
         onGridSizeChanged = { _, cell -> smallCell = cell },
       )
       TerminalCanvas(
         emulator,
-        textStyle = codeTextStyle(fontSize = 30.sp),
+        advances = rememberTerminalGlyphAdvances(codeTextStyle(fontSize = 30.sp)),
         onGridSizeChanged = { _, cell -> largeCell = cell },
       )
     }
@@ -334,6 +336,53 @@ class TerminalCanvasTest {
     )
   }
 
+  /**
+   * `TerminalRenderer.render`'s `invertCursorTextColor` repaints the glyph the block cursor sits on
+   * in the run's own back colour, and that glyph is centred in the cells it was measured for like
+   * any other: a `█` drawn at the fallback's 0.708 em advance in a 0.600 em cell painted the first
+   * pixels of the cell beside it, so a cursor moved away still changed a glyph it never sat on.
+   * The second cell is the witness - the same grid, the same glyph, one capture with the cursor on
+   * the first cell and one with it on the third.
+   */
+  @Test
+  fun theCursorRepaintsOnlyTheCellItSitsOn() {
+    val emulator = silentEmulator(TerminalPalette.REFERENCE)
+    writeRow(emulator, row = 0, text = "███")
+    var redraw by mutableStateOf(0)
+    var cell: Size? = null
+    compose.setThemedContent {
+      KeyedCanvas(emulator, redrawKey = redraw, onCell = { cell = it })
+    }
+    compose.waitForIdle()
+    val onFirstCell = capturePixels()
+    emulator.append(MOVE_CURSOR, MOVE_CURSOR.size)
+    redraw++
+    compose.waitForIdle()
+    assertNeighbourUnchanged(onFirstCell, capturePixels(), requireNotNull(cell) { "no cell was reported" })
+  }
+
+  /** The two captures the cursor test compares, taken the way every other test here captures. */
+  private fun capturePixels(): PixelMap {
+    val image = compose.onRoot().captureToImage()
+    return image.toPixelMap()
+  }
+
+  /** Strictly inside the second cell: the cursor's rect covers its own cell edge to edge. */
+  private fun assertNeighbourUnchanged(before: PixelMap, after: PixelMap, cell: Size) {
+    val measured = wholePixels(cell)
+    for (y in 0 until measured.height) {
+      val from = measured.width + 1
+      val to = 2 * measured.width - 1
+      for (x in from until to) {
+        assertEquals(
+          "the second cell's pixel ($x, $y) changed when the cursor moved from the first cell to the third",
+          before[x, y],
+          after[x, y],
+        )
+      }
+    }
+  }
+
   private fun writeRow(emulator: TerminalEmulator, row: Int, text: String) {
     for ((column, character) in text.withIndex()) {
       emulator.screen.grid.setChar(column, row, character.code, CellStyle.NORMAL)
@@ -382,6 +431,9 @@ class TerminalCanvasTest {
 
     /** Comfortably larger than any real cell height, so at least one row is guaranteed to go. */
     const val IME_INSET_PIXELS = 600
+
+    /** Moves the cursor to the third column of the first row, away from the cell it started on. */
+    val MOVE_CURSOR = "\u001B[1;3H".toByteArray()
   }
 
   /** The sampled pixel of a cell is a whole one, as the screenshot it is read from is. */

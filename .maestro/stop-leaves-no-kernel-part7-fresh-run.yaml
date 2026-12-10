@@ -1,0 +1,22 @@
+appId: com.jupydroid.app
+---
+# Part 7: a fresh Space after part 6's Stop. Its server pre-starts a spare (ADR-0080's window),
+# and the first session here cannot bind it - the document is in a folder - so the spare is
+# retired again and only the session's kernel is left. That is the state every stop above found.
+- launchApp:
+    stopApp: false
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow: open-base-space.yaml
+- tapOn: "reports"
+- tapOn: "Real Kernel.ipynb"
+- extendedWaitUntil:
+    visible: "Run cell"
+    timeout: 30000
+- tapOn:
+    text: "Run cell"
+    index: 0
+- extendedWaitUntil:
+    notVisible: "No Kernel"
+    timeout: 120000
+- takeScreenshot: 11-the-fresh-space-ran-again

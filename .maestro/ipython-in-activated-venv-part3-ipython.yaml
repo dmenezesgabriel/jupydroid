@@ -1,0 +1,32 @@
+appId: com.jupydroid.app
+---
+# Part 3 of scripts/ipython-in-activated-venv-driver.sh: `ipython` in the activated environment,
+# and the probe that names the syscall Android's filter traps. Both answers are written into the
+# workspace, where the driver reads them back through `run-as` - the canvas is not assertable
+# (cross-cutting.md §8.6).
+#
+# The probe runs the environment's **own** `bin/python` by path, not the mirror: after the fix the
+# mirror answers names like `ipython`, and the point of the probe is the raw glibc process a
+# terminal starts when nothing carries `PROOT_SIGSYS_ENOSYS`.
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: "terminal-input"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn:
+    id: "terminal-input"
+- inputText: "ipython -c 'print(6*7)' > \"$HOME/21-ipython.txt\" 2>&1; echo rc=$? >> \"$HOME/21-ipython.txt\"; echo done > \"$HOME/00-ipython-done.txt\""
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 03-ipython
+- tapOn:
+    id: "terminal-input"
+- inputText: ".venv/bin/python \"$HOME/ipython-sigsys-probe.py\" > \"$HOME/22-sigsys.txt\" 2>&1; echo rc=$? >> \"$HOME/22-sigsys.txt\"; echo done > \"$HOME/00-sigsys-done.txt\""
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 04-sigsys-named

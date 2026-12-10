@@ -39,7 +39,7 @@ class StdioLanguageServerFormattingTest {
     spawn: () -> ScriptedLanguageServer = { ScriptedLanguageServer().also(servers::add) },
   ) = StdioLanguageServer(
     installSpace = { InstalledSpace(File("/dev/null"), 7, false) },
-    spawn = { _, _ -> spawn() },
+    spawn = { _, _, _ -> PylspStart(spawn()) },
     requestTimeout = 30.seconds,
     log = log,
   )

@@ -1,0 +1,35 @@
+appId: com.jupydroid.app
+---
+# Part 1 of `scripts/stop-leaves-no-kernel-driver.sh`: a kernel exists, and it is one the app's
+# pre-started spare cannot serve.
+#
+# The document lives in a folder, so `SpareBindingKernelLifecycle` may not bind the spare: the
+# spare runs at the workspace root and `create_session` keeps a bound kernel's cwd, so a folder
+# document would write its files to the root (ADR-0080). The first session therefore starts its
+# own kernel and leaves the spare with no owner - which is what part 2 stops.
+#
+# 42 is computed (`print(6 * 7)`), never in the cell's source, so a fake gateway that echoes the
+# source cannot produce it.
+- launchApp
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow: open-base-space.yaml
+- assertVisible: "Files"
+- tapOn: "reports"
+- extendedWaitUntil:
+    visible: "Real Kernel.ipynb"
+    timeout: 10000
+- tapOn: "Real Kernel.ipynb"
+- extendedWaitUntil:
+    # A whole-node regex: the parentheses are the field's text, not a group.
+    visible: ".*print\\(6 \\* 7\\).*"
+    timeout: 30000
+- takeScreenshot: 01-folder-notebook-open
+- tapOn:
+    text: "Run cell"
+    index: 0
+# Generous: the first run installs the Space and starts jupyter_server.
+- extendedWaitUntil:
+    visible: "42"
+    timeout: 120000
+- takeScreenshot: 02-the-session-kernel-ran

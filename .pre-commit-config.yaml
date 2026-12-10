@@ -262,4 +262,4 @@ repos:
         language: system
         pass_filenames: false
         require_serial: true
-        files: &gradle_inputs '^(app/|extension-api/|extensions/|detekt-rules/|call-graph/|gradle/|config/|tools/grammars/|(build|settings)\.gradle\.kts$|gradle\.properties$|(settings|buildscript)-gradle\.lockfile$|\.editorconfig$|gradlew(\.bat)?$|(LICENSE|NOTICE|THIRD_PARTY\.md|SOURCE_OFFER\.md)$|scripts/(gradle-gate|gradlew-jbr|java-home\.sh)$|\.pre-commit-config\.yaml$)'
+        files: &gradle_inputs '^(app/|extension-api/|extensions/|detekt-rules/|call-graph/|gradle/|config/|tools/grammars/|scripts/testdata/|(build|settings)\.gradle\.kts$|gradle\.properties$|(settings|buildscript)-gradle\.lockfile$|\.editorconfig$|gradlew(\.bat)?$|(LICENSE|NOTICE|THIRD_PARTY\.md|SOURCE_OFFER\.md)$|scripts/(gradle-gate|gradlew-jbr|java-home\.sh)$|\.pre-commit-config\.yaml$)'

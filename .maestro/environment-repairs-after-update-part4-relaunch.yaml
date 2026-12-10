@@ -1,0 +1,27 @@
+appId: com.jupydroid.app
+---
+# Part 4 of scripts/environment-repairs-after-update-driver.sh: the repair is in the file, not in
+# memory. The driver force-stops the app first, so this launch re-reads everything from disk; the
+# environment is entered again with no sync and no install, and must answer exactly as part 3 did.
+- launchApp
+- extendedWaitUntil:
+    visible: "Open Base \\(base\\)"
+    timeout: 180000
+- runFlow: open-base-space.yaml
+- runFlow: open-new-terminal.yaml
+- extendedWaitUntil:
+    visible:
+      id: "terminal-input"
+    timeout: 120000
+- waitForAnimationToEnd:
+    timeout: 20000
+- tapOn:
+    id: "terminal-input"
+- inputText: "cd \"$HOME/test-123\"; . .venv/bin/activate; echo \"$PS1\" > \"$HOME/41-prompt.txt\"; command -v ipython > \"$HOME/42-which.txt\" 2>&1; ipython -c 'print(6*7)' > \"$HOME/43-ipython.txt\" 2>&1; echo rc=$? >> \"$HOME/43-ipython.txt\"; cat \"$HOME/43-ipython.txt\"; echo done > \"$HOME/00-relaunch-done.txt\""
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 5000
+# Hidden before the capture so the screenshot and the dump are the app's window, not the keyboard's
+# (`uiautomator dump` reads the focused window, and an open IME is the focused one).
+- hideKeyboard
+- takeScreenshot: 04-relaunch

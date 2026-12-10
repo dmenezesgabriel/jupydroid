@@ -1,0 +1,35 @@
+appId: com.jupydroid.app
+---
+# Part 2 of `scripts/opencode-splash-cells-driver.sh`: opencode 1.19.3's splash on the screen
+# `GAP-245` reported broken - the logo's blocks, the prompt box's border and the footer row. The
+# driver takes a UI dump of the same moment and measures the frame with
+# `scripts/read_terminal_block_seams.py`.
+#
+# `stopApp: false` keeps part 1's shell: this flow opens no base and no terminal, and the
+# calibration line part 1 typed is above the splash. opencode sets the tab's title from its own
+# OSC 0 once its TUI is up, so the wait names the program rather than a number of seconds.
+#
+# The keyboard is hidden before the capture: an open IME leaves a 14-row grid, and opencode draws a
+# compact splash for it that is nothing like the report's (which had the full height). opencode
+# redraws on the resize, which is what makes the frame the one the item is about.
+#
+# TABLET ONLY (SM-X216B): only arm64 ships a rootfs (ADR-0003), and opencode's musl build is arm64.
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: "terminal-input"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn:
+    id: "terminal-input"
+- inputText: "opencode"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "Tab: OpenCode"
+    timeout: 180000
+- hideKeyboard
+- waitForAnimationToEnd:
+    timeout: 20000
+- takeScreenshot: 01-splash

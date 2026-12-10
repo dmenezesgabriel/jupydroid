@@ -47,9 +47,9 @@ class JupydroidEnvSyncTest {
     assertTrue("expected the real script exec'd:\n$text", text.contains("'${venv.path}/bin/pip' \"\$@\""))
   }
 
-  /** The venv's `activate` scripts are sourced, never exec'd; wrapping them would shadow names for nothing. */
+  /** `activate` is sourced, never exec'd: the mirror holds no wrapper for it, unlike every executable. */
   @Test
-  fun sync_leavesTheShellActivationScriptsAlone() {
+  fun sync_wrapsNoActivationScript() {
     val venv = gnuVenv()
 
     assertEquals(0, sync(venv).exit)
@@ -99,6 +99,86 @@ class JupydroidEnvSyncTest {
     assertTrue(output, output.contains("pyvenv.cfg"))
   }
 
+  /**
+   * A person who types `source .venv/bin/activate` must land where a `cd` already put them: the
+   * mirror first. CPython 3.12's own activation puts `$VIRTUAL_ENV/bin` ahead of it, so an
+   * environment's raw glibc console script answered the name - under the terminal's musl env,
+   * which is the seccomp death ADR-0195's mirror exists to avoid.
+   */
+  @Test
+  fun sync_makesTheOwnActivationEnterTheMirror() {
+    val venv = gnuVenv()
+    File(venv, "bin/activate").writeText(cpython312Activate(venv))
+
+    assertEquals(0, sync(venv).exit)
+
+    val path = activated(venv, "echo \"\$PATH\"").last()
+    assertTrue(
+      "expected the mirror ahead of the environment's own bin, got:\n$path",
+      path.startsWith("${venv.path}/.jupydroid/bin:${venv.path}/bin:"),
+    )
+  }
+
+  /**
+   * CPython 3.12 fills `__VENV_PROMPT__` with `(.venv) ` and its template wraps that in another
+   * pair, so an activated environment named itself twice. One name is what the user reads.
+   */
+  @Test
+  fun sync_namesAnActivatedEnvironmentOnce() {
+    val venv = gnuVenv()
+    File(venv, "bin/activate").writeText(cpython312Activate(venv))
+
+    assertEquals(0, sync(venv).exit)
+
+    assertEquals("(.venv) PROMPT$ ", activated(venv, "echo \"\$PS1\"").last())
+  }
+
+  /** The hook and `sync` both enter the mirror; sourcing the activation twice must not stack it. */
+  @Test
+  fun sync_leavesTheActivationItAlreadyRewroteAlone() {
+    val venv = gnuVenv()
+    val activate = File(venv, "bin/activate").apply { writeText(cpython312Activate(venv)) }
+
+    assertEquals(0, sync(venv).exit)
+    val once = activate.readText()
+    assertEquals(0, sync(venv).exit)
+
+    assertEquals(once, activate.readText())
+    val path = activated(venv, "echo \"\$PATH\"").last()
+    assertTrue(path, path.startsWith("${venv.path}/.jupydroid/bin:"))
+  }
+
+  /**
+   * An environment made by an APK that predates the activation rewrite: its mirror is newer than
+   * its own `bin` (the old sync ran after pip), so the timestamps alone answer "current" while
+   * `activate` is still CPython's own - and `ipython` resolves to the raw console script the
+   * seccomp trap kills. The rewrite is part of what makes an environment current, so the helper
+   * must ask for the sync the timestamps cannot see.
+   */
+  @Test
+  fun needsSync_anEnvironmentWhoseActivationPredatesTheRewriteNeedsOne() {
+    val venv = gnuVenv()
+    assertEquals(0, sync(venv).exit)
+    File(venv, "bin/activate").writeText(cpython312Activate(venv))
+
+    assertTrue("expected the raw activation to need a sync", needsSync(venv))
+  }
+
+  /** The mirror's absence is the same answer: the first entry into a project syncs. */
+  @Test
+  fun needsSync_anEnvironmentWithNoMirrorNeedsOne() {
+    assertTrue(needsSync(gnuVenv()))
+  }
+
+  /** A synced environment needs nothing, so a `cd` into it pays for no sync at all. */
+  @Test
+  fun needsSync_aSyncedEnvironmentNeedsNone() {
+    val venv = gnuVenv()
+    assertEquals(0, sync(venv).exit)
+
+    assertFalse("expected a synced environment to be current", needsSync(venv))
+  }
+
   /** A gnu environment on the host: `pyvenv.cfg` names the payload, `bin/` holds a pip and an activate. */
   private fun gnuVenv(): File {
     val venv = File(tempFolder.root, "hello/.venv").apply { mkdirs() }
@@ -115,10 +195,60 @@ class JupydroidEnvSyncTest {
     return venv
   }
 
+  /**
+   * CPython 3.12's `Lib/venv/scripts/common/activate`, trimmed to the lines an activation rewrites
+   * or a test reads, with `venv.py`'s own substitutions: `__VENV_DIR__` and `__VENV_PROMPT__`
+   * (`context.prompt = '(%s) ' % prompt`, so `(.venv) `), which the 3.12 template wraps again.
+   * 3.13 writes `context.prompt` bare and its template adds the only pair.
+   */
+  private fun cpython312Activate(venv: File): String =
+    """
+    |export VIRTUAL_ENV='${venv.path}'
+    |_OLD_VIRTUAL_PATH="${'$'}PATH"
+    |PATH="${'$'}VIRTUAL_ENV/bin:${'$'}PATH"
+    |export PATH
+    |
+    |VIRTUAL_ENV_PROMPT="(.venv) "
+    |export VIRTUAL_ENV_PROMPT
+    |
+    |if [ -z "${'$'}{VIRTUAL_ENV_DISABLE_PROMPT:-}" ] ; then
+    |    _OLD_VIRTUAL_PS1="${'$'}{PS1:-}"
+    |    PS1="((.venv) ) ${'$'}{PS1:-}"
+    |    export PS1
+    |fi
+    |
+    |hash -r 2> /dev/null
+    |
+    """.trimMargin()
+
+  /** What a shell reads after `source <venv>/bin/activate`, with the prompt the Space starts it on. */
+  private fun activated(venv: File, body: String): List<String> {
+    val activate = File(venv, "bin/activate")
+    val builder = ProcessBuilder("sh", "-c", ". '${activate.path}'; $body")
+    builder.redirectErrorStream(true)
+    val environment = builder.environment()
+    environment["PS1"] = "PROMPT\$ "
+    val process = builder.start()
+    val stream = process.inputStream
+    val output = String(stream.readAllBytes(), Charsets.UTF_8)
+    assertEquals(output, 0, process.waitFor())
+    val lines = output.split("\n")
+    return lines.filter(String::isNotEmpty)
+  }
+
   private data class Run(val exit: Int, val output: String)
 
-  private fun sync(venv: File): Run {
-    val builder = ProcessBuilder("sh", script.path, "sync", venv.path)
+  private fun sync(venv: File): Run = run("sync", venv)
+
+  /** `needs-sync` answers by exit code alone: 0 needs a sync, 1 is current, anything else is a fault. */
+  private fun needsSync(venv: File): Boolean {
+    val run = run("needs-sync", venv)
+    assertTrue("expected 0 or 1 from needs-sync, got ${run.exit}:\n${run.output}", run.exit in 0..1)
+    return run.exit == 0
+  }
+
+  private fun run(verb: String, venv: File): Run {
+    val builder = ProcessBuilder("sh", script.path, verb, venv.path)
     builder.redirectErrorStream(true)
     val process = builder.start()
     val stream = process.inputStream

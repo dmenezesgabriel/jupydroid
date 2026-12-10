@@ -1,0 +1,22 @@
+appId: com.jupydroid.app
+---
+# Every cell, in order, the way a person runs a notebook: the warm-up opens the venv kernel, the
+# magic installs its package, the imports read it back. Run All is also what makes the document's
+# marks appear: the diagnostics watch syncs once the kernel session exists.
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible: "Run all cells"
+    timeout: 30000
+- tapOn: "Run all cells"
+# The install's own note, from the magic cell - the first long step of the run.
+- extendedWaitUntil:
+    visible: ".*Note: you may need to restart the kernel.*"
+    timeout: 300000
+# The version the kernel's package prints, which only the venv interpreter can answer.
+- scrollUntilVisible:
+    element:
+      text: ".*[0-9]+\\.[0-9]+\\.[0-9]+.*"
+    direction: DOWN
+    timeout: 120000
+- takeScreenshot: 02-all-cells-ran

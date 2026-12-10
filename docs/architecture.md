@@ -1100,12 +1100,15 @@ run-boundary condition itself widens on `fontWidthMismatch`
 (`termux-app/terminal-view/.../TerminalRenderer.java`). Ours draws every run at the grid's cell
 pitch unscaled (`app/src/main/java/com/jupydroid/app/ui/terminal/TerminalCanvas.kt`).
 
-The shipped font does disagree with a whole-pixel "X": a run steps 14.81 px where the cell was counted at 15,
-so the last glyph of a 77-column line was drawn 14 px left of its cell. That is repaired at its cause, not by
-the per-run scale: `terminalCellMetrics` returns the pitch the glyphs are drawn at, as Termux's `mFontWidth`
+**Repaired.** The shipped font disagrees with a whole-pixel "X" in two ways. A run steps 14.81 px
+where the cell was counted at 15, so the last glyph of a 77-column line was drawn 14 px left of its
+cell; `terminalCellMetrics` returns the pitch the glyphs are drawn at, as Termux's `mFontWidth`
 stays a float, and the grid, a press and a selection's bounds are counted from it
-(`TerminalCellMetricsTest`, `TerminalGridSizeTest`). The per-run measure-and-scale for a font that lies about
-being monospace stays absent: the shipped font is monospace and agrees with its own pitch.
+(`TerminalCellMetricsTest`, `TerminalGridSizeTest`). And the monospace family holds no block or
+box-drawing code point, so a TUI's frame glyphs come from a fallback whose advance is 0.708 em
+against the cell's 0.600 em; `TerminalCanvas.drawRow` ends a run where a code point's advance
+disagrees with its columns, and `drawIntoColumns` scales that run into the cells it occupies
+([ADR-0219](adr/0219-a-runs-glyphs-are-scaled-into-the-cells-they-were-measured-for.md)).
 
 ### GAP-094 — A markdown file has no rendered preview
 
@@ -2814,6 +2817,27 @@ Other TUIs in the same terminal were not compared. The repair starts by capturin
 emulator in a JVM test. That shows whether the cause is a missing escape sequence, a cell-width
 disagreement on the block and box-drawing glyphs, or a resize race.
 
+**Repaired.** The cause was the drawing rule, not the program. The terminal draws every run at the
+grid's cell pitch - 14.81 px on `SM-X216B` - while the font family that supplies `U+2588` and its
+neighbours holds none of them, so Android falls back to a face whose advance is 0.708 em, 17.35 px.
+Each such glyph therefore landed 2.5 px further right than the one before it, and a 38-column logo
+ended six cells from where the grid put it: the letters overlapped and the box's border drew one
+17.35 px dash per cell, running on past the box. `TerminalCanvas.drawRow` now ends a run where a
+code point's advance disagrees with its columns, and `drawIntoColumns` scales it into the columns it
+occupies ([ADR-0219](adr/0219-a-runs-glyphs-are-scaled-into-the-cells-they-were-measured-for.md));
+ordinary text measures its own columns and takes the unscaled path, so a screen with no such glyph
+is drawn exactly as before. The footer's clipped `rl+p` was opencode's own diff, not cells this app
+lost: it writes the footer as four runs at explicit columns, the emulator holds all thirteen glyphs
+of `ctrl+p commands` (`OpencodeSplashReplayTest`), and the drift that could make a program's model
+disagree with the cells is what the scale removes. Measured on the tablet by
+`scripts/opencode-splash-cells-driver.sh` over `scripts/read_terminal_block_seams.py`: on the fixed
+splash adjacent block cells step 15 px - the pitch the terminal drew with a calibration line in the
+same run - with 0 runs wider than their cells, where the pre-fix capture of the same splash reads
+17 px against that pitch with 15 crossing runs. What remains is recorded rather than claimed fixed
+(ADR-0219): a ~1 px antialiased seam between adjacent blocks, from ink ~8 % narrower than the
+fallback's advance, and a **2 px** seam between stacked block rows, which is the row height shared
+with the editor's code lines - `JD-160` owns that decision.
+
 ### GAP-246 — `ipython` in a project's venv dies of SIGSYS in the terminal
 
 Reported from the published build on SM-X216B, from screenshots dated 2026-11-29. In a Space's
@@ -2825,6 +2849,20 @@ home directory's `.ipython` is not writable from it. The same capture shows the 
 as `((.venv) )`, with the venv's name wrapped twice. The repair starts by naming the refused
 syscall (`strace -f` under proot, or the SIGSYS `si_syscall`), and by reading why `~/.ipython`
 cannot be written.
+
+**Repaired.** Measured on `SM-X216B` with `scripts/ipython-in-activated-venv-driver.sh`: in
+`~/test-123`, `source .venv/bin/activate` then `ipython -c 'print(6*7)'` prints `42` and exits 0,
+the prompt reads `(.venv) (test-123)`, and `os.access` reports `~/.ipython` as a writable directory.
+The refused call was named by a `SA_SIGINFO` handler reading `si_syscall` out of the kernel's
+`siginfo_t`: **`faccessat2`, arm64 439**, `si_code` 1 (`SYS_SECCOMP`), `si_arch` `AUDIT_ARCH_AARCH64`.
+Two causes met. CPython 3.12's own `activate` put the environment's raw `bin` ahead of the wrapper
+mirror ADR-0195 installs, so `ipython` ran as a glibc process with the terminal's musl environment,
+without `PROOT_SIGSYS_ENOSYS`. And `tools/proot/patches/`'s arm64 table has no `[439]` row, so even
+the `os.access` that survives answers for a path the kernel never sees. The activation now enters
+the mirror and names the environment once
+([ADR-0215](adr/0215-an-activated-gnu-environment-is-entered-through-its-wrapper-mirror.md)), which
+answers the trap with `-ENOSYS` - after which glibc falls back to `faccessat`, a call proot does
+translate - and repairs the doubled prompt.
 
 ### GAP-247 — `pip install streamlit` in the terminal resolves nothing installable
 
@@ -2850,6 +2888,19 @@ notebook's interrupt. Separately, in the same session, OpenCode's reading of the
 kernel whose `execution_state` stayed `starting` until its first cell ran. The repair starts by
 reproducing the report on the tablet with each stop, reading `api/kernels` and `ps -A` before and
 after. It then checks the result against `GAP-234`'s and `GAP-238`'s stop fixes.
+
+**Repaired.** Measured on `SM-X216B` with `scripts/stop-leaves-no-kernel-driver.sh`. The kernel that
+survived was the **pre-started spare**: a notebook in a folder cannot bind it (a bound kernel keeps
+the spare's root cwd), so the first session started its own kernel and left the spare. After the
+notebook's stop the server held 0 sessions, and `GET api/kernels` still listed the spare at
+`execution_state: "starting"` with no connection, `ps -A` still showed its `ipykernel`, and
+`GET api/kernels/<id>` answered 200. The Space's Stop and the Running panel's stop each ended the
+kernel they addressed; neither reached the spare, and the cull ADR-0080 left it to is disabled when
+a Space's idle setting is `0`. The first session now settles the spare - bound, or ended with
+`DELETE api/kernels/<id>` (ADR-0214, amending ADR-0080) - so every stop leaves no session, no
+kernel, and no process. The notebook's Stop square is an **interrupt**, and the reading after it is
+a kernel still listed and answering, which is what an interrupt is; the notebook's stop is the ⋮
+menu's Shut Down Kernel (or Close and Shut Down), and that one leaves nothing.
 
 ### GAP-249 — A code cell's gutter covers the frame's top-left corner and sits half a line high
 

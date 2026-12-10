@@ -88,6 +88,15 @@ internal object KernelLog {
   const val SPARE_FAILED = "kernel.spare.failed"
   const val SPARE_BOUND = "kernel.spare.bound"
 
+  /**
+   * A spare the first session could not bind, ended rather than left to the cull: it would
+   * otherwise be a kernel in `GET api/kernels` that no stop reaches (ADR-0214).
+   */
+  const val SPARE_RETIRED = "kernel.spare.retired"
+
+  /** The DELETE that retires a spare was refused; the spare stays a kernel until the server goes. */
+  const val SPARE_RETIRE_FAILED = "kernel.spare.retirefailed"
+
   /** A session asked for the spare and the server started another kernel: the spare had died. */
   const val SPARE_MISSED = "kernel.spare.missed"
 }

@@ -24,6 +24,7 @@ fun baseSpaceKernelSockets(server: SpaceServer): PerRunningServer<KernelSockets>
       lifecycle = SpareBindingKernelLifecycle(
         server = OkHttpKernelLifecycle(connection, log = LogcatSpaceLifecycleLog),
         claimSpare = server::claimSpareKernel,
+        retireSpare = server::retireSpare,
         log = LogcatSpaceLifecycleLog,
       ),
       // The same tag the rest of the runtime reports under, so a stall is one filter to read:

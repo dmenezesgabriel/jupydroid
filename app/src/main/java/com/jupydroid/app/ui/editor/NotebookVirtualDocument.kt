@@ -61,7 +61,11 @@ class NotebookVirtualDocument(notebookId: String, cells: List<Cell>) {
           nextVirtualLine += it.lines + BLANK_LINES_BETWEEN_CELLS
         }
       }
-    text = codeCells.joinToString(SEPARATOR) { it.source + "\n" }
+    val sent = codeCells.map { cell ->
+      val source = cell.source
+      source.withoutIpythonMagics()
+    }
+    text = sent.joinToString(SEPARATOR) { masked -> "$masked\n" }
   }
 
   /**
@@ -154,7 +158,8 @@ class NotebookVirtualDocument(notebookId: String, cells: List<Cell>) {
       applied.withCellSliceChecked(span)
     }
     val block = blocks.firstOrNull { it.cellId == cellId } ?: return null
-    return blockSourceAfterEdits(block)
+    val original = block.source
+    return blockSourceAfterEdits(block)?.let { edited -> original.withIpythonMagicsKept(edited) }
   }
 
   /**
@@ -177,10 +182,11 @@ class NotebookVirtualDocument(notebookId: String, cells: List<Cell>) {
    * newline each separator consumed is not a cell's to keep.
    */
   private fun reslicedSources(newText: String): Map<String, String>? {
-    val parts = newText.split(SEPARATOR_RUN).takeIf { it.size == blocks.size } ?: return null
+    val parts = newText.split(SEPARATOR_RUN)
     val sources = parts.dropLast(1) + parts.last().removeSuffix("\n")
-    return sources.takeIf { it.joinToString(SEPARATOR) { source -> "$source\n" } == newText }
-      ?.let { blocks.map(Block::cellId).zip(it).toMap() }
+    val rebuilt = sources.joinToString(SEPARATOR) { source -> "$source\n" }
+    if (parts.size != blocks.size || rebuilt != newText) return null
+    return restoredSources(blocks.map(Block::cellId), blocks.map(Block::source), sources)
   }
 
   /** The cell's own [text] span - [TextSpan.start] at its first line, [TextSpan.end] after its last. */
@@ -224,6 +230,22 @@ class NotebookVirtualDocument(notebookId: String, cells: List<Cell>) {
 }
 
 private fun String.lineCount(): Int = count { it == '\n' } + 1
+
+/**
+ * [sources] with each cell's own magic lines restored, or null when one reply cannot be mapped back
+ * - a formatting or rename answer comes in the masked coordinates, so a cell that holds a magic
+ * keeps the line the person wrote rather than the comment the server saw.
+ */
+private fun restoredSources(
+  cellIds: List<String>,
+  originals: List<String>,
+  sources: List<String>,
+): Map<String, String>? {
+  val restored = originals.mapIndexed { index, original -> original.withIpythonMagicsKept(sources[index]) }
+  if (restored.any { it == null }) return null
+  val pairs = cellIds.zip(restored.filterNotNull())
+  return pairs.toMap()
+}
 
 /**
  * [edits] spliced into this document text, newest positions first so each pair is still true

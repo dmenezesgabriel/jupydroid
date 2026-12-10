@@ -100,6 +100,20 @@ interface KernelLifecycle {
   suspend fun restart(kernelId: String)
 
   /**
+   * Ends a kernel that no session owns: `DELETE api/kernels/<kernelId>`, answered 204.
+   *
+   * The server shuts the process down (`KernelHandler.delete`, jupyter_server 2.21.1
+   * `services/kernels/handlers.py`), and a 404 is success because the kernel the caller wanted gone
+   * is gone - the server's own cull may have taken it. This is how a pre-started spare nobody bound
+   * is retired, so it stops being a kernel the user can see and nothing can stop.
+   *
+   * ```
+   * lifecycle.shutdownBareKernel("kernel-spare")
+   * ```
+   */
+  suspend fun shutdownBareKernel(kernelId: String)
+
+  /**
    * Every session the server is holding: `GET api/sessions` - `listSessions`
    * (`packages/services/src/session/restapi.ts:86-89`), the call the running extension's session
    * manager wraps in its `Poll`. Each model is `Session.IModel` - `{id, name, path, type,
@@ -131,7 +145,8 @@ interface KernelLifecycle {
    * `GET api/kernelspecs` - the `KernelSpec.IManager.specs` feed the picker's "Start Kernel"
    * groups are built from (`sessioncontext.tsx:1657-1663`). The answer is
    * `{default, kernelspecs: {<name>: {name, spec: {display_name, language, …}}}}`
-   * (`services/kernelspecs/handlers.py:65-89`); `argv`, `env` and `resources` stay the server's.
+   * (`services/kernelspecs/handlers.py:65-89`); `argv[0]` is read as the spec's interpreter, while
+   * the rest of `argv`, `env` and `resources` stay the server's.
    */
   suspend fun kernelSpecs(): KernelSpecModels
 
@@ -241,6 +256,12 @@ class OkHttpKernelLifecycle(
   }
 
   /**
+   * `DELETE api/kernels/<id>` - `KernelHandler.delete` in jupyter_server 2.21.1
+   * `services/kernels/handlers.py`. The 404-is-gone rule lives in `SessionRest.delete`.
+   */
+  override suspend fun shutdownBareKernel(kernelId: String) = rest.delete(kernelPath(kernelId))
+
+  /**
    * The three statuses the reference distinguishes, and nothing else counts as done.
    *
    * 404 means somebody got there first - `jupyter_server`'s own cull, most likely - and the caller
@@ -266,8 +287,6 @@ class OkHttpKernelLifecycle(
   }
 
   private companion object {
-    fun sessionPath(serverSessionId: String) = "api/sessions/$serverSessionId"
-
     /** `self.set_status(204)` in `SessionHandler.delete`, and the only status the client accepts. */
     const val SESSION_DELETED = 204
     const val SESSION_ALREADY_GONE = 404
@@ -276,6 +295,10 @@ class OkHttpKernelLifecycle(
     const val KERNEL_DELETED_BEFORE_SESSION = 410
   }
 }
+
+private fun sessionPath(serverSessionId: String) = "api/sessions/$serverSessionId"
+
+private fun kernelPath(kernelId: String) = "api/kernels/$kernelId"
 
 /**
  * The verbs every lifecycle call shares: an authenticated JSON request against the server
@@ -319,6 +342,30 @@ private class SessionRest(
     request(path, "PATCH", body)
   }
 
+  /**
+   * `DELETE <path>`, where 204 is done and 404 is **also** done: the thing the caller wanted gone
+   * is gone, most likely the server's own cull. Anything else, **200 included**, is a refusal.
+   */
+  suspend fun delete(path: String) = withContext(ioDispatcher) {
+    val request = Request.Builder()
+      .url(connection.baseUrl + path)
+      .header("Authorization", "token ${connection.token}")
+      .delete()
+      .build()
+
+    val call = client.newCall(request)
+    val response = call.execute()
+    response.use { requireGone(it, path) }
+  }
+
+  private fun requireGone(response: Response, path: String) {
+    if (response.code == DELETED) return
+    if (response.code == ALREADY_GONE) return
+    val body = response.body
+    val text = body.string()
+    throw KernelLifecycleException("DELETE $path failed: HTTP ${response.code} $text; expected $DELETED")
+  }
+
   private fun request(path: String, method: String, body: String): String {
     val request = Request.Builder()
       .url(connection.baseUrl + path)
@@ -338,6 +385,10 @@ private class SessionRest(
 
   private companion object {
     val JSON = "application/json".toMediaType()
+
+    /** `KernelHandler.delete` answers 204; a 404 means somebody already ended it. */
+    const val DELETED = 204
+    const val ALREADY_GONE = 404
   }
 }
 

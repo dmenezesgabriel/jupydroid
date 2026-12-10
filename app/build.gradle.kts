@@ -101,6 +101,18 @@ android {
         }
     }
 
+    sourceSets {
+        // A fixture a test asserts on is committed under `scripts/testdata/<what-it-shows>/`
+        // (ADR-0132), and the tests that read one run from this module: both test source sets take
+        // that tree as a resource root, so `scripts/testdata/opencode-1.19.3/stream.bin` is
+        // `/opencode-1.19.3/stream.bin` to a JVM test and to an instrumented one alike - one copy,
+        // and no build step copying it. It is 1.4 MB of frames, and the test APK is not shipped.
+        // `scripts/check_gradle_hook_scope.py` refuses a path a build script reads that the Gradle
+        // hook's own `files` pattern does not match, which is what keeps this a declared input.
+        getByName("test").resources.directories.add(rootProject.file("scripts/testdata").absolutePath)
+        getByName("androidTest").resources.directories.add(rootProject.file("scripts/testdata").absolutePath)
+    }
+
     signingConfigs {
         if (releaseSigning != null) {
             create("release") {

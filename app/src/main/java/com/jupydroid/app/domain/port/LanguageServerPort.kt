@@ -183,8 +183,10 @@ data class PublishDiagnostics(val uri: String, val diagnostics: List<LanguageDia
 data class LanguageWorkspaceEdit(val changes: Map<String, List<LanguageEdit>>)
 
 /**
- * One language server per [Space] - `pylsp` over **stdio** today,
- * shaped so the reference's `jupyter-lsp` websocket route (route 1) stays a swap behind it.
+ * A language server per ([Space], kernel) - `pylsp` over **stdio** today, shaped so the
+ * reference's `jupyter-lsp` websocket route (route 1) stays a swap behind it. A server answers for
+ * one interpreter, so a document names the kernel it resolves against and a Space with a notebook
+ * on another kernel gets that kernel's server rather than sharing one.
  *
  * The surface mirrors `ILSPConnection` (`packages/lsp/src/connection.ts`), the boundary
  * JupyterLab's own adapters drive: the server starts lazily on first use rather than at app
@@ -212,16 +214,19 @@ interface LanguageServerPort {
    * `textDocument/didOpen`; [uri] is a `file://`-style document identifier, [languageId] `python`.
    * Callers reach the open through [changeDocument], whose auto-open is the only open a sync
    * ever needs - the explicit form stays so the port carries the lifecycle whole, and it is
-   * what `LanguageServerPortContract` opens documents with.
+   * what `LanguageServerPortContract` opens documents with. [kernel] is the notebook's kernelspec
+   * name, which selects the interpreter the document resolves against; null leaves the server's own
+   * environment, the shape every test and the contract use.
    */
-  suspend fun openDocument(space: Space, uri: String, languageId: String, text: String)
+  suspend fun openDocument(space: Space, uri: String, languageId: String, text: String, kernel: String? = null)
 
   /**
    * `textDocument/didChange`, the document's whole new text. Opens [uri] first when the server
    * has not seen it - `_sendChange`'s own rule, so a sync can never be the first thing a
-   * document hears.
+   * document hears. [kernel] is [openDocument]'s: a change that names a different kernel moves the
+   * document to that kernel's server and closes it on the old one.
    */
-  suspend fun changeDocument(space: Space, uri: String, text: String)
+  suspend fun changeDocument(space: Space, uri: String, text: String, kernel: String? = null)
 
   /**
    * `textDocument/didClose` for a document whose uri a rename orphaned - the caller is

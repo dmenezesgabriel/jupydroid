@@ -5,6 +5,7 @@
 #   jupydroid-env register <env-or-interpreter>
 #   jupydroid-env pip <pip arguments>
 #   jupydroid-env sync <environment>
+#   jupydroid-env needs-sync <environment>
 #
 # create: <project> is a top-level folder of the workspace - the folders DiskSpaceEnvironments
 # scans (app/src/main/java/com/jupydroid/app/data/disk/DiskSpaceEnvironments.kt). The environment
@@ -23,6 +24,9 @@
 # the user base no glibc kernel reads (ADR-0166); this runs the kernelspec's own interpreter under
 # the spec's own environment, which is exactly what `%pip` does in a cell.
 #
+# needs-sync: answers by exit code - 0 when a sync would change something, 1 when nothing is stale -
+# so a `cd` that enters a project asks before paying for one. The rule is [needs_sync].
+#
 # The kernelspec written is the one SpaceKernelSpec.installEnvironment writes for the same
 # interpreter (app/src/main/java/com/jupydroid/app/data/space/SpaceKernelSpec.kt) - one shape, two
 # writers, pinned field-for-field by KernelRegisterDeviceTest and EnvironmentCreateDeviceTest.
@@ -40,6 +44,7 @@ usage() {
   echo "       jupydroid-env register <env-or-interpreter>" >&2
   echo "       jupydroid-env pip <pip arguments>" >&2
   echo "       jupydroid-env sync <environment>" >&2
+  echo "       jupydroid-env needs-sync <environment>" >&2
   exit 2
 }
 
@@ -112,6 +117,60 @@ write_environment_wrapper() { # write_environment_wrapper <env dir> <source> <na
   chmod 0755 "$wrapper"
 }
 
+# The marker a rewritten activation carries, so a second sync leaves the file alone.
+ACTIVATION_MARKER="# jupydroid-env: an activated environment is entered through its wrapper mirror"
+
+# Whether the environment's own `activate` already carries [enter_through_the_mirror]'s block. An
+# environment with no `activate` at all has nothing to rewrite, so it answers yes. One reader for
+# the marker, so the rewrite and the `cd` hook's own question - "is this environment current?" -
+# cannot disagree.
+activation_is_rewritten() { # activation_is_rewritten <env dir>
+  activation=$1/bin/activate
+  [ -f "$activation" ] || return 0
+  grep -qF "$ACTIVATION_MARKER" "$activation"
+}
+
+# enter_through_the_mirror <env dir>: the environment's own `activate` enters the wrapper mirror,
+# and names the environment once.
+#
+# CPython 3.12 puts `$VIRTUAL_ENV/bin` first (`Lib/venv/scripts/common/activate`), so a console
+# script the environment owns ran as its raw glibc start under the terminal's musl environment -
+# the seccomp death ADR-0195's mirror exists to avoid - and its `context.prompt = '(%s) '` beside
+# the template's own pair rendered `((.venv) )`. 3.13 fixed the prompt, not the PATH order, so both
+# are answered here, at the one file a person sources. `venv` writes this file once and pip never
+# owns it; the block is marked so a second sync cannot stack it, and every part of it is a no-op
+# once the environment is already right.
+enter_through_the_mirror() { # enter_through_the_mirror <env dir>
+  activation=$1/bin/activate
+  [ -f "$activation" ] || return 0
+  activation_is_rewritten "$1" && return 0
+  cat >>"$activation" <<'SH'
+
+# jupydroid-env: an activated environment is entered through its wrapper mirror
+#
+# A wrapper is the activation, not a PATH export (ADR-0195): the environment's own bin cannot
+# carry the gnu half of the env split (ADR-0182), so the mirror answers first and every name it
+# holds runs under it. Done here as well as by the `cd` hook, because a person who sources this
+# file must land where a `cd` already put them. Tested by first position, not presence: the hook
+# may already have put the mirror behind this file's own `bin` prepend.
+case "$PATH" in
+  "$VIRTUAL_ENV/.jupydroid/bin:"*|"$VIRTUAL_ENV/.jupydroid/bin") ;;
+  *) PATH="$VIRTUAL_ENV/.jupydroid/bin:$PATH"; export PATH ;;
+esac
+# CPython 3.12 names an activated environment twice: its `(%s) ` prompt and the template's own
+# pair. Name it once. 3.13 and later write one pair, and this leaves those untouched.
+case "${PS1:-}" in
+  "(("*") ) "*)
+    __jupydroid_activation_label=${PS1#"(("}
+    __jupydroid_activation_rest=${PS1#*) ) }
+    PS1="(${__jupydroid_activation_label%") ) "*}) $__jupydroid_activation_rest"
+    unset __jupydroid_activation_label __jupydroid_activation_rest
+    ;;
+esac
+hash -r 2>/dev/null
+SH
+}
+
 drop_stale_environment_wrappers() { # drop_stale_environment_wrappers <env dir> <mirror>
   env_dir=$1 mirror=$2
   for wrapper in "$mirror"/*; do
@@ -126,7 +185,8 @@ drop_stale_environment_wrappers() { # drop_stale_environment_wrappers <env dir> 
 # jupydroid-env sync <environment>: one `#!/bin/sh` wrapper per executable of a gnu environment's
 # `bin`, under the environment's own `.jupydroid/bin` - the directory a project's activation puts
 # on PATH. A wrapper is the env: PATH cannot carry the gnu half (ADR-0182), so each executable is
-# run under it instead of the terminal's musl environment.
+# run under it instead of the terminal's musl environment. The environment's own `activate` gains
+# the same entry and one name for the prompt ([enter_through_the_mirror]).
 #
 # A musl environment is refused: its interpreter already inherits the terminal's env, and the gnu
 # half would be the contamination ADR-0166 forbids.
@@ -144,9 +204,14 @@ sync_environment() {
     *) refuse "'$env_dir' is no gnu environment; pyvenv.cfg's home is '$home', expected a path under /opt/gnu" ;;
   esac
   mirror=$env_dir/.jupydroid/bin
-  # Nothing to do when the last sync is newer than the environment's own bin: `create`, the pip
-  # wrapper and a `cd` all call this, and only a changed bin can have made a wrapper stale.
-  if [ -d "$mirror" ] && [ "$mirror" -nt "$env_dir/bin" ]; then return 0; fi
+  # Before the freshness check: an environment last synced by an APK that did not rewrite the
+  # activation still needs it, and its mirror can look current.
+  enter_through_the_mirror "$env_dir"
+  # Nothing to do when the mirror is newer than the environment's own bin: the rewrite above is in
+  # place by now, and `create`, the pip wrapper and a `cd` all call this - only a changed bin can
+  # have made a wrapper stale.
+  if ! mirror_is_stale "$env_dir"; then return 0; fi
+  mkdir -p "$mirror"
   mkdir -p "$mirror"
   preload=$(gnu_ld_preload)
   for source in "$env_dir"/bin/*; do
@@ -161,6 +226,31 @@ sync_environment() {
     write_environment_wrapper "$env_dir" "$source" "$name" "$preload"
   done
   drop_stale_environment_wrappers "$env_dir" "$mirror"
+  # The sync's own timestamp: the activation rewrite above bumps `bin`, and a mirror left older
+  # than it would make every following `cd` pay for a sync that has nothing to do.
+  touch "$mirror"
+}
+
+# Whether the environment's wrapper mirror is absent or older than its own bin: the one freshness
+# rule `create`, the pip wrapper and the `cd` hook all ask before paying for a sync. The mirror is
+# the last thing a sync writes, so "the mirror is not older" is "the last sync saw this bin".
+mirror_is_stale() { # mirror_is_stale <env dir>
+  [ ! -d "$1/.jupydroid/bin" ] || [ "$1/bin" -nt "$1/.jupydroid/bin" ]
+}
+
+# jupydroid-env needs-sync <environment>: whether the next sync would change anything - the mirror
+# is absent or older than the environment's bin, or the activation does not carry the rewrite yet.
+# 0 answers yes and 1 no, so a `cd` that enters a project asks this instead of testing timestamps:
+# an environment made by an APK that predates [enter_through_the_mirror] has a mirror newer than its
+# bin (the old sync ran after pip), so the timestamps alone would call it current for ever.
+needs_sync() { # needs_sync <env dir>
+  env_dir=$1
+  case "$env_dir" in
+    /*) ;;
+    *) env_dir=$PWD/$env_dir ;;
+  esac
+  mirror_is_stale "$env_dir" && return 0
+  ! activation_is_rewritten "$env_dir"
 }
 
 # The spec's name is PythonEnvironment.kernelName's rule
@@ -415,6 +505,10 @@ case "${1:-}" in
   sync)
     [ "$#" -eq 2 ] || usage
     sync_environment "$2"
+    ;;
+  needs-sync)
+    [ "$#" -eq 2 ] || usage
+    needs_sync "$2"
     ;;
   *) usage ;;
 esac

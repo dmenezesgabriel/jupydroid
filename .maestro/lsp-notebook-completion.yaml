@@ -1,0 +1,26 @@
+appId: com.jupydroid.app
+---
+# The resolution the report is about: completion at a venv package answers from the package the
+# kernel installed, because the server was pointed at the kernel's interpreter. The last cell is
+# rewritten in place - `eraseText` clears the whole focused field, so the typed import and the
+# `tb.` are the only text the ask sees.
+- launchApp:
+    stopApp: false
+- scrollUntilVisible:
+    element:
+      text: ".*import json.*"
+    direction: DOWN
+    timeout: 20000
+- tapOn: ".*import json.*"
+- eraseText
+- inputText: "import tabulate as tb"
+- pressKey: Enter
+# A non-empty prefix: the field asks once the characters before the caret end in an identifier,
+# so `tb.` alone is not an ask - `tb.SEPARATING_` is.
+- inputText: "tb.SEPARATING_"
+- extendedWaitUntil:
+    visible: "Completions"
+    timeout: 60000
+# `SEPARATING_LINE` is tabulate's own constant, so the row cannot come from any other module.
+- assertVisible: "Completion SEPARATING_LINE"
+- takeScreenshot: 05-completion-from-the-kernels-package

@@ -70,6 +70,10 @@ internal fun TerminalPaneBody(
   // `onGridSizeChanged` call - `terminalCellMetrics`'s own measurement never changes mid-gesture,
   // only mid-recomposition.
   var cellPx by remember { mutableStateOf(Size(1f, 1f)) }
+  // How wide the font draws each code point, remembered here rather than inside `TerminalCanvas`:
+  // the canvas is re-keyed on `state.redraw` below, and a table rebuilt with it would re-measure
+  // the whole screen for every output chunk a TUI writes (ADR-0219).
+  val glyphAdvances = rememberTerminalGlyphAdvances(textStyle)
   // Where the gesture `Box` sits in the root, which is where the floating toolbar is placed.
   var gestureBox by remember { mutableStateOf<LayoutCoordinates?>(null) }
   // The printed address a tap asked to open, until the dialog naming it is answered.
@@ -153,9 +157,9 @@ internal fun TerminalPaneBody(
         emulator = emulator,
         onGridSizeChanged = onGridSizeChanged,
         modifier = Modifier.fillMaxSize().padding(horizontal = terminalMargin),
-        textStyle = textStyle,
         topRow = state.topRow,
         selection = selection,
+        advances = glyphAdvances,
       )
     }
     TerminalSelectionToolbar(toolbarBounds, onCopy = onCopySelection, onPaste = onPasteHere)

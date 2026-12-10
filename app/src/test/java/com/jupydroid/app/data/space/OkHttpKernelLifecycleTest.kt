@@ -425,8 +425,8 @@ class OkHttpKernelLifecycleTest {
     assertEquals("python3", specs.default)
     assertEquals(
       listOf(
-        KernelSpec(name = "python3", displayName = "Python 3", language = "python"),
-        KernelSpec(name = "pypy3", displayName = "PyPy 3", language = "python"),
+        KernelSpec(name = "python3", displayName = "Python 3", language = "python", interpreter = "python"),
+        KernelSpec(name = "pypy3", displayName = "PyPy 3", language = "python", interpreter = "python"),
       ),
       specs.specs,
     )
