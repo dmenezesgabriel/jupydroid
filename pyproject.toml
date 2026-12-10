@@ -137,6 +137,10 @@ select = ["E", "F", "I", "B", "UP", "S"]
 "scripts/release_commit_tag_test.py" = ["S603", "S607"]
 "scripts/remap_cited_shas.py" = ["S603", "S607"]
 "scripts/remap_cited_shas_test.py" = ["S603", "S607"]
+# S606: this file's whole job is `exec` the command it was handed on a pty of its own - there is no
+# shell between the caller and the program being recorded, `pty.spawn`'s own contract.
+"scripts/record_terminal_stream.py" = ["S606"]
+
 # `git describe`'s argv is literal; the hook resolves the nearest tag for a local build.
 "docs-site/hooks/release_version.py" = ["S607"]
 # The test runs this repository's own script with this interpreter, as the demo driver does; the argv is literal.
