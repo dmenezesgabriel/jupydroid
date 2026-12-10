@@ -181,8 +181,35 @@ patches, and each adopted patch is added there.
   what keeps the guest whole. Android does move the Space's tree: foreground `cpus=7` for the
   tracer, background `/background cpus=0-5` for the app and every proot process, and `cpus=7`
   again for the tracer three seconds after the app came back. `perf(space): …`.
-- [ ] T5 — The fast lane, decided by measurement: build the reference's design only if T2–T4 leave a
-  user-visible gap, and weigh its state and permissions; a rejection is a measured verdict.
+- [x] T5 — The fast lane, decided by measurement: build the reference's design only if T2–T4 leave
+  a user-visible gap, and weigh its state and permissions; a rejection is a measured verdict.
+  Measured on `SM-X216B` against the shipped build (`scripts/proot-fastpath-ceiling.sh`, 5 rounds,
+  seed 0, every output hash equal, 130,048 millidegrees and no throttled run): a trapped call costs
+  **104 µs** (`stat-loop`, 5,000 `os.stat` inside the guest), and the counting build reports the
+  calls each case traps — 11,674 warm boot, 8,550 kernel first reply, 2,903 `import pandas`, 3,399
+  pip wheel, 29,822 `ls -lR`. If every one were answered locally, the bound is **1.280 / 1.464 /
+  1.265 / 1.303 / 8.411**, and the gate fixed before the tablet was read (1.30 on a case a person
+  waits for) is cleared by the kernel's first reply and the pip wheel. The design is therefore
+  **justified**, and its prototype is split below rather than applied in one piece: the bound is an
+  upper one (only libc-mediated calls are reachable), so T5d's delivered A/B still decides.
+- [ ] T5a — The handshake and the untraced gate: proot hands the preloaded library its rootfs, its
+  bindings, its fake ids and its own idea of the working directory, and the seccomp filter lets one
+  fixed syscall instruction in that library pass untraced. Red: a call through the stub reaches the
+  kernel with a path proot never translated; green: it is answered and every other call still
+  stops. Measured by the `stat-loop` case through the lane against the shipped build.
+- [ ] T5b — The state file and the calls that only read: `stat`/`lstat`/`newfstatat`/`statx`/`access`/
+  `readlink` answered from the library, with proot counting everything that makes what the library
+  remembers stale — a symlink, a rename, `chdir`, a change of fake ids, of the root or of a binding.
+  Red: a remembered entry answers a path a rename has moved; green: the change is counted and the
+  call goes to proot.
+- [ ] T5c — Read-only `open`, `fstat` and `close`, and the forced-permission restore: as the guest's
+  root proot forces a mode on what a path walks through and restores it at the tracee's next event,
+  which the lane can push many calls later. Red: an `fstat` right after opening a 444 file reads the
+  forced mode; green: the mode is restored at that syscall's exit.
+- [ ] T5d — The differential fuzzer and the delivered A/B: the reference's `statdiff`/`fuzz` shape
+  over a real tree (every path, asked through the library and through proot, must agree), then the
+  five cases and `stat-loop` against the shipped build. **A delivered gain under the 1.30 gate on
+  every person-facing case rejects the lane**, and the ADR records that verdict instead.
 - [ ] T6 — The ADR: each idea's measured gain, cost, risk and adopted/rejected verdict; then
   `JD-144`'s baseline re-read on the adopted build.
 

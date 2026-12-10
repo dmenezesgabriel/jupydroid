@@ -20,6 +20,8 @@ B=/data/local/tmp/pb
 V="$B/v/$1"
 CASE="$2"
 ROOT="$B/rootfs"
+# The stat-loop case's call count, read by scripts/proot-fastpath-ceiling.sh so one number has one home.
+STAT_LOOP_CALLS=5000
 
 BASE_ENV="HOME=/home/jupydroid TMPDIR=/tmp JUPYTER_RUNTIME_DIR=/tmp/jr JUPYDROID_DEFAULT_KERNEL=python3"
 BASE_ENV="$BASE_ENV PATH=/pkgs/bin:/opt/gnu/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
@@ -202,6 +204,19 @@ case "$CASE" in
     [ "$RC" = 0 ] || fail "pip-wheel rc=$RC: $(cat "$ROOT/tmp/bench-pip.log" 2>/dev/null | tail -3)"
     report "$WALL_MS" "$(md5_of "$OUT")"
     ;;
+  stat-loop)
+    # What one trapped stat() costs on this build: STAT_LOOP_CALLS os.stat calls on one file, timed
+    # inside the guest so the interpreter's own start is not counted as a call, so the report's
+    # ms / STAT_LOOP_CALLS is the round trip a preloaded library answering the call itself would
+    # save. The digest is the count alone, because the timing differs every run and
+    # `scripts/proot_bench.py` reads a differing digest as a correctness failure.
+    # `scripts/proot-fastpath-ceiling.sh` reads STAT_LOOP_CALLS out of this file, so the two agree.
+    measure "$BASE_ENV" "/usr/bin/python3 -c 'import os, time; p=\"/usr/lib/python3.12/site-packages/pip/__init__.py\"; n=$STAT_LOOP_CALLS; t=time.perf_counter(); [os.stat(p) for _ in range(n)]; print(\"STATS\", n); print(\"STAT_LOOP_MS\", (time.perf_counter() - t) * 1000)'"
+    [ "$RC" = 0 ] || fail "stat-loop rc=$RC: $OUT"
+    inner=$(printf '%s\n' "$OUT" | sed -n 's/^STAT_LOOP_MS //p')
+    [ -n "$inner" ] || fail "stat-loop printed no STAT_LOOP_MS: $OUT"
+    report "$(awk -v ms="$inner" 'BEGIN { printf "%d", ms }')" "$(md5_of "$(printf '%s\n' "$OUT" | sed -n 's/^\(STATS [0-9]*\).*/\1/p')")"
+    ;;
   warm-boot)
     write_warm_boot
     measure "$BASE_ENV" "/usr/bin/python3 /tmp/proot-bench-warm-boot.py"
@@ -227,6 +242,6 @@ case "$CASE" in
     report "$WALL_MS" "$(md5_of "$(printf '%s\n' "$OUT" | awk '{print $1}' | sort | tr '\n' ' ')")"
     ;;
   *)
-    fail "unknown case '$CASE'; expected warm-boot, kernel-first-reply, import-pandas, pip-wheel, ls-lR or parallel-hash"
+    fail "unknown case '$CASE'; expected warm-boot, kernel-first-reply, import-pandas, pip-wheel, ls-lR, stat-loop or parallel-hash"
     ;;
 esac
