@@ -49,9 +49,10 @@ import kotlin.time.Duration.Companion.seconds
  *
  * [stop] asks the server to stop with `POST api/shutdown`, JupyterLab's own stop
  * (`jupyterlab@7f0e690 packages/mainmenu-extension/src/index.ts`, `CommandIDs.shutdown`). No signal
- * can do it. The process is proot, which ignores SIGTERM (what `Process.destroy()` sends), and
- * SIGKILL to proot orphans the server and kernel it traces. `TwoSpacesAtOnceDeviceTest` measures
- * all three.
+ * can stop it cleanly: the process is proot, which ignores SIGTERM (what `Process.destroy()`
+ * sends), and SIGKILL ends the whole tree through `PTRACE_O_EXITKILL`
+ * (`tools/proot/patches/exitkill.patch`) without the server telling its kernels, flushing a
+ * notebook or reporting a stop. `TwoSpacesAtOnceDeviceTest` measures all three.
  *
  * ```
  * spaceServerLauncher(context).start(space)

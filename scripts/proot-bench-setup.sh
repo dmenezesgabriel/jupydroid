@@ -1,9 +1,13 @@
 #!/usr/bin/env bash
 # Stands up the proot benchmark under /data/local/tmp/pb: one copy of base's rootfs, the shipped
-# proot pair as one variant, the case script and one wheel. Nothing in the app's Spaces or sign-ins
-# is written; the app is force-stopped only so the rootfs copy is quiescent.
+# proot pair as one variant, the case script, the orphan probe and one wheel. Nothing in the app's
+# Spaces or sign-ins is written; the app is force-stopped only so the rootfs copy is quiescent.
 #
-#   nice -n 10 timeout 1800 scripts/proot-bench-setup.sh [--force]
+#   nice -n 10 timeout 1800 scripts/proot-bench-setup.sh [--force] [--candidate NAME=PATH]...
+#
+# `--candidate` stages another built proot.static (for example the build before a patch) beside the
+# shipped pair as `v/NAME`, so an A/B run can hold the old and the new build at once. It is
+# repeatable, and each name is what `scripts/proot_bench.py --variants` takes.
 #
 # TABLET ONLY (SM-X216B): the rootfs, the kernel and the interpreters exist only under arm64.
 set -euo pipefail
@@ -20,6 +24,20 @@ STAGE="$ROOT/build/proot-bench"
 fail() { echo "$1" >&2; exit 1; }
 device() { "$ADB" ${SERIAL:+-s "$SERIAL"} "$@"; }
 
+FORCE=0
+CANDIDATES=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --force) FORCE=1; shift ;;
+    --candidate)
+      [ $# -ge 2 ] || fail "--candidate needs NAME=PATH, for example before=build/proot/proot.static; got no value"
+      CANDIDATES="$CANDIDATES $2"
+      shift 2
+      ;;
+    *) fail "unknown argument '$1'; expected --force or --candidate NAME=PATH" ;;
+  esac
+done
+
 [ -n "$SERIAL" ] || fail "name the tablet with ANDROID_SERIAL; two devices are often attached"
 MODEL="$(device shell getprop ro.product.model | tr -d '\r')"
 case "$MODEL" in
@@ -32,7 +50,7 @@ PROOT="$ROOT/build/proot/proot.static"
 sha256sum "$PROOT" >/dev/null
 
 device shell "mkdir -p $PB/rootfs $PB/v $PB/tmp"
-if [ "${1:-}" = "--force" ] || ! device shell "test -e $PB/rootfs/usr/bin/python3"; then
+if [ "$FORCE" = 1 ] || ! device shell "test -e $PB/rootfs/usr/bin/python3"; then
   device shell "rm -rf $PB/rootfs && mkdir -p $PB/rootfs"
   device shell am force-stop com.jupydroid.app
   echo "==> copying base's rootfs (692 MiB) to $PB/rootfs"
@@ -50,9 +68,23 @@ python3 "$ROOT/scripts/stage_proot_patched.py" "$PROOT" "$STAGE/pair" >/dev/null
 device push "$STAGE/pair/libproot.so" "$PB/v/shipped/proot.static" >/dev/null
 device push "$STAGE/pair/libproot-loader.so" "$PB/v/shipped/proot-loader.so" >/dev/null
 device shell "rm -rf $PB/v/shipped-copy && cp -r $PB/v/shipped $PB/v/shipped-copy"
+for candidate in $CANDIDATES; do
+  name="${candidate%%=*}"
+  path="${candidate#*=}"
+  case "$name" in
+    "" | *[!a-z0-9-]*) fail "candidate name '$name' must be lowercase letters, digits and '-'" ;;
+  esac
+  [ -f "$path" ] || fail "candidate '$name' names no file: '$path' is missing"
+  mkdir -p "$STAGE/$name"
+  python3 "$ROOT/scripts/stage_proot_patched.py" "$path" "$STAGE/$name" >/dev/null
+  device shell "rm -rf $PB/v/$name"
+  device push "$STAGE/$name/libproot.so" "$PB/v/$name/proot.static" >/dev/null
+  device push "$STAGE/$name/libproot-loader.so" "$PB/v/$name/proot-loader.so" >/dev/null
+done
 device shell "chmod 755 $PB/v/*/proot.static $PB/v/*/proot-loader.so"
 device push "$ROOT/scripts/proot-bench-case.sh" "$PB/case.sh" >/dev/null
-device shell "chmod 755 $PB/case.sh"
+device push "$ROOT/scripts/proot-orphan-probe.sh" "$PB/orphan-probe.sh" >/dev/null
+device shell "chmod 755 $PB/case.sh $PB/orphan-probe.sh"
 
 if [ ! -f "$STAGE/$(basename "$WHEEL_URL")" ] ||
   ! (cd "$STAGE" && echo "$WHEEL_SHA256  $(basename "$WHEEL_URL")" | sha256sum -c - >/dev/null 2>&1); then
@@ -70,5 +102,5 @@ built="$(sha256sum "$PROOT" | cut -d' ' -f1)"
 [ "$installed" = "$built" ] ||
   fail "the installed libproot.so is $installed but $PROOT is $built - install this build first"
 
-echo "ready: $PB (variants: shipped, shipped-copy); run"
+echo "ready: $PB (variants: shipped, shipped-copy$(for candidate in $CANDIDATES; do printf ', %s' "${candidate%%=*}"; done)); run"
 echo "  python3 scripts/proot_bench.py --variants shipped,shipped-copy --rounds 5"

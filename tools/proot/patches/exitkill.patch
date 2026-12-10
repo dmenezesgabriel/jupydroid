@@ -1,0 +1,75 @@
+tracee: the kernel kills every tracee when proot is killed
+
+proot kills its tracees when it exits or crashes -- the atexit sweep
+--kill-on-exit and the handlers for SIGSEGV, SIGABRT and the like -- but a
+SIGKILLed proot runs neither.  Android SIGKILLs single processes of an app: its
+phantom process killer trims a Space's children once there are too many or one
+uses much CPU in the background, and the kernel's OOM killer picks one too.  The
+tracees then run on untraced, and every syscall the seccomp filter sends to the
+tracer answers ENOSYS: a shell waiting on a child loops on wait4() at full CPU
+while its child stays a zombie, and nothing inside the guest can stop it.
+
+PTRACE_O_EXITKILL (Linux 3.8) makes the kernel SIGKILL each tracee however its
+tracer ends.  New tracees inherit it with the other options.
+
+Measured on SM-X216B against the shipped build: SIGKILLing proot while a shell
+waits on a one-second child left the shell in R at 89 % of a core and the child
+a zombie; with this option the same probe finds no tracee alive
+(scripts/proot_orphan_probe.py).
+
+The design is omalauncher@6b30eec9a1ce85c5ef17422e71858267191f9608
+(patches/proot/0007-kill-tracees-when-proot-is-killed.patch), read and re-applied
+to proot 5.4.0's two option lists rather than ported: that tree is not vendored.
+
+--- a/src/compat.h
++++ b/src/compat.h
+@@ -135,6 +135,9 @@
+ #    ifndef PTRACE_O_TRACESECCOMP
+ #        define PTRACE_O_TRACESECCOMP	0x00000080
+ #    endif
++#    ifndef PTRACE_O_EXITKILL
++#        define PTRACE_O_EXITKILL		0x00100000
++#    endif
+ #    ifndef PTRACE_EVENT_FORK
+ #        define PTRACE_EVENT_FORK	1
+ #    endif
+--- a/src/tracee/event.c
++++ b/src/tracee/event.c
+@@ -449,7 +449,17 @@
+ 				PTRACE_O_TRACEVFORKDONE	|
+ 				PTRACE_O_TRACEEXEC	|
+ 				PTRACE_O_TRACECLONE	|
+-				PTRACE_O_TRACEEXIT);
++				PTRACE_O_TRACEEXIT	|
++				/* The kernel SIGKILLs every tracee when
++				 * its tracer dies, however it dies.  The
++				 * atexit sweep --kill-on-exit runs no
++				 * handler after a SIGKILL, and every
++				 * filtered syscall an orphan makes then
++				 * answers ENOSYS - a shell waiting on a
++				 * child loops on wait4() at full CPU.
++				 * https://man7.org/linux/man-pages/man2/ptrace.2.html
++				 */
++				PTRACE_O_EXITKILL);
+ 
+ 			/* Distinguish some events from others and
+ 			 * automatically trace each new process with
+@@ -678,7 +688,17 @@
+ 				PTRACE_O_TRACEVFORKDONE	|
+ 				PTRACE_O_TRACEEXEC	|
+ 				PTRACE_O_TRACECLONE	|
+-				PTRACE_O_TRACEEXIT);
++				PTRACE_O_TRACEEXIT	|
++				/* The kernel SIGKILLs every tracee when
++				 * its tracer dies, however it dies.  The
++				 * atexit sweep --kill-on-exit runs no
++				 * handler after a SIGKILL, and every
++				 * filtered syscall an orphan makes then
++				 * answers ENOSYS - a shell waiting on a
++				 * child loops on wait4() at full CPU.
++				 * https://man7.org/linux/man-pages/man2/ptrace.2.html
++				 */
++				PTRACE_O_EXITKILL);
+ 
+ 			/* Distinguish some events from others and
+ 			 * automatically trace each new process with

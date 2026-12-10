@@ -46,9 +46,10 @@ import android.os.Process.SIGNAL_KILL as SIGKILL
  * stopped while the other keeps answering. This is what running several Spaces from the home rests on.
  *
  * Only `POST api/shutdown` stops a Space, and that is what `JupyterServerLauncher.stop()` sends.
- * proot ignores SIGTERM, which is what `Process.destroy()` sends, and SIGKILL to proot orphans the
- * server and kernel it was tracing. Each of the three is a test, so a device run re-checks the
- * reason as well as the answer.
+ * proot ignores SIGTERM, which is what `Process.destroy()` sends, and SIGKILL to proot ends the
+ * server and kernel it was tracing through `PTRACE_O_EXITKILL`
+ * (`tools/proot/patches/exitkill.patch`) without either being told. Each of the three is a test,
+ * so a device run re-checks the reason as well as the answer.
  *
  * Base's server is [BaseSpaceUnderTest]'s, the one owner of base's `run/` in this process. The
  * probe Space gets a launcher of its own. That is allowed because its `run/` is its own directory,
@@ -99,21 +100,17 @@ class TwoSpacesAtOnceDeviceTest {
   }
 
   /**
-   * **SIGKILL to proot orphans what it traced.** The tracer goes, but the server and its kernel run
-   * on, re-parented away from the app's tree, so `destroyForcibly()` is no stop either.
+   * **SIGKILL to proot takes what it traced with it.** The kernel kills every tracee when its
+   * tracer dies (`PTRACE_O_EXITKILL`, `tools/proot/patches/exitkill.patch`), which is what
+   * Android's phantom-process killer and the kernel's OOM killer do to one process of an app.
+   * `destroyForcibly()` now ends a Space; it is still not a stop, since nothing inside the server
+   * is told.
    */
   @Test
-  fun sigkillToProotOrphansTheServerAndItsKernel() {
+  fun sigkillToProotTakesItsTracees() {
     val (_, tree) = runningProbeWithAKernel()
-    val tracer = prootOf(tree)
-    val left = stopAndMeasure("sigkill", tree) { sendSignal(tracer, SIGKILL) }
-    assertEquals(
-      "SIGKILL left other than its tracees",
-      tree.map {
-        it.pid
-      }.toSet() - tracer,
-      left.map { it.pid }.toSet(),
-    )
+    val left = stopAndMeasure("sigkill", tree) { sendSignal(prootOf(tree), SIGKILL) }
+    assertTrue("processes outlived SIGKILL: $left", left.isEmpty())
   }
 
   /**
@@ -162,7 +159,8 @@ class TwoSpacesAtOnceDeviceTest {
 
   /**
    * Every probe process a test saw is killed by pid, so no test inherits another's tree. By pid
-   * rather than by walking down from proot, because an orphaned tracee is no longer under it.
+   * rather than by walking down from proot: the SIGTERM test's proot is still alive when its
+   * tracees must go, and a tree a test has just stopped is no longer walkable.
    */
   @After
   fun killWhatTheProbeLeft() {

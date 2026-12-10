@@ -21,9 +21,8 @@ import java.util.concurrent.atomic.AtomicReference
  * Both directions end the session: the guest's exit answers the client and ends its input -
  * a blocked `read` cannot be coroutine-cancelled, and closing an fd does not interrupt a `read`
  * already parked on it, so [closeInput] must be a real shutdown, not a close - and the client
- * walking away destroys the guest (`--kill-on-exit` sweeps its children; `ProotCommand` names
- * the orphan tree otherwise). A refusal answers as guest stderr + exit 125, so the client's
- * view is uniform: output, then a status.
+ * walking away destroys the guest (`--kill-on-exit` sweeps its children). A refusal answers as
+ * guest stderr + exit 125, so the client's view is uniform: output, then a status.
  */
 class SiblingSpawnSession(private val spaceDir: File, private val launcher: SiblingProotLauncher) {
   /**

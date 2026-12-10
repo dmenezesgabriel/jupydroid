@@ -135,6 +135,7 @@ patches, and each adopted patch is added there.
 | the binary | `tools/proot/patches/*.patch`, `tools/proot/Dockerfile` |
 | the app's use of it | `app/src/main/java/com/jupydroid/app/data/space/ProotCommand.kt`, `SpaceDirs.kt` |
 | the bench | `scripts/proot_bench.py`, `scripts/proot-bench-case.sh`, `scripts/proot_bench_test.py` |
+| the kill probe | `scripts/proot_orphan_probe.py`, `scripts/proot-orphan-probe.sh`, `scripts/proot_orphan_probe_test.py` |
 | tests | the bench's unit tests; the device red/green each task records |
 
 ## Tasks
@@ -143,7 +144,7 @@ patches, and each adopted patch is added there.
   `/data/local/tmp/pb`, the five user cases, random interleave, five rounds, median and a bootstrap
   95 % CI, output hashes, thermal reading; two names for the shipped binary prove the interval
   contains 1.0. Red: the analysis tests fail before the functions exist; green: the baseline table.
-- [ ] T2 — `PTRACE_O_EXITKILL`: red on the tablet (a SIGKILLed proot leaves a spinning tracee), green
+- [x] T2 — `PTRACE_O_EXITKILL`: red on the tablet (a SIGKILLed proot leaves a spinning tracee), green
   with the option; no speed regression in T1's cases. `fix(space): …`.
 - [ ] T3 — `PROOT_L2S_DIR` and an inode suffix: red on the tablet (`cp -al` meets `.l2s.*`, the
   1000th link of one name fails or overwrites), green with the patch; `ProotCommand` names a

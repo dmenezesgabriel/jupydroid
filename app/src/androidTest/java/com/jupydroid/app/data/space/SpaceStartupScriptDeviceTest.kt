@@ -24,7 +24,7 @@ import kotlin.time.TimeSource
  *
  * The script backgrounds one `sleep` and waits on another, the shape of a `pip install` left
  * running. Each `sleep` takes a length no other process uses, so `/proc` can be searched for
- * leftovers by argv even after they would have been orphaned. The second test is the control:
+ * leftovers by argv even after they have left proot's tree. The second test is the control:
  * without `--kill-on-exit` proot waits for the backgrounded `sleep`, which is why the flag is there.
  *
  * ```
@@ -68,7 +68,8 @@ class SpaceStartupScriptDeviceTest {
 
     Log.i(TAG, "unswept script: exited=$exited, leftovers=${sleepsOf(6102)}")
     assertFalse("proot exited although a backgrounded sleep was still running", exited)
-    // SIGKILL to proot orphans the sleeps rather than ending them, so each is killed by pid too.
+    // A SIGKILLed proot takes the sleeps with it (PTRACE_O_EXITKILL), but they are killed by pid
+    // too, so this cleanup does not rest on the build under test.
     process.destroyForcibly()
     sleepsOf(6102).forEach { android.os.Process.killProcess(it.pid) }
   }

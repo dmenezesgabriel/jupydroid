@@ -21,9 +21,10 @@ data class ProotCommand(val nativeLibraryDir: File, val root: File, val inRootWo
    * [command], named by its in-root path, run with [root] as `/` from [inRootWorkingDir], and `/dev`
    * and `/proc` bound through.
    *
-   * [killOnExit] has proot kill every process still running once [command] exits. Without it proot
-   * waits for all of them, and the app cannot kill the leftovers itself: SIGKILL to proot orphans
-   * what it traces (`TwoSpacesAtOnceDeviceTest`).
+   * [killOnExit] has proot kill every process still running once [command] exits, before it
+   * returns. Without it proot waits for them, so a guest that outlives its own bound keeps the
+   * caller open; a SIGKILLed proot takes what it traces with it either way, because the build's
+   * proot sets `PTRACE_O_EXITKILL` (`tools/proot/patches/exitkill.patch`).
    */
   fun argv(command: List<String>, killOnExit: Boolean = false): List<String> = listOfNotNull(
     File(nativeLibraryDir, PROOT).path,

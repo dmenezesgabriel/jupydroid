@@ -23,8 +23,9 @@ import java.io.File
  *    rather than silently forwarded, because forwarding is how a request reaches a host path the
  *    translation never checked.
  *
- * `--kill-on-exit` is always appended: the service has no other way to reap a guest's children
- * once its proot exits (`TwoSpacesAtOnceDeviceTest` measured the orphan tree otherwise).
+ * `--kill-on-exit` is always appended: proot then ends a guest's children itself as it exits,
+ * before it returns, rather than leaving that moment to the kernel's `PTRACE_O_EXITKILL`
+ * (`tools/proot/patches/exitkill.patch`).
  *
  * The argv shape this reads is proot-distro's `PD_PROOT_BIN` contract
  * (`commands/login/proot_cmd.py` build_proot_args @ f8abdd9957f80586fb184fdd7d558950b8e641db):

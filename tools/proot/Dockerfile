@@ -34,7 +34,7 @@ COPY proot-5.4.0.tar.gz /tmp/proot-5.4.0.tar.gz
 COPY patches/ /tmp/patches/
 RUN tar xzf /tmp/proot-5.4.0.tar.gz -C /tmp \
  && cd /tmp/proot-5.4.0 \
- && for p in fix-basename tests-musl-compat clone3 loongarch64 riscv64 gcc15 seccomp-sigsys-enosys link2symlink-symlinkat; do \
+ && for p in fix-basename tests-musl-compat clone3 loongarch64 riscv64 gcc15 seccomp-sigsys-enosys link2symlink-symlinkat exitkill; do \
       patch -p1 -s < "/tmp/patches/$p.patch" || exit 1; \
     done \
  && cp -r src src-static \
