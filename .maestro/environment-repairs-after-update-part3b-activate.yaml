@@ -1,0 +1,33 @@
+appId: com.jupydroid.app
+---
+# Part 3b of scripts/environment-repairs-after-update-driver.sh: the second step of the same green
+# run, on part 3a's own shell - which is why this flow opens no base and no terminal: the `cd`'s
+# project is still the shell's cwd, and the hook's mirror is still first on its PATH. Sourcing the
+# repaired `activate` names the environment once and puts the mirror ahead of the environment's own
+# `bin`, so `ipython -c 'print(6*7)'` answers `42` through it (ADR-0195, ADR-0218).
+#
+# `stopApp: false` keeps part 3a's terminal: the shell outlives a flow. Another flow rather than
+# another line, so the driver can take a UI dump at the `cd` as well as at the `42` - a dump reads
+# only the screen in front of it (docs/architecture/cross-cutting.md §8.6).
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: "terminal-input"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn:
+    id: "terminal-input"
+# Part 3a hid the keyboard, so this tap is what opens it again; the wait covers the IME reconnecting
+# before the first character, which `waitForAnimationToEnd` alone did not on a fresh terminal.
+- waitForAnimationToEnd:
+    timeout: 5000
+- inputText: ". .venv/bin/activate; echo \"$PS1\" > \"$HOME/31-prompt.txt\"; command -v ipython > \"$HOME/32-which.txt\" 2>&1; ipython -c 'print(6*7)' > \"$HOME/33-ipython.txt\" 2>&1; echo rc=$? >> \"$HOME/33-ipython.txt\"; cat \"$HOME/33-ipython.txt\"; echo done > \"$HOME/00-green-done.txt\""
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 5000
+# Hidden before the capture so the screenshot and the dump are the app's window, not the keyboard's
+# (`uiautomator dump` reads the focused window, and an open IME is the focused one).
+- hideKeyboard
+- takeScreenshot: 03b-green

@@ -12,8 +12,10 @@
 # Make the two extra builds beside the tree, then run it:
 #
 #   git worktree add ../jupydroid-jd159-prefix 0caede4dd
+#   cp -r app/src/main/jniLibs ../jupydroid-jd159-prefix/app/src/main/jniLibs   # gitignored
 #   (cd ../jupydroid-jd159-prefix && ./gradlew :app:assembleDebug)
 #   git worktree add ../jupydroid-jd159-head <the fix's parent>
+#   cp -r app/src/main/jniLibs ../jupydroid-jd159-head/app/src/main/jniLibs
 #   (cd ../jupydroid-jd159-head && ./gradlew :app:assembleDebug)
 #   OLD_APK=../jupydroid-jd159-prefix/app/build/outputs/apk/debug/app-debug.apk \
 #   HEAD_APK=../jupydroid-jd159-head/app/build/outputs/apk/debug/app-debug.apk \
@@ -24,9 +26,23 @@
 #   - the old state: `activate` carries no rewrite, the mirror is newer than `bin`;
 #   - the red: after the `cd`, `activate` still carries none, `ipython` resolves to the raw
 #     console script, the prompt is doubled and `ipython -c 'print(6*7)'` dies of the trap;
-#   - the green: after the `cd` alone, `activate` carries the rewrite, `ipython` resolves through
-#     the mirror, the prompt names the environment once and the expression prints `42`;
-#   - after a kill and relaunch: the same, from disk, with no sync and no install.
+#   - the green at the `cd`: the `cd` alone left the rewrite in `activate` - its own screenshot and
+#     dump, taken before `activate` is sourced;
+#   - the green at the `42`: the prompt names both once, `ipython` resolves through the mirror and
+#     the expression prints `42` - its own screenshot and dump;
+#   - after a kill and relaunch: the same, from disk, with no install - and the `cd` asks the
+#     helper whether anything is stale and runs no sync, which the call log below records.
+#
+# "No sync" is read from the helper's own calls, because nothing else can see it. A sync of an
+# environment that is already current rewrites nothing - `sync_environment` returns before its
+# `touch` when the mirror is not stale - so every timestamp it could be asked about is unchanged,
+# and a driver comparing them stays green against a hook that syncs on every `cd`. The shell
+# history cannot see it either: history holds typed commands, and the sync a `cd` pays for is run
+# by the hook. `install_helper_probe` puts a `jupydroid-env` in `/pkgs/bin` - the first entry of
+# the terminal's PATH (SpaceRuntime.spacePath), so the same rule that lets a pip console script
+# shadow the image's - that appends its arguments to `$HOME/.jupydroid-env-calls` and execs the
+# real helper. Part 3 reads the two calls a stale environment costs; part 4 resets the log and
+# must read the question with no `sync` after it.
 #
 # TABLET ONLY (SM-X216B): the environment's interpreter is the gnu payload, which only arm64 ships
 # a rootfs for (ADR-0003). Builds nothing itself; run it with devjob or under nice, as above.
@@ -64,17 +80,47 @@ capture_hierarchy() { # capture_hierarchy <label>
   "${DEVICE_ADB[@]}" shell rm -f /sdcard/jd-159.xml >/dev/null 2>&1 || true
 }
 
-pull_answers() {
+pull_answer() { # pull_answer <workspace file> <answer file>
   mkdir -p "$ANSWERS"
+  in_app "cat \"$NOTEBOOK_DIR/$1\" 2>/dev/null" >"$ANSWERS/$2" || true
+}
+
+pull_answers() {
   local name
   for name in "$@"; do
-    in_app "cat \"$NOTEBOOK_DIR/$name\" 2>/dev/null" >"$ANSWERS/$name" || true
+    pull_answer "$name" "$name"
   done
 }
 
 install_build() { # install_build <apk> <label>
   [ -f "$1" ] || fail "no APK at $1: $2"
   "${DEVICE_ADB[@]}" install -r "$1" 2>&1 | tr -d '\r' >>"$EVIDENCE/install.txt"
+}
+
+SPACE="files/spaces/base"
+
+# The instrument that makes "no sync" observable: a `jupydroid-env` on the terminal's PATH that
+# records each call and forwards it. `/pkgs/bin` is the first entry of the PATH a Space's shell is
+# given (SpaceRuntime.spacePath) and the image's helper is `/usr/local/bin/jupydroid-env`, so while
+# this is installed the name a `cd` hook runs is this one. It is what neither a timestamp nor the
+# shell history can be: the log of whether a `cd` paid for a sync.
+install_helper_probe() {
+  local payload
+  payload="$(base64 -w0 <<'SH'
+#!/bin/sh
+# Installed by scripts/environment-repairs-after-update-driver.sh: one line per jupydroid-env call
+# a shell makes, which is where a sync the `cd` hook runs can be seen at all.
+printf "%s\n" "$*" >> "$HOME/.jupydroid-env-calls"
+exec /usr/local/bin/jupydroid-env "$@"
+SH
+)"
+  "${DEVICE_ADB[@]}" shell "run-as $APP sh -c 'mkdir -p $SPACE/pkgs/bin && echo $payload | base64 -d > $SPACE/pkgs/bin/jupydroid-env && chmod 0755 $SPACE/pkgs/bin/jupydroid-env'"
+  in_app "test -x $SPACE/pkgs/bin/jupydroid-env" >/dev/null ||
+    fail "$SPACE/pkgs/bin/jupydroid-env did not land executable; an empty call log would read as a hook that asked nothing"
+}
+
+remove_helper_probe() {
+  in_app "rm -f $SPACE/pkgs/bin/jupydroid-env \"$NOTEBOOK_DIR/.jupydroid-env-calls\"" >/dev/null || true
 }
 
 expect() { # expect <file> <description> <grep -E pattern>
@@ -131,7 +177,13 @@ restore_device() {
   restore_setting accelerometer_rotation "$SAVED_ACCELEROMETER_ROTATION"
   restore_setting font_scale "$SAVED_FONT_SCALE"
 }
-trap restore_device EXIT
+# The probe is this run's instrument and not part of the Space: it goes with the settings, so a
+# Space left on the tablet is the one the person had, not one with a logger on its PATH.
+on_exit() {
+  remove_helper_probe
+  restore_device
+}
+trap on_exit EXIT
 {
   echo "user_rotation=$SAVED_USER_ROTATION"
   echo "accelerometer_rotation=$SAVED_ACCELEROMETER_ROTATION"
@@ -176,18 +228,32 @@ expect 22-which.txt "ipython is the raw console script before the fix" '^/home/j
 expect 23-ipython.txt "the raw interpreter dies of the refused system call" 'invalid system call|Bad system call'
 refuse 23-ipython.txt "the raw interpreter never evaluates the expression" '^42$'
 
-# 3. This tree with the fix: the first `cd` repairs it, with no explicit sync.
+# 3. This tree with the fix: the first `cd` repairs it, with no explicit sync. Two flows, because
+# the `cd` and the `42` are two moments the driver owes a frame and a dump, and a dump reads only
+# the screen in front of it.
 echo "=== 3. the same environment entered by this tree with the fix (green, no sync) ==="
 install_build "$APK" "this tree with the fix"
-run_flow "$FLOWS/environment-repairs-after-update-part3-green.yaml" "$EVIDENCE"
-capture_hierarchy 03-green
+install_helper_probe
+capture "helper probe" in_app "cat $SPACE/pkgs/bin/jupydroid-env"
+run_flow "$FLOWS/environment-repairs-after-update-part3a-cd.yaml" "$EVIDENCE"
+capture_hierarchy 03a-cd
+wait_for_workspace_text "00-cd-done.txt" "done" 300 || fail "the cd step never finished"
+pull_answers 30-rewritten-after-cd.txt
+pull_answer .jupydroid-env-calls 34-helper-calls.txt
+capture "green: activation after the cd" cat "$ANSWERS/30-rewritten-after-cd.txt"
+capture "green: helper calls at the cd" cat "$ANSWERS/34-helper-calls.txt"
+expect 30-rewritten-after-cd.txt "the first cd rewrote the activation, with no sync typed" '^1$'
+expect 34-helper-calls.txt "the first cd asked the helper whether anything is stale" '^needs-sync /home/jupydroid/test-123/\.venv$'
+expect 34-helper-calls.txt "the first cd synced the stale environment" '^sync /home/jupydroid/test-123/\.venv$'
+
+in_app ": > \"$NOTEBOOK_DIR/.jupydroid-env-calls\""
+run_flow "$FLOWS/environment-repairs-after-update-part3b-activate.yaml" "$EVIDENCE"
+capture_hierarchy 03b-green
 wait_for_workspace_text "00-green-done.txt" "done" 300 || fail "the green run never finished"
-pull_answers 30-rewritten-after-cd.txt 31-prompt.txt 32-which.txt 33-ipython.txt
-capture "green: activation" cat "$ANSWERS/30-rewritten-after-cd.txt"
+pull_answers 31-prompt.txt 32-which.txt 33-ipython.txt
 capture "green: prompt" cat "$ANSWERS/31-prompt.txt"
 capture "green: which ipython" cat "$ANSWERS/32-which.txt"
 capture "green: ipython" cat "$ANSWERS/33-ipython.txt"
-expect 30-rewritten-after-cd.txt "the first cd rewrote the activation, with no sync typed" '^1$'
 expect 31-prompt.txt "the prompt names the environment once, and the project once" '^\(\.venv\) \(test-123\) '
 refuse 31-prompt.txt "the prompt wraps no name twice" '\(\(\.venv\)\)'
 expect 32-which.txt "ipython resolves through the wrapper mirror" '^/home/jupydroid/test-123/\.venv/\.jupydroid/bin/ipython$'
@@ -202,13 +268,17 @@ run_flow "$FLOWS/environment-repairs-after-update-part4-relaunch.yaml" "$EVIDENC
 capture_hierarchy 04-relaunch
 wait_for_workspace_text "00-relaunch-done.txt" "done" 300 || fail "the relaunch run never finished"
 pull_answers 41-prompt.txt 42-which.txt 43-ipython.txt
+pull_answer .jupydroid-env-calls 44-helper-calls.txt
 capture "relaunch: prompt" cat "$ANSWERS/41-prompt.txt"
 capture "relaunch: which ipython" cat "$ANSWERS/42-which.txt"
 capture "relaunch: ipython" cat "$ANSWERS/43-ipython.txt"
+capture "relaunch: helper calls at the cd" cat "$ANSWERS/44-helper-calls.txt"
 expect 43-ipython.txt "the expression still evaluates after a relaunch" '^42$'
 expect 43-ipython.txt "the interpreter still exits cleanly" '^rc=0$'
 expect 41-prompt.txt "the prompt still names both once" '^\(\.venv\) \(test-123\) '
 expect 42-which.txt "ipython still resolves through the mirror" '^/home/jupydroid/test-123/\.venv/\.jupydroid/bin/ipython$'
+expect 44-helper-calls.txt "the relaunched cd asked the helper whether anything is stale" '^needs-sync /home/jupydroid/test-123/\.venv$'
+refuse 44-helper-calls.txt "the relaunched cd paid for no sync" '^sync '
 
 {
   echo "== assertions =="
