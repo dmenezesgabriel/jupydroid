@@ -1,0 +1,33 @@
+appId: com.jupydroid.app
+---
+# Part 2c: the queued question is answered, which is the half of the report that was missing - the
+# pill going away only says it was sent.
+#
+# What the frame below catches is the agent's own turn ending with its reply on screen: the question
+# leaves the queue into the transcript ("is it working?" is the bubble the pill became), and the
+# Stop control is the writing turn's own, so it going away is the answer landing. The reply's wording
+# is the model's, so the sentence it answered with is asserted off the transcript the driver reads -
+# the agent's turn after the queued question - and not by matching it on screen.
+- launchApp:
+    stopApp: false
+- waitForAnimationToEnd:
+    timeout: 5000
+- extendedWaitUntil:
+    notVisible: ".*queued"
+    timeout: 300000
+- extendedWaitUntil:
+    visible: "is it working?"
+    timeout: 30000
+# The turn that carries the answer: a reply that comes back before this frame is already done, which
+# the second wait below then passes on.
+- runFlow:
+    when:
+      visible: "^Stop$"
+    commands:
+      - extendedWaitUntil:
+          notVisible: "^Stop$"
+          timeout: 300000
+- extendedWaitUntil:
+    notVisible: "^Stop$"
+    timeout: 300000
+- takeScreenshot: 04-the-queued-question-was-answered

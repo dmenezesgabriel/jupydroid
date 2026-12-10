@@ -13,13 +13,45 @@
 
 mapfile -t adb < <(device_adb)
 
+# What the device was set to before the first `rotate_to`, both halves of it: the turn is the user's
+# setting too, and a driver that restored a remembered default would leave a tablet rotated away
+# from how its owner held it. Read lazily - the 301 drivers that source this file and never rotate
+# pay no read - and empty until then, which is how `restore_rotation` knows there is nothing to put
+# back.
+ORIGINAL_USER_ROTATION=""
+ORIGINAL_ACCELEROMETER_ROTATION=""
+
+read_rotation() {
+  [ -z "$ORIGINAL_ACCELEROMETER_ROTATION" ] || return 0
+  ORIGINAL_USER_ROTATION="$("${adb[@]}" shell settings get system user_rotation | tr -d '\r')"
+  ORIGINAL_ACCELEROMETER_ROTATION="$("${adb[@]}" shell settings get system accelerometer_rotation | tr -d '\r')"
+}
+
 rotate_to() { # rotate_to <0=portrait|1=landscape>
+  read_rotation
   "${adb[@]}" shell settings put system accelerometer_rotation 0
   "${adb[@]}" shell settings put system user_rotation "$1"
   sleep 5
 }
 
-restore_rotation() { "${adb[@]}" shell settings put system accelerometer_rotation 1; }
+# Both values, as they were read, and only when a turn was asked for. Auto-rotate goes back last: on
+# a device that had it, the turn it follows is the sensor's to decide again.
+restore_rotation() {
+  [ -n "$ORIGINAL_ACCELEROMETER_ROTATION" ] || return 0
+  restore_rotation_setting user_rotation "$ORIGINAL_USER_ROTATION"
+  restore_rotation_setting accelerometer_rotation "$ORIGINAL_ACCELEROMETER_ROTATION"
+  ORIGINAL_USER_ROTATION=""
+  ORIGINAL_ACCELEROMETER_ROTATION=""
+}
+
+# `settings put ... null` would store the string "null", so an unset value is deleted instead.
+restore_rotation_setting() { # restore_rotation_setting <name> <value as read>
+  if [ "$2" = null ]; then
+    "${adb[@]}" shell settings delete system "$1"
+    return 0
+  fi
+  "${adb[@]}" shell settings put system "$1" "$2"
+}
 
 app_pid() { "${adb[@]}" shell pidof "$APP" | tr -d '\r'; }
 

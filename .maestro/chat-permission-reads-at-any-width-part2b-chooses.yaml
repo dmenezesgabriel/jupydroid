@@ -1,0 +1,16 @@
+appId: com.jupydroid.app
+---
+# Part 2b: the choice lands, and the option taken is named on a line of its own under the command.
+#
+# Allow once, not Always allow: a once-answer leaves the next bash call asking, which is what the
+# answer to the queued question in part 2c needs, and it still leaves the option taken named.
+- launchApp:
+    stopApp: false
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertVisible: "1 queued"
+- tapOn: "Allow once"
+- extendedWaitUntil:
+    visible: ".*- Allow once"
+    timeout: 60000
+- takeScreenshot: 03-the-chosen-option-is-named-on-its-own-line

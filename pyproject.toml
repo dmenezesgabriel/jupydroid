@@ -149,6 +149,8 @@ select = ["E", "F", "I", "B", "UP", "S"]
 "scripts/java_home_test.py" = ["S603", "S607"]
 # The test sources font-scale.sh with `bash` beside a fake `adb`; the argv is literal.
 "scripts/font_scale_script_test.py" = ["S603", "S607"]
+# The test sources rotation-reads.sh with `bash` beside a fake `adb`; the argv is literal.
+"scripts/rotation_reads_test.py" = ["S603", "S607"]
 # The test sources debug-build-restore.sh with `bash` beside a fake `adb`; the argv is literal.
 "scripts/debug_build_restore_test.py" = ["S603", "S607"]
 # The test runs pull-app-logs.sh with `bash` beside a fake `adb`; the argv is literal.
