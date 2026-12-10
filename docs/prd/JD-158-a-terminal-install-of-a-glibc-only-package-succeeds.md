@@ -215,7 +215,7 @@ One TDD unit each (red → green → refactor), one conventional commit each.
   completed for the kernel (`test(terminal)`, `fix(terminal)`).
 - [ ] T5 — Red tests then green: the gates — a successful install, a query, a redirected stdout, a
   venv, a project environment, a musl default kernel and `JUPYDROID_PIP_HINT=0` (`test(terminal)`).
-- [ ] T6 — ADR-0220, the docs-site's "Installing from the terminal", and the asset's header comment
+- [x] T6 — ADR-0220, the docs-site's "Installing from the terminal", and the asset's header comment
   (`docs(terminal)`).
 - [ ] T7 — The driver and flows, the tablet demo, the frames looked at, GAP-247's repaired text and
   the backlog row (`test(terminal)`), with `Order-Done: 46` in the body.
