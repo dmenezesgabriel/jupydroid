@@ -2859,8 +2859,13 @@ fallback's advance, and a **2 px** seam between stacked block rows, which is the
 with the editor's code lines. `JD-160` owns both, and decided against moving the row height: a block
 element's ink is drawn into its own cell instead, so `█` is the cell exactly and two stacked rows
 meet, while every grid keeps the row count it had
-([ADR-0228](adr/0228-a-glyph-that-must-join-its-neighbour-is-drawn-into-its-cell.md)). That covers
-the block elements; the box-drawing range's own seams are the same item's remaining half.
+([ADR-0228](adr/0228-a-glyph-that-must-join-its-neighbour-is-drawn-into-its-cell.md)). The box
+drawing followed through the same entry point, its strokes laid out on the pixel grid so two cells'
+lines name one edge ([ADR-0229](adr/0229-a-box-drawing-stroke-is-laid-out-on-whole-pixels.md)): on
+the tablet the splash's prompt-box left edge reads as one line from its first `┃` row to the border
+band, where the parent build broke it into a segment per row - `stroke_seam_px` 4 before and 0 after
+on every frame of each run, the pty given `columns=74 rows=25` on both sides, and the four rounded
+corners drawn as quarters of a circle.
 
 ### GAP-246 — `ipython` in a project's venv dies of SIGSYS in the terminal
 

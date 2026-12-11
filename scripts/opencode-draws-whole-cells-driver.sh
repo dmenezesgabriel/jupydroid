@@ -62,6 +62,7 @@ mkdir -p "$EVIDENCE"
 reset_notebooks
 seed_file "$ROOT/.maestro/fixtures/opencode-install.sh" opencode-install.sh
 seed_file "$ROOT/scripts/record_terminal_stream.py" record_terminal_stream.py
+seed_file "$ROOT/.maestro/fixtures/rounded-box.txt" rounded-box.txt
 
 run_flow "$FLOWS/opencode-draws-whole-cells.yaml" "$EVIDENCE"
 

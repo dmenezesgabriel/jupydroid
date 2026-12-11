@@ -1,6 +1,7 @@
 package com.jupydroid.app.ui.terminal
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -101,10 +102,32 @@ class CellGlyphsTest {
     }
   }
 
-  /** The cheap question the run walk asks per glyph agrees with the table's own answer. */
+  /**
+   * A shape may be repeated across a span of cells only when it reaches both of the cell's side
+   * edges: one rectangle over `██` is the same ink as one block per cell, while one over `▌▌` would
+   * paint the right halves neither glyph inks. The span rule is ADR-0228's, and this is its
+   * condition - a half-width shape is drawn per cell, one antialiased column and all.
+   */
+  @Test
+  fun onlyAShapeThatSpansTheCellWidthRepeatsAcrossCells() {
+    assertTrue(filled().repeatsAcrossCells)
+    assertTrue(filled(right = 1f).repeatsAcrossCells)
+    assertTrue(filled(bottom = ONE_EIGHTH).repeatsAcrossCells)
+    assertTrue(filled(alpha = 0.25f).repeatsAcrossCells)
+    assertFalse(filled(right = HALF).repeatsAcrossCells)
+    assertFalse(filled(left = HALF).repeatsAcrossCells)
+    assertFalse(filled(left = ONE_EIGHTH, right = 1f - ONE_EIGHTH).repeatsAcrossCells)
+    assertFalse(quad(left = 0f, top = 0f).repeatsAcrossCells)
+  }
+
+  /**
+   * The cheap question the run walk asks per glyph agrees with the block table's own answer, across
+   * the range this table owns. The union of all three tables - blocks, arms and arcs - is
+   * `BoxDrawingArmsTest`'s.
+   */
   @Test
   fun theRunWalksQuestionMatchesTheTable() {
-    for (codePoint in 0..0x2FFFF) {
+    for (codePoint in FIRST_BLOCK..LAST_BLOCK) {
       assertEquals(
         "U+${codePoint.toString(16)}",
         CellGlyphs.inkOf(codePoint) != null,

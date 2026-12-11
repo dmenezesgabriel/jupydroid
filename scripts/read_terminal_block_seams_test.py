@@ -22,6 +22,7 @@ from read_terminal_block_seams import (
     pitch_px,
     row_seam_px,
     runs_at,
+    stroke_seam_px,
     terminal_area,
     text_bands,
 )
@@ -133,6 +134,32 @@ class SeamReadsTest(unittest.TestCase):
         rows = rows_of([(10, 13, 40), (40, 13, 40)])
         self.assertEqual(cell_seam_px(rows, 15.0), 0)
 
+    def test_aGapBetweenTwoRowsOfAThinStrokeIsRead(self) -> None:
+        # A four-pixel vertical stroke across two rows, two scanlines apart: the seam a font's line
+        # box leaves between two rows of a box-drawing edge.
+        mask = mask_of(paint([(20, 20, 4, 12), (20, 34, 4, 12)]))
+        self.assertEqual(stroke_seam_px(mask, AREA, 15.0), 2)
+
+    def test_aThinStrokeThatRunsThroughHasNoSeam(self) -> None:
+        # The same stroke with its second row starting where the first ends: one run, no seam.
+        mask = mask_of(paint([(20, 20, 4, 14), (20, 34, 4, 12)]))
+        self.assertEqual(stroke_seam_px(mask, AREA, 15.0), 0)
+
+    def test_aStrokeWiderThanHalfACellIsNotAHairline(self) -> None:
+        # A block's ink is the cell: a two-scanline gap in it is the glyph's own pattern, not a seam.
+        mask = mask_of(paint([(20, 20, 12, 12), (20, 34, 12, 12)]))
+        self.assertEqual(stroke_seam_px(mask, AREA, 15.0), 0)
+
+    def test_aBlankLineInsideAStrokeIsNotASeam(self) -> None:
+        # Twelve blank scanlines is a blank line of text between two strokes, not a cell's seam.
+        mask = mask_of(paint([(20, 20, 4, 12), (20, 44, 4, 12)]))
+        self.assertEqual(stroke_seam_px(mask, AREA, 15.0), 0)
+
+    def test_theTallestThinStrokeIsTheOneRead(self) -> None:
+        # A short stroke's seam does not stand in for the box edge's: the tallest hairline is read.
+        mask = mask_of(paint([(20, 20, 4, 4), (20, 30, 4, 4), (60, 20, 4, 20), (60, 44, 4, 20)]))
+        self.assertEqual(stroke_seam_px(mask, AREA, 15.0), 4)
+
     def test_theTerminalAreaIsReadFromTheInputFieldsBounds(self) -> None:
         dump = pathlib.Path(__file__).parent / "testdata" / "terminal-block-seams" / "one-dump.xml"
         self.assertEqual(terminal_area(dump), (774, 192, 1920, 984))
@@ -149,6 +176,7 @@ class SeamReadsTest(unittest.TestCase):
         self.assertEqual(report["crossing_runs"], 5.0)
         self.assertEqual(report["row_seam_px"], 0.0)
         self.assertEqual(report["cell_seam_px"], 2.0)  # 16-pixel ink on an 18-pixel step
+        self.assertEqual(report["stroke_seam_px"], 0.0)
 
 
 if __name__ == "__main__":

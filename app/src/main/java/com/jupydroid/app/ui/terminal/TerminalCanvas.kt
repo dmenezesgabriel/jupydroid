@@ -387,7 +387,7 @@ private fun DrawScope.paintCursoredGlyph(
   val glyph = box.glyph
   val ink = resolvedRunColors(style, renderer.colors).second
   if (CellGlyphs.drawsItself(glyph.codePoint)) {
-    drawShapes(CellGlyphs.inkOf(glyph.codePoint).orEmpty(), box.topLeft, box.size, Color(ink))
+    drawInkGlyph(glyph, box.topLeft, box.size, Color(ink))
     return
   }
   val terminalRow = grid.rowAt(row)

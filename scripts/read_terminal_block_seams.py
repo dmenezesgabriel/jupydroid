@@ -8,10 +8,11 @@ effect on a frame: adjacent block cells step at the *cell pitch* rather than at 
 the terminal draws to a `Canvas` and neither Maestro nor a UI dump can read its pixels
 (`docs/architecture/cross-cutting.md` §8.6).
 
-**And the two seams a block's ink leaves.** A seam is a gap narrower than half a cell: between two
-adjacent block cells of one row (`cell_seam_px`) and between the block band and a stacked neighbour
-it shares columns with (`row_seam_px`). A gap of a cell or more is a blank the row's own text put
-there, and reads as 0 - no drawing rule closes one.
+**And the seams an ink glyph leaves.** A seam is a gap narrower than half a cell: between two
+adjacent block cells of one row (`cell_seam_px`), between the block band and a stacked neighbour it
+shares columns with (`row_seam_px`), and inside one thin vertical stroke across the rows it spans
+(`stroke_seam_px`). A gap of a cell or more is a blank the row's own text put there, and reads as 0 -
+no drawing rule closes one.
 
 **The pitch comes from a calibration frame, not from a number here.** A row of identical glyphs -
 what the demo types before it starts opencode - puts one glyph in each cell, so the step between
@@ -27,7 +28,7 @@ A measurement, not a gate: it prints what it found and exits 0.
 
     python3 scripts/read_terminal_block_seams.py --frame 01-splash.png --dump 01-splash.xml \
         --calibration 00-pitch.png
-    pitch_px=14.5 block_step_px=14.5 crossing_runs=0 row_seam_px=2 cell_seam_px=1
+    pitch_px=14.5 block_step_px=14.5 crossing_runs=0 row_seam_px=2 cell_seam_px=1 stroke_seam_px=4
 
 Tests in read_terminal_block_seams_test.py.
 """
@@ -203,6 +204,45 @@ def row_seam_px(mask: Image.Image, area: Bounds, pitch: float) -> int:
     return min((gap for gap in gaps if gap < pitch / 2), default=0)
 
 
+def stroke_seam_px(mask: Image.Image, area: Bounds, pitch: float) -> int:
+    """The narrowest blank-scanline gap inside the frame's tallest thin vertical stroke, or 0.
+
+    A box-drawing edge is a hairline - its ink on any scanline is narrower than half a cell, where a
+    block's is the whole cell - so the column carrying the most such scanlines is the frame's tallest
+    stroke, opencode's prompt-box edge. The blank scanlines inside its extent are what a font's line
+    box leaves between two rows; a gap of a cell or more is a blank line the program itself drew, and
+    reads as 0, since no drawing rule closes one.
+
+    ```
+    stroke_seam_px(mask, area, pitch)   # 4 while the font draws ┃, 0 once the terminal inks it
+    ```
+    """
+    columns = _thin_stroke_scanlines(mask, area, pitch)
+    if not columns:
+        return 0
+    tallest = max(columns, key=lambda column: len(columns[column]))
+    return min((gap for gap in _gaps(columns[tallest]) if gap < pitch / 2), default=0)
+
+
+def _thin_stroke_scanlines(mask: Image.Image, area: Bounds, pitch: float) -> dict[int, list[int]]:
+    """Every column a hairline inks, with the scanlines it carries - the widest stroke included."""
+    left, top, right, bottom = area
+    columns: dict[int, list[int]] = {}
+    for y in range(top, bottom):
+        for start, end in runs_at(mask, y, (left, right)):
+            if end - start + 1 >= pitch / 2:
+                continue
+            for x in range(start, end + 1):
+                columns.setdefault(x, []).append(y)
+    return columns
+
+
+def _gaps(scanlines: list[int]) -> list[int]:
+    """The blank scanlines between one column's ink runs, in order."""
+    gaps = [following - current - 1 for current, following in zip(scanlines, scanlines[1:], strict=False)]
+    return [gap for gap in gaps if gap > 0]
+
+
 def _block_band_index(rows: list[tuple[Run, ...]]) -> int:
     return max(range(len(rows)), key=lambda index: max((_width(run) for run in rows[index]), default=0))
 
@@ -282,6 +322,7 @@ def measure(
         "crossing_runs": float(crossing_runs(rows, pitch)),  # read on the block band alone
         "row_seam_px": float(row_seam_px(mask, area, pitch)),
         "cell_seam_px": float(cell_seam_px(rows, pitch)),
+        "stroke_seam_px": float(stroke_seam_px(mask, area, pitch)),
     }
 
 

@@ -80,6 +80,10 @@ Two mechanisms could close them.
 - The committed splash's logo is the proof: the full block reaches its cell's first and last
   scanlines, and the boundary between two stacked rows carries no background scanline
   (`TerminalBlockSeamsTest`, red first on `SM-X216B`).
+- The box-drawing range followed through the same entry point, its strokes laid out on whole pixels
+  so two cells' lines meet on one scanline ([ADR-0229](0229-a-box-drawing-stroke-is-laid-out-on-whole-pixels.md));
+  on the same device the splash's prompt-box left edge reads as one line where the parent build broke
+  it into a segment per row (`TerminalBoxSeamsTest`).
 - `CellGlyphsTest` holds the table: the full block is `[0,1]²`, halves, eighths, shades at a quarter
   to three quarters, the ten quadrant blocks, and nothing outside the cell.
 - Ordinary text is untouched: `TerminalRunScaleTest`'s own readings still pass, and a run of ASCII
