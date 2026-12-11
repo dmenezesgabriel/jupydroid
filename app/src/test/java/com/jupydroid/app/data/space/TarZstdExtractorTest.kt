@@ -233,6 +233,27 @@ class TarZstdExtractorTest {
     assertEquals("/bin/busybox", Files.readSymbolicLink(link.toPath()).toString())
   }
 
+  /**
+   * An entry's own second survives the extract: CPython validates a timestamp `__pycache__` entry
+   * against its source's mtime, so an extraction-time mtime makes every cache the image ships stale
+   * and recompiles the module on the device.
+   */
+  @Test
+  fun extract_restoresEachEntrysOwnModificationTime() = runTest {
+    val archive = tarZst {
+      file("usr/lib/python3.12/site-packages/fast.py", "x = 1\n", modified = 1_600_000_000)
+      file("usr/lib/python3.12/site-packages/slow.py", "y = 2\n", modified = 1_500_000_000)
+    }
+    val target = tempFolder.newFolder("rootfs")
+
+    extractor.extract({ archive.inputStream() }, target)
+
+    val fast = File(target, "usr/lib/python3.12/site-packages/fast.py")
+    val slow = File(target, "usr/lib/python3.12/site-packages/slow.py")
+    assertEquals("the archive's own second must survive the extract", 1_600_000_000_000, fast.lastModified())
+    assertEquals("each entry keeps its own second, not the extract's", 1_500_000_000_000, slow.lastModified())
+  }
+
   /** Climbing is not leaving: 467 shipped links reach their target through `..` and stay inside. */
   @Test
   fun extract_keepsARelativeSymlinkTargetThatClimbsButStaysInsideTheRoot() = runTest {

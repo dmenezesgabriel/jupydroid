@@ -127,6 +127,7 @@ class JupyterServerLauncherStopTest {
       runtimeFor = { _, _ -> SpaceRuntime(root, nativeDir) },
       dirsFor = { SpaceDirs(root) },
       settingsFor = { SpaceSettings() },
+      debuggable = true,
       startTimeout = 10.seconds,
       stopTimeout = stopTimeout,
       log = log,

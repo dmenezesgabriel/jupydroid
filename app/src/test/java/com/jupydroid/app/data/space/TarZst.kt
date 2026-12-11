@@ -4,6 +4,7 @@ import org.apache.commons.compress.archivers.tar.TarArchiveEntry
 import org.apache.commons.compress.archivers.tar.TarArchiveOutputStream
 import org.apache.commons.compress.compressors.zstandard.ZstdCompressorOutputStream
 import java.io.ByteArrayOutputStream
+import java.util.Date
 
 /**
  * A `docker export | zstd` tarball built in memory - the archive shape `TarZstdExtractor`
@@ -29,13 +30,14 @@ class TarZstBuilder(private val tar: TarArchiveOutputStream) {
     tar.closeArchiveEntry()
   }
 
-  fun file(name: String, content: String, mode: Int = TarArchiveEntry.DEFAULT_FILE_MODE) =
-    file(name, content.toByteArray(), mode)
+  fun file(name: String, content: String, mode: Int = TarArchiveEntry.DEFAULT_FILE_MODE, modified: Long? = null) =
+    file(name, content.toByteArray(), mode, modified)
 
-  fun file(name: String, content: ByteArray, mode: Int = TarArchiveEntry.DEFAULT_FILE_MODE) {
+  fun file(name: String, content: ByteArray, mode: Int = TarArchiveEntry.DEFAULT_FILE_MODE, modified: Long? = null) {
     val entry = TarArchiveEntry(name)
     entry.mode = mode
     entry.size = content.size.toLong()
+    modified?.let { entry.modTime = Date(it * 1_000) }
     tar.putArchiveEntry(entry)
     tar.write(content)
     tar.closeArchiveEntry()

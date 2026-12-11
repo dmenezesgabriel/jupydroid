@@ -161,12 +161,13 @@ RUN gcc -shared -fPIC -O2 -Wall -Wextra -Werror \
  && gcc -O2 -Wall -Wextra -Werror -o /tmp/shm_sem_probe /inputs/shm_sem_probe.c \
  && LD_PRELOAD=/payload/usr/lib/aarch64-linux-gnu/libshm_sem_shim.so /tmp/shm_sem_probe
 
-# Bytecode caches ship checked-hash, as the musl image's do (ADR-0013): extraction-time
-# mtimes would invalidate timestamp pyc, and a cold kernel start pays the recompile. Test
-# trees go first so they are neither shipped nor compiled.
+# Bytecode caches ship in timestamp mode, as the musl image's do (ADR-0013, ADR-0226): the
+# extract restores each entry's own mtime, so a timestamp pyc validates with one stat instead
+# of hashing its source on every import. Test trees go first so they are neither shipped nor
+# compiled.
 RUN find /payload/opt/gnu/python/lib/python3.12 -type d -name __pycache__ -prune -exec rm -rf {} + \
  && find /payload/opt/gnu/python/lib/python3.12 -type d \( -name test -o -name tests \) -prune -exec rm -rf {} + \
- && /payload/opt/gnu/python/bin/python3.12 -m compileall -q --invalidation-mode checked-hash \
+ && /payload/opt/gnu/python/bin/python3.12 -m compileall -q --invalidation-mode timestamp \
       /payload/opt/gnu/python/lib/python3.12
 
 FROM scratch

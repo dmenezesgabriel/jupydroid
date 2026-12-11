@@ -80,11 +80,41 @@ class JupyterServerLifecycleArgsTest {
   @Test
   fun aSpacesDefaultKernelIsTheServersDefaultKernelName() {
     val args =
-      jupyterServerArgs(rootDir = "/home/jupydroid", token = "t", idleShutdownMinutes = 2, defaultKernel = "stats")
+      jupyterServerArgs(
+        rootDir = "/home/jupydroid",
+        token = "t",
+        idleShutdownMinutes = 2,
+        defaultKernel = "stats",
+        debuggable = true,
+      )
 
     assertTrue(args.toString(), args.contains("--MappingKernelManager.default_kernel_name=stats"))
   }
 
-  private fun argsFor(idleShutdownMinutes: Int) =
-    jupyterServerArgs(rootDir = "/home/jupydroid", token = "t", idleShutdownMinutes = idleShutdownMinutes)
+  /**
+   * A release APK reports no `ApplicationInfo.FLAG_DEBUGGABLE`, and nobody holding a phone has the
+   * debugger account DEBUG exists for: INFO keeps the start, the warnings and a traceback, and drops
+   * the per-request and per-extension chatter the boot would otherwise write.
+   */
+  @Test
+  fun aReleaseBuildLogsAtInfo() {
+    val args = argsFor(DEFAULT_IDLE_SHUTDOWN_MINUTES, debuggable = false)
+
+    assertTrue(args.toString(), args.contains("--ServerApp.log_level=INFO"))
+  }
+
+  /** The debug build keeps the account of every kernel investigation this app's log has carried. */
+  @Test
+  fun aDebuggableBuildKeepsTheServersDebugAccount() {
+    val args = argsFor(DEFAULT_IDLE_SHUTDOWN_MINUTES, debuggable = true)
+
+    assertTrue(args.toString(), args.contains("--ServerApp.log_level=DEBUG"))
+  }
+
+  private fun argsFor(idleShutdownMinutes: Int, debuggable: Boolean = true) = jupyterServerArgs(
+    rootDir = "/home/jupydroid",
+    token = "t",
+    idleShutdownMinutes = idleShutdownMinutes,
+    debuggable = debuggable,
+  )
 }

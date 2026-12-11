@@ -45,13 +45,13 @@ how much an intercepted call costs here.
 |---|---|---|
 | Keep the shipped 5.4.0 unchanged | Zero risk; nothing re-proved | A SIGKILLed proot leaves its guest running untraced; 2,405 files sit beside their links; one intercepted call costs ~153 µs unpinned |
 | Move to Termux's proot or another fork | Newer machinery, the reference patches apply as written | A different tree, and every seccomp, link and SIGSYS change this app made has to be re-proved; the app's execution model depends on those |
-| Keep our tree, take the reference's designs one at a time, measured here | Each change lands on its own red and its own A/B; the rest is untouched | Four ports, each re-derived for 5.4.0 rather than applied |
+| Keep our tree, take the reference's designs one at a time, measured here | Each change lands on its own red and its own A/B; the rest is untouched | Three ports, each re-derived for 5.4.0 rather than applied |
 
 ## Decision
 
-**Keep proot 5.4.0 and add the reference's four designs to it, one measured change per commit:**
-`PTRACE_O_EXITKILL`, `PROOT_L2S_DIR` with the inode as a name's first slot, tracer/tracee pinning,
-and — the fourth measured below — the fast lane.
+**Keep proot 5.4.0 and add three of the reference's designs to it, one measured change per commit:**
+`PTRACE_O_EXITKILL`, `PROOT_L2S_DIR` with the inode as a name's first slot, and tracer/tracee
+pinning. The fourth, the fast lane, is measured below and declined on its own bound.
 
 ### What each change measured
 
@@ -84,7 +84,7 @@ millidegrees and no throttled run: warm boot **1.179** (1.165-1.303), kernel fir
 **4.246** (3.439-4.288), and the CPU-bound guard `parallel-hash` 0.962 (0.893-1.000) — not proven
 slower.
 
-**4. The fast lane — adopted, its bound measured before it is built.** The reference's library
+**4. The fast lane — rejected, at the bound it was measured against.** The reference's library
 answers stat, statx, access/readlink and read-only opens itself, with a state file every proot on
 one rootfs must maintain and a forced-permission restore at each such syscall's exit. On this tablet
 a trapped call costs **104 µs** (`stat-loop`: 5,000 `os.stat` inside one guest, its interpreter's
@@ -92,21 +92,25 @@ start excluded), and a counting build — `scripts/proot-syscall-count.patch`, a
 patch that is never part of `tools/proot/patches` — reports the calls each case traps: **11,674** in
 the warm boot, **8,550** in a kernel's first reply, **2,903** in `import pandas`, **3,399** in the
 pip wheel and **29,822** in `ls -lR`. If *every* trapped call were answered locally, each case's
-bound is **1.280 / 1.464 /
-1.265 / 1.303 / 8.411**. The gate was fixed before the tablet was read: the design earns a
-prototype only where a case a person waits for clears 1.30, because the bound is an upper one — the
-library reaches only calls libc itself makes, while ld.so's own lookups, static programs and calls
-libc makes inside itself stay trapped. The kernel's first reply (**1.464**) and the pip wheel
-(**1.303**) clear it, so the design is **adopted** and built in the four measured steps its own
-shape requires: the handshake and the untraced-instruction filter rule, the read-only calls with
-the state that keeps them honest, the read-only opens with the permission restore, then the
-differential fuzzer and the delivered A/B. That last step still decides: a delivered gain under
-1.30 on every case a person waits for rejects the lane, and its cost is knowingly accepted meanwhile
-— ~1,000 lines of C preloaded into every guest process, a mapped state file whose staleness the
-library must count (emulated `chdir`, symlinks, renames, fake ids, root and bindings), and an
-exit-stage stop wherever proot has forced a permission. The reference, which built it, delivers
-python imports **1.07x** and `ls -lR` **1.8x** on a device whose call costs 34 µs; the same call
-density at this tablet's 104 µs is where these bounds come from, and the ceiling is not a promise.
+bound is **1.280 / 1.464 / 1.265 / 1.303 / 8.411** — an upper one, because the library reaches only
+the calls libc itself makes, while ld.so's own lookups, static programs and calls libc makes inside
+itself stay trapped.
+
+The gate was fixed before the tablet was read: the design earns a prototype only where a case a
+person waits for clears 1.30. The kernel's first reply (**1.464**) and the pip wheel (**1.303**) do;
+the warm boot (**1.280**) and `import pandas` (**1.265**) do not. That ceiling is the most the lane
+could ever return, and the reference that built it — on a device whose trapped call costs 34 µs —
+delivers python imports **1.07x** and `ls -lR` **1.8x**, so a delivered gain here sits well below
+it. Against at most 1.46x on a kernel's first reply, 1.30x on a pip install and 1.28x on the warm
+boot, the lane costs ~1,000 lines of C preloaded into every guest process, a mapped state file whose
+staleness the library must count (emulated `chdir`, symlinks, renames, fake ids, root and bindings),
+and an exit-stage stop wherever proot has forced a permission: **rejected, and not built.**
+
+The measurement stays in the tree, because a revisit must re-measure rather than re-read this page.
+`scripts/proot-fastpath-ceiling.sh` runs the whole question — the trapped-call cost, the per-case
+count read out of `scripts/proot-syscall-count.patch`, the bound and the five cases' A/B — so a
+future attempt starts only where a person-facing case's ceiling has moved clear of the gate, and
+where the delivered number rather than the ceiling is what it is judged on.
 
 ## Consequences
 
@@ -120,8 +124,8 @@ server's own log from the same session names what is left: `jupyter_ai_persona_m
 4.2.8`, and the first `api/status` is answered 0.44 s after that.
 
 Easy: a Space's guest ends with its tracer; a tool that links a tree entry by entry installs; the
-waits the reference named are 1.13-1.22 faster on this tablet, `ls -lR` 4.2x; and the fast lane's
-work starts from a measured bound instead of a hope.
+waits the reference named are 1.13-1.24 faster on this tablet, `ls -lR` 4.2x; and the fast lane is
+declined on a bound this tablet measured, kept rerunnable rather than half-built.
 
 Hard, and knowingly: every adopted patch is a patch to proot, so it lives in the source offer and
 must be re-derived when the version moves; `--link2symlink`'s `PROOT_L2S_DIR` is now part of the

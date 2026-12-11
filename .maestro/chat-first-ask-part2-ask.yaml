@@ -1,0 +1,29 @@
+appId: com.jupydroid.app
+---
+# The second of the three flows scripts/chat-first-ask-driver.sh runs, started the moment part 1
+# leaves the app on its new chat. This is the ask a person sends as soon as Chat is ready: the
+# agent is picked, the question typed, and no wait for the MCP port - which is the window measured
+# on the tablet.
+#
+# The flow ends after Send on purpose. The turn's bound is the chat file's own answer, which the
+# driver polls for before part 3 frames it: Stop is drawn only while the agent writes, and an agent
+# that fails before writing raises none, so a wait on Stop would pass before either answer.
+# With two harnesses installed the chip asks which one, with one it is already chosen
+# (`ChatControl.kt`, `chatControls`: "with several agents and nothing to go by, the chip asks").
+- runFlow:
+    when:
+      visible: "Choose agent"
+    commands:
+      - tapOn: "Choose agent"
+      - extendedWaitUntil:
+          visible: "OpenCode"
+          timeout: 30000
+      - tapOn: "OpenCode"
+      - extendedWaitUntil:
+          notVisible: "Choose agent"
+          timeout: 10000
+- tapOn: "Ask the agent"
+- inputText: "Use the insert_cell tool to insert a code cell containing print(42) at index 0 of untitled.ipynb. Use no other tool. If it fails, reply with its error."
+- hideKeyboard
+- tapOn: "Send"
+- takeScreenshot: 02-the-ask-sent

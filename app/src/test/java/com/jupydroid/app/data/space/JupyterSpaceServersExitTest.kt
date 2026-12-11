@@ -62,6 +62,7 @@ class JupyterSpaceServersExitTest {
     runtimeFor = { _, _ -> SpaceRuntime(root, nativeDir) },
     dirsFor = { SpaceDirs(root) },
     settingsFor = { SpaceSettings() },
+    debuggable = true,
     startTimeout = EXIT_TIMEOUT,
   )
 

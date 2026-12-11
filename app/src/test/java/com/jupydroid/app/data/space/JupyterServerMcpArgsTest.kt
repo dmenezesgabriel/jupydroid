@@ -19,6 +19,7 @@ class JupyterServerMcpArgsTest {
     token = "s3cret",
     idleShutdownMinutes = DEFAULT_IDLE_SHUTDOWN_MINUTES,
     mcpPort = 41234,
+    debuggable = true,
   )
 
   @Test

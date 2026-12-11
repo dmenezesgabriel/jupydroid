@@ -195,6 +195,15 @@ COPY acp_replayed_updates_patch.py acp_replayed_updates.py /tmp/
 RUN python3 /tmp/acp_replayed_updates_patch.py \
  && rm -f /tmp/acp_replayed_updates_patch.py /tmp/acp_replayed_updates.py
 
+# The agent must be handed a loopback MCP server that is already listening: the server answers
+# `api/status` before jupyter_server_mcp's start hook binds its port, and opencode 1.19.3 keeps no
+# client for one that refused at `session/new`. See jupydroid_mcp_ready.py for the wait,
+# acp_mcp_ready_patch.py for its two call sites, and acp_mcp_ready_probe.py below for the gate.
+COPY jupydroid_mcp_ready.py /usr/lib/python3.12/site-packages/jupydroid_mcp_ready.py
+COPY acp_mcp_ready_patch.py /tmp/acp_mcp_ready_patch.py
+RUN python3 /tmp/acp_mcp_ready_patch.py \
+ && rm -f /tmp/acp_mcp_ready_patch.py
+
 # The kernel entry point ships as a real, reviewable module rather than being
 # generated at runtime from strings. Placed on the default sys.path so the
 # kernelspec can name it with -m and nothing has to set PYTHONPATH.
@@ -320,11 +329,11 @@ RUN if [ "$TARGETARCH" = "amd64" ]; then \
 # tablet, importing ipykernel.kernelapp costs 4.7 s cold without .pyc vs 1.3 s with
 # (measured on device, ADR-0013). Shipping __pycache__ pays a few compressed MB for
 # seconds off every cold server/kernel/pylsp start.
-# checked-hash, not the default timestamp mode: the extractor writes files with
-# extraction-time mtimes, which mismatch the mtimes timestamp pyc record - so
-# every shipped cache would be invalidated and recompiled on first import anyway
-# (measured: no cold-start gain with timestamp pyc). Hash pyc validate on source
-# content instead, so an edited .py still recompiles as CPython intends.
+# Timestamp mode, the default, because the extract now restores each entry's own mtime
+# (app/src/main/java/com/jupydroid/app/data/space/TarEntryWriter.kt, ADR-0226): a timestamp
+# pyc validates with one stat where a hash pyc opens, reads and hashes its source on every
+# import, which on the tablet is 0.40 s of a Space's boot. An edited .py still recompiles,
+# because its mtime moves away from the one its cache records.
 #
 # rfc3987-syntax is uninstalled after install, not excluded from the lock: pip
 # re-resolves jsonschema's format-nongpl extra for jupyter-events either way, and
@@ -339,7 +348,7 @@ RUN rm -rf /usr/share/man /usr/share/doc /var/cache/apk \
  && find / -xdev -type d -name __pycache__ -prune -exec rm -rf {} + \
  && find /usr/lib/python3* -xdev -type d -name test -prune -exec rm -rf {} + \
  && find /usr/lib/python3* -xdev -type d -name tests -prune -exec rm -rf {} + \
- && python3 -m compileall -q --invalidation-mode checked-hash /usr/lib/python3.12
+ && python3 -m compileall -q --invalidation-mode timestamp /usr/lib/python3.12
 
 RUN python3 -c "\
 import jupyter_events.logger;\
@@ -398,11 +407,24 @@ COPY acp_replayed_history_probe.py /tmp/acp_replayed_history_probe.py
 RUN python3 /tmp/acp_replayed_history_probe.py \
  && rm -f /tmp/acp_replayed_history_probe.py
 
+# A chat's first ask waits for the Space's own MCP port instead of handing its agent a server that
+# is still loading. See acp_mcp_ready_probe.py.
+COPY acp_mcp_ready_probe.py /tmp/acp_mcp_ready_probe.py
+RUN python3 /tmp/acp_mcp_ready_probe.py \
+ && rm -f /tmp/acp_mcp_ready_probe.py
+
 # The agent's notebook tools are jupyter-ai's server half: jupyter-server-mcp serves them over MCP,
 # and with no RTC provider here each one asks a web client - the app - to run a command through
 # jupyterlab-commands-toolkit (jupyter-ai-tools@4d1c823 `jupyter_ai_tools/utils.py`, `rtc_available`).
 # Gated after the strip, like the extensions above; mcp_bearer_probe.py says what the port must refuse.
-COPY mcp_lazy_import_probe.py mcp_bearer_probe.py /tmp/
+#
+# The app's boot returns on the first answered `api/status`
+# (app/src/main/java/com/jupydroid/app/data/space/ServingProbe.kt), and the server runs every
+# extension's start hook on the loop that answers it
+# (usr/lib/python3.12/site-packages/jupyter_server/serverapp.py `start_ioloop`, `_post_start`).
+# server_serves_during_mcp_load_probe.py proves the MCP extension's load is off that loop: a request
+# is answered between the hook's start and the tool registration that ends its preparation.
+COPY mcp_lazy_import_probe.py mcp_bearer_probe.py server_serves_during_mcp_load_probe.py /tmp/
 RUN jupyter server extension list 2>&1 | tee /tmp/extensions.txt \
  && for module in jupyter_server_mcp jupyter_ai_tools jupyterlab_commands_toolkit; do \
       grep -Eq "$module .*enabled" /tmp/extensions.txt \
@@ -410,8 +432,22 @@ RUN jupyter server extension list 2>&1 | tee /tmp/extensions.txt \
    || { echo "server extension $module is not enabled and OK" >&2; exit 1; }; \
     done \
  && python3 /tmp/mcp_lazy_import_probe.py \
+ && python3 /tmp/server_serves_during_mcp_load_probe.py \
  && python3 /tmp/mcp_bearer_probe.py \
- && rm -f /tmp/extensions.txt /tmp/mcp_lazy_import_probe.py /tmp/mcp_bearer_probe.py
+ && rm -f /tmp/extensions.txt /tmp/mcp_lazy_import_probe.py /tmp/mcp_bearer_probe.py \
+      /tmp/server_serves_during_mcp_load_probe.py
+
+# The MCP server's boot asks PyPI for a newer fastmcp unless it is told not to, and that request is
+# what the setting the app gives the server process stops: fastmcp's banner calls
+# `check_for_newer_version()` before uvicorn serves, which with the default is a synchronous
+# `httpx2.get(PYPI_URL, timeout=2.0)` inside the extension's start hook, on the loop that answers
+# `api/status` (usr/lib/python3.12/site-packages/fastmcp/utilities/version_check.py). The value below
+# is the one `mcpServerEnvironment` in
+# app/src/main/java/com/jupydroid/app/data/space/JupyterServerLauncher.kt sets. See
+# fastmcp_offline_probe.py.
+COPY fastmcp_offline_probe.py /tmp/fastmcp_offline_probe.py
+RUN FASTMCP_CHECK_FOR_UPDATES=off python3 /tmp/fastmcp_offline_probe.py \
+ && rm -f /tmp/fastmcp_offline_probe.py
 
 # HOME must exist inside the rootfs: jupyter_server writes runtime state there,
 # and on device it is not /root.

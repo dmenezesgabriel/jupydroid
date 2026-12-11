@@ -20,8 +20,12 @@ import org.junit.Test
  * gate's to prove.
  */
 class JupyterServerTerminalShellTest {
-  private val args =
-    jupyterServerArgs(rootDir = "/home/jupydroid", token = "t", idleShutdownMinutes = DEFAULT_IDLE_SHUTDOWN_MINUTES)
+  private val args = jupyterServerArgs(
+    rootDir = "/home/jupydroid",
+    token = "t",
+    idleShutdownMinutes = DEFAULT_IDLE_SHUTDOWN_MINUTES,
+    debuggable = true,
+  )
 
   @Test
   fun theShellIsPinnedRatherThanSearchedFor() {
@@ -40,6 +44,7 @@ class JupyterServerTerminalShellTest {
       token = "t",
       idleShutdownMinutes = DEFAULT_IDLE_SHUTDOWN_MINUTES,
       terminalShell = zsh,
+      debuggable = true,
     )
 
     assertEquals(
