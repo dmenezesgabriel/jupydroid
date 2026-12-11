@@ -79,6 +79,31 @@ Read from the runs themselves with `gh api repos/…/actions/runs/<id>/attempts/
 - So a registry refused the request for longer than Gradle's ~3 s budget, Gradle disabled it, and
   the plugin resolver reported a disabled repository as "not found".
 
+## What the replay has measured so far
+
+`scripts/check_gradle_repository_failover.py` on the tree as it stands prints
+`shipped: google=False, gradlePluginPortal=False, mavenCentral=False; max.tentatives=3; initial.backoff=1000 ms`
+and both required scenarios UNMET: a refused repository ends the build on the missing plugin, and three
+tentatives die inside a two-second refusal window. That reproduces the CI failure's own message —
+`Plugin [id: 'com.example.probe-failover', version: '1.0', apply: false] was not found in any of the
+following sources:` — which is what makes the script the artifact the fix has to turn green.
+
+Two candidate fixes were then built on the tree and measured, and **neither covers the failure on this
+wrapper (Gradle 9.6.1)**:
+
+- `allowInsecureContinueWhenDisabled` on `mavenCentral` and on the Plugin Portal (declared as a
+  `maven { }`, because `gradlePluginPortal()` is typed `ArtifactRepository` and does not carry the
+  flag): the failover scenario still failed. Neither setting changed the outcome.
+- `org.gradle.internal.repository.max.tentatives=5` with a 5000 ms initial backoff in
+  `gradle.properties`: the budget scenario still failed, so the retry budget did not outlast the
+  window either.
+
+Both were reverted rather than shipped: a build setting whose stated effect the replay refutes is a
+configuration change that only looks like a fix. What is left for the next session is the other
+mechanism the item allows — **one bounded retry of the resolution step** in the workflows, measured by
+the same script — or a wrapper bump to the Gradle line where this class of failure is retried, which is
+its own item. The script exits non-zero today, which is the honest state of the shipped tree.
+
 ## Trade-offs and what we adopt
 
 | Axis | Options seen | Trade-off | Our choice, and why |
@@ -94,6 +119,9 @@ Read from the runs themselves with `gh api repos/…/actions/runs/<id>/attempts/
   `dependencyResolutionManagement` is pinned by the same parser and exercised by the same Gradle
   class, not by a second fixture — a second four-invocation replay would double the step for a
   decision already made once.
+- `gradlePluginPortal()` is typed `ArtifactRepository`, which does not carry the flag, so the portal
+  is declared as a `maven { }` repository with Gradle's own name and URL for it. Same repository, one
+  extra line, and the parser reads the declaration by that name.
 - The replay overrides `initial.backoff` to 100 ms so the step stays ~20 s; the *count* is what each
   scenario measures and the shipped 5000 is asserted against `gradle.properties`. A wall-clock replay
   at the shipped spacing would wait 75 s to prove the same thing.
@@ -121,13 +149,15 @@ No `domain`, `data`, `ui` or `di` change: this item ships no port and no app cod
 
 ## Tasks
 
-- [ ] T1 — this PRD.
-- [ ] T2 — `scripts/check_gradle_repository_failover.py` and its tests, red against the shipped
-  settings (the failover and the budget scenarios unmet).
-- [ ] T3 — `settings.gradle.kts` and `gradle.properties` green, and the replay as a `gradle-gate`
-  step in `ci.yml`.
-- [ ] T4 — ADR-0230, the PRD deleted, the backlog row set to `shipped`, and the closing runs named in
-  the commit body.
+- [x] T1 — this PRD.
+- [x] T2 — `scripts/refusing_gradle_repository.py` (the repository that refuses and the fixture build it
+  serves) and `scripts/check_gradle_repository_failover.py` with both test modules; red against the
+  shipped settings, both required scenarios UNMET.
+- [ ] T3 — the fix itself. The two settings this PRD first proposed were measured and reverted; the
+  next attempt is one bounded retry of the resolution step in the workflows, and the replay is what
+  turns it green.
+- [ ] T4 — the ADR for whatever T3 lands, the PRD deleted, the backlog row set to `shipped`, and the
+  closing runs named in the commit body.
 
 ## Out of scope
 
