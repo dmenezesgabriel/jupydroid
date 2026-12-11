@@ -2,6 +2,35 @@
 
 <!-- version list -->
 
+## v0.12.4 (2026-12-11)
+
+### Before you update
+
+- This release ships a new Linux image for the base Space. After updating, everything that was
+  installed under `/usr/local` is gone: reinstall the Chat agents (OpenCode, Claude) from Settings,
+  and anything you installed with `npm -g` or into the image itself. Your workspace, `/pkgs`,
+  settings and sign-ins are kept.
+
+### Bug Fixes
+
+- **chat**: A chat's agent is handed its MCP server only once it answers
+  ([`27d38f8`](https://github.com/dmenezesgabriel/jupydroid/commit/27d38f8c9b08370faf83c17a732b5cf5acdf355f))
+
+### Performance Improvements
+
+- **space**: A release Space's server logs at INFO
+  ([`12f64e4`](https://github.com/dmenezesgabriel/jupydroid/commit/12f64e4ea338df4c43a41b5dff339dda34690e41))
+
+- **space**: A Space's boot validates its bytecode caches by mtime
+  ([`08e57c8`](https://github.com/dmenezesgabriel/jupydroid/commit/08e57c819bd11e06bac3cf349c6cdd9748caff3b))
+
+- **space**: A Space's server answers while the MCP extension loads
+  ([`8a326a5`](https://github.com/dmenezesgabriel/jupydroid/commit/8a326a5382e295e4839e4bfbf305eaa6d8935fd3))
+
+- **space**: A Space's server checks PyPI nowhere on its boot
+  ([`a1ba6c5`](https://github.com/dmenezesgabriel/jupydroid/commit/a1ba6c55a78409e6bb62b719bb32f6e50c303a6f))
+
+
 ## v0.12.3 (2026-12-11)
 
 ### Bug Fixes
