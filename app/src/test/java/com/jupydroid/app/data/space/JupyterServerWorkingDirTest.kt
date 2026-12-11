@@ -54,11 +54,11 @@ class JupyterServerWorkingDirTest {
 
   private fun serverProcess() = jupyterServerProcess(
     runtime = SpaceRuntime(baseDir, File("/data/app/abc==/lib/arm64")),
-    runtimeDir = dirs.runtime,
-    rootDir = dirs.inRoot(dirs.workspace),
+    dirs = dirs,
     token = "t",
     settings = SpaceSettings(),
     defaultKernel = "python3",
     mcpPort = 41234,
+    debuggable = true,
   )
 }

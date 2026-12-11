@@ -26,7 +26,12 @@ class JupyterServerRootDirTest {
   @Test
   fun theServerIsRootedAtTheWorkspace() {
     val args =
-      jupyterServerArgs(rootDir = "/home/jupydroid", token = "t", idleShutdownMinutes = DEFAULT_IDLE_SHUTDOWN_MINUTES)
+      jupyterServerArgs(
+        rootDir = "/home/jupydroid",
+        token = "t",
+        idleShutdownMinutes = DEFAULT_IDLE_SHUTDOWN_MINUTES,
+        debuggable = true,
+      )
 
     assertTrue("expected a root_dir argument, got $args", args.contains("--ServerApp.root_dir=/home/jupydroid"))
   }
@@ -47,6 +52,7 @@ class JupyterServerRootDirTest {
         rootDir = "/home/jupydroid",
         token = "secret",
         idleShutdownMinutes = DEFAULT_IDLE_SHUTDOWN_MINUTES,
+        debuggable = true,
       )
 
     assertTrue(args.contains("--IdentityProvider.token=secret"))
@@ -64,6 +70,7 @@ class JupyterServerRootDirTest {
         rootDir = "/home/jupydroid",
         token = "t",
         idleShutdownMinutes = DEFAULT_IDLE_SHUTDOWN_MINUTES,
+        debuggable = true,
       ).contains("--allow-root"),
     )
   }

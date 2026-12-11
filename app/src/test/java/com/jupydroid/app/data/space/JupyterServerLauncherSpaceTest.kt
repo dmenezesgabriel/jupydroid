@@ -420,6 +420,7 @@ class JupyterServerLauncherSpaceTest {
     settingsFor = { spaceOneSettings },
     defaultKernelFor = { spaceOneDefaultKernel },
     mcpPortFor = { spaceOneMcpPort },
+    debuggable = true,
     startTimeout = startTimeout,
     stopTimeout = stopTimeout,
   )

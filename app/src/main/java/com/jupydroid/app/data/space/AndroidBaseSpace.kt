@@ -1,6 +1,7 @@
 package com.jupydroid.app.data.space
 
 import android.content.Context
+import android.content.pm.ApplicationInfo
 import android.os.Build
 import com.jupydroid.app.domain.model.BASE_SPACE
 import com.jupydroid.app.domain.model.Space
@@ -35,15 +36,22 @@ fun spaceServerLauncher(
   settingsFor: suspend (Space) -> SpaceSettings,
   defaultKernelFor: suspend (Space) -> String,
   nativeLibraryDir: File = File(context.applicationInfo.nativeLibraryDir),
-): JupyterServerLauncher = JupyterServerLauncher(
-  runtimeFor = { space, settings ->
-    spaceRuntime(context, space, settings, nativeLibraryDir)
-  },
-  dirsFor = { space -> spaceDirs(context, space) },
-  settingsFor = settingsFor,
-  defaultKernelFor = defaultKernelFor,
-  log = LogcatSpaceLifecycleLog,
-)
+): JupyterServerLauncher {
+  // A release APK reports no FLAG_DEBUGGABLE, so its server logs at INFO; a debug build keeps
+  // DEBUG's account of every kernel investigation (`JupyterServerLifecycleArgsTest`). Read here,
+  // where every launcher this app builds is built, so no start can be handed the other answer.
+  val info = context.applicationInfo
+  return JupyterServerLauncher(
+    runtimeFor = { space, settings ->
+      spaceRuntime(context, space, settings, nativeLibraryDir)
+    },
+    dirsFor = { space -> spaceDirs(context, space) },
+    settingsFor = settingsFor,
+    defaultKernelFor = defaultKernelFor,
+    debuggable = (info.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0,
+    log = LogcatSpaceLifecycleLog,
+  )
+}
 
 /**
  * Every Space's server, each brought up on first use - or null where no Space can run.

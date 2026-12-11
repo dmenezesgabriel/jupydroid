@@ -75,6 +75,12 @@ class JupyterServerLauncher(
    * as late as it can be, just before the server starts, so another process has the least time to take it.
    */
   private val mcpPortFor: () -> Int = ::freeLoopbackPort,
+  /**
+   * Whether the app this server runs under is a debug build - `ApplicationInfo.FLAG_DEBUGGABLE`,
+   * read once in the composition root. It decides the server's own log level: a release APK reports
+   * no such flag and logs at INFO, while a debug build keeps DEBUG ([jupyterServerArgs]).
+   */
+  private val debuggable: Boolean,
   private val startTimeout: Duration = START_TIMEOUT,
   private val startupScriptTimeout: Duration = STARTUP_SCRIPT_TIMEOUT,
   private val stopTimeout: Duration = STOP_TIMEOUT,
@@ -120,8 +126,7 @@ class JupyterServerLauncher(
     prepareWritableDirs(dirs, runtime, ioDispatcher, serverLogCaps, clock)
     runStartupScript(runtime, dirs.runtime, settings.startupScript)
     val started = withContext(ioDispatcher) {
-      val rootDir = dirs.inRoot(dirs.workspace)
-      jupyterServerProcess(runtime, dirs.runtime, rootDir, token, settings, defaultKernel, mcpPortFor()).start()
+      jupyterServerProcess(runtime, dirs, token, settings, defaultKernel, mcpPortFor(), debuggable).start()
     }
     process.set(started)
     val reported = awaitConnection(dirs.runtime) ?: failStart(started, dirs.runtime)
@@ -275,25 +280,36 @@ private suspend fun prepareWritableDirs(
  */
 internal fun jupyterServerProcess(
   runtime: SpaceRuntime,
-  runtimeDir: File,
-  rootDir: String,
+  dirs: SpaceDirs,
   token: String,
   settings: SpaceSettings,
   defaultKernel: String,
   mcpPort: Int,
-): ProcessBuilder = runtime.processBuilder(
-  // JUPYTER_RUNTIME_DIR and the faulthandler both come from SpaceRuntime.environment(),
-  // so every Space process - not just the server - agrees on where runtime files live.
-  //
-  // The server's cwd is [rootDir] too, set by the runtime's proot `-w`. `root_dir` defaults to
-  // `os.getcwd()` (`serverapp.py:1842-1848`), so upstream the two are one directory and everything
-  // downstream is written against that. A terminal is the client that proves it: `PtyWithClients`
-  // inherits this cwd whenever the POST carries none (`terminado/management.py:225-232`). See
-  // [JupyterServerWorkingDirTest].
-  jupyterServerArgs(rootDir, token, settings.idleShutdownMinutes, runtime.terminalShell, defaultKernel, mcpPort),
-)
-  .redirectErrorStream(true)
-  .redirectOutput(jupyterServerLogFile(runtimeDir))
+  debuggable: Boolean,
+): ProcessBuilder {
+  val builder = runtime.processBuilder(
+    // JUPYTER_RUNTIME_DIR and the faulthandler both come from SpaceRuntime.environment(),
+    // so every Space process - not just the server - agrees on where runtime files live.
+    //
+    // `root_dir` is the workspace, which is also the process's cwd through the runtime's proot
+    // `-w`. `root_dir` defaults to `os.getcwd()` (`serverapp.py:1842-1848`), so upstream the two
+    // are one directory and everything downstream is written against that - and here they cannot
+    // disagree, because both are derived from [dirs]. A terminal is the client that proves it:
+    // `PtyWithClients` inherits this cwd whenever the POST carries none
+    // (`terminado/management.py:225-232`). See [JupyterServerWorkingDirTest].
+    jupyterServerArgs(
+      dirs.inRoot(dirs.workspace),
+      token,
+      settings.idleShutdownMinutes,
+      runtime.terminalShell,
+      defaultKernel,
+      mcpPort,
+      debuggable,
+    ),
+  )
+  builder.redirectErrorStream(true)
+  return builder.redirectOutput(jupyterServerLogFile(dirs.runtime))
+}
 
 /**
  * One home for the live log's path: [jupyterServerProcess] writes it and a failed start reads it.
@@ -316,6 +332,7 @@ internal fun jupyterServerArgs(
   terminalShell: TerminalShell = DEFAULT_TERMINAL_SHELL_ENTRY,
   defaultKernel: String = DEFAULT_KERNEL_ID,
   mcpPort: Int = UPSTREAM_MCP_PORT,
+  debuggable: Boolean,
 ): List<String> = listOf(
   "-m", "jupyter_server",
   "--ServerApp.ip=$LOOPBACK_HOST",
@@ -364,19 +381,34 @@ internal fun jupyterServerArgs(
   // (`usr/lib/python3.12/site-packages/jupyter_server/services/contents/filemanager.py`, `delete_file`).
   "--FileContentsManager.delete_to_trash=False",
   "--no-browser",
-  // DEBUG until the app is feature-complete, because the server's own account is the half of
-  // every kernel investigation we could not see. The execution stall cost six sightings partly
-  // for this reason: our log could say "nothing came back" and never which of `Nudge: attempt N`,
-  // `No such channel` or `Received message on closed websocket` the server was reporting at the
-  // time - three mutually exclusive causes with three different fixes.
+  // The server's own account, at the level the build can use. A release APK reports no
+  // `ApplicationInfo.FLAG_DEBUGGABLE`, and nobody holding a phone has the debugger session DEBUG
+  // exists for, so a release logs at INFO: the start, the warnings and a traceback, without the
+  // per-request and per-extension chatter of the boot.
   //
-  // It costs nothing on screen: `redirectOutput` sends it to `run/jupyter_server.log`, this run's
-  // file alone - each start first archives the run before it under the Space's `server-logs/`
-  // (ADR-0167) - so it never touches logcat. Read it with
+  // The debug build keeps DEBUG because the server's own account is the half of every kernel
+  // investigation we could not otherwise see: the execution stall cost six sightings partly for
+  // this reason, because our log could say "nothing came back" and never which of
+  // `Nudge: attempt N`, `No such channel` or `Received message on closed websocket` the server was
+  // reporting at the time - three mutually exclusive causes with three different fixes. It costs
+  // nothing on screen: `redirectOutput` sends it to `run/jupyter_server.log`, this run's file alone
+  // - each start first archives the run before it under the Space's `server-logs/` (ADR-0167) - so
+  // it never touches logcat. Read it with
   //   adb shell run-as com.jupydroid.app cat files/spaces/base/run/jupyter_server.log
-  // Drop it to INFO when the app is feature-complete, not before.
-  "--ServerApp.log_level=DEBUG",
+  serverLogArgument(debuggable),
 ) + mcpServerArgs(token, mcpPort)
+
+/**
+ * The level the server logs at, as the one argument that names it.
+ *
+ * The literals are whole rather than assembled from a `--ServerApp.log_level=` prefix, so a
+ * before/after pair can be told apart in the built artifact - the only thing standing between a
+ * cached build and a fabricated pair ([JupyterServerProcessLogLevelTest]).
+ */
+private fun serverLogArgument(debuggable: Boolean): String {
+  if (debuggable) return "--ServerApp.log_level=DEBUG"
+  return "--ServerApp.log_level=INFO"
+}
 
 /**
  * jupyter-server-mcp's port, and the entry that points the agent at it.

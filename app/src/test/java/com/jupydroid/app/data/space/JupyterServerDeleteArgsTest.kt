@@ -15,8 +15,12 @@ import org.junit.Test
 class JupyterServerDeleteArgsTest {
   @Test
   fun theServerDeletesAFileRatherThanSendItToTheTrash() {
-    val args =
-      jupyterServerArgs(rootDir = "/home/jupydroid", token = "t", idleShutdownMinutes = DEFAULT_IDLE_SHUTDOWN_MINUTES)
+    val args = jupyterServerArgs(
+      rootDir = "/home/jupydroid",
+      token = "t",
+      idleShutdownMinutes = DEFAULT_IDLE_SHUTDOWN_MINUTES,
+      debuggable = true,
+    )
 
     assertTrue("expected delete_to_trash off, got $args", args.contains("--FileContentsManager.delete_to_trash=False"))
   }

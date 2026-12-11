@@ -167,7 +167,7 @@ owes is named with it.
       **0.6112 s**, `jupyter_server_mcp`'s start prints `Starting MCP server … on port 39891` 3.6 s
       after the import block and still carries `Update available: 4.2.8`, and the first `200 GET
       /api/status` is answered **0.44 s** after that. No code: the command is the deliverable.
-- [ ] T2 — **A release server logs at INFO.** The level comes from the platform's `FLAG_DEBUGGABLE`,
+- [x] T2 — **A release server logs at INFO.** The level comes from the platform's `FLAG_DEBUGGABLE`,
       read in `di/AppContainer` and passed into `jupyterServerArgs`; `JupyterServerLifecycleArgsTest`
       asserts both paths. Measure the pair before and after.
 - [ ] T3 — **FastMCP stops checking PyPI on the boot.** `FASTMCP_CHECK_FOR_UPDATES=off` in the Space's

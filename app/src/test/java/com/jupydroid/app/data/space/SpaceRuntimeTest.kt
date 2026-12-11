@@ -264,7 +264,7 @@ class SpaceRuntimeTest {
   fun environment_namesTheShellTheServerPinsForTerminals() {
     assertEquals(SPACE_SHELL, runtime.environment()["SHELL"])
     assertTrue(
-      jupyterServerArgs("/home/jupydroid", "t", DEFAULT_IDLE_SHUTDOWN_MINUTES).any {
+      jupyterServerArgs("/home/jupydroid", "t", DEFAULT_IDLE_SHUTDOWN_MINUTES, debuggable = true).any {
         "[\"$SPACE_SHELL\"]" in it
       },
     )
