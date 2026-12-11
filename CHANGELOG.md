@@ -2,6 +2,28 @@
 
 <!-- version list -->
 
+## v0.12.3 (2026-12-11)
+
+### Bug Fixes
+
+- **space**: A killed proot takes its guest with it
+  ([`6dc4c72`](https://github.com/dmenezesgabriel/jupydroid/commit/6dc4c722c1414a1575cfcdea8e2c896cbd70b7a8))
+
+- **space**: The file behind a faked hard link lives in one directory
+  ([`6dc9603`](https://github.com/dmenezesgabriel/jupydroid/commit/6dc960330b3ccbaf7a5ad18cf91de0853c4c5a6a))
+
+- **terminal**: A declined uninstall is not asked again for the kernel
+  ([`5ac2e07`](https://github.com/dmenezesgabriel/jupydroid/commit/5ac2e075fb7f0828f8c48710eab67454660f3457))
+
+- **terminal**: A terminal install pip could not do is completed for the kernel
+  ([`ccbdb43`](https://github.com/dmenezesgabriel/jupydroid/commit/ccbdb430baf0828473dfae0a3897c30fabefbdc1))
+
+### Performance Improvements
+
+- **space**: Proot keeps its syscall-heavy work on one CPU
+  ([`d3faf6e`](https://github.com/dmenezesgabriel/jupydroid/commit/d3faf6e7a6d58387cce51d4af720a1a56588a1a2))
+
+
 ## v0.12.2 (2026-12-10)
 
 ### Bug Fixes
