@@ -16,10 +16,11 @@ not resolve plugin artifact` and costing a human re-run.
 An OPS item ([ADR-0122](../adr/0122-work-that-ships-no-app-capability-is-an-ops-item.md)): nothing
 on screen changes, so the demo is a run anyone can repeat.
 
-1. `uv run --locked python scripts/check_gradle_repository_failover.py` — the replayed refusal: four
-   Gradle invocations against local repositories that answer `429`, printing one line per scenario.
-   It exits 0 only when the shipped settings fail over to the peer repository and the shipped retry
-   budget outlasts three refusals; it exits 1 on the tree as it stood before the fix.
+1. `uv run --locked python scripts/check_gradle_repository_retry.py` — the replayed refusal: four
+   Gradle invocations against a local repository that answers `429`, one per resolution shape CI
+   failed in, printing one line per scenario and what the repository was asked. It exits 0 only when
+   the shipped budget carries a refusal Gradle's default does not; it exits 1 on the tree as it stood
+   before the fix.
 2. `gh run list --workflow=ci.yml --limit 3` — the pull request's `gradle-gate` job runs the same
    replay as a step and is `success` on the first attempt.
 3. The cold-resolution probe, which is the release path's shape (`release.yml`'s `apk` job runs with
@@ -41,7 +42,7 @@ itself, and the row that matters is the class whose behaviour the fix depends on
 | `termux-app@3df69d1da197` | ABSENT | — | same |
 | `winlator@fb66541b93a4` | ABSENT | — | same |
 | the shipped rootfs | ABSENT | — | the runtime resolves no Gradle plugin |
-| `gradle/gradle` 9.6.1 (the wrapper's own) | FULL | `ErrorHandlingModuleComponentRepository` | three tentatives at a 1 s initial backoff, doubling, then the repository is **disabled**; a disabled repository ends the build unless `UrlArtifactRepository.allowInsecureContinueWhenDisabled` is set (public DSL since 9.3, conventional value `false`) |
+| `gradle/gradle` 9.6.1 (the wrapper's own) | FULL | `ErrorHandlingModuleComponentRepository`, `NetworkingIssueVerifier` | `408`, `429` and a `5xx` are transient; three tentatives at a 1 s initial backoff, doubling (attempts at 0/1/3 s), then the repository is **disabled** for the build and the resolve fails. `UrlArtifactRepository.allowInsecureContinueWhenDisabled` does not fall through to a peer: it skips the immediate disabled short-circuit so the same repository is asked again (measured; see below) |
 | `SpineEventEngine/config` PR #848 (2026-11-27) | FULL | `.github/workflows/publishing.yml` | the same class, one month earlier: Maven Central answered `429` to a `cache-disabled: true` invocation; the fix raises `org.gradle.internal.repository.max.tentatives` to 5 and `initial.backoff` to 5000 |
 
 **Count:** 2 of 9, and both are Gradle-side rather than app-side. The mechanism is Gradle's; the
@@ -51,9 +52,8 @@ choice is how much of it this repository turns on.
 
 | Concern | Files |
 |---|---|
-| Where the decision is | `settings.gradle.kts` — `pluginManagement.repositories` and `dependencyResolutionManagement.repositories` |
-| Retry budget | `gradle.properties` — `systemProp.org.gradle.internal.repository.max.tentatives`, `……initial.backoff` |
-| Refusal replayed as a test | `scripts/check_gradle_repository_failover.py` (new) and `scripts/check_gradle_repository_failover_test.py` (new) |
+| Where the decision is | `gradle.properties` — `systemProp.org.gradle.internal.repository.max.tentatives`, `……initial.backoff` |
+| Refusal replayed as a test | `scripts/check_gradle_repository_retry.py` (new), `scripts/refusing_gradle_repository.py` and their test modules |
 | CI witness | `.github/workflows/ci.yml` — a step in the `gradle-gate` job |
 | Durable record | `docs/adr/0230-*.md` (new), `docs/backlog.md` row, this PRD (deleted on ship) |
 
@@ -68,6 +68,10 @@ Read from the runs themselves with `gh api repos/…/actions/runs/<id>/attempts/
 | PR #149 `48677249685` | 2 | green, two minutes later, **the same restored cache keys** |
 | release `48681895037` `apk` | 1 and 2 | `org.gradle.toolchains.foojay-resolver-convention`, failed at 27 s and 22 s |
 | release `48681895037` `apk` | 3 | green at 4m50s |
+| CI `48835297266` (PR) `gradle-gate` | 1 | `Could not GET '…/kotlin-gradle-plugins-bom-2.4.21.pom'. Received status code 429 from server: Too Many Requests`, `BUILD FAILED in 17s` |
+
+- The last one carries the status the earlier logs did not: the classpath resolution was **throttled**,
+  not missing an artifact. It is also the shape the replay reproduces as the classpath scenario.
 
 - The cache is not the variable: PR #149's two attempts restored the identical
   `gradle-home-v2|…-dada57a` and `gradle-dependencies-v2-2c910926…` entries.
@@ -79,70 +83,72 @@ Read from the runs themselves with `gh api repos/…/actions/runs/<id>/attempts/
 - So a registry refused the request for longer than Gradle's ~3 s budget, Gradle disabled it, and
   the plugin resolver reported a disabled repository as "not found".
 
-## What the replay has measured so far
+## What the replay has measured
 
-`scripts/check_gradle_repository_failover.py` on the tree as it stands prints
-`shipped: google=False, gradlePluginPortal=False, mavenCentral=False; max.tentatives=3; initial.backoff=1000 ms`
-and both required scenarios UNMET: a refused repository ends the build on the missing plugin, and three
-tentatives die inside a two-second refusal window. That reproduces the CI failure's own message —
-`Plugin [id: 'com.example.probe-failover', version: '1.0', apply: false] was not found in any of the
-following sources:` — which is what makes the script the artifact the fix has to turn green.
+`scripts/check_gradle_repository_retry.py` runs four Gradle invocations — both resolution shapes CI
+failed in, once at the shipped budget and once at Gradle's default as a control — against a local
+repository that answers `429` for a 2 s window. It counts the requests that repository received,
+which is what separates a budget that reached the daemon from one that did not: the build's own
+message says only `not found` or `Could not resolve`.
 
-Two candidate fixes were then built on the tree and measured, and **neither covers the failure on this
-wrapper (Gradle 9.6.1)**:
+- **Before the fix** (`gradle.properties` carrying no budget, so Gradle's 3): both required scenarios
+  asked the repository **3 times** — 0.00 s / 0.21 s / 0.61 s — and failed inside the window, with
+  `Plugin [id: 'com.example.probe-plugin-marker-…'] was not found` in the marker shape and
+  `Could not resolve all artifacts for configuration 'classpath'` in the classpath shape. That is the
+  CI failure reproduced, message for message.
+- **With `5 / 5000` in `gradle.properties`**: the marker's attempts are 0.00 / 0.23 / 0.64 / 1.44 /
+  **3.05 s** and the classpath's 0.00 / 0.20 / 0.61 / 1.41 / **3.02 s**, so the fifth leaves after the
+  window and both shapes build green (24 s and 7 s); the controls stay at 3 attempts and stay red.
+  Five attempts where the default made three is the proof the `systemProp.` line reaches the
+  repository, not merely the build.
+- **`allowInsecureContinueWhenDisabled.set(true)`** on `mavenCentral` and on the portal was measured
+  and reverted: with the flag and the wider budget, the "the peer serves it" scenario still failed
+  after its five attempts. Gradle 9.6.1's `checkToHandleDisabledRepository` skips the immediate
+  disabled short-circuit and asks the *same* repository again; it never falls through to the next
+  one. A setting the replay cannot witness is not shipped.
 
-- `allowInsecureContinueWhenDisabled` on `mavenCentral` and on the Plugin Portal (declared as a
-  `maven { }`, because `gradlePluginPortal()` is typed `ArtifactRepository` and does not carry the
-  flag): the failover scenario still failed. Neither setting changed the outcome.
-- `org.gradle.internal.repository.max.tentatives=5` with a 5000 ms initial backoff in
-  `gradle.properties`: the budget scenario still failed, so the retry budget did not outlast the
-  window either.
-
-Both were reverted rather than shipped: a build setting whose stated effect the replay refutes is a
-configuration change that only looks like a fix. What is left for the next session is the other
-mechanism the item allows — **one bounded retry of the resolution step** in the workflows, measured by
-the same script — or a wrapper bump to the Gradle line where this class of failure is retried, which is
-its own item. The script exits non-zero today, which is the honest state of the shipped tree.
+Two defects in the harness surfaced while measuring and are fixed: the repository answered only GET,
+while Gradle HEADs a POM it has cached and read the `501` as a permanent failure; and a probe
+coordinate reused across runs could be answered from the dependency cache, so a green build now counts
+as met only when the repository was asked more often than Gradle's default.
 
 ## Trade-offs and what we adopt
 
 | Axis | Options seen | Trade-off | Our choice, and why |
 |---|---|---|---|
-| A refused repository | default (fatal once disabled); `allowInsecureContinueWhenDisabled = true` on the peers | continuing can resolve a coordinate from a different repository, so different bytes | the peers only (`mavenCentral`, `gradlePluginPortal`) — `verification-metadata.xml` with `verify-metadata=true` and STRICT locks is what pins bytes, so a substituted POM fails loudly; `google()` keeps the default because an `androidx`/`com.google` artifact has no peer and falling through would be the one case the flag weakens |
-| Retry budget | Gradle's 3 tentatives / 1 s (~3 s); 5 / 5000 (~75 s) as `systemProp` in `gradle.properties`; the same as `-D` in each workflow | a longer budget delays a genuine outage by 72 s; as `-D` it is two places to forget and a new workflow silently loses it | `gradle.properties` — one home for local builds, the commit gate, CI and the autopilot loop, and the replay proves the `systemProp` path actually reaches the daemon |
+| Retry budget | Gradle's 3 tentatives / 1 s (~3 s); 5 / 5000 (~75 s) as `systemProp` in `gradle.properties`; the same as `-D` in each workflow | a longer budget delays a genuine outage by 72 s; as `-D` it is two places to forget and a new workflow silently loses it | `gradle.properties` — one home for local builds, the commit gate, CI and the autopilot loop, and the replay proves the `systemProp` path actually reaches the daemon (five attempts, where the default makes three) |
+| A refused repository | default (the resolve fails); `allowInsecureContinueWhenDisabled = true` on the peers | measured on 9.6.1: the flag does **not** fall through to the peer — `checkToHandleDisabledRepository` skips the immediate short-circuit and asks the same repository again — and with it set the failover scenario still failed | not shipped: a setting the replay cannot witness is a configuration change that only looks like a fix. The budget already carries the refusal the CI runs hit |
 | Cache for tags and PRs | `cache-read-only` as it is; enable the cache in `release.yml`'s `apk` job | the release job's `cache-disabled: true` is deliberate ("a release is built from what the lockfiles name, not from bytes another workflow could have left") and the failing runs had a warm PR cache anyway | leave both alone — a cache is not what was missing |
 | The witness | cite Gradle's documentation; a replay of the refusal; a workflow-level retry loop | a retry around the whole gate would retry checks and hide a real detekt or test failure | a replay of the refusal, run as a CI step: it fails on the pre-fix tree and cannot retry a check |
 
 ## Deviations
 
-- The replay drives `pluginManagement`, which is the path that broke. The same flag on
-  `dependencyResolutionManagement` is pinned by the same parser and exercised by the same Gradle
-  class, not by a second fixture — a second four-invocation replay would double the step for a
-  decision already made once.
-- `gradlePluginPortal()` is typed `ArtifactRepository`, which does not carry the flag, so the portal
-  is declared as a `maven { }` repository with Gradle's own name and URL for it. Same repository, one
-  extra line, and the parser reads the declaration by that name.
-- The replay overrides `initial.backoff` to 100 ms so the step stays ~20 s; the *count* is what each
-  scenario measures and the shipped 5000 is asserted against `gradle.properties`. A wall-clock replay
-  at the shipped spacing would wait 75 s to prove the same thing.
-- The Plugin Portal serves a different POM for the Kotlin marker than Maven Central. Failing over to
-  it is accepted only because that variant is already in `also-trust`; an artifact with no recorded
-  peer variant will fail verification instead, which is the loud outcome we want.
+- The replay overrides `initial.backoff` to 200 ms so the step stays ~20 s; the *count* is what each
+  scenario measures and the shipped 5000 is asserted against `gradle.properties` by the test suite. A
+  wall-clock replay at the shipped spacing would wait 75 s to prove the same thing.
+- The classpath shape resolves through a `buildscript { }` block rather than
+  `dependencyResolutionManagement`: that is the block today's CI failure resolved from, and the
+  repositories `dependencyResolutionManagement` declares are read by the same retry class.
+- The plugin portal and Maven Central are not contacted by the replay: the mechanism is the retry
+  budget, which is one class for every transport, and a replay over the network would measure the
+  day's throttling rather than the tree. The cold-resolution probe workflow covers the network side.
+- Each run's probe coordinate carries a token, so the dependency cache never answers a scenario. A
+  success counts as met only when the repository was asked more often than Gradle's default.
 
 ## Open decisions
 
-None — the retry budget's home (`gradle.properties`), the peers that opt in (`mavenCentral`,
-`gradlePluginPortal`) and leaving `google()` fatal were settled before the PRD was written, and the
-ADR records all three.
+None — the retry budget's home (`gradle.properties`) and its size (5 tentatives, 5 s) were settled
+before the PRD was written, and the flag the first draft proposed is recorded above as measured and
+reverted. The ADR records both.
 
 ## Surface
 
 | Layer | Files |
 |---|---|
-| build settings | `settings.gradle.kts` |
 | build properties | `gradle.properties` |
-| check + tests | `scripts/check_gradle_repository_failover.py`, `scripts/check_gradle_repository_failover_test.py` |
+| check + tests | `scripts/check_gradle_repository_retry.py`, `scripts/refusing_gradle_repository.py` and their test modules |
 | CI | `.github/workflows/ci.yml` (`gradle-gate` step) |
+| CI probe | `.github/workflows/diagnose-gradle-resolution.yml` |
 | durable record | `docs/adr/0230-*.md`, `docs/backlog.md`, this PRD (deleted on ship) |
 
 No `domain`, `data`, `ui` or `di` change: this item ships no port and no app code.
@@ -151,13 +157,12 @@ No `domain`, `data`, `ui` or `di` change: this item ships no port and no app cod
 
 - [x] T1 — this PRD.
 - [x] T2 — `scripts/refusing_gradle_repository.py` (the repository that refuses and the fixture build it
-  serves) and `scripts/check_gradle_repository_failover.py` with both test modules; red against the
-  shipped settings, both required scenarios UNMET.
-- [ ] T3 — the fix itself. The two settings this PRD first proposed were measured and reverted; the
-  next attempt is one bounded retry of the resolution step in the workflows, and the replay is what
-  turns it green.
-- [ ] T4 — the ADR for whatever T3 lands, the PRD deleted, the backlog row set to `shipped`, and the
-  closing runs named in the commit body.
+  serves) and `scripts/check_gradle_repository_retry.py` with both test modules; red against the
+  shipped tree, both required scenarios UNMET.
+- [ ] T3 — the fix: the two `systemProp.` lines in `gradle.properties`; the flag measured and reverted;
+  the replay green in both shapes; `ADR-0230`; the CI witness step and the cold-resolution probe.
+- [ ] T4 — the PRD deleted, the backlog row set to `shipped`, and the closing runs named in the commit
+  body.
 
 ## Out of scope
 

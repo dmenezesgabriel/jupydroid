@@ -90,6 +90,13 @@ jobs:
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
+      # The failure this job kept losing runs to, replayed instead of waited for: a registry that
+      # answers 429 while a cold classpath resolves. It points Gradle at a local repository that
+      # refuses, so it fails on a tree whose retry budget is Gradle's default and passes on one whose
+      # budget carries the refusal, and it retries no check (ADR-0230).
+      - name: Replay a refused Gradle repository
+        run: uv run --locked python scripts/check_gradle_repository_retry.py
+
       # One step, because the hook is one invocation (ADR-0209): `scripts/gradle-gate` adds --continue and
       # the worker count, and every gate task is in the hook's entry.
       - name: The Gradle gate

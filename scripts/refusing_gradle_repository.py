@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """A local Gradle repository that refuses requests, and the throw-away build pointed at it.
 
-Gradle retries a repository it cannot reach `org.gradle.internal.repository.max.tentatives` times and
-then disables it; a disabled repository either ends the build or is skipped, depending on the
-repository's `allowInsecureContinueWhenDisabled`. Reproducing that needs two things this module
-provides: a Maven repository that answers `429` until a window ends, and a build whose only job is to
-resolve one plugin marker from two such repositories.
+Gradle retries a repository that answers `429` (and `408`, and a 5xx)
+`org.gradle.internal.repository.max.tentatives` times, sleeping
+`org.gradle.internal.repository.initial.backoff` ms and doubling, and then disables it for the rest of
+the build and fails the resolve. Reproducing that needs two things this module provides: a Maven
+repository that answers `429` until a window ends, and a build whose only job is to resolve one probe
+from it.
 
-It knows nothing about policies, scenarios or verdicts — `check_gradle_repository_failover.py`
-measures what a build does with it.
+It knows nothing about policies, scenarios or verdicts — `check_gradle_repository_retry.py` measures
+what a build does with it.
 """
 
 from __future__ import annotations
@@ -18,15 +19,26 @@ import io
 import threading
 import time
 import zipfile
+from enum import StrEnum
 from pathlib import Path
 
 REFUSAL_STATUS = 429
 PLUGIN_VERSION = "1.0"
 PROBE_GROUP = "com.example"
+REPOSITORY_MOUNT = "repository"
 
-# A refusing repository holds the request long enough for a rebuild to see the same failure, and an
-# open one serves its files on the first request.
-WINDOW_THAT_NEVER_ENDS = 3600.0
+
+class ResolutionShape(StrEnum):
+    """Which Gradle path asks the refusing repository for the probe.
+
+    `PLUGIN_MARKER` is plugin resolution, the path that failed a CI run as `Plugin [id: …] was not
+    found`; `BUILD_SCRIPT_CLASSPATH` is build-script dependency resolution, the path that failed
+    another as `Could not GET … Received status code 429`. One retry budget sits under both, so both
+    shapes are replayed rather than one standing in for the other.
+    """
+
+    PLUGIN_MARKER = "plugin-marker"
+    BUILD_SCRIPT_CLASSPATH = "build-script-classpath"
 
 
 class ServingRepository:
@@ -37,6 +49,9 @@ class ServingRepository:
         self._window_seconds = refusal_window_seconds
         self._refusing_since: float | None = None
         self.served: list[str] = []
+        # Every attempt's arrival, refused ones included: the count is what separates `Gradle retried
+        # the budget` from `Gradle stopped after one`, which the build's own message cannot tell.
+        self.arrivals: list[float] = []
         self._server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), self._handler())
         self.port: int = self._server.server_address[1]
 
@@ -46,6 +61,9 @@ class ServingRepository:
         class Handler(http.server.BaseHTTPRequestHandler):
             def do_GET(self) -> None:
                 owner._respond(self)
+
+            def do_HEAD(self) -> None:
+                owner._respond(self, with_body=False)
 
             def log_message(self, format: str, *args: object) -> None:
                 return
@@ -58,8 +76,9 @@ class ServingRepository:
             self._refusing_since = now
         return now - self._refusing_since < self._window_seconds
 
-    def _respond(self, handler: http.server.BaseHTTPRequestHandler) -> None:
+    def _respond(self, handler: http.server.BaseHTTPRequestHandler, *, with_body: bool = True) -> None:
         self.served.append(handler.path)
+        self.arrivals.append(time.monotonic())
         if self._refusing():
             handler.send_response(REFUSAL_STATUS)
             handler.send_header("Retry-After", "0")
@@ -73,7 +92,8 @@ class ServingRepository:
         handler.send_response(200)
         handler.send_header("Content-Length", str(len(body)))
         handler.end_headers()
-        handler.wfile.write(body)
+        if with_body:
+            handler.wfile.write(body)
 
     def __enter__(self) -> ServingRepository:
         threading.Thread(target=self._server.serve_forever, daemon=True).start()
@@ -84,31 +104,45 @@ class ServingRepository:
         self._server.server_close()
 
 
-def plugin_files(mount: str, plugin_id: str) -> dict[str, bytes]:
-    """The marker, its implementation POM and an empty jar, at the paths Gradle requests them."""
-    group_path = PROBE_GROUP.replace(".", "/")
-    marker_artifact = f"{PROBE_GROUP}.{plugin_id}.gradle.plugin"
-    marker = f"/{mount}/{group_path}/{marker_artifact}/{PLUGIN_VERSION}/{marker_artifact}-{PLUGIN_VERSION}.pom"
-    implementation = f"/{mount}/{group_path}/{plugin_id}/{PLUGIN_VERSION}"
+def plugin_files(probe_name: str) -> dict[str, bytes]:
+    """The marker, its implementation POM and an empty jar, at the paths Gradle requests them.
+
+    A plugin marker's Maven group is the plugin id itself: the marker for plugin `com.example.probe`
+    lives at `com/example/probe/com.example.probe.gradle.plugin/…` and its implementation at
+    `com/example/probe/…`. Gradle reads a 404 on the marker as "no such plugin", so a fixture that put
+    the marker under the implementation's group made the plugin scenario unwinnable.
+    """
+    plugin_id = f"{PROBE_GROUP}.{probe_name}"
+    marker_artifact = f"{plugin_id}.gradle.plugin"
+    marker = f"/{REPOSITORY_MOUNT}/{plugin_id.replace('.', '/')}/{marker_artifact}/{PLUGIN_VERSION}"
+    implementation = f"/{REPOSITORY_MOUNT}/{PROBE_GROUP.replace('.', '/')}/{probe_name}/{PLUGIN_VERSION}"
     return {
-        marker: _marker_pom(plugin_id),
-        f"{implementation}/{plugin_id}-{PLUGIN_VERSION}.pom": _implementation_pom(plugin_id),
-        f"{implementation}/{plugin_id}-{PLUGIN_VERSION}.jar": _empty_jar(),
+        f"{marker}/{marker_artifact}-{PLUGIN_VERSION}.pom": _marker_pom(probe_name),
+        f"{implementation}/{probe_name}-{PLUGIN_VERSION}.pom": _implementation_pom(probe_name),
+        f"{implementation}/{probe_name}-{PLUGIN_VERSION}.jar": _empty_jar(),
     }
 
 
-def _marker_pom(plugin_id: str) -> bytes:
+def classpath_files(module_name: str) -> dict[str, bytes]:
+    """The POM and empty jar that a build script's `classpath(...)` dependency resolves."""
+    group_path = PROBE_GROUP.replace(".", "/")
+    module = f"/{REPOSITORY_MOUNT}/{group_path}/{module_name}/{PLUGIN_VERSION}/{module_name}-{PLUGIN_VERSION}"
+    return {f"{module}.pom": _implementation_pom(module_name), f"{module}.jar": _empty_jar()}
+
+
+def _marker_pom(probe_name: str) -> bytes:
+    plugin_id = f"{PROBE_GROUP}.{probe_name}"
     return f"""<?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0">
   <modelVersion>4.0.0</modelVersion>
-  <groupId>{PROBE_GROUP}</groupId>
-  <artifactId>{PROBE_GROUP}.{plugin_id}.gradle.plugin</artifactId>
+  <groupId>{plugin_id}</groupId>
+  <artifactId>{plugin_id}.gradle.plugin</artifactId>
   <version>{PLUGIN_VERSION}</version>
   <packaging>pom</packaging>
   <dependencies>
     <dependency>
       <groupId>{PROBE_GROUP}</groupId>
-      <artifactId>{plugin_id}</artifactId>
+      <artifactId>{probe_name}</artifactId>
       <version>{PLUGIN_VERSION}</version>
     </dependency>
   </dependencies>
@@ -116,12 +150,12 @@ def _marker_pom(plugin_id: str) -> bytes:
 """.encode()
 
 
-def _implementation_pom(plugin_id: str) -> bytes:
+def _implementation_pom(artifact_id: str) -> bytes:
     return f"""<?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0">
   <modelVersion>4.0.0</modelVersion>
   <groupId>{PROBE_GROUP}</groupId>
-  <artifactId>{plugin_id}</artifactId>
+  <artifactId>{artifact_id}</artifactId>
   <version>{PLUGIN_VERSION}</version>
   <packaging>jar</packaging>
 </project>
@@ -138,52 +172,49 @@ def _empty_jar() -> bytes:
 def write_fixture(
     directory: Path,
     *,
-    plugin_id: str,
-    primary_port: int,
-    fallback_port: int | None,
-    continue_when_disabled: bool,
+    probe_name: str,
+    port: int,
     max_tentatives: int,
     initial_backoff_ms: int,
+    shape: ResolutionShape = ResolutionShape.PLUGIN_MARKER,
 ) -> None:
-    """A throw-away build whose only job is to resolve one plugin from the two local repositories."""
+    """A throw-away build whose only job is to resolve one probe from the local repository."""
     directory.mkdir(parents=True, exist_ok=True)
-    (directory / "settings.gradle.kts").write_text(
-        _settings_text(plugin_id, primary_port, fallback_port, continue_when_disabled), encoding="utf-8"
-    )
-    (directory / "build.gradle.kts").write_text(_build_text(plugin_id), encoding="utf-8")
+    (directory / "settings.gradle.kts").write_text(_settings_text(probe_name, port, shape), encoding="utf-8")
+    (directory / "build.gradle.kts").write_text(_build_text(probe_name, port, shape), encoding="utf-8")
     (directory / "gradle.properties").write_text(_properties_text(max_tentatives, initial_backoff_ms), encoding="utf-8")
 
 
-def _settings_text(plugin_id: str, primary_port: int, fallback_port: int | None, continue_when_disabled: bool) -> str:
-    repositories = [_repository_text("primary", primary_port, continue_when_disabled)]
-    if fallback_port is not None:
-        repositories.append(_repository_text("fallback", fallback_port, None))
-    joined = "\n".join(repositories)
-    return f"""pluginManagement {{
+def _settings_text(probe_name: str, port: int, shape: ResolutionShape) -> str:
+    header = ""
+    if shape is ResolutionShape.PLUGIN_MARKER:
+        header = f"pluginManagement {{\n    repositories {{\n{_repository_text(port)}\n    }}\n}}\n\n"
+    return f'{header}rootProject.name = "repository-retry-probe-{probe_name}"\n'
+
+
+def _repository_text(port: int) -> str:
+    return "\n".join(
+        [
+            f'        maven("http://127.0.0.1:{port}/{REPOSITORY_MOUNT}") {{',
+            "            isAllowInsecureProtocol = true",
+            "        }",
+        ]
+    )
+
+
+def _build_text(probe_name: str, port: int, shape: ResolutionShape) -> str:
+    if shape is ResolutionShape.BUILD_SCRIPT_CLASSPATH:
+        return f"""buildscript {{
     repositories {{
-{joined}
+{_repository_text(port)}
+    }}
+    dependencies {{
+        classpath("{PROBE_GROUP}:{probe_name}:{PLUGIN_VERSION}")
     }}
 }}
-
-rootProject.name = "repository-failover-probe-{plugin_id}"
 """
-
-
-def _repository_text(mount: str, port: int, continue_when_disabled: bool | None) -> str:
-    lines = [
-        f'        maven("http://127.0.0.1:{port}/{mount}") {{',
-        "            isAllowInsecureProtocol = true",
-    ]
-    if continue_when_disabled is not None:
-        flag = str(continue_when_disabled).lower()
-        lines.append(f"            allowInsecureContinueWhenDisabled.set({flag})")
-    lines.append("        }")
-    return "\n".join(lines)
-
-
-def _build_text(plugin_id: str) -> str:
     return f"""plugins {{
-    id("{PROBE_GROUP}.{plugin_id}") version "{PLUGIN_VERSION}" apply false
+    id("{PROBE_GROUP}.{probe_name}") version "{PLUGIN_VERSION}" apply false
 }}
 """
 
