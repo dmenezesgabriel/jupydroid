@@ -402,7 +402,14 @@ RUN python3 /tmp/acp_replayed_history_probe.py \
 # and with no RTC provider here each one asks a web client - the app - to run a command through
 # jupyterlab-commands-toolkit (jupyter-ai-tools@4d1c823 `jupyter_ai_tools/utils.py`, `rtc_available`).
 # Gated after the strip, like the extensions above; mcp_bearer_probe.py says what the port must refuse.
-COPY mcp_lazy_import_probe.py mcp_bearer_probe.py /tmp/
+#
+# The app's boot returns on the first answered `api/status`
+# (app/src/main/java/com/jupydroid/app/data/space/ServingProbe.kt), and the server runs every
+# extension's start hook on the loop that answers it
+# (usr/lib/python3.12/site-packages/jupyter_server/serverapp.py `start_ioloop`, `_post_start`).
+# server_serves_during_mcp_load_probe.py proves the MCP extension's load is off that loop: a request
+# is answered between the hook's start and the tool registration that ends its preparation.
+COPY mcp_lazy_import_probe.py mcp_bearer_probe.py server_serves_during_mcp_load_probe.py /tmp/
 RUN jupyter server extension list 2>&1 | tee /tmp/extensions.txt \
  && for module in jupyter_server_mcp jupyter_ai_tools jupyterlab_commands_toolkit; do \
       grep -Eq "$module .*enabled" /tmp/extensions.txt \
@@ -410,8 +417,10 @@ RUN jupyter server extension list 2>&1 | tee /tmp/extensions.txt \
    || { echo "server extension $module is not enabled and OK" >&2; exit 1; }; \
     done \
  && python3 /tmp/mcp_lazy_import_probe.py \
+ && python3 /tmp/server_serves_during_mcp_load_probe.py \
  && python3 /tmp/mcp_bearer_probe.py \
- && rm -f /tmp/extensions.txt /tmp/mcp_lazy_import_probe.py /tmp/mcp_bearer_probe.py
+ && rm -f /tmp/extensions.txt /tmp/mcp_lazy_import_probe.py /tmp/mcp_bearer_probe.py \
+      /tmp/server_serves_during_mcp_load_probe.py
 
 # The MCP server's boot asks PyPI for a newer fastmcp unless it is told not to, and that request is
 # what the setting the app gives the server process stops: fastmcp's banner calls

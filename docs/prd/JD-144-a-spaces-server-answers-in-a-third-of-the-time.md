@@ -183,12 +183,16 @@ owes is named with it.
       own start → first `api/status` at 6.12 s against 6.14 s - this Wi-Fi answers the fetch in about
       30 ms, so the pair bounds the change and the request's removal is what was proved: the after
       side writes no version cache and its run log carries no `Update available:` line.
-- [ ] T4 — **The MCP extension's load leaves the served path.** Keep the deferral into the start hook
-      and run the import and `MCPServer`'s construction on `asyncio.to_thread`, so the loop answers
-      `api/status` while they load; `stop_extension` keeps upstream's shape. `mcp_lazy_import_probe.py`
-      still proves the import is off the module scope; a new probe proves `api/status` answers while
-      the MCP port is unbound; `mcp_bearer_probe.py` proves the port still serves with the token and
-      still refuses without. Measure the pair.
+- [x] T4 — **The MCP extension's load leaves the served path.** Keep the deferral into the start hook
+      and run the hook's whole preparation - the import, `MCPServer`'s construction, its middleware and
+      its tools - on `asyncio.to_thread`, so the loop answers `api/status` while it loads;
+      `stop_extension` keeps upstream's shape. `mcp_lazy_import_probe.py` still proves the import is
+      off the module scope; `server_serves_during_mcp_load_probe.py` proves a request is answered
+      between the hook's start and its tool registration - the property the first probe ("answered
+      while the port is unbound") was measured to pass without the change; `mcp_bearer_probe.py`
+      proves the port still serves with the token and still refuses without. Measured five warm starts
+      a side: median **7.014 s** before and **3.408 s** after (3.404 / 3.508 / 3.408 / 3.427 /
+      3.305).
 - [ ] T5 — **The pre-reader warms every enabled extension package**, not only
       `import jupyter_server.serverapp` ([ADR-0081](../adr/0081-the-app-pre-reads-each-spaces-server-import-when-its-process-starts.md)'s
       own mechanism, one command, `ServerImportPreReaderTest`). Ran only if T2–T4 leave the median
