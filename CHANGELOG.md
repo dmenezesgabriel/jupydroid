@@ -2,6 +2,17 @@
 
 <!-- version list -->
 
+## v0.12.5 (2026-12-11)
+
+### Bug Fixes
+
+- **terminal**: A TUI's block art joins across its cells
+  ([`60a4aba`](https://github.com/dmenezesgabriel/jupydroid/commit/60a4abaa9b92dcaf835fb85f01258a6563a80174))
+
+- **terminal**: A TUI's box drawing joins across the cells it spans
+  ([`5c7e27e`](https://github.com/dmenezesgabriel/jupydroid/commit/5c7e27ec56ba3bb773d3399e1561937f2ca8db24))
+
+
 ## v0.12.4 (2026-12-11)
 
 ### Before you update
