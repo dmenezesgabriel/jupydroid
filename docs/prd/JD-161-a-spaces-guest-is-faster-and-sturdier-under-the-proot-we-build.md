@@ -104,7 +104,7 @@ it patches. The mechanisms are settled by measurement on our build, not ported w
 | Kill tracees | `--kill-on-exit` (normal exits only) vs `PTRACE_O_EXITKILL` | The kernel's option covers SIGKILL; no app code to run | T2, if the red reproduces |
 | Hard-link files | beside the link vs one directory named by inode | A shared directory removes guest-visible noise and the suffix ceiling; it is a real change to a working extension | adopted in T3: 2405 files from beside their members to 2402 in `/.l2s`, `cp -al` 1 → 0 |
 | Pinning | every tracee vs syscall-heavy tracees only | Pinning a CPU-bound worker would waste a core | adopted in T4: every user case faster, its interval clear of 1.0 — `ls -lR` 4.246 (3.439–4.288), warm boot 1.179, kernel first reply 1.223, `import pandas` 1.126, pip wheel 1.242 — and the `parallel-hash` guard 0.962 (0.893–1.000), not proven slower |
-| Fast lane | 1800 lines of preload vs nothing | 2–8× on file-heavy work, but a shared on-disk generation state and forced permissions | T5, only on a measured gap the smaller ideas leave |
+| Fast lane | 1800 lines of preload vs nothing | 2–8× on file-heavy work, but a shared on-disk generation state and forced permissions | rejected in T5: its own ceiling is 1.46× on the quickest user case, and the cost is a preloaded library in every guest process |
 
 ## Gap analysis — what we already have vs the references
 
@@ -134,8 +134,10 @@ patches, and each adopted patch is added there.
    target stays the relative path our own patch already writes, and the count keeps living in the
    final's last four digits, so no part of the newer fork's count model came along.
 2. Whether pinning survives Android moving the app between cpusets on this tablet, and whether the
-   guest still sees every CPU; the device check decides.
-3. Whether the smaller ideas leave a gap large enough to justify the fast lane at all.
+   guest still sees every CPU — settled by T4: it does, and the three-seconds-after reading shows
+   the tracer back on the highest-capacity CPU.
+3. Whether the smaller ideas leave a gap large enough to justify the fast lane at all — settled by
+   T5: they do not, and the lane is rejected on its own bound.
 
 ## Surface
 
@@ -181,35 +183,17 @@ patches, and each adopted patch is added there.
   what keeps the guest whole. Android does move the Space's tree: foreground `cpus=7` for the
   tracer, background `/background cpus=0-5` for the app and every proot process, and `cpus=7`
   again for the tracer three seconds after the app came back. `perf(space): …`.
-- [x] T5 — The fast lane, decided by measurement: build the reference's design only if T2–T4 leave
-  a user-visible gap, and weigh its state and permissions; a rejection is a measured verdict.
+- [x] T5 — The fast lane, decided by measurement: **rejected**. T2–T4 left no gap that pays for it.
   Measured on `SM-X216B` against the shipped build (`scripts/proot-fastpath-ceiling.sh`, 5 rounds,
   seed 0, every output hash equal, 130,048 millidegrees and no throttled run): a trapped call costs
   **104 µs** (`stat-loop`, 5,000 `os.stat` inside the guest), and the counting build reports the
   calls each case traps — 11,674 warm boot, 8,550 kernel first reply, 2,903 `import pandas`, 3,399
-  pip wheel, 29,822 `ls -lR`. If every one were answered locally, the bound is **1.280 / 1.464 /
-  1.265 / 1.303 / 8.411**, and the gate fixed before the tablet was read (1.30 on a case a person
-  waits for) is cleared by the kernel's first reply and the pip wheel. The design is therefore
-  **justified**, and its prototype is split below rather than applied in one piece: the bound is an
-  upper one (only libc-mediated calls are reachable), so T5d's delivered A/B still decides.
-- [ ] T5a — The handshake and the untraced gate: proot hands the preloaded library its rootfs, its
-  bindings, its fake ids and its own idea of the working directory, and the seccomp filter lets one
-  fixed syscall instruction in that library pass untraced. Red: a call through the stub reaches the
-  kernel with a path proot never translated; green: it is answered and every other call still
-  stops. Measured by the `stat-loop` case through the lane against the shipped build.
-- [ ] T5b — The state file and the calls that only read: `stat`/`lstat`/`newfstatat`/`statx`/`access`/
-  `readlink` answered from the library, with proot counting everything that makes what the library
-  remembers stale — a symlink, a rename, `chdir`, a change of fake ids, of the root or of a binding.
-  Red: a remembered entry answers a path a rename has moved; green: the change is counted and the
-  call goes to proot.
-- [ ] T5c — Read-only `open`, `fstat` and `close`, and the forced-permission restore: as the guest's
-  root proot forces a mode on what a path walks through and restores it at the tracee's next event,
-  which the lane can push many calls later. Red: an `fstat` right after opening a 444 file reads the
-  forced mode; green: the mode is restored at that syscall's exit.
-- [ ] T5d — The differential fuzzer and the delivered A/B: the reference's `statdiff`/`fuzz` shape
-  over a real tree (every path, asked through the library and through proot, must agree), then the
-  five cases and `stat-loop` against the shipped build. **A delivered gain under the 1.30 gate on
-  every person-facing case rejects the lane**, and the ADR records that verdict instead.
+  pip wheel, 29,822 `ls -lR`. If every one were answered locally the bound is **1.280 / 1.464 /
+  1.265 / 1.303 / 8.411** — an upper one, since only calls libc makes itself are reachable — so the
+  most a case a person waits for could gain is 1.46x, for ~1,000 lines of C preloaded into every
+  guest process with a mapped state file and a forced-permission restore, against the reference's
+  own delivered 1.07x on python imports at a cheaper trapped call. The design is not built; the
+  ceiling script and the counting patch stay as the measurement a revisit reruns.
 - [x] T6 — The ADR ([ADR-0221](../adr/0221-a-spaces-guest-runs-on-the-proot-we-build-changed-where-its-own-measurements-say-so.md)):
   each idea's measured gain, cost, risk and adopted/rejected verdict; then `JD-144`'s baseline re-read
   on the adopted build. Read on `SM-X216B` with this build installed: five warm starts of base at
@@ -219,5 +203,5 @@ patches, and each adopted patch is added there.
 
 ## Out of scope
 
-Moving to Termux's proot or another fork; changing the proot version; the fast lane if T1–T4 leave
-no gap; any screen or terminal change (those are `JD-144`, `JD-160` and their items).
+Moving to Termux's proot or another fork; changing the proot version; the fast lane, measured in T5
+and rejected; any screen or terminal change (those are `JD-144`, `JD-160` and their items).
