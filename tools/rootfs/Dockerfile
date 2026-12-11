@@ -195,6 +195,15 @@ COPY acp_replayed_updates_patch.py acp_replayed_updates.py /tmp/
 RUN python3 /tmp/acp_replayed_updates_patch.py \
  && rm -f /tmp/acp_replayed_updates_patch.py /tmp/acp_replayed_updates.py
 
+# The agent must be handed a loopback MCP server that is already listening: the server answers
+# `api/status` before jupyter_server_mcp's start hook binds its port, and opencode 1.19.3 keeps no
+# client for one that refused at `session/new`. See jupydroid_mcp_ready.py for the wait,
+# acp_mcp_ready_patch.py for its two call sites, and acp_mcp_ready_probe.py below for the gate.
+COPY jupydroid_mcp_ready.py /usr/lib/python3.12/site-packages/jupydroid_mcp_ready.py
+COPY acp_mcp_ready_patch.py /tmp/acp_mcp_ready_patch.py
+RUN python3 /tmp/acp_mcp_ready_patch.py \
+ && rm -f /tmp/acp_mcp_ready_patch.py
+
 # The kernel entry point ships as a real, reviewable module rather than being
 # generated at runtime from strings. Placed on the default sys.path so the
 # kernelspec can name it with -m and nothing has to set PYTHONPATH.
@@ -397,6 +406,12 @@ RUN python3 /tmp/acp_lazy_import_probe.py \
 COPY acp_replayed_history_probe.py /tmp/acp_replayed_history_probe.py
 RUN python3 /tmp/acp_replayed_history_probe.py \
  && rm -f /tmp/acp_replayed_history_probe.py
+
+# A chat's first ask waits for the Space's own MCP port instead of handing its agent a server that
+# is still loading. See acp_mcp_ready_probe.py.
+COPY acp_mcp_ready_probe.py /tmp/acp_mcp_ready_probe.py
+RUN python3 /tmp/acp_mcp_ready_probe.py \
+ && rm -f /tmp/acp_mcp_ready_probe.py
 
 # The agent's notebook tools are jupyter-ai's server half: jupyter-server-mcp serves them over MCP,
 # and with no RTC provider here each one asks a web client - the app - to run a command through

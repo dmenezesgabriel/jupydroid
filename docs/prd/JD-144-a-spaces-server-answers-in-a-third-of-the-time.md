@@ -132,12 +132,15 @@ build that has them.
 
 ## Open decisions
 
-1. **An ask issued the moment Chat opens.** ACP passes the MCP servers when it creates a session
-   (`jupyter_ai_acp_client/default_acp_client.py`, `_get_mcp_servers` → `new_session`), and the MCP
-   port binds after the server answers. Either the agent connects per tool call and the window is
-   harmless, or Chat has to wait for MCP readiness — a probe of the port the Space was given, built
-   like `ServingProbe`. T6 measures an ask issued as soon as Chat opens and settles it; the answer
-   becomes the ADR and a demo step.
+1. **An ask issued the moment Chat opens — settled by T6.** ACP passes the MCP servers when it
+   creates a session (`jupyter_ai_acp_client/default_acp_client.py`, `_get_mcp_servers` →
+   `new_session`), and the MCP port binds after the server answers. opencode connects each server
+   inside `session/new` and keeps no client for one that refused, so the window would cost that
+   session `insert_cell`. The app's own paths were measured creating their session after the bind
+   (56 s and 5.4 s after it), so the window is not reachable through the app today, but the margin
+   is the agent's own startup against a load that moves: the ACP client now waits for a loopback
+   HTTP server, bounded, before it hands it over ([ADR-0225](../adr/0225-an-agent-is-handed-a-loopback-mcp-server-only-once-its-port-answers.md)).
+   No UI waits for the MCP port.
 2. **Whether T5 is needed.** T2–T4's measured sum decides it. If the sum already meets 2.95 s, T5
    closes on that reading with no code and says so in its commit body.
 
@@ -205,8 +208,24 @@ owes is named with it.
       pre-read itself **5223 → 7423 ms** (+2.2 s of launch work). It does not touch the reading this
       item is judged by, so the code is reverted and the measurement recorded; the remaining
       distance to the target is execution, not reads. No code shipped.
-- [ ] T6 — **Chat and `insert_cell` after the change**, including an ask issued as soon as Chat opens;
-      settles Open decision 1.
+- [x] T6 — **Chat and `insert_cell` after the change**, including an ask issued as soon as Chat
+      opens; settles Open decision 1. Measured on `SM-X216B`: the MCP port binds **6.61 / 8.92 /
+      9.75 s** after the first answered `api/status` (the server's own log in three runs), and
+      opencode 1.19.3 connects every MCP server inside `session/new` and keeps no client for one
+      that refused (`sst/opencode@v1.19.3` `packages/opencode/src/acp/service.ts`
+      `registerMcpServers`, `.../mcp/index.ts` `create`/`tools`), so a session created in that
+      window silently loses the tool. The app's own paths were measured against it: a new chat's
+      session was created **56 s** after the bind (the agent pick came late), and a chat whose agent
+      was already chosen, reopened by a Stop-then-Run, **5.4 s** after it - so the window is not
+      reachable through the app as measured, but the 5 s margin is opencode's initialize time
+      against an MCP load that moves with CPU contention, not a guarantee. The client now carries
+      it: `jupydroid_mcp_ready.await_mcp_servers` waits (loopback HTTP only, 20 s bound, then
+      proceeds with a log line) before `session/new` and `session/load` in
+      `default_acp_client.py`; `acp_mcp_ready_probe.py` gates it (red: `create_session returned in
+      0.000 s, before the port bound at 0.4 s`). `.maestro/chat-first-ask-part1-*` +
+      `-part2-ask` + `-part3-answer` through `scripts/chat-first-ask-driver.sh` asks with no wait
+      for the port and reads the tool call, the saved notebook and the session's position against
+      the bind. ADR-0225 records the decision; the rootfs moves to 29.
 - [ ] T7 — **The item's verification**: five warm starts at the target, the Chat flows, and the
       release sweep green on the tablet.
 

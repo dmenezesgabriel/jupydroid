@@ -1,0 +1,65 @@
+appId: com.jupydroid.app
+---
+# The first of the two flows scripts/chat-first-ask-driver.sh runs, and the one that sets up the
+# window: base's server is stopped and run again here, so its MCP port is bound seconds after Run
+# returns. The tablet is in landscape (two panes), opencode is installed and signed in by a person,
+# and the workspace holds only the seeded untitled.ipynb, whose one cell is x = 1.
+#
+# The notebook is opened and the Chat beside it, and a new chat is created, but nothing is asked:
+# part 2 asks at once, with no wait for the MCP port. app/src/main/java/com/jupydroid/app/
+# OpenNotebookCells.kt is what lets insert_cell land in the open notebook.
+#
+# TABLET ONLY (`SM-X216B`): on the x86_64 emulator no Space runs and no server is started.
+- launchApp
+- waitForAnimationToEnd:
+    timeout: 10000
+# Ensures the Space is running, so the Stop below is a Stop of a real server.
+- runFlow: open-base-space.yaml
+# Back to the home, where Run and Stop live.
+- repeat:
+    while:
+      notVisible: "Stop Base \\(base\\)"
+    times: 4
+    commands:
+      - back
+- extendedWaitUntil:
+    visible: "Stop Base \\(base\\)"
+    timeout: 10000
+- tapOn: "Stop Base \\(base\\)"
+- extendedWaitUntil:
+    visible: "Run Base \\(base\\)"
+    timeout: 60000
+# The start the window is measured from: the app returns on `api/status`, and the MCP port binds
+# several seconds later (the server's own log is what the driver reads).
+- tapOn: "Run Base \\(base\\)"
+- extendedWaitUntil:
+    visible: "Stop Base \\(base\\)"
+    timeout: 300000
+- tapOn: "Open Base \\(base\\)"
+- extendedWaitUntil:
+    visible: "Files"
+    timeout: 60000
+# Files toggles the explorer, so it is tapped only when the explorer is not already showing.
+- runFlow:
+    when:
+      notVisible: "untitled.ipynb"
+    commands:
+      - tapOn: "Files"
+- extendedWaitUntil:
+    visible: "untitled.ipynb"
+    timeout: 10000
+- tapOn:
+    text: "untitled.ipynb"
+    index: 0
+- extendedWaitUntil:
+    visible: "x = 1"
+    timeout: 30000
+- tapOn: "Chat"
+- extendedWaitUntil:
+    visible: "No chat opened"
+    timeout: 30000
+- tapOn: "New chat"
+- extendedWaitUntil:
+    visible: "Ask the agent"
+    timeout: 30000
+- takeScreenshot: 01-the-notebook-beside-a-new-chat
