@@ -45,7 +45,7 @@ The triage rule, applied entry by entry
 | A Space is a directory, and its id comes from the scan | [ADR-0010](../adr/0010-a-space-is-a-directory-and-its-id-comes-from-the-scan.md) |
 | Packages land in the Space's own site, and pip is steered by environment, not flags | [ADR-0011](../adr/0011-install-packages-into-the-spaces-user-site-via-environment.md) |
 | The rootfs archive is zstd, because the decoder was the floor | [ADR-0012](../adr/0012-ship-the-rootfs-as-zstd.md) |
-| Bytecode ships in the image, `checked-hash` because extraction keeps no mtimes | [ADR-0013](../adr/0013-ship-bytecode-invalidated-by-checked-hash.md) |
+| Bytecode ships in the image, validated by mtime since the extract restores the second it records | [ADR-0013](../adr/0013-ship-bytecode-invalidated-by-checked-hash.md), [ADR-0226](../adr/0226-a-shipped-bytecode-cache-validates-by-mtime.md) |
 | `rfc3987-syntax` is uninstalled from the image, not removed from the lock | [ADR-0014](../adr/0014-uninstall-rfc3987-syntax-from-the-image.md) |
 
 Dates on these ADRs are the date the decision first appeared in `DECISIONS.md`, recovered with

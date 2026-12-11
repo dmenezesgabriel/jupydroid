@@ -126,7 +126,12 @@ internal class TarEntryWriter(root: File) {
     val entry = current?.takeIf { it.begun }
     current = null
     if (entry == null) return false
-    if (entry.header.isFile || entry.header.isLink) entry.destination.keepExecutableBit(entry.header)
+    val header = entry.header
+    val destination = entry.destination
+    if (header.isFile || header.isLink) {
+      destination.keepExecutableBit(header)
+      destination.keepModificationTime(header)
+    }
     written++
     return true
   }
@@ -134,6 +139,20 @@ internal class TarEntryWriter(root: File) {
   /** Owner only: a Space's files belong to the app's one uid, so group and other bits mean nothing. */
   private fun File.keepExecutableBit(entry: TarArchiveEntry) {
     if (entry.mode and OWNER_EXECUTE != 0) setExecutable(true, true)
+  }
+
+  /**
+   * The archive's own second, restored after the bytes are written.
+   *
+   * CPython validates a timestamp `__pycache__` entry against its source's mtime and a second's
+   * difference is a mismatch (PEP 552, https://peps.python.org/pep-0552/). An extract that stamps
+   * every file with its own time therefore invalidates every cache the image ships, and each import
+   * recompiles its source instead of loading it - a Space's boot does that for the whole of
+   * `jupyter_server` and its extensions.
+   */
+  private fun File.keepModificationTime(entry: TarArchiveEntry) {
+    val modified = entry.lastModifiedDate ?: return
+    setLastModified(modified.time)
   }
 
   private companion object {

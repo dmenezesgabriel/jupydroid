@@ -329,11 +329,11 @@ RUN if [ "$TARGETARCH" = "amd64" ]; then \
 # tablet, importing ipykernel.kernelapp costs 4.7 s cold without .pyc vs 1.3 s with
 # (measured on device, ADR-0013). Shipping __pycache__ pays a few compressed MB for
 # seconds off every cold server/kernel/pylsp start.
-# checked-hash, not the default timestamp mode: the extractor writes files with
-# extraction-time mtimes, which mismatch the mtimes timestamp pyc record - so
-# every shipped cache would be invalidated and recompiled on first import anyway
-# (measured: no cold-start gain with timestamp pyc). Hash pyc validate on source
-# content instead, so an edited .py still recompiles as CPython intends.
+# Timestamp mode, the default, because the extract now restores each entry's own mtime
+# (app/src/main/java/com/jupydroid/app/data/space/TarEntryWriter.kt, ADR-0226): a timestamp
+# pyc validates with one stat where a hash pyc opens, reads and hashes its source on every
+# import, which on the tablet is 0.40 s of a Space's boot. An edited .py still recompiles,
+# because its mtime moves away from the one its cache records.
 #
 # rfc3987-syntax is uninstalled after install, not excluded from the lock: pip
 # re-resolves jsonschema's format-nongpl extra for jupyter-events either way, and
@@ -348,7 +348,7 @@ RUN rm -rf /usr/share/man /usr/share/doc /var/cache/apk \
  && find / -xdev -type d -name __pycache__ -prune -exec rm -rf {} + \
  && find /usr/lib/python3* -xdev -type d -name test -prune -exec rm -rf {} + \
  && find /usr/lib/python3* -xdev -type d -name tests -prune -exec rm -rf {} + \
- && python3 -m compileall -q --invalidation-mode checked-hash /usr/lib/python3.12
+ && python3 -m compileall -q --invalidation-mode timestamp /usr/lib/python3.12
 
 RUN python3 -c "\
 import jupyter_events.logger;\

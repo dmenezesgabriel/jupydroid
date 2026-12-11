@@ -1,6 +1,6 @@
 # ADR-0013 — Ship bytecode in the image, invalidated by `checked-hash`
 
-Status: accepted
+Status: superseded by [ADR-0226](0226-a-shipped-bytecode-cache-validates-by-mtime.md)
 Date: 2026-09-27
 
 ## Context
