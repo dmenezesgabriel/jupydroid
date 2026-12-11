@@ -306,6 +306,10 @@ internal fun jupyterServerProcess(
       mcpPort,
       debuggable,
     ),
+    // Server-process-only, unlike everything SpaceRuntime.environment() sets: fastmcp is loaded by
+    // this process alone, and a person's own `fastmcp` in a terminal keeps its notice. Laid last,
+    // so a Space's own variable of the same name cannot turn it back on.
+    mcpServerEnvironment(),
   )
   builder.redirectErrorStream(true)
   return builder.redirectOutput(jupyterServerLogFile(dirs.runtime))
@@ -434,6 +438,23 @@ private fun mcpServerArgs(token: String, mcpPort: Int): List<String> = listOf(
     "'url': 'http://$LOOPBACK_HOST:$mcpPort/mcp', " +
     "'headers': [{'name': 'Authorization', 'value': 'Bearer $token'}]}]",
 )
+
+/**
+ * What the MCP server is told about itself through the environment, beside [mcpServerArgs]' argv.
+ *
+ * `off` is fastmcp's own switch for the PyPI check its banner makes
+ * (`usr/lib/python3.12/site-packages/fastmcp/settings.py` `check_for_updates`, read from
+ * `FASTMCP_CHECK_FOR_UPDATES`), and it has to be set: the banner's `check_for_newer_version()` is a
+ * **synchronous** `httpx2.get(PYPI_URL, timeout=2.0)` with a 12 h disk cache in front of it
+ * (`usr/lib/python3.12/site-packages/fastmcp/utilities/version_check.py`), called from
+ * `log_server_banner` inside the extension's start hook
+ * (`usr/lib/python3.12/site-packages/jupyter_server_mcp/mcp_server.py`,
+ * `_run_http_async_without_signals`) - so the request has to finish before the loop that answers
+ * `api/status` can run, and a cache miss on a slow network costs the wait its full timeout.
+ *
+ * Nothing on a phone reads an upgrade notice for a library it cannot upgrade.
+ */
+private fun mcpServerEnvironment(): Map<String, String> = mapOf("FASTMCP_CHECK_FOR_UPDATES" to "off")
 
 /** `MCPExtensionApp.mcp_port`'s default (`usr/lib/python3.12/site-packages/jupyter_server_mcp/extension.py`). */
 private const val UPSTREAM_MCP_PORT = 3001

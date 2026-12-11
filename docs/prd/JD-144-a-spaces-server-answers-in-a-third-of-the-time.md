@@ -170,11 +170,19 @@ owes is named with it.
 - [x] T2 — **A release server logs at INFO.** The level comes from the platform's `FLAG_DEBUGGABLE`,
       read in `di/AppContainer` and passed into `jupyterServerArgs`; `JupyterServerLifecycleArgsTest`
       asserts both paths. Measure the pair before and after.
-- [ ] T3 — **FastMCP stops checking PyPI on the boot.** `FASTMCP_CHECK_FOR_UPDATES=off` in the Space's
-      server environment, asserted by a JVM test over the process environment; an image probe asserts
-      the setting reads `off` and that `import fastmcp` makes no request; `-X importtime` decides
-      whether `FASTMCP_TELEMETRY_MODE=off` is adopted too. Measure the pair, and read the server log
-      for the `Update available:` line's absence.
+- [x] T3 — **FastMCP stops checking PyPI on the boot.** `FASTMCP_CHECK_FOR_UPDATES=off` on the
+      server process alone (`mcpServerEnvironment`), asserted by `JupyterServerFastMcpUpdateCheckTest` -
+      the value, and that a Space's own variable cannot turn it back on;
+      `tools/rootfs/fastmcp_offline_probe.py` proves in the image that the setting reads `off` and
+      that neither the import nor the check connects (the same probe with the variable unset fails on
+      `connected to ('151.101.192.223', 443)`); `-X importtime` over `import fastmcp` reads 0.729 s
+      and 0.767 s, importing no `opentelemetry` module either way, so `FASTMCP_TELEMETRY_MODE=off` is
+      not adopted. Measured: five warm starts **6,680 / 6,867 / 7,103 / 6,822 / 6,807 ms (median
+      6.822 s)** before and **7,259 / 7,035 / 7,356 / 7,374 / 6,978 ms (median 7.259 s)** after, and
+      three interleaved batches of three put both sides in the same 6.5-7.4 s band with the server's
+      own start → first `api/status` at 6.12 s against 6.14 s - this Wi-Fi answers the fetch in about
+      30 ms, so the pair bounds the change and the request's removal is what was proved: the after
+      side writes no version cache and its run log carries no `Update available:` line.
 - [ ] T4 — **The MCP extension's load leaves the served path.** Keep the deferral into the start hook
       and run the import and `MCPServer`'s construction on `asyncio.to_thread`, so the loop answers
       `api/status` while they load; `stop_extension` keeps upstream's shape. `mcp_lazy_import_probe.py`

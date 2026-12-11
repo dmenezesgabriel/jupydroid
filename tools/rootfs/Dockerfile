@@ -413,6 +413,18 @@ RUN jupyter server extension list 2>&1 | tee /tmp/extensions.txt \
  && python3 /tmp/mcp_bearer_probe.py \
  && rm -f /tmp/extensions.txt /tmp/mcp_lazy_import_probe.py /tmp/mcp_bearer_probe.py
 
+# The MCP server's boot asks PyPI for a newer fastmcp unless it is told not to, and that request is
+# what the setting the app gives the server process stops: fastmcp's banner calls
+# `check_for_newer_version()` before uvicorn serves, which with the default is a synchronous
+# `httpx2.get(PYPI_URL, timeout=2.0)` inside the extension's start hook, on the loop that answers
+# `api/status` (usr/lib/python3.12/site-packages/fastmcp/utilities/version_check.py). The value below
+# is the one `mcpServerEnvironment` in
+# app/src/main/java/com/jupydroid/app/data/space/JupyterServerLauncher.kt sets. See
+# fastmcp_offline_probe.py.
+COPY fastmcp_offline_probe.py /tmp/fastmcp_offline_probe.py
+RUN FASTMCP_CHECK_FOR_UPDATES=off python3 /tmp/fastmcp_offline_probe.py \
+ && rm -f /tmp/fastmcp_offline_probe.py
+
 # HOME must exist inside the rootfs: jupyter_server writes runtime state there,
 # and on device it is not /root.
 #
