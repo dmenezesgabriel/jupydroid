@@ -60,7 +60,7 @@ GRADLE_DEFAULT_INITIAL_BACKOFF_MS = 1000
 # spacing is asserted against gradle.properties by the unit tests, and a wall-clock replay at 5 s per
 # tentative would wait 75 s to prove the same thing.
 REPLAY_INITIAL_BACKOFF_MS = 200
-# Long enough that three tentatives all land inside it and the shipped five escape it: at 200 ms the
+# Long enough that three tentatives all land inside it and the shipped seven escape it: at 200 ms the
 # default attempts sit at 0 s / 0.2 s / 0.6 s and the shipped ones at 0 s / 0.2 s / 0.6 s / 1.4 s / 3.0 s.
 REFUSAL_WINDOW_SECONDS = 2.0
 

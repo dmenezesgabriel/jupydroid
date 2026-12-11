@@ -35,13 +35,13 @@ class ShippedPropertiesTest(unittest.TestCase):
         properties = PROPERTIES_FILE.read_text(encoding="utf-8")
         self.assertEqual(
             gradle_property(properties, MAX_TENTATIVES_PROPERTY, GRADLE_DEFAULT_TENTATIVES),
-            5,
-            "the default's last attempt leaves 3 s in, which is what a throttled runner outlasts",
+            7,
+            "the default's last attempt leaves 3 s in, and a runner's refusal outlived five at 5 s",
         )
         self.assertEqual(
             gradle_property(properties, INITIAL_BACKOFF_PROPERTY, GRADLE_DEFAULT_INITIAL_BACKOFF_MS),
             5000,
-            "five tentatives at 5 s doubling put the last one 75 s out",
+            "seven tentatives at 5 s doubling put the last one 315 s out",
         )
 
 

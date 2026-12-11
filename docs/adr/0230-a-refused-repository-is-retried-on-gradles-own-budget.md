@@ -64,12 +64,30 @@ So the mechanism is the platform's own and the only question is how wide to set 
 `gradle.properties` states the budget:
 
 ```
-systemProp.org.gradle.internal.repository.max.tentatives=5
+systemProp.org.gradle.internal.repository.max.tentatives=7
 systemProp.org.gradle.internal.repository.initial.backoff=5000
 ```
 
-attempts at 0 s / 5 s / 15 s / 35 s / **75 s**, which is longer than the 17 s window the failing run
-observed and longer than any throttle window measured on a shared runner.
+attempts at 0 s / 5 s / 15 s / 35 s / 75 s / 155 s / **315 s**. Five tentatives (75 s) were the first
+answer, and a cold-resolution probe on a runner then showed why it was not enough: the first dispatch
+resolved everything from an empty `GRADLE_USER_HOME` in 49 s, and the second — started eight seconds
+earlier, so the two overlapped — was answered `429` for the same plugin marker five times, at
+19:59:10, 19:59:15, 19:59:25, 19:59:45 and 20:00:25, and failed. Those five timestamps are one
+budget's 5 s doubling, so the retry worked and the window outlived it.
+
+What the wider budget carries is measured at the shipped spacing, not argued: the replay's fixture
+held a refusal open for **100 s** — longer than five tentatives reach (75 s) — and the sixth attempt
+at 155 s was served, the build completing in 3 m 19 s:
+
+```
+max.tentatives: 7 initial.backoff: 5000
+attempts: 7 arrivals: (0.0, 5.0, 15.1, 35.1, 75.1, 155.1, 155.9)
+exit: 0 | BUILD SUCCESSFUL in 3m 19s
+```
+
+Two probes dispatched on the branch that carries this budget (`48868659035`, `48868679040`) both
+resolved cold, in 54 s and 1 m 2 s, with no refusal: they show the settings resolve on a runner,
+while the fixture is what holds a window open on purpose.
 
 The witness is a replay, run as a step of `gradle-gate` in `.github/workflows/ci.yml`:
 `scripts/check_gradle_repository_retry.py` with `scripts/refusing_gradle_repository.py` starts a
@@ -82,7 +100,7 @@ that answered everything cannot pass for a fix.
 
 | Build | Plugin marker | Build-script classpath |
 |---|---|---|
-| shipped budget (5) | eight requests at 0.00/0.23/0.64/1.44/**3.05** s, then the marker, its POM and jar at 3.42/3.49/3.56 s — green in 24 s | six requests at 0.00/0.20/0.61/1.41/**3.02**/3.03 s — green in 7 s |
+| shipped budget (7) | eight requests at 0.00/0.23/0.64/1.44/**3.05** s, then the marker, its POM and jar at 3.42/3.49/3.56 s — green in 24 s | six requests at 0.00/0.20/0.61/1.41/**3.02**/3.03 s — green in 7 s |
 | Gradle's default (3) | three requests at 0.00/0.21/0.61 s, `was not found` | three requests at 0.00/0.20/0.61 s, `Could not resolve … 'classpath'` |
 
 `.github/workflows/diagnose-gradle-resolution.yml` is the network-side probe: dispatched by hand, it
@@ -91,8 +109,10 @@ status, which is the one fact the failed runs' logs did not carry.
 
 ## Consequences
 
-- A genuine registry outage now fails ~75 s in per repository, not 3 s. That delay is the price of
-  the window, and it lands on the same build that would otherwise have failed at 3 s.
+- A genuine registry outage now fails ~5 min in per repository, not 3 s. That delay is the price of
+  the window, and it lands on the same build that would otherwise have failed at 3 s. A registry window
+  longer than 315 s still fails the build: the probe and the fixture measure it rather than the budget
+  pretending otherwise, and a window that long is a registry incident, not a runner transient.
 - The setting is invisible in a green build. `scripts/check_gradle_repository_retry_test.py` reads it
   back from `gradle.properties`, and the replay fails when the line is missing or too narrow, so a
   revert cannot arrive quietly.
