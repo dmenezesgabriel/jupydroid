@@ -15,10 +15,12 @@ import unittest
 from PIL import Image
 from read_terminal_block_seams import (
     block_step_px,
+    cell_seam_px,
     crossing_runs,
     ink_mask,
     measure,
     pitch_px,
+    row_seam_px,
     runs_at,
     terminal_area,
     text_bands,
@@ -48,6 +50,21 @@ def rows_of(runs: list[tuple[int, int, int]]) -> list[tuple[tuple[int, int], ...
         mask = ink_mask(Image.open(path).convert("RGB"))
         bands = text_bands(mask, AREA)
         return [runs_at(mask, band.top, (0, AREA[2])) for band in bands]
+
+
+def paint(rects: list[tuple[int, int, int, int]]) -> Image.Image:
+    """A frame with each `(left, top, width, height)` filled with ink on the terminal background."""
+    image = Image.new("RGB", (200, 120), DARK)
+    pixels = image.load()
+    for left, top, width, height in rects:
+        for x in range(left, left + width):
+            for y in range(top, top + height):
+                pixels[x, y] = INK
+    return image
+
+
+def mask_of(image: Image.Image) -> Image.Image:
+    return ink_mask(image.convert("RGB"))
 
 
 class SeamReadsTest(unittest.TestCase):
@@ -81,6 +98,41 @@ class SeamReadsTest(unittest.TestCase):
         rows = rows_of(runs)
         self.assertEqual(crossing_runs(rows, 15.0), 0)
 
+    def test_aGapBetweenStackedBlockRowsIsRead(self) -> None:
+        # Two rows of block ink, two scanlines apart at the same columns: the seam the report shows.
+        mask = mask_of(paint([(20, 26, 40, 12), (20, 40, 40, 12)]))
+        self.assertEqual(row_seam_px(mask, AREA, 15.0), 2)
+
+    def test_rowsWhoseInkTouchesHaveNoSeam(self) -> None:
+        # The second row starts on the scanline the first ends on: one band, nothing between them.
+        mask = mask_of(paint([(20, 26, 40, 14), (20, 40, 40, 12)]))
+        self.assertEqual(row_seam_px(mask, AREA, 15.0), 0)
+
+    def test_aBlankLineBetweenBandsIsNotASeam(self) -> None:
+        # Twelve blank scanlines is a text row's own blank line, not a cell's seam.
+        mask = mask_of(paint([(20, 26, 40, 12), (20, 50, 40, 12)]))
+        self.assertEqual(row_seam_px(mask, AREA, 15.0), 0)
+
+    def test_aSeamIsReadOnlyWhereTheTwoRowsShareColumns(self) -> None:
+        # The band above is ink at other columns: a block row's neighbour is what it can join.
+        mask = mask_of(paint([(120, 26, 40, 12), (20, 40, 40, 12)]))
+        self.assertEqual(row_seam_px(mask, AREA, 15.0), 0)
+
+    def test_aGapBetweenAdjacentBlocksIsRead(self) -> None:
+        # Fourteen-pixel blocks starting every fifteenth column: a one-pixel seam between each pair.
+        rows = rows_of([(10 + 15 * index, 14, 40) for index in range(5)])
+        self.assertEqual(cell_seam_px(rows, 15.0), 1)
+
+    def test_joinedCellsHaveNoSeam(self) -> None:
+        # Blocks that fill their fifteen-pixel cells touch: one run, nothing between.
+        rows = rows_of([(10 + 15 * index, 15, 40) for index in range(5)])
+        self.assertEqual(cell_seam_px(rows, 15.0), 0)
+
+    def test_aBlankCellBetweenTwoLettersIsNotASeam(self) -> None:
+        # The gap a letter's own blank cell makes is a cell wide, not a seam.
+        rows = rows_of([(10, 13, 40), (40, 13, 40)])
+        self.assertEqual(cell_seam_px(rows, 15.0), 0)
+
     def test_theTerminalAreaIsReadFromTheInputFieldsBounds(self) -> None:
         dump = pathlib.Path(__file__).parent / "testdata" / "terminal-block-seams" / "one-dump.xml"
         self.assertEqual(terminal_area(dump), (774, 192, 1920, 984))
@@ -95,6 +147,8 @@ class SeamReadsTest(unittest.TestCase):
         self.assertEqual(report["pitch_px"], 15.0)
         self.assertEqual(report["block_step_px"], 18.0)
         self.assertEqual(report["crossing_runs"], 5.0)
+        self.assertEqual(report["row_seam_px"], 0.0)
+        self.assertEqual(report["cell_seam_px"], 2.0)  # 16-pixel ink on an 18-pixel step
 
 
 if __name__ == "__main__":

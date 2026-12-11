@@ -2856,7 +2856,11 @@ same run - with 0 runs wider than their cells, where the pre-fix capture of the 
 17 px against that pitch with 15 crossing runs. What remains is recorded rather than claimed fixed
 (ADR-0219): a ~1 px antialiased seam between adjacent blocks, from ink ~8 % narrower than the
 fallback's advance, and a **2 px** seam between stacked block rows, which is the row height shared
-with the editor's code lines - `JD-160` owns that decision.
+with the editor's code lines. `JD-160` owns both, and decided against moving the row height: a block
+element's ink is drawn into its own cell instead, so `█` is the cell exactly and two stacked rows
+meet, while every grid keeps the row count it had
+([ADR-0228](adr/0228-a-glyph-that-must-join-its-neighbour-is-drawn-into-its-cell.md)). That covers
+the block elements; the box-drawing range's own seams are the same item's remaining half.
 
 ### GAP-246 — `ipython` in a project's venv dies of SIGSYS in the terminal
 

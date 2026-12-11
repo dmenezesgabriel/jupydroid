@@ -8,6 +8,11 @@ effect on a frame: adjacent block cells step at the *cell pitch* rather than at 
 the terminal draws to a `Canvas` and neither Maestro nor a UI dump can read its pixels
 (`docs/architecture/cross-cutting.md` §8.6).
 
+**And the two seams a block's ink leaves.** A seam is a gap narrower than half a cell: between two
+adjacent block cells of one row (`cell_seam_px`) and between the block band and a stacked neighbour
+it shares columns with (`row_seam_px`). A gap of a cell or more is a blank the row's own text put
+there, and reads as 0 - no drawing rule closes one.
+
 **The pitch comes from a calibration frame, not from a number here.** A row of identical glyphs -
 what the demo types before it starts opencode - puts one glyph in each cell, so the step between
 their ink is the pitch itself, measured on the same device, font and font scale as the splash.
@@ -22,7 +27,7 @@ A measurement, not a gate: it prints what it found and exits 0.
 
     python3 scripts/read_terminal_block_seams.py --frame 01-splash.png --dump 01-splash.xml \
         --calibration 00-pitch.png
-    pitch_px=14.5 block_step_px=14.5 crossing_runs=0
+    pitch_px=14.5 block_step_px=14.5 crossing_runs=0 row_seam_px=2 cell_seam_px=1
 
 Tests in read_terminal_block_seams_test.py.
 """
@@ -170,6 +175,74 @@ def crossing_runs(rows: list[tuple[Run, ...]], pitch: float) -> int:
     return sum(1 for run in block_band(rows) if _width(run) > max(1, round(_width(run) / pitch)) * pitch + PIXEL)
 
 
+def cell_seam_px(rows: list[tuple[Run, ...]], pitch: float) -> int:
+    """The narrowest gap between two adjacent block cells, or 0 when their inks touch.
+
+    A seam is narrower than half a cell; anything wider is a blank cell the row's own text put there,
+    which no drawing rule can close. Read on the block band, where two blocks sit side by side.
+    """
+    band = block_band(rows)
+    gaps = [following[0] - current[1] - 1 for current, following in zip(band, band[1:], strict=False)]
+    return min((gap for gap in gaps if 0 < gap < pitch / 2), default=0)
+
+
+def row_seam_px(mask: Image.Image, area: Bounds, pitch: float) -> int:
+    """The narrowest gap between the block band and a stacked neighbour it shares columns with.
+
+    The neighbour is the band directly above or below, and the gap is the blank scanlines between
+    them - a seam when it is narrower than half a cell, a blank line of text when it is wider. A
+    neighbour that inks other columns cannot be joined to, so it is no seam.
+    """
+    bands = text_bands(mask, area)
+    if len(bands) < 2:
+        return 0
+    rows = [_densest_row(mask, band, (area[0], area[2])) for band in bands]
+    block = _block_band_index(rows)
+    extents = _x_extents(mask, bands[block], area)
+    gaps = _stacked_gaps(mask, area, bands, block, extents)
+    return min((gap for gap in gaps if gap < pitch / 2), default=0)
+
+
+def _block_band_index(rows: list[tuple[Run, ...]]) -> int:
+    return max(range(len(rows)), key=lambda index: max((_width(run) for run in rows[index]), default=0))
+
+
+def _stacked_gaps(
+    mask: Image.Image,
+    area: Bounds,
+    bands: list[Band],
+    block: int,
+    extents: list[Run],
+) -> list[int]:
+    gaps: list[int] = []
+    for neighbour in (block - 1, block + 1):
+        if not 0 <= neighbour < len(bands):
+            continue
+        if not _overlaps(extents, _x_extents(mask, bands[neighbour], area)):
+            continue
+        upper, lower = sorted((bands[block], bands[neighbour]), key=lambda band: band.top)
+        gap = lower.top - upper.bottom - 1
+        if gap > 0:
+            gaps.append(gap)
+    return gaps
+
+
+def _x_extents(mask: Image.Image, band: Band, area: Bounds) -> list[Run]:
+    """Every column [band] inks, as merged intervals - what it can join a neighbour along."""
+    runs = sorted(run for y in range(band.top, band.bottom + 1) for run in runs_at(mask, y, (area[0], area[2])))
+    merged: list[list[int]] = []
+    for start, end in runs:
+        if merged and start <= merged[-1][1] + 1:
+            merged[-1][1] = max(merged[-1][1], end)
+        else:
+            merged.append([start, end])
+    return [(start, end) for start, end in merged]
+
+
+def _overlaps(left: list[Run], right: list[Run]) -> bool:
+    return any(left_run[0] <= right_run[1] and right_run[0] <= left_run[1] for left_run in left for right_run in right)
+
+
 def _steps(row: tuple[Run, ...], pitch: float) -> list[int]:
     return [
         following[0] - current[0]
@@ -201,11 +274,14 @@ def measure(
         area = terminal_area(dump)
     calibration_area = terminal_area(calibration_dump) if calibration_dump else area
     pitch = pitch_px(_rows(ink_mask(Image.open(calibration).convert("RGB")), calibration_area))
-    rows = _rows(ink_mask(Image.open(frame).convert("RGB")), area)
+    mask = ink_mask(Image.open(frame).convert("RGB"))
+    rows = _rows(mask, area)
     return {
         "pitch_px": pitch,
         "block_step_px": block_step_px(rows, pitch),
         "crossing_runs": float(crossing_runs(rows, pitch)),  # read on the block band alone
+        "row_seam_px": float(row_seam_px(mask, area, pitch)),
+        "cell_seam_px": float(cell_seam_px(rows, pitch)),
     }
 
 
