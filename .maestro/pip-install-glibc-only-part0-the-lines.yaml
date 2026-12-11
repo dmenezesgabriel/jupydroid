@@ -1,0 +1,25 @@
+appId: com.jupydroid.app
+---
+# The completion's own two lines, with a small package so they stay on screen: `watchdog` publishes
+# no musllinux wheel at any release, so the terminal's pip cannot have it, and the kernel's pip
+# installs it. Taken before the reported command so the frame is not scrolled away by the
+# kernel's longer output; the driver waits for the rc file and frames the finished screen.
+#
+# TABLET ONLY (SM-X216B): the terminal and the kernel exist only under the arm64 rootfs.
+- launchApp
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow: open-base-space.yaml
+- runFlow: open-new-terminal.yaml
+- extendedWaitUntil:
+    visible:
+      id: "terminal-input"
+    timeout: 300000
+- waitForAnimationToEnd:
+    timeout: 20000
+- tapOn:
+    id: "terminal-input"
+- inputText: "pip install watchdog; echo rc=$? > watchdog-install.rc"
+- pressKey: Enter
+- hideKeyboard
+- takeScreenshot: 01-the-two-lines

@@ -1,0 +1,20 @@
+appId: com.jupydroid.app
+---
+# Part 2a: the same chat at the prompt part 1 left it, with no launch in between. A question typed
+# while the choice waits is kept, not sent: the agent is inside that turn until the choice is made,
+# and the ACP client cancels it before it takes another prompt, so sending would drop the request on
+# screen. The queue's own pill is the sign that it is waiting there.
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible: ".*Allow\\?"
+    timeout: 30000
+- tapOn: "Ask the agent"
+- inputText: "is it working?"
+- hideKeyboard
+- tapOn: "Send"
+- extendedWaitUntil:
+    visible: "1 queued"
+    timeout: 30000
+- assertVisible: ".*Allow\\?"
+- takeScreenshot: 02-a-question-asked-while-the-choice-waits-is-queued

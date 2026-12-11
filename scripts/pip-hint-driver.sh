@@ -20,7 +20,6 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/maestro-run.sh"
 
 EVIDENCE="$ROOT/evidence/pip-hint/demo"
-FLOWS="$ROOT/.maestro/pip-hint"
 APK="$ROOT/app/build/outputs/apk/debug/app-debug.apk"
 CAPTURES="$EVIDENCE/captures.txt"
 
@@ -62,7 +61,8 @@ mkdir -p "$EVIDENCE"
 reset_notebooks
 run_command() { # run_command <name> <command>
   local name="$1" command="$2"
-  run_flow "$FLOWS-command.yaml" "$EVIDENCE/$name" -e "COMMAND=$command" || fail "the '$name' command failed"
+  run_flow "$ROOT/.maestro/terminal-command.yaml" "$EVIDENCE/$name" -e "COMMAND=$command" ||
+    fail "the '$name' command failed"
   wait_for_workspace_text "00-$name-done.txt" "done" 300 || fail "the '$name' command did not finish"
   "${DEVICE_ADB[@]}" exec-out screencap -p > "$EVIDENCE/$name.png"
 }

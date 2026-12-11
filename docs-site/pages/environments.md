@@ -50,12 +50,18 @@ enter its folder — no `activate` script to type.
 - Bare `pip install` in the terminal installs into the terminal's own Python, not the notebook's
   kernel. When the install changes something, the terminal says so in two lines and gives the
   command that installs for the kernel: `jupydroid-env pip install <package>` — the same install a
-  cell's `%pip` runs. pip's own output and exit code are untouched.
-- Inside a project's environment (above), bare `pip` is already the kernel's, so nothing is said.
-  Nor is anything said for `pip --version`, `list`, `show`, `help` or `download`, for output
-  redirected to a file or a pipe, or when the Space's default kernel is the system's Python.
-- To turn the notice off, add `JUPYDROID_PIP_HINT` = `0` under **Settings → Environment variables**
-  and restart the Space.
+  cell's `%pip` runs.
+- An install the terminal's Python cannot resolve — a package with no wheel for its libc — is
+  completed for the notebook's kernel instead: `pip install streamlit` prints pip's own failure,
+  then two lines saying it is installing for the kernel, then the kernel's `Successfully installed`.
+  A `pip uninstall` that removed nothing from the terminal's Python is completed the same way. pip's
+  own output is untouched, and the exit status is the kernel run's.
+- Inside a project's environment (above), bare `pip` is already the kernel's, so nothing is said or
+  completed. Nor is anything said or completed for `pip --version`, `list`, `show`, `help` or
+  `download`, for output redirected to a file or a pipe, or when the Space's default kernel is the
+  system's Python.
+- To turn the notice and the completion off, add `JUPYDROID_PIP_HINT` = `0` under **Settings →
+  Environment variables** and restart the Space.
 
 ## Registering a kernel
 

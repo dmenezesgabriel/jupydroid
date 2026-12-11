@@ -1,0 +1,27 @@
+appId: com.jupydroid.app
+---
+# Part 3a: a fresh session's kernel, up, before the Running panel's stop - the state the stop is
+# measured against. Part 2 ended the first kernel, and the spare was retired when part 1's session
+# could not bind it, so the run below starts the only kernel on the server.
+#
+# The driver reads `GET api/kernels` and `ps` between this part and part 3b: a stop with no reading
+# before it cannot say what it ended.
+- launchApp:
+    stopApp: false
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertVisible: "42"
+- assertVisible: "No Kernel"
+- tapOn:
+    text: "Run cell"
+    index: 0
+# The indicator leaves No Kernel when the session connects; a new kernel's first count is 1, so
+# the count cannot tell this run from the first one.
+- extendedWaitUntil:
+    notVisible: "No Kernel"
+    timeout: 120000
+- tapOn: "Sessions and Tabs"
+- extendedWaitUntil:
+    visible: "Open kernel session: Real Kernel.ipynb"
+    timeout: 15000
+- takeScreenshot: 05-the-session-before-the-panel-stop

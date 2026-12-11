@@ -156,10 +156,17 @@ build that has them.
 One TDD unit each (red → green → refactor), one conventional commit each, and the measurement a task
 owes is named with it.
 
-- [ ] T1 — **The baseline, re-read on the tablet.** Five warm starts of `base` in one app process; the
-      five pairs and their median from `scripts/cold_path_report.py`; the per-extension import and
-      start lines and the first `api/status` timing out of the Space's archived server log. No code:
-      the command is the deliverable, and its table goes in the commit body.
+- [x] T1 — **The baseline, re-read on the tablet.** Five warm starts of `base` at **6,580 / 7,220 /
+      6,627 / 6,911 / 7,074 ms, median 6.911 s**, from the app's own `starting jupyter_server for Space
+      base` → `jupyter_server listening on` pair (`scripts/warm-start-driver.sh`, one Stop and one Run
+      per flow run, `.maestro/space-stop-run-once.yaml`). Read on the pinned proot
+      (`libproot.so` sha256 `ed61dec4…`), so this is the baseline a third is measured against, not the
+      8.846 s recorded before it: a third of it is 2.30 s, and whether the target stays ≤ 2.95 s (43 %
+      of this baseline) or follows the arithmetic is this item's own decision to record in its ADR.
+      The Space's archived server log from the same session: `jupyter_ai_persona_manager` imports in
+      **0.6112 s**, `jupyter_server_mcp`'s start prints `Starting MCP server … on port 39891` 3.6 s
+      after the import block and still carries `Update available: 4.2.8`, and the first `200 GET
+      /api/status` is answered **0.44 s** after that. No code: the command is the deliverable.
 - [ ] T2 — **A release server logs at INFO.** The level comes from the platform's `FLAG_DEBUGGABLE`,
       read in `di/AppContainer` and passed into `jupyterServerArgs`; `JupyterServerLifecycleArgsTest`
       asserts both paths. Measure the pair before and after.

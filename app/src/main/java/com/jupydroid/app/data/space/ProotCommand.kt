@@ -21,9 +21,10 @@ data class ProotCommand(val nativeLibraryDir: File, val root: File, val inRootWo
    * [command], named by its in-root path, run with [root] as `/` from [inRootWorkingDir], and `/dev`
    * and `/proc` bound through.
    *
-   * [killOnExit] has proot kill every process still running once [command] exits. Without it proot
-   * waits for all of them, and the app cannot kill the leftovers itself: SIGKILL to proot orphans
-   * what it traces (`TwoSpacesAtOnceDeviceTest`).
+   * [killOnExit] has proot kill every process still running once [command] exits, before it
+   * returns. Without it proot waits for them, so a guest that outlives its own bound keeps the
+   * caller open; a SIGKILLed proot takes what it traces with it either way, because the build's
+   * proot sets `PTRACE_O_EXITKILL` (`tools/proot/patches/exitkill.patch`).
    */
   fun argv(command: List<String>, killOnExit: Boolean = false): List<String> = listOfNotNull(
     File(nativeLibraryDir, PROOT).path,
@@ -51,10 +52,18 @@ data class ProotCommand(val nativeLibraryDir: File, val root: File, val inRootWo
     "--link2symlink",
   ) + command
 
-  /** What proot itself reads, as opposed to what the process it runs reads. */
+  /**
+   * What proot itself reads, as opposed to what the process it runs reads.
+   *
+   * `PROOT_L2S_DIR` is where `--link2symlink` keeps the file behind each faked hard link: one
+   * directory of the Space's own, so a guest listing shows the link alone and a tool that links a
+   * tree entry by entry copies it (`tools/proot/patches/link2symlink-l2s-dir.patch`). The
+   * extension creates it on the first link, so a rootfs nothing has linked in needs nothing.
+   */
   fun environment(): Map<String, String> = mapOf(
     "PROOT_LOADER" to File(nativeLibraryDir, PROOT_LOADER).path,
     "PROOT_TMP_DIR" to File(root, "tmp").path,
+    "PROOT_L2S_DIR" to File(root, LINK2SYMLINK_DIR).path,
   )
 
   companion object {

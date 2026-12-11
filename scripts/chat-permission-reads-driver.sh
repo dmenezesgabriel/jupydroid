@@ -7,10 +7,10 @@
 #
 #   nice -n 10 timeout 2400 scripts/chat-permission-reads-driver.sh
 #
-# Part 1 asks and stops at the prompt; part 2 queues a question and answers the choice; part 3 does
-# the same in a tab. The driver reads the window at the prompt (a UI dump and the touch targets the
-# platform reports) and pulls the server's log, so the frames have numbers beside them. Exits
-# non-zero if a flow fails, or unless the server logged a permission request per part.
+# Part 1 asks and stops at the prompt; part 2 queues a question behind the waiting choice, answers
+# the choice and waits for the agent's answer to the question; part 3 does the same in a tab. Each
+# step that changes the screen is its own part, so the driver reads the window beside that step's
+# frame - a dump taken only at the end describes a screen no earlier step claims.
 #
 # TABLET ONLY (SM-X216B): the chat is answered in a running Space's server, which only arm64 ships.
 # Needs opencode installed in base (scripts/opencode-in-a-space-driver.sh).
@@ -68,8 +68,11 @@ run_part() {
 }
 
 run_part part1-asks
-run_part part2-queues-and-answers
-run_part part3-in-a-tab
+run_part part2a-queues
+run_part part2b-chooses
+run_part part2c-answers
+run_part part3a-in-a-tab
+run_part part3b-chooses
 
 pull_server_log "$EVIDENCE/jupyter_server.log"
 "${DEVICE_ADB[@]}" shell "run-as $APP cat \"$NOTEBOOK_DIR/untitled.chat\"" | tr -d '\r' >"$EVIDENCE/untitled.chat"
@@ -82,4 +85,19 @@ requests="$(grep -c 'request_permission: CALLED' "$EVIDENCE/jupyter_server.log" 
 # frame drawn before the answer.
 grep -q 'Allow once' "$EVIDENCE/untitled.chat" ||
   fail "untitled.chat names no chosen option: $(wc -c <"$EVIDENCE/untitled.chat") bytes"
-echo "server log: $requests permission requests; the transcript names the option chosen."
+# And the queued question was answered: the pill going away says only that it was sent, which is the
+# half of the report that was missing. The agent's own turn after it holds text or a tool call.
+python3 -I - "$EVIDENCE/untitled.chat" <<'PY'
+import json
+import sys
+
+messages = json.load(open(sys.argv[1], encoding="utf-8"))["messages"]
+asked = [index for index, message in enumerate(messages) if message.get("body") == "is it working?"]
+if not asked:
+    sys.exit("untitled.chat holds no 'is it working?' turn: the queued question is not in it")
+answered = [message for message in messages[asked[-1] + 1:] if message.get("body") or message.get("tool_calls")]
+if not answered:
+    sys.exit("the queued question was sent and no turn answers it")
+print("the queued question is answered by the agent's next turn")
+PY
+echo "server log: $requests permission requests; the transcript names the option chosen, and answers the question queued behind it."

@@ -50,9 +50,9 @@ sealed interface SiblingProotEvent {
  * One guest process running under a sibling proot.
  *
  * `destroy` is the client-gone path: SIGTERM to the proot, which exits and - because every
- * sibling spawn runs `--kill-on-exit` - sweeps the guest's children. Sending SIGKILL here would
- * repeat the mistake `ProotCommand` names: an orphan tree the app cannot reach
- * (`TwoSpacesAtOnceDeviceTest`).
+ * sibling spawn runs `--kill-on-exit` - sweeps the guest's children. A SIGKILL ends them too,
+ * through `PTRACE_O_EXITKILL` (`tools/proot/patches/exitkill.patch`), but only a signal proot
+ * handles lets the guest close what it was writing.
  */
 interface SiblingProotProcess {
   /** One chunk of the guest's stdin - meaningless once [SiblingProotLaunch.ptySlavePath] was set. */

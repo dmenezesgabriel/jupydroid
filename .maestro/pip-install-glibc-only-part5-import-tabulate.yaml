@@ -1,0 +1,12 @@
+appId: com.jupydroid.app
+---
+# The control: `pip install tabulate` succeeded in the terminal's own Python, so the kernel still
+# cannot import it. That is the meaning a successful bare install keeps (ADR-0011) - and the reason
+# the completion exists only for an install pip could not do.
+#
+# TABLET ONLY (SM-X216B): the cell runs on the Space's kernel.
+- runFlow:
+    file: pip-install-glibc-only-import-body.yaml
+    env:
+      NOTEBOOK: Tabulate
+      EXPECTED: "[\\s\\S]*ModuleNotFoundError: No module named 'tabulate'[\\s\\S]*"

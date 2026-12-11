@@ -1,0 +1,108 @@
+--- a/src/syscall/syscall.c
++++ b/src/syscall/syscall.c
+@@ -24,6 +24,8 @@
+ #include <limits.h>      /* PATH_MAX, */
+ #include <string.h>      /* strlen(3), */
+ #include <errno.h>       /* errno(3), E* */
++#include <stdio.h>       /* FILE, fopen(3), fprintf(3), */
++#include <stdlib.h>      /* getenv(3), */
+ 
+ #include "syscall/syscall.h"
+ #include "syscall/chain.h"
+@@ -32,6 +34,57 @@
+ #include "tracee/reg.h"
+ #include "tracee/mem.h"
+ 
++/* Measurement only, never shipped: how many syscalls one proot run traps, by the tracee's own
++ * number.  Under seccomp mode 2 - 5.4.0's default - a stop is exactly one syscall the filter
++ * handed to the tracer, which is the set a preloaded library answering libc calls itself could
++ * take away.  Dumped at exit when PROOT_SYSCALL_COUNT names a file, so it never touches the
++ * guest's streams.  The aarch64 numbers are those of src/syscall/sysnums-arm64.h. */
++#define COUNTED_SYSCALLS 1024
++static unsigned long long trapped_syscalls[COUNTED_SYSCALLS];
++static unsigned long long openat_read_only;
++static unsigned long long openat_mutating;
++
++static void count_trapped_syscall(const Tracee *tracee)
++{
++	word_t number = peek_reg(tracee, ORIGINAL, SYSARG_NUM);
++
++	/* aarch64's openat: only a read-only open is something a library could answer itself. */
++	if (number == 56) {
++		word_t flags = peek_reg(tracee, ORIGINAL, SYSARG_3);
++		if ((flags & 3) == 0)
++			openat_read_only++;
++		else
++			openat_mutating++;
++		return;
++	}
++	if (number < COUNTED_SYSCALLS)
++		trapped_syscalls[number]++;
++}
++
++void dump_trapped_syscalls(void)
++{
++	const char *path = getenv("PROOT_SYSCALL_COUNT");
++	FILE *file;
++	word_t number;
++
++	if (path == NULL || path[0] == '\0')
++		return;
++
++	file = fopen(path, "a");
++	if (file == NULL)
++		return;
++
++	if (openat_read_only != 0)
++		fprintf(file, "openat-ro %llu\n", openat_read_only);
++	if (openat_mutating != 0)
++		fprintf(file, "openat-mutating %llu\n", openat_mutating);
++	for (number = 0; number < COUNTED_SYSCALLS; number++) {
++		if (trapped_syscalls[number] != 0)
++			fprintf(file, "%llu %llu\n", (unsigned long long) number, trapped_syscalls[number]);
++	}
++	fclose(file);
++}
++
+ /**
+  * Copy in @path a C string (PATH_MAX bytes max.) from the @tracee's
+  * memory address space pointed to by the @reg argument of the
+@@ -122,6 +175,7 @@
+ 		 * chained by PRoot.  */
+ 		if (tracee->chain.syscalls == NULL) {
+ 			save_current_regs(tracee, ORIGINAL);
++			count_trapped_syscall(tracee);
+ 			status = translate_syscall_enter(tracee);
+ 			save_current_regs(tracee, MODIFIED);
+ 		}
+--- a/src/syscall/syscall.h
++++ b/src/syscall/syscall.h
+@@ -35,4 +35,7 @@
+ extern int  translate_syscall_enter(Tracee *tracee);
+ extern void translate_syscall_exit(Tracee *tracee);
+ 
++/* Measurement only: see syscall.c. */
++extern void dump_trapped_syscalls(void);
++
+ #endif /* SYSCALL_H */
+--- a/src/cli/cli.c
++++ b/src/cli/cli.c
+@@ -39,6 +39,7 @@
+ 
+ #include "cli/cli.h"
+ #include "cli/note.h"
++#include "syscall/syscall.h"
+ #include "extension/care/extract.h"
+ #include "extension/extension.h"
+ #include "tracee/tracee.h"
+@@ -482,7 +483,9 @@
+ 	}
+ 
+ 	/* Start tracing the first tracee and all its children.  */
+-	exit(event_loop());
++	status = event_loop();
++	dump_trapped_syscalls();
++	exit(status);
+ 
+ error:
+ 	TALLOC_FREE(tracee);

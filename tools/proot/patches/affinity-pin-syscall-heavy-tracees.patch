@@ -1,0 +1,626 @@
+tracee: proot keeps its syscall-heavy work on one CPU
+
+Android powers idle CPUs down deeply, and every syscall proot intercepts is a
+round trip between tracee and tracer.  On different CPUs each half of that trip
+wakes an idle CPU, so the call costs both wake-ups; on one CPU the stop hands
+the CPU straight to the tracer and back.  proot now keeps itself on the CPU
+with the highest cpu_capacity and lets a tracee that stops after short runs
+join it there, releases a tracee that computes for two long runs in a row (or
+does not stop between two 20 ms checks), and re-pins both every 250 ms because
+Android resets their affinities when it moves the app between cpusets - on
+SM-X216B top-app is CPUs 0-7 and background is CPUs 0-5, so a Space in the
+background loses the big cores and must get them back.
+
+The guest doesn't see the pinning: sched_getaffinity() of a pinned thread
+reports every CPU of the device (nproc, make -j, thread pools), and a thread
+whose affinity the guest set itself, with taskset or sched_setaffinity(), is
+left alone and passes that on to its children.
+
+proot 5.4.0 has no timer.  The 20 ms check and the 250 ms verify ride
+ITIMER_REAL, armed only while a pinned tracee may be computing and disarmed as
+soon as waitpid(2) returns, so the ptrace helpers that wait on their own never
+see SIGALRM.  PROOT_HOME_CPU=<n> picks the CPU; PROOT_HOME_CPU=off disables all
+of it.
+
+The design is omalauncher@6b30eec9a1ce85c5ef17422e71858267191f9608
+(patches/proot/0002-pin-syscall-heavy-tracees.patch), re-applied to 5.4.0's
+tree rather than ported from the newer fork it targets: that patch arms the
+timer through pipe_shadow.c, which 5.4.0 does not have, so this one installs
+its own SIGALRM handler.  The rule, its thresholds and the affinity
+translation are the reference's.
+
+--- a/src/GNUmakefile
++++ b/src/GNUmakefile
+@@ -63,6 +63,7 @@
+ 	tracee/mem.o		\
+ 	tracee/reg.o		\
+ 	tracee/event.o		\
++	tracee/affinity.o	\
+ 	ptrace/ptrace.o		\
+ 	ptrace/user.o		\
+ 	ptrace/wait.o		\
+--- a/src/syscall/exit.c
++++ b/src/syscall/exit.c
+@@ -26,6 +26,7 @@
+ #include <string.h>      /* strlen(3), */
+ 
+ #include "syscall/syscall.h"
++#include "tracee/affinity.h"
+ #include "syscall/sysnum.h"
+ #include "syscall/socket.h"
+ #include "syscall/chain.h"
+@@ -427,6 +428,11 @@
+ 	}
+ #endif
+ 
++	case PR_sched_getaffinity:
++	case PR_sched_setaffinity:
++		affinity_translate_exit(tracee, syscall_number, syscall_result);
++		goto end;
++
+ 	case PR_execve:
+ 		translate_execve_exit(tracee);
+ 		goto end;
+--- a/src/syscall/seccomp.c
++++ b/src/syscall/seccomp.c
+@@ -387,6 +387,8 @@
+ 	{ PR_renameat,		FILTER_SYSEXIT },
+ 	{ PR_renameat2,		FILTER_SYSEXIT },
+ 	{ PR_rmdir,		0 },
++	{ PR_sched_getaffinity,	FILTER_SYSEXIT },
++	{ PR_sched_setaffinity,	FILTER_SYSEXIT },
+ 	{ PR_setrlimit,		FILTER_SYSEXIT },
+ 	{ PR_setxattr,		0 },
+ 	{ PR_socketcall,	FILTER_SYSEXIT },
+--- a/src/tracee/affinity.c
++++ b/src/tracee/affinity.c
+@@ -0,0 +1,345 @@
++/* -*- c-set-style: "K&R"; c-basic-offset: 8 -*-
++ *
++ * This file is part of PRoot.
++ *
++ * This program is free software; you can redistribute it and/or
++ * modify it under the terms of the GNU General Public License as
++ * published by the Free Software Foundation; either version 2 of the
++ * License, or (at your option) any later version.
++ */
++
++/* Keeping the tracer and its syscall-heavy tracees on one CPU.
++ *
++ * Every intercepted syscall is a round trip between tracee and tracer:
++ * the tracee stops, the tracer handles the call and resumes it.  When
++ * the two run on different CPUs each half of the trip wakes an idle
++ * CPU, and a phone powers idle CPUs down deeply, so the round trip
++ * costs the wake-up latency of both.  On one CPU the stop hands that
++ * CPU straight to the tracer and back.
++ *
++ * So the tracer stays on the CPU with the highest capacity, and a
++ * tracee that keeps stopping after short runs joins it there.  A
++ * pinned tracee that stops doing so goes back to every CPU, so it
++ * neither competes with the tracer nor computes on the tracer's CPU
++ * after it wakes: noticed after long runs between its stops, or by a
++ * timer when it doesn't stop at all, since most syscalls (read, write,
++ * mmap, futex...) never stop a tracee under seccomp.
++ *
++ * The guest doesn't see the pinning: sched_getaffinity() of a pinned
++ * thread reports the device's CPUs (nproc, make -j, thread pools), and
++ * a thread whose affinity the guest set itself is left alone, as are
++ * its children.
++ *
++ * Android resets the affinities of an app's processes when it moves
++ * them between cpusets - on this tablet top-app is CPUs 0-7 and
++ * background is CPUs 0-5 - so every 250 ms the tracer checks that it
++ * and the tracees it believes pinned are still pinned, and pins again.
++ * While its CPU isn't available it pins nothing.  Releasing a tracee
++ * asks for every CPU of the device and the kernel limits that to its
++ * current cpuset, so a proot started in the background isn't kept to
++ * the CPUs it had then.
++ *
++ * PROOT_HOME_CPU=<n> picks the CPU, PROOT_HOME_CPU=off disables it.
++ */
++
++#define _GNU_SOURCE
++#include <sched.h>     /* sched_*affinity, CPU_*, */
++#include <stdio.h>     /* snprintf, */
++#include <stdlib.h>    /* getenv, atoi, */
++#include <string.h>    /* strcmp, */
++#include <fcntl.h>     /* open, */
++#include <unistd.h>    /* read, close, */
++#include <time.h>      /* clock_gettime, */
++#include <errno.h>     /* errno, */
++
++#include "tracee/affinity.h"
++#include "tracee/tracee.h"
++#include "tracee/reg.h"
++#include "tracee/mem.h"
++#include "syscall/sysnum.h"
++#include "cli/note.h"
++#include "attribute.h"
++
++/* A run between two stops shorter than this counts as syscall-heavy.  */
++#define SHORT_RUN_NS     (1000 * 1000L)
++/* How often running pinned tracees are checked.  */
++#define CHECK_INTERVAL_MS 20
++#define CHECK_INTERVAL_NS (CHECK_INTERVAL_MS * 1000 * 1000L)
++/* How often the tracer checks that it is still on its CPU.  */
++#define VERIFY_INTERVAL_NS (250 * 1000 * 1000L)
++/* Consecutive short runs before a tracee is pinned.  */
++#define SHORT_RUNS_TO_PIN 2
++/* Consecutive long runs before a pinned tracee is released.  */
++#define LONG_RUNS_TO_UNPIN 2
++
++static int home_cpu = -1;
++static cpu_set_t home_set;
++/* Every CPU of the device, not the CPUs available when proot started:
++ * the kernel limits it to what the tracee's cpuset allows at that moment,
++ * and Android changes that as the app moves between the foreground and
++ * the background.  */
++static cpu_set_t all_set;
++
++/* Whether a pinned tracee used CPU since the last check: the timer is
++ * only needed then.  */
++static bool pinned_busy = false;
++static uint64_t last_check_ns;
++
++/* Android moves an app's processes between cpusets as it goes to the
++ * background and back, which resets their affinities: the tracer then
++ * isn't on its CPU, and tracees marked pinned may not be.  */
++static bool home_lost = false;
++static uint64_t last_verify_ns;
++
++static uint64_t now_ns(void)
++{
++	struct timespec t;
++	clock_gettime(CLOCK_MONOTONIC, &t);
++	return t.tv_sec * 1000000000ULL + t.tv_nsec;
++}
++
++static ssize_t read_file(const char *path, char *buf, size_t size)
++{
++	ssize_t length;
++	int fd;
++
++	fd = open(path, O_RDONLY | O_CLOEXEC);
++	if (fd < 0)
++		return -1;
++	length = read(fd, buf, size - 1);
++	close(fd);
++	if (length < 0)
++		return -1;
++	buf[length] = '\0';
++	return length;
++}
++
++static int read_capacity(int cpu)
++{
++	char path[80];
++	char buf[16];
++
++	snprintf(path, sizeof(path), "/sys/devices/system/cpu/cpu%d/cpu_capacity", cpu);
++	return read_file(path, buf, sizeof(buf)) > 0 ? atoi(buf) : 0;
++}
++
++void affinity_init(void)
++{
++	const char *env = getenv("PROOT_HOME_CPU");
++	long cpus;
++	int cpu;
++
++	if (env != NULL && strcmp(env, "off") == 0)
++		return;
++
++	cpus = sysconf(_SC_NPROCESSORS_CONF);
++	if (cpus < 2)
++		return;
++	CPU_ZERO(&all_set);
++	for (cpu = 0; cpu < cpus && cpu < CPU_SETSIZE; cpu++)
++		CPU_SET(cpu, &all_set);
++
++	if (env != NULL) {
++		home_cpu = atoi(env);
++		if (!CPU_ISSET(home_cpu, &all_set))
++			home_cpu = -1;
++	}
++	else {
++		int best = -1;
++		for (cpu = 0; cpu < CPU_SETSIZE; cpu++) {
++			int capacity;
++			if (!CPU_ISSET(cpu, &all_set))
++				continue;
++			capacity = read_capacity(cpu);
++			if (capacity >= best) {
++				best = capacity;
++				home_cpu = cpu;
++			}
++		}
++	}
++	if (home_cpu < 0)
++		return;
++
++	CPU_ZERO(&home_set);
++	CPU_SET(home_cpu, &home_set);
++	/* Started in the background its CPU may not be available yet:
++	 * verify_home() keeps trying.  */
++	home_lost = sched_setaffinity(0, sizeof(home_set), &home_set) < 0;
++	if (getenv("PROOT_VERBOSE") != NULL)
++		note(NULL, INFO, USER, "tracer pinned to CPU %d", home_cpu);
++}
++
++static void set_pinned(Tracee *tracee, bool pinned)
++{
++	const cpu_set_t *set = pinned ? &home_set : &all_set;
++
++	/* The scheduler can leave a released tracee on this CPU for a long
++	 * while: excluding the CPU for a moment moves it now.  */
++	if (!pinned) {
++		cpu_set_t others = all_set;
++		CPU_CLR(home_cpu, &others);
++		(void) sched_setaffinity(tracee->pid, sizeof(others), &others);
++	}
++
++	if (sched_setaffinity(tracee->pid, sizeof(*set), set) < 0)
++		return;
++	tracee->affinity.pinned = pinned;
++	tracee->affinity.short_runs = 0;
++	tracee->affinity.long_runs = 0;
++	tracee->affinity.checked_ns = 0;
++	VERBOSE(tracee, 3, "pid %d: %s", tracee->pid, pinned ? "pinned" : "unpinned");
++}
++
++/* A tracee marked pinned that isn't (any more) is pinned again after
++ * its next short runs.  */
++static void verify_pin(Tracee *tracee, void *data UNUSED)
++{
++	cpu_set_t set;
++
++	if (!tracee->affinity.pinned || tracee->terminated)
++		return;
++	if (sched_getaffinity(tracee->pid, sizeof(set), &set) == 0 && CPU_EQUAL(&set, &home_set))
++		return;
++	tracee->affinity.pinned = false;
++	tracee->affinity.short_runs = 0;
++}
++
++/* Put the tracer back on its CPU if Android moved it, see home_lost,
++ * and check the tracees it moved too.  The kernel updates the tasks of
++ * a cpuset one after another, so this is checked periodically rather
++ * than once when the tracer's move is noticed.  */
++static void verify_home(Tracee *tracee, uint64_t now)
++{
++	cpu_set_t set;
++
++	if (now - last_verify_ns < VERIFY_INTERVAL_NS)
++		return;
++	last_verify_ns = now;
++
++	if (sched_getaffinity(0, sizeof(set), &set) < 0 || !CPU_EQUAL(&set, &home_set)) {
++		if (!home_lost)
++			VERBOSE(tracee, 3, "tracer moved off CPU %d", home_cpu);
++		home_lost = sched_setaffinity(0, sizeof(home_set), &home_set) < 0;
++	}
++	else
++		home_lost = false;
++
++	foreach_tracee(verify_pin, NULL);
++}
++
++void affinity_on_stop(Tracee *tracee)
++{
++	uint64_t now, run;
++
++	if (home_cpu < 0)
++		return;
++
++	now = now_ns();
++	verify_home(tracee, now);
++	if (!tracee->affinity.known) {
++		/* New tracees inherit their parent's affinity, and the
++		 * kernel may have changed it (see home_lost).  The guest
++		 * restricting it, e.g. taskset, passes to its children.  */
++		cpu_set_t set;
++		tracee->affinity.known = true;
++		tracee->affinity.pinned = sched_getaffinity(tracee->pid, sizeof(set), &set) == 0
++			&& CPU_EQUAL(&set, &home_set);
++		if (tracee->parent != NULL && tracee->parent->affinity.guest)
++			tracee->affinity.guest = true;
++		return;
++	}
++	if (tracee->affinity.resumed_ns == 0 || tracee->affinity.guest)
++		return;
++
++	run = now - tracee->affinity.resumed_ns;
++	if (run >= SHORT_RUN_NS) {
++		tracee->affinity.short_runs = 0;
++		if (tracee->affinity.pinned
++		    && ++tracee->affinity.long_runs >= LONG_RUNS_TO_UNPIN)
++			set_pinned(tracee, false);
++		return;
++	}
++
++	tracee->affinity.long_runs = 0;
++	if (!tracee->affinity.pinned && !home_lost
++	    && ++tracee->affinity.short_runs >= SHORT_RUNS_TO_PIN)
++		set_pinned(tracee, true);
++}
++
++void affinity_on_restart(Tracee *tracee)
++{
++	if (home_cpu < 0)
++		return;
++	tracee->affinity.resumed_ns = now_ns();
++	if (tracee->affinity.pinned)
++		pinned_busy = true;
++}
++
++/* The period the event loop's timer needs for affinity_check(), in
++ * milliseconds, 0 if none.  */
++long affinity_timer_ms(void)
++{
++	return pinned_busy ? CHECK_INTERVAL_MS : 0;
++}
++
++/* A pinned tracee that hasn't stopped between two checks is released,
++ * whether it computes or waits: one left pinned while it waits would
++ * compute on the tracer's CPU when it wakes, with no stop to notice it
++ * by, and no timer running as nothing pinned looks busy any more.  */
++static void check_tracee(Tracee *tracee, void *data)
++{
++	uint64_t now = *(uint64_t *) data;
++
++	if (!tracee->running || !tracee->affinity.pinned || tracee->affinity.guest || tracee->terminated)
++		return;
++
++	if (tracee->affinity.checked_ns > tracee->affinity.resumed_ns)
++		set_pinned(tracee, false);
++	else {
++		tracee->affinity.checked_ns = now;
++		pinned_busy = true;
++	}
++}
++
++void affinity_check(void)
++{
++	uint64_t now;
++
++	if (home_cpu < 0 || !pinned_busy)
++		return;
++	now = now_ns();
++	if (now - last_check_ns < CHECK_INTERVAL_NS)
++		return;
++	last_check_ns = now;
++	pinned_busy = false;
++	foreach_tracee(check_tracee, &now);
++}
++
++/* The guest sees and sets affinities as if nothing were pinned: a pinned
++ * thread reports every CPU (nproc, make -j, thread pools), and a thread
++ * whose affinity the guest set is left alone from then on.  */
++void affinity_translate_exit(Tracee *tracee, word_t sysnum, word_t result)
++{
++	pid_t pid;
++	Tracee *target;
++
++	if (home_cpu < 0 || (long) result < 0)
++		return;
++
++	pid = (pid_t) peek_reg(tracee, ORIGINAL, SYSARG_1);
++	target = pid == 0 ? tracee : get_tracee(tracee, pid, false);
++	if (target == NULL)
++		return;
++
++	if (sysnum == PR_sched_setaffinity) {
++		target->affinity.known = true;
++		target->affinity.guest = true;
++		target->affinity.pinned = false;
++		return;
++	}
++
++	if (target->affinity.pinned && result > 0) {
++		size_t size = (size_t) result < sizeof(all_set) ? (size_t) result : sizeof(all_set);
++		(void) write_data(tracee, peek_reg(tracee, ORIGINAL, SYSARG_3), &all_set, size);
++	}
++}
+--- a/src/tracee/affinity.h
++++ b/src/tracee/affinity.h
+@@ -0,0 +1,15 @@
++#ifndef TRACEE_AFFINITY_H
++#define TRACEE_AFFINITY_H
++
++#include <stdbool.h>
++#include "tracee/tracee.h"
++#include "arch.h"
++
++void affinity_init(void);
++void affinity_on_stop(Tracee *tracee);
++void affinity_on_restart(Tracee *tracee);
++long affinity_timer_ms(void);
++void affinity_check(void);
++void affinity_translate_exit(Tracee *tracee, word_t sysnum, word_t result);
++
++#endif /* TRACEE_AFFINITY_H */
+--- a/src/tracee/event.c
++++ b/src/tracee/event.c
+@@ -27,6 +27,7 @@
+ #include <sys/types.h>  /* waitpid(2), */
+ #include <sys/wait.h>   /* waitpid(2), */
+ #include <sys/utsname.h> /* uname(2), */
++#include <sys/time.h>   /* setitimer(2), ITIMER_REAL, */
+ #include <fcntl.h>      /* open(2), */
+ #include <unistd.h>     /* fork(2), chdir(2), getpid(2), */
+ #include <string.h>     /* strcmp(3), */
+@@ -39,6 +40,7 @@
+ #include <linux/version.h> /* KERNEL_VERSION, */
+ 
+ #include "tracee/event.h"
++#include "tracee/affinity.h"
+ #include "cli/note.h"
+ #include "path/path.h"
+ #include "path/binding.h"
+@@ -277,12 +279,44 @@
+ }
+ 
+ /**
++ * Wake the event loop while a pinned tracee may be computing without stopping.
++ *
++ * SIGALRM is installed without SA_RESTART on purpose: it has to interrupt
++ * waitpid(2), and set_affinity_timer() disarms it the moment that call
++ * returns, so the ptrace helpers that wait on their own never see it.  See
++ * tracee/affinity.c.
++ */
++static void wake_on_alarm(int signum)
++{
++	(void) signum;
++}
++
++static bool affinity_timer_armed = false;
++
++static void set_affinity_timer(long milliseconds)
++{
++	struct itimerval timer;
++
++	/* Nothing pinned: the loop must not pay a syscall per stop.  */
++	if (milliseconds <= 0 && !affinity_timer_armed)
++		return;
++
++	bzero(&timer, sizeof(timer));
++	if (milliseconds > 0)
++		timer.it_value.tv_usec = milliseconds * 1000;
++	if (setitimer(ITIMER_REAL, &timer, NULL) < 0)
++		note(NULL, WARNING, SYSTEM, "setitimer()");
++	affinity_timer_armed = milliseconds > 0;
++}
++
++/**
+  * Wait then handle any event from any tracee.  This function returns
+  * the exit status of the last terminated program.
+  */
+ int event_loop()
+ {
+ 	struct sigaction signal_action;
++	struct sigaction alarm_action;
+ 	long status;
+ 	int signum;
+ 
+@@ -291,6 +325,9 @@
+ 	if (status != 0)
+ 		note(NULL, WARNING, INTERNAL, "atexit() failed");
+ 
++	/* Keep the tracer and its syscall-heavy tracees on one CPU.  */
++	affinity_init();
++
+ 	/* All signals are blocked when the signal handler is called.
+ 	 * SIGINFO is used to know which process has signaled us and
+ 	 * RESTART is used to restart waitpid(2) seamlessly.  */
+@@ -343,6 +380,14 @@
+ 			note(NULL, WARNING, SYSTEM, "sigaction(%d)", signum);
+ 	}
+ 
++	/* The loop above ignores every signal it does not name, SIGALRM
++	 * included: install the wake-up after it.  */
++	bzero(&alarm_action, sizeof(alarm_action));
++	alarm_action.sa_handler = wake_on_alarm;
++	status = sigaction(SIGALRM, &alarm_action, NULL);
++	if (status < 0)
++		note(NULL, WARNING, SYSTEM, "sigaction(SIGALRM)");
++
+ 	while (1) {
+ 		int tracee_status;
+ 		Tracee *tracee;
+@@ -352,9 +397,20 @@
+ 		/* This is the only safe place to free tracees.  */
+ 		free_terminated_tracees();
+ 
+-		/* Wait for the next tracee's stop. */
++		/* Unpin tracees that compute rather than stop.  */
++		affinity_check();
++
++		/* The wake-up is the only event coming while a pinned tracee
++		 * computes without stopping; disarm it the moment the wait
++		 * returns, before any ptrace helper waits on its own.  */
++		set_affinity_timer(affinity_timer_ms());
+ 		pid = waitpid(-1, &tracee_status, __WALL);
++		set_affinity_timer(0);
+ 		if (pid < 0) {
++			if (errno == EINTR) {
++				affinity_check();
++				continue;
++			}
+ 			if (errno != ECHILD) {
+ 				note(NULL, ERROR, SYSTEM, "waitpid()");
+ 				return EXIT_FAILURE;
+@@ -367,6 +423,7 @@
+ 		assert(tracee != NULL);
+ 
+ 		tracee->running = false;
++		affinity_on_stop(tracee);
+ 
+ 		VERBOSE(tracee, 6, "vpid %" PRIu64 ": got event %x",
+ 			tracee->vpid, tracee_status);
+@@ -1089,6 +1146,7 @@
+ 
+ 	tracee->restart_how = 0;
+ 	tracee->running = true;
++	affinity_on_restart(tracee);
+ 
+ 	return true;
+ }
+--- a/src/tracee/tracee.c
++++ b/src/tracee/tracee.c
+@@ -318,6 +318,17 @@
+ }
+ 
+ /**
++ * Call @callback for every tracee; it must not free any.
++ */
++void foreach_tracee(void (*callback)(Tracee *tracee, void *data), void *data)
++{
++	Tracee *tracee;
++
++	LIST_FOREACH(tracee, &tracees, link)
++		callback(tracee, data);
++}
++
++/**
+  * Return the entry related to the tracee @pid.  If no entry were
+  * found, a new one is created if @create is true, otherwise NULL is
+  * returned.
+@@ -474,6 +485,10 @@
+ 	else
+ 		child->parent = parent;
+ 
++	/* A thread or process whose affinity the guest set passes that
++	 * on: see tracee/affinity.c.  */
++	child->affinity.guest = parent->affinity.guest;
++
+ 	/* Remember if this child belongs to the same thread group as
+ 	 * its parent.  This is currently useful for ptrace emulation
+ 	 * only but it deserves to be extended to support execve(2)
+--- a/src/tracee/tracee.h
++++ b/src/tracee/tracee.h
+@@ -100,6 +100,18 @@
+ 	/* Is it currently running or not?  */
+ 	bool running;
+ 
++	/* CPU placement, see tracee/affinity.c.  */
++	struct {
++		bool known;
++		bool pinned;
++		/* The guest set this thread's affinity itself.  */
++		bool guest;
++		int short_runs;
++		int long_runs;
++		uint64_t resumed_ns;
++		uint64_t checked_ns;
++	} affinity;
++
+ 	/* Is this tracee ready to be freed?  TODO: move to a list
+ 	 * dedicated to terminated tracees instead.  */
+ 	bool terminated;
+@@ -291,6 +303,7 @@
+ #define TRACEE(a) talloc_get_type_abort(talloc_parent(talloc_parent(a)), Tracee)
+ 
+ extern Tracee *get_tracee(const Tracee *tracee, pid_t pid, bool create);
++extern void foreach_tracee(void (*callback)(Tracee *tracee, void *data), void *data);
+ extern Tracee *get_ptracee(const Tracee *ptracer, pid_t pid, bool only_stopped,
+ 			bool only_with_pevent, word_t wait_options);
+ extern Tracee *get_stopped_ptracee(const Tracee *ptracer, pid_t pid,

@@ -1,0 +1,36 @@
+appId: com.jupydroid.app
+---
+# Brings a terminal to the main area if none is on it - after a flow that relaunched the app, the
+# floating area holds the document that flow opened and the terminal tab is gone. The reach is the
+# width's own (terminal-reach.yaml): the rail's launcher and its Terminal card at two panes, the
+# modal rail behind the bar's More at one (ADR-0109).
+#
+# **Not a flow.** A caller types into a terminal after a cell flow with
+# `runFlow: open-terminal-if-needed.yaml`.
+- runFlow:
+    when:
+      notVisible:
+        id: "terminal-input"
+    commands:
+      - runFlow:
+          when:
+            notVisible: "More"
+          commands:
+            - tapOn: "New Launcher"
+            - extendedWaitUntil:
+                visible:
+                  id: "launcher-card-NEW_TERMINAL"
+                timeout: 30000
+            - tapOn:
+                id: "launcher-card-NEW_TERMINAL"
+      - runFlow:
+          when:
+            visible: "More"
+          commands:
+            - tapOn: "More"
+            - tapOn: "New terminal"
+      - extendedWaitUntil:
+          visible: "Tab: Terminal .*"
+          timeout: 120000
+      - waitForAnimationToEnd:
+          timeout: 15000

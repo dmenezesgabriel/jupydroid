@@ -1,0 +1,31 @@
+appId: com.jupydroid.app
+---
+# What only a promoted Settings can do - two Backs land on the *first* notebook.
+#
+# With a second Settings pushed instead of promoted (`15eda8b15^`'s `openSettings`), the stack
+# beneath the second gear tap is `Launcher, tabs-first, Settings, tabs-second, Settings`: the first
+# Back is the same on both builds, and the second one lands on the Settings still buried under the
+# second notebook and draws its rows again. A promoted stack is `Launcher, tabs-first, tabs-second,
+# Settings`, so the second Back reaches the first notebook.
+#
+# This is the step the strip cannot show: `orderedAsOpened` drops a key it already knows, so the
+# duplicate is drawn once either way and the strip is not evidence of the promotion.
+- launchApp:
+    stopApp: false
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertVisible: "Close tab: Settings"
+- back
+- extendedWaitUntil:
+    visible: "Tab: tabs-second.ipynb"
+    timeout: 10000
+- assertNotVisible: "Theme"
+- takeScreenshot: 04-back-to-the-second-notebook
+- back
+- extendedWaitUntil:
+    visible: "Tab: tabs-first.ipynb"
+    timeout: 10000
+# The buried Settings, were there one, would draw its rows here: Theme, and the tab that named it.
+- assertNotVisible: "Theme"
+- assertNotVisible: "Close tab: Settings"
+- takeScreenshot: 05-back-to-the-first-notebook

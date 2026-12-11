@@ -1,0 +1,23 @@
+appId: com.jupydroid.app
+---
+# Enters base and opens a terminal for the hard-link demo's typed commands: the run a person makes
+# before typing, written once so every command after it resumes the same shell.
+#
+# **Not a flow.** No driver runs this alone; `scripts/link2symlink-driver.sh` calls it with
+# `runFlow`, once to start and once after a kill.
+#
+# TABLET ONLY (SM-X216B): the links are the Space's proot's.
+- launchApp
+- extendedWaitUntil:
+    visible: "Open Base \\(base\\)"
+    timeout: 180000
+- runFlow: open-base-space.yaml
+- runFlow: open-new-terminal.yaml
+- extendedWaitUntil:
+    visible:
+      id: "terminal-input"
+    timeout: 300000
+- waitForAnimationToEnd:
+    timeout: 20000
+- tapOn:
+    id: "terminal-input"

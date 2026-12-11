@@ -5,9 +5,24 @@ appId: com.jupydroid.app
 #
 # **Not a flow.** No driver runs this; every flow that opens Settings calls it with `runFlow`, so the
 # reach is written once. "More" is drawn only by the one-pane bar, so its absence means the rail.
+#
+# **Tapped by resource-id, never by name.** Android's own Settings app answers to "Settings" too, and
+# on the tablet a bare `tapOn: "Settings"` has opened it twice - once from the launcher's icon while
+# it held the foreground under a flow, once from the taskbar's - so the tap went to another app while
+# this one was fine. `app-settings` is the id the app's own gear and the modal rail's Settings row
+# both publish (`app/src/main/java/com/jupydroid/app/ui/shell/SidePanelRail.kt`, `SETTINGS_ENTRY_TAG`),
+# and no other window can answer to it.
+#
+# The wait after the tap is the second half of the guard: "Back to files" at two panes and
+# "Close tab: Settings" at one are nodes only this app draws, so a tap that reached another app's
+# Settings fails here instead of passing on whatever that app drew.
 - runFlow:
     when:
       visible: "More"
     commands:
       - tapOn: "More"
-- tapOn: "Settings"
+- tapOn:
+    id: "app-settings"
+- extendedWaitUntil:
+    visible: "Back to files|Close tab: Settings"
+    timeout: 10000

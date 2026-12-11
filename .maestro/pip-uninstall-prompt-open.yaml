@@ -1,0 +1,18 @@
+appId: com.jupydroid.app
+---
+# Enters base and opens its terminal, so the prompt driver can type at the Space's own shell.
+# Not a flow: the driver runs it once, then sends each line through `terminal-type-line.yaml`.
+#
+# TABLET ONLY (SM-X216B): the terminal, the kernel and the two user bases exist only under the
+# arm64 rootfs.
+- launchApp
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow: open-base-space.yaml
+- runFlow: open-new-terminal.yaml
+- extendedWaitUntil:
+    visible:
+      id: "terminal-input"
+    timeout: 300000
+- waitForAnimationToEnd:
+    timeout: 20000

@@ -1,0 +1,16 @@
+appId: com.jupydroid.app
+---
+# Part 3b: the tab's choice is taken and named on its own line, and the prompt it answered is gone.
+- launchApp:
+    stopApp: false
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertVisible: ".*Allow\\?"
+- tapOn: "Always allow"
+- extendedWaitUntil:
+    visible: ".*- Always allow"
+    timeout: 60000
+- extendedWaitUntil:
+    notVisible: ".*Allow\\?"
+    timeout: 60000
+- takeScreenshot: 06-in-a-tab-the-chosen-option-is-named-on-its-own-line

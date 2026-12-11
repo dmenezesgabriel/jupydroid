@@ -1,0 +1,11 @@
+appId: com.jupydroid.app
+---
+# The package the completion removed is gone from the kernel too: the same cell that printed its
+# version now fails to find it, which is what makes the uninstall a real one rather than a message.
+#
+# TABLET ONLY (SM-X216B): the cell runs on the Space's kernel.
+- runFlow:
+    file: pip-install-glibc-only-import-body.yaml
+    env:
+      NOTEBOOK: Streamlit
+      EXPECTED: "[\\s\\S]*ModuleNotFoundError: No module named 'streamlit'[\\s\\S]*"

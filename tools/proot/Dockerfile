@@ -11,9 +11,9 @@
 #
 # The recipe is Alpine's own (aports community/proot APKBUILD at
 # a9e2a2dc46f377eb25884f7fea9834492de7f518): the six patches under patches/ are
-# theirs verbatim - their sha512s are the APKBUILD's - and
-# seccomp-sigsys-enosys.patch and link2symlink-symlinkat.patch are this project's,
-# applied last. GPL-2.0-or-later:
+# theirs verbatim - their sha512s are the APKBUILD's - and seccomp-sigsys-enosys.patch,
+# link2symlink-symlinkat.patch, exitkill.patch, link2symlink-l2s-dir.patch and
+# affinity-pin-syscall-heavy-tracees.patch are this project's, applied last. GPL-2.0-or-later:
 # the complete corresponding source is the pinned upstream tarball plus these
 # patches, both fetched or vendored by tools/proot/build.sh, and this repository
 # is public.
@@ -34,7 +34,7 @@ COPY proot-5.4.0.tar.gz /tmp/proot-5.4.0.tar.gz
 COPY patches/ /tmp/patches/
 RUN tar xzf /tmp/proot-5.4.0.tar.gz -C /tmp \
  && cd /tmp/proot-5.4.0 \
- && for p in fix-basename tests-musl-compat clone3 loongarch64 riscv64 gcc15 seccomp-sigsys-enosys link2symlink-symlinkat; do \
+ && for p in fix-basename tests-musl-compat clone3 loongarch64 riscv64 gcc15 seccomp-sigsys-enosys link2symlink-symlinkat exitkill link2symlink-l2s-dir affinity-pin-syscall-heavy-tracees; do \
       patch -p1 -s < "/tmp/patches/$p.patch" || exit 1; \
     done \
  && cp -r src src-static \

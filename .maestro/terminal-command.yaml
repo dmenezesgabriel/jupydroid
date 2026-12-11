@@ -1,0 +1,24 @@
+appId: com.jupydroid.app
+---
+# One typed command in the terminal that a driver hands in with `-e COMMAND=…`. The command ends by
+# writing `00-<name>-done.txt`, and the driver waits for that file and captures the frame itself:
+# the terminal draws to a Canvas, and a Files-pane wait for the marker has raced the pane's own
+# refresh (cross-cutting.md §8.6).
+#
+# **Not a flow.** No driver runs this alone; `scripts/pip-hint-driver.sh` and
+# `scripts/link2symlink-driver.sh` call it with `runFlow`, so typing a command is written once.
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: "terminal-input"
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn:
+    id: "terminal-input"
+- inputText: "${COMMAND}"
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 01-typed

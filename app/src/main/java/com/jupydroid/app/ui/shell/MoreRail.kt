@@ -20,6 +20,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
 import com.jupydroid.app.ShownPanel
 import com.jupydroid.app.onePaneOverflow
@@ -91,7 +93,13 @@ fun MoreRail(
     }
     Column {
       MoreRailRow(LEAVE_WORKSPACE, Icons.Filled.Home) { actThenClose(onLeaveWorkspace) }
-      MoreRailRow(OPEN_SETTINGS, Icons.Filled.Settings) { actThenClose(onOpenSettings) }
+      // The one address a flow may tap for Settings at either width: `SETTINGS_ENTRY_TAG`, never
+      // the bare name, which Android's own Settings app answers to as well.
+      MoreRailRow(
+        OPEN_SETTINGS,
+        Icons.Filled.Settings,
+        modifier = Modifier.semantics { testTagsAsResourceId = true }.testTag(SETTINGS_ENTRY_TAG),
+      ) { actThenClose(onOpenSettings) }
     }
   }
 
@@ -115,9 +123,17 @@ fun MoreRail(
  * One row of [MoreRail]: labelled, because an expanded rail is Material's labelled form. New terminal
  * Spaces and Settings are never selected: they open something in the main area, which owns its own
  * selection. A panel row's is, while that panel fills the pane.
+ *
+ * @param modifier applied to the row's own node, which is how Settings carries `SETTINGS_ENTRY_TAG`.
  */
 @Composable
-internal fun MoreRailRow(label: String, icon: ImageVector, selected: Boolean = false, onClick: () -> Unit) {
+internal fun MoreRailRow(
+  label: String,
+  icon: ImageVector,
+  selected: Boolean = false,
+  modifier: Modifier = Modifier,
+  onClick: () -> Unit,
+) {
   val glyph = LocalDensity.current.glyphBesideText(MORE_ROW_ICON, MaterialTheme.typography.labelLarge.fontSize)
   WideNavigationRailItem(
     selected = selected,
@@ -125,7 +141,7 @@ internal fun MoreRailRow(label: String, icon: ImageVector, selected: Boolean = f
     icon = { Icon(icon, contentDescription = null, modifier = Modifier.size(glyph).testTag(MORE_ROW_GLYPH_TAG)) },
     label = { Text(label) },
     railExpanded = true,
-    modifier = Modifier.focusRing(),
+    modifier = modifier.focusRing(),
   )
 }
 

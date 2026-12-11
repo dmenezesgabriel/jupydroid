@@ -1,0 +1,24 @@
+appId: com.jupydroid.app
+---
+# Part 9: `notebook:close-and-shutdown` - the menu's third kernel stop, the one that asks first and
+# takes the notebook off the screen as well.
+#
+# The order of the assertions matters: the dialog must appear *before* anything happens, so the
+# confirm button is a step of its own; and the browser's own crumb - "Workspace", which the editor
+# never draws - is what says the notebook really closed rather than the dialog merely going away.
+#
+# `stopApp: false` for the reason part 2 gives: a force-stop would end the kernel by itself.
+- launchApp:
+    stopApp: false
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertVisible: "42"
+- tapOn: "Kernel actions"
+- tapOn: "Close and Shut Down Notebook…"
+- assertVisible: "Shut down the notebook?"
+- takeScreenshot: 13-close-and-shut-down-asks-first
+- tapOn: "Shut Down"
+- extendedWaitUntil:
+    visible: "Workspace"
+    timeout: 30000
+- takeScreenshot: 14-closed-and-shut-down-to-the-workspace

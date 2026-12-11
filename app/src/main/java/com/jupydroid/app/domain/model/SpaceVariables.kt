@@ -42,6 +42,10 @@ val DERIVED_VARIABLE_NAMES: Set<String> = setOf(
   "PD_PROOT_BIN",
   "PROOT_LOADER",
   "PROOT_TMP_DIR",
+  // Where `--link2symlink` keeps the file behind each faked hard link: the Space's own
+  // directory, which a person-set value would point outside the rootfs and leave every
+  // member dangling (`tools/proot/patches/link2symlink-l2s-dir.patch`).
+  "PROOT_L2S_DIR",
   // Set on the glibc kernel alone through its kernelspec env (ADR-0166): a Space-wide value
   // would answer every musl process's seccomp traps with ENOSYS and cost it the SIGSYS log.
   "PROOT_SIGSYS_ENOSYS",

@@ -1,22 +1,20 @@
 appId: com.jupydroid.app
 ---
-# Part 7: a fresh Space after part 6's Stop. Its server pre-starts a spare (ADR-0080's window),
-# and the first session here cannot bind it - the document is in a folder - so the spare is
-# retired again and only the session's kernel is left. That is the state every stop above found.
+# Part 7: Run Base again and stop before any notebook opens - what a fresh server lists, and what
+# the Running panel draws, with no document asking for a kernel.
+#
+# A server pre-starts one spare the moment it connects (`prestartSpare`, ADR-0080), so `GET
+# api/kernels` is not empty here. The panel lists kernel *sessions* (`RunningSidePanel.kt`,
+# `Kernel Sessions`), and a spare has none: the two readings disagree by design, which is what this
+# part exists to record. The driver reads the server between this part and part 8.
 - launchApp:
     stopApp: false
 - waitForAnimationToEnd:
     timeout: 5000
 - runFlow: open-base-space.yaml
-- tapOn: "reports"
-- tapOn: "Real Kernel.ipynb"
+- assertVisible: "Files"
+- tapOn: "Sessions and Tabs"
 - extendedWaitUntil:
-    visible: "Run cell"
-    timeout: 30000
-- tapOn:
-    text: "Run cell"
-    index: 0
-- extendedWaitUntil:
-    notVisible: "No Kernel"
-    timeout: 120000
-- takeScreenshot: 11-the-fresh-space-ran-again
+    visible: "Kernel Sessions"
+    timeout: 15000
+- takeScreenshot: 11-the-fresh-space-before-a-notebook

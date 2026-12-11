@@ -1,33 +1,13 @@
 appId: com.jupydroid.app
 ---
-# Part 6: the Space's own Stop, from the home, with a kernel up.
+# Part 6b: the Space's own Stop, from the home, with the kernel part 6a started still running.
 #
-# A cell starts the kernel first, then Back reaches the home - the workspace's entries are dropped,
-# which is why the reading after this flow is `ps` alone: there is no server left to ask.
+# Back reaches the home - the workspace's entries are dropped, which is why the reading after this
+# flow is `ps` alone: there is no server left to ask.
 - launchApp:
     stopApp: false
 - waitForAnimationToEnd:
     timeout: 5000
-- tapOn: "Files"
-- tapOn: "reports"
-- scrollUntilVisible:
-    element:
-      text: "Long Run.ipynb"
-    direction: DOWN
-    timeout: 20000
-- tapOn: "Long Run.ipynb"
-- extendedWaitUntil:
-    visible: "Run cell"
-    timeout: 30000
-- tapOn:
-    text: "Run cell"
-    index: 0
-- extendedWaitUntil:
-    visible:
-      text: "(?s).*tick [0-9]+.*"
-      childOf:
-        text: "Cell output"
-    timeout: 120000
 # The first Back leaves a run that marked the document dirty, so the save gate answers it.
 - back
 - runFlow:

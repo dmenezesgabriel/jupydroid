@@ -1,13 +1,15 @@
 appId: com.jupydroid.app
 ---
-# A `.chat` tab, whose pane is wider than the side panel's: the same request there wraps its command
-# and still offers every choice.
+# Part 3a: a `.chat` tab, whose pane is wider than the side panel's: the same request there wraps its
+# command and still offers every choice.
 #
-# In a new chat, because "Always allow" answered in part 2 holds that session's bash calls: a fresh
-# chat is a fresh agent session, and only one it has not been answered in asks again. The tab is
-# opened before the question, so the prompt this asserts is the tab's own row.
+# In a new chat, because "Allow once" answered in part 2b holds nothing: a fresh chat is a fresh
+# agent session, and only one it has not been answered in asks again - the tab's own prompt is what
+# this part waits for, and part 3b answers it. The tab is opened before the question, so the prompt
+# this asserts is the tab's own row.
 - launchApp:
     stopApp: false
+# Part 2 answered the queued question, so its queue is empty and the panel is free.
 - extendedWaitUntil:
     notVisible: ".*queued"
     timeout: 300000
@@ -37,11 +39,3 @@ appId: com.jupydroid.app
 - assertVisible: "Always allow"
 - assertVisible: "Reject"
 - takeScreenshot: 05-in-a-tab-the-long-command-still-offers-every-choice
-- tapOn: "Always allow"
-- extendedWaitUntil:
-    visible: ".*- Always allow"
-    timeout: 60000
-- extendedWaitUntil:
-    notVisible: ".*Allow\\?"
-    timeout: 60000
-- takeScreenshot: 06-in-a-tab-the-chosen-option-is-named-on-its-own-line

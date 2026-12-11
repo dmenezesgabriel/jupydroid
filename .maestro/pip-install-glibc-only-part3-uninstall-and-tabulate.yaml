@@ -1,0 +1,35 @@
+appId: com.jupydroid.app
+---
+# The symmetric half and the unchanged half, in one terminal: `pip uninstall -y streamlit` removes
+# the package the completion put in the kernel's user base (the terminal's own never had it), and
+# `pip install tabulate` still lands in the terminal's Python and still prints the hint - a
+# successful install is not moved. Both commands are unredirected, because bare `pip` offers the
+# completion to a terminal only; the rc files are written by the shell afterwards, and the driver
+# waits on those and frames the finished screen (the Files pane's refresh is not an oracle).
+#
+# TABLET ONLY (SM-X216B): the terminal and the kernel exist only under the arm64 rootfs.
+- launchApp
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow: open-base-space.yaml
+- runFlow: open-new-terminal.yaml
+- extendedWaitUntil:
+    visible:
+      id: "terminal-input"
+    timeout: 300000
+- waitForAnimationToEnd:
+    timeout: 20000
+- tapOn:
+    id: "terminal-input"
+- inputText: "pip uninstall -y streamlit; echo rc=$? > streamlit-uninstall.rc"
+- pressKey: Enter
+- hideKeyboard
+- takeScreenshot: 01-uninstalling-streamlit
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn:
+    id: "terminal-input"
+- inputText: "pip install tabulate; echo rc=$? > tabulate-install.rc"
+- pressKey: Enter
+- hideKeyboard
+- takeScreenshot: 02-the-terminal-installs-tabulate

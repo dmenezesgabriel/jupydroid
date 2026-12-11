@@ -2879,6 +2879,30 @@ decides what the terminal's install should do for a package that has only a glib
 related to `GAP-195` and to the pip hint `JD-141` ships, but neither covers an install that cannot
 resolve.
 
+**Repaired.** Measured on `SM-X216B` with `scripts/pip-install-glibc-only-driver.sh`, on a cold
+install. The reading first: `pip config debug` in the terminal names `PIP_ONLY_BINARY=':all:'` and
+`PIP_BREAK_SYSTEM_PACKAGES='1'` from the app's own environment plus `install.user: true` from
+`usr/pip.conf`, and `sys.executable` is `/usr/bin/python3` on platform `linux-aarch64` - the musl
+interpreter, refused every source distribution. `scripts/read_wheel_platforms.py` then shows the
+cause is one dependency, not the resolver: of streamlit 1.68.0's 18 base dependencies `watchdog`
+publishes no musllinux wheel at any release (0 of 57; 7.1.1 ships `manylinux*` wheels only), while
+every one of the 18 has a `manylinux` aarch64 wheel. No streamlit release can therefore resolve for
+the terminal, and the releases pip falls back to (0.8.2-0.16.2) want `futures`, `enum-compat`,
+`tensorflow` or `aiohttp==3.2.1`, none of which has a cp312 wheel either - which is why the error
+named `tornado` and `futures`. Bare `pip install` that fails for the terminal's Python is now
+completed for the notebook's kernel through `jupydroid-env pip`, after two lines that say so, and a
+`pip uninstall` that removed nothing from the terminal's base is completed the same way
+([ADR-0220](adr/0220-an-install-the-terminals-pip-cannot-complete-is-completed-for-the-kernel.md)).
+On the tablet: the reported `pip install streamlit` ended `rc=0`, with the two lines above the
+kernel's `Successfully installed ... streamlit-1.68.0 ...` and the package in
+`files/spaces/base/pkgs-gnu` and nothing of it in `pkgs`; the cell printed
+`STREAMLIT 1.68.0 /opt/gnu/python/bin/python3.12` and printed it again after a kill and relaunch;
+`pip uninstall -y streamlit` printed the uninstall pair, removed it from the kernel, and the cell
+failed with `ModuleNotFoundError: No module named 'streamlit'`; and `pip install tabulate` still
+installed into `/pkgs` with the `Run: jupydroid-env pip install tabulate` hint, the kernel unable to
+import it. The small-package frame (`pip install watchdog`) is where the two completion lines stay
+on screen.
+
 ### GAP-248 — The stop button leaves a stale kernel
 
 Reported by the user on the published build on SM-X216B, 2026-11-29, with no capture. After the stop

@@ -25,8 +25,8 @@ import kotlin.time.Duration.Companion.seconds
 
 /**
  * **`stop()` asks the server to stop through `POST api/shutdown`**, because under proot no signal
- * stops a Space: proot ignores SIGTERM, and SIGKILL orphans what it traces
- * (`TwoSpacesAtOnceDeviceTest`).
+ * stops a Space cleanly: proot ignores SIGTERM, and SIGKILL ends the tree without the server's own
+ * shutdown (`TwoSpacesAtOnceDeviceTest`).
  *
  * [FakeJupyterServerScript.ignoringSigterm] plays that server: deaf to `Process.destroy()`, gone
  * once [ShutdownLikeJupyterServer] has answered `api/shutdown`. Real processes, so whether one is
