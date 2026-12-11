@@ -193,10 +193,18 @@ owes is named with it.
       proves the port still serves with the token and still refuses without. Measured five warm starts
       a side: median **7.014 s** before and **3.408 s** after (3.404 / 3.508 / 3.408 / 3.427 /
       3.305).
-- [ ] T5 — **The pre-reader warms every enabled extension package**, not only
+- [x] T5 — **The pre-reader warms every enabled extension package**, not only
       `import jupyter_server.serverapp` ([ADR-0081](../adr/0081-the-app-pre-reads-each-spaces-server-import-when-its-process-starts.md)'s
       own mechanism, one command, `ServerImportPreReaderTest`). Ran only if T2–T4 leave the median
-      above 2.95 s, and its first step is the reading that decides it.
+      above 2.95 s, and its first step is the reading that decides it. **Measured and declined**
+      ([ADR-0224](../adr/0224-warming-the-extensions-a-start-imports-is-measured-and-declined.md)):
+      the command was built - asking `ExtensionConfigManager` which packages the image enables, so no
+      list lives in the app - and a device test proved it loads all nine (every one absent before the
+      change, present after). Five warm starts a side on `SM-X216B`: the Stop-then-Run pair **3420 →
+      3425 ms** (unchanged), the first Run after the relaunch **4073 → 3769 ms** (−0.30 s), and the
+      pre-read itself **5223 → 7423 ms** (+2.2 s of launch work). It does not touch the reading this
+      item is judged by, so the code is reverted and the measurement recorded; the remaining
+      distance to the target is execution, not reads. No code shipped.
 - [ ] T6 — **Chat and `insert_cell` after the change**, including an ask issued as soon as Chat opens;
       settles Open decision 1.
 - [ ] T7 — **The item's verification**: five warm starts at the target, the Chat flows, and the
