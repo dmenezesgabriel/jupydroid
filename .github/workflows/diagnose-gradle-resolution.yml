@@ -1,0 +1,40 @@
+name: Diagnose Gradle resolution
+
+# A probe, not a gate. A release's `apk` job runs with `cache-disabled: true`, so it resolves every
+# plugin and the whole build-script classpath from the network, and that is the shape that used to
+# die 10-27 s in. This job reproduces it on demand from an empty Gradle home and prints the HTTP
+# status each repository answered, which is the one fact the failed runs' logs did not carry. It
+# changes nothing, runs no check of its own, and is dispatched by hand (ADR-0230).
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  cold-resolution:
+    name: cold-resolution
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Gradle's own JVM. The Kotlin toolchain is 17 and is resolved by Gradle, not by this step.
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      # No setup-gradle on purpose: the point is a Gradle home with nothing in it, so the wrapper's
+      # distribution and every plugin marker come off the network in this run.
+      - name: Resolve from an empty Gradle home
+        env:
+          GRADLE_USER_HOME: ${{ runner.temp }}/gradle-home
+        run: |
+          set -o pipefail
+          ./gradlew --version --console=plain
+          ./gradlew help --console=plain --info 2>&1 | tee "${GRADLE_USER_HOME}/resolution.log"
+          grep -E 'status code|Could not (GET|resolve)|BUILD (SUCCESSFUL|FAILED)' "${GRADLE_USER_HOME}/resolution.log"

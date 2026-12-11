@@ -26,6 +26,20 @@ appId: com.jupydroid.app
     timeout: 20000
 - tapOn:
     id: "terminal-input"
+# The four rounded corners (U+256D-2570) are box drawing too, and opencode's splash has none: this
+# frame is where their curve is seen, drawn by the same terminal the splash is. `cat`, of a seeded
+# file, because the text cannot be typed: the IME collapses a repeated character, so `echo '╭──╮'`
+# arrives as `╭─╮` and the box it draws is a column narrower than its corners.
+- inputText: "cat rounded-box.txt"
+- pressKey: Enter
+# Hidden before the capture, so the frame is the full grid's rather than the keyboard's: the corners
+# are read on the same screen the splash is drawn at.
+- hideKeyboard
+- waitForAnimationToEnd:
+    timeout: 20000
+- takeScreenshot: 00-rounded-box
+- tapOn:
+    id: "terminal-input"
 - inputText: "sh opencode-install.sh > install.txt 2>&1; rm -f opencode-stream.bin capture-size.txt capture-done.txt; timeout 90 python3 record_terminal_stream.py opencode-stream.bin --size capture-size.txt -- /usr/local/bin/opencode; echo rc=$? > capture-done.txt"
 - pressKey: Enter
 # The keyboard must not be part of the frame: opencode lays its splash out for the grid the pty

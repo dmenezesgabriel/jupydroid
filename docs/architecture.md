@@ -2714,6 +2714,26 @@ server, and Jupyter Server awaits the extension start hooks before it serves (`_
 with no `INFO` path a shipped build needs. Reproduced by the two logcat lines of any start, and by
 the Space's `run/` `jupyter_server.log` that carries the import, the banner and the request timing.
 
+**Repaired.** The boot paid three costs before its socket answered, and each is gone.
+`jupyter_server` binds the socket, writes its runtime file and starts its loop, then awaits every
+extension's `start_extension` on that same loop - so the MCP extension's import of `MCPServer`
+(fastmcp, uvicorn, starlette), its construction, middleware and tools held the first answer for the
+3.473 s of the shipped log. The hook's whole preparation now runs on a worker thread through
+`asyncio.to_thread`, upstream's log line left before the hop so the order stays in the server's own
+record ([ADR-0223](adr/0223-a-server-extensions-load-leaves-the-loop-that-answers.md),
+`8a326a538`). The `Update available: 4.2.6` PyPI request is no longer made on the boot
+(`a1ba6c55a`), a shipped server logs at `INFO` rather than `DEBUG` (`12f64e4ea`), and the image's
+bytecode caches are validated by the mtime the extract restores instead of recompiled (`08e57c819`,
+[ADR-0226](adr/0226-a-shipped-bytecode-cache-validates-by-mtime.md)). Measured on `SM-X216B` with
+`scripts/warm-start-driver.sh`, five warm Stop-then-Run starts a side: the 8.846 s this entry was
+opened on was re-read as **6.911 s** on the proot that ships now, and the shipped build answers in
+**2.98 s**, 33.7 % of the opened baseline
+([ADR-0227](adr/0227-a-boots-target-is-the-ratio-it-was-opened-against.md)). What remains is
+`jupyter_ai_persona_manager`'s import, **0.69 s** of the import phase, which `jupyter_server` offers
+no setting to defer; it continues as JD-162, as
+[ADR-0224](adr/0224-warming-the-extensions-a-start-imports-is-measured-and-declined.md) said it
+would have to be.
+
 ### GAP-241 — A cold launch costs more than the frame it draws, and the notebook's run frame janks almost always
 
 `scripts/footprint-cold-path-driver.sh` read five cold launches on `SM-X216B` at 544, 388, 410, 281
@@ -2836,7 +2856,16 @@ same run - with 0 runs wider than their cells, where the pre-fix capture of the 
 17 px against that pitch with 15 crossing runs. What remains is recorded rather than claimed fixed
 (ADR-0219): a ~1 px antialiased seam between adjacent blocks, from ink ~8 % narrower than the
 fallback's advance, and a **2 px** seam between stacked block rows, which is the row height shared
-with the editor's code lines - `JD-160` owns that decision.
+with the editor's code lines. `JD-160` owns both, and decided against moving the row height: a block
+element's ink is drawn into its own cell instead, so `█` is the cell exactly and two stacked rows
+meet, while every grid keeps the row count it had
+([ADR-0228](adr/0228-a-glyph-that-must-join-its-neighbour-is-drawn-into-its-cell.md)). The box
+drawing followed through the same entry point, its strokes laid out on the pixel grid so two cells'
+lines name one edge ([ADR-0229](adr/0229-a-box-drawing-stroke-is-laid-out-on-whole-pixels.md)): on
+the tablet the splash's prompt-box left edge reads as one line from its first `┃` row to the border
+band, where the parent build broke it into a segment per row - `stroke_seam_px` 4 before and 0 after
+on every frame of each run, the pty given `columns=74 rows=25` on both sides, and the four rounded
+corners drawn as quarters of a circle.
 
 ### GAP-246 — `ipython` in a project's venv dies of SIGSYS in the terminal
 

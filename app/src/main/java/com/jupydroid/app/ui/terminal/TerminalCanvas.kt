@@ -173,7 +173,7 @@ private fun TerminalRowTexts(grid: TerminalGrid, topRow: Int, rows: Int, textSty
 }
 
 /** What every run needs to draw itself - one parameter instead of five, kept under detekt's cap. */
-private class GlyphRenderer(
+internal class GlyphRenderer(
   val cell: Size,
   val advances: TerminalGlyphAdvances,
   val colors: TerminalColors,
@@ -212,14 +212,14 @@ private class GlyphRenderer(
  * chars it ends at - the combining marks a column carries included, as `RowText.findStartOfColumn`
  * assigns them to the glyph they modify.
  */
-private class Glyph(val codePoint: Int, val cells: Int, val endIndex: Int)
+internal class Glyph(val codePoint: Int, val cells: Int, val endIndex: Int)
 
 /**
  * One run of equal-styled columns whose glyphs were measured alike: where it starts and ends in both
  * columns and chars, and how wide the font draws it - the width [drawRun] scales into its columns,
  * `TerminalRenderer.drawTextRun`'s `mes`.
  */
-private class Run(
+internal class Run(
   val startColumn: Int,
   val endColumn: Int,
   val startIndex: Int,
@@ -246,25 +246,38 @@ private class RowRuns(
 
   /**
    * The run that starts at [column] in [runStyle]: it ends at the grid's edge, where the style
-   * changes, or where a glyph's own advance stops matching the columns `wcwidth` gave it - Termux's
+   * changes, where a glyph's own advance stops matching the columns `wcwidth` gave it - Termux's
    * `fontWidthMismatch` boundary, which is what keeps a block from being scaled together with the
-   * spaces around it.
+   * spaces around it - or where the next glyph is one the terminal inks itself rather than one the
+   * font draws, so an ink run never shares the scaling a text run takes.
    */
   fun runAt(column: Int, index: Int, runStyle: CellStyle): Run {
     val first = glyphAt(row.text, index, row.spaceUsed)
     val mismatched = isMismatched(first)
+    val inksItself = CellGlyphs.drawsItself(first.codePoint)
     var endColumn = column + first.cells
     var endIndex = first.endIndex
     var measured = renderer.advanceOf(first.codePoint)
     while (endColumn < columns) {
       val next = glyphAt(row.text, endIndex, row.spaceUsed)
-      if (styleAt(endColumn) != runStyle || isMismatched(next) != mismatched) break
+      if (endsRun(next, endColumn, runStyle, mismatched, inksItself)) break
       measured += renderer.advanceOf(next.codePoint)
       endColumn += next.cells
       endIndex = next.endIndex
     }
     return Run(column, endColumn, index, endIndex, measured)
   }
+
+  /** The three conditions a run ends on: its style, a width disagreement, or a glyph the terminal inks. */
+  private fun endsRun(
+    next: Glyph,
+    column: Int,
+    runStyle: CellStyle,
+    mismatched: Boolean,
+    inksItself: Boolean,
+  ): Boolean = styleAt(column) != runStyle ||
+    isMismatched(next) != mismatched ||
+    CellGlyphs.drawsItself(next.codePoint) != inksItself
 
   private fun isMismatched(glyph: Glyph): Boolean = !renderer.fillsItsCells(glyph.codePoint, glyph.cells)
 }
@@ -303,7 +316,11 @@ private fun shownStyleAt(grid: TerminalGrid, row: Int, column: Int, selection: T
 /**
  * One run of equal-styled columns: a background rect only when it differs from the terminal's own
  * default (`TerminalRenderer.drawTextRun`'s own "only draw non-default background"), then the run's
- * text - skipped entirely under [CellStyle.INVISIBLE], which the reference also draws nothing for.
+ * glyphs - skipped entirely under [CellStyle.INVISIBLE], which the reference also draws nothing for.
+ *
+ * A run the terminal inks itself (the block elements, [CellGlyphs]) is drawn as shapes in the cells
+ * it occupies rather than as text: that is what makes a block reach its cell's own edges, so two
+ * stacked rows meet and two adjacent blocks do not leave the fallback font's seam (ADR-0228).
  */
 private fun DrawScope.drawRun(
   chars: CharArray,
@@ -319,6 +336,10 @@ private fun DrawScope.drawRun(
     drawRect(Color(backColor), topLeft = topLeft, size = Size(runWidth, renderer.cell.height))
   }
   if (runStyle.effect and CellStyle.INVISIBLE != 0) return
+  if (CellGlyphs.drawsItself(Character.codePointAt(chars, run.startIndex))) {
+    drawInkRun(chars, run, topLeft.y, Color(foreColor), renderer)
+    return
+  }
   val text = String(chars, run.startIndex, run.endIndex - run.startIndex)
   val drawnStyle = styleFor(renderer.textStyle, runStyle, foreColor)
   with(renderer) { drawIntoColumns(text, run.endColumn - run.startColumn, run.measuredWidth, topLeft, drawnStyle) }
@@ -334,22 +355,45 @@ private fun DrawScope.drawRun(
  */
 private fun DrawScope.drawCursor(grid: TerminalGrid, row: Int, column: Int, renderer: GlyphRenderer) {
   val terminalRow = grid.rowAt(row)
-  val glyphIndex = terminalRow.findStartOfColumn(column)
-  val onSecondHalf = column > 0 && terminalRow.findStartOfColumn(column - 1) == glyphIndex
+  val index = terminalRow.findStartOfColumn(column)
+  val onSecondHalf = column > 0 && terminalRow.findStartOfColumn(column - 1) == index
   val glyphColumn = when (onSecondHalf) {
     true -> column - 1
     false -> column
   }
-  val glyph = glyphAt(terminalRow.text, glyphIndex, terminalRow.spaceUsed)
+  val glyph = glyphAt(terminalRow.text, index, terminalRow.spaceUsed)
   val topLeft = Offset(glyphColumn * renderer.cell.width, row * renderer.cell.height)
   val size = Size(glyph.cells * renderer.cell.width, renderer.cell.height)
   drawRect(Color(renderer.colors.at(CellStyle.COLOR_INDEX_CURSOR)), topLeft = topLeft, size = size)
-  val runStyle = grid.styleAt(row, column)
-  val text = String(terminalRow.text, glyphIndex, glyph.endIndex - glyphIndex)
-  if (text.isBlank() || runStyle.effect and CellStyle.INVISIBLE != 0) return
-  val ink = resolvedRunColors(runStyle, renderer.colors).second
-  val drawnStyle = styleFor(renderer.textStyle, runStyle, ink)
-  with(renderer) { drawIntoColumns(text, glyph.cells, advanceOf(glyph.codePoint), topLeft, drawnStyle) }
+  paintCursoredGlyph(grid, row, column, CursorBox(glyph, index, topLeft, size), renderer)
+}
+
+/** The glyph a cursor sits on, its first index in the row, and the box that glyph's cell(s) occupy. */
+private class CursorBox(val glyph: Glyph, val index: Int, val topLeft: Offset, val size: Size)
+
+/**
+ * The glyph under the cursor, painted in the run's back colour - as the block's own shapes when the
+ * terminal inks it, so a `vi` cursor on a block shows a block reversed rather than a hole.
+ */
+private fun DrawScope.paintCursoredGlyph(
+  grid: TerminalGrid,
+  row: Int,
+  column: Int,
+  box: CursorBox,
+  renderer: GlyphRenderer,
+) {
+  val style = grid.styleAt(row, column)
+  if (style.effect and CellStyle.INVISIBLE != 0) return
+  val glyph = box.glyph
+  val ink = resolvedRunColors(style, renderer.colors).second
+  if (CellGlyphs.drawsItself(glyph.codePoint)) {
+    drawInkGlyph(glyph, box.topLeft, box.size, Color(ink))
+    return
+  }
+  val terminalRow = grid.rowAt(row)
+  val text = String(terminalRow.text, box.index, glyph.endIndex - box.index)
+  val drawnStyle = styleFor(renderer.textStyle, style, ink)
+  with(renderer) { drawIntoColumns(text, glyph.cells, advanceOf(glyph.codePoint), box.topLeft, drawnStyle) }
 }
 
 /**
@@ -358,7 +402,7 @@ private fun DrawScope.drawCursor(grid: TerminalGrid, row: Int, column: Int, rend
  * assignment of them. A row whose chars run out is blank to the grid's last column, which is what
  * `RowText`'s own trailing blanks are.
  */
-private fun glyphAt(chars: CharArray, index: Int, used: Int): Glyph {
+internal fun glyphAt(chars: CharArray, index: Int, used: Int): Glyph {
   if (index >= used) return Glyph(SPACE_CODE_POINT, 1, index + 1)
   val codePoint = Character.codePointAt(chars, index)
   var end = index + Character.charCount(codePoint)
