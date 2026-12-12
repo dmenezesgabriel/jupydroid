@@ -170,6 +170,43 @@ class BaseSpaceInstallerTest {
   }
 
   /**
+   * `--link2symlink` keeps the file behind every faked hard link in `.l2s` and leaves a link to it
+   * wherever the guest wrote one, so a git object is the store's file and `.git/objects` holds the
+   * link (`tools/proot/patches/link2symlink-l2s-dir.patch`). Deleting the store on a bump dangles
+   * every file the user hard-linked, and the repository that made them stops reading.
+   */
+  @Test
+  fun install_keepsTheHardLinkStoreSoALinkInHomeStillResolves() = runTest {
+    val baseDir = tempFolder.newFolder("base")
+    installer(version = 1, baseDir = baseDir).installIfNeeded()
+    val stored = keptEntry(baseDir, "$LINK2SYMLINK_DIR/.l2s.tmp_obj_abc").apply { writeText("committed") }
+    val linked = keptEntry(baseDir, "home/jupydroid/.git/objects/13/e11")
+    Files.createSymbolicLink(linked.toPath(), File("../../../../../$LINK2SYMLINK_DIR/.l2s.tmp_obj_abc").toPath())
+    assertEquals("committed", linked.readText())
+
+    installer(version = 2, baseDir = baseDir).installIfNeeded()
+
+    assertTrue("$stored was removed by the upgrade", stored.isFile)
+    assertEquals("committed", linked.readText())
+  }
+
+  /**
+   * The gnu kernel's `pip` installs into its own user base (ADR-0166), which is as much the
+   * Space's as the musl `pkgs` beside it: a `duckdb` the notebook installed must survive the bump.
+   */
+  @Test
+  fun install_keepsTheGnuInterpretersUserBase() = runTest {
+    val baseDir = tempFolder.newFolder("base")
+    installer(version = 1, baseDir = baseDir).installIfNeeded()
+    val installed = keptEntry(baseDir, "$SPACE_GNU_PKGS_DIR/lib/python3.12/site-packages/duckdb/__init__.py")
+    installed.writeText("the gnu install")
+
+    installer(version = 2, baseDir = baseDir).installIfNeeded()
+
+    assertEquals("the gnu install", installed.readText())
+  }
+
+  /**
    * `usr/local` is the FHS's local hierarchy, and the shipped image writes no file there - only the
    * four empty directories - so it is the Space's: a Chat harness's binary, an `npm -g` tree and a
    * program the user built survive a bump, and the image's own tree is replaced as before

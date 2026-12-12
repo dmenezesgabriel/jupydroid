@@ -156,11 +156,23 @@ class BaseSpaceInstaller internal constructor(
     const val STAMP_PATH = ".jupydroid/rootfs-version"
 
     /**
-     * Base's own top-level entries, which no image carries: workspace, pip's user base, stamps,
-     * config. `usr/local` is kept too, inside `usr`, by [clearImage] - the one directory the
-     * shipped image writes no file into (ADR-0231).
+     * Base's own top-level entries, which no image carries: workspace, the two interpreters' user
+     * bases, proot's hard-link store, stamps, config. `usr/local` is kept too, inside `usr`, by
+     * [clearImage] - the one directory the shipped image writes no file into (ADR-0231).
+     *
+     * `pkgs-gnu` is the gnu kernel's user base ([SPACE_GNU_PKGS_DIR], ADR-0166) and [
+     * LINK2SYMLINK_DIR] is where `--link2symlink` keeps the file behind every faked hard link: home
+     * holds the link alone, so deleting the store dangles every hard-linked file the user made -
+     * a git repository's objects among them - while the image writes neither directory.
      */
-    val SPACE_STATE = setOf("home", "pkgs", ".jupydroid", SPACE_CONFIG_FILE_NAME)
+    val SPACE_STATE = setOf(
+      "home",
+      "pkgs",
+      SPACE_GNU_PKGS_DIR,
+      LINK2SYMLINK_DIR,
+      ".jupydroid",
+      SPACE_CONFIG_FILE_NAME,
+    )
 
     /** The image's own `usr`, whose children are replaced but for [LOCAL_DIR]. */
     const val USR_DIR = "usr"
