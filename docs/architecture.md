@@ -2728,11 +2728,16 @@ bytecode caches are validated by the mtime the extract restores instead of recom
 `scripts/warm-start-driver.sh`, five warm Stop-then-Run starts a side: the 8.846 s this entry was
 opened on was re-read as **6.911 s** on the proot that ships now, and the shipped build answers in
 **2.98 s**, 33.7 % of the opened baseline
-([ADR-0227](adr/0227-a-boots-target-is-the-ratio-it-was-opened-against.md)). What remains is
-`jupyter_ai_persona_manager`'s import, **0.69 s** of the import phase, which `jupyter_server` offers
-no setting to defer; it continues as JD-162, as
-[ADR-0224](adr/0224-warming-the-extensions-a-start-imports-is-measured-and-declined.md) said it
-would have to be.
+([ADR-0227](adr/0227-a-boots-target-is-the-ratio-it-was-opened-against.md)). The last import on that
+path, `jupyter_ai_persona_manager`'s **0.69 s**, is repaired too: its package keeps only its version
+and extension-points function before the bind and loads the rest behind the answered socket on a
+worker thread
+([ADR-0232](adr/0232-a-spaces-persona-manager-loads-behind-the-socket-that-answers.md)), gated at
+image build time by `tools/rootfs/server_serves_during_persona_load_probe.py`. Five warm starts a
+side read **3104 ms** before that and **2603 ms** after (16.1 %), the package's own import 0.5484 s
+against 0.0044 s, and the first `200 GET /api/status` on an earlier line than its registration. The
+chat stack it used to pay for now shows as `jupyter_ai_router took 0.2101s to import`, and it is the
+next cost of this boot.
 
 ### GAP-241 — A cold launch costs more than the frame it draws, and the notebook's run frame janks almost always
 
