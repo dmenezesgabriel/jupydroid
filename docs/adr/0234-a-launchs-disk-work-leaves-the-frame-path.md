@@ -7,14 +7,14 @@ Date: 2026-12-12
 
 `AppContainer` is built on the thread that draws a launch's first frame: `MainActivity.onCreate`'s
 `setContent` reads `appContainer`, and the container is built once per process
-(`app/src/main/java/com/jupydroid/app/JupydroidApplication.kt`, `buildContainer`). Three kinds of
+(`app/src/main/java/com/jupydroid/app/JupydroidApplication.kt`, `buildContainer`). Four kinds of
 work sat on that thread and none of it is drawn:
 
 - **The notebook migration.** `migrateNotebooksOnce` asked `stamp().exists()` on every launch, and on
   the one launch that needed it copied and deleted a legacy directory before the ports read the
   workspace (`NotebookWorkspaceMigration.runOnce`).
 - **The build's version, twice.** `packageManager.getPackageInfo(packageName, 0).versionName` at
-  `errorLogOrigin()` and again for the fetched image's `User-Agent` - two binder calls to the package
+  `errorLogOrigin` and again for the fetched image's `User-Agent` - two binder calls to the package
   manager.
 - **The app-specific external directory, twice.** `Context.getExternalFilesDir(null)` builds the
   external-storage paths and *creates* the directory it answers with, so the two calls at the error
