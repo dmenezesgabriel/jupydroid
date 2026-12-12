@@ -156,7 +156,7 @@ the settings store.
       container, with the repository's first read still ordered after the migration. Red first:
       StrictMode's disk-read policy armed in a test, a launch that logs no violation from
       `JupydroidApplication`.
-- [ ] **T3 — The release ships a startup profile.** The mechanism is the ADR's; the artifact is
+- [x] **T3 — The release ships a startup profile.** The mechanism is the ADR's; the artifact is
       `baseline-prof.txt`/`baseline.prof` built into the release, generated from a run of the release
       on `SM-X216B`, with the ADR naming what was generated and the command that regenerates it.
 - [ ] **T4 — The numbers, and the ship.** Steps 1–5 above, before and after, on the tablet; the ADR
