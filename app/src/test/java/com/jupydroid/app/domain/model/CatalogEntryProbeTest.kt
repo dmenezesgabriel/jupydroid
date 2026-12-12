@@ -172,8 +172,10 @@ class CatalogEntryProbeTest {
   }
 
   /**
-   * claude's persona checks `shutil.which` alone, so any answer - a version, none, even a failed
-   * `--version` - leaves it installed; the version is what was found, never a requirement.
+   * claude's persona checks `shutil.which` alone, so an answer - a version, none, even a
+   * `--version` that ran and complained - leaves it installed; the version is what was found,
+   * never a requirement. Only a run that never reached the file reads as absent
+   * (`presenceFromProbe_harnessWhoseInterpreterIsGone_isNotInstalled`).
    */
   @Test
   fun presenceFromProbe_claudeIsPresenceOnly() {
@@ -185,6 +187,42 @@ class CatalogEntryProbeTest {
       listOf("catalog-probe:path=/usr/bin/claude-agent-acp", "not a version", "catalog-probe:version-rc=1"),
     )
     assertEquals(CatalogPresence.Installed(null), noVersion)
+  }
+
+  /**
+   * The file `command -v` answered for cannot run at all - what an image replacement leaves of
+   * claude until apk puts `nodejs` back, because the adapter is in `usr/local` while its
+   * interpreter is the image's. The shell reports that with its own status for a failed `execve`
+   * (127, "can't execute"), the run never reached the harness, and the row must read as absent so
+   * its Install is the recovery (ADR-0231, `CatalogProbeDeviceTest`).
+   */
+  @Test
+  fun presenceFromProbe_harnessWhoseInterpreterIsGone_isNotInstalled() {
+    val claudeRun = probeRunOf("claude-agent-acp", "env: can't execute 'node': No such file or directory", 127)
+    assertEquals(CatalogPresence.NotInstalled, claude.presenceFromProbe(claudeRun))
+    val opencodeRun = probeRunOf("opencode", "sh: /usr/local/bin/opencode: not found", 127)
+    assertEquals(CatalogPresence.NotInstalled, opencode.presenceFromProbe(opencodeRun))
+  }
+
+  /** The shell's other status for "this file never ran": it was found but could not be executed. */
+  @Test
+  fun presenceFromProbe_aFileTheShellCouldNotRun_isNotInstalled() {
+    val run = probeRunOf("claude-agent-acp", "sh: /usr/local/bin/claude-agent-acp: permission denied", 126)
+    assertEquals(CatalogPresence.NotInstalled, claude.presenceFromProbe(run))
+  }
+
+  /**
+   * A run that happened and answered nothing is still a run: the image's own busybox `sh --version`
+   * exits 0 with no output (measured, `CatalogProbeDeviceTest`), and the shipped shell must not
+   * read as missing because its `--version` prints no version.
+   */
+  @Test
+  fun presenceFromProbe_aShellWhoseVersionRunPrintedNothing_isInstalled() {
+    val sh = TERMINAL_SHELL_CATALOG.first { it.id == "sh" }
+    assertEquals(
+      CatalogPresence.Installed(null),
+      sh.presenceFromProbe(listOf("catalog-probe:path=/bin/sh", "", "catalog-probe:version-rc=0")),
+    )
   }
 
   /** The verdict reads the harness's own range, not a hardcoded one: a `>=2,<3` harness refuses 1.x. */
@@ -244,6 +282,13 @@ class CatalogEntryProbeTest {
     "catalog-probe:path=/usr/local/bin/opencode",
     versionText,
     "",
+    "catalog-probe:version-rc=$rc",
+  )
+
+  /** The same shape for [executable], with the message and status a failed run printed. */
+  private fun probeRunOf(executable: String, message: String, rc: Int): List<String> = listOf(
+    "catalog-probe:path=/usr/local/bin/$executable",
+    message,
     "catalog-probe:version-rc=$rc",
   )
 }

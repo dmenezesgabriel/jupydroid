@@ -12,7 +12,7 @@ package the user added with `apk` is back, all with no action from the user beyo
 
 | Dimension | Expected behavior |
 |---|---|
-| Loading | The first start after an update runs the apk restore as a background step; its progress is readable where the installs are listed (`SpaceSettingsDialog`'s Harnesses and Shells sections) and never blocks the server from starting |
+| Loading | The first start after an update runs the apk restore as a background step and never blocks the server from starting; what it still owes is listed where the installs are (`SpaceSettingsDialog`'s Harnesses and Shells sections), because Settings opens only on a stopped Space (`PendingRestoreLine`) |
 | Empty (with actionable CTA) | A harness whose files survived but whose runtime is not back yet reads as absent in its section, whose existing Install action is the recovery once the network returns |
 | Error (cause + recovery / retry) | A restore that failed (offline, a name the repository no longer carries) leaves that name's pending record in place, says so in the Space's log, and retries on the next start; the section shows the executable's real presence |
 | Success | After the update and the restore, `command -v opencode` and `command -v claude-agent-acp` answer, and the Chat's persona check passes with no reinstall |
@@ -113,6 +113,17 @@ ADR-0231 carries the decision and the measurements.
 
 ## Deviations
 
+- **T5 was written on an assumption that did not hold.** It said the rows already read the probe,
+  which they do, and that a failed restore was therefore not reported as installed - which was false
+  for the one harness a bump actually breaks. `claude-agent-acp` is presence-only to its persona
+  (`shutil.which`), so a `--version` that exited `127` because `node` was gone still read *Installed*.
+  The verdict, not the row, was the defect: a run the shell could not start now reads as absent
+  (`app/src/main/java/com/jupydroid/app/domain/model/CatalogEntryProbe.kt`), measured through the
+  real shell by `CatalogProbeDeviceTest` rather than assumed from POSIX.
+- **T5's Loading state cannot be a progress line.** Settings opens only on a stopped Space
+  (`SpacesViewModel.openSpaceSettings`) and the shell it prepares passes no restore scope, so a
+  restore in flight is never on screen. What the sections draw instead is the durable half: the
+  packages the update still owes, read from the Space's own record.
 - The record is taken right before the delete, by the installer, not by a step journal. omalauncher
   can afford a journal because its rootfs is never replaced; our swap invalidates any record of a
   file's presence, so the only trustworthy record of an apk package is apk's own world file, read while
@@ -140,10 +151,10 @@ ADR-0231 carries the decision and the measurements.
 | `domain/port` | nothing new: `ProcessOutcome` already carries a bounded run's status and output |
 | `data/<mechanism>` | `BaseSpaceInstaller.kt` (keep `usr/local`, record the world, write the pending delta), `ApkWorldRecord` (the record and the swap's bookkeeping) and `ApkWorldRestore` (one `apk add` per name) beside it |
 | `data/fake` | none new; `FakeSpaceShell` already exists |
-| `ui/<screen>` | `SpaceSettingsDialog`'s Harnesses and Shells sections already read the probe; only if the restore needs a line of its own |
+| `ui/<screen>` | `PendingRestoreViewModel` + `PendingRestoreLine` (the update's outstanding names, drawn once above both sections), and `SpaceSettingsDialog`'s Harnesses and Shells rows, which already read the probe |
 | `di/AppContainer` | `AndroidSpaceStartInstall.installOnStartOf` gains the restore call, on the server's watch scope |
-| unit tests | `BaseSpaceInstallerTest`, `ApkWorldRecordTest`, `ApkWorldRestoreTest`, `scripts/check_rootfs_payload_test.py` |
-| instrumented tests | `ApkWorldRestoreDeviceTest` (the restore through the real shell), `ChatHarnessInstallProbeDeviceTest` extended for the post-swap state |
+| unit tests | `BaseSpaceInstallerTest`, `ApkWorldRecordTest`, `ApkWorldRestoreTest`, `CatalogEntryProbeTest`, `PendingRestoreViewModelTest`, `scripts/check_rootfs_payload_test.py` |
+| instrumented tests | `ApkWorldRestoreDeviceTest` (the restore through the real shell), `CatalogProbeDeviceTest` (the verdict on a file the shell cannot run), `SpaceSettingsDialogRestorePendingTest` |
 | `.maestro/` flow + `scripts/` driver | `.maestro/update-keeps-what-was-installed-*.yaml`, `scripts/update-keeps-what-was-installed-driver.sh` |
 
 ## Tasks
@@ -159,8 +170,10 @@ ADR-0231 carries the decision and the measurements.
       server's path, runs one `apk add` per recorded name through the bounded shell, prunes a name
       only once apk exited 0, and retries the rest; `ApkWorldRestoreTest` on a fake run, and
       `ApkWorldRestoreDeviceTest` re-adding a package through the real shell.
-- [ ] T5 — the post-update state is visible and truthful: the Harnesses and Shells rows read the probe,
-      and a failed restore is not reported as installed.
+- [x] T5 — the post-update state is visible and truthful: a harness whose files survived but whose
+      interpreter did not reads as absent (the shell's own `126`/`127` for a failed `execve`), so
+      Install is its recovery, and the sections draw one line naming the packages the update still
+      owes, read out of the Space's own `.jupydroid/apk-restore-pending` when they are not empty.
 - [ ] T6 — the demo driver and the Maestro flows, with the bump produced by the driver itself.
 
 ## Out of scope

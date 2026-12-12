@@ -97,6 +97,27 @@ The names are re-added without the pins the user may have typed: the new image's
 their own versions, and a pin the repository no longer carries would be a failure the next start
 reports rather than a file we leave lying next to a newer one.
 
+**A row reads the executable, and a file that cannot run counts as absent.** The probe answers
+`command -v` and then runs `<executable> --version`; when that run never reached the file - the
+shell's own statuses for a failed `execve`, 126 for found-but-not-executable and 127 for not found,
+which is what a script whose `#!` interpreter is gone reports - the row reads *Not installed* and
+offers Install, whatever the entry otherwise requires. That is the one shape a bump leaves of
+`claude-agent-acp`: the adapter is in the Space's `usr/local` and survives, its interpreter `node`
+is the image's and does not, so `command -v` answers and `--version` exits 127. Measured through the
+real shell by `CatalogProbeDeviceTest` (`app/src/androidTest/java/com/jupydroid/app/data/space/
+CatalogProbeDeviceTest.kt`), with two fixtures and the image's own `sh` as the other side of the
+rule: a run that happened and printed nothing is still *Installed*. A `--version` that ran and
+complained keeps its old verdict, so a shell whose `--version` prints a version and exits 1 is not
+called missing.
+
+**The record is what a stopped Space's Settings can honestly say about the restore.** Settings opens
+only on a stopped Space, and the shell it prepares passes no restore scope, so a live progress line
+for a restore in flight is not a state a person can ever see. What they can see is what the update
+still owes: the Harnesses and Shells sections draw one line, from the Space's own
+`.jupydroid/apk-restore-pending`, naming the packages a start has not re-added yet - nothing at all
+once it is empty, and the port's own words when the record cannot be read. It is a label in the
+section's small text, not a control.
+
 pip needs nothing new: every route the Space teaches installs into a base that survives the swap -
 bare `pip install` into `pkgs/` (`PYTHONUSERBASE`), `jupydroid-env pip` into `/pkgs-gnu`
 ([ADR-0192](0192-a-spaces-terminal-installs-for-its-kernel-with-a-verb-and-bare-pip-stays-the-systems.md)),
@@ -113,6 +134,9 @@ image's own `usr/lib/python3.12/site-packages` is not one of those routes; it ta
   returns. Until then a Chat that needs a restored runtime shows its absence in the Harnesses row; it
   is not reported as installed. The try runs beside the server rather than before it, so an update on
   a network that hangs costs the Space no start time.
+- A harness whose files survived but whose interpreter did not reads as absent rather than as
+  installed, and the sections name the packages the update still owes - so the recovery (Install, or
+  simply the next start once the network is back) is visible where the harnesses are listed.
 - A user's `apk add`ed package is restored at the new image's repository version. A file they edited
   under `/etc` is not carried: it is the image's, and the image's version is what the update is for.
 - A program built against the old image's libc stays in `usr/local`. Across an Alpine major bump it
