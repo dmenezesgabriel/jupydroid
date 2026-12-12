@@ -138,10 +138,7 @@ private fun DrawScope.drawCorner(corner: CornerArc, light: Int, ink: Color) {
   val to = corner.to
   val path = Path()
   path.moveTo(from.x, from.y)
-  path.arcTo(corner.circle, corner.startAngle, QUARTER_TURN, forceMoveTo = false)
+  path.arcTo(corner.circle, corner.startAngle, corner.sweepAngle, forceMoveTo = false)
   path.lineTo(to.x, to.y)
   drawPath(path, ink, style = Stroke(width = light.toFloat()))
 }
-
-/** A corner's two arms are a quarter turn apart, always clockwise from [CornerArc.startAngle]. */
-private const val QUARTER_TURN = 90f

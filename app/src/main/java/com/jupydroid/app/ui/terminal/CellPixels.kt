@@ -2,8 +2,10 @@ package com.jupydroid.app.ui.terminal
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.roundToInt
+import kotlin.math.sin
 
 /**
  * One cell's box in whole pixels, and the rectangles a box-drawing glyph's arms fill inside it.
@@ -111,31 +113,18 @@ internal class CellPixels(left: Float, top: Float, width: Float, height: Float) 
    * LIGHT ARC DOWN AND RIGHT - so the curve continues the lines either side of it.
    */
   fun cornerOf(arc: BoxArc): CornerArc = when (arc) {
-    BoxArc.DownRight -> corner(fromY = bottom, toX = right, startAngle = 180f)
-    BoxArc.DownLeft -> corner(fromY = bottom, toX = left, startAngle = 270f)
-    BoxArc.UpLeft -> corner(fromY = top, toX = left, startAngle = 0f)
-    BoxArc.UpRight -> corner(fromY = top, toX = right, startAngle = 90f)
+    BoxArc.DownRight -> corner(fromY = bottom, toX = right)
+    BoxArc.DownLeft -> corner(fromY = bottom, toX = left)
+    BoxArc.UpLeft -> corner(fromY = top, toX = left)
+    BoxArc.UpRight -> corner(fromY = top, toX = right)
   }
 
-  /** One corner's three anchors: in from a vertical edge, round a circle in that quadrant, out to a side. */
-  private fun corner(fromY: Int, toX: Int, startAngle: Float): CornerArc {
-    val nearX = when (toX == right) {
-      true -> centreX.toFloat()
-      false -> centreX - 2 * arcRadius
-    }
-    val nearY = when (fromY == bottom) {
-      true -> centreY.toFloat()
-      false -> centreY - 2 * arcRadius
-    }
-    val from = Offset(centreX.toFloat(), fromY.toFloat())
-    val to = Offset(toX.toFloat(), centreY.toFloat())
-    return CornerArc(
-      from = from,
-      circle = Rect(nearX, nearY, nearX + 2 * arcRadius, nearY + 2 * arcRadius),
-      startAngle = startAngle,
-      to = to,
-    )
-  }
+  /** One corner's two anchors: the arm in from a vertical edge, and the arm out to a side. */
+  private fun corner(fromY: Int, toX: Int): CornerArc = CornerArc.enteringAt(
+    from = Offset(centreX.toFloat(), fromY.toFloat()),
+    to = Offset(toX.toFloat(), centreY.toFloat()),
+    radius = arcRadius,
+  )
 
   private companion object {
     const val EIGHTH_OF_THE_CELL = 8f
@@ -148,6 +137,75 @@ internal class CellPixels(left: Float, top: Float, width: Float, height: Float) 
 
 /**
  * One rounded corner's ink: the point it enters the cell at, the circle it turns through, the angle
- * that circle starts at, and the point it leaves the cell at - what `InkDrawing` strokes as one path.
+ * that circle starts at and the signed turn it makes, and the point it leaves the cell at - what
+ * `InkDrawing` strokes as one path.
+ *
+ * The angles are derived from the two anchors rather than named per corner: the arc has to start on
+ * the vertical line its entering arm runs on and end on the horizontal line its leaving arm runs on,
+ * and a constant naming the other end of the circle turns the stroke into a diagonal across the cell
+ * (`CellPixelsTest.aCornersArcJoinsTheArmsEitherSideOfIt`).
  */
-internal class CornerArc(val from: Offset, val circle: Rect, val startAngle: Float, val to: Offset)
+internal class CornerArc(
+  val from: Offset,
+  val circle: Rect,
+  val startAngle: Float,
+  val sweepAngle: Float,
+  val to: Offset,
+) {
+  /** Where the arc begins, on [circle] at [startAngle]. */
+  fun startPoint(): Offset = pointAt(startAngle)
+
+  /** Where the arc ends, one [sweepAngle] round [circle]. */
+  fun endPoint(): Offset = pointAt(startAngle + sweepAngle)
+
+  private fun pointAt(angle: Float): Offset {
+    val radius = circle.width / 2f
+    val radians = Math.toRadians(angle.toDouble())
+    return Offset(
+      circle.left + radius + radius * cos(radians).toFloat(),
+      circle.top + radius + radius * sin(radians).toFloat(),
+    )
+  }
+
+  companion object {
+    /**
+     * The corner whose arms enter at [from] and leave at [to], turning on a circle of [radius] in
+     * that quadrant: the circle's centre sits one radius to the side [to] leaves toward and one
+     * radius above or below [to], which puts its arc exactly between the two arms.
+     */
+    fun enteringAt(from: Offset, to: Offset, radius: Float): CornerArc {
+      val centreX = when (to.x > from.x) {
+        true -> from.x + radius
+        false -> from.x - radius
+      }
+      val centreY = when (from.y > to.y) {
+        true -> to.y + radius
+        false -> to.y - radius
+      }
+      val circle = Rect(centreX - radius, centreY - radius, centreX + radius, centreY + radius)
+      val startAngle = when (to.x > from.x) {
+        true -> HALF_TURN
+        false -> 0f
+      }
+      val endAngle = when (from.y < to.y) {
+        true -> QUARTER_TURN
+        false -> THREE_QUARTER_TURN
+      }
+      return CornerArc(from, circle, startAngle, signedTurn(startAngle, endAngle), to)
+    }
+
+    /** The turn from [startAngle] to [endAngle] the short way round: a corner's is a quarter, either sign. */
+    private fun signedTurn(startAngle: Float, endAngle: Float): Float {
+      val turn = (endAngle - startAngle).rem(FULL_TURN)
+      return when (turn > HALF_TURN) {
+        true -> turn - FULL_TURN
+        false -> turn
+      }
+    }
+
+    private const val FULL_TURN = 360f
+    private const val HALF_TURN = 180f
+    private const val QUARTER_TURN = 90f
+    private const val THREE_QUARTER_TURN = 270f
+  }
+}

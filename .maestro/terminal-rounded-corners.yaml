@@ -1,0 +1,31 @@
+appId: com.jupydroid.app
+---
+# The four rounded corners' own frame. opencode's splash has none, so this is where their curve is
+# seen: a box whose every corner is an arc, seeded because the IME collapses a repeated character
+# and `echo '╭──╮'` would arrive as `╭─╮`.
+#
+# Driven by `scripts/terminal-rounded-corners-driver.sh`, the flow that catches a corner whose arc
+# is drawn from the wrong end of its circle - two of the four drew a diagonal across the cell. The
+# terminal draws to a Canvas, so no assertion here can read it (`docs/architecture/cross-cutting.md`
+# §8.6): the driver takes the frame and the dump, and the frame is what is looked at.
+#
+# TABLET ONLY (SM-X216B): only arm64 ships a rootfs (ADR-0003), and this runs a shell command.
+- launchApp
+- extendedWaitUntil:
+    visible: "Open Base \\(base\\)"
+    timeout: 180000
+- runFlow: open-base-space.yaml
+- runFlow: open-new-terminal.yaml
+- extendedWaitUntil:
+    visible:
+      id: "terminal-input"
+    timeout: 300000
+- tapOn:
+    id: "terminal-input"
+- inputText: "cat rounded-box.txt"
+- pressKey: Enter
+# Hidden before the capture, so the frame is the full grid's rather than the keyboard's.
+- hideKeyboard
+- waitForAnimationToEnd:
+    timeout: 20000
+- takeScreenshot: rounded-corners
