@@ -64,10 +64,11 @@ fun spaceServerLauncher(
  * `JupyterServerLauncher.start` begins with `stop()` - see [SpaceServer]. base installs on first
  * use; any other Space had the image copied into it when it was created (`DiskSpaceRepository`),
  * and gets it again only if it has none, as a restore leaves it
- * ([SpaceImageInstaller.extractIfAbsent]). [watchScope] is where each server's exit is waited on, so it must
- * outlive every screen. Each start reads the Space's settings from [spaceRepository] - the same
- * record the home's Settings writes - so what was saved is what the next start honours - and its
- * default kernel from [kernelSpecsOnDisk], the catalogue a stopped Space's picker reads.
+ * ([SpaceImageInstaller.extractIfAbsent]). [watchScope] is where each server's exit is waited on and
+ * where a start's apk restore runs, so it must outlive every screen (ADR-0231). Each start reads the
+ * Space's settings from [spaceRepository] - the same record the home's Settings writes - so what was
+ * saved is what the next start honours - and its default kernel from [kernelSpecsOnDisk], the
+ * catalogue a stopped Space's picker reads.
  */
 fun spaceServers(
   context: Context,
@@ -80,7 +81,7 @@ fun spaceServers(
   return JupyterSpaceServers { id, reportRunning ->
     SpaceServer(
       space = spaceWithId(id),
-      installSpace = installOnStartOf(context, id),
+      installSpace = installOnStartOf(context, id, watchScope),
       launcher = spaceServerLauncher(
         context,
         settingsFor = { space -> spaceRepository.storedSettingsOf(space) },

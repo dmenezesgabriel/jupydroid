@@ -50,4 +50,10 @@ class ApkWorldTest {
 
     assertEquals(setOf("tree"), (installed - image).names)
   }
+
+  /** A record is a set on disk; the order a restore adds them in is this one, not a hash's. */
+  @Test
+  fun sortedNames_areInTheOrderARestoreAddsThem() {
+    assertEquals(listOf("git", "tree", "wget"), ApkWorld.parse("wget\ntree\ngit\n").sortedNames())
+  }
 }

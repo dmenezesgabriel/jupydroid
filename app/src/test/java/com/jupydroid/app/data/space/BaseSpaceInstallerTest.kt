@@ -240,7 +240,7 @@ class BaseSpaceInstallerTest {
 
   /** What the Space's own record says apk must re-add, read through the module's own question. */
   private suspend fun pendingPackages(baseDir: File): Set<String> {
-    val pending = ApkWorldRestore().pending(baseDir)
+    val pending = ApkWorldRecord().pending(baseDir)
     return pending.names
   }
 

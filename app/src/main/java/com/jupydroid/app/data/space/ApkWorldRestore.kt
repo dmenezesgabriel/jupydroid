@@ -1,82 +1,99 @@
 package com.jupydroid.app.data.space
 
-import com.jupydroid.app.data.disk.writeTextAtomically
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import java.io.File
 
 /**
- * The packages a Space's own `etc/apk/world` named that a newly extracted image's world does not:
- * exactly what the first start after an image replacement must re-add (ADR-0231).
+ * Re-adds the packages an image replacement recorded, one `apk add` per name, through the Space's
+ * own bounded shell.
  *
- * The record is taken **before** the image's tree is cleared and narrowed **after** the extract, by
- * [aroundImageReplace]. That order is what keeps a bump that dies - no disk, a force-stop - from
- * losing the user's packages: the retried start finds the pre-swap names in the Space's own state
- * and derives the delta against the image it finally extracts.
- *
- * ```
- * apkWorldRestore.aroundImageReplace(spaceDir) { clearImage(); extractor.extract(archive, spaceDir) }
- * ```
+ * The record is [ApkWorldRecord]'s; this class only acts on it, so a start and an image swap can
+ * be read apart. A name leaves the record only once apk exited 0, and everything else stays for
+ * the next start - an offline update restores what it can and retries the rest (ADR-0231).
  */
-internal class ApkWorldRestore(private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO) {
+internal class ApkWorldRestore(private val record: ApkWorldRecord = ApkWorldRecord()) {
   /**
-   * Runs [replaceImage] with the pending record taken before it and narrowed after it, and returns
-   * what [replaceImage] did. A replacement that throws leaves the pre-swap record in place.
+   * Re-adds every package the record names, one `apk add` per name.
+   *
+   * One command per name rather than one for all of them: `apk add a b c` resolves the whole
+   * request first, so a single name the new image's repositories no longer carry would install
+   * none of them and keep every name pending forever.
    */
-  suspend fun <T> aroundImageReplace(spaceDir: File, replaceImage: suspend () -> T): T {
-    withContext(ioDispatcher) { capture(spaceDir) }
-    val written = replaceImage()
-    withContext(ioDispatcher) { narrowToNewImage(spaceDir) }
-    return written
-  }
-
-  /** The names a completed replacement left for apk to re-add; empty when nothing is pending. */
-  suspend fun pending(spaceDir: File): ApkWorld = withContext(ioDispatcher) { readPending(spaceDir) }
-
-  /** Union, not replace: a bump that arrives before the last restore must keep its names too. */
-  private fun capture(spaceDir: File) {
-    val installed = readWorld(spaceDir) ?: return
-    val pending = readPending(spaceDir).names + installed.names
-    writePending(spaceDir, pending)
-  }
-
-  /** The new image's packages are the image's, so they leave the record; an empty one goes. */
-  private fun narrowToNewImage(spaceDir: File) {
-    val image = readWorld(spaceDir) ?: ApkWorld(emptySet())
-    val pending = readPending(spaceDir) - image
-    writePending(spaceDir, pending.names)
-  }
-
-  private fun readWorld(spaceDir: File): ApkWorld? {
-    val world = File(spaceDir, WORLD_PATH)
-    if (!world.isFile) return null
-    return ApkWorld.parse(world.readText())
-  }
-
-  private fun readPending(spaceDir: File): ApkWorld {
-    val record = File(spaceDir, PENDING_PATH)
-    if (!record.isFile) return ApkWorld(emptySet())
-    return ApkWorld.parse(record.readText())
-  }
-
-  private fun writePending(spaceDir: File, names: Set<String>) {
-    val record = File(spaceDir, PENDING_PATH)
-    if (names.isEmpty()) {
-      record.delete()
-      return
+  suspend fun restorePending(
+    spaceDir: File,
+    run: suspend (String) -> ProcessOutcome,
+    log: SpaceLifecycleLog = SpaceLifecycleLog.Silent,
+  ) {
+    val pending = record.pending(spaceDir)
+    val names = pending.sortedNames()
+    if (names.isEmpty()) return
+    val restored = names.filter { name -> restoreOne(spaceDir, name, run, log) }
+    if (restored.size == names.size) {
+      log.reached("apk restore finished", mapOf("packages" to restored.joinToString(",")))
     }
-    val parent = record.parentFile
-    parent?.mkdirs()
-    val sorted = names.sorted()
-    record.writeTextAtomically(sorted.joinToString("\n", postfix = "\n"))
   }
+
+  /**
+   * [restorePending] launched on [scope] instead of awaited: the first start after an image
+   * replacement must not wait on the network to bring the server up (ADR-0231).
+   *
+   * ```
+   * ApkWorldRestore().restorePendingInBackground(applicationScope, spaceDir, run = bounded run)
+   * ```
+   */
+  fun restorePendingInBackground(
+    scope: CoroutineScope,
+    spaceDir: File,
+    run: suspend (String) -> ProcessOutcome,
+    log: SpaceLifecycleLog = SpaceLifecycleLog.Silent,
+  ) {
+    scope.launch { restorePending(spaceDir, run, log) }
+  }
+
+  /**
+   * Whether apk added [name]; a success drops it from the record, a failure keeps that one name.
+   *
+   * A shell that cannot start at all is reported through [SpaceLifecycleLog.failed] and leaves
+   * the name pending: this runs on the application scope, where a thrown exception would end the
+   * app rather than a screen.
+   */
+  private suspend fun restoreOne(
+    spaceDir: File,
+    name: String,
+    run: suspend (String) -> ProcessOutcome,
+    log: SpaceLifecycleLog,
+  ): Boolean {
+    val attempted = runCatching { run(apkAddCommand(name)) }
+    val outcome = attempted.getOrNull()
+    if (outcome?.succeeded == true) {
+      record.remove(spaceDir, name)
+      return true
+    }
+    reportFailure(name, attempted, log)
+    return false
+  }
+
+  /** One line for a name that did not come back: why apk refused it, or why the shell never ran. */
+  private fun reportFailure(name: String, attempted: Result<ProcessOutcome>, log: SpaceLifecycleLog) {
+    attempted.fold(
+      onSuccess = { outcome -> log.reached("apk restore failed", failureFields(name, outcome)) },
+      onFailure = { cause -> log.failed("apk restore could not run $name", cause) },
+    )
+  }
+
+  /** apk's own words, tail first - the reason is at the end of a failed resolve. */
+  private fun failureFields(name: String, outcome: ProcessOutcome): Map<String, String> {
+    val code = outcome.exitCode
+    val text = outcome.output
+    return mapOf("package" to name, "exitCode" to "$code", "output" to text.takeLast(LOG_OUTPUT_TAIL))
+  }
+
+  /** The one package, as [ApkWorld] parsed it - its alphabet is what makes this safe to build. */
+  private fun apkAddCommand(name: String): String = "apk add --no-cache $name"
 
   private companion object {
-    /** apk's own record of what was asked for, shipped inside the image (apk-world(5)). */
-    const val WORLD_PATH = "etc/apk/world"
-
-    /** The Space's own record, under state an image replacement keeps (ADR-0231). */
-    const val PENDING_PATH = ".jupydroid/apk-restore-pending"
+    /** The failure log's share of apk's output - the tail is where apk puts the reason. */
+    const val LOG_OUTPUT_TAIL = 400
   }
 }

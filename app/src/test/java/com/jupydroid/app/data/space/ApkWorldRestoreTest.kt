@@ -1,7 +1,14 @@
+@file:OptIn(ExperimentalCoroutinesApi::class)
+
 package com.jupydroid.app.data.space
 
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -10,82 +17,114 @@ import java.io.File
 import java.io.IOException
 
 /**
- * The record an image replacement leaves: what the Space's own `etc/apk/world` named that the new
- * image's world does not. It is taken before the delete, so an extract that dies half way still
- * leaves the user's packages for the retried start (ADR-0231).
+ * What the first start after an image replacement does with the record [ApkWorldRecord] leaves:
+ * one `apk add` per name, a name leaving the record only once apk exited 0, and a failure kept for
+ * the next start (ADR-0231).
  */
 class ApkWorldRestoreTest {
   @get:Rule val tempFolder = TemporaryFolder()
 
-  private val restore = ApkWorldRestore()
+  private val record = ApkWorldRecord()
+  private val restore = ApkWorldRestore(record)
 
   @Test
-  fun aroundImageReplace_recordsThePackagesTheNewImageDoesNotCarry() = runTest {
-    val spaceDir = spaceWithWorld("busybox\ngit\ntree\n")
+  fun restorePending_addsEachRecordedPackageAndClearsTheRecord() = runTest {
+    val spaceDir = spaceWithPending("tree", "wget")
+    val ran = mutableListOf<String>()
 
-    restore.aroundImageReplace(spaceDir) { writeWorld(spaceDir, "busybox\ngit\n") }
+    restore.restorePending(spaceDir, run = { script ->
+      ran += script
+      ProcessOutcome(0, "")
+    })
 
-    assertEquals(setOf("tree"), pendingNames(spaceDir))
-  }
-
-  @Test
-  fun aroundImageReplace_recordsNothingWhenTheNewImageCarriesEverything() = runTest {
-    val spaceDir = spaceWithWorld("busybox\ngit\n")
-
-    restore.aroundImageReplace(spaceDir) { writeWorld(spaceDir, "busybox\ngit\n") }
-
+    assertEquals(listOf("apk add --no-cache tree", "apk add --no-cache wget"), ran)
     assertTrue(pendingNames(spaceDir).isEmpty())
   }
 
   @Test
-  fun aroundImageReplace_recordsNothingWhenTheSpaceHasNoWorld() = runTest {
+  fun restorePending_runsNothingWhenNoPackageIsPending() = runTest {
     val spaceDir = tempFolder.newFolder("base")
+    val ran = mutableListOf<String>()
 
-    restore.aroundImageReplace(spaceDir) { writeWorld(spaceDir, "busybox\n") }
+    restore.restorePending(spaceDir, run = { script ->
+      ran += script
+      ProcessOutcome(0, "")
+    })
 
-    assertTrue(pendingNames(spaceDir).isEmpty())
+    assertTrue(ran.isEmpty())
   }
 
-  /** A bump that arrives before the previous record was restored must not drop it. */
+  /** One name the repositories no longer carry must not keep the others from coming back. */
   @Test
-  fun aroundImageReplace_keepsWhatAnEarlierReplaceLeftPending() = runTest {
-    val spaceDir = spaceWithWorld("busybox\ntree\n")
-    restore.aroundImageReplace(spaceDir) { writeWorld(spaceDir, "busybox\n") }
-    appendUserPackage(spaceDir, "wget")
+  fun restorePending_keepsOnlyThePackageApkCouldNotAdd() = runTest {
+    val spaceDir = spaceWithPending("tree", "gone")
+    val log = RecordingSpaceLifecycleLog()
+    val refused = mapOf("apk add --no-cache gone" to ProcessOutcome(1, "ERROR: unable to select packages"))
 
-    restore.aroundImageReplace(spaceDir) { writeWorld(spaceDir, "busybox\n") }
+    restore.restorePending(spaceDir, run = { script -> refused[script] ?: ProcessOutcome(0, "") }, log = log)
 
-    assertEquals(setOf("tree", "wget"), pendingNames(spaceDir))
+    assertEquals(setOf("gone"), pendingNames(spaceDir))
+    val stages = log.stages
+    assertEquals("apk restore failed", stages.single())
+    val fields = log.fieldsOf("apk restore failed")
+    assertEquals("gone", fields["package"])
+    assertEquals("1", fields["exitCode"])
+    assertEquals("ERROR: unable to select packages", fields["output"])
   }
 
   @Test
-  fun aroundImageReplace_recordsTheOldWorldWhenTheExtractFails() = runTest {
-    val spaceDir = spaceWithWorld("busybox\ntree\n")
+  fun restorePending_keepsThePackageWhenItsShellCannotRun() = runTest {
+    val spaceDir = spaceWithPending("tree")
+    val log = RecordingSpaceLifecycleLog()
 
-    val failed = replaceDoesNotFinish(spaceDir)
-
-    assertTrue(failed)
-    assertEquals(setOf("busybox", "tree"), pendingNames(spaceDir))
-  }
-
-  @Test
-  fun aroundImageReplace_derivesTheDeltaAfterAFailedExtractRanAgain() = runTest {
-    val spaceDir = spaceWithWorld("busybox\ntree\n")
-    replaceDoesNotFinish(spaceDir)
-
-    restore.aroundImageReplace(spaceDir) { writeWorld(spaceDir, "busybox\n") }
+    restore.restorePending(spaceDir, run = { throw IOException("proot is not on this device") }, log = log)
 
     assertEquals(setOf("tree"), pendingNames(spaceDir))
+    assertEquals(listOf("apk restore could not run tree"), log.failures)
+  }
+
+  @Test
+  fun restorePending_reportsThePackagesItAdded() = runTest {
+    val spaceDir = spaceWithPending("tree")
+    val log = RecordingSpaceLifecycleLog()
+
+    restore.restorePending(spaceDir, run = { ProcessOutcome(0, "") }, log = log)
+
+    val stages = log.stages
+    assertEquals("apk restore finished", stages.single())
+    val fields = log.fieldsOf("apk restore finished")
+    assertEquals("tree", fields["packages"])
+  }
+
+  @Test
+  fun restorePendingInBackground_leavesTheCallerFreeUntilThePackagesAreBack() = runTest {
+    val spaceDir = spaceWithPending("tree")
+    val backgroundRestore = ApkWorldRestore(ApkWorldRecord(StandardTestDispatcher(testScheduler)))
+    val scope = CoroutineScope(StandardTestDispatcher(testScheduler))
+    var added = false
+
+    backgroundRestore.restorePendingInBackground(scope, spaceDir, run = {
+      added = true
+      ProcessOutcome(0, "")
+    })
+
+    assertFalse("the start waited for the install", added)
+    advanceUntilIdle()
+    assertTrue(added)
+    assertTrue(pendingNames(spaceDir).isEmpty())
   }
 
   private suspend fun pendingNames(spaceDir: File): Set<String> {
-    val pending = restore.pending(spaceDir)
+    val pending = record.pending(spaceDir)
     return pending.names
   }
 
-  /** An extract that dies after the record is taken; the test only needs it not to complete. */
-  private suspend fun replaceDoesNotFinish(spaceDir: File): Boolean =
-    runCatching { restore.aroundImageReplace(spaceDir) { throw IOException("no space left") } }.isFailure
+  /** The record a completed image replacement leaves, produced the way the installer produces it. */
+  private suspend fun spaceWithPending(vararg names: String): File {
+    val spaceDir = spaceWithWorld((listOf("busybox") + names).joinToString("\n", postfix = "\n"))
+    record.aroundImageReplace(spaceDir) { writeWorld(spaceDir, "busybox\n") }
+    return spaceDir
+  }
 
   private fun spaceWithWorld(world: String): File {
     val spaceDir = tempFolder.newFolder("base-${System.nanoTime()}")
@@ -98,10 +137,5 @@ class ApkWorldRestoreTest {
     val parent = file.parentFile
     parent?.mkdirs()
     file.writeText(world)
-  }
-
-  /** What `apk add tree` does to the record the next bump reads. */
-  private fun appendUserPackage(spaceDir: File, name: String) {
-    File(spaceDir, "etc/apk/world").appendText("$name\n")
   }
 }

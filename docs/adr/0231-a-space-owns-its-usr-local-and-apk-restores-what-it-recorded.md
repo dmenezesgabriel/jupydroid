@@ -82,14 +82,20 @@ and extracted again, so `tornado-6.5.7.dist-info` still goes.
 Before the delete, the installer copies `etc/apk/world` into the Space's own state. After the extract
 it writes the delta - the names in the old world the new image's world does not carry - as a pending
 record under `.jupydroid/`. The first start reads that record and runs `apk add --no-cache` for those
-names through the Space's own bounded shell (`SpaceShell`, already what a stopped Space's Settings
-runs a script through), then marks it done. A failed restore stays pending and is retried on the next
-start rather than reported as success; the Harnesses and Shells rows read the executable's own
-presence, so a Space whose packages are not back says so instead of claiming an install.
+names through the Space's own bounded shell (`boundedShellOutcome`, the bounded run the start already
+gives a pip install), then marks a name done. It is **launched on the application scope, never
+awaited on the server's path**: an offline start must still bring the Space up, and a network that
+takes minutes to fail must not hold the server for the length of the bound. The adds are **one
+command per name**, because `apk add a b c` resolves the whole request first - a single name the
+repositories no longer carry would install none of them and hold every name pending forever, where a
+per-name add makes each success durable and leaves only the impossible name pending. A failed restore
+stays pending and is retried on the next start rather than reported as success; the Harnesses and
+Shells rows read the executable's own presence, so a Space whose packages are not back says so
+instead of claiming an install.
 
 The names are re-added without the pins the user may have typed: the new image's repositories hold
-their own versions, and a pin the repository no longer carries is a failure the next start reports
-rather than a file we leave lying next to a newer one.
+their own versions, and a pin the repository no longer carries would be a failure the next start
+reports rather than a file we leave lying next to a newer one.
 
 pip needs nothing new: every route the Space teaches installs into a base that survives the swap -
 bare `pip install` into `pkgs/` (`PYTHONUSERBASE`), `jupydroid-env pip` into `/pkgs-gnu`
@@ -105,7 +111,8 @@ image's own `usr/lib/python3.12/site-packages` is not one of those routes; it ta
   user beyond having a network.
 - An offline update keeps `/usr/local` immediately and re-adds the apk packages when the network
   returns. Until then a Chat that needs a restored runtime shows its absence in the Harnesses row; it
-  is not reported as installed.
+  is not reported as installed. The try runs beside the server rather than before it, so an update on
+  a network that hangs costs the Space no start time.
 - A user's `apk add`ed package is restored at the new image's repository version. A file they edited
   under `/etc` is not carried: it is the image's, and the image's version is what the update is for.
 - A program built against the old image's libc stays in `usr/local`. Across an Alpine major bump it

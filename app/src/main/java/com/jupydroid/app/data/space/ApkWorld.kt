@@ -13,6 +13,9 @@ internal data class ApkWorld(val names: Set<String>) {
   /** What this world names that [other] does not; two pins of one package are the same package. */
   operator fun minus(other: ApkWorld): ApkWorld = ApkWorld(names - other.names)
 
+  /** The names in the order a restore adds them, so two starts ask apk for the same list. */
+  fun sortedNames(): List<String> = names.sorted()
+
   companion object {
     /** The names [text] records, without pins, tags, conflicts, comments or blank lines. */
     fun parse(text: String): ApkWorld {

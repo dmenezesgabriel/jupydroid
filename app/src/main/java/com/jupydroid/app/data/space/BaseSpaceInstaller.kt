@@ -41,7 +41,7 @@ class BaseSpaceInstaller internal constructor(
   private val bundledVersion: Int = BUNDLED_ROOTFS_VERSION,
   private val extractor: TarZstdExtractor = TarZstdExtractor(),
   private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
-  private val apkWorldRestore: ApkWorldRestore = ApkWorldRestore(ioDispatcher),
+  private val apkWorldRecord: ApkWorldRecord = ApkWorldRecord(ioDispatcher),
 ) {
   suspend fun installIfNeeded(): InstalledSpace {
     val alreadyInstalled = isInstalled()
@@ -102,10 +102,10 @@ class BaseSpaceInstaller internal constructor(
    * (`winlator@fb66541 app/src/main/java/com/winlator/xenvironment/RootFSInstaller.java`,
    * `clearRootDir`, `clearOptDir`).
    *
-   * Around the clear and the extract, [ApkWorldRestore] records the packages the user added
+   * Around the clear and the extract, [ApkWorldRecord] records the packages the user added
    * through apk before the old world goes, then narrows them against the new image's world.
    */
-  private suspend fun replaceImage(): Int = apkWorldRestore.aroundImageReplace(baseDir) {
+  private suspend fun replaceImage(): Int = apkWorldRecord.aroundImageReplace(baseDir) {
     withContext(ioDispatcher) { clearImage() }
     extractor.extract(archive, baseDir)
   }

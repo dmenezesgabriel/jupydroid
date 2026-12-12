@@ -14,7 +14,7 @@ package the user added with `apk` is back, all with no action from the user beyo
 |---|---|
 | Loading | The first start after an update runs the apk restore as a background step; its progress is readable where the installs are listed (`SpaceSettingsDialog`'s Harnesses and Shells sections) and never blocks the server from starting |
 | Empty (with actionable CTA) | A harness whose files survived but whose runtime is not back yet reads as absent in its section, whose existing Install action is the recovery once the network returns |
-| Error (cause + recovery / retry) | A restore that failed (offline, a pin the repository no longer carries) leaves the pending record in place, says so in the Space's log, and retries on the next start; the section shows the executable's real presence |
+| Error (cause + recovery / retry) | A restore that failed (offline, a name the repository no longer carries) leaves that name's pending record in place, says so in the Space's log, and retries on the next start; the section shows the executable's real presence |
 | Success | After the update and the restore, `command -v opencode` and `command -v claude-agent-acp` answer, and the Chat's persona check passes with no reinstall |
 | Persisted after kill & relaunch | The pending record and the restored packages survive a force-stop; a restart does not re-add a package the record already marked done |
 | Layouts & accessibility | Nothing new on screen beyond the existing section rows; the status line uses the existing label style, TalkBack reads it as text, no new target |
@@ -26,10 +26,11 @@ On the arm64 tablet (`SM-X216B`), because a Chat runs an agent and a cell runs a
 
 1. Install a build whose base stamp is older than the bundled version (today: any release at stamp
    30), open its Space, and from Space Settings install both Chat harnesses; also `apk add` a small
-   package (for example `tree`) in the Space's terminal and record `tree --version`.
+   package the image does not ship (`jq` - not `tree`, whose busybox applet the image already
+   carries at `usr/bin/tree`) in the Space's terminal and record `jq --version`.
 2. Install the new APK over it (`adb install -r`), launch, and let the Space start.
 3. Without touching Space Settings or the terminal, read `opencode --version` in the Space's terminal,
-   `command -v claude-agent-acp` and `tree --version`, then open Chat and ask it to count to 40; the
+   `command -v claude-agent-acp` and `jq --version`, then open Chat and ask it to count to 40; the
    answer lands in the Chat and the persona check does not report an uninstalled harness.
 4. Kill and relaunch: the same three answers, and nothing is re-added a second time.
 
@@ -136,13 +137,13 @@ ADR-0231 carries the decision and the measurements.
 | Layer | Files |
 |---|---|
 | `domain/model` | nothing new: the delta is a list of package names, held by the installer |
-| `domain/port` | `SpaceShell` (already exists), `ProcessExits` for the bounded run's outcome |
-| `data/<mechanism>` | `BaseSpaceInstaller.kt` (keep `usr/local`, record the world, write the pending delta), a new `ApkWorldRestore` beside it |
+| `domain/port` | nothing new: `ProcessOutcome` already carries a bounded run's status and output |
+| `data/<mechanism>` | `BaseSpaceInstaller.kt` (keep `usr/local`, record the world, write the pending delta), `ApkWorldRecord` (the record and the swap's bookkeeping) and `ApkWorldRestore` (one `apk add` per name) beside it |
 | `data/fake` | none new; `FakeSpaceShell` already exists |
 | `ui/<screen>` | `SpaceSettingsDialog`'s Harnesses and Shells sections already read the probe; only if the restore needs a line of its own |
-| `di/AppContainer` | `AndroidSpaceStartInstall.installOnStartOf` gains the restore call |
-| unit tests | `BaseSpaceInstallerTest`, `ApkWorldRestoreTest`, `scripts/check_rootfs_payload_test.py` |
-| instrumented tests | `ChatHarnessInstallProbeDeviceTest` extended for the post-swap state |
+| `di/AppContainer` | `AndroidSpaceStartInstall.installOnStartOf` gains the restore call, on the server's watch scope |
+| unit tests | `BaseSpaceInstallerTest`, `ApkWorldRecordTest`, `ApkWorldRestoreTest`, `scripts/check_rootfs_payload_test.py` |
+| instrumented tests | `ApkWorldRestoreDeviceTest` (the restore through the real shell), `ChatHarnessInstallProbeDeviceTest` extended for the post-swap state |
 | `.maestro/` flow + `scripts/` driver | `.maestro/update-keeps-what-was-installed-*.yaml`, `scripts/update-keeps-what-was-installed-driver.sh` |
 
 ## Tasks
@@ -154,8 +155,10 @@ ADR-0231 carries the decision and the measurements.
       refuses any file or link under it, red first in `check_rootfs_payload_test.py`.
 - [x] T3 — the installer records `etc/apk/world` before the delete and writes the delta against the new
       image's world as a pending record under `.jupydroid/`; unit tests cover the delta and the record.
-- [ ] T4 — the first start after a swap runs the restore through the bounded shell, marks it done, and
-      retries a failure; `ApkWorldRestoreTest` with `FakeSpaceShell`.
+- [x] T4 — the first start after a swap launches the restore on the application scope, never on the
+      server's path, runs one `apk add` per recorded name through the bounded shell, prunes a name
+      only once apk exited 0, and retries the rest; `ApkWorldRestoreTest` on a fake run, and
+      `ApkWorldRestoreDeviceTest` re-adding a package through the real shell.
 - [ ] T5 — the post-update state is visible and truthful: the Harnesses and Shells rows read the probe,
       and a failed restore is not reported as installed.
 - [ ] T6 — the demo driver and the Maestro flows, with the bump produced by the driver itself.
