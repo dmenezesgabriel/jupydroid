@@ -153,11 +153,11 @@ absent. That is stated in the ADR and in a comment at the deferred call.
 
 One TDD unit each (red → green → refactor), one conventional commit each.
 
-- [ ] T1 — `scripts/read_boot_order.py` and its tests: the first answered `api/status`, the persona
+- [x] T1 — `scripts/read_boot_order.py` and its tests: the first answered `api/status`, the persona
   manager's registration and its import line, with the verdict and the exit code. Host-only.
-- [ ] T2 — the baseline on the tablet: five warm pairs, the server log's per-package import lines,
+- [x] T2 — the baseline on the tablet: five warm pairs, the server log's per-package import lines,
   `read_boot_order.py` red on the pre-patch log, and the `-X importtime` breakdown re-read.
-- [ ] T3 — the probe, red against an image built from the parent Dockerfile, then the patch behind
+- [x] T3 — the probe, red against an image built from the parent Dockerfile, then the patch behind
   it and the Dockerfile wiring; probe green in the image build, and `BUNDLED_ROOTFS_VERSION` 30 → 31.
 - [ ] T4 — the ADR: the substitution, its measurement, the declined one-place deferral and the
   config-ordering proof, the chat replay and the window's surface.
