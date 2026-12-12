@@ -2757,8 +2757,31 @@ first read lands; and `getPackageInfo` is called twice in one function (`:148`, 
 size walk per listed Space when it first draws
 (`.../ui/spaces/SpacesViewModel.kt:211`, `weighUnread` at `:226-231`), a background read of every
 file in a Space (JD-118 read 41,902 of them in base). No startup profile ships: no
-`baseline-prof.txt` is tracked and `androidx.profileinstaller` is not a dependency. The repair is one
+`baseline-prof.txt` is tracked and `androidx.profileinstaller` is not a dependency. The repair is
+one
 store behind the five facades, the container's disk work off the frame path, and a startup profile.
+
+**Repaired.** The five settings reads became one `DiskSettingsStore` read on first collection
+([ADR-0236](adr/0236-a-settings-file-is-read-on-first-collection-not-when-its-store-is-built.md)); the
+container's own disk work left the frame thread
+([ADR-0234](adr/0234-a-launchs-disk-work-leaves-the-frame-path.md)); and the release ships a profile
+captured from these journeys - `assets/dexopt/baseline.prof` grown from the libraries' 9,208 B to
+**12,975 B**, **6,334** of its rules the app's own and `MainActivity` among them, compiled to
+`status=speed-profile` in ART's store on the tablet
+([ADR-0235](adr/0235-a-release-ships-the-profile-of-the-journeys-it-is-judged-on.md)). Measured on
+`SM-X216B`, the release built from `014158431` against this one, with
+`scripts/footprint-cold-path-driver.sh` (five launches a side) and
+`scripts/footprint-notebook-driver.sh` (three cycles a side): the cold-launch median
+**290 → 286 ms** (601, 354, 290, 287, 274 against 408, 368, 286, 243, 254 - the first launch of each
+set the slowest both times), the run frame **23.33 % → 15.62 %** janky (29 → 34 frames, p50 19 →
+13 ms, p90 48 → 31, p99 77 → 65, 740 → 590 ms of CPU), scroll **2.36 % → 0.94 %** and open
+**3.44 % → 2.86 %**, while the image-cell edit **19.05 % → 23.81 %** and the text-cell edit
+**28.57 % → 31.82 %** are the readings the item did not move: each edit's window is 21-22 frames, so
+one frame is 4.5 points. A debuggable build's three cold launches logged **12** disk-read violations
+each, and every one of the 36 is `Context.getFilesDir`'s `ensurePrivateDirExists` stat below the
+app, none an app-requested read. A kill and relaunch kept the theme, the Recents section, the
+terminal's font size and the autoclosing-brackets setting, all four read back off
+`files/*-settings.json`.
 
 ### GAP-242 — A first install unpacks two archives one writer at a time
 
