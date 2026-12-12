@@ -35,12 +35,13 @@ data class InstalledSpace(
  * ).installIfNeeded()
  * ```
  */
-class BaseSpaceInstaller(
+class BaseSpaceInstaller internal constructor(
   private val archive: ArchiveSource,
   private val baseDir: File,
   private val bundledVersion: Int = BUNDLED_ROOTFS_VERSION,
   private val extractor: TarZstdExtractor = TarZstdExtractor(),
   private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+  private val apkWorldRestore: ApkWorldRestore = ApkWorldRestore(ioDispatcher),
 ) {
   suspend fun installIfNeeded(): InstalledSpace {
     val alreadyInstalled = isInstalled()
@@ -100,10 +101,13 @@ class BaseSpaceInstaller(
    * ADR-0231). Winlator clears its rootfs but `home` and the user's `opt` the same way
    * (`winlator@fb66541 app/src/main/java/com/winlator/xenvironment/RootFSInstaller.java`,
    * `clearRootDir`, `clearOptDir`).
+   *
+   * Around the clear and the extract, [ApkWorldRestore] records the packages the user added
+   * through apk before the old world goes, then narrows them against the new image's world.
    */
-  private suspend fun replaceImage(): Int {
+  private suspend fun replaceImage(): Int = apkWorldRestore.aroundImageReplace(baseDir) {
     withContext(ioDispatcher) { clearImage() }
-    return extractor.extract(archive, baseDir)
+    extractor.extract(archive, baseDir)
   }
 
   /** Every top-level entry but the Space's own, and inside `usr` every entry but `local`. */

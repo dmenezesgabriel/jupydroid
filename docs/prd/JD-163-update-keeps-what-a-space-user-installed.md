@@ -152,7 +152,7 @@ ADR-0231 carries the decision and the measurements.
       still drops the old image's `tornado-6.5.7.dist-info`.
 - [x] T2 — the image cannot ship into `usr/local`: a sixth class in `scripts/check_rootfs_payload.py`
       refuses any file or link under it, red first in `check_rootfs_payload_test.py`.
-- [ ] T3 — the installer records `etc/apk/world` before the delete and writes the delta against the new
+- [x] T3 — the installer records `etc/apk/world` before the delete and writes the delta against the new
       image's world as a pending record under `.jupydroid/`; unit tests cover the delta and the record.
 - [ ] T4 — the first start after a swap runs the restore through the bounded shell, marks it done, and
       retries a failure; `ApkWorldRestoreTest` with `FakeSpaceShell`.
