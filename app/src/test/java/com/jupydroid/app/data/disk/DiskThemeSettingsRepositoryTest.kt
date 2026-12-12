@@ -6,6 +6,7 @@ import com.jupydroid.app.domain.port.ThemeSettingsRepository
 import com.jupydroid.app.domain.port.ThemeSettingsRepositoryContract
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -23,11 +24,31 @@ class DiskThemeSettingsRepositoryTest : ThemeSettingsRepositoryContract() {
 
   private fun openStore() = DiskThemeSettingsRepository(stateDir)
 
+  /**
+   * The file is read when something first collects the setting, not when the store is built: the
+   * container builds all five settings stores on the thread that draws a launch's first frame, and
+   * no settings file has business being read there (GAP-241).
+   */
+  @Test
+  fun theStoredThemeIsReadOnFirstCollectionNotAtConstruction() = runTest {
+    stateDir.mkdirs()
+    val file = File(stateDir, THEME_SETTINGS_FILE_NAME)
+    file.writeText(storedJson(ThemeOverride.DARK))
+    val store = openStore()
+    file.writeText(storedJson(ThemeOverride.LIGHT))
+
+    val stored = store.observeSettings().first()
+
+    assertEquals(ThemeOverride.LIGHT, stored.override)
+  }
+
+  private fun storedJson(override: ThemeOverride): String =
+    Json.encodeToString(ThemeSettings.serializer(), ThemeSettings(override))
+
   /** A theme a user chose is still chosen after the process dies. */
   @Test
   fun survivesTheNextLaunch() = runTest {
     openStore().update(ThemeSettings(override = ThemeOverride.DARK))
-
     val reopened = openStore().observeSettings().first()
 
     assertEquals(ThemeOverride.DARK, reopened.override)
