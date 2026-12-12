@@ -1,0 +1,85 @@
+appId: com.jupydroid.app
+---
+# The fourth flow scripts/update-keeps-what-was-installed-driver.sh runs, after the restore the
+# start recorded has finished: the three answers are written again from the Space's own terminal,
+# and the Chat is asked to count to 40 - opencode's persona starting at all is the harness's own
+# requirement check passing, and the answer is what a harness whose files and runtime survived
+# prints (ADR-0231).
+#
+# The terminal is a Canvas, so its answers are files the driver reads (cross-cutting.md §8.6); the
+# Chat's messages are composed, so the count is asserted here.
+#
+# TABLET ONLY (SM-X216B): a real proot shell and a running Space's server, which only arm64 ships.
+- launchApp:
+    stopApp: false
+- runFlow: open-terminal-if-needed.yaml
+- extendedWaitUntil:
+    visible:
+      id: "terminal-input"
+    timeout: 300000
+- waitForAnimationToEnd:
+    timeout: 20000
+- tapOn:
+    id: "terminal-input"
+- inputText: "opencode --version > after-update-opencode.txt"
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 20000
+- inputText: "command -v claude-agent-acp > after-update-claude.txt"
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 20000
+- inputText: "jq --version > after-update-jq.txt"
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 20000
+- takeScreenshot: 01-three-answers-after-the-update
+
+# No reinstall, no Settings: the Chat beside the terminal, the agent picked, and the answer.
+# The workspace's rail carries a Chat entry at every width, so the panel is reachable with the
+# keyboard down; the keyboard is the UI that would otherwise cover the reach.
+- hideKeyboard
+- tapOn: "Chat"
+# Either the panel has no chat open (a fresh workspace) or it lists the chats the Space already
+# holds; both draw a "New chat" button, so the demo does not depend on which one is on screen.
+- extendedWaitUntil:
+    visible: "New chat"
+    timeout: 30000
+- tapOn: "New chat"
+- extendedWaitUntil:
+    visible: "Ask the agent"
+    timeout: 30000
+# Both harnesses are installed, so the server lists two personas and a new chat guesses none
+# (`.maestro/agent-pick-asked.yaml`). OpenCode is the one the three answers above just proved.
+- extendedWaitUntil:
+    visible: "Choose agent"
+    timeout: 60000
+- tapOn: "Choose agent"
+- extendedWaitUntil:
+    visible: "OpenCode"
+    timeout: 10000
+- assertVisible: "Claude"
+- tapOn: "OpenCode"
+- extendedWaitUntil:
+    notVisible: "Choose agent"
+    timeout: 10000
+# The chip names the model the Space's opencode config sets, and only once its session is up: the
+# persona requirement its module runs at import (`shutil.which`, then `--version` through the
+# Space's shell) has passed. The driver writes that model line beside the credential - the
+# operator's own provider choice, not this item's subject.
+- extendedWaitUntil:
+    visible: "OpenRouter/Nemotron 3\\.5 Lightning.*"
+    timeout: 300000
+- takeScreenshot: 02-the-persona-started
+- tapOn: "Ask the agent"
+- inputText: "Count from 1 to 40, one number per line, and nothing else."
+- hideKeyboard
+- tapOn: "Send"
+- extendedWaitUntil:
+    visible: "1\\s+2\\s+3.*"
+    timeout: 300000
+- takeScreenshot: 03-the-answer-grows
+- extendedWaitUntil:
+    visible: "1\\s+2\\s+3.*\\b40\\s*"
+    timeout: 120000
+- takeScreenshot: 04-the-answer-whole

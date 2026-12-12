@@ -140,8 +140,11 @@ ADR-0231 carries the decision and the measurements.
   bounded, through `boundedShellOutcome`.
 - **How the demo produces the bump reproducibly.** The demo needs a build whose `BUNDLED_ROOTFS_VERSION`
   is newer than the installed one, with the payload unchanged (the rule changes no shipped byte). The
-  driver bumps the constant in a copy of the tree, builds, installs, and restores the file, so the
-  result is one command.
+  driver builds the tree first, edits the constant in place, builds again, and puts the file back from a
+  trap - so the result is one command and the tree ends where it started. A copy of the tree was
+  rejected: a fresh worktree has no staged rootfs payload (it is gitignored) and pays a cold build,
+  where the in-place edit rebuilds one file and the stamp transition on the device proves the second
+  artifact really carried it.
 
 ## Surface
 
@@ -174,7 +177,7 @@ ADR-0231 carries the decision and the measurements.
       interpreter did not reads as absent (the shell's own `126`/`127` for a failed `execve`), so
       Install is its recovery, and the sections draw one line naming the packages the update still
       owes, read out of the Space's own `.jupydroid/apk-restore-pending` when they are not empty.
-- [ ] T6 — the demo driver and the Maestro flows, with the bump produced by the driver itself.
+- [x] T6 — the demo driver and the Maestro flows, with the bump produced by the driver itself.
 
 ## Out of scope
 
