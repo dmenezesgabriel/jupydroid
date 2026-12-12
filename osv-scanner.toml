@@ -3,14 +3,27 @@
 # suppression, so a stale one expires instead of hiding the next advisory.
 
 # glob 7.2.3 is commitizen 4.3.2's, and commitizen is the commit-message writer: nothing that ships
-# imports it. The advisory needs an absolute `ignore` pattern composed against a `root` path
-# containing braces, and commitizen's only glob call is `glob.sync(pattern, {cwd, maxDepth: 1})`
-# with neither option, so the vulnerable path is unreachable here. The override cannot be installed
-# today: the fixed glob 14.0.6 is 23 days old, but it requires minimatch ^11.0.5 and the only
-# unaffected 11.x is 11.0.10, younger than the 7-day rule in `.npmrc` until 2026-12-07.
-# Re-check 2026-12-07: add an npm override of glob 14.0.6, run `npm install` (minimatch then
-# resolves to 11.0.10), re-run the scanner, and delete this entry.
+# imports it. The advisory (GHSA-c6wh-w8c3-cv3g, CVE-2026-144291) is about `glob`'s `ignore` option
+# composing an absolute pattern from a `root`/`cwd` containing braces, and the code it names
+# (`src/ignore.ts`, the `root` option, the `Ignore` class) exists only in glob's 9+ rewrite: 7.2.3 has
+# no `root` option and no `Ignore` class at all. commitizen's only call is
+# `glob.sync(pattern, {cwd, maxDepth: 1})`, passing neither option, so the vulnerable path is
+# unreachable here.
+#
+# Moving commitizen's glob to a patched release was measured and cannot work: commitizen 4.3.2's
+# `configLoader/findup.js` does `_interopRequireDefault(require("glob")).default.sync(...)`, and
+# glob 14.0.6 and 15.0.0 - the first patched releases - are TypeScript commonjs builds that set
+# `__esModule` with no default export, so `npm run commit` dies at startup with
+# `TypeError: Cannot read properties of undefined (reading 'sync')` (findup.js:315). The commitizen
+# releases that do run on a patched glob are blocked by the other two rules that govern a bump:
+# 5.0.2 and 6.x require Node ^22.23.5 || ^24.22.3 || >=26.13.1 while CI and this host run 24.18.0
+# (`engine-strict=true`), 5.1.0 is under `.npmrc`'s 7-day rule until 2026-12-12T17:32Z, and
+# `@commitlint/cz-commitlint` peer-depends on `commitizen: ^4.0.3`.
+#
+# Re-check 2026-12-26: move the Node pin (`.github/workflows/ci.yml`, `package.json` engines) to
+# >=24.22.3 and commitizen to a glob-free release (5.1.0 or later), run `npm install`, confirm
+# `npm ls glob` is empty, re-run the scanner, and delete this entry.
 [[IgnoredVulns]]
 id = "GHSA-c6wh-w8c3-cv3g"
-ignoreUntil = 2026-12-12
-reason = "glob is commitizen's commit-message writer path only; the vulnerable `ignore`/`root` combination is never passed, and its fixed tree needs minimatch 11.0.10, which passes .npmrc's 7-day rule on 2026-12-07."
+ignoreUntil = 2026-12-26
+reason = "glob 7.2.3 is commitizen's commit-message writer only and predates the `ignore`/`root` code the advisory names; a patched glob breaks commitizen 4.3.2's loader, and the commitizen that runs on one needs Node >=24.22.3, which this tree's 24.18.0 pin refuses."
