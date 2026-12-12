@@ -186,6 +186,31 @@ class VerdictTest(unittest.TestCase):
         self.assertIn("ok:", text)
         self.assertIn(f"{len(CLEAN)} regular files", text)
 
+    def test_the_empty_local_hierarchy_the_image_carries_is_accepted(self) -> None:
+        members = (
+            Entry("usr/local", directory=True),
+            Entry("usr/local/bin", directory=True),
+            Entry("usr/local/lib", directory=True),
+            Entry("usr/local/share", directory=True),
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            reading = read_payload(write_payload(pathlib.Path(tmp), members))
+        self.assertEqual((), reading.problems)
+
+    def test_a_file_under_usr_local_is_refused_naming_it(self) -> None:
+        members = (Entry("usr/local/bin/opencode", b"the harness"),)
+        with tempfile.TemporaryDirectory() as tmp:
+            problems = read_payload(write_payload(pathlib.Path(tmp), members)).problems
+        self.assertEqual(1, len(problems))
+        self.assertIn("usr/local/bin/opencode", problems[0])
+
+    def test_a_link_under_usr_local_is_refused_naming_it(self) -> None:
+        members = (Entry("usr/local/bin/npm", link="/usr/lib/node_modules/npm/bin/npm-cli.js"),)
+        with tempfile.TemporaryDirectory() as tmp:
+            problems = read_payload(write_payload(pathlib.Path(tmp), members)).problems
+        self.assertEqual(1, len(problems))
+        self.assertIn("usr/local/bin/npm", problems[0])
+
 
 class ContainmentTest(unittest.TestCase):
     """The members `ArchiveContainment` refuses, read off the blobs in the order a Space installs them."""

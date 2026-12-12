@@ -13,6 +13,10 @@ Space it is extracted into is refused by the extractor itself (`ArchiveContainme
 a payload carrying one would fail the install. The blobs are read in the order a Space installs
 them, as one tree, so a link in the image is what the overlay's members are read against.
 
+The sixth is a member of `usr/local` that is not a directory. That hierarchy is the Space's: it
+survives an image replacement, so an image file there would replace what the user installed
+(ADR-0231). The four empty directories `docker export` writes are accepted.
+
 **A gate, not a measurement**: it exits 1 naming each member and its class, and 0 when the blob
 carries none of them. Its subject is the *shipped* `.tzst`, the one `tools/rootfs/build.sh` and
 `build-gnu.sh` export and `.github/workflows/release.yml` builds the APK around.
@@ -47,6 +51,13 @@ SYMBOL_TABLE_SECTIONS = frozenset({".symtab", ".strtab"})
 
 #: How many links one member may be resolved through before the chain reads as a loop.
 MAX_LINK_HOPS = 40
+
+#: The one directory the shipped image never writes a file into. A Space keeps it across an image
+#: replacement, so an image file there would shadow what the user installed (ADR-0231).
+LOCAL_HIERARCHY = "usr/local"
+
+#: What a clean report says, one line, so a passing run reads the same every time.
+NOTHING_REFUSED = "ok: no debug symbols, source maps, vendored sources, unstripped ELF or file in usr/local"
 
 
 @dataclasses.dataclass(frozen=True)
@@ -140,6 +151,27 @@ def _elf_problem(path: pathlib.Path, name: str, payload: IO[bytes]) -> str | Non
     return _un_stripped_problem(path, name, sections)
 
 
+def _local_hierarchy_problem(path: pathlib.Path, member: tarfile.TarInfo) -> str | None:
+    """The problem a non-directory member of `usr/local` is, or `None` for a directory or elsewhere.
+
+    The image carries the four empty directories and nothing else, because the Space keeps that
+    hierarchy across a bump and an image file would replace what the user installed there.
+
+    ```
+    _local_hierarchy_problem(path, tarfile.TarInfo("usr/local/bin/opencode"))
+    ```
+    """
+    if member.isdir():
+        return None
+    name = member_path(member.name)
+    if name != LOCAL_HIERARCHY and not name.startswith(f"{LOCAL_HIERARCHY}/"):
+        return None
+    return (
+        f"{path}: {name} is inside {LOCAL_HIERARCHY}; expected an image carrying no file there, because a "
+        "Space keeps that directory across an image replacement (ADR-0231)"
+    )
+
+
 def read_payload(path: pathlib.Path) -> PayloadReading:
     """Every way the payload at [path] still carries material a Space never loads.
 
@@ -151,9 +183,14 @@ def read_payload(path: pathlib.Path) -> PayloadReading:
     problems: list[str] = []
     with open_rootfs(path) as archive:
         for member in archive:
+            if member.isfile():
+                files += 1
+            local = _local_hierarchy_problem(path, member)
+            if local is not None:
+                problems.append(local)
+                continue
             if not member.isfile():
                 continue
-            files += 1
             name = member_path(member.name)
             reason = drop_reason(name)
             if reason:
@@ -173,7 +210,7 @@ def report_text(reading: PayloadReading) -> str:
     rows = [
         f"rootfs: {reading.path}",
         f"files: {reading.files} regular files",
-        *(reading.problems or ["ok: no debug symbols, source maps, vendored sources or unstripped ELF"]),
+        *(reading.problems or [NOTHING_REFUSED]),
     ]
     return "\n".join(rows)
 

@@ -150,7 +150,7 @@ ADR-0231 carries the decision and the measurements.
 - [x] T1 — the installer keeps `usr/local` inside `usr`, red first: a version bump keeps
       `usr/local/bin/opencode` and `usr/local/lib/node_modules/...`, replaces a stale image file, and
       still drops the old image's `tornado-6.5.7.dist-info`.
-- [ ] T2 — the image cannot ship into `usr/local`: a sixth class in `scripts/check_rootfs_payload.py`
+- [x] T2 — the image cannot ship into `usr/local`: a sixth class in `scripts/check_rootfs_payload.py`
       refuses any file or link under it, red first in `check_rootfs_payload_test.py`.
 - [ ] T3 — the installer records `etc/apk/world` before the delete and writes the delta against the new
       image's world as a pending record under `.jupydroid/`; unit tests cover the delta and the record.
