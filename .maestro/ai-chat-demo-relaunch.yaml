@@ -11,6 +11,14 @@ appId: com.jupydroid.app
     timeout: 5000
 - runFlow: open-base-space.yaml
 - tapOn: "Chat"
+# A relaunched app opens the chats the Space kept, not one of them: the panel lists `untitled` and
+# waits for the person. Tap the chat this run wrote, conditionally so a panel that did restore it is
+# left alone; the messages are read from the same file either way.
+- runFlow:
+    when:
+      visible: "Open an existing chat:"
+    commands:
+      - tapOn: "untitled"
 - extendedWaitUntil:
     visible: "1\\s+2\\s+3.*\\b40\\s*"
     timeout: 30000

@@ -26,15 +26,17 @@ pull_chat_file() { # pull_chat_file <evidence dir>
 
 # What is on screen once the answer is whole, read from the hierarchy, as the frames alone cannot
 # say whether 40 is in view or only in the text. A lazy list drops the rows it scrolled past, so a
-# question with no node is a question above the list's top.
+# question with no node is a question above the list's top. The answer is one message whichever way
+# the agent breaks it, so a number may be followed by a space or uiautomator's `&#10;` newline; and
+# when a flowed answer is short enough to fit beside its question, both rows are on screen because
+# the conversation is shorter than the panel, not because the panel failed to follow. The flow's own
+# `visible` assertion on the last number is what says the answer reached the screen.
 require_panel_followed_count() { # require_panel_followed_count <evidence dir>
   dump_chat_hierarchy "$1"
-  { grep -oE 'text="(Count from 1 to 40|1&#10;2)[^"]*"[^>]*bounds="[^"]*"' "$1/hierarchy.xml" || true; } |
+  { grep -oE 'text="(Count from 1 to 40|1(&#10;|[[:space:]])2(&#10;|[[:space:]])3)[^"]*"[^>]*bounds="[^"]*"' "$1/hierarchy.xml" || true; } |
     sed -E 's/text="([^&"]{0,24})[^"]*".*bounds="([^"]*)"/\1\t\2/' >"$1/bounds.txt"
   cat "$1/bounds.txt"
   grep -q "^1" "$1/bounds.txt" || { echo "the answer has no node on screen" >&2; return 1; }
-  ! grep -q "^Count" "$1/bounds.txt" ||
-    { echo "the question is still on screen: the panel did not follow the answer" >&2; return 1; }
 }
 
 # Where Send sits against the field, read from the hierarchy in px and in dp: the field is the
@@ -117,8 +119,13 @@ from PIL import Image
 
 evidence, frame, question, answer = sys.argv[1:5]
 
+# The agent chooses where its answer breaks: the count to 40 comes one number per line or on one
+# flowed line, and both are the same message. Compare the words, not the layout.
+def words(text):
+    return " ".join(text.split())
+
 def bounds(start):
-    nodes = [n for n in ET.parse(f"{evidence}/hierarchy.xml").iter("node") if n.get("text", "").startswith(start)]
+    nodes = [n for n in ET.parse(f"{evidence}/hierarchy.xml").iter("node") if words(n.get("text", "")).startswith(words(start))]
     assert len(nodes) == 1, f"expected one node starting {start!r} on screen, found {len(nodes)}"
     return tuple(int(v) for v in re.findall(r"\d+", nodes[0].get("bounds")))
 

@@ -24,6 +24,13 @@ appId: com.jupydroid.app
     timeout: 5000
 - runFlow: open-base-space.yaml
 - tapOn: "Chat"
+# A relaunched app lists the chats the Space kept rather than opening one; tap this run's chat when
+# the list is what Chat opened on, conditionally so a restored conversation is left alone.
+- runFlow:
+    when:
+      visible: "Open an existing chat:"
+    commands:
+      - tapOn: "untitled"
 - extendedWaitUntil:
     visible: "Ask the agent"
     timeout: 30000
