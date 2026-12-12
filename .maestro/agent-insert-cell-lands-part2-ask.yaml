@@ -8,10 +8,19 @@ appId: com.jupydroid.app
 # (extensions/ai/src/main/java/com/jupydroid/extensions/ai/data/http/NotebookLabCommands.kt), so the
 # new cell appears above x = 1. The driver checks the saved file, since the question itself shows
 # print(42) on screen too.
+#
+# The agent is picked, not assumed: base carries two harnesses, and with more than one persona and no
+# earlier question the chat selects nobody (`AgentPersonas.of`, `extensions/ai/src/main/java/
+# com/jupydroid/extensions/ai/domain/AgentPersonas.kt`), so the field stays disabled until one is.
 - tapOn: "New chat"
 - extendedWaitUntil:
     visible: "Ask the agent"
     timeout: 30000
+- tapOn: "Choose agent"
+- extendedWaitUntil:
+    visible: "OpenCode"
+    timeout: 30000
+- tapOn: "OpenCode"
 - tapOn: "Ask the agent"
 # "Use no other tool": when its tool failed, opencode once asked to rewrite the notebook through bash,
 # and the turn then waited on that permission prompt.
