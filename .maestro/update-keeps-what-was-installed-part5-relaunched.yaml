@@ -1,0 +1,77 @@
+appId: com.jupydroid.app
+---
+# The fifth flow scripts/update-keeps-what-was-installed-driver.sh runs, after the app is killed:
+# the same three answers from the relaunched Space, then the Space is stopped and its Settings
+# opened, where the rows are the live probe's answer - both installed, and nothing left for the
+# update to re-add (ADR-0231).
+#
+# A start whose record is empty runs no apk at all, so this is also the flow that proves nothing is
+# re-added twice: the driver reads the logcat taken after the kill and finds no restore line in it.
+#
+# TABLET ONLY (SM-X216B): a real proot shell, apk's own record and a running Space's server, which
+# only arm64 ships.
+- launchApp
+- extendedWaitUntil:
+    visible: "Run Base \\(base\\)"
+    timeout: 30000
+- runFlow: open-base-space.yaml
+- runFlow: open-terminal-if-needed.yaml
+- extendedWaitUntil:
+    visible:
+      id: "terminal-input"
+    timeout: 300000
+- waitForAnimationToEnd:
+    timeout: 20000
+- tapOn:
+    id: "terminal-input"
+- inputText: "opencode --version > relaunched-opencode.txt"
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 20000
+- inputText: "command -v claude-agent-acp > relaunched-claude.txt"
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 20000
+- inputText: "jq --version > relaunched-jq.txt"
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 20000
+- takeScreenshot: 01-three-answers-after-the-relaunch
+
+# Back to the home, where Stop and Settings live; the Space is stopped so its Settings opens. The
+# keyboard goes first: a back press with it up closes the keyboard, not the workspace.
+- hideKeyboard
+- repeat:
+    while:
+      notVisible: "Stop Base \\(base\\)"
+    times: 4
+    commands:
+      - back
+- extendedWaitUntil:
+    visible: "Stop Base \\(base\\)"
+    timeout: 10000
+- tapOn: "Stop Base \\(base\\)"
+- extendedWaitUntil:
+    visible: "Run Base \\(base\\)"
+    timeout: 60000
+- tapOn: "Settings Base \\(base\\)"
+- extendedWaitUntil:
+    visible: "Idle shutdown \\(minutes\\)"
+    timeout: 10000
+- scrollUntilVisible:
+    element: "Claude"
+    direction: DOWN
+    timeout: 300000
+# The probes answer asynchronously after the rows are drawn: "Checking…" lasting a minute on a
+# warm rootfs is the honest wait, not a stall.
+- extendedWaitUntil:
+    visible: "Installed · 1\\.19\\.3"
+    timeout: 300000
+# The adapter's own pinned version, the one string on the section no shell row carries.
+- extendedWaitUntil:
+    visible: "Installed · 0\\.97\\.0"
+    timeout: 300000
+# The update's outstanding list is drawn only while something is still owed; nothing is.
+- assertNotVisible: "Still to re-add from this Space's update: .*"
+- takeScreenshot: 02-both-installed-nothing-pending
+- tapOn: "Cancel"

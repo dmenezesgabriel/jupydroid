@@ -1,0 +1,54 @@
+appId: com.jupydroid.app
+---
+# The second flow scripts/update-keeps-what-was-installed-driver.sh runs: with both harnesses
+# installed, a package the image does not ship is added through the Space's own terminal, and the
+# three answers the replacement must not take are written to files the driver reads back with
+# `run-as`.
+#
+# The terminal is a Canvas and nothing typed into it is in the semantics tree, so no assertion here
+# reads its text: each command writes its answer into the Space's home, and the driver's wait on
+# that file is the proof the real shell ran it (`scripts/maestro-run.sh` `wait_for_workspace_text`).
+# The frames are the evidence for what a person sees.
+#
+# TABLET ONLY (SM-X216B): a real proot shell and apk, which only arm64 ships a rootfs for. Needs
+# the tablet online: `apk add` fetches from the image's repositories.
+- launchApp
+- extendedWaitUntil:
+    visible: "Open Base \\(base\\)"
+    timeout: 30000
+- runFlow: open-base-space.yaml
+- runFlow: open-terminal-if-needed.yaml
+- extendedWaitUntil:
+    visible:
+      id: "terminal-input"
+    timeout: 300000
+- waitForAnimationToEnd:
+    timeout: 20000
+# A tap on the field is a focus move the person would make: the first `inputText` after a terminal
+# opens otherwise races the IME's own connection setup (cross-cutting.md §8.6).
+- tapOn:
+    id: "terminal-input"
+- takeScreenshot: 01-terminal-before-the-add
+
+# `jq` is not in the image's own world, so this is the person's package the next start must
+# re-add; its own version line lands in a file that only the real binary can print.
+- inputText: "apk add --no-cache jq"
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 20000
+- takeScreenshot: 02-jq-added
+- inputText: "jq --version > jq-before.txt"
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 10000
+
+# The two harnesses as the shell itself finds them, before the replacement.
+- inputText: "opencode --version > opencode-before.txt"
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 20000
+- inputText: "command -v claude-agent-acp > claude-before.txt"
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 20000
+- takeScreenshot: 03-three-answers-before-the-update

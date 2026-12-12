@@ -169,6 +169,86 @@ class BaseSpaceInstallerTest {
     kept.forEach { assertEquals("$it", "the Space's own", it.readText()) }
   }
 
+  /**
+   * `usr/local` is the FHS's local hierarchy, and the shipped image writes no file there - only the
+   * four empty directories - so it is the Space's: a Chat harness's binary, an `npm -g` tree and a
+   * program the user built survive a bump, and the image's own tree is replaced as before
+   * (ADR-0231).
+   */
+  @Test
+  fun install_keepsUsrLocalBecauseTheImageNeverWritesThere() = runTest {
+    val baseDir = tempFolder.newFolder("base")
+    installer(version = 1, baseDir = baseDir).installIfNeeded()
+    val opencode = keptEntry(baseDir, "usr/local/bin/opencode")
+    opencode.writeText("the harness")
+    val adapter = keptEntry(baseDir, "usr/local/lib/node_modules/@agentclientprotocol/claude-agent-acp/index.js")
+    adapter.writeText("the adapter")
+
+    installer(version = 2, baseDir = baseDir).installIfNeeded()
+
+    assertEquals("the harness", opencode.readText())
+    assertEquals("the adapter", adapter.readText())
+  }
+
+  /**
+   * `apk add` names a package in apk's own world, and a bump must remember it before the image's
+   * tree - that file included - is deleted (ADR-0231).
+   */
+  @Test
+  fun install_recordsThePackagesTheUserAddedBeforeItReplacesTheImage() = runTest {
+    val baseDir = tempFolder.newFolder("base")
+    installer(version = 1, baseDir = baseDir).installIfNeeded()
+    appendUserPackage(baseDir, "tree")
+
+    installer(version = 2, baseDir = baseDir).installIfNeeded()
+
+    assertEquals(setOf("tree"), pendingPackages(baseDir))
+  }
+
+  @Test
+  fun install_writesNoPendingRecordWhenTheUserAddedNothing() = runTest {
+    val baseDir = tempFolder.newFolder("base")
+    installer(version = 1, baseDir = baseDir).installIfNeeded()
+
+    installer(version = 2, baseDir = baseDir).installIfNeeded()
+
+    assertTrue(pendingPackages(baseDir).isEmpty())
+  }
+
+  /**
+   * A bump that dies after the delete must not lose what the user added: the record is taken
+   * before [BaseSpaceInstaller] clears the image, and the retried start narrows it against the new
+   * image's own world.
+   */
+  @Test
+  fun install_keepsTheUsersPackagesThroughAnExtractThatFails() = runTest {
+    val baseDir = tempFolder.newFolder("base")
+    installer(version = 1, baseDir = baseDir).installIfNeeded()
+    appendUserPackage(baseDir, "tree")
+    val corrupt = BaseSpaceInstaller(
+      archive = ArchiveSource { "not a zstd archive".byteInputStream() },
+      baseDir = baseDir,
+      bundledVersion = 2,
+    )
+
+    val failed = runCatching { corrupt.installIfNeeded() }
+    installer(version = 2, baseDir = baseDir).installIfNeeded()
+
+    assertTrue(failed.isFailure)
+    assertEquals(setOf("tree"), pendingPackages(baseDir))
+  }
+
+  /** What the Space's own record says apk must re-add, read through the module's own question. */
+  private suspend fun pendingPackages(baseDir: File): Set<String> {
+    val pending = ApkWorldRecord().pending(baseDir)
+    return pending.names
+  }
+
+  /** What `apk add tree` does to the world a later bump reads. */
+  private fun appendUserPackage(baseDir: File, name: String) {
+    File(baseDir, "etc/apk/world").appendText("$name\n")
+  }
+
   /** A file the Space owns, planted under [baseDir] so an upgrade can be shown to keep it. */
   private fun keptEntry(baseDir: File, path: String): File {
     val file = File(baseDir, path)
@@ -182,7 +262,7 @@ class BaseSpaceInstallerTest {
     val baseDir = tempFolder.newFolder("base")
     installer(version = 1, baseDir = baseDir).installIfNeeded()
     val outside = File(tempFolder.newFolder("shared"), "photo.jpg").apply { writeText("not the image's") }
-    val link = linkInto(baseDir, "usr/local/share/shared", outside.parentFile!!.path)
+    val link = linkInto(baseDir, "usr/share/shared", outside.parentFile!!.path)
 
     installer(version = 2, baseDir = baseDir).installIfNeeded()
 
@@ -231,6 +311,8 @@ class BaseSpaceInstallerTest {
       tar.putSymlink("usr/bin/python3", "python3.12")
       tar.putSymlink("usr/bin/python", "python3")
       tar.putFile("usr/lib/python3.12/site-packages/jupyter_ai_acp_client/acp_personas/opencode.json", "{}")
+      // apk's own record of what the image asks for, which a replacement reads and narrows against.
+      tar.putFile("etc/apk/world", "alpine-baselayout\nbusybox=1.37.0-r31\n")
     }
     return bytes.toByteArray()
   }

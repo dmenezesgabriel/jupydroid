@@ -38,7 +38,9 @@ fun CatalogEntry.probeScript(): String = """
  * Null when the probe did not answer: no `absent` and no `path=` marker, or a `path=` with no
  * closing `version-rc=`. The persona raises on a non-zero `--version` before it reads stdout, so a
  * version is trusted only when `version-rc=0`; for an entry with a [CatalogEntry.requiredVersion]
- * a missing or out-of-range version is [CatalogPresence.Incompatible], never "Installed".
+ * a missing or out-of-range version is [CatalogPresence.Incompatible], never "Installed". A run the
+ * shell could not start at all is [CatalogPresence.NotInstalled] whatever the entry requires - see
+ * [neverRanTheFile].
  *
  * ```
  * CHAT_HARNESS_CATALOG.first().presenceFromProbe(listOf("catalog-probe:absent"))   // NotInstalled
@@ -46,11 +48,25 @@ fun CatalogEntry.probeScript(): String = """
  */
 fun CatalogEntry.presenceFromProbe(lines: List<String>): CatalogPresence? {
   val marks = lines.filter { it.startsWith(PROBE_MARK_PREFIX) }
-  val rc = completedRun(marks)
-  val notInstalled = CatalogPresence.NotInstalled
-  val absent = notInstalled.takeIf { PROBE_ABSENT in marks }
-  return absent ?: rc?.let { verdictFor(lines, it) }
+  val status = completedRun(marks)
+  val absent = absentFrom(marks, status)
+  return CatalogPresence.NotInstalled.takeIf { absent } ?: status?.let { verdictFor(lines, it) }
 }
+
+/** Either question's "not there": `command -v` answered for nothing, or the file never ran. */
+private fun absentFrom(marks: List<String>, status: Int?): Boolean = PROBE_ABSENT in marks || status.neverRanTheFile()
+
+/**
+ * Whether `--version` never reached the executable: `126` and `127` are the shell's own statuses
+ * for a failed `execve` - found but not executable, and not found, which is what a script whose
+ * `#!` interpreter is gone reports.
+ *
+ * The path `command -v` answered for is then a file its consumer cannot use, so the entry reads as
+ * absent and Install is the recovery. That is the shape an image replacement leaves of
+ * `claude-agent-acp` while `node` is the image's and the adapter is in the Space's own
+ * `usr/local` (ADR-0231); `CatalogProbeDeviceTest` measures both statuses through the real shell.
+ */
+private fun Int?.neverRanTheFile(): Boolean = this == EXIT_NOT_EXECUTABLE || this == EXIT_NOT_FOUND
 
 /** The `--version` exit status, or null when the markers don't describe a finished run. */
 private fun completedRun(marks: List<String>): Int? {
@@ -92,5 +108,11 @@ private const val PROBE_PATH = "catalog-probe:path="
 private const val PROBE_RC = "catalog-probe:version-rc="
 private const val PROBE_VERSION_TIMEOUT_SECONDS = 15
 private const val VERSION_OK = 0
+
+/** `execve` was refused: the file was found but is not executable. */
+private const val EXIT_NOT_EXECUTABLE = 126
+
+/** `execve` failed with ENOENT - a missing file, or a script's missing `#!` interpreter. */
+private const val EXIT_NOT_FOUND = 127
 private const val VERSION_PARTS = 3
 private val FIRST_SEMVER = Regex("(\\d+)\\.(\\d+)\\.(\\d+)")

@@ -61,3 +61,9 @@ replaced cleanly.
 - A future reader may want the upgrade to "keep what the user installed in `usr/`". That needs a
   per-package file list and an apk database that is merged rather than replaced. That is apk's job,
   not the installer's.
+
+Amended by [ADR-0231](0231-a-space-owns-its-usr-local-and-apk-restores-what-it-recorded.md): a
+Space's `usr/local` is its own and survives the replacement - the image carries no file there - and
+the packages a user added through apk are re-added from apk's own `etc/apk/world` instead of being
+dropped. The delete-and-extract rule for the rest of `usr/`, and its fix for a stale
+`tornado-6.5.7.dist-info`, stand.

@@ -135,10 +135,16 @@ fun SpacesHomeScreen(
   shellsViewModel: CatalogInstallsViewModel = viewModel(key = "space-shells") {
     CatalogInstallsViewModel(spaceShell, installScripts, TERMINAL_SHELL_CATALOG)
   },
+  /** What an image replacement still has to re-add, read out of the Space's own record (`PendingRestoreLine`). */
+  pendingRestoreViewModel: PendingRestoreViewModel = viewModel(key = "space-pending-restore") {
+    PendingRestoreViewModel(spaceShell)
+  },
 ) {
   val state by viewModel.uiState.collectAsStateWithLifecycle()
   val harnessesState by harnessesViewModel.uiState.collectAsStateWithLifecycle()
   val shellsState by shellsViewModel.uiState.collectAsStateWithLifecycle()
+  val restoreFlow = pendingRestoreViewModel.uiState
+  val restorePending by restoreFlow.collectAsStateWithLifecycle()
   WeighUnreadRowsWhenTheHomeIsShown(viewModel::weighUnread)
   var creating by remember { mutableStateOf(false) }
   var renaming by remember { mutableStateOf<SpaceConfig?>(null) }
@@ -180,15 +186,18 @@ fun SpacesHomeScreen(
   val configured = configuring
   if (configured != null) {
     LaunchedEffect(configured.id) { viewModel.openSpaceSettings(configured.id) }
-    // The catalogs' probes and installs live exactly as long as the dialog: open() re-asks
-    // every catalog entry in this Space's shell, and dismiss() ends whatever is in flight.
+    // The catalogs' probes, the update's record and the installs live exactly as long as the
+    // dialog: open() re-asks every catalog entry in this Space's shell, and dismiss() ends
+    // whatever is in flight.
     LaunchedEffect(configured.id) {
       harnessesViewModel.open(configured.id)
       shellsViewModel.open(configured.id)
+      pendingRestoreViewModel.open(configured.id)
     }
     val dismissCatalogs: () -> Unit = {
       harnessesViewModel.dismiss()
       shellsViewModel.dismiss()
+      pendingRestoreViewModel.dismiss()
     }
     DisposableEffect(configured.id) { onDispose(dismissCatalogs) }
     SpaceSettingsDialog(
@@ -207,6 +216,7 @@ fun SpacesHomeScreen(
       onHarnessInstall = harnessesViewModel::install,
       shells = shellsState,
       onShellInstall = shellsViewModel::install,
+      restorePending = restorePending,
     )
   }
   deleting?.let { space ->

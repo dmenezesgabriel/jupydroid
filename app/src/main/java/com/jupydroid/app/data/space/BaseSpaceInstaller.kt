@@ -35,12 +35,13 @@ data class InstalledSpace(
  * ).installIfNeeded()
  * ```
  */
-class BaseSpaceInstaller(
+class BaseSpaceInstaller internal constructor(
   private val archive: ArchiveSource,
   private val baseDir: File,
   private val bundledVersion: Int = BUNDLED_ROOTFS_VERSION,
   private val extractor: TarZstdExtractor = TarZstdExtractor(),
   private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+  private val apkWorldRecord: ApkWorldRecord = ApkWorldRecord(ioDispatcher),
 ) {
   suspend fun installIfNeeded(): InstalledSpace {
     val alreadyInstalled = isInstalled()
@@ -95,17 +96,44 @@ class BaseSpaceInstaller(
    * Deletes the image an earlier version extracted, then extracts this one. An extract over the
    * old tree leaves every file only the old image had, so base held `tornado-6.5.7.dist-info`
    * beside `tornado-6.6.dist-info` and reported the old version. What survives is the Space's own
-   * state ([SPACE_STATE]); a program installed into the rootfs is installed again, as after a
-   * restore (ADR-0107). Winlator clears its rootfs but `home` the same way before re-extracting
-   * (`winlator@fb66541 app/src/main/java/com/winlator/xenvironment/RootFSInstaller.java`, `clearRootDir`).
+   * state ([SPACE_STATE]), plus `usr/local`, where no shipped image writes a file, while a program
+   * installed into the rest of the rootfs is installed again, as after a restore (ADR-0107,
+   * ADR-0231). Winlator clears its rootfs but `home` and the user's `opt` the same way
+   * (`winlator@fb66541 app/src/main/java/com/winlator/xenvironment/RootFSInstaller.java`,
+   * `clearRootDir`, `clearOptDir`).
+   *
+   * Around the clear and the extract, [ApkWorldRecord] records the packages the user added
+   * through apk before the old world goes, then narrows them against the new image's world.
    */
-  private suspend fun replaceImage(): Int {
-    withContext(ioDispatcher) {
-      baseDir.listFiles().orEmpty()
-        .filterNot { it.name in SPACE_STATE }
-        .forEach { deleteTreeUnlinkingLinks(it.toPath()) }
+  private suspend fun replaceImage(): Int = apkWorldRecord.aroundImageReplace(baseDir) {
+    withContext(ioDispatcher) { clearImage() }
+    extractor.extract(archive, baseDir)
+  }
+
+  /** Every top-level entry but the Space's own, and inside `usr` every entry but `local`. */
+  private fun clearImage() {
+    val entries = baseDir.listFiles()
+    if (entries == null) return
+    entries.forEach { entry ->
+      if (entry.name in SPACE_STATE) return@forEach
+      if (entry.name == USR_DIR) {
+        deleteInsideUsrExceptLocal(entry)
+        return@forEach
+      }
+      deleteTreeUnlinkingLinks(entry.toPath())
     }
-    return extractor.extract(archive, baseDir)
+  }
+
+  /** `usr` itself is the image's; the Space's local hierarchy inside it is not (ADR-0231). */
+  private fun deleteInsideUsrExceptLocal(usr: File) {
+    if (!usr.isDirectory || Files.isSymbolicLink(usr.toPath())) {
+      deleteTreeUnlinkingLinks(usr.toPath())
+      return
+    }
+    val entries = usr.listFiles()
+    if (entries == null) return
+    val imageEntries = entries.filterNot { it.name == LOCAL_DIR }
+    imageEntries.forEach { deleteTreeUnlinkingLinks(it.toPath()) }
   }
 
   /** What a fresh extract wrote, or none when the Space already carries [bundledVersion]. */
@@ -127,8 +155,18 @@ class BaseSpaceInstaller(
   private companion object {
     const val STAMP_PATH = ".jupydroid/rootfs-version"
 
-    /** Base's own top-level entries, which no image carries: workspace, pip's user base, stamps, config. */
+    /**
+     * Base's own top-level entries, which no image carries: workspace, pip's user base, stamps,
+     * config. `usr/local` is kept too, inside `usr`, by [clearImage] - the one directory the
+     * shipped image writes no file into (ADR-0231).
+     */
     val SPACE_STATE = setOf("home", "pkgs", ".jupydroid", SPACE_CONFIG_FILE_NAME)
+
+    /** The image's own `usr`, whose children are replaced but for [LOCAL_DIR]. */
+    const val USR_DIR = "usr"
+
+    /** The Space's local hierarchy under `usr`, where an install like a Chat harness lands. */
+    const val LOCAL_DIR = "local"
 
     /** `usr/local/bin/<script>` -> `bin/shebang-exec`: the trampoline only the surgery made. */
     const val SHEBANG_EXEC_PATH = "bin/shebang-exec"

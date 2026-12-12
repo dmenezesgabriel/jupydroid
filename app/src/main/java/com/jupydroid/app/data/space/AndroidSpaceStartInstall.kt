@@ -3,6 +3,7 @@ package com.jupydroid.app.data.space
 import android.content.Context
 import com.jupydroid.app.domain.model.BASE_SPACE
 import com.jupydroid.app.domain.model.spaceWithId
+import kotlinx.coroutines.CoroutineScope
 import java.io.File
 
 /**
@@ -21,11 +22,16 @@ import java.io.File
  * here too: nothing else has run them yet, and the pip install's proot binds fail without
  * `tmp`/`dev-shm`.
  *
+ * The packages a rootfs bump recorded are re-added on [restoreScope], never awaited here: a
+ * network that hangs to the bound must cost the start nothing (ADR-0231). A caller that is not a
+ * server start - a Settings script's prepare - passes null, so a restore never races the `apk`
+ * command that prepare is about to run.
+ *
  * ```
- * SpaceServer(space, installSpace = installOnStartOf(context, space.id), …)
+ * SpaceServer(space, installSpace = installOnStartOf(context, space.id, applicationScope), …)
  * ```
  */
-internal fun installOnStartOf(context: Context, id: String): suspend () -> Unit {
+internal fun installOnStartOf(context: Context, id: String, restoreScope: CoroutineScope? = null): suspend () -> Unit {
   val spaceDir = spaceDirIn(spacesDir(context), id)
   return {
     installImage(context, id, spaceDir)
@@ -39,7 +45,26 @@ internal fun installOnStartOf(context: Context, id: String): suspend () -> Unit 
     SpaceDirs(spaceDir).ensure()
     ensureProotDistro(context, id, spaceDir)
     GnuConsoleScriptBridge(SpaceDirs(spaceDir)).sync()
+    restoreRecordedPackages(context, id, spaceDir, restoreScope)
   }
+}
+
+/** The apk restore of a rootfs bump, off the start's path, through the same bounded shell as pip. */
+private fun restoreRecordedPackages(context: Context, id: String, spaceDir: File, restoreScope: CoroutineScope?) {
+  if (restoreScope == null) return
+  ApkWorldRestore().restorePendingInBackground(
+    scope = restoreScope,
+    spaceDir = spaceDir,
+    run = { script ->
+      boundedShellOutcome(
+        spaceRuntime(context, spaceWithId(id)),
+        "apk-restore",
+        script,
+        STARTUP_SCRIPT_TIMEOUT,
+      )
+    },
+    log = LogcatSpaceLifecycleLog,
+  )
 }
 
 /** Base runs its versioned install; any other Space extracts the image only where a restore left none. */

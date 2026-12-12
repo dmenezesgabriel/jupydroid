@@ -1,0 +1,19 @@
+appId: com.jupydroid.app
+---
+# The third flow scripts/update-keeps-what-was-installed-driver.sh runs: the second build is
+# installed over the first (`adb install -r`), the app is launched, and the Space is run - the
+# start whose older stamp makes the image replacement happen (ADR-0125, ADR-0231).
+#
+# Nothing is installed, typed or read here: this flow only starts the Space, so the driver can take
+# the replacement's own record while it is still owed and then wait for the restore to finish.
+# Opening the Space is what a person does; the harnesses and the added package must still be there
+# without it.
+#
+# TABLET ONLY (SM-X216B): only arm64 ships a rootfs, so only there does the installer replace an
+# image and the start re-add what apk recorded.
+- launchApp
+- extendedWaitUntil:
+    visible: "Open Base \\(base\\)"
+    timeout: 60000
+- runFlow: open-base-space.yaml
+- takeScreenshot: 01-the-space-started-after-the-update
