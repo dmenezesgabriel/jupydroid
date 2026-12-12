@@ -70,10 +70,11 @@ for and the image does not ship.
 **`usr/local` joins the Space's own state and survives an image replacement, and the packages the
 user added through apk are re-added from `etc/apk/world` after the swap.**
 
-`BaseSpaceInstaller.SPACE_STATE` gains `usr/local`, so `replaceImage` never deletes it. `usr/local`
-is the one directory the shipped image provably never writes, so keeping it cannot leave a stale image
-file behind - and that stays true by gate, not by promise: `scripts/check_rootfs_payload.py` refuses a
-shipped blob carrying any file or link under `usr/local/`, the empty directories aside.
+`BaseSpaceInstaller.replaceImage` keeps `usr`'s `local` child while deleting every other child of `usr`,
+and every other top-level entry outside the Space's state, so a replacement never deletes `usr/local`.
+`usr/local` is the one directory the shipped image provably never writes, so keeping it cannot leave a
+stale image file behind - and that stays true by gate, not by promise: `scripts/check_rootfs_payload.py`
+refuses a shipped blob carrying any file or link under `usr/local/`, the empty directories aside.
 
 Everything else keeps ADR-0125's behaviour: `usr/`, `lib/`, `etc/`, `opt/` and the rest are deleted
 and extracted again, so `tornado-6.5.7.dist-info` still goes.

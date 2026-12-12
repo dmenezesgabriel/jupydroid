@@ -169,6 +169,27 @@ class BaseSpaceInstallerTest {
     kept.forEach { assertEquals("$it", "the Space's own", it.readText()) }
   }
 
+  /**
+   * `usr/local` is the FHS's local hierarchy, and the shipped image writes no file there - only the
+   * four empty directories - so it is the Space's: a Chat harness's binary, an `npm -g` tree and a
+   * program the user built survive a bump, and the image's own tree is replaced as before
+   * (ADR-0231).
+   */
+  @Test
+  fun install_keepsUsrLocalBecauseTheImageNeverWritesThere() = runTest {
+    val baseDir = tempFolder.newFolder("base")
+    installer(version = 1, baseDir = baseDir).installIfNeeded()
+    val opencode = keptEntry(baseDir, "usr/local/bin/opencode")
+    opencode.writeText("the harness")
+    val adapter = keptEntry(baseDir, "usr/local/lib/node_modules/@agentclientprotocol/claude-agent-acp/index.js")
+    adapter.writeText("the adapter")
+
+    installer(version = 2, baseDir = baseDir).installIfNeeded()
+
+    assertEquals("the harness", opencode.readText())
+    assertEquals("the adapter", adapter.readText())
+  }
+
   /** A file the Space owns, planted under [baseDir] so an upgrade can be shown to keep it. */
   private fun keptEntry(baseDir: File, path: String): File {
     val file = File(baseDir, path)
@@ -182,7 +203,7 @@ class BaseSpaceInstallerTest {
     val baseDir = tempFolder.newFolder("base")
     installer(version = 1, baseDir = baseDir).installIfNeeded()
     val outside = File(tempFolder.newFolder("shared"), "photo.jpg").apply { writeText("not the image's") }
-    val link = linkInto(baseDir, "usr/local/share/shared", outside.parentFile!!.path)
+    val link = linkInto(baseDir, "usr/share/shared", outside.parentFile!!.path)
 
     installer(version = 2, baseDir = baseDir).installIfNeeded()
 
