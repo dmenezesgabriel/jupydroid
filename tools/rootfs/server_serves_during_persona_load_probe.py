@@ -139,8 +139,15 @@ with tempfile.NamedTemporaryFile("w+", suffix=".log") as server_log:
         await_answered(server, server_port)
         await_line(server_log.name, REGISTERED)
     finally:
+        # The deferred loads run on executor threads, which the interpreter joins at shutdown; on a
+        # slow host (an arm64 image under qemu) a graceful exit can outlast any useful bound, so the
+        # probe stops it rather than waiting. Every asserted line has already been written and read.
         server.terminate()
-        server.wait(timeout=30)
+        try:
+            server.wait(timeout=30)
+        except subprocess.TimeoutExpired:
+            server.kill()
+            server.wait(timeout=60)
         server_log.seek(0)
         output = server_log.read()
 assert_answered_before_registered(output.splitlines())
