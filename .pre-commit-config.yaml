@@ -34,6 +34,12 @@ repos:
         entry: scripts/check-file-line-length.sh
         language: system
         files: '\.kt$'
+      - id: baseline-profile
+        name: the app's profile states the launch, not only the libraries' rules
+        entry: uv run --locked python scripts/check_baseline_profile.py
+        language: system
+        files: '^app/src/main/baseline-prof\.txt$'
+        pass_filenames: false
       - id: maestro-output-assertions
         name: maestro flows observe what the kernel produced
         entry: uv run --locked python scripts/check_maestro_output_assertions.py
