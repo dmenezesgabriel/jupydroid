@@ -143,7 +143,7 @@ the settings store.
 
 ## Tasks
 
-- [ ] **T1 — One store behind the five ports, read on first collection.** A generic
+- [x] **T1 — One store behind the five ports, read on first collection.** A generic
       `DiskSettingsStore<T>` (file, `KSerializer`, default, `Json`, `ioDispatcher`) that constructs
       without touching the disk, loads once on the first collection (`Mutex`/`Deferred` idempotent,
       updates wait for the load so none is lost), and writes atomically as today. The five facades
