@@ -3,7 +3,9 @@ package com.jupydroid.app
 import android.app.ActivityManager
 import android.app.Application
 import android.app.UiModeManager
+import android.content.pm.ApplicationInfo
 import android.os.Build
+import android.os.StrictMode
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
@@ -74,7 +76,10 @@ import com.jupydroid.app.data.space.spacesDir
 import com.jupydroid.app.data.uimode.UiModeManagerPlatformNightMode
 import com.jupydroid.app.di.AppContainer
 import com.jupydroid.app.di.EnteredSpacePorts
+import com.jupydroid.app.di.LazyErrorLog
+import com.jupydroid.app.di.LazyErrorLogSharer
 import com.jupydroid.app.domain.model.ActiveTerminals
+import com.jupydroid.app.domain.model.BASE_SPACE
 import com.jupydroid.app.domain.model.ErrorLogOrigin
 import com.jupydroid.app.domain.model.KernelSessionRegistry
 import com.jupydroid.app.domain.model.Space
@@ -92,8 +97,10 @@ import com.jupydroid.extensions.ai.AiExtension
 import com.jupydroid.extensions.ai.data.disk.DiskQueuedQuestionsStore
 import com.jupydroid.extensions.git.GitExtension
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import java.io.File
 
 /**
@@ -107,15 +114,27 @@ import java.io.File
  * the same shape of problem from the other side: registered per activity it is never removed, and
  * the leaked one is what kept the backstop working at all.
  *
- * Nothing here may be slow: `onCreate` runs before the first frame. Building the container is
- * wiring plus one migration that reads a stamp file; the Space is installed and the server started
- * lazily, on the first cell (`BaseSpaceKernelGateway`).
+ * Nothing here may be slow: `onCreate` runs before the first frame. Building the container is wiring
+ * plus one task launched beside the launch - the move of the legacy notebooks into base's workspace -
+ * which the reads of that workspace await (ADR-0234).
+ * The Space is installed and the server started lazily, on the first cell (`BaseSpaceKernelGateway`).
  */
 class JupydroidApplication : Application() {
   val container: AppContainer by lazy { buildContainer() }
 
+  /**
+   * The legacy notebooks being moved into base's workspace, started by [buildContainer].
+   *
+   * It ran inside [buildContainer] until the launch stopped reading a stamp file on the thread that
+   * draws; the ports that read that workspace await it instead, because a read that beat the move
+   * would list a tree the move had not finished
+   * (ADR-0234).
+   */
+  private lateinit var workspacePrepared: Deferred<Unit>
+
   override fun onCreate() {
     super.onCreate()
+    reportDiskReadsWhenDebuggable()
     installCrashRecorder()
     // When the app is left - the screen lock, a swipe away, a covering app - the server
     // follows, unless something is still running. `ProcessLifecycleOwner` is the one lifecycle
@@ -137,23 +156,52 @@ class JupydroidApplication : Application() {
     Thread.setDefaultUncaughtExceptionHandler(
       ErrorLogUncaughtExceptionHandler(
         { container.errorLog },
-        errorLogOrigin(),
+        errorLogOrigin,
         Thread.getDefaultUncaughtExceptionHandler(),
       ),
     )
   }
 
   /** The build every error-log entry is written for, the crash handler's and the exit reasons' alike. */
-  private fun errorLogOrigin() = ErrorLogOrigin(
-    appVersion = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty(),
+  private val errorLogOrigin = ErrorLogOrigin(
+    appVersion = BuildConfig.VERSION_NAME,
     deviceModel = Build.MODEL,
     androidVersion = Build.VERSION.RELEASE,
   )
+
+  /**
+   * The app-specific directory on external storage, which the platform *creates* when it is asked
+   * for - so it is asked once, and only by the call that needs it: a crash, a prune, a share.
+   * Two asks used to sit in [containerFor], on the thread drawing a launch's first frame
+   * (ADR-0234).
+   *
+   * Null where the device has no external storage, which the fakes cover.
+   */
+  private val externalFilesDir by lazy(LazyThreadSafetyMode.SYNCHRONIZED) { getExternalFilesDir(null) }
+
+  /**
+   * A debuggable build logs every file read the thread that draws makes, so a launch that still read
+   * the disk on its frame path is caught by the run that measures it -
+   * `scripts/footprint-cold-path-driver.sh` keeps each run's `logcat.txt`, in which a violation
+   * names its stack. A release carries no such check: it is for whoever is measuring, not for the
+   * person using the app (ADR-0234).
+   */
+  private fun reportDiskReadsWhenDebuggable() {
+    if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE == 0) return
+    StrictMode.setThreadPolicy(
+      StrictMode.ThreadPolicy.Builder().detectDiskReads().penaltyLog().build(),
+    )
+  }
 
   private fun buildContainer(): AppContainer {
     // Built here rather than defaulted inside the container, because the servers watch their
     // processes' exits on it and are built before the container is.
     val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    // Launched, not run: it reads a stamp file and, on a launch that needs it, moves notebooks, and
+    // both belong off the thread that draws this launch's first frame. The ports of the workspace it
+    // prepares await it, so the move still lands before the first read.
+    val workspace = notebookWorkspace(this)
+    workspacePrepared = applicationScope.async { migrateNotebooksOnce(workspace) }
     // Always real, like the searcher: listing and editing Space records needs only `filesDir`,
     // and a create copies the bundled image into the new Space's own directory. One instance,
     // shared by the home that writes a Space's settings and the servers that read them at start.
@@ -164,7 +212,6 @@ class JupydroidApplication : Application() {
     // The servers are built once and shared: the gateways start base's and the idle backstop stops
     // it, and two entries for one Space would be two processes pretending to be one.
     val servers = spaceServers(this, applicationScope, spaceRepository, kernelSpecsOnDisk)
-    migrateNotebooksOnce(notebookWorkspace(this))
     return containerFor(
       servers,
       spaceRepository,
@@ -198,12 +245,17 @@ class JupydroidApplication : Application() {
   ): EnteredSpacePorts {
     val spaceDir = spaceDirIn(spacesDir(this), spaceId)
     val workspace = notebookWorkspaceIn(spaceDir)
+    // Only base's workspace is the one the migration fills, so only its reads have something to
+    // wait for; a second Space's tree is already where it belongs (ADR-0234).
+    val awaitPreparation: suspend () -> Unit = {
+      if (spaceId == BASE_SPACE.id) workspacePrepared.await()
+    }
     val kernels = SpaceBackedPorts(servers?.server(spaceId), spaceWithId(spaceId), kernelSpecsOnDisk)
     return EnteredSpacePorts(
-      notebookRepository = DiskNotebookRepository(workspace),
-      workspaceRepository = DiskWorkspaceRepository(workspace),
+      notebookRepository = DiskNotebookRepository(workspace, awaitPreparation = awaitPreparation),
+      workspaceRepository = DiskWorkspaceRepository(workspace, awaitPreparation = awaitPreparation),
       workspaceFiles = DiskWorkspaceFiles(workspace),
-      workspaceSearcher = DiskWorkspaceSearcher(workspace),
+      workspaceSearcher = DiskWorkspaceSearcher(workspace, awaitPreparation = awaitPreparation),
       workspaceWatcher = InotifyWorkspaceWatcher(workspace),
       documentCheckpoints = DiskDocumentCheckpoints(workspace),
       recentDocuments = DiskRecentDocumentsRepository(recentsFile, spaceId, workspace),
@@ -278,22 +330,26 @@ class JupydroidApplication : Application() {
     // In `cacheDir`, not `filesDir`: a fetched image is a copy the web still holds.
     remoteImageReader = OkHttpRemoteImageReader(
       remoteImageClient(File(cacheDir, "remote-images")),
-      appVersion = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty(),
+      appVersion = BuildConfig.VERSION_NAME,
     ),
     // PyPI's own release files, asked once per failed install - what a `%pip` miss pip cannot
     // explain is explained from (ADR-0165).
     wheelIndex = PyPiWheelIndex(),
     // The app-specific external directory, so a person can `adb pull` it on a release build with no
-    // `run-as`; null where the device has no external storage, which the fake covers.
-    errorLog = getExternalFilesDir(null)?.let(::DiskErrorLog) ?: FakeErrorLog(),
-    errorLogSharer = getExternalFilesDir(null)?.let { IntentErrorLogSharer(this, it) } ?: FakeErrorLogSharer(),
+    // `run-as`; null where the device has no external storage, which the fake covers. Asked once,
+    // by whichever of the two calls needs it first, because the ask is what creates the directory
+    // (ADR-0234).
+    errorLog = LazyErrorLog { externalFilesDir?.let(::DiskErrorLog) ?: FakeErrorLog() },
+    errorLogSharer = LazyErrorLogSharer {
+      externalFilesDir?.let { IntentErrorLogSharer(this, it) } ?: FakeErrorLogSharer()
+    },
     // A file of its own in `filesDir`, not in the log's directory: clearing the log must not make the
     // platform's memory of old deaths read as new ones.
     processExits = ActivityManagerProcessExits(
       getSystemService(ActivityManager::class.java),
       File(filesDir, "exit-reasons-mark"),
     ),
-    errorLogOrigin = errorLogOrigin(),
+    errorLogOrigin = errorLogOrigin,
     applicationScope = applicationScope,
     // Where no Space can run there is no server import to read, so the default reads nothing.
     preReadServerImports = servers?.let { { serverImportPreReader(this, spaceRepository, it).preReadAll() } } ?: {},
@@ -348,8 +404,12 @@ class JupydroidApplication : Application() {
   }
 
   /**
-   * Before the repository reads, never after: `DiskNotebookRepository` scans its root in `init`,
-   * so a migration running second would leave the explorer empty until the next launch.
+   * Moves the app's old notebook folder into base's workspace, once, behind a stamp file.
+   *
+   * Launched beside the launch rather than run inside [buildContainer], and the ports that read that
+   * workspace await it (`DiskNotebookRepository`, `DiskWorkspaceRepository`, `DiskWorkspaceSearcher`) -
+   * a read that beat the move would list a tree the move had not finished
+   * (ADR-0234).
    */
   private fun migrateNotebooksOnce(workspace: File) {
     NotebookWorkspaceMigration(

@@ -33,21 +33,29 @@ class DiskNotebookRepository(
   private val rootDir: File,
   private val json: Json = Json { ignoreUnknownKeys = true },
   private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+  /**
+   * What has to have happened before a notebook can be read - the move of the legacy notebooks into
+   * the workspace, which a launch starts off the thread that draws. Defaults to nothing, which is
+   * what a test and a tree that needs no move want.
+   */
+  private val awaitPreparation: suspend () -> Unit = {},
 ) : NotebookRepository {
-  init {
-    rootDir.mkdirs()
-  }
-
   /**
    * The suffix is added here, not by the caller: this is the *typed* call, and `new_untitled`
    * gives `type: "notebook"` its own `ext = ".ipynb"` (`services/contents/manager.py:605-607`).
    * [title] is therefore a bare name and the id that comes back is a path with the suffix on.
+   *
+   * **The root is made by the write that needs it**, not while the repository is built: a launch
+   * builds this before it draws, and `mkdirs` asks the filesystem whether the directory is there
+   * (ADR-0234).
+
    *
    * A taken name is incremented rather than refused - the user asked for *a new notebook*, not for
    * this exact name - by jupyter_server's own `increment_filename`, so `Untitled.ipynb`,
    * `Untitled1.ipynb`, with the counter on the stem.
    */
   override suspend fun createNotebook(title: String, kernel: KernelSpec): Notebook = withContext(ioDispatcher) {
+    awaitPreparation()
     val free = incrementedFileName("${title.trim()}$NOTEBOOK_SUFFIX") { fileFor(it).exists() }
     val notebook = Notebook(id = free, title = free, kernelId = kernel.name, cells = emptyList())
       .withKernelSpec(kernel.name, kernel)
@@ -56,6 +64,7 @@ class DiskNotebookRepository(
   }
 
   override suspend fun readStampedNotebook(id: String): StampedNotebook = withContext(ioDispatcher) {
+    awaitPreparation()
     val file = fileFor(id)
     if (!file.exists()) {
       throw IllegalArgumentException("no notebook file for id '$id' at '$file'")
@@ -70,8 +79,10 @@ class DiskNotebookRepository(
     }
   }
 
-  override suspend fun saveNotebook(notebook: Notebook, expected: FileStamp?): FileStamp =
-    withContext(ioDispatcher) { writeFile(notebook, expected) }
+  override suspend fun saveNotebook(notebook: Notebook, expected: FileStamp?): FileStamp = withContext(ioDispatcher) {
+    awaitPreparation()
+    writeFile(notebook, expected)
+  }
 
   private fun writeFile(notebook: Notebook, expected: FileStamp? = null): FileStamp {
     val file = fileFor(notebook.id)

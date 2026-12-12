@@ -146,7 +146,10 @@ android {
     buildFeatures {
         compose = true
         aidl = false
-        buildConfig = false
+        // `BuildConfig.VERSION_NAME`, so the error log and a fetched image's User-Agent name this
+        // build from a constant rather than from two `getPackageInfo` binder calls made while a
+        // launch draws its first frame (ADR-0234).
+        buildConfig = true
         shaders = false
     }
 

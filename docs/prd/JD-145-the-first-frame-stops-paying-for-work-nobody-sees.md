@@ -151,7 +151,7 @@ the settings store.
       first: a facade constructed over a store file that changes after construction reads the new
       contents on first collection (construction read nothing); a write issued before any collection
       keeps what the file holds and lands in it.
-- [ ] **T2 — The container's own disk work leaves the frame path.** `migrateNotebooksOnce` and the
+- [x] **T2 — The container's own disk work leaves the frame path.** `migrateNotebooksOnce` and the
       duplicated `getPackageInfo`/`getExternalFilesDir` calls move off the thread that builds the
       container, with the repository's first read still ordered after the migration. Red first:
       StrictMode's disk-read policy armed in a test, a launch that logs no violation from

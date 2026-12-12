@@ -53,6 +53,28 @@ class DiskRecentDocumentsRepositoryTest : RecentDocumentsRepositoryContract() {
   )
 
   /**
+   * The stored list is read on the first collection, not when the repository is built: a launch
+   * builds one before it draws, and the read belongs off that thread (ADR-0234).
+   */
+  @Test
+  fun theStoredListIsReadOnFirstCollectionNotAtConstruction() = runTest {
+    givenInWorkspace("Notes.ipynb", "Plan.ipynb")
+    val store = DiskRecentDocumentsFile(stateDir)
+    store.update(BASE_SPACE.id) { listOf(RecentDocument("Notes.ipynb", WorkspaceEntryKind.FILE)) }
+    val repository = DiskRecentDocumentsRepository(store, BASE_SPACE.id, workspaceDir)
+    store.update(BASE_SPACE.id) { it + RecentDocument("Plan.ipynb", WorkspaceEntryKind.FILE) }
+
+    val observed = repository.observeRecents()
+    val recents = observed.first()
+
+    val expected = listOf(
+      RecentDocument("Notes.ipynb", WorkspaceEntryKind.FILE),
+      RecentDocument("Plan.ipynb", WorkspaceEntryKind.FILE),
+    )
+    assertEquals(expected, recents)
+  }
+
+  /**
    * Starts [path]'s record on its own thread, undispatched: entered through the unconfined event
    * loop instead, the `withContext` would hold the loop open across the write and queue the second
    * record's resume behind it, hiding the race this test exists to pin.

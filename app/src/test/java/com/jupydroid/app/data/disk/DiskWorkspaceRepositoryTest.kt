@@ -163,6 +163,23 @@ class DiskWorkspaceRepositoryTest : WorkspaceRepositoryContract() {
     assertEquals("the file outside must be untouched", "secret", File(temp.root, "outside/secret.txt").readText())
   }
 
+  /**
+   * The workspace is prepared off the thread that draws - the move of the legacy notebooks - so the
+   * first listing waits for it rather than showing a tree that is still being built.
+   */
+  @Test
+  fun theFirstListingWaitsForTheWorkspaceToBePrepared() = runTest {
+    val workspace = File(temp.root, "workspace").apply { mkdirs() }
+    val repository = DiskWorkspaceRepository(
+      workspace,
+      awaitPreparation = { File(workspace, "Notes.ipynb").writeText("{}") },
+    )
+
+    val entries = repository.list("")
+
+    assertEquals(listOf("Notes.ipynb"), entries.map { it.name })
+  }
+
   private fun linkTakenBeforeTheSave(path: String): File = File(temp.root, "taken-before-the-save").also {
     Files.createLink(it.toPath(), File(temp.root, path).toPath())
   }

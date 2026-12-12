@@ -21,17 +21,27 @@ import java.io.File
  * DiskWorkspaceRepository(notebookWorkspace(context)).list("reports")
  * ```
  */
-class DiskWorkspaceRepository(rootDir: File, private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO) :
-  WorkspaceRepository {
+class DiskWorkspaceRepository(
+  rootDir: File,
+  private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+  /**
+   * What has to have happened before the tree can be read - the move of the legacy notebooks into
+   * the workspace, started off the thread that draws. Defaults to nothing, for a test and for a
+   * workspace that needs no move.
+   */
+  private val awaitPreparation: suspend () -> Unit = {},
+) : WorkspaceRepository {
   private val root = WorkspaceRoot(rootDir)
 
   override suspend fun list(path: String): List<WorkspaceEntry> = withContext(ioDispatcher) {
+    awaitPreparation()
     val directory = root.servedAt(path)
     require(directory.isDirectory) { "no directory at '$path' in the workspace" }
     directory.workspaceEntriesUnder(path)
   }
 
   override suspend fun readStampedText(path: String): StampedText = withContext(ioDispatcher) {
+    awaitPreparation()
     val file = root.servedAt(path)
     require(file.isFile) { "no file at '$path' in the workspace" }
     // Stamped before the read: a write landing in between leaves a stamp older than the text,
@@ -41,7 +51,10 @@ class DiskWorkspaceRepository(rootDir: File, private val ioDispatcher: Coroutine
   }
 
   override suspend fun writeText(path: String, text: String, expected: FileStamp?): FileStamp =
-    withContext(ioDispatcher) { writeTextFile(path, text, expected) }
+    withContext(ioDispatcher) {
+      awaitPreparation()
+      writeTextFile(path, text, expected)
+    }
 
   private fun writeTextFile(path: String, text: String, expected: FileStamp?): FileStamp {
     // `resolve` refuses an escape before anything is written, so a bad path cannot reach the
@@ -52,12 +65,14 @@ class DiskWorkspaceRepository(rootDir: File, private val ioDispatcher: Coroutine
   }
 
   override suspend fun readBytes(path: String): ByteArray = withContext(ioDispatcher) {
+    awaitPreparation()
     val file = root.servedAt(path)
     require(file.isFile) { "no file at '$path' in the workspace" }
     file.readBytes()
   }
 
   override suspend fun writeBytes(path: String, bytes: ByteArray): Unit = withContext(ioDispatcher) {
+    awaitPreparation()
     // The same order [writeText] uses: `resolve` refuses an escape before anything is written, so
     // a bad path never reaches the filesystem.
     val file = root.servedAt(path)
