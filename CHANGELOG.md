@@ -2,6 +2,25 @@
 
 <!-- version list -->
 
+## v0.14.0 (2026-12-12)
+
+### Bug Fixes
+
+- **space**: An image replacement keeps the hard-link store and the gnu user base
+  ([`fdfba00`](https://github.com/dmenezesgabriel/jupydroid/commit/fdfba00811f41f33b1dd6f425e0482080753b4e9))
+
+- **terminal**: A rounded corner's arc meets both of its arms
+  ([`d41f5b8`](https://github.com/dmenezesgabriel/jupydroid/commit/d41f5b8cf7fa2406ff19449ef12944836841b1b6))
+
+### Performance Improvements
+
+- **settings**: The five settings files are read off the launch's frame path
+  ([`bdaf350`](https://github.com/dmenezesgabriel/jupydroid/commit/bdaf350a69a32eb86bb8afa51678b114d1848397))
+
+- **space**: The persona manager loads after the socket answers
+  ([`28af356`](https://github.com/dmenezesgabriel/jupydroid/commit/28af356615bb60cdd6cc2b8a712fcdeca53351c1))
+
+
 ## v0.13.0 (2026-12-12)
 
 ### Bug Fixes
