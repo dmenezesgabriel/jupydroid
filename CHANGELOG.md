@@ -2,6 +2,25 @@
 
 <!-- version list -->
 
+## v0.13.0 (2026-12-12)
+
+### Bug Fixes
+
+- **space**: A harness whose runtime an update removed reads as missing
+  ([`89aa89e`](https://github.com/dmenezesgabriel/jupydroid/commit/89aa89e4de0328272be5b8a8c3e4a678579edaaf))
+
+- **space**: An image replacement keeps the Space's usr/local
+  ([`c59a4e0`](https://github.com/dmenezesgabriel/jupydroid/commit/c59a4e0e20be1b9746b11252e5b93089298c176d))
+
+### Features
+
+- **space**: A start re-adds the packages an image update recorded
+  ([`961f4e3`](https://github.com/dmenezesgabriel/jupydroid/commit/961f4e3e7602a575b84d26ad099681df4577bbae))
+
+- **space**: An image update records the packages apk must re-add
+  ([`3b44a3d`](https://github.com/dmenezesgabriel/jupydroid/commit/3b44a3dfbe0faf63bdd3c6e1a13ed05f931a6ff5))
+
+
 ## v0.12.5 (2026-12-11)
 
 ### Bug Fixes
