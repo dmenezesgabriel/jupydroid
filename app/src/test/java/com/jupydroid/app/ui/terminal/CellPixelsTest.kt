@@ -130,6 +130,26 @@ class CellPixelsTest {
     assertCorner(BoxArc.UpRight, pixels, entersAt = pixels.top, leavesAt = pixels.right)
   }
 
+  /**
+   * A corner's arc starts where the arm from the vertical edge ends and finishes where the arm to the
+   * side edge begins, so the three pieces stroke as one line. An angle naming the other end of the
+   * circle makes `forceMoveTo = false` draw a diagonal to the far side instead - which is what `╮` and
+   * `╰` did while the edge test above passed on their two anchors alone.
+   */
+  @Test
+  fun aCornersArcJoinsTheArmsEitherSideOfIt() {
+    val pixels = tabletCell()
+    for (arc in BoxArc.entries) {
+      val corner = pixels.cornerOf(arc)
+      val entersAt = corner.from
+      val leavesAt = corner.to
+      val start = corner.startPoint()
+      val end = corner.endPoint()
+      assertEquals("$arc's arc starts off the arm it enters by", entersAt.x, start.x, ARM_SLACK)
+      assertEquals("$arc's arc ends off the arm it leaves by", leavesAt.y, end.y, ARM_SLACK)
+    }
+  }
+
   /** Every point the corner's quarter circle passes through is inside the cell, so no corner paints a neighbour. */
   @Test
   fun aCornersCurveStaysInsideItsCell() {
@@ -142,7 +162,7 @@ class CellPixelsTest {
       val centreX = circle.left + radius
       val centreY = circle.top + radius
       for (step in 0..SWEEP_STEPS) {
-        val angle = Math.toRadians((corner.startAngle + QUARTER * step / SWEEP_STEPS).toDouble())
+        val angle = Math.toRadians((corner.startAngle + corner.sweepAngle * step / SWEEP_STEPS).toDouble())
         val x = centreX + radius * cos(angle).toFloat()
         val y = centreY + radius * sin(angle).toFloat()
         assertTrue("$arc leaves its cell at ($x, $y)", x >= box.left - TRIG_SLACK)
@@ -185,7 +205,9 @@ class CellPixelsTest {
 
     /** Points sampled along a corner's quarter circle. */
     const val SWEEP_STEPS = 8
-    const val QUARTER = 90f
+
+    /** The angles are derived from the corner's own geometry, so the join is exact: this is float noise. */
+    const val ARM_SLACK = 0.01f
 
     /** The last bits of a radian cosine: `cos(270 deg)` is -1.8e-16, a millionth of a pixel here. */
     const val TRIG_SLACK = 1e-3f
