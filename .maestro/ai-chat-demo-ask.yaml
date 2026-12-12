@@ -11,10 +11,27 @@ appId: com.jupydroid.app
     timeout: 5000
 - runFlow: open-base-space.yaml
 - tapOn: "Chat"
+# The panel restores the last chat when one was left open, and otherwise draws "No chat opened"; the
+# question needs a chat either way. The agent is picked only when the chat has none: a chat with an
+# earlier question already has one in use (`AgentPersonas.of`).
+- runFlow:
+    when:
+      visible: "No chat opened"
+    commands:
+      - tapOn: "New chat"
 - extendedWaitUntil:
     visible: "Ask the agent"
     timeout: 30000
 - takeScreenshot: 01-chat-opened
+- runFlow:
+    when:
+      visible: "Choose agent"
+    commands:
+      - tapOn: "Choose agent"
+      - extendedWaitUntil:
+          visible: "OpenCode"
+          timeout: 30000
+      - tapOn: "OpenCode"
 - tapOn: "Ask the agent"
 - inputText: "Count from 1 to 40, one number per line, and nothing else."
 - hideKeyboard

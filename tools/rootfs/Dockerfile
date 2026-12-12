@@ -181,6 +181,12 @@ COPY mcp_lazy_import_patch.py /tmp/mcp_lazy_import_patch.py
 RUN python3 /tmp/mcp_lazy_import_patch.py \
  && rm -f /tmp/mcp_lazy_import_patch.py
 
+# And for the persona manager, whose package import is the largest left on the path a Run waits on:
+# see persona_manager_deferred_load_patch.py, and server_serves_during_persona_load_probe.py below.
+COPY persona_manager_deferred_load_patch.py /tmp/persona_manager_deferred_load_patch.py
+RUN python3 /tmp/persona_manager_deferred_load_patch.py \
+ && rm -f /tmp/persona_manager_deferred_load_patch.py
+
 # The bearer at the HTTP layer, one step earlier than mcp_middleware's: the transport mints a
 # session before its first message dispatches, so refusing inside message dispatch still left a
 # tokenless caller holding a session and its streams. See mcp_http_bearer_patch.py; the refusal it
@@ -424,7 +430,10 @@ RUN python3 /tmp/acp_mcp_ready_probe.py \
 # (usr/lib/python3.12/site-packages/jupyter_server/serverapp.py `start_ioloop`, `_post_start`).
 # server_serves_during_mcp_load_probe.py proves the MCP extension's load is off that loop: a request
 # is answered between the hook's start and the tool registration that ends its preparation.
-COPY mcp_lazy_import_probe.py mcp_bearer_probe.py server_serves_during_mcp_load_probe.py /tmp/
+# server_serves_during_persona_load_probe.py proves the same for the persona manager: an answer on an
+# earlier line of the server's log than the registration it writes at the end of its settings.
+COPY mcp_lazy_import_probe.py mcp_bearer_probe.py server_serves_during_mcp_load_probe.py \
+     server_serves_during_persona_load_probe.py /tmp/
 RUN jupyter server extension list 2>&1 | tee /tmp/extensions.txt \
  && for module in jupyter_server_mcp jupyter_ai_tools jupyterlab_commands_toolkit; do \
       grep -Eq "$module .*enabled" /tmp/extensions.txt \
@@ -433,9 +442,10 @@ RUN jupyter server extension list 2>&1 | tee /tmp/extensions.txt \
     done \
  && python3 /tmp/mcp_lazy_import_probe.py \
  && python3 /tmp/server_serves_during_mcp_load_probe.py \
+ && python3 /tmp/server_serves_during_persona_load_probe.py \
  && python3 /tmp/mcp_bearer_probe.py \
  && rm -f /tmp/extensions.txt /tmp/mcp_lazy_import_probe.py /tmp/mcp_bearer_probe.py \
-      /tmp/server_serves_during_mcp_load_probe.py
+      /tmp/server_serves_during_mcp_load_probe.py /tmp/server_serves_during_persona_load_probe.py
 
 # The MCP server's boot asks PyPI for a newer fastmcp unless it is told not to, and that request is
 # what the setting the app gives the server process stops: fastmcp's banner calls
