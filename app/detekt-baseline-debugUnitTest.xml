@@ -186,6 +186,9 @@
     <ID>OneDotPerExpression:CellActionItemsTest.kt:CellActionItemsTest$items.single { it.first == INSERT_HEADING_BELOW }.second</ID>
     <ID>OneDotPerExpression:CellActionItemsTest.kt:CellActionItemsTest$items.single { it.first == RENAME_SYMBOL }.second</ID>
     <ID>OneDotPerExpression:CellActionItemsTest.kt:CellActionItemsTest$items.single { it.first == SYMBOL_INFO }.second</ID>
+    <ID>OneDotPerExpression:CellAskCommandsTest.kt:CellAskCommandsTest$asked.undoable.size</ID>
+    <ID>OneDotPerExpression:CellAskCommandsTest.kt:CellAskCommandsTest$confirmed.undoable.size</ID>
+    <ID>OneDotPerExpression:CellAskCommandsTest.kt:CellAskCommandsTest$row.undoable.size</ID>
     <ID>OneDotPerExpression:CellBatchEditsTest.kt:CellBatchEditsTest$above.cells.first().source</ID>
     <ID>OneDotPerExpression:CellBatchEditsTest.kt:CellBatchEditsTest$above.cells.map { it.id }</ID>
     <ID>OneDotPerExpression:CellBatchEditsTest.kt:CellBatchEditsTest$changed.cells.map { it.kind }</ID>
@@ -221,6 +224,10 @@
     <ID>OneDotPerExpression:CellCursorMoveTest.kt:CellCursorMoveTest$state.withCursorMoved(CursorDirection.DOWN).mode</ID>
     <ID>OneDotPerExpression:CellCursorMoveTest.kt:CellCursorMoveTest$state.withCursorMoved(CursorDirection.DOWN).selectedCellId</ID>
     <ID>OneDotPerExpression:CellCursorMoveTest.kt:CellCursorMoveTest$state.withCursorMoved(CursorDirection.DOWN).withCursorMoved(CursorDirection.UP).selectedCellId</ID>
+    <ID>OneDotPerExpression:CellDefinitionLandingTest.kt:CellDefinitionLandingTest$state.value.caretLanding</ID>
+    <ID>OneDotPerExpression:CellDefinitionLandingTest.kt:CellDefinitionLandingTest$state.value.cells</ID>
+    <ID>OneDotPerExpression:CellDefinitionLandingTest.kt:CellDefinitionLandingTest$state.value.selectedCellId</ID>
+    <ID>OneDotPerExpression:CellDefinitionLandingTest.kt:CellDefinitionLandingTest$state.value.selecting</ID>
     <ID>OneDotPerExpression:CellEditsTest.kt:CellEditsTest$cleared.cells.first()</ID>
     <ID>OneDotPerExpression:CellEditsTest.kt:CellEditsTest$cleared.cells.none { it.outputsHidden }</ID>
     <ID>OneDotPerExpression:CellEditsTest.kt:CellEditsTest$cleared.cells.single { it.id == "a" }.outputsHidden</ID>
@@ -279,7 +286,32 @@
     <ID>OneDotPerExpression:CellExecutionTest.kt:CellExecutionTest$running.executionOf("c1")?.endedAt</ID>
     <ID>OneDotPerExpression:CellExecutionTest.kt:CellExecutionTest$running.executionOf("c1")?.startedAt</ID>
     <ID>OneDotPerExpression:CellExecutionTest.kt:CellExecutionTest$withOutput.startingRun("c1", at = start).outputs</ID>
+    <ID>OneDotPerExpression:CellFormatAppliedTest.kt:CellFormatAppliedTest$after.cells.first { it.id == "a" }.source</ID>
+    <ID>OneDotPerExpression:CellFormatAppliedTest.kt:CellFormatAppliedTest$after.sourceRevisions.getValue("a")</ID>
+    <ID>OneDotPerExpression:CellFormatAppliedTest.kt:CellFormatAppliedTest$after.undoable.size</ID>
+    <ID>OneDotPerExpression:CellFormatAppliedTest.kt:CellFormatAppliedTest$state.value.cells.first { it.id == "a" }.source</ID>
+    <ID>OneDotPerExpression:CellFormatAppliedTest.kt:CellFormatAppliedTest$state.value.cells.first { it.id == "c" }.source</ID>
+    <ID>OneDotPerExpression:CellFormatAppliedTest.kt:CellFormatAppliedTest$state.value.dirty</ID>
+    <ID>OneDotPerExpression:CellFormatAppliedTest.kt:CellFormatAppliedTest$state.value.selectedCellId</ID>
+    <ID>OneDotPerExpression:CellFormatAppliedTest.kt:CellFormatAppliedTest$state.value.selecting</ID>
+    <ID>OneDotPerExpression:CellFormatAppliedTest.kt:CellFormatAppliedTest$state.value.undoable.size</ID>
     <ID>OneDotPerExpression:CellHeadLandingTest.kt:CellHeadLandingTest$EditorUiState( cells = listOf("a", "b", "c").map { Cell(it, CellKind.CODE, "source of $it") }, loaded = true, ).withSelectionStartedAt(marked.first()).withSelectionExtendedTo(marked.last())</ID>
+    <ID>OneDotPerExpression:CellHeadingCommandsTest.kt:CellHeadingCommandsTest$collapsed.applying(CellAction.Delete).undoneCellOperation()</ID>
+    <ID>OneDotPerExpression:CellHeadingCommandsTest.kt:CellHeadingCommandsTest$collapsed.cells.filter { it.headingCollapsed }.map { it.id }</ID>
+    <ID>OneDotPerExpression:CellHeadingCommandsTest.kt:CellHeadingCommandsTest$deleted.cells.map { it.id }</ID>
+    <ID>OneDotPerExpression:CellHeadingCommandsTest.kt:CellHeadingCommandsTest$expanded.cells.none { it.headingCollapsed }</ID>
+    <ID>OneDotPerExpression:CellHeadingCommandsTest.kt:CellHeadingCommandsTest$notebook .withHeadingCollapsed("h1", collapsed = true) .copy(selectedCellId = "h1", clipboard = listOf(Cell("clip", CellKind.CODE, "pasted")))</ID>
+    <ID>OneDotPerExpression:CellHeadingCommandsTest.kt:CellHeadingCommandsTest$notebook .withHeadingCollapsed("h2", collapsed = true) .copy(anchorCellId = "h1", selectedCellId = "h1b")</ID>
+    <ID>OneDotPerExpression:CellHeadingCommandsTest.kt:CellHeadingCommandsTest$notebook.cells.map { it.id }</ID>
+    <ID>OneDotPerExpression:CellHeadingCommandsTest.kt:CellHeadingCommandsTest$notebook.copy(selectedCellId = "b", anchorCellId = "c").withAllHeadingsCollapsed()</ID>
+    <ID>OneDotPerExpression:CellHeadingCommandsTest.kt:CellHeadingCommandsTest$notebook.copy(selectedCellId = "h1").operandOf(CellAction.Delete)</ID>
+    <ID>OneDotPerExpression:CellHeadingCommandsTest.kt:CellHeadingCommandsTest$notebook.withAllHeadingsCollapsed().copy(selectedCellId = "h1b", anchorCellId = "h2")</ID>
+    <ID>OneDotPerExpression:CellHeadingCommandsTest.kt:CellHeadingCommandsTest$notebook.withAllHeadingsCollapsed().withAllHeadingsCollapsed()</ID>
+    <ID>OneDotPerExpression:CellHeadingCommandsTest.kt:CellHeadingCommandsTest$notebook.withAllHeadingsCollapsed().withAllHeadingsExpanded()</ID>
+    <ID>OneDotPerExpression:CellHeadingCommandsTest.kt:CellHeadingCommandsTest$notebook.withHeadingCollapsed("h1", collapsed = true).copy(selectedCellId = "h1")</ID>
+    <ID>OneDotPerExpression:CellHeadingCommandsTest.kt:CellHeadingCommandsTest$pasted.cells.filterNot { it.source == "pasted" }.map { it.id }</ID>
+    <ID>OneDotPerExpression:CellHeadingCommandsTest.kt:CellHeadingCommandsTest$pasted.cells.indexOfFirst { it.source == "pasted" }</ID>
+    <ID>OneDotPerExpression:CellHeadingCommandsTest.kt:CellHeadingCommandsTest$restored.cells.map { it.id }</ID>
     <ID>OneDotPerExpression:CellHeadingCursorTest.kt:CellHeadingCursorTest$moved.cells.first { it.id == "h0" }.headingCollapsed</ID>
     <ID>OneDotPerExpression:CellHeadingCursorTest.kt:CellHeadingCursorTest$moved.cells.first { it.id == "h1" }.headingCollapsed</ID>
     <ID>OneDotPerExpression:CellHeadingCursorTest.kt:CellHeadingCursorTest$moved.cells.first { it.id == "h2" }.headingCollapsed</ID>
@@ -291,45 +323,29 @@
     <ID>OneDotPerExpression:CellHeadingCursorTest.kt:CellHeadingCursorTest$notebook.copy(selectedCellId = "b").withHeadingBelowOrExpanded().selectedCellId</ID>
     <ID>OneDotPerExpression:CellHeadingCursorTest.kt:CellHeadingCursorTest$notebook.copy(selectedCellId = "h1").withHeadingAboveOrCollapsed()</ID>
     <ID>OneDotPerExpression:CellHeadingCursorTest.kt:CellHeadingCursorTest$notebook.withSelectionStartedAt("h1b").withSelectionExtendedTo("c")</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$EditorUiState(cells = listOf(md("x", source)), loaded = true) .withCellsHeadingLevel(listOf("x"), level) .cells.single().source</ID>
+    <ID>OneDotPerExpression:CellHeadingInsertTest.kt:CellHeadingInsertTest$inserted.cells.map { it.id }</ID>
+    <ID>OneDotPerExpression:CellHeadingInsertTest.kt:CellHeadingInsertTest$inserted.cells.single { it.id == "new" }</ID>
+    <ID>OneDotPerExpression:CellHeadingInsertTest.kt:CellHeadingInsertTest$notebook.copy(selectedCellId = "h1").withHeadingInserted(SectionReach.ABOVE, "new")</ID>
+    <ID>OneDotPerExpression:CellHeadingInsertTest.kt:CellHeadingInsertTest$notebook.copy(selectedCellId = "h1").withHeadingInserted(SectionReach.BELOW, "new")</ID>
+    <ID>OneDotPerExpression:CellHeadingInsertTest.kt:CellHeadingInsertTest$notebook.copy(selectedCellId = "h1b").withHeadingInserted(SectionReach.BELOW, "new")</ID>
+    <ID>OneDotPerExpression:CellHeadingInsertTest.kt:CellHeadingInsertTest$notebook.copy(selectedCellId = "h2").withHeadingInserted(SectionReach.ABOVE, "new")</ID>
+    <ID>OneDotPerExpression:CellHeadingInsertTest.kt:CellHeadingInsertTest$notebook.copy(selectedCellId = cellId).withHeadingInserted(reach, "new") .cells.single { it.id == "new" }.source</ID>
+    <ID>OneDotPerExpression:CellHeadingInsertTest.kt:CellHeadingInsertTest$prose.withHeadingInserted(SectionReach.ABOVE, "new").cells.single { it.id == "new" }.source</ID>
+    <ID>OneDotPerExpression:CellHeadingLevelTest.kt:CellHeadingLevelTest$EditorUiState(cells = listOf(md("x", source)), loaded = true) .withCellsHeadingLevel(listOf("x"), level) .cells.single().source</ID>
+    <ID>OneDotPerExpression:CellHeadingLevelTest.kt:CellHeadingLevelTest$changed.cells.single { it.id == "a" }</ID>
+    <ID>OneDotPerExpression:CellHeadingLevelTest.kt:CellHeadingLevelTest$changed.cells.single { it.id == "b" }.source</ID>
+    <ID>OneDotPerExpression:CellHeadingLevelTest.kt:CellHeadingLevelTest$changed.cells.single { it.id == "h1" }.headingLevel</ID>
+    <ID>OneDotPerExpression:CellHeadingLevelTest.kt:CellHeadingLevelTest$changed.cells.single { it.id == "h1" }.kind</ID>
+    <ID>OneDotPerExpression:CellHeadingLevelTest.kt:CellHeadingLevelTest$changed.cells.single { it.id == "h1" }.source</ID>
+    <ID>OneDotPerExpression:CellHeadingLevelTest.kt:CellHeadingLevelTest$changed.cells.single { it.id == "h2" }.source</ID>
+    <ID>OneDotPerExpression:CellHeadingLevelTest.kt:CellHeadingLevelTest$changed.undoable.single().rewrote</ID>
+    <ID>OneDotPerExpression:CellHeadingLevelTest.kt:CellHeadingLevelTest$notebook.copy(selectedCellId = "a").applying(CellAction.ChangeToHeading(2))</ID>
+    <ID>OneDotPerExpression:CellHeadingLevelTest.kt:CellHeadingLevelTest$notebook.copy(selectedCellId = "a").applying(CellAction.ChooseHeadingLevel)</ID>
     <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$both.withHeadingCollapsed("h1", collapsed = false).hiddenCellIds</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$changed.cells.single { it.id == "a" }</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$changed.cells.single { it.id == "b" }.source</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$changed.cells.single { it.id == "h1" }.headingLevel</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$changed.cells.single { it.id == "h1" }.kind</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$changed.cells.single { it.id == "h1" }.source</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$changed.cells.single { it.id == "h2" }.source</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$changed.undoable.single().rewrote</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$collapsed.applying(CellAction.Delete).undoneCellOperation()</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$collapsed.cells.filter { it.headingCollapsed }.map { it.id }</ID>
     <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$collapsed.cellsOnScreen.map { it.id }</ID>
     <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$collapsed.withCellsMoved(listOf("b"), CellMove.DOWN).withCellsMoved(listOf("b"), CellMove.DOWN)</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$deleted.cells.map { it.id }</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$expanded.cells.none { it.headingCollapsed }</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$inserted.cells.map { it.id }</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$inserted.cells.single { it.id == "new" }</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$notebook .withHeadingCollapsed("h1", collapsed = true) .copy(selectedCellId = "h1", clipboard = listOf(Cell("clip", CellKind.CODE, "pasted")))</ID>
     <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$notebook .withHeadingCollapsed("h1", collapsed = true) .withHeadingCollapsed("h2", collapsed = true)</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$notebook .withHeadingCollapsed("h2", collapsed = true) .copy(anchorCellId = "h1", selectedCellId = "h1b")</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$notebook.cells.map { it.id }</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$notebook.copy(selectedCellId = "a").applying(CellAction.ChangeToHeading(2))</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$notebook.copy(selectedCellId = "a").applying(CellAction.ChooseHeadingLevel)</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$notebook.copy(selectedCellId = "b", anchorCellId = "c").withAllHeadingsCollapsed()</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$notebook.copy(selectedCellId = "h1").operandOf(CellAction.Delete)</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$notebook.copy(selectedCellId = "h1").withHeadingInserted(SectionReach.ABOVE, "new")</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$notebook.copy(selectedCellId = "h1").withHeadingInserted(SectionReach.BELOW, "new")</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$notebook.copy(selectedCellId = "h1b").withHeadingInserted(SectionReach.BELOW, "new")</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$notebook.copy(selectedCellId = "h2").withHeadingInserted(SectionReach.ABOVE, "new")</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$notebook.copy(selectedCellId = cellId).withHeadingInserted(reach, "new") .cells.single { it.id == "new" }.source</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$notebook.withAllHeadingsCollapsed().copy(selectedCellId = "h1b", anchorCellId = "h2")</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$notebook.withAllHeadingsCollapsed().withAllHeadingsCollapsed()</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$notebook.withAllHeadingsCollapsed().withAllHeadingsExpanded()</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$notebook.withHeadingCollapsed("h1", collapsed = true).copy(selectedCellId = "h1")</ID>
     <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$notebook.withHeadingCollapsed("h1", collapsed = true).dirty</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$pasted.cells.filterNot { it.source == "pasted" }.map { it.id }</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$pasted.cells.indexOfFirst { it.source == "pasted" }</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$prose.withHeadingInserted(SectionReach.ABOVE, "new").cells.single { it.id == "new" }.source</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$restored.cells.map { it.id }</ID>
     <ID>OneDotPerExpression:CellInsertedAtTest.kt:CellInsertedAtTest$state.value.anchorCellId</ID>
     <ID>OneDotPerExpression:CellInsertedAtTest.kt:CellInsertedAtTest$state.value.cells</ID>
     <ID>OneDotPerExpression:CellInsertedAtTest.kt:CellInsertedAtTest$state.value.cells.last().id</ID>
@@ -338,6 +354,8 @@
     <ID>OneDotPerExpression:CellInsertedAtTest.kt:CellInsertedAtTest$state.value.cells.map { it.id }</ID>
     <ID>OneDotPerExpression:CellInsertedAtTest.kt:CellInsertedAtTest$state.value.dirty</ID>
     <ID>OneDotPerExpression:CellInsertedAtTest.kt:CellInsertedAtTest$state.value.selectedCellId</ID>
+    <ID>OneDotPerExpression:CellMenuOnRunTest.kt:CellMenuOnRunTest$state.value.cells.map { it.id }</ID>
+    <ID>OneDotPerExpression:CellMenuOnRunTest.kt:CellMenuOnRunTest$state.value.selecting</ID>
     <ID>OneDotPerExpression:CellModeTest.kt:CellModeTest$asked.cells.first { it.id == "c1" }.sourceHidden</ID>
     <ID>OneDotPerExpression:CellModeTest.kt:CellModeTest$asked.markdownBeingEdited.contains("c2")</ID>
     <ID>OneDotPerExpression:CellModeTest.kt:CellModeTest$collapsed.withCellSelected("c1").withEditRequested()</ID>
@@ -352,20 +370,11 @@
     <ID>OneDotPerExpression:CellModeTest.kt:CellModeTest$notebook.withCellSelected("c2").withEditRequested()</ID>
     <ID>OneDotPerExpression:CellModeTest.kt:CellModeTest$notebook.withCellSelected("c2").withMode(CellMode.EDIT)</ID>
     <ID>OneDotPerExpression:CellModeTest.kt:CellModeTest$selected.withCellsDeleted(listOf("c2"), replacementId = "new").withSelectionClamped()</ID>
-    <ID>OneDotPerExpression:CellOperationTest.kt:CellOperationTest$EditorUiState( cells = listOf("a", "b", "c").map { Cell(it, CellKind.CODE, "source of $it") }, loaded = true, ).withSelectionStartedAt(marked.first()).withSelectionExtendedTo(marked.last())</ID>
-    <ID>OneDotPerExpression:CellOperationTest.kt:CellOperationTest$after.cells.first { it.id == "a" }.source</ID>
-    <ID>OneDotPerExpression:CellOperationTest.kt:CellOperationTest$after.cells.first { it.id == "b" }.source</ID>
-    <ID>OneDotPerExpression:CellOperationTest.kt:CellOperationTest$after.cells.first { it.id == "c" }.source</ID>
-    <ID>OneDotPerExpression:CellOperationTest.kt:CellOperationTest$after.sourceRevisions.getValue("a")</ID>
-    <ID>OneDotPerExpression:CellOperationTest.kt:CellOperationTest$after.sourceRevisions.keys</ID>
-    <ID>OneDotPerExpression:CellOperationTest.kt:CellOperationTest$after.undoable.size</ID>
-    <ID>OneDotPerExpression:CellOperationTest.kt:CellOperationTest$asked.undoable.size</ID>
-    <ID>OneDotPerExpression:CellOperationTest.kt:CellOperationTest$confirmed.undoable.size</ID>
+    <ID>OneDotPerExpression:CellNotebooks.kt:EditorUiState( cells = listOf("a", "b", "c").map { Cell(it, CellKind.CODE, "source of $it") }, loaded = true, ).withSelectionStartedAt(marked.first()).withSelectionExtendedTo(marked.last())</ID>
     <ID>OneDotPerExpression:CellOperationTest.kt:CellOperationTest$deleted.undoable.size</ID>
     <ID>OneDotPerExpression:CellOperationTest.kt:CellOperationTest$deleted.undoneCellOperation().cells.map { it.id }</ID>
     <ID>OneDotPerExpression:CellOperationTest.kt:CellOperationTest$inserted.cells.indexOfFirst { it.id == "c" }</ID>
     <ID>OneDotPerExpression:CellOperationTest.kt:CellOperationTest$moved.undoneCellOperation().selecting</ID>
-    <ID>OneDotPerExpression:CellOperationTest.kt:CellOperationTest$row.undoable.size</ID>
     <ID>OneDotPerExpression:CellOperationTest.kt:CellOperationTest$run.applying(CellAction.ChangeKind(CellKind.MARKDOWN)).selecting</ID>
     <ID>OneDotPerExpression:CellOperationTest.kt:CellOperationTest$run.applying(CellAction.ClearOutputs).selecting</ID>
     <ID>OneDotPerExpression:CellOperationTest.kt:CellOperationTest$run.applying(CellAction.Copy).selecting</ID>
@@ -379,16 +388,6 @@
     <ID>OneDotPerExpression:CellOperationTest.kt:CellOperationTest$run.applying(CellAction.ToggleOutputsHidden).selecting</ID>
     <ID>OneDotPerExpression:CellOperationTest.kt:CellOperationTest$run.applying(CellAction.ToggleSourceHidden).selecting</ID>
     <ID>OneDotPerExpression:CellOperationTest.kt:CellOperationTest$state.cells.map { it.id }</ID>
-    <ID>OneDotPerExpression:CellOperationTest.kt:CellOperationTest$state.value.caretLanding</ID>
-    <ID>OneDotPerExpression:CellOperationTest.kt:CellOperationTest$state.value.cells</ID>
-    <ID>OneDotPerExpression:CellOperationTest.kt:CellOperationTest$state.value.cells.first { it.id == "a" }.source</ID>
-    <ID>OneDotPerExpression:CellOperationTest.kt:CellOperationTest$state.value.cells.first { it.id == "b" }.source</ID>
-    <ID>OneDotPerExpression:CellOperationTest.kt:CellOperationTest$state.value.cells.first { it.id == "c" }.source</ID>
-    <ID>OneDotPerExpression:CellOperationTest.kt:CellOperationTest$state.value.cells.map { it.id }</ID>
-    <ID>OneDotPerExpression:CellOperationTest.kt:CellOperationTest$state.value.dirty</ID>
-    <ID>OneDotPerExpression:CellOperationTest.kt:CellOperationTest$state.value.selectedCellId</ID>
-    <ID>OneDotPerExpression:CellOperationTest.kt:CellOperationTest$state.value.selecting</ID>
-    <ID>OneDotPerExpression:CellOperationTest.kt:CellOperationTest$state.value.undoable.size</ID>
     <ID>OneDotPerExpression:CellRangeSelectionTest.kt:CellRangeSelectionTest$start.withSelectionExtended(SelectionReach.ABOVE).selectedCellIds</ID>
     <ID>OneDotPerExpression:CellRangeSelectionTest.kt:CellRangeSelectionTest$start.withSelectionExtended(SelectionReach.BELOW).selectedCellIds</ID>
     <ID>OneDotPerExpression:CellRangeSelectionTest.kt:CellRangeSelectionTest$start.withSelectionExtended(SelectionReach.BOTTOM).selectedCellIds</ID>
@@ -548,6 +547,19 @@
     <ID>OneDotPerExpression:CellUndoTest.kt:CellUndoTest$undone.outputs.size</ID>
     <ID>OneDotPerExpression:CellUndoTest.kt:CellUndoTest$undone.redoable.isEmpty()</ID>
     <ID>OneDotPerExpression:CellUndoTest.kt:CellUndoTest$up.undoneCellOperation().cells.map { it.id }</ID>
+    <ID>OneDotPerExpression:CellsRenamedTest.kt:CellsRenamedTest$after.cells.first { it.id == "a" }.source</ID>
+    <ID>OneDotPerExpression:CellsRenamedTest.kt:CellsRenamedTest$after.cells.first { it.id == "b" }.source</ID>
+    <ID>OneDotPerExpression:CellsRenamedTest.kt:CellsRenamedTest$after.cells.first { it.id == "c" }.source</ID>
+    <ID>OneDotPerExpression:CellsRenamedTest.kt:CellsRenamedTest$after.sourceRevisions.keys</ID>
+    <ID>OneDotPerExpression:CellsRenamedTest.kt:CellsRenamedTest$after.undoable.size</ID>
+    <ID>OneDotPerExpression:CellsRenamedTest.kt:CellsRenamedTest$state.value.cells</ID>
+    <ID>OneDotPerExpression:CellsRenamedTest.kt:CellsRenamedTest$state.value.cells.first { it.id == "a" }.source</ID>
+    <ID>OneDotPerExpression:CellsRenamedTest.kt:CellsRenamedTest$state.value.cells.first { it.id == "b" }.source</ID>
+    <ID>OneDotPerExpression:CellsRenamedTest.kt:CellsRenamedTest$state.value.cells.first { it.id == "c" }.source</ID>
+    <ID>OneDotPerExpression:CellsRenamedTest.kt:CellsRenamedTest$state.value.dirty</ID>
+    <ID>OneDotPerExpression:CellsRenamedTest.kt:CellsRenamedTest$state.value.selectedCellId</ID>
+    <ID>OneDotPerExpression:CellsRenamedTest.kt:CellsRenamedTest$state.value.selecting</ID>
+    <ID>OneDotPerExpression:CellsRenamedTest.kt:CellsRenamedTest$state.value.undoable.size</ID>
     <ID>OneDotPerExpression:CharacterWidthTest.kt:CharacterWidthTest$codePoint.toString(16).uppercase()</ID>
     <ID>OneDotPerExpression:ChatHarnessTest.kt:ChatHarnessTest$claude.whatItAdds.contains("0.97.0")</ID>
     <ID>OneDotPerExpression:ChatHarnessTest.kt:ChatHarnessTest$claude.whatItAdds.contains("MiB")</ID>
@@ -774,6 +786,53 @@
     <ID>OneDotPerExpression:EditorCellActionTest.kt:EditorCellActionTest$viewModel.uiState.value.renameOutcome</ID>
     <ID>OneDotPerExpression:EditorCellActionTest.kt:EditorCellActionTest$viewModel.uiState.value.sourceRevisions.isEmpty()</ID>
     <ID>OneDotPerExpression:EditorCellActionTest.kt:EditorCellActionTest$viewModel.uiState.value.undoable.isEmpty()</ID>
+    <ID>OneDotPerExpression:EditorCellEditTest.kt:EditorCellEditTest$repository.readNotebook("nb-1").cells.single().source</ID>
+    <ID>OneDotPerExpression:EditorCellEditTest.kt:EditorCellEditTest$viewModel.uiState.value.cells.single().source</ID>
+    <ID>OneDotPerExpression:EditorCellEditTest.kt:EditorCellEditTest$viewModel.uiState.value.dirty</ID>
+    <ID>OneDotPerExpression:EditorCellOperationsTest.kt:EditorCellOperationsTest$ids.toSet().size</ID>
+    <ID>OneDotPerExpression:EditorCellOperationsTest.kt:EditorCellOperationsTest$repository.readNotebook("nb-1").cells</ID>
+    <ID>OneDotPerExpression:EditorCellOperationsTest.kt:EditorCellOperationsTest$repository.readNotebook("nb-1").cells.map { it.id }</ID>
+    <ID>OneDotPerExpression:EditorCellOperationsTest.kt:EditorCellOperationsTest$saved.last().id</ID>
+    <ID>OneDotPerExpression:EditorCellOperationsTest.kt:EditorCellOperationsTest$viewModel.edits.applyTo("c1", CellAction.ClearOutputs)</ID>
+    <ID>OneDotPerExpression:EditorCellOperationsTest.kt:EditorCellOperationsTest$viewModel.edits.applyTo("c1", CellAction.Delete)</ID>
+    <ID>OneDotPerExpression:EditorCellOperationsTest.kt:EditorCellOperationsTest$viewModel.edits.applyTo("c1", CellAction.Duplicate)</ID>
+    <ID>OneDotPerExpression:EditorCellOperationsTest.kt:EditorCellOperationsTest$viewModel.edits.applyTo("c1", CellAction.Insert(CellKind.MARKDOWN))</ID>
+    <ID>OneDotPerExpression:EditorCellOperationsTest.kt:EditorCellOperationsTest$viewModel.edits.applyTo("c1", CellAction.Move(CellMove.DOWN))</ID>
+    <ID>OneDotPerExpression:EditorCellOperationsTest.kt:EditorCellOperationsTest$viewModel.edits.applyTo("c1", CellAction.Split, CellEditorText("print(1)\nprint(2)", TextRange(9)))</ID>
+    <ID>OneDotPerExpression:EditorCellOperationsTest.kt:EditorCellOperationsTest$viewModel.edits.applyTo("c3", CellAction.Delete)</ID>
+    <ID>OneDotPerExpression:EditorCellOperationsTest.kt:EditorCellOperationsTest$viewModel.edits.applyTo("c3", CellAction.Move(CellMove.UP))</ID>
+    <ID>OneDotPerExpression:EditorCellOperationsTest.kt:EditorCellOperationsTest$viewModel.edits.redo()</ID>
+    <ID>OneDotPerExpression:EditorCellOperationsTest.kt:EditorCellOperationsTest$viewModel.edits.undo()</ID>
+    <ID>OneDotPerExpression:EditorCellOperationsTest.kt:EditorCellOperationsTest$viewModel.kernel.runCell(codeCell)</ID>
+    <ID>OneDotPerExpression:EditorCellOperationsTest.kt:EditorCellOperationsTest$viewModel.uiState.value.cells</ID>
+    <ID>OneDotPerExpression:EditorCellOperationsTest.kt:EditorCellOperationsTest$viewModel.uiState.value.cells.indexOfFirst { it.id == "c1" }</ID>
+    <ID>OneDotPerExpression:EditorCellOperationsTest.kt:EditorCellOperationsTest$viewModel.uiState.value.cells.map { it.id }</ID>
+    <ID>OneDotPerExpression:EditorCellOperationsTest.kt:EditorCellOperationsTest$viewModel.uiState.value.cells.none { it.id == "c1" }</ID>
+    <ID>OneDotPerExpression:EditorCellOperationsTest.kt:EditorCellOperationsTest$viewModel.uiState.value.cells.size</ID>
+    <ID>OneDotPerExpression:EditorCellOperationsTest.kt:EditorCellOperationsTest$viewModel.uiState.value.executionCounts</ID>
+    <ID>OneDotPerExpression:EditorCellOperationsTest.kt:EditorCellOperationsTest$viewModel.uiState.value.outputs</ID>
+    <ID>OneDotPerExpression:EditorCellOperationsTest.kt:EditorCellOperationsTest$viewModel.uiState.value.outputs["c1"].orEmpty().isNotEmpty()</ID>
+    <ID>OneDotPerExpression:EditorCellOperationsTest.kt:EditorCellOperationsTest$viewModel.uiState.value.redoable.isEmpty()</ID>
+    <ID>OneDotPerExpression:EditorCellOperationsTest.kt:EditorCellOperationsTest$viewModel.uiState.value.undoable.isEmpty()</ID>
+    <ID>OneDotPerExpression:EditorCellOperationsTest.kt:EditorCellOperationsTest$viewModel.uiState.value.undoable.size</ID>
+    <ID>OneDotPerExpression:EditorCellRunTest.kt:EditorCellRunTest$gateway.executedSource.single()</ID>
+    <ID>OneDotPerExpression:EditorCellRunTest.kt:EditorCellRunTest$repository.readNotebook("nb-1").cells.single()</ID>
+    <ID>OneDotPerExpression:EditorCellRunTest.kt:EditorCellRunTest$viewModel.kernel.runCell(codeCell)</ID>
+    <ID>OneDotPerExpression:EditorCellRunTest.kt:EditorCellRunTest$viewModel.kernel.runCell(fourth)</ID>
+    <ID>OneDotPerExpression:EditorCellRunTest.kt:EditorCellRunTest$viewModel.kernel.runCell(markdownCell)</ID>
+    <ID>OneDotPerExpression:EditorCellRunTest.kt:EditorCellRunTest$viewModel.kernel.runCell(viewModel.uiState.value.cells.single())</ID>
+    <ID>OneDotPerExpression:EditorCellRunTest.kt:EditorCellRunTest$viewModel.kernel.stopRunningCell()</ID>
+    <ID>OneDotPerExpression:EditorCellRunTest.kt:EditorCellRunTest$viewModel.selection.extendTo("c3")</ID>
+    <ID>OneDotPerExpression:EditorCellRunTest.kt:EditorCellRunTest$viewModel.uiState.value</ID>
+    <ID>OneDotPerExpression:EditorCellRunTest.kt:EditorCellRunTest$viewModel.uiState.value.cells.single()</ID>
+    <ID>OneDotPerExpression:EditorCellRunTest.kt:EditorCellRunTest$viewModel.uiState.value.executionCounts</ID>
+    <ID>OneDotPerExpression:EditorCellRunTest.kt:EditorCellRunTest$viewModel.uiState.value.outputs.getValue("c1")</ID>
+    <ID>OneDotPerExpression:EditorCellRunTest.kt:EditorCellRunTest$viewModel.uiState.value.outputs.getValue("c1").single()</ID>
+    <ID>OneDotPerExpression:EditorCellRunTest.kt:EditorCellRunTest$viewModel.uiState.value.outputs.getValue("c1").size</ID>
+    <ID>OneDotPerExpression:EditorCellRunTest.kt:EditorCellRunTest$viewModel.uiState.value.runningCellId</ID>
+    <ID>OneDotPerExpression:EditorConsoleAttachTest.kt:EditorConsoleAttachTest$viewModel.kernel.attachConsole()</ID>
+    <ID>OneDotPerExpression:EditorConsoleAttachTest.kt:EditorConsoleAttachTest$viewModel.kernel.attachConsole().open()</ID>
+    <ID>OneDotPerExpression:EditorConsoleAttachTest.kt:EditorConsoleAttachTest$viewModel.kernel.runCell(codeCell)</ID>
     <ID>OneDotPerExpression:EditorFollowTest.kt:EditorFollowTest$repository.readStampedNotebook("nb-1").stamp</ID>
     <ID>OneDotPerExpression:EditorFollowTest.kt:EditorFollowTest$viewModel.uiState.value.cells.map { it.source }</ID>
     <ID>OneDotPerExpression:EditorFollowTest.kt:EditorFollowTest$viewModel.uiState.value.dirty</ID>
@@ -786,6 +845,8 @@
     <ID>OneDotPerExpression:EditorInputPromptTest.kt:EditorInputPromptTest$viewModel.uiState.value.inputRequests</ID>
     <ID>OneDotPerExpression:EditorInputPromptTest.kt:EditorInputPromptTest$viewModel.uiState.value.runningCellId</ID>
     <ID>OneDotPerExpression:EditorInputPromptTest.kt:EditorInputPromptTest$viewModel.uiState.value.statusOf("c1")</ID>
+    <ID>OneDotPerExpression:EditorKeyMoveTest.kt:EditorKeyMoveTest$state.cells.first { it.id == "c2" }.headingCollapsed</ID>
+    <ID>OneDotPerExpression:EditorKeyMoveTest.kt:EditorKeyMoveTest$viewModel.uiState.value</ID>
     <ID>OneDotPerExpression:EditorPaletteTest.kt:EditorPaletteTest$DarkEditorPalette.syntax.keyword</ID>
     <ID>OneDotPerExpression:EditorPaletteTest.kt:EditorPaletteTest$LightEditorPalette.syntax.keyword</ID>
     <ID>OneDotPerExpression:EditorPaletteTest.kt:EditorPaletteTest$palette.stripeSelected.compositeOver(palette.cellBackground)</ID>
@@ -795,6 +856,9 @@
     <ID>OneDotPerExpression:EditorReloadTest.kt:EditorReloadTest$viewModel.uiState.value.cells.map { it.source }</ID>
     <ID>OneDotPerExpression:EditorReloadTest.kt:EditorReloadTest$viewModel.uiState.value.dirty</ID>
     <ID>OneDotPerExpression:EditorReloadTest.kt:EditorReloadTest$viewModel.uiState.value.saveConflict</ID>
+    <ID>OneDotPerExpression:EditorRunAllTest.kt:EditorRunAllTest$viewModel.kernel.run(RunRange.ALL)</ID>
+    <ID>OneDotPerExpression:EditorRunAllTest.kt:EditorRunAllTest$viewModel.uiState.value.executionOf(rawCell.id)</ID>
+    <ID>OneDotPerExpression:EditorRunAllTest.kt:EditorRunAllTest$viewModel.uiState.value.isMarkdownRendered(markdownCell.id)</ID>
     <ID>OneDotPerExpression:EditorSaveAsTest.kt:EditorSaveAsTest$copy.cells.single().source</ID>
     <ID>OneDotPerExpression:EditorSaveAsTest.kt:EditorSaveAsTest$repository.readNotebook("a.ipynb").cells.single().source</ID>
     <ID>OneDotPerExpression:EditorSaveAsTest.kt:EditorSaveAsTest$viewModel.document.dirty.value</ID>
@@ -828,10 +892,6 @@
     <ID>OneDotPerExpression:EditorTeardownTest.kt:EditorTeardownTest$runs.inFlight.value</ID>
     <ID>OneDotPerExpression:EditorTeardownTest.kt:EditorTeardownTest$viewModel.kernel.runCell(codeCell)</ID>
     <ID>OneDotPerExpression:EditorTeardownTest.kt:EditorTeardownTest$viewModel.kernel.stopRunningCell()</ID>
-    <ID>OneDotPerExpression:EditorTestFixtures.kt:RecordingKernelDebugger$fake.setBreakpoints(session, codeId, breakpoints).also { calls += "setBreakpoints" }</ID>
-    <ID>OneDotPerExpression:EditorTestFixtures.kt:SlowToSaveNotebookRepository$CompletableDeferred&lt;Unit&gt;().also { held.addLast(it) }.await()</ID>
-    <ID>OneDotPerExpression:EditorTestFixtures.kt:SlowToSaveNotebookRepository$delegate.saveNotebook(notebook, expected).also { completedWrites += notebook }</ID>
-    <ID>OneDotPerExpression:EditorTestFixtures.kt:SlowToSaveNotebookRepository$held.removeLastOrNull()?.complete(Unit)</ID>
     <ID>OneDotPerExpression:EditorUiStateTest.kt:EditorUiStateTest$printedState().after(KernelEvent.InputRequested("a", nameAsked)).withInputAnswered("a", "Ada")</ID>
     <ID>OneDotPerExpression:EditorViewModelOpenDocumentTest.kt:EditorViewModelOpenDocumentTest$codeCell.source.drop(5)</ID>
     <ID>OneDotPerExpression:EditorViewModelOpenDocumentTest.kt:EditorViewModelOpenDocumentTest$open.at("nb-1")?.applyEdits(cell = 0, edits = listOf(TextEdit(0..4, "dog")))</ID>
@@ -846,64 +906,18 @@
     <ID>OneDotPerExpression:EditorViewModelOpenDocumentTest.kt:EditorViewModelOpenDocumentTest$viewModel.uiState.value.sourceRevisions</ID>
     <ID>OneDotPerExpression:EditorViewModelOpenDocumentTest.kt:EditorViewModelOpenDocumentTest$viewModel.uiState.value.undoable.isEmpty()</ID>
     <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$cell.id.isNotBlank()</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$gateway.executedSource.single()</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$ids.toSet().size</ID>
     <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$loadedEditor(cells = emptyList()).uiState.value.dirty</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$repository.readNotebook("nb-1").cells</ID>
     <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$repository.readNotebook("nb-1").cells.isEmpty()</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$repository.readNotebook("nb-1").cells.map { it.id }</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$repository.readNotebook("nb-1").cells.single()</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$repository.readNotebook("nb-1").cells.single().source</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$saved.last().id</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$state.cells.first { it.id == "c2" }.headingCollapsed</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.edits.applyTo("c1", CellAction.ClearOutputs)</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.edits.applyTo("c1", CellAction.Delete)</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.edits.applyTo("c1", CellAction.Duplicate)</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.edits.applyTo("c1", CellAction.Insert(CellKind.MARKDOWN))</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.edits.applyTo("c1", CellAction.Move(CellMove.DOWN))</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.edits.applyTo("c1", CellAction.Split, CellEditorText("print(1)\nprint(2)", TextRange(9)))</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.edits.applyTo("c3", CellAction.Delete)</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.edits.applyTo("c3", CellAction.Move(CellMove.UP))</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.edits.redo()</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.edits.undo()</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.kernel.attachConsole()</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.kernel.attachConsole().open()</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.kernel.run(RunRange.ALL)</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.kernel.runCell(codeCell)</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.kernel.runCell(fourth)</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.kernel.runCell(markdownCell)</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.kernel.runCell(viewModel.uiState.value.cells.single())</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.kernel.stopRunningCell()</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.selection.extendTo("c3")</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.uiState.collect {}</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.uiState.value</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.uiState.value.cells</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.uiState.value.cells.indexOfFirst { it.id == "c1" }</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.uiState.value.cells.map { it.id }</ID>
     <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.uiState.value.cells.map { it.source }</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.uiState.value.cells.none { it.id == "c1" }</ID>
     <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.uiState.value.cells.single()</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.uiState.value.cells.single().source</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.uiState.value.cells.size</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.uiState.value.dirty</ID>
     <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.uiState.value.error?.contains("ghost")</ID>
     <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.uiState.value.executionCounts</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.uiState.value.executionOf(rawCell.id)</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.uiState.value.isMarkdownRendered(markdownCell.id)</ID>
     <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.uiState.value.loaded</ID>
     <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.uiState.value.mode</ID>
     <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.uiState.value.outputs</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.uiState.value.outputs.getValue("c1")</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.uiState.value.outputs.getValue("c1").single()</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.uiState.value.outputs.getValue("c1").size</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.uiState.value.outputs["c1"].orEmpty().isNotEmpty()</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.uiState.value.redoable.isEmpty()</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.uiState.value.runningCellId</ID>
     <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.uiState.value.selectedCellId</ID>
     <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.uiState.value.selecting</ID>
     <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.uiState.value.title</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.uiState.value.undoable.isEmpty()</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.uiState.value.undoable.size</ID>
     <ID>OneDotPerExpression:EmulatorFixture.kt:EmulatorFixture$screen.buffers.isAlternateLive</ID>
     <ID>OneDotPerExpression:EmulatorFixture.kt:EmulatorFixture$screen.colors.at(index)</ID>
     <ID>OneDotPerExpression:EmulatorFixture.kt:EmulatorFixture$screen.cursor.column</ID>
@@ -1150,6 +1164,7 @@
     <ID>OneDotPerExpression:JupyterSpaceServersTest.kt:JupyterSpaceServersTest$servers.server("base").connection()</ID>
     <ID>OneDotPerExpression:KernelDebugRepliesTest.kt:KernelDebugRepliesTest$error?.message?.contains("attach")</ID>
     <ID>OneDotPerExpression:KernelDebugRepliesTest.kt:KernelDebugRepliesTest$error?.message?.contains("not started")</ID>
+    <ID>OneDotPerExpression:KernelDebuggerDoubles.kt:RecordingKernelDebugger$fake.setBreakpoints(session, codeId, breakpoints).also { calls += "setBreakpoints" }</ID>
     <ID>OneDotPerExpression:KernelGatewayContract.kt:KernelGatewayContract$gateway.execute(session, "cell-1", "2 + 2").toList()</ID>
     <ID>OneDotPerExpression:KernelGatewayContract.kt:KernelGatewayContract$result.matches.any { it.insert == "print" }</ID>
     <ID>OneDotPerExpression:KernelGatewayContract.kt:KernelGatewayContract$session.id.isNotBlank()</ID>
@@ -1248,6 +1263,7 @@
     <ID>OneDotPerExpression:LspRenameTest.kt:LspRenameTest$edit.changes.mapValues { it.value.single().newText }</ID>
     <ID>OneDotPerExpression:LspRenameTest.kt:LspRenameTest$edits[0].newText.startsWith("def summed")</ID>
     <ID>OneDotPerExpression:LspRenameTest.kt:LspRenameTest$it.value.single().newText</ID>
+    <ID>OneDotPerExpression:MainAreaTabsBackStackTest.kt:MainAreaTabsBackStackTest$backStack.mainAreaTabs().orderedAsOpened(order)</ID>
     <ID>OneDotPerExpression:MarkdownDocumentTest.kt:MarkdownDocumentTest$(blocks.single() as RichBlock.Paragraph).inlines.images().single().source</ID>
     <ID>OneDotPerExpression:MarkdownDocumentTest.kt:MarkdownDocumentTest$(blocks.single() as RichBlock.Paragraph).inlines.plainText()</ID>
     <ID>OneDotPerExpression:MarkdownDocumentTest.kt:MarkdownDocumentTest$(blocks.single() as RichBlock.Paragraph).inlines.single()</ID>
@@ -1292,7 +1308,6 @@
     <ID>OneDotPerExpression:MatchPreviewTest.kt:MatchPreviewTest$preview.match.length</ID>
     <ID>OneDotPerExpression:MatchedCellsTest.kt:MatchedCellsTest$matches.single().range</ID>
     <ID>OneDotPerExpression:MatchedCellsTest.kt:MatchedCellsTest$matches.single().text</ID>
-    <ID>OneDotPerExpression:NotebookBackStackTest.kt:NotebookBackStackTest$backStack.mainAreaTabs().orderedAsOpened(order)</ID>
     <ID>OneDotPerExpression:NotebookChordRunsTest.kt:NotebookChordRunsTest$state.cells.last()</ID>
     <ID>OneDotPerExpression:NotebookChordRunsTest.kt:NotebookChordRunsTest$state.cells.size</ID>
     <ID>OneDotPerExpression:NotebookChordRunsTest.kt:NotebookChordRunsTest$state.undoable.isNotEmpty()</ID>
@@ -1318,36 +1333,45 @@
     <ID>OneDotPerExpression:NotebookDebuggerEvaluateTest.kt:NotebookDebuggerEvaluateTest$viewModel.debugger.evaluate("1 + 1")</ID>
     <ID>OneDotPerExpression:NotebookDebuggerEvaluateTest.kt:NotebookDebuggerEvaluateTest$viewModel.debugger.evaluate("x + 1")</ID>
     <ID>OneDotPerExpression:NotebookDebuggerEvaluateTest.kt:NotebookDebuggerEvaluateTest$viewModel.debugger.watchForStop(session, codeCell)</ID>
-    <ID>OneDotPerExpression:NotebookDebuggerTest.kt:NotebookDebuggerTest$fake.attachedSessions.isEmpty()</ID>
-    <ID>OneDotPerExpression:NotebookDebuggerTest.kt:NotebookDebuggerTest$fake.breakpointsByCodeId.values.last()</ID>
-    <ID>OneDotPerExpression:NotebookDebuggerTest.kt:NotebookDebuggerTest$fake.stepRequests.isEmpty()</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerFixtures.kt:viewModel.debugger.watchForStop(session, codeCell)</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerFramesTest.kt:NotebookDebuggerFramesTest$recorder.scopesRequestedForFrame.clear()</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerFramesTest.kt:NotebookDebuggerFramesTest$viewModel.debugger.expand(9)</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerFramesTest.kt:NotebookDebuggerFramesTest$viewModel.debugger.selectFrame(5)</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerFramesTest.kt:NotebookDebuggerFramesTest$viewModel.debugger.selectFrame(999)</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerFramesTest.kt:NotebookDebuggerFramesTest$viewModel.debugger.selectFrame(innerFrame.id)</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerFramesTest.kt:NotebookDebuggerFramesTest$viewModel.debugger.watchForStop(session, codeCell)</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerFramesTest.kt:NotebookDebuggerFramesTest$viewModel.uiState.value</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerFramesTest.kt:NotebookDebuggerFramesTest$viewModel.uiState.value.debugStack</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerFramesTest.kt:NotebookDebuggerFramesTest$viewModel.uiState.value.stoppedAt</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerFramesTest.kt:NotebookDebuggerFramesTest$viewModel.uiState.value.stoppedLineOf(codeCell.id)</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerFramesTest.kt:NotebookDebuggerFramesTest$viewModel.uiState.value.stoppedLineOf(secondCodeCell.id)</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerSessionTest.kt:NotebookDebuggerSessionTest$fake.attachedSessions.isEmpty()</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerSessionTest.kt:NotebookDebuggerSessionTest$fake.breakpointsByCodeId.values.last()</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerSessionTest.kt:NotebookDebuggerSessionTest$gateway.executed.isEmpty()</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerSessionTest.kt:NotebookDebuggerSessionTest$recorder.calls.count { it == "attach" }</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerSessionTest.kt:NotebookDebuggerSessionTest$recorder.calls.isEmpty()</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerSessionTest.kt:NotebookDebuggerSessionTest$viewModel.debugger.startSession(session, codeCell)</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerSessionTest.kt:NotebookDebuggerSessionTest$viewModel.debugger.toggle(codeCell.id, line = 1)</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerSessionTest.kt:NotebookDebuggerSessionTest$viewModel.debugger.toggle(codeCell.id, line = 2)</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerSessionTest.kt:NotebookDebuggerSessionTest$viewModel.kernel.runCell(codeCell)</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerSessionTest.kt:NotebookDebuggerSessionTest$viewModel.uiState.value.breakpointsByCellId</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerStopTest.kt:NotebookDebuggerStopTest$fake.stepRequests.isEmpty()</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerStopTest.kt:NotebookDebuggerStopTest$viewModel.debugger.clearStop()</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerStopTest.kt:NotebookDebuggerStopTest$viewModel.debugger.step(SteppingCommand.CONTINUE)</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerStopTest.kt:NotebookDebuggerStopTest$viewModel.debugger.step(SteppingCommand.NEXT)</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerStopTest.kt:NotebookDebuggerStopTest$viewModel.debugger.step(SteppingCommand.STEP_IN)</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerStopTest.kt:NotebookDebuggerStopTest$viewModel.debugger.toggle(codeCell.id, line = 1)</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerStopTest.kt:NotebookDebuggerStopTest$viewModel.debugger.watchForStop(session, codeCell)</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerStopTest.kt:NotebookDebuggerStopTest$viewModel.kernel.runCell(codeCell)</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerStopTest.kt:NotebookDebuggerStopTest$viewModel.kernel.step(SteppingCommand.NEXT)</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerStopTest.kt:NotebookDebuggerStopTest$viewModel.uiState.value.debugStack</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerStopTest.kt:NotebookDebuggerStopTest$viewModel.uiState.value.stepping</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerStopTest.kt:NotebookDebuggerStopTest$viewModel.uiState.value.stoppedAt</ID>
     <ID>OneDotPerExpression:NotebookDebuggerTest.kt:NotebookDebuggerTest$first.debugger.toggle(codeCell.id, line = 4)</ID>
-    <ID>OneDotPerExpression:NotebookDebuggerTest.kt:NotebookDebuggerTest$gateway.executed.isEmpty()</ID>
-    <ID>OneDotPerExpression:NotebookDebuggerTest.kt:NotebookDebuggerTest$recorder.calls.count { it == "attach" }</ID>
-    <ID>OneDotPerExpression:NotebookDebuggerTest.kt:NotebookDebuggerTest$recorder.calls.isEmpty()</ID>
-    <ID>OneDotPerExpression:NotebookDebuggerTest.kt:NotebookDebuggerTest$recorder.scopesRequestedForFrame.clear()</ID>
     <ID>OneDotPerExpression:NotebookDebuggerTest.kt:NotebookDebuggerTest$second.uiState.value.breakpointsByCellId</ID>
-    <ID>OneDotPerExpression:NotebookDebuggerTest.kt:NotebookDebuggerTest$viewModel.debugger.clearStop()</ID>
-    <ID>OneDotPerExpression:NotebookDebuggerTest.kt:NotebookDebuggerTest$viewModel.debugger.expand(9)</ID>
-    <ID>OneDotPerExpression:NotebookDebuggerTest.kt:NotebookDebuggerTest$viewModel.debugger.selectFrame(5)</ID>
-    <ID>OneDotPerExpression:NotebookDebuggerTest.kt:NotebookDebuggerTest$viewModel.debugger.selectFrame(999)</ID>
-    <ID>OneDotPerExpression:NotebookDebuggerTest.kt:NotebookDebuggerTest$viewModel.debugger.selectFrame(innerFrame.id)</ID>
-    <ID>OneDotPerExpression:NotebookDebuggerTest.kt:NotebookDebuggerTest$viewModel.debugger.startSession(session, codeCell)</ID>
-    <ID>OneDotPerExpression:NotebookDebuggerTest.kt:NotebookDebuggerTest$viewModel.debugger.step(SteppingCommand.CONTINUE)</ID>
-    <ID>OneDotPerExpression:NotebookDebuggerTest.kt:NotebookDebuggerTest$viewModel.debugger.step(SteppingCommand.NEXT)</ID>
-    <ID>OneDotPerExpression:NotebookDebuggerTest.kt:NotebookDebuggerTest$viewModel.debugger.step(SteppingCommand.STEP_IN)</ID>
     <ID>OneDotPerExpression:NotebookDebuggerTest.kt:NotebookDebuggerTest$viewModel.debugger.toggle(codeCell.id, line = 1)</ID>
     <ID>OneDotPerExpression:NotebookDebuggerTest.kt:NotebookDebuggerTest$viewModel.debugger.toggle(codeCell.id, line = 2)</ID>
-    <ID>OneDotPerExpression:NotebookDebuggerTest.kt:NotebookDebuggerTest$viewModel.debugger.watchForStop(session, codeCell)</ID>
-    <ID>OneDotPerExpression:NotebookDebuggerTest.kt:NotebookDebuggerTest$viewModel.kernel.runCell(codeCell)</ID>
-    <ID>OneDotPerExpression:NotebookDebuggerTest.kt:NotebookDebuggerTest$viewModel.kernel.step(SteppingCommand.NEXT)</ID>
-    <ID>OneDotPerExpression:NotebookDebuggerTest.kt:NotebookDebuggerTest$viewModel.uiState.value</ID>
     <ID>OneDotPerExpression:NotebookDebuggerTest.kt:NotebookDebuggerTest$viewModel.uiState.value.breakpointsByCellId</ID>
-    <ID>OneDotPerExpression:NotebookDebuggerTest.kt:NotebookDebuggerTest$viewModel.uiState.value.debugStack</ID>
-    <ID>OneDotPerExpression:NotebookDebuggerTest.kt:NotebookDebuggerTest$viewModel.uiState.value.stepping</ID>
-    <ID>OneDotPerExpression:NotebookDebuggerTest.kt:NotebookDebuggerTest$viewModel.uiState.value.stoppedAt</ID>
-    <ID>OneDotPerExpression:NotebookDebuggerTest.kt:NotebookDebuggerTest$viewModel.uiState.value.stoppedLineOf(codeCell.id)</ID>
-    <ID>OneDotPerExpression:NotebookDebuggerTest.kt:NotebookDebuggerTest$viewModel.uiState.value.stoppedLineOf(secondCodeCell.id)</ID>
     <ID>OneDotPerExpression:NotebookDefinitionTest.kt:NotebookDefinitionTest$recording.spaceIds.toSet()</ID>
     <ID>OneDotPerExpression:NotebookDefinitionTest.kt:NotebookDefinitionTest$server.asks.isEmpty()</ID>
     <ID>OneDotPerExpression:NotebookDefinitionTest.kt:NotebookDefinitionTest$server.syncs.isEmpty()</ID>
@@ -1548,6 +1572,9 @@
     <ID>OneDotPerExpression:NotebookRepositoryContract.kt:NotebookRepositoryContract$repository.readNotebook(opened.notebook.id).cells.map { it.source }</ID>
     <ID>OneDotPerExpression:NotebookRepositoryContract.kt:NotebookRepositoryContract$repository.readNotebook(same.id).cells.map { it.source }</ID>
     <ID>OneDotPerExpression:NotebookRepositoryContract.kt:NotebookRepositoryContract$repository.readStampedNotebook(opened.notebook.id).stamp</ID>
+    <ID>OneDotPerExpression:NotebookRepositoryDoubles.kt:SlowToSaveNotebookRepository$CompletableDeferred&lt;Unit&gt;().also { held.addLast(it) }.await()</ID>
+    <ID>OneDotPerExpression:NotebookRepositoryDoubles.kt:SlowToSaveNotebookRepository$delegate.saveNotebook(notebook, expected).also { completedWrites += notebook }</ID>
+    <ID>OneDotPerExpression:NotebookRepositoryDoubles.kt:SlowToSaveNotebookRepository$held.removeLastOrNull()?.complete(Unit)</ID>
     <ID>OneDotPerExpression:NotebookRoundTripTest.kt:NotebookRoundTripTest$(kernelspec["name"] as JsonElement).toString().trim('"')</ID>
     <ID>OneDotPerExpression:NotebookRoundTripTest.kt:NotebookRoundTripTest$ORIGINAL.cells().first()</ID>
     <ID>OneDotPerExpression:NotebookRoundTripTest.kt:NotebookRoundTripTest$ORIGINAL.toNotebook().cells</ID>
@@ -2692,10 +2719,10 @@
     <ID>SuspendFunWithFlowReturnType:ConsoleViewModelTest.kt:AlwaysRaisingKernelGateway$suspend</ID>
     <ID>SuspendFunWithFlowReturnType:ConsoleViewModelTest.kt:AskingTwiceKernelGateway$suspend</ID>
     <ID>SuspendFunWithFlowReturnType:ConsoleViewModelTest.kt:ProgressBarKernelGateway$suspend</ID>
-    <ID>SuspendFunWithFlowReturnType:EditorTestFixtures.kt:AskingUntilAnsweredKernelGateway$suspend</ID>
-    <ID>SuspendFunWithFlowReturnType:EditorTestFixtures.kt:RecordingKernelGateway$suspend</ID>
-    <ID>SuspendFunWithFlowReturnType:EditorTestFixtures.kt:StaleSessionKernelGateway$suspend</ID>
-    <ID>SuspendFunWithFlowReturnType:EditorTestFixtures.kt:UnreachableKernelGateway$suspend</ID>
+    <ID>SuspendFunWithFlowReturnType:KernelGatewayDoubles.kt:AskingUntilAnsweredKernelGateway$suspend</ID>
+    <ID>SuspendFunWithFlowReturnType:KernelGatewayDoubles.kt:RecordingKernelGateway$suspend</ID>
+    <ID>SuspendFunWithFlowReturnType:KernelGatewayDoubles.kt:StaleSessionKernelGateway$suspend</ID>
+    <ID>SuspendFunWithFlowReturnType:KernelGatewayDoubles.kt:UnreachableKernelGateway$suspend</ID>
     <ID>SuspendFunWithFlowReturnType:NotebookExecutionAdoptionTest.kt:NotebookExecutionAdoptionTest.StreamingUntilInterruptedKernelGateway$suspend</ID>
     <ID>SuspendFunWithFlowReturnType:PipExplanationRunEndTest.kt:PipExplanationRunEndTest.PipMissKernelGateway$suspend</ID>
     <ID>SuspendFunWithFlowReturnType:SlowToConnectKernelGateway.kt:SlowToConnectKernelGateway$suspend</ID>

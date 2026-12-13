@@ -85,7 +85,7 @@ class EditorScreenDebuggerAtOnePaneWidthTest {
 
   /**
    * A real step's own DAP shape - debugpy sends `Continued` before the next `Stopped`
-   * (`NotebookDebuggerTest.watchForStopClearsOnAContinuedEvent`), so `state.stoppedAt` is
+   * (`NotebookDebuggerStopTest.watchForStopClearsOnAContinuedEvent`), so `state.stoppedAt` is
    * genuinely `null` for the width of that round trip. The sheet must not close because of it -
    * measured live on the tablet, not assumed: a Maestro run of the reverse of this opened the
    * sheet, stepped, and never saw the new frame, because the sheet's own `open`
@@ -189,7 +189,8 @@ class EditorScreenDebuggerAtOnePaneWidthTest {
  * immediately, which would cancel [NotebookCellRuns.eventsFor]'s own debug-event watcher before a
  * scripted [DebugEvent.Stopped] ever mattered. A real kernel paused at a breakpoint is the same
  * shape: `execute_request` has not resolved either, which is why `RecordingKernelGateway`'s own
- * `runsUntilInterrupted` exists for the identical reason in the JVM suite (`NotebookDebuggerTest`).
+ * `runsUntilInterrupted` exists for the identical reason in the JVM suite (`KernelGatewayDoubles`,
+ * exercised by `ConsoleViewModelTest`).
  */
 private class StallingKernelGateway(private val fake: FakeKernelGateway = FakeKernelGateway()) :
   KernelGateway by fake {

@@ -31,7 +31,8 @@ import org.junit.Test
  * `EditorViewModel.cellAction` - the one door the menu's asks and edits share
  * ([EditorCellActions]): `GoToDefinition` and `FormatCell` dispatch to the language server
  * asynchronously, everything else reaches [NotebookCellEdits.applyTo] unchanged.
- * `EditorViewModelTest` carries the kernel/run/edit cases; the ask-dispatch ones live here.
+ * `EditorCellRunTest` and `EditorCellEditTest` carry the kernel/run/edit cases; the ask-dispatch
+ * ones live here.
  */
 class EditorCellActionTest {
   @get:Rule val mainDispatcherRule = MainDispatcherRule()
