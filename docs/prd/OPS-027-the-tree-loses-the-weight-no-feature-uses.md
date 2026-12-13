@@ -186,6 +186,14 @@ is written; a file split is a move, proven by the suite that already covers it.
   chosen shape, its recomposition cost measured on the tablet before and after (the launch/frame
   tools the repo already has), and the result written as an ADR. Commits `refactor(ui)` then
   `docs(adr)`.
+  **Measured while T2 ran, and the premise it fixes:** detekt's effective
+  `functionThreshold` here is **5** parameters, not 6 — `config/detekt/detekt.yml` sets none and the
+  `2.0.0-alpha` default is 5, which the task's own run printed ("The current maximum allowed
+  parameters are 5"). A restructure that lands on six parameters buys a smaller file and one new
+  baseline entry, so the holder must fit five. The same run showed the second cost every one of
+  T8–T13 pays: **a baseline entry is keyed `Rule:File:text`**, so a declaration that changes file
+  loses its entry and the entry has to move with it — T2 re-keyed 17 and `grep -c
+  LongParameterList` stayed 88. A batch is finished only when the count has gone *down*.
 - [ ] T8 — the cell composables' entries leave the baseline: `CellActions`, `CellHeader`,
   `CellOutputs`, `CellCustomActions`, `MarkdownCell`, `MarkdownCellBody`, `MarkdownCellField`,
   `RawCellField`, `CodeCellField`, `CellPopups`, `GutterOverlay`, `lineNumbers`, `GutterMetrics`,
