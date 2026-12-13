@@ -271,6 +271,130 @@ class TarZstdExtractorTest {
   }
 
   /**
+   * A tree split across writers still lands whole: every entry is written, whichever writer took it,
+   * and the extract answers only once all of them are done.
+   */
+  @Test
+  fun extract_writesEveryEntryWhenTheTreeIsSplitAcrossWriters() = runTest {
+    val archive = tarZst { splitTree(SPLIT_ENTRIES) }
+    val target = tempFolder.newFolder("rootfs")
+
+    val count = extractor.extract({ archive.inputStream() }, target)
+
+    assertEquals(SPLIT_ENTRIES, count)
+    repeat(SPLIT_ENTRIES) { index ->
+      assertEquals("content $index", File(target, "usr/lib/pkg$index/file$index").readText())
+    }
+  }
+
+  /** Docker exports occasionally list a path twice; the archive's last word is the tree's. */
+  @Test
+  fun extract_keepsTheLastEntryWhenTheArchiveListsAPathTwice() = runTest {
+    val archive = tarZst {
+      file("etc/motd", "first")
+      file("etc/motd", "second")
+    }
+    val target = tempFolder.newFolder("rootfs")
+
+    extractor.extract({ archive.inputStream() }, target)
+
+    assertEquals("second", File(target, "etc/motd").readText())
+  }
+
+  /**
+   * A hard link is materialised by copying its source, so it needs the source on disk first - and a
+   * fan-out that hands the two to different writers cannot promise that from archive order alone.
+   */
+  @Test
+  fun extract_materialisesAHardLinkWhoseSourceTheArchiveListsLater() = runTest {
+    val archive = tarZst {
+      hardlink(name = "bin/second", target = "bin/first")
+      file("bin/first", "shared")
+    }
+    val target = tempFolder.newFolder("rootfs")
+
+    extractor.extract({ archive.inputStream() }, target)
+
+    assertEquals("shared", File(target, "bin/second").readText())
+  }
+
+  /** The same hazard in the shape the payloads have: the source is large, so it is still being written. */
+  @Test
+  fun extract_materialisesAHardLinkWhoseSourceIsStillBeingWritten() = runTest {
+    val payload = Random(IN_FLIGHT_SEED).nextBytes(IN_FLIGHT_ENTRY_BYTES)
+    val archive = tarZst {
+      file("bin/first", payload)
+      hardlink(name = "bin/second", target = "bin/first")
+    }
+    val target = tempFolder.newFolder("rootfs")
+
+    val writers = TarZstdExtractor(writers = 4)
+    writers.extract({ archive.inputStream() }, target)
+
+    val materialised = File(target, "bin/second")
+    val bytes = materialised.readBytes()
+    assertTrue("the hard link lost its source's bytes", bytes.contentEquals(payload))
+  }
+
+  /**
+   * An archive link whose target stays inside the root carries the entries after it: they are
+   * written where the link points, so the link has to exist before they are dispatched.
+   */
+  @Test
+  fun extract_landsAnEntryUnderAnInRootLinkWhereThatLinkPoints() = runTest {
+    val archive = tarZst {
+      directory("usr/lib")
+      symlink(name = "usr/lib2", target = "../usr/lib")
+      file("usr/lib2/moved", "through the link")
+    }
+    val target = tempFolder.newFolder("rootfs")
+
+    extractor.extract({ archive.inputStream() }, target)
+
+    assertTrue("usr/lib2 must stay the archive's link", File(target, "usr/lib2").isSymlink())
+    assertEquals("through the link", File(target, "usr/lib/moved").readText())
+  }
+
+  /**
+   * A link whose target directory is made by a *later* entry. One writer makes the order the
+   * archive's own, so the bad interleaving - the link applied, its target still absent - is forced
+   * rather than scheduled; with four writers any of them may own the directory, and one did.
+   */
+  @Test
+  fun extract_landsAnEntryUnderALinkWhoseTargetIsMadeByALaterEntry() = runTest {
+    val archive = tarZst {
+      symlink(name = "usr/lib2", target = "../usr/lib")
+      file("usr/lib2/moved", "through the link")
+      directory("usr/lib")
+    }
+    val target = tempFolder.newFolder("rootfs")
+
+    TarZstdExtractor(writers = 1).extract({ archive.inputStream() }, target)
+
+    assertTrue("usr/lib2 must stay the archive's link", File(target, "usr/lib2").isSymlink())
+    assertEquals("through the link", File(target, "usr/lib/moved").readText())
+  }
+
+  /**
+   * A directory entry an earlier entry has already made, which is what any writer may leave behind
+   * for the directory's own writer. The count states how many entries the archive wrote, so it must
+   * not fall because the directory was already there.
+   */
+  @Test
+  fun extract_countsADirectoryAnEarlierEntryAlreadyMade() = runTest {
+    val archive = tarZst {
+      file("usr/bin/hello", "#!/bin/sh\n")
+      directory("usr/bin")
+    }
+    val target = tempFolder.newFolder("rootfs")
+
+    val count = TarZstdExtractor(writers = 1).extract({ archive.inputStream() }, target)
+
+    assertTrue(File(target, "usr/bin").isDirectory)
+    assertEquals("both entries were written", 2, count)
+  }
+
+  /**
    * The fraction reported is of the *compressed* stream consumed: it is the one denominator the
    * archive answers for free, so progress needs no second pass over it.
    */
@@ -351,9 +475,22 @@ class TarZstdExtractorTest {
     }
   }
 
+  /** [count] files under a directory each, so a hash partition spreads them over every writer. */
+  private fun TarZstBuilder.splitTree(count: Int) {
+    repeat(count) { index -> file("usr/lib/pkg$index/file$index", "content $index") }
+  }
+
   private companion object {
     /** Random, so zstd cannot shrink the archive into the one piece of it the decoder reads first. */
     const val INCOMPRESSIBLE_ENTRY_BYTES = 256 * 1024
+
+    /** Two of the writers' own 1 MiB chunks, so the source is certainly still in flight beside its link. */
+    const val IN_FLIGHT_ENTRY_BYTES = 2 * 1024 * 1024
+
+    const val IN_FLIGHT_SEED = 7
+
+    /** More entries than a writer can take in one go, so more than one of them writes. */
+    const val SPLIT_ENTRIES = 40
   }
 
   private fun File.isSymlink(): Boolean = Files.isSymbolicLink(toPath())

@@ -2,9 +2,7 @@ package com.jupydroid.app.data.space
 
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.channels.SendChannel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import org.apache.commons.compress.archivers.tar.TarArchiveEntry
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
@@ -25,11 +23,11 @@ fun interface ArchiveSource {
  * go under. Winlator's rootfs installer runs the same
  * archive shape through the same two libraries.
  *
- * Decoding and writing overlap: one coroutine decodes while another writes what it has decoded,
- * in archive order (ADR-0079). On the tablet, writing the image's bytes costs about twice what
- * decoding them does (`ExtractProbeDeviceTest`), so in series each waited on the other for
- * nothing. Content crosses in pieces of at most [CHUNK_BYTES] through a channel of
- * [PIPELINE_STEPS], so what is in flight stays a few MiB however large a file the image carries.
+ * The decode is one coroutine and the writes are [writers] of them, over disjoint paths
+ * ([TarFanOut]): on the tablet, writing the image's bytes costs about twice what decoding them
+ * does (`ExtractProbeDeviceTest`), and one writer left every thread but one waiting on `/data`.
+ * Content crosses in pieces of at most [CHUNK_BYTES], so what is in flight stays a few MiB however
+ * large a file the image carries.
  *
  * An entry's owner-executable bit survives the extract, because a Space runs under proot
  * (ADR-0073), which checks that bit where the kernel would: `/bin/sh` without it is refused
@@ -39,9 +37,15 @@ fun interface ArchiveSource {
  * val written = TarZstdExtractor().extract({ assets.open("spaces/base/rootfs-arm64-v8a.tzst") }, baseDir)
  * ```
  */
-class TarZstdExtractor(private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO) {
+class TarZstdExtractor(
+  private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+  private val writers: Int = EXTRACT_WRITERS,
+) {
   /**
-   * Returns the number of entries written.
+   * Returns the number of entries this extract wrote: every file, link and directory admitted by
+   * the archive, where a directory counts when the extract created it - not when it was already on
+   * disk, and not only when the archive's own entry is what made it. The count therefore answers the
+   * same whichever writer reaches a name first (ADR-0237).
    *
    * [onProgress] gets the fraction of the archive consumed so far, after each entry - the
    * stream's own `available()` answers both the total and how much of it is left, so progress
@@ -50,42 +54,58 @@ class TarZstdExtractor(private val ioDispatcher: CoroutineDispatcher = Dispatche
   suspend fun extract(source: ArchiveSource, targetDir: File, onProgress: suspend (Float) -> Unit = {}): Int =
     withContext(ioDispatcher) {
       targetDir.mkdirs()
-      val steps = Channel<TarStep>(PIPELINE_STEPS)
-      val writing = async { TarEntryWriter(targetDir.canonicalFile).writeAll(steps, onProgress) }
-      val raw = source.open()
+      extractInto(source, targetDir, onProgress)
+    }
+
+  /** The writers live in this scope, so a failure in one of them cancels the decode and the rest. */
+  private suspend fun extractInto(source: ArchiveSource, targetDir: File, onProgress: suspend (Float) -> Unit): Int =
+    coroutineScope {
+      val progress = TarProgress(onProgress, this)
+      val fanOut = TarFanOut(targetDir.canonicalFile, writers, this, ioDispatcher)
+      decodeAll(source, fanOut, progress)
+      fanOut.join(progress)
+    }
+
+  /** Reads every entry of [source] into [fanOut], offering the archive's fraction after each. */
+  private suspend fun decodeAll(source: ArchiveSource, fanOut: TarFanOut, progress: TarProgress) {
+    val raw = source.open()
+    try {
       val total = raw.available().takeIf { it > 0 }?.toFloat()
       val consumed = progressReader(raw, total)
       TarArchiveInputStream(ZstdCompressorInputStream(raw.buffered())).use { tar ->
-        decode(tar, steps, consumed)
+        decode(tar, fanOut, progress, consumed)
       }
-      steps.close()
-      writing.await()
+    } finally {
+      raw.close()
     }
+  }
 
   /** The fraction of [raw] consumed so far, or null when the stream cannot state its length. */
   private fun progressReader(raw: InputStream, total: Float?): () -> Float? =
     { total?.let { ((it - raw.available()) / it).coerceIn(0f, 1f) } }
 
-  private suspend fun decode(tar: TarArchiveInputStream, steps: SendChannel<TarStep>, consumed: () -> Float?) {
+  private suspend fun decode(
+    tar: TarArchiveInputStream,
+    fanOut: TarFanOut,
+    progress: TarProgress,
+    consumed: () -> Float?,
+  ) {
     while (true) {
       val entry = tar.nextEntry ?: break
-      sendEntry(tar, entry, steps, consumed)
+      sendEntry(tar, entry, fanOut)
+      progress.offer(consumed())
     }
   }
 
   /** A large file crosses as a header, its chunks and its end; anything else crosses as one step. */
-  private suspend fun sendEntry(
-    tar: TarArchiveInputStream,
-    entry: TarArchiveEntry,
-    steps: SendChannel<TarStep>,
-    consumed: () -> Float?,
-  ) {
+  private suspend fun sendEntry(tar: TarArchiveInputStream, entry: TarArchiveEntry, fanOut: TarFanOut) {
     if (entry.isRegularFile && entry.size > CHUNK_BYTES) {
-      sendInChunks(tar, entry, steps)
-      steps.send(TarStep.End(consumed()))
+      fanOut.begin(entry)
+      sendInChunks(tar, entry, fanOut)
+      fanOut.end()
       return
     }
-    steps.send(TarStep.Whole(entry, entry.readContent(tar), consumed()))
+    fanOut.send(entry, entry.readContent(tar))
   }
 
   /** An entry's own bytes, or none when it carries none - a directory, a link or a device node. */
@@ -94,13 +114,12 @@ class TarZstdExtractor(private val ioDispatcher: CoroutineDispatcher = Dispatche
     return tar.readChunk(size.toInt())
   }
 
-  private suspend fun sendInChunks(tar: TarArchiveInputStream, entry: TarArchiveEntry, steps: SendChannel<TarStep>) {
-    steps.send(TarStep.Header(entry))
+  private suspend fun sendInChunks(tar: TarArchiveInputStream, entry: TarArchiveEntry, fanOut: TarFanOut) {
     var remaining = entry.size
     while (remaining > 0) {
       val chunk = tar.readChunk(minOf(remaining, CHUNK_BYTES.toLong()).toInt())
       if (chunk.isEmpty()) return
-      steps.send(TarStep.Content(chunk))
+      fanOut.content(chunk)
       remaining -= chunk.size
     }
   }
@@ -120,7 +139,11 @@ class TarZstdExtractor(private val ioDispatcher: CoroutineDispatcher = Dispatche
   private companion object {
     const val CHUNK_BYTES = 1024 * 1024
 
-    /** Eight steps of at most [CHUNK_BYTES]: the decoder runs at most a few MiB ahead. */
-    const val PIPELINE_STEPS = 8
+    /**
+     * How many writers unpack an archive. Four is what the tablet answered when the probe weighed
+     * 1, 2, 4 and 6 over both shipped blobs; `/data`'s write bandwidth is shared, so more writers
+     * bought nothing (ADR-0237).
+     */
+    const val EXTRACT_WRITERS = 4
   }
 }

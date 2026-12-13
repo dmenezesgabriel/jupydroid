@@ -60,7 +60,10 @@ against 14.7 s serial.
 
 - **This forbids** sending header, content and end as separate steps for every entry. Each step
   is a hand-off between two threads, and that shape measured slower than not overlapping at all.
-- The single writer keeps ADR-0012's ordering guarantee. Write fan-out stays declined; it is now
-  the remaining recorded option, worth about 2 s more on the same probe.
+- The single writer keeps ADR-0012's ordering guarantee. Write fan-out was declined here and is now
+  **taken**, with its condition met: entries go to four writers by destination path, a hard link
+  waits for the join and a symlink is applied before any entry written through it
+  ([ADR-0237](0237-a-rootfs-is-unpacked-by-four-writers-over-disjoint-paths.md)). On today's 431 MB
+  image the extract went 31,983 ms → 17,882 ms.
 - What is left of the stage is the device's write speed for 371 MB. The next lever is fewer
   bytes in the image, not a different extractor.

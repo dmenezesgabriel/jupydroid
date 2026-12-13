@@ -58,3 +58,12 @@ Re-measured on today's 371 MB image, decoding takes 4.4 s and is no longer the f
 bytes is. The write now overlaps the decode through **one** writer that keeps archive order
 ([ADR-0079](0079-decode-and-write-the-rootfs-in-one-ordered-pipeline.md)), so this ADR's
 correctness ground still holds. Fan-out, more than one writer, stays declined.
+
+## Amendment — 2026-12-12
+
+Write fan-out is **taken**, on the condition this ADR's correctness ground named: the archive order
+that a hard link depends on is kept without one ordered writer.
+[ADR-0237](0237-a-rootfs-is-unpacked-by-four-writers-over-disjoint-paths.md) dispatches entries to
+four writers by destination path, defers hard links to the join and applies a symlink before any
+entry written through it, so the image's 431 MB is unpacked in 17,882 ms against 31,983 ms for one
+writer. The codec decision above is untouched.

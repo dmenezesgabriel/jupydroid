@@ -1,27 +1,34 @@
 package com.jupydroid.app.data.space
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.channels.ReceiveChannel
 import org.apache.commons.compress.archivers.tar.TarArchiveEntry
 import java.io.File
 import java.io.OutputStream
-import java.nio.file.Files
 
 /**
- * What [TarZstdExtractor]'s decoder hands its writer, in archive order. An entry whose bytes fit
- * one chunk - almost every entry in an image - crosses as one [Whole] step: each step is a hand-off
- * between two threads, and three per entry measured slower than not overlapping at all. A larger
- * file crosses as [Header], its [Content] chunks, then [End], so no file is ever held whole.
- * `consumedFraction` is how much of the compressed archive had been read by the entry's end (null
- * when the archive cannot say its length).
+ * What [TarFanOut]'s decoder hands one writer, in archive order for that writer. An entry whose
+ * bytes fit one chunk - almost every entry in an image - crosses as one [Whole] step: each step is
+ * a hand-off between two threads, and three per entry measured slower than not overlapping at all.
+ * A larger file crosses as [Header], its [Content] chunks, then [End], so no file is ever held
+ * whole. A [Link] is the one step the decoder waits for, because the entries after it may be
+ * written through the link it creates.
  */
 internal sealed interface TarStep {
-  class Whole(val entry: TarArchiveEntry, val bytes: ByteArray?, val consumedFraction: Float?) : TarStep
+  class Whole(val entry: TarArchiveEntry, val bytes: ByteArray?) : TarStep
 
   class Header(val entry: TarArchiveEntry) : TarStep
 
   class Content(val bytes: ByteArray) : TarStep
 
-  class End(val consumedFraction: Float?) : TarStep
+  object End : TarStep
+
+  class Link(val entry: TarArchiveEntry, private val created: CompletableDeferred<Unit>) : TarStep {
+    /** Tells the decoder the link is on disk, so the entries after it may be written through it. */
+    fun applied() {
+      created.complete(Unit)
+    }
+  }
 }
 
 /**
@@ -41,12 +48,16 @@ internal val TarArchiveEntry.isRegularFile: Boolean
  * extract.
  *
  * ```
- * val written = TarEntryWriter(targetDir.canonicalFile).writeAll(steps, onProgress)
+ * val written = TarEntryWriter(targetDir.canonicalFile).writeAll(steps)
  * ```
  */
-internal class TarEntryWriter(root: File) {
+internal class TarEntryWriter(root: File, private val made: CreatedDirectories = CreatedDirectories()) {
+  private val root = root.canonicalFile
+
   /** The entry being written: from its header to its end, or within one [TarStep.Whole]. */
-  private class OpenEntry(val header: TarArchiveEntry, val destination: File, val begun: Boolean)
+  private class OpenEntry(val header: TarArchiveEntry, val destination: File, val begun: Boolean) {
+    val name: String = header.name
+  }
 
   private val containment = ArchiveContainment(root)
 
@@ -54,52 +65,75 @@ internal class TarEntryWriter(root: File) {
   private var output: OutputStream? = null
   private var written = 0
 
-  /**
-   * Returns the number of entries written; [onProgress] gets each written entry's consumed
-   * fraction, once that entry is on disk.
-   */
-  suspend fun writeAll(steps: ReceiveChannel<TarStep>, onProgress: suspend (Float) -> Unit): Int {
+  /** Returns the number of entries written. */
+  suspend fun writeAll(steps: ReceiveChannel<TarStep>): Int {
     try {
-      for (step in steps) apply(step, onProgress)
+      for (step in steps) apply(step)
     } finally {
       output?.close()
     }
     return written
   }
 
-  private suspend fun apply(step: TarStep, onProgress: suspend (Float) -> Unit) {
-    /** A finished entry's consumed fraction, when the archive could state one. */
-    suspend fun reportFinishedEntry(consumedFraction: Float?) {
-      if (!finish()) return
-      consumedFraction?.let { onProgress(it) }
-    }
+  /** Writes one entry by itself: how a hard link is materialised once every writer has joined. */
+  fun writeOne(entry: TarArchiveEntry): Boolean {
+    begin(entry)
+    return finish()
+  }
 
-    /** A small file's whole body in one step: its header, its bytes, then the progress it earned. */
-    suspend fun applyWhole(whole: TarStep.Whole) {
-      begin(whole.entry)
-      val bytes = whole.bytes
-      bytes?.let { outputFor(it).write(it) }
-      reportFinishedEntry(whole.consumedFraction)
-    }
-
+  private fun apply(step: TarStep) {
     when (step) {
       is TarStep.Whole -> applyWhole(step)
       is TarStep.Header -> begin(step.entry)
       is TarStep.Content -> outputFor(step.bytes).write(step.bytes)
-      is TarStep.End -> reportFinishedEntry(step.consumedFraction)
+      is TarStep.Link -> applyLink(step)
+      is TarStep.End -> finish()
     }
+  }
+
+  private fun applyWhole(whole: TarStep.Whole) {
+    begin(whole.entry)
+    val bytes = whole.bytes
+    bytes?.let { outputFor(it).write(it) }
+    finish()
+  }
+
+  /** The decoder is waiting for the link: the next entry may be written through it. */
+  private fun applyLink(link: TarStep.Link) {
+    begin(link.entry)
+    finish()
+    link.applied()
   }
 
   private fun begin(header: TarArchiveEntry) {
     val destination = containment.destinationFor(header)
+    ensureParent(destination)
     val begun = when (kindOf(header)) {
-      EntryKind.DIRECTORY -> destination.mkdirs()
+      EntryKind.DIRECTORY -> madeDirectory(destination)
       EntryKind.SYMLINK -> destination.linkTo(containment.targetFor(header))
       EntryKind.HARDLINK -> destination.copyFrom(containment.sourceFor(header))
       EntryKind.FILE -> true.also { output = destination.openReplacing() }
       null -> false
     }
     current = OpenEntry(header, destination, begun)
+  }
+
+  /**
+   * Every directory on the entry's resolved path exists before it is written, whichever writer owns
+   * one: an archive states a link before the directory it points into, and four writers mean that
+   * directory may still be another writer's step.
+   */
+  private fun ensureParent(destination: File) {
+    // The root entry's own parent is the app's space directory, which is not inside the root.
+    if (destination == root) return
+    val parent = destination.parentFile ?: return
+    parent.ensureDirectoryInside(root, made)
+  }
+
+  /** A directory entry counts as written whether or not another entry made the directory first. */
+  private fun madeDirectory(destination: File): Boolean {
+    destination.ensureDirectoryInside(root, made)
+    return made.holds(destination)
   }
 
   /** The first kind whose test holds; a FIFO or a device node is none of them and is skipped. */
@@ -117,15 +151,15 @@ internal class TarEntryWriter(root: File) {
   }
 
   private fun outputFor(bytes: ByteArray): OutputStream = requireNotNull(output) {
-    "${bytes.size} content bytes arrived for '${current?.header?.name}', which is not an open regular file"
+    "${bytes.size} content bytes arrived for '${current?.name}', which is not an open regular file"
   }
 
   private fun finish(): Boolean {
     output?.close()
     output = null
-    val entry = current?.takeIf { it.begun }
+    val entry = current
     current = null
-    if (entry == null) return false
+    if (entry == null || !entry.begun) return false
     val header = entry.header
     val destination = entry.destination
     if (header.isFile || header.isLink) {
@@ -133,53 +167,6 @@ internal class TarEntryWriter(root: File) {
       destination.keepModificationTime(header)
     }
     written++
-    return true
-  }
-
-  /** Owner only: a Space's files belong to the app's one uid, so group and other bits mean nothing. */
-  private fun File.keepExecutableBit(entry: TarArchiveEntry) {
-    if (entry.mode and OWNER_EXECUTE != 0) setExecutable(true, true)
-  }
-
-  /**
-   * The archive's own second, restored after the bytes are written.
-   *
-   * CPython validates a timestamp `__pycache__` entry against its source's mtime and a second's
-   * difference is a mismatch (PEP 552, https://peps.python.org/pep-0552/). An extract that stamps
-   * every file with its own time therefore invalidates every cache the image ships, and each import
-   * recompiles its source instead of loading it - a Space's boot does that for the whole of
-   * `jupyter_server` and its extensions.
-   */
-  private fun File.keepModificationTime(entry: TarArchiveEntry) {
-    val modified = entry.lastModifiedDate ?: return
-    setLastModified(modified.time)
-  }
-
-  private companion object {
-    const val OWNER_EXECUTE = 0b001_000_000
-  }
-
-  private fun File.openReplacing(): OutputStream {
-    parentFile?.mkdirs()
-    // Replace, never write through: on a re-extract this entry may be the loader symlink
-    // into nativeLibraryDir, which an app update has just left dangling. Opening that for
-    // write follows the link and fails with ENOENT.
-    delete()
-    return outputStream()
-  }
-
-  // java.nio rather than android.system.Os: identical behaviour, available since
-  // API 26 (we require 32), and it runs in plain JVM unit tests.
-  private fun File.linkTo(linkName: String): Boolean {
-    parentFile?.mkdirs()
-    delete() // re-running the install must not fail on an existing link
-    Files.createSymbolicLink(toPath(), File(linkName).toPath())
-    return true
-  }
-
-  private fun File.copyFrom(source: File): Boolean {
-    parentFile?.mkdirs()
-    source.copyTo(this, overwrite = true)
     return true
   }
 }
