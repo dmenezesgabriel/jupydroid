@@ -174,7 +174,7 @@ is written; a file split is a move, proven by the suite that already covers it.
 - [x] T4 — the seven shell/explorer/spaces test files split (`ExplorerScreenTest`,
   `ChatSidePanelTest`, `SearchSidePanelTest`, `MainAreaTabStripTest`, `SpacesHomeScreenTest`,
   `WorkspaceSearchViewModelTest`, `ExplorerViewModelTest`). Commit `refactor(test)`.
-- [ ] T5 — the seven `data/space` and spaces-viewmodel test files split (`SpaceServerTest`,
+- [x] T5 — the seven `data/space` and spaces-viewmodel test files split (`SpaceServerTest`,
   `OkHttpKernelLifecycleTest`, `SpaceRuntimeTest`, `CatalogInstallsViewModelTest`,
   `SpacesViewModelTest`, `RealKernelGatewayTest`, `TerminalPaneViewModelTest`). Commit
   `refactor(test)`.
