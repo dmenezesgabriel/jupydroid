@@ -168,7 +168,7 @@ is written; a file split is a move, proven by the suite that already covers it.
   two large screens need). Proof: the `find` above prints nothing for `app/src/main`, and
   `devjob scripts/gradlew-jbr :app:testDebugUnitTest :app:assembleDebug` is green. Commit
   `refactor(app)`.
-- [ ] T3 — the six editor/notebook test files over the limit split (`EditorViewModelTest`,
+- [x] T3 — the six editor/notebook test files over the limit split (`EditorViewModelTest`,
   `NotebookDebuggerTest`, `CellHeadingsTest`, `EditorTestFixtures`, `CellOperationTest`,
   `NotebookBackStackTest`). Commit `refactor(test)`.
 - [ ] T4 — the seven shell/explorer/spaces test files split (`ExplorerScreenTest`,
