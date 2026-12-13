@@ -139,3 +139,10 @@ stored into an object the caller builds.
   keystroke, would be the place to look.
 - Kotlin's or Compose's own answer to a long signature arriving (a language feature that makes the
   holder unnecessary). Until then, the two shapes here are the whole set.
+
+## Amendment — 2026-12-13
+
+Amended by [ADR-0240](0240-a-fields-acts-travel-as-one-holder-the-caller-already-owns.md), on one
+point: a field's acts may travel as one `@Immutable` holder where the caller builds it out of acts
+it already holds, because such a holder compares equal at every recomposition and the child is still
+skipped. The refusal of a holder built inline stands, and is what `CellFieldAsksTest` pins.

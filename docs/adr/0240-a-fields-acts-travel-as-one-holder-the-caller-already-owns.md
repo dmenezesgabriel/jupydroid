@@ -1,0 +1,139 @@
+# ADR-0240 — A field's acts travel as one holder when the caller already owns them
+
+Status: accepted
+Date: 2026-12-13
+
+## Context
+
+[ADR-0239](0239-a-composables-parameter-holder-holds-values-and-its-acts-stay-parameters.md) set the
+shape for a composable over detekt's five-parameter threshold: one `@Immutable` holder of the values
+it reads, and its acts as parameters. It refused a holder of acts outright, and gave the reason a
+measurement: a lambda built at the call site is a fresh instance at every recomposition, so a holder
+carrying it never compares equal, and Compose — which decides to skip a child by comparing its
+arguments — reaches the child whenever the parent recomposes.
+
+That refusal leaves the field family unable to meet the rule. `MarkdownCellField` sits at five
+parameters with its one act separate, and `RawCellField` sat at nine: four values and **two** acts,
+where the two acts alone decide whether it fits. Folding the four values into `CellFieldReading` (the
+holder the markdown field already takes) brings it to seven, so the acts have to travel as something
+too, or the field cannot leave `app/detekt-baseline-debug.xml` at all.
+
+The reason ADR-0239 refused the holder is not the act, it is **where the lambda comes from**. A cell
+field's acts are the cell's, handed down through `EditorCell` and `MarkdownCell`: the composable that
+builds the holder already received each act as a parameter, and Compose memoizes a lambda passed to a
+composable, so the same instance arrives at every recomposition. Such a holder does compare equal.
+
+## Decision drivers
+
+- The five-parameter rule holds without a suppression, a raised threshold or an `ignoreAnnotated`
+  entry, and the field family has one shape rather than two.
+- The cost ADR-0239 measured — a field reached on every parent recomposition — must not arrive with
+  the holder that removes the count.
+- The rule has to be checkable, in a tree that runs its UI tests on a device and its unit tests on a
+  JVM.
+
+## Options considered
+
+| Option | Pro | Con |
+|---|---|---|
+| Leave `RawCellField` at nine parameters | no churn | the rule stays unmet for the family the baseline is mostly made of |
+| Split the field instead of holding its acts | no new type | a field has two acts, not two concerns; the split would move the same two lambdas down a level and make the caller know as much |
+| Holder of acts, built inline at the call site | one argument | the case ADR-0239 refused: unequal at every recomposition, so the field recomposes with its parent |
+| Holder of acts, built from the acts the caller owns | one argument and still skipped | the caller has to pass its acts through rather than build them — a rule, not a free lunch |
+
+## Decision
+
+A field's acts travel as **`CellFieldAsks`**, an `@Immutable` data class of the two acts, and every
+caller builds it out of acts it already holds.
+
+```kotlin
+@Immutable
+internal data class CellFieldAsks(
+  val onSourceEdited: (String) -> Unit,
+  val onCaretTaken: () -> Unit = {},
+)
+```
+
+`RawCellField` and `MarkdownCellField` both take `(state, asks, modifier, input, reading)` — five
+parameters, one shape for the family. The caret act defaults to nothing because a markdown field is
+never asked for the caret; the default is one value, so a markdown cell compares equal too.
+
+This **narrows** ADR-0239 rather than reversing it. What it refused stands: a holder built inline
+around a fresh lambda still costs the skip. What it did not consider is that in this family the acts
+are already stable, because they are parameters of the composable that builds the holder.
+
+### What the compiler says
+
+Printed by `:app:compileDebugKotlin` with `composeCompiler { reportsDestination = … }` — the same
+route ADR-0239 took, and reverted after the run, since the report is evidence and not a build
+setting:
+
+```
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun com.jupydroid.app.ui.editor.RawCellField(
+  stable state: TextFieldState
+  stable asks: CellFieldAsks
+  stable modifier: Modifier? = @static <expression>
+  input: FocusedCellInput? = @static null
+  stable reading: CellFieldReading? = @static <expression>
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun com.jupydroid.app.ui.editor.MarkdownCellField(
+  stable state: TextFieldState
+  stable asks: CellFieldAsks
+  stable modifier: Modifier? = @static <expression>
+  input: FocusedCellInput? = @static null
+  stable reading: CellFieldReading? = @static <expression>
+)
+```
+
+`skippable` is the compiler's own word for "can be skipped when its arguments are unchanged", and
+`stable asks` is the holder being admitted to that comparison.
+
+### Why the count is a unit test and not a recomposition counter
+
+The task that produced this asked for "a test that counts whether the field is skipped when its
+parent recomposes". That test cannot exist from outside the field, and the reason is not effort:
+
+- Any argument a test supplies that could **count** — a modifier, a state object, a lambda — has to
+  differ between the two compositions for the count to be taken, and an argument that differs is
+  exactly what makes the field *not* skip. The counter would measure its own change.
+- The obvious instrument, `Modifier.composed { runs++ }`, fails both ways. It has no `equals`
+  (`androidx.compose.ui.ComposedModifier`, whose only members are its factory and its getter), so a
+  fresh instance per test recomposition is unequal and forces the field to recompose; a remembered
+  one is equal, so `Layout` is skipped, `materializeModifier` is never called again and the factory
+  never runs.
+- A counter inside the field's own body would be a test seam in shipped code. This item refuses
+  suppressions and shims, and a parameter that exists only for a test is the same trade.
+
+What decides the skip is therefore asserted directly, in `CellFieldAsksTest`, on a JVM:
+
+- `theSameActsTwiceAreOneValue` — the same two act references compare equal, hashCode included;
+- `aCaretAskNoCallerGaveIsTheSameValueEveryTime` — the default caret act is one value, which the
+  markdown field depends on;
+- `anActBuiltAroundItsOwnCaptureIsNotTheSameValue` — the failure mode ADR-0239 predicted, pinned.
+
+Its teeth were shown in the currency this repository uses: with `CellFieldAsks` declared `class`
+instead of `data class`, two of the three fail (`expected:<…CellFieldAsks@…> but was:<…>`), and
+restoring the `data class` turns them green.
+
+## Consequences
+
+- `app/detekt-baseline-debug.xml` loses **one** `LongParameterList` entry, 77 → 76, and gains none:
+  `CellFieldAsks` is a data class, which the rule ignores, and both fields are five parameters
+  against a threshold of five. One `OneDotPerExpression` entry is re-keyed, not added, because the
+  raw field's modifier chain gained the panel it used to be handed and reads the reading's
+  `editing` where it draws.
+- The raw field draws its own panel (`modifier.cellEditorBox(reading.editing)`), as the markdown
+  field already did, so the reading is honest: every value in it is read by the field that takes it.
+- **The rule for a caller**: an act inside `CellFieldAsks` must be one the caller owns. A caller that
+  needs to wrap it builds the holder inside `remember`, and there is no caller in `main` that does.
+- The family's next member, `CodeCellField`, takes the same two arguments: its values as a reading
+  and its nine acts as this holder, which is what makes the acts' cost measurable once rather than
+  per composable.
+
+## What would change it
+
+- A measurement showing a `CellFieldAsks` built from stable acts costing frames on a per-keystroke
+  path. `scripts/footprint-edits-ab.sh` over the markdown and raw edit states is that measurement,
+  and it is the one ADR-0239 left open for a holder whose parent recomposes per keystroke.
+- A Compose API that reports a child's compositions from outside it, which would let the test this
+  ADR explains away be written as it was first described.
