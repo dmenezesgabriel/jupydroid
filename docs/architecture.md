@@ -2788,11 +2788,19 @@ terminal's font size and the autoclosing-brackets setting, all four read back of
 ADR-0079 measured `TarZstdExtractor` at 11.5-14.1 s over six runs (median ≈12.4 s) with one ordered
 writer, and at 9.8 s with four writers reordering, declining the fan-out for ADR-0012's ordering
 guarantee. A Space's first install then unpacks a second archive over the first: the image is
-96,694,984 B and 431,121,365 B extracted over 24,645 files, the glibc overlay 43,071,809 B and
-172,722,595 B over 13,949 files (ADR-0202's table, read off `scripts/read_rootfs_payload.py`), and
-`ExtractProbeDeviceTest` is what measures one on the tablet. The repair takes the fan-out ADR-0079
-declined with its condition met - writers over disjoint paths, hard links deferred until the tree
-joins, and the link guard `GAP-236` names.
+96,651,867 B and 431,139,706 B extracted over 24,647 files, the glibc overlay 43,056,384 B and
+172,722,595 B over 13,949 files, read off `scripts/read_rootfs_payload.py` and a member walk.
+
+**Repaired.** The fan-out ADR-0079 declined is taken with its condition met
+([ADR-0237](adr/0237-a-rootfs-is-unpacked-by-four-writers-over-disjoint-paths.md)): a destination
+path's hash picks one of four writers, a hard link waits for the join, a symlink is applied before
+any entry written through it, and every writer asks the same `ArchiveContainment` (ADR-0207).
+Measured on `SM-X216B` by `ExtractProbeDeviceTest.whatEachWriterCountCosts` (three rotated rounds,
+medians): the image **31,983 → 17,882 ms** and the overlay **19,853 → 9,188 ms** at one writer
+against four, six writers buying nothing (17,605 and 9,563 ms); on the app path a New Space's create
+answered in **12.5 s** and a Space's first Run logged **11.5 s** from `installing Space …` to
+`starting jupyter_server for Space …`, with a cell importing `numpy` and `duckdb` afterwards. What
+is left is `/data`'s write bandwidth for 602 MB, not the writer count.
 
 ### GAP-243 — The tree carries weight no feature uses, and the scripts are larger than the app
 

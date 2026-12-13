@@ -1,0 +1,71 @@
+appId: com.jupydroid.app
+---
+# A Space created now is whole: the image is unpacked in front of the person who tapped Create,
+# the gnu overlay on its first Run, and the cell that follows imports `numpy` from the image and
+# `duckdb` from PyPI's manylinux wheel into the kernel the overlay's interpreter runs - which is
+# only possible if every file of both trees arrived.
+#
+# TABLET ONLY (SM-X216B): a cell runs, and only arm64 ships a rootfs - on x86_64 the app falls back
+# to `FakeKernelGateway`, which echoes the cell's source back as its output.
+- launchApp
+- extendedWaitUntil:
+    visible: "Spaces"
+    timeout: 10000
+- tapOn: "New Space"
+- extendedWaitUntil:
+    visible: "Create"
+    timeout: 5000
+- inputText: "Fresh Extract"
+- tapOn: "Create"
+- takeScreenshot: 01-image-extracting
+# The image is 96,651,867 B compressed and 431,139,706 B extracted: the bar is up for a while.
+- extendedWaitUntil:
+    visible: "Fresh Extract"
+    timeout: 300000
+- assertNotVisible: "Working on Spaces"
+- takeScreenshot: 02-space-created
+# The first Run extracts the glibc overlay (43,056,384 B compressed, 172,722,595 B extracted).
+- tapOn: "Run Fresh Extract \\(space-1\\)"
+- extendedWaitUntil:
+    visible: "Stop Fresh Extract \\(space-1\\)"
+    timeout: 300000
+- takeScreenshot: 03-space-running
+- tapOn: "Open Fresh Extract \\(space-1\\)"
+- extendedWaitUntil:
+    visible: "Workspace"
+    timeout: 60000
+- tapOn: "New"
+- extendedWaitUntil:
+    visible: "New notebook"
+    timeout: 5000
+- tapOn: "New notebook"
+- extendedWaitUntil:
+    visible: "Untitled.ipynb"
+    timeout: 10000
+- tapOn: "Untitled.ipynb"
+- extendedWaitUntil:
+    visible: "\\[ \\]:"
+    timeout: 60000
+- runFlow:
+    file: focus-cell.yaml
+    env:
+      CELL_INDEX: 0
+# The image ships `numpy` in the musl tree, and a notebook's kernel is the gnu interpreter the
+# overlay puts at `opt/gnu/python` (ADR-0217), so both packages are installed into the kernel
+# that runs the cell - which is what exercises the tree the extract just wrote.
+- inputText: "%pip install numpy duckdb"
+- pressKey: Enter
+- inputText: "import numpy, duckdb"
+- pressKey: Enter
+- inputText: 'print("VERSIONS", numpy.__version__, duckdb.__version__)'
+- hideKeyboard
+- tapOn:
+    text: "Run cell"
+    index: 0
+# The install downloads two wheels before the imports run, and the cell's output is one node
+# holding pip's whole log: the pattern crosses its newlines, and names the two versions it printed.
+- extendedWaitUntil:
+    visible:
+      text: "(?s).*VERSIONS \\d+\\.\\d+\\.\\d+ \\d+\\.\\d+\\.\\d+.*"
+    timeout: 600000
+- takeScreenshot: 04-cell-imports-numpy-and-duckdb

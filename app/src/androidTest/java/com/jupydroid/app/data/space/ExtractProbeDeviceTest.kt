@@ -19,6 +19,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.io.InputStream
 import kotlin.time.TimeSource
 
 /**
@@ -33,6 +34,10 @@ import kotlin.time.TimeSource
  *
  * The gzip run measured decompress+walk 8.9 s, serial 12.0 s, fan-out 7.5-8.2 s:
  * the codec was the floor, so the archive is now zstd.
+ *
+ * `whatEachWriterCountCosts` weighs the **shipped** extractor at 1, 2, 4 and 6 writers over both
+ * shipped blobs, which is the before (one ordered writer) and after (the count it ships with) of
+ * ADR-0237 in one run, three times each.
  * The parallel probe's 13308 counts files only; the serial 15237 counts every tar
  * entry including directories and links.
  *
@@ -235,7 +240,67 @@ class ExtractProbeDeviceTest {
     assertTrue("tarball had no file entries", shape.fileNames.size > 1000)
   }
 
+  /**
+   * What each writer count costs on the shipped extractor, over the image and the glibc overlay:
+   * the one-writer row is the ordered extract that shipped before ADR-0237, and the row the
+   * extractor's own constant names is what a Space pays now.
+   */
+  @Test
+  fun whatEachWriterCountCosts() = runBlocking {
+    val report = StringBuilder("== the shipped extractor at ${WRITER_COUNTS.joinToString(", ")} writers\n")
+    for (blob in SHIPPED_BLOBS) reportBlob(blob, report)
+    writeReport("extract-writers.txt", report.toString())
+  }
+
+  /** One blob's row per writer count, each the median of [PROBE_RUNS] interleaved readings. */
+  private suspend fun reportBlob(blob: String, report: StringBuilder) {
+    for ((writers, runs) in interleavedRunsOf(blob)) report.append(row("$blob writers=$writers", runs))
+  }
+
+  /**
+   * [PROBE_RUNS] rounds over every writer count, the order rotated a count per round, so neither
+   * drift nor the writeback the previous run left is charged to one count alone: the first run of
+   * a round pays for the last one's dirty pages, and a fixed order would always charge the same one.
+   */
+  private suspend fun interleavedRunsOf(blob: String): Map<Int, List<Long>> {
+    val runs = WRITER_COUNTS.associateWith { mutableListOf<Long>() }
+    repeat(PROBE_RUNS) { round ->
+      val rotated = WRITER_COUNTS.drop(round % WRITER_COUNTS.size) + WRITER_COUNTS.take(round % WRITER_COUNTS.size)
+      for (writers in rotated) runs.getValue(writers) += extractOnce(blob, writers)
+    }
+    return runs
+  }
+
+  /** One extract of [blob] by the shipped extractor at [writers], its scratch tree deleted after. */
+  private suspend fun extractOnce(blob: String, writers: Int): Long {
+    val target = File(context.cacheDir, "writers-$writers").apply {
+      deleteRecursively()
+      mkdirs()
+    }
+    val start = TimeSource.Monotonic.markNow()
+    TarZstdExtractor(writers = writers).extract({ openAsset(blob) }, target)
+    val elapsed = start.elapsedNow().inWholeMilliseconds
+    target.deleteRecursively()
+    return elapsed
+  }
+
+  /** The bundled archive at [blob], opened fresh for each extract. */
+  private fun openAsset(blob: String): InputStream {
+    val assets = context.assets
+    return assets.open(blob)
+  }
+
+  private fun writeReport(name: String, report: String) {
+    File(context.getExternalFilesDir(null), name).writeText(report)
+    android.util.Log.i(SPACE_LOG_TAG, report)
+  }
+
   private companion object {
     const val READ_CHUNK = 1 shl 20
+
+    /** One ordered writer - what shipped before ADR-0237 - then the counts a fan-out can have. */
+    val WRITER_COUNTS = listOf(1, 2, 4, 6)
+
+    val SHIPPED_BLOBS = listOf("spaces/base/rootfs-arm64-v8a.tzst", "spaces/gnu/gnu-arm64-v8a.tzst")
   }
 }
