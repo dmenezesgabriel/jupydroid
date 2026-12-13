@@ -18,7 +18,7 @@
     <ID>LongParameterList:CellHeader.kt:@Composable internal fun CellHeader</ID>
     <ID>LongParameterList:CellOutputsView.kt:@Composable internal fun CellOutputs</ID>
     <ID>LongParameterList:CodeCellField.kt:@Composable fun CodeCellField</ID>
-    <ID>LongParameterList:CodeCellField.kt:@Composable private fun CellPopups</ID>
+    <ID>LongParameterList:CellPopups.kt:@Composable internal fun CellPopups</ID>
     <ID>LongParameterList:ConsoleInputRow.kt:@Composable fun ConsoleInputRow</ID>
     <ID>LongParameterList:ConsoleScreen.kt:@Composable fun ConsoleScreen</ID>
     <ID>LongParameterList:ConsoleScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable private fun ConsoleScaffold</ID>
@@ -35,11 +35,11 @@
     <ID>LongParameterList:EnteredSpacePorts.kt:EnteredSpacePorts</ID>
     <ID>LongParameterList:EnvironmentsSidePanel.kt:@Composable fun EnvironmentsSidePanel</ID>
     <ID>LongParameterList:ExplorerScreen.kt:@Composable fun ExplorerScreen</ID>
-    <ID>LongParameterList:ExplorerScreen.kt:@Composable private fun EntryRow</ID>
+    <ID>LongParameterList:EntryRow.kt:@Composable internal fun EntryRow</ID>
     <ID>LongParameterList:FileEditorScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun FileEditorScreen</ID>
     <ID>LongParameterList:FileEditorViewModel.kt:FileEditorViewModel</ID>
     <ID>LongParameterList:FileSaveConflict.kt:FileSaveConflict</ID>
-    <ID>LongParameterList:FindTopBar.kt:@Composable private fun SearchOptionsMenu</ID>
+    <ID>LongParameterList:SearchOptionsMenu.kt:@Composable internal fun SearchOptionsMenu</ID>
     <ID>LongParameterList:FindTopBar.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun FindTopBar</ID>
     <ID>LongParameterList:GridSelection.kt:GridSelection$fun textIn: String</ID>
     <ID>LongParameterList:GutterOverlay.kt:@Composable fun GutterOverlay</ID>
@@ -416,25 +416,13 @@
     <ID>OneDotPerExpression:CheckpointAsk.kt:listed.maxByOrNull { it.lastModified }?.let { CheckpointAsk.ToRevert(type, it) }</ID>
     <ID>OneDotPerExpression:CheckpointFiles.kt:CheckpointFiles$folder.list()?.all { it == CHECKPOINT_DIR }</ID>
     <ID>OneDotPerExpression:ChoiceSegments.kt:LocalDensity.current.glyphBesideText( SegmentedButtonDefaults.IconSize, MaterialTheme.typography.labelLarge.fontSize, )</ID>
-    <ID>OneDotPerExpression:CodeCellField.kt:diagnostics.filter { it.line == line }.takeIf { it.isNotEmpty() }?.let { line to it }</ID>
     <ID>OneDotPerExpression:CodeCellField.kt:fieldModifier .horizontalScroll(scroll) .padding(start = gutter) .diagnosticSquiggles(diagnostics, layout) .diagnosticTaps(diagnostics, layout) { detailLine = it } .symbolFlash(symbolFlash, layout)</ID>
     <ID>OneDotPerExpression:CodeCellField.kt:fieldModifier .lineNumbers( state.text, layout, numberStyle, gutter, breakpoints, diagnostics, onGutterTap, onGutterLongPress, stoppedLine, ) .diagnosticSquiggles(diagnostics, layout) .diagnosticTaps(diagnostics, layout) { detailLine = it } .symbolFlash(symbolFlash, layout)</ID>
-    <ID>OneDotPerExpression:CodeCellField.kt:it.query.code</ID>
     <ID>OneDotPerExpression:CodeCellField.kt:landing.endOffset.coerceIn(start, text.length)</ID>
     <ID>OneDotPerExpression:CodeCellField.kt:landing.offset.coerceIn(0, length)</ID>
     <ID>OneDotPerExpression:CodeCellField.kt:landing.offset.coerceIn(0, text.length)</ID>
-    <ID>OneDotPerExpression:CodeCellField.kt:layout.layoutInput.text.length</ID>
     <ID>OneDotPerExpression:CodeCellField.kt:modifier.focusRequester(landingFocus).semantics { contentDescription = fieldName }</ID>
-    <ID>OneDotPerExpression:CodeCellField.kt:offered.query.code</ID>
-    <ID>OneDotPerExpression:CodeCellField.kt:offered.query.cursorOffset</ID>
-    <ID>OneDotPerExpression:CodeCellField.kt:rect.bottom.toInt()</ID>
-    <ID>OneDotPerExpression:CodeCellField.kt:rect.left.toInt()</ID>
-    <ID>OneDotPerExpression:CodeCellField.kt:rect.right.toInt()</ID>
-    <ID>OneDotPerExpression:CodeCellField.kt:rect.top.toInt()</ID>
-    <ID>OneDotPerExpression:CodeCellField.kt:signatureHelp.query.cursorOffset</ID>
     <ID>OneDotPerExpression:CodeCellField.kt:snapshotFlow { state.text.toString() }.drop(1).collect { hover = null }</ID>
-    <ID>OneDotPerExpression:CodeCellField.kt:state.selection.end</ID>
-    <ID>OneDotPerExpression:CodeCellField.kt:state.text.toString()</ID>
     <ID>OneDotPerExpression:CodeText.kt:CodeText$(size.value * REFERENCE_LINE_HEIGHT_RATIO).roundToInt().sp</ID>
     <ID>OneDotPerExpression:CollapsedCell.kt:(it as? RenderedOutput.Text)?.text?.takeIf { text -&gt; text.isNotBlank() }</ID>
     <ID>OneDotPerExpression:CollapsedCell.kt:firstNotNullOfOrNull { (it as? RenderedOutput.Text)?.text?.takeIf { text -&gt; text.isNotBlank() } } ?.let(::firstNonEmptyLine) .orEmpty()</ID>
@@ -661,7 +649,6 @@
     <ID>OneDotPerExpression:EscapeDispatch.kt:EscapeDispatch$screen.modes.set(DecMode.APPLICATION_KEYPAD, true)</ID>
     <ID>OneDotPerExpression:ExecutionLabel.kt:took?.takeUnless { it.isNegative }?.toMillis()</ID>
     <ID>OneDotPerExpression:ExitReasonRecorder.kt:ExitReasonRecorder$unreported.mapNotNull { it.toEntry(origin) }.forEach { errorLog.append(it) }</ID>
-    <ID>OneDotPerExpression:ExplorerScreen.kt:LocalDensity.current.glyphBesideText(LISTING_ROW_ICON, MaterialTheme.typography.bodyLarge.fontSize)</ID>
     <ID>OneDotPerExpression:ExplorerScreen.kt:recentsState.documents.shownWhileBrowsing(state.path)</ID>
     <ID>OneDotPerExpression:ExplorerScreen.kt:recentsViewModel.uiState.collectAsStateWithLifecycle()</ID>
     <ID>OneDotPerExpression:ExplorerScreen.kt:state.error?.let { ExplorerError(it) }</ID>
@@ -1580,7 +1567,6 @@
     <ID>OneDotPerExpression:StdioLanguageServer.kt:StdioLanguageServer.ServerPool$servers.remove(space.id)?.let { it.diagnosticsPump.cancel() it.channel.close() it.process.destroy() }</ID>
     <ID>OneDotPerExpression:StdioLanguageServer.kt:StdioLanguageServer.ServerPool$servers.toMap().also { servers.clear() }</ID>
     <ID>OneDotPerExpression:StdioLanguageServer.kt:StdioLanguageServer.ServerPool$servers[space.id]?.takeIf { it.process.isAlive }?.let { return@withLock it }</ID>
-    <ID>OneDotPerExpression:StdioLanguageServer.kt:runtime.execProcessBuilder(listOf(SPACE_PYLSP)).start()</ID>
     <ID>OneDotPerExpression:SymbolFlash.kt:layout.layoutInput.text.length</ID>
     <ID>OneDotPerExpression:SymbolFlash.kt:range.end.coerceIn(start, end)</ID>
     <ID>OneDotPerExpression:SymbolFlash.kt:range.start.coerceIn(0, end)</ID>
@@ -1736,6 +1722,22 @@
     <ID>OneDotPerExpression:WorkspaceSearchViewModel.kt:WorkspaceSearchViewModel$asked.debounce { it.waitMillis }.collectLatest { walk(it.query, it.scope) }</ID>
     <ID>OneDotPerExpression:WorkspaceSearchViewModel.kt:WorkspaceSearchViewModel$query.text.isEmpty()</ID>
     <ID>OneDotPerExpression:WorkspaceSearchViewModel.kt:WorkspaceSearchViewModel$searcher.search(query, scope).collect { progress -&gt; _uiState.update { it.after(progress) } }</ID>
+    <ID>OneDotPerExpression:CellPopups.kt:diagnostics.filter { it.line == line }.takeIf { it.isNotEmpty() }?.let { line to it }</ID>
+    <ID>OneDotPerExpression:CellPopups.kt:it.query.code</ID>
+    <ID>OneDotPerExpression:CellPopups.kt:layout.layoutInput.text.length</ID>
+    <ID>OneDotPerExpression:CellPopups.kt:offered.query.code</ID>
+    <ID>OneDotPerExpression:CellPopups.kt:offered.query.cursorOffset</ID>
+    <ID>OneDotPerExpression:CellPopups.kt:rect.bottom.toInt()</ID>
+    <ID>OneDotPerExpression:CellPopups.kt:rect.left.toInt()</ID>
+    <ID>OneDotPerExpression:CellPopups.kt:rect.right.toInt()</ID>
+    <ID>OneDotPerExpression:CellPopups.kt:rect.top.toInt()</ID>
+    <ID>OneDotPerExpression:CellPopups.kt:signatureHelp.query.cursorOffset</ID>
+    <ID>OneDotPerExpression:CellPopups.kt:state.selection.end</ID>
+    <ID>OneDotPerExpression:CellPopups.kt:state.text.toString()</ID>
+    <ID>OneDotPerExpression:EntryRow.kt:LocalDensity.current.glyphBesideText(LISTING_ROW_ICON, MaterialTheme.typography.bodyLarge.fontSize)</ID>
+    <ID>OneDotPerExpression:PylspStart.kt:runtime.execProcessBuilder(listOf(SPACE_PYLSP)).start()</ID>
+    <ID>OneDotPerExpression:CodeCellField.kt:state.selection.end</ID>
+    <ID>OneDotPerExpression:CodeCellField.kt:state.text.toString()</ID>
     <ID>RedundantSuspendModifier:ProotSiblingLauncher.kt:ProotSiblingProcess$suspend</ID>
     <ID>RedundantSuspendModifier:RealKernelDebugger.kt:suspend</ID>
     <ID>RedundantSuspendModifier:SiblingSpawnSession.kt:SiblingSpawnSession$suspend</ID>

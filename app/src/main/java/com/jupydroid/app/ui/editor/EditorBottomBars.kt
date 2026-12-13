@@ -37,7 +37,7 @@ internal fun EditorBottomBars(
   onOpenConsole: (NotebookKernelSession) -> Unit = {},
 ) {
   // Held here rather than inside [DebuggerBottomBar] itself: a real step's own DAP shape sends
-  // `Continued` before the next `Stopped` (`NotebookDebuggerTest.watchForStopClearsOnAContinuedEvent`),
+  // `Continued` before the next `Stopped` (`NotebookDebuggerStopTest.watchForStopClearsOnAContinuedEvent`),
   // so `state.stoppedAt` is genuinely null for the width of that round trip and [editorBottomBar]
   // answers something other than DEBUGGER for exactly one recomposition - tearing down
   // [DebuggerBottomBar] and, with it, a `remember` owned there. [EditorBottomBars] itself never

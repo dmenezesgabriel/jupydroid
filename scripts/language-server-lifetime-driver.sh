@@ -17,7 +17,7 @@
 # document sync left running on the kernel's scope would start a fresh `pylsp` there.
 #
 # Reaching the home already clears the notebook, so the Stop's own kill is the code path held by
-# `SpacesViewModelTest.stopEndsTheSpacesLanguageServerToo` and by the real-process
+# `SpacesViewModelRunStopTest.stopEndsTheSpacesLanguageServerToo` and by the real-process
 # `StdioLanguageServerDeviceTest#stop_endsTheRealPylspProcess`; this driver proves the count.
 #
 # TABLET ONLY (SM-X216B): the flows assert `ran in` and a `pylsp` diagnostic, and on x86_64 the app

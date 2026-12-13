@@ -71,5 +71,3 @@ class SpacesViewModelDefaultKernelNoteTest {
 }
 
 private val GONE_STATS = PythonEnvironment("envs/stats", hasIpykernel = false, registeredAs = "stats", isMissing = true)
-private val PYTHON3_SPEC = KernelSpec("python3", "Python 3", "python")
-private val STATS_SPEC = KernelSpec("stats", "Python (stats)", "python")

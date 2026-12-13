@@ -197,7 +197,7 @@ private const val PRESERVE_CASE_GLYPH = "AB"
  * query box was named apart for the same rule and it is written out at [SEARCH_WORKSPACE_BOX].
  *
  * The chevron and the preserve-case toggle keep the find bar's names, because their counterparts
- * there live inside a closed overflow menu (`FindTopBar.SearchOptionsMenu`) - which is also why the
+ * there live inside a closed overflow menu (`SearchOptionsMenu`) - which is also why the
  * three option toggles could already be reused.
  */
 internal const val REPLACE_IN_WORKSPACE_BOX = "Replace across the workspace"

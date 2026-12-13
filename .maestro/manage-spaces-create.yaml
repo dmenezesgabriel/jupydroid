@@ -6,7 +6,7 @@ appId: com.jupydroid.app
 # rotates and checks the disk.
 #
 # Cannot assert the progress bar: a create on disk ends before Maestro can capture it. What sees
-# it is `SpacesHomeScreenTest.theBarShowsWhileAnActRunsAndGoesWhenItEnds`.
+# it is `SpaceActsTest.theBarShowsWhileAnActRunsAndGoesWhenItEnds`.
 - launchApp
 - extendedWaitUntil:
     visible: "Open Base \\(base\\)"

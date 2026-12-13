@@ -20,6 +20,18 @@ import org.jetbrains.jetCheck.IntDistribution
  * history names (ADR-0211).
  */
 
+/**
+ * The three-cell notebook with [marked] the run and its head on the last one named.
+ *
+ * ```
+ * markedRun("a", "b").applying(CellAction.Delete)
+ * ```
+ */
+internal fun markedRun(vararg marked: String) = EditorUiState(
+  cells = listOf("a", "b", "c").map { Cell(it, CellKind.CODE, "source of $it") },
+  loaded = true,
+).withSelectionStartedAt(marked.first()).withSelectionExtendedTo(marked.last())
+
 /** One notebook a person could have open: one to six cells, mixed kinds, some with a run's results. */
 internal fun generatedCells(): Generator<List<Cell>> = Generator.listsOf(IntDistribution.uniform(1, 6), generatedSeed())
   .map { seeds -> seeds.mapIndexed { at, seed -> seed.cellAt(at) } }
@@ -152,4 +164,35 @@ private val ASKS: List<CellAction> = listOf(
   CellAction.FormatCell,
   CellAction.RenameSymbol,
   CellAction.RenameTo("renamed"),
+)
+
+/** A markdown cell holding [source] - the heading suites' own cell. */
+internal fun md(id: String, source: String) = Cell(id, CellKind.MARKDOWN, source)
+
+/** A code cell that prints - the heading suites' own filler. */
+internal fun code(id: String) = Cell(id, CellKind.CODE, "print(1)")
+
+/**
+ * The notebook the heading section rules are stated on: two chapters, a part inside the first, and
+ * a code cell under each.
+ *
+ * ```
+ * h1  # Chapter
+ * a   code
+ * h2  ## Part
+ * b   code
+ * h1b # Next chapter
+ * c   code
+ * ```
+ */
+internal val notebook = EditorUiState(
+  cells = listOf(
+    md("h1", "# Chapter"),
+    code("a"),
+    md("h2", "## Part"),
+    code("b"),
+    md("h1b", "# Next chapter"),
+    code("c"),
+  ),
+  loaded = true,
 )

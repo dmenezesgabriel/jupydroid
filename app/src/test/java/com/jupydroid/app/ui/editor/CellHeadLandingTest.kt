@@ -107,12 +107,6 @@ class CellHeadLandingTest {
     assertEquals("b", moved.selectedCellId)
   }
 
-  /** Three cells, with [marked] the run and its head on the last one named. */
-  private fun markedRun(vararg marked: String) = EditorUiState(
-    cells = listOf("a", "b", "c").map { Cell(it, CellKind.CODE, "source of $it") },
-    loaded = true,
-  ).withSelectionStartedAt(marked.first()).withSelectionExtendedTo(marked.last())
-
   /** The same three cells with a single cell headed, for the one-cell verb tests. */
   private fun selected(head: String) = EditorUiState(
     cells = listOf("a", "b", "c").map { Cell(it, CellKind.CODE, "source of $it") },

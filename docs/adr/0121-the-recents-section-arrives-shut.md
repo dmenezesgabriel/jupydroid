@@ -52,7 +52,7 @@ exactly as before.
 - The listing starts directly under one heading row at the root, however many recents there are.
 - Reaching a recent costs one more tap until the user opens the section. After that it stays open
   until they shut it.
-- Tests that need an open section say so: `ExplorerScreenTest.showExplorer` defaults its store to
+- Tests that need an open section say so: `ExplorerScreenFixture.showExplorer` defaults its store to
   open, and the Maestro flows that read recent rows tap the heading first.
 - A test that proves persistence writes the non-default value (`false`), since writing `true` would
   pass with nothing stored (`DiskExplorerSettingsRepositoryTest.survivesTheNextLaunch`,

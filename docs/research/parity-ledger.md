@@ -3718,7 +3718,9 @@ What the read found, beyond the rows:
   mechanism — recorded rather than built because nothing in the audit's mandate makes a
   convention worded around it into a defect.
 - **Its count is not `wc -l`.** `awk 'NF'` skips blanks, so a file can read over the limit by eye
-  and pass — `NotebookBackStackTest.kt` is 608 lines and 486 non-blank. The limit the gate
+  and pass — at `61f6da0bf` the six `main` files the working agreement's rule named read 529, 513,
+  512, 511, 503 and 502 physical lines against 477, 496, 476, 488, 500 and 483 non-blank, and every
+  one of them passed the gate. The limit the gate
   enforces is a different number than the one a reader counts; detekt's `LargeClass` is the
   arm that reads every `.kt` every run.
 - **"Files ≤ 500" is wider than its mechanism.** Kotlin is covered twice — the staged shell

@@ -69,16 +69,16 @@
     <ID>NoAbbreviatedNames:ScriptedLanguageServer.kt:ScriptedLanguageServer$msg</ID>
     <ID>NoAbbreviatedNames:SpaceDirsTest.kt:SpaceDirsTest$clearRuntime_isANoOpWhereNothingWasProvisionedYet</ID>
     <ID>NoAbbreviatedNames:SpaceHomeBackupScopeTest.kt:SpaceHomeBackupScopeTest$aDirectoryNamedVenvWithoutPyvenvCfgIsBackedUp</ID>
-    <ID>NoAbbreviatedNames:SpaceRuntimeTest.kt:SpaceRuntimeTest$environment_placesHomeAndTmpInsideTheRoot</ID>
-    <ID>NoAbbreviatedNames:SpaceRuntimeTest.kt:SpaceRuntimeTest$execProcessBuilder_execsTheProgramDirectlyUnderProot</ID>
-    <ID>NoAbbreviatedNames:SpaceRuntimeTest.kt:SpaceRuntimeTest$execProcessBuilder_givesTheChildTheSpacesRuntimeDirectory</ID>
     <ID>NoAbbreviatedNames:StdioLanguageServerRenameTest.kt:StdioLanguageServerRenameTest$params</ID>
     <ID>NoAbbreviatedNames:StdioLanguageServerTest.kt:StdioLanguageServerTest$init</ID>
     <ID>NoAbbreviatedNames:StdioLanguageServerTest.kt:StdioLanguageServerTest$params</ID>
     <ID>NoAbbreviatedNames:StdioLanguageServerTest.kt:StdioLanguageServerTest$stopAll_whenNeverStarted_isANoOp</ID>
     <ID>NoAbbreviatedNames:TarZstdExtractorTest.kt:TarZstdExtractorTest.&lt;no name provided&gt;$len</ID>
     <ID>NoAbbreviatedNames:TarZstdExtractorTest.kt:TarZstdExtractorTest.ReadToTheEndSource.&lt;no name provided&gt;$len</ID>
-    <ID>NoAbbreviatedNames:TerminalPaneViewModelTest.kt:TerminalPaneViewModelTest$resizeIsANoOpWhenTheGridSizeIsUnchanged</ID>
+    <ID>NoAbbreviatedNames:SpaceRuntimeCommandTest.kt:SpaceRuntimeCommandTest$execProcessBuilder_execsTheProgramDirectlyUnderProot</ID>
+    <ID>NoAbbreviatedNames:SpaceRuntimeEnvironmentTest.kt:SpaceRuntimeEnvironmentTest$environment_placesHomeAndTmpInsideTheRoot</ID>
+    <ID>NoAbbreviatedNames:SpaceRuntimeTest.kt:SpaceRuntimeTest$execProcessBuilder_givesTheChildTheSpacesRuntimeDirectory</ID>
+    <ID>NoAbbreviatedNames:TerminalPaneViewModelResizeTest.kt:TerminalPaneViewModelResizeTest$resizeIsANoOpWhenTheGridSizeIsUnchanged</ID>
     <ID>OneDotPerExpression:ActiveCellRunsTest.kt:ActiveCellRunsTest$ActiveCellRuns().inFlight.value</ID>
     <ID>OneDotPerExpression:ActiveCellRunsTest.kt:ActiveCellRunsTest$raised.exceptionOrNull()?.message</ID>
     <ID>OneDotPerExpression:ActiveCellRunsTest.kt:ActiveCellRunsTest$runs.inFlight.value</ID>
@@ -148,33 +148,6 @@
     <ID>OneDotPerExpression:BaseSpaceKernelSpecsTest.kt:BaseSpaceKernelSpecsTest$models.specs.single().displayName</ID>
     <ID>OneDotPerExpression:BaseSpaceTerminalGatewayTest.kt:BaseSpaceTerminalGatewayTest$events.filterIsInstance&lt;TerminalEvent.Ended&gt;().single()</ID>
     <ID>OneDotPerExpression:BaseSpaceTerminalGatewayTest.kt:BaseSpaceTerminalGatewayTest$gateway.attach(TerminalSession("1")).toList()</ID>
-    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CHAT_HARNESS_CATALOG.first { it.id == "opencode" }.probeScript()</ID>
-    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$failed.excerpt.contains("npm ERR! Log files were not written")</ID>
-    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$failed.message.contains("opencode")</ID>
-    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$failed.message.contains("space-404")</ID>
-    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$it.entry.id</ID>
-    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$model.row("claude-agent-acp").script</ID>
-    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$model.row("opencode").install</ID>
-    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$model.row("opencode").probe</ID>
-    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$model.row("opencode").script</ID>
-    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$model.row("sh").probe</ID>
-    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$model.row("sh").script</ID>
-    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$model.row(catalogHarness.id).probe</ID>
-    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$model.row(catalogHarness.id).script</ID>
-    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$model.row(shellEntry.id).probe</ID>
-    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$model.uiState.value.rows.forEach { row -&gt; assertTrue(row.probe is CatalogProbeState.Probing) assertEquals(CatalogInstallState.Idle, row.install) }</ID>
-    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$model.uiState.value.rows.map { it.entry }</ID>
-    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$refused.message.contains("proot refused 'base'")</ID>
-    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$shell.runs.any { it.script == shown }</ID>
-    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$shell.runs.count { it.script == installScript }</ID>
-    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$shell.runs.drop(CHAT_HARNESS_CATALOG.size)</ID>
-    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$shell.runs.isEmpty()</ID>
-    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$shell.runs.none { it.script == "refetched-opencode" }</ID>
-    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$shell.runs.single { it.script == catalogHarness.probeScript() }</ID>
-    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$shell.runs.single { it.script == installScript }</ID>
-    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$shell.runs.single { it.script == shellEntry.probeScript() }</ID>
-    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$shell.runs.size</ID>
-    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$uiState.value.rows.first { it.entry.id == id }</ID>
     <ID>OneDotPerExpression:CatchingRefusalTest.kt:CatchingRefusalTest$held.exceptionOrNull()?.message</ID>
     <ID>OneDotPerExpression:CellActionItemsTest.kt:CellActionItemsTest$cellActionItems(Cell("c1", kind, "x = 1"), canPaste = false, selecting = false) .map { it.first } .filter { it.startsWith("Change to") &amp;&amp; it != CHANGE_TO_HEADING }</ID>
     <ID>OneDotPerExpression:CellActionItemsTest.kt:CellActionItemsTest$items.single { it.first == CHANGE_TO_HEADING }.second</ID>
@@ -186,6 +159,9 @@
     <ID>OneDotPerExpression:CellActionItemsTest.kt:CellActionItemsTest$items.single { it.first == INSERT_HEADING_BELOW }.second</ID>
     <ID>OneDotPerExpression:CellActionItemsTest.kt:CellActionItemsTest$items.single { it.first == RENAME_SYMBOL }.second</ID>
     <ID>OneDotPerExpression:CellActionItemsTest.kt:CellActionItemsTest$items.single { it.first == SYMBOL_INFO }.second</ID>
+    <ID>OneDotPerExpression:CellAskCommandsTest.kt:CellAskCommandsTest$asked.undoable.size</ID>
+    <ID>OneDotPerExpression:CellAskCommandsTest.kt:CellAskCommandsTest$confirmed.undoable.size</ID>
+    <ID>OneDotPerExpression:CellAskCommandsTest.kt:CellAskCommandsTest$row.undoable.size</ID>
     <ID>OneDotPerExpression:CellBatchEditsTest.kt:CellBatchEditsTest$above.cells.first().source</ID>
     <ID>OneDotPerExpression:CellBatchEditsTest.kt:CellBatchEditsTest$above.cells.map { it.id }</ID>
     <ID>OneDotPerExpression:CellBatchEditsTest.kt:CellBatchEditsTest$changed.cells.map { it.kind }</ID>
@@ -221,6 +197,10 @@
     <ID>OneDotPerExpression:CellCursorMoveTest.kt:CellCursorMoveTest$state.withCursorMoved(CursorDirection.DOWN).mode</ID>
     <ID>OneDotPerExpression:CellCursorMoveTest.kt:CellCursorMoveTest$state.withCursorMoved(CursorDirection.DOWN).selectedCellId</ID>
     <ID>OneDotPerExpression:CellCursorMoveTest.kt:CellCursorMoveTest$state.withCursorMoved(CursorDirection.DOWN).withCursorMoved(CursorDirection.UP).selectedCellId</ID>
+    <ID>OneDotPerExpression:CellDefinitionLandingTest.kt:CellDefinitionLandingTest$state.value.caretLanding</ID>
+    <ID>OneDotPerExpression:CellDefinitionLandingTest.kt:CellDefinitionLandingTest$state.value.cells</ID>
+    <ID>OneDotPerExpression:CellDefinitionLandingTest.kt:CellDefinitionLandingTest$state.value.selectedCellId</ID>
+    <ID>OneDotPerExpression:CellDefinitionLandingTest.kt:CellDefinitionLandingTest$state.value.selecting</ID>
     <ID>OneDotPerExpression:CellEditsTest.kt:CellEditsTest$cleared.cells.first()</ID>
     <ID>OneDotPerExpression:CellEditsTest.kt:CellEditsTest$cleared.cells.none { it.outputsHidden }</ID>
     <ID>OneDotPerExpression:CellEditsTest.kt:CellEditsTest$cleared.cells.single { it.id == "a" }.outputsHidden</ID>
@@ -279,7 +259,32 @@
     <ID>OneDotPerExpression:CellExecutionTest.kt:CellExecutionTest$running.executionOf("c1")?.endedAt</ID>
     <ID>OneDotPerExpression:CellExecutionTest.kt:CellExecutionTest$running.executionOf("c1")?.startedAt</ID>
     <ID>OneDotPerExpression:CellExecutionTest.kt:CellExecutionTest$withOutput.startingRun("c1", at = start).outputs</ID>
+    <ID>OneDotPerExpression:CellFormatAppliedTest.kt:CellFormatAppliedTest$after.cells.first { it.id == "a" }.source</ID>
+    <ID>OneDotPerExpression:CellFormatAppliedTest.kt:CellFormatAppliedTest$after.sourceRevisions.getValue("a")</ID>
+    <ID>OneDotPerExpression:CellFormatAppliedTest.kt:CellFormatAppliedTest$after.undoable.size</ID>
+    <ID>OneDotPerExpression:CellFormatAppliedTest.kt:CellFormatAppliedTest$state.value.cells.first { it.id == "a" }.source</ID>
+    <ID>OneDotPerExpression:CellFormatAppliedTest.kt:CellFormatAppliedTest$state.value.cells.first { it.id == "c" }.source</ID>
+    <ID>OneDotPerExpression:CellFormatAppliedTest.kt:CellFormatAppliedTest$state.value.dirty</ID>
+    <ID>OneDotPerExpression:CellFormatAppliedTest.kt:CellFormatAppliedTest$state.value.selectedCellId</ID>
+    <ID>OneDotPerExpression:CellFormatAppliedTest.kt:CellFormatAppliedTest$state.value.selecting</ID>
+    <ID>OneDotPerExpression:CellFormatAppliedTest.kt:CellFormatAppliedTest$state.value.undoable.size</ID>
     <ID>OneDotPerExpression:CellHeadLandingTest.kt:CellHeadLandingTest$EditorUiState( cells = listOf("a", "b", "c").map { Cell(it, CellKind.CODE, "source of $it") }, loaded = true, ).withSelectionStartedAt(marked.first()).withSelectionExtendedTo(marked.last())</ID>
+    <ID>OneDotPerExpression:CellHeadingCommandsTest.kt:CellHeadingCommandsTest$collapsed.applying(CellAction.Delete).undoneCellOperation()</ID>
+    <ID>OneDotPerExpression:CellHeadingCommandsTest.kt:CellHeadingCommandsTest$collapsed.cells.filter { it.headingCollapsed }.map { it.id }</ID>
+    <ID>OneDotPerExpression:CellHeadingCommandsTest.kt:CellHeadingCommandsTest$deleted.cells.map { it.id }</ID>
+    <ID>OneDotPerExpression:CellHeadingCommandsTest.kt:CellHeadingCommandsTest$expanded.cells.none { it.headingCollapsed }</ID>
+    <ID>OneDotPerExpression:CellHeadingCommandsTest.kt:CellHeadingCommandsTest$notebook .withHeadingCollapsed("h1", collapsed = true) .copy(selectedCellId = "h1", clipboard = listOf(Cell("clip", CellKind.CODE, "pasted")))</ID>
+    <ID>OneDotPerExpression:CellHeadingCommandsTest.kt:CellHeadingCommandsTest$notebook .withHeadingCollapsed("h2", collapsed = true) .copy(anchorCellId = "h1", selectedCellId = "h1b")</ID>
+    <ID>OneDotPerExpression:CellHeadingCommandsTest.kt:CellHeadingCommandsTest$notebook.cells.map { it.id }</ID>
+    <ID>OneDotPerExpression:CellHeadingCommandsTest.kt:CellHeadingCommandsTest$notebook.copy(selectedCellId = "b", anchorCellId = "c").withAllHeadingsCollapsed()</ID>
+    <ID>OneDotPerExpression:CellHeadingCommandsTest.kt:CellHeadingCommandsTest$notebook.copy(selectedCellId = "h1").operandOf(CellAction.Delete)</ID>
+    <ID>OneDotPerExpression:CellHeadingCommandsTest.kt:CellHeadingCommandsTest$notebook.withAllHeadingsCollapsed().copy(selectedCellId = "h1b", anchorCellId = "h2")</ID>
+    <ID>OneDotPerExpression:CellHeadingCommandsTest.kt:CellHeadingCommandsTest$notebook.withAllHeadingsCollapsed().withAllHeadingsCollapsed()</ID>
+    <ID>OneDotPerExpression:CellHeadingCommandsTest.kt:CellHeadingCommandsTest$notebook.withAllHeadingsCollapsed().withAllHeadingsExpanded()</ID>
+    <ID>OneDotPerExpression:CellHeadingCommandsTest.kt:CellHeadingCommandsTest$notebook.withHeadingCollapsed("h1", collapsed = true).copy(selectedCellId = "h1")</ID>
+    <ID>OneDotPerExpression:CellHeadingCommandsTest.kt:CellHeadingCommandsTest$pasted.cells.filterNot { it.source == "pasted" }.map { it.id }</ID>
+    <ID>OneDotPerExpression:CellHeadingCommandsTest.kt:CellHeadingCommandsTest$pasted.cells.indexOfFirst { it.source == "pasted" }</ID>
+    <ID>OneDotPerExpression:CellHeadingCommandsTest.kt:CellHeadingCommandsTest$restored.cells.map { it.id }</ID>
     <ID>OneDotPerExpression:CellHeadingCursorTest.kt:CellHeadingCursorTest$moved.cells.first { it.id == "h0" }.headingCollapsed</ID>
     <ID>OneDotPerExpression:CellHeadingCursorTest.kt:CellHeadingCursorTest$moved.cells.first { it.id == "h1" }.headingCollapsed</ID>
     <ID>OneDotPerExpression:CellHeadingCursorTest.kt:CellHeadingCursorTest$moved.cells.first { it.id == "h2" }.headingCollapsed</ID>
@@ -291,45 +296,29 @@
     <ID>OneDotPerExpression:CellHeadingCursorTest.kt:CellHeadingCursorTest$notebook.copy(selectedCellId = "b").withHeadingBelowOrExpanded().selectedCellId</ID>
     <ID>OneDotPerExpression:CellHeadingCursorTest.kt:CellHeadingCursorTest$notebook.copy(selectedCellId = "h1").withHeadingAboveOrCollapsed()</ID>
     <ID>OneDotPerExpression:CellHeadingCursorTest.kt:CellHeadingCursorTest$notebook.withSelectionStartedAt("h1b").withSelectionExtendedTo("c")</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$EditorUiState(cells = listOf(md("x", source)), loaded = true) .withCellsHeadingLevel(listOf("x"), level) .cells.single().source</ID>
+    <ID>OneDotPerExpression:CellHeadingInsertTest.kt:CellHeadingInsertTest$inserted.cells.map { it.id }</ID>
+    <ID>OneDotPerExpression:CellHeadingInsertTest.kt:CellHeadingInsertTest$inserted.cells.single { it.id == "new" }</ID>
+    <ID>OneDotPerExpression:CellHeadingInsertTest.kt:CellHeadingInsertTest$notebook.copy(selectedCellId = "h1").withHeadingInserted(SectionReach.ABOVE, "new")</ID>
+    <ID>OneDotPerExpression:CellHeadingInsertTest.kt:CellHeadingInsertTest$notebook.copy(selectedCellId = "h1").withHeadingInserted(SectionReach.BELOW, "new")</ID>
+    <ID>OneDotPerExpression:CellHeadingInsertTest.kt:CellHeadingInsertTest$notebook.copy(selectedCellId = "h1b").withHeadingInserted(SectionReach.BELOW, "new")</ID>
+    <ID>OneDotPerExpression:CellHeadingInsertTest.kt:CellHeadingInsertTest$notebook.copy(selectedCellId = "h2").withHeadingInserted(SectionReach.ABOVE, "new")</ID>
+    <ID>OneDotPerExpression:CellHeadingInsertTest.kt:CellHeadingInsertTest$notebook.copy(selectedCellId = cellId).withHeadingInserted(reach, "new") .cells.single { it.id == "new" }.source</ID>
+    <ID>OneDotPerExpression:CellHeadingInsertTest.kt:CellHeadingInsertTest$prose.withHeadingInserted(SectionReach.ABOVE, "new").cells.single { it.id == "new" }.source</ID>
+    <ID>OneDotPerExpression:CellHeadingLevelTest.kt:CellHeadingLevelTest$EditorUiState(cells = listOf(md("x", source)), loaded = true) .withCellsHeadingLevel(listOf("x"), level) .cells.single().source</ID>
+    <ID>OneDotPerExpression:CellHeadingLevelTest.kt:CellHeadingLevelTest$changed.cells.single { it.id == "a" }</ID>
+    <ID>OneDotPerExpression:CellHeadingLevelTest.kt:CellHeadingLevelTest$changed.cells.single { it.id == "b" }.source</ID>
+    <ID>OneDotPerExpression:CellHeadingLevelTest.kt:CellHeadingLevelTest$changed.cells.single { it.id == "h1" }.headingLevel</ID>
+    <ID>OneDotPerExpression:CellHeadingLevelTest.kt:CellHeadingLevelTest$changed.cells.single { it.id == "h1" }.kind</ID>
+    <ID>OneDotPerExpression:CellHeadingLevelTest.kt:CellHeadingLevelTest$changed.cells.single { it.id == "h1" }.source</ID>
+    <ID>OneDotPerExpression:CellHeadingLevelTest.kt:CellHeadingLevelTest$changed.cells.single { it.id == "h2" }.source</ID>
+    <ID>OneDotPerExpression:CellHeadingLevelTest.kt:CellHeadingLevelTest$changed.undoable.single().rewrote</ID>
+    <ID>OneDotPerExpression:CellHeadingLevelTest.kt:CellHeadingLevelTest$notebook.copy(selectedCellId = "a").applying(CellAction.ChangeToHeading(2))</ID>
+    <ID>OneDotPerExpression:CellHeadingLevelTest.kt:CellHeadingLevelTest$notebook.copy(selectedCellId = "a").applying(CellAction.ChooseHeadingLevel)</ID>
     <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$both.withHeadingCollapsed("h1", collapsed = false).hiddenCellIds</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$changed.cells.single { it.id == "a" }</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$changed.cells.single { it.id == "b" }.source</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$changed.cells.single { it.id == "h1" }.headingLevel</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$changed.cells.single { it.id == "h1" }.kind</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$changed.cells.single { it.id == "h1" }.source</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$changed.cells.single { it.id == "h2" }.source</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$changed.undoable.single().rewrote</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$collapsed.applying(CellAction.Delete).undoneCellOperation()</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$collapsed.cells.filter { it.headingCollapsed }.map { it.id }</ID>
     <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$collapsed.cellsOnScreen.map { it.id }</ID>
     <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$collapsed.withCellsMoved(listOf("b"), CellMove.DOWN).withCellsMoved(listOf("b"), CellMove.DOWN)</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$deleted.cells.map { it.id }</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$expanded.cells.none { it.headingCollapsed }</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$inserted.cells.map { it.id }</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$inserted.cells.single { it.id == "new" }</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$notebook .withHeadingCollapsed("h1", collapsed = true) .copy(selectedCellId = "h1", clipboard = listOf(Cell("clip", CellKind.CODE, "pasted")))</ID>
     <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$notebook .withHeadingCollapsed("h1", collapsed = true) .withHeadingCollapsed("h2", collapsed = true)</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$notebook .withHeadingCollapsed("h2", collapsed = true) .copy(anchorCellId = "h1", selectedCellId = "h1b")</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$notebook.cells.map { it.id }</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$notebook.copy(selectedCellId = "a").applying(CellAction.ChangeToHeading(2))</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$notebook.copy(selectedCellId = "a").applying(CellAction.ChooseHeadingLevel)</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$notebook.copy(selectedCellId = "b", anchorCellId = "c").withAllHeadingsCollapsed()</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$notebook.copy(selectedCellId = "h1").operandOf(CellAction.Delete)</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$notebook.copy(selectedCellId = "h1").withHeadingInserted(SectionReach.ABOVE, "new")</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$notebook.copy(selectedCellId = "h1").withHeadingInserted(SectionReach.BELOW, "new")</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$notebook.copy(selectedCellId = "h1b").withHeadingInserted(SectionReach.BELOW, "new")</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$notebook.copy(selectedCellId = "h2").withHeadingInserted(SectionReach.ABOVE, "new")</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$notebook.copy(selectedCellId = cellId).withHeadingInserted(reach, "new") .cells.single { it.id == "new" }.source</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$notebook.withAllHeadingsCollapsed().copy(selectedCellId = "h1b", anchorCellId = "h2")</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$notebook.withAllHeadingsCollapsed().withAllHeadingsCollapsed()</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$notebook.withAllHeadingsCollapsed().withAllHeadingsExpanded()</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$notebook.withHeadingCollapsed("h1", collapsed = true).copy(selectedCellId = "h1")</ID>
     <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$notebook.withHeadingCollapsed("h1", collapsed = true).dirty</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$pasted.cells.filterNot { it.source == "pasted" }.map { it.id }</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$pasted.cells.indexOfFirst { it.source == "pasted" }</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$prose.withHeadingInserted(SectionReach.ABOVE, "new").cells.single { it.id == "new" }.source</ID>
-    <ID>OneDotPerExpression:CellHeadingsTest.kt:CellHeadingsTest$restored.cells.map { it.id }</ID>
     <ID>OneDotPerExpression:CellInsertedAtTest.kt:CellInsertedAtTest$state.value.anchorCellId</ID>
     <ID>OneDotPerExpression:CellInsertedAtTest.kt:CellInsertedAtTest$state.value.cells</ID>
     <ID>OneDotPerExpression:CellInsertedAtTest.kt:CellInsertedAtTest$state.value.cells.last().id</ID>
@@ -338,6 +327,8 @@
     <ID>OneDotPerExpression:CellInsertedAtTest.kt:CellInsertedAtTest$state.value.cells.map { it.id }</ID>
     <ID>OneDotPerExpression:CellInsertedAtTest.kt:CellInsertedAtTest$state.value.dirty</ID>
     <ID>OneDotPerExpression:CellInsertedAtTest.kt:CellInsertedAtTest$state.value.selectedCellId</ID>
+    <ID>OneDotPerExpression:CellMenuOnRunTest.kt:CellMenuOnRunTest$state.value.cells.map { it.id }</ID>
+    <ID>OneDotPerExpression:CellMenuOnRunTest.kt:CellMenuOnRunTest$state.value.selecting</ID>
     <ID>OneDotPerExpression:CellModeTest.kt:CellModeTest$asked.cells.first { it.id == "c1" }.sourceHidden</ID>
     <ID>OneDotPerExpression:CellModeTest.kt:CellModeTest$asked.markdownBeingEdited.contains("c2")</ID>
     <ID>OneDotPerExpression:CellModeTest.kt:CellModeTest$collapsed.withCellSelected("c1").withEditRequested()</ID>
@@ -352,20 +343,11 @@
     <ID>OneDotPerExpression:CellModeTest.kt:CellModeTest$notebook.withCellSelected("c2").withEditRequested()</ID>
     <ID>OneDotPerExpression:CellModeTest.kt:CellModeTest$notebook.withCellSelected("c2").withMode(CellMode.EDIT)</ID>
     <ID>OneDotPerExpression:CellModeTest.kt:CellModeTest$selected.withCellsDeleted(listOf("c2"), replacementId = "new").withSelectionClamped()</ID>
-    <ID>OneDotPerExpression:CellOperationTest.kt:CellOperationTest$EditorUiState( cells = listOf("a", "b", "c").map { Cell(it, CellKind.CODE, "source of $it") }, loaded = true, ).withSelectionStartedAt(marked.first()).withSelectionExtendedTo(marked.last())</ID>
-    <ID>OneDotPerExpression:CellOperationTest.kt:CellOperationTest$after.cells.first { it.id == "a" }.source</ID>
-    <ID>OneDotPerExpression:CellOperationTest.kt:CellOperationTest$after.cells.first { it.id == "b" }.source</ID>
-    <ID>OneDotPerExpression:CellOperationTest.kt:CellOperationTest$after.cells.first { it.id == "c" }.source</ID>
-    <ID>OneDotPerExpression:CellOperationTest.kt:CellOperationTest$after.sourceRevisions.getValue("a")</ID>
-    <ID>OneDotPerExpression:CellOperationTest.kt:CellOperationTest$after.sourceRevisions.keys</ID>
-    <ID>OneDotPerExpression:CellOperationTest.kt:CellOperationTest$after.undoable.size</ID>
-    <ID>OneDotPerExpression:CellOperationTest.kt:CellOperationTest$asked.undoable.size</ID>
-    <ID>OneDotPerExpression:CellOperationTest.kt:CellOperationTest$confirmed.undoable.size</ID>
+    <ID>OneDotPerExpression:CellNotebooks.kt:EditorUiState( cells = listOf("a", "b", "c").map { Cell(it, CellKind.CODE, "source of $it") }, loaded = true, ).withSelectionStartedAt(marked.first()).withSelectionExtendedTo(marked.last())</ID>
     <ID>OneDotPerExpression:CellOperationTest.kt:CellOperationTest$deleted.undoable.size</ID>
     <ID>OneDotPerExpression:CellOperationTest.kt:CellOperationTest$deleted.undoneCellOperation().cells.map { it.id }</ID>
     <ID>OneDotPerExpression:CellOperationTest.kt:CellOperationTest$inserted.cells.indexOfFirst { it.id == "c" }</ID>
     <ID>OneDotPerExpression:CellOperationTest.kt:CellOperationTest$moved.undoneCellOperation().selecting</ID>
-    <ID>OneDotPerExpression:CellOperationTest.kt:CellOperationTest$row.undoable.size</ID>
     <ID>OneDotPerExpression:CellOperationTest.kt:CellOperationTest$run.applying(CellAction.ChangeKind(CellKind.MARKDOWN)).selecting</ID>
     <ID>OneDotPerExpression:CellOperationTest.kt:CellOperationTest$run.applying(CellAction.ClearOutputs).selecting</ID>
     <ID>OneDotPerExpression:CellOperationTest.kt:CellOperationTest$run.applying(CellAction.Copy).selecting</ID>
@@ -379,16 +361,6 @@
     <ID>OneDotPerExpression:CellOperationTest.kt:CellOperationTest$run.applying(CellAction.ToggleOutputsHidden).selecting</ID>
     <ID>OneDotPerExpression:CellOperationTest.kt:CellOperationTest$run.applying(CellAction.ToggleSourceHidden).selecting</ID>
     <ID>OneDotPerExpression:CellOperationTest.kt:CellOperationTest$state.cells.map { it.id }</ID>
-    <ID>OneDotPerExpression:CellOperationTest.kt:CellOperationTest$state.value.caretLanding</ID>
-    <ID>OneDotPerExpression:CellOperationTest.kt:CellOperationTest$state.value.cells</ID>
-    <ID>OneDotPerExpression:CellOperationTest.kt:CellOperationTest$state.value.cells.first { it.id == "a" }.source</ID>
-    <ID>OneDotPerExpression:CellOperationTest.kt:CellOperationTest$state.value.cells.first { it.id == "b" }.source</ID>
-    <ID>OneDotPerExpression:CellOperationTest.kt:CellOperationTest$state.value.cells.first { it.id == "c" }.source</ID>
-    <ID>OneDotPerExpression:CellOperationTest.kt:CellOperationTest$state.value.cells.map { it.id }</ID>
-    <ID>OneDotPerExpression:CellOperationTest.kt:CellOperationTest$state.value.dirty</ID>
-    <ID>OneDotPerExpression:CellOperationTest.kt:CellOperationTest$state.value.selectedCellId</ID>
-    <ID>OneDotPerExpression:CellOperationTest.kt:CellOperationTest$state.value.selecting</ID>
-    <ID>OneDotPerExpression:CellOperationTest.kt:CellOperationTest$state.value.undoable.size</ID>
     <ID>OneDotPerExpression:CellRangeSelectionTest.kt:CellRangeSelectionTest$start.withSelectionExtended(SelectionReach.ABOVE).selectedCellIds</ID>
     <ID>OneDotPerExpression:CellRangeSelectionTest.kt:CellRangeSelectionTest$start.withSelectionExtended(SelectionReach.BELOW).selectedCellIds</ID>
     <ID>OneDotPerExpression:CellRangeSelectionTest.kt:CellRangeSelectionTest$start.withSelectionExtended(SelectionReach.BOTTOM).selectedCellIds</ID>
@@ -548,6 +520,19 @@
     <ID>OneDotPerExpression:CellUndoTest.kt:CellUndoTest$undone.outputs.size</ID>
     <ID>OneDotPerExpression:CellUndoTest.kt:CellUndoTest$undone.redoable.isEmpty()</ID>
     <ID>OneDotPerExpression:CellUndoTest.kt:CellUndoTest$up.undoneCellOperation().cells.map { it.id }</ID>
+    <ID>OneDotPerExpression:CellsRenamedTest.kt:CellsRenamedTest$after.cells.first { it.id == "a" }.source</ID>
+    <ID>OneDotPerExpression:CellsRenamedTest.kt:CellsRenamedTest$after.cells.first { it.id == "b" }.source</ID>
+    <ID>OneDotPerExpression:CellsRenamedTest.kt:CellsRenamedTest$after.cells.first { it.id == "c" }.source</ID>
+    <ID>OneDotPerExpression:CellsRenamedTest.kt:CellsRenamedTest$after.sourceRevisions.keys</ID>
+    <ID>OneDotPerExpression:CellsRenamedTest.kt:CellsRenamedTest$after.undoable.size</ID>
+    <ID>OneDotPerExpression:CellsRenamedTest.kt:CellsRenamedTest$state.value.cells</ID>
+    <ID>OneDotPerExpression:CellsRenamedTest.kt:CellsRenamedTest$state.value.cells.first { it.id == "a" }.source</ID>
+    <ID>OneDotPerExpression:CellsRenamedTest.kt:CellsRenamedTest$state.value.cells.first { it.id == "b" }.source</ID>
+    <ID>OneDotPerExpression:CellsRenamedTest.kt:CellsRenamedTest$state.value.cells.first { it.id == "c" }.source</ID>
+    <ID>OneDotPerExpression:CellsRenamedTest.kt:CellsRenamedTest$state.value.dirty</ID>
+    <ID>OneDotPerExpression:CellsRenamedTest.kt:CellsRenamedTest$state.value.selectedCellId</ID>
+    <ID>OneDotPerExpression:CellsRenamedTest.kt:CellsRenamedTest$state.value.selecting</ID>
+    <ID>OneDotPerExpression:CellsRenamedTest.kt:CellsRenamedTest$state.value.undoable.size</ID>
     <ID>OneDotPerExpression:CharacterWidthTest.kt:CharacterWidthTest$codePoint.toString(16).uppercase()</ID>
     <ID>OneDotPerExpression:ChatHarnessTest.kt:ChatHarnessTest$claude.whatItAdds.contains("0.97.0")</ID>
     <ID>OneDotPerExpression:ChatHarnessTest.kt:ChatHarnessTest$claude.whatItAdds.contains("MiB")</ID>
@@ -774,6 +759,53 @@
     <ID>OneDotPerExpression:EditorCellActionTest.kt:EditorCellActionTest$viewModel.uiState.value.renameOutcome</ID>
     <ID>OneDotPerExpression:EditorCellActionTest.kt:EditorCellActionTest$viewModel.uiState.value.sourceRevisions.isEmpty()</ID>
     <ID>OneDotPerExpression:EditorCellActionTest.kt:EditorCellActionTest$viewModel.uiState.value.undoable.isEmpty()</ID>
+    <ID>OneDotPerExpression:EditorCellEditTest.kt:EditorCellEditTest$repository.readNotebook("nb-1").cells.single().source</ID>
+    <ID>OneDotPerExpression:EditorCellEditTest.kt:EditorCellEditTest$viewModel.uiState.value.cells.single().source</ID>
+    <ID>OneDotPerExpression:EditorCellEditTest.kt:EditorCellEditTest$viewModel.uiState.value.dirty</ID>
+    <ID>OneDotPerExpression:EditorCellOperationsTest.kt:EditorCellOperationsTest$ids.toSet().size</ID>
+    <ID>OneDotPerExpression:EditorCellOperationsTest.kt:EditorCellOperationsTest$repository.readNotebook("nb-1").cells</ID>
+    <ID>OneDotPerExpression:EditorCellOperationsTest.kt:EditorCellOperationsTest$repository.readNotebook("nb-1").cells.map { it.id }</ID>
+    <ID>OneDotPerExpression:EditorCellOperationsTest.kt:EditorCellOperationsTest$saved.last().id</ID>
+    <ID>OneDotPerExpression:EditorCellOperationsTest.kt:EditorCellOperationsTest$viewModel.edits.applyTo("c1", CellAction.ClearOutputs)</ID>
+    <ID>OneDotPerExpression:EditorCellOperationsTest.kt:EditorCellOperationsTest$viewModel.edits.applyTo("c1", CellAction.Delete)</ID>
+    <ID>OneDotPerExpression:EditorCellOperationsTest.kt:EditorCellOperationsTest$viewModel.edits.applyTo("c1", CellAction.Duplicate)</ID>
+    <ID>OneDotPerExpression:EditorCellOperationsTest.kt:EditorCellOperationsTest$viewModel.edits.applyTo("c1", CellAction.Insert(CellKind.MARKDOWN))</ID>
+    <ID>OneDotPerExpression:EditorCellOperationsTest.kt:EditorCellOperationsTest$viewModel.edits.applyTo("c1", CellAction.Move(CellMove.DOWN))</ID>
+    <ID>OneDotPerExpression:EditorCellOperationsTest.kt:EditorCellOperationsTest$viewModel.edits.applyTo("c1", CellAction.Split, CellEditorText("print(1)\nprint(2)", TextRange(9)))</ID>
+    <ID>OneDotPerExpression:EditorCellOperationsTest.kt:EditorCellOperationsTest$viewModel.edits.applyTo("c3", CellAction.Delete)</ID>
+    <ID>OneDotPerExpression:EditorCellOperationsTest.kt:EditorCellOperationsTest$viewModel.edits.applyTo("c3", CellAction.Move(CellMove.UP))</ID>
+    <ID>OneDotPerExpression:EditorCellOperationsTest.kt:EditorCellOperationsTest$viewModel.edits.redo()</ID>
+    <ID>OneDotPerExpression:EditorCellOperationsTest.kt:EditorCellOperationsTest$viewModel.edits.undo()</ID>
+    <ID>OneDotPerExpression:EditorCellOperationsTest.kt:EditorCellOperationsTest$viewModel.kernel.runCell(codeCell)</ID>
+    <ID>OneDotPerExpression:EditorCellOperationsTest.kt:EditorCellOperationsTest$viewModel.uiState.value.cells</ID>
+    <ID>OneDotPerExpression:EditorCellOperationsTest.kt:EditorCellOperationsTest$viewModel.uiState.value.cells.indexOfFirst { it.id == "c1" }</ID>
+    <ID>OneDotPerExpression:EditorCellOperationsTest.kt:EditorCellOperationsTest$viewModel.uiState.value.cells.map { it.id }</ID>
+    <ID>OneDotPerExpression:EditorCellOperationsTest.kt:EditorCellOperationsTest$viewModel.uiState.value.cells.none { it.id == "c1" }</ID>
+    <ID>OneDotPerExpression:EditorCellOperationsTest.kt:EditorCellOperationsTest$viewModel.uiState.value.cells.size</ID>
+    <ID>OneDotPerExpression:EditorCellOperationsTest.kt:EditorCellOperationsTest$viewModel.uiState.value.executionCounts</ID>
+    <ID>OneDotPerExpression:EditorCellOperationsTest.kt:EditorCellOperationsTest$viewModel.uiState.value.outputs</ID>
+    <ID>OneDotPerExpression:EditorCellOperationsTest.kt:EditorCellOperationsTest$viewModel.uiState.value.outputs["c1"].orEmpty().isNotEmpty()</ID>
+    <ID>OneDotPerExpression:EditorCellOperationsTest.kt:EditorCellOperationsTest$viewModel.uiState.value.redoable.isEmpty()</ID>
+    <ID>OneDotPerExpression:EditorCellOperationsTest.kt:EditorCellOperationsTest$viewModel.uiState.value.undoable.isEmpty()</ID>
+    <ID>OneDotPerExpression:EditorCellOperationsTest.kt:EditorCellOperationsTest$viewModel.uiState.value.undoable.size</ID>
+    <ID>OneDotPerExpression:EditorCellRunTest.kt:EditorCellRunTest$gateway.executedSource.single()</ID>
+    <ID>OneDotPerExpression:EditorCellRunTest.kt:EditorCellRunTest$repository.readNotebook("nb-1").cells.single()</ID>
+    <ID>OneDotPerExpression:EditorCellRunTest.kt:EditorCellRunTest$viewModel.kernel.runCell(codeCell)</ID>
+    <ID>OneDotPerExpression:EditorCellRunTest.kt:EditorCellRunTest$viewModel.kernel.runCell(fourth)</ID>
+    <ID>OneDotPerExpression:EditorCellRunTest.kt:EditorCellRunTest$viewModel.kernel.runCell(markdownCell)</ID>
+    <ID>OneDotPerExpression:EditorCellRunTest.kt:EditorCellRunTest$viewModel.kernel.runCell(viewModel.uiState.value.cells.single())</ID>
+    <ID>OneDotPerExpression:EditorCellRunTest.kt:EditorCellRunTest$viewModel.kernel.stopRunningCell()</ID>
+    <ID>OneDotPerExpression:EditorCellRunTest.kt:EditorCellRunTest$viewModel.selection.extendTo("c3")</ID>
+    <ID>OneDotPerExpression:EditorCellRunTest.kt:EditorCellRunTest$viewModel.uiState.value</ID>
+    <ID>OneDotPerExpression:EditorCellRunTest.kt:EditorCellRunTest$viewModel.uiState.value.cells.single()</ID>
+    <ID>OneDotPerExpression:EditorCellRunTest.kt:EditorCellRunTest$viewModel.uiState.value.executionCounts</ID>
+    <ID>OneDotPerExpression:EditorCellRunTest.kt:EditorCellRunTest$viewModel.uiState.value.outputs.getValue("c1")</ID>
+    <ID>OneDotPerExpression:EditorCellRunTest.kt:EditorCellRunTest$viewModel.uiState.value.outputs.getValue("c1").single()</ID>
+    <ID>OneDotPerExpression:EditorCellRunTest.kt:EditorCellRunTest$viewModel.uiState.value.outputs.getValue("c1").size</ID>
+    <ID>OneDotPerExpression:EditorCellRunTest.kt:EditorCellRunTest$viewModel.uiState.value.runningCellId</ID>
+    <ID>OneDotPerExpression:EditorConsoleAttachTest.kt:EditorConsoleAttachTest$viewModel.kernel.attachConsole()</ID>
+    <ID>OneDotPerExpression:EditorConsoleAttachTest.kt:EditorConsoleAttachTest$viewModel.kernel.attachConsole().open()</ID>
+    <ID>OneDotPerExpression:EditorConsoleAttachTest.kt:EditorConsoleAttachTest$viewModel.kernel.runCell(codeCell)</ID>
     <ID>OneDotPerExpression:EditorFollowTest.kt:EditorFollowTest$repository.readStampedNotebook("nb-1").stamp</ID>
     <ID>OneDotPerExpression:EditorFollowTest.kt:EditorFollowTest$viewModel.uiState.value.cells.map { it.source }</ID>
     <ID>OneDotPerExpression:EditorFollowTest.kt:EditorFollowTest$viewModel.uiState.value.dirty</ID>
@@ -786,6 +818,8 @@
     <ID>OneDotPerExpression:EditorInputPromptTest.kt:EditorInputPromptTest$viewModel.uiState.value.inputRequests</ID>
     <ID>OneDotPerExpression:EditorInputPromptTest.kt:EditorInputPromptTest$viewModel.uiState.value.runningCellId</ID>
     <ID>OneDotPerExpression:EditorInputPromptTest.kt:EditorInputPromptTest$viewModel.uiState.value.statusOf("c1")</ID>
+    <ID>OneDotPerExpression:EditorKeyMoveTest.kt:EditorKeyMoveTest$state.cells.first { it.id == "c2" }.headingCollapsed</ID>
+    <ID>OneDotPerExpression:EditorKeyMoveTest.kt:EditorKeyMoveTest$viewModel.uiState.value</ID>
     <ID>OneDotPerExpression:EditorPaletteTest.kt:EditorPaletteTest$DarkEditorPalette.syntax.keyword</ID>
     <ID>OneDotPerExpression:EditorPaletteTest.kt:EditorPaletteTest$LightEditorPalette.syntax.keyword</ID>
     <ID>OneDotPerExpression:EditorPaletteTest.kt:EditorPaletteTest$palette.stripeSelected.compositeOver(palette.cellBackground)</ID>
@@ -795,6 +829,9 @@
     <ID>OneDotPerExpression:EditorReloadTest.kt:EditorReloadTest$viewModel.uiState.value.cells.map { it.source }</ID>
     <ID>OneDotPerExpression:EditorReloadTest.kt:EditorReloadTest$viewModel.uiState.value.dirty</ID>
     <ID>OneDotPerExpression:EditorReloadTest.kt:EditorReloadTest$viewModel.uiState.value.saveConflict</ID>
+    <ID>OneDotPerExpression:EditorRunAllTest.kt:EditorRunAllTest$viewModel.kernel.run(RunRange.ALL)</ID>
+    <ID>OneDotPerExpression:EditorRunAllTest.kt:EditorRunAllTest$viewModel.uiState.value.executionOf(rawCell.id)</ID>
+    <ID>OneDotPerExpression:EditorRunAllTest.kt:EditorRunAllTest$viewModel.uiState.value.isMarkdownRendered(markdownCell.id)</ID>
     <ID>OneDotPerExpression:EditorSaveAsTest.kt:EditorSaveAsTest$copy.cells.single().source</ID>
     <ID>OneDotPerExpression:EditorSaveAsTest.kt:EditorSaveAsTest$repository.readNotebook("a.ipynb").cells.single().source</ID>
     <ID>OneDotPerExpression:EditorSaveAsTest.kt:EditorSaveAsTest$viewModel.document.dirty.value</ID>
@@ -828,10 +865,6 @@
     <ID>OneDotPerExpression:EditorTeardownTest.kt:EditorTeardownTest$runs.inFlight.value</ID>
     <ID>OneDotPerExpression:EditorTeardownTest.kt:EditorTeardownTest$viewModel.kernel.runCell(codeCell)</ID>
     <ID>OneDotPerExpression:EditorTeardownTest.kt:EditorTeardownTest$viewModel.kernel.stopRunningCell()</ID>
-    <ID>OneDotPerExpression:EditorTestFixtures.kt:RecordingKernelDebugger$fake.setBreakpoints(session, codeId, breakpoints).also { calls += "setBreakpoints" }</ID>
-    <ID>OneDotPerExpression:EditorTestFixtures.kt:SlowToSaveNotebookRepository$CompletableDeferred&lt;Unit&gt;().also { held.addLast(it) }.await()</ID>
-    <ID>OneDotPerExpression:EditorTestFixtures.kt:SlowToSaveNotebookRepository$delegate.saveNotebook(notebook, expected).also { completedWrites += notebook }</ID>
-    <ID>OneDotPerExpression:EditorTestFixtures.kt:SlowToSaveNotebookRepository$held.removeLastOrNull()?.complete(Unit)</ID>
     <ID>OneDotPerExpression:EditorUiStateTest.kt:EditorUiStateTest$printedState().after(KernelEvent.InputRequested("a", nameAsked)).withInputAnswered("a", "Ada")</ID>
     <ID>OneDotPerExpression:EditorViewModelOpenDocumentTest.kt:EditorViewModelOpenDocumentTest$codeCell.source.drop(5)</ID>
     <ID>OneDotPerExpression:EditorViewModelOpenDocumentTest.kt:EditorViewModelOpenDocumentTest$open.at("nb-1")?.applyEdits(cell = 0, edits = listOf(TextEdit(0..4, "dog")))</ID>
@@ -846,64 +879,18 @@
     <ID>OneDotPerExpression:EditorViewModelOpenDocumentTest.kt:EditorViewModelOpenDocumentTest$viewModel.uiState.value.sourceRevisions</ID>
     <ID>OneDotPerExpression:EditorViewModelOpenDocumentTest.kt:EditorViewModelOpenDocumentTest$viewModel.uiState.value.undoable.isEmpty()</ID>
     <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$cell.id.isNotBlank()</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$gateway.executedSource.single()</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$ids.toSet().size</ID>
     <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$loadedEditor(cells = emptyList()).uiState.value.dirty</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$repository.readNotebook("nb-1").cells</ID>
     <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$repository.readNotebook("nb-1").cells.isEmpty()</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$repository.readNotebook("nb-1").cells.map { it.id }</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$repository.readNotebook("nb-1").cells.single()</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$repository.readNotebook("nb-1").cells.single().source</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$saved.last().id</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$state.cells.first { it.id == "c2" }.headingCollapsed</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.edits.applyTo("c1", CellAction.ClearOutputs)</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.edits.applyTo("c1", CellAction.Delete)</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.edits.applyTo("c1", CellAction.Duplicate)</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.edits.applyTo("c1", CellAction.Insert(CellKind.MARKDOWN))</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.edits.applyTo("c1", CellAction.Move(CellMove.DOWN))</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.edits.applyTo("c1", CellAction.Split, CellEditorText("print(1)\nprint(2)", TextRange(9)))</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.edits.applyTo("c3", CellAction.Delete)</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.edits.applyTo("c3", CellAction.Move(CellMove.UP))</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.edits.redo()</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.edits.undo()</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.kernel.attachConsole()</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.kernel.attachConsole().open()</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.kernel.run(RunRange.ALL)</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.kernel.runCell(codeCell)</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.kernel.runCell(fourth)</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.kernel.runCell(markdownCell)</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.kernel.runCell(viewModel.uiState.value.cells.single())</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.kernel.stopRunningCell()</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.selection.extendTo("c3")</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.uiState.collect {}</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.uiState.value</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.uiState.value.cells</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.uiState.value.cells.indexOfFirst { it.id == "c1" }</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.uiState.value.cells.map { it.id }</ID>
     <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.uiState.value.cells.map { it.source }</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.uiState.value.cells.none { it.id == "c1" }</ID>
     <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.uiState.value.cells.single()</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.uiState.value.cells.single().source</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.uiState.value.cells.size</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.uiState.value.dirty</ID>
     <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.uiState.value.error?.contains("ghost")</ID>
     <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.uiState.value.executionCounts</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.uiState.value.executionOf(rawCell.id)</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.uiState.value.isMarkdownRendered(markdownCell.id)</ID>
     <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.uiState.value.loaded</ID>
     <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.uiState.value.mode</ID>
     <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.uiState.value.outputs</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.uiState.value.outputs.getValue("c1")</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.uiState.value.outputs.getValue("c1").single()</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.uiState.value.outputs.getValue("c1").size</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.uiState.value.outputs["c1"].orEmpty().isNotEmpty()</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.uiState.value.redoable.isEmpty()</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.uiState.value.runningCellId</ID>
     <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.uiState.value.selectedCellId</ID>
     <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.uiState.value.selecting</ID>
     <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.uiState.value.title</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.uiState.value.undoable.isEmpty()</ID>
-    <ID>OneDotPerExpression:EditorViewModelTest.kt:EditorViewModelTest$viewModel.uiState.value.undoable.size</ID>
     <ID>OneDotPerExpression:EmulatorFixture.kt:EmulatorFixture$screen.buffers.isAlternateLive</ID>
     <ID>OneDotPerExpression:EmulatorFixture.kt:EmulatorFixture$screen.colors.at(index)</ID>
     <ID>OneDotPerExpression:EmulatorFixture.kt:EmulatorFixture$screen.cursor.column</ID>
@@ -988,17 +975,29 @@
     <ID>OneDotPerExpression:ExplorerSettingsRepositoryContract.kt:ExplorerSettingsRepositoryContract$repository().observeSettings().first().recentsCollapsed</ID>
     <ID>OneDotPerExpression:ExplorerSettingsRepositoryContract.kt:ExplorerSettingsRepositoryContract$repository.observeSettings().first().recentsCollapsed</ID>
     <ID>OneDotPerExpression:ExplorerViewModelTest.kt:ExplorerViewModelTest$file.apply { parentFile?.mkdirs() }.writeText("x")</ID>
-    <ID>OneDotPerExpression:ExplorerViewModelTest.kt:ExplorerViewModelTest$notebooks.readNotebook("Untitled.ipynb").id</ID>
-    <ID>OneDotPerExpression:ExplorerViewModelTest.kt:ExplorerViewModelTest$notebooks.readNotebook("Untitled.ipynb").kernelId</ID>
+    <ID>OneDotPerExpression:ExplorerCreateTest.kt:ExplorerCreateTest$notebooks.readNotebook("Untitled.ipynb").id</ID>
+    <ID>OneDotPerExpression:ExplorerCreateTest.kt:ExplorerCreateTest$notebooks.readNotebook("Untitled.ipynb").kernelId</ID>
     <ID>OneDotPerExpression:ExplorerViewModelTest.kt:ExplorerViewModelTest$viewModel.uiState.value.canGoUp</ID>
     <ID>OneDotPerExpression:ExplorerViewModelTest.kt:ExplorerViewModelTest$viewModel.uiState.value.crumbs</ID>
-    <ID>OneDotPerExpression:ExplorerViewModelTest.kt:ExplorerViewModelTest$viewModel.uiState.value.entries.first { it.name == "At Root.ipynb" }</ID>
-    <ID>OneDotPerExpression:ExplorerViewModelTest.kt:ExplorerViewModelTest$viewModel.uiState.value.entries.first { it.name == "notes.txt" }</ID>
+    <ID>OneDotPerExpression:ExplorerRelistTest.kt:ExplorerRelistTest$viewModel.uiState.value.entries.first { it.name == "At Root.ipynb" }</ID>
+    <ID>OneDotPerExpression:ExplorerDeleteTest.kt:ExplorerDeleteTest$viewModel.uiState.value.entries.first { it.name == "notes.txt" }</ID>
+    <ID>OneDotPerExpression:ExplorerRenameTest.kt:ExplorerRenameTest$viewModel.uiState.value.entries.first { it.name == "notes.txt" }</ID>
     <ID>OneDotPerExpression:ExplorerViewModelTest.kt:ExplorerViewModelTest$viewModel.uiState.value.entries.first { it.name == "reports" }</ID>
+    <ID>OneDotPerExpression:ExplorerCreateTest.kt:ExplorerCreateTest$viewModel.uiState.value.entries.map { it.name }</ID>
+    <ID>OneDotPerExpression:ExplorerDeleteTest.kt:ExplorerDeleteTest$viewModel.uiState.value.entries.map { it.name }</ID>
+    <ID>OneDotPerExpression:ExplorerRelistTest.kt:ExplorerRelistTest$viewModel.uiState.value.entries.map { it.name }</ID>
+    <ID>OneDotPerExpression:ExplorerRenameTest.kt:ExplorerRenameTest$viewModel.uiState.value.entries.map { it.name }</ID>
     <ID>OneDotPerExpression:ExplorerViewModelTest.kt:ExplorerViewModelTest$viewModel.uiState.value.entries.map { it.name }</ID>
+    <ID>OneDotPerExpression:ExplorerCreateTest.kt:ExplorerCreateTest$viewModel.uiState.value.entries.single()</ID>
+    <ID>OneDotPerExpression:ExplorerDeleteTest.kt:ExplorerDeleteTest$viewModel.uiState.value.entries.single()</ID>
+    <ID>OneDotPerExpression:ExplorerRenameTest.kt:ExplorerRenameTest$viewModel.uiState.value.entries.single()</ID>
     <ID>OneDotPerExpression:ExplorerViewModelTest.kt:ExplorerViewModelTest$viewModel.uiState.value.entries.single()</ID>
+    <ID>OneDotPerExpression:ExplorerDeleteTest.kt:ExplorerDeleteTest$viewModel.uiState.value.error</ID>
+    <ID>OneDotPerExpression:ExplorerRelistTest.kt:ExplorerRelistTest$viewModel.uiState.value.error</ID>
+    <ID>OneDotPerExpression:ExplorerRenameTest.kt:ExplorerRenameTest$viewModel.uiState.value.error</ID>
     <ID>OneDotPerExpression:ExplorerViewModelTest.kt:ExplorerViewModelTest$viewModel.uiState.value.error</ID>
-    <ID>OneDotPerExpression:ExplorerViewModelTest.kt:ExplorerViewModelTest$viewModel.uiState.value.nameTaken</ID>
+    <ID>OneDotPerExpression:ExplorerRenameTest.kt:ExplorerRenameTest$viewModel.uiState.value.nameTaken</ID>
+    <ID>OneDotPerExpression:ExplorerRelistTest.kt:ExplorerRelistTest$viewModel.uiState.value.path</ID>
     <ID>OneDotPerExpression:ExplorerViewModelTest.kt:ExplorerViewModelTest$viewModel.uiState.value.path</ID>
     <ID>OneDotPerExpression:ExplorerViewModelTest.kt:ExplorerViewModelTest$viewModel.uiState.value.path.parentDirectory()</ID>
     <ID>OneDotPerExpression:FakeKernelDebuggerContractTest.kt:FakeKernelDebuggerContractTest$fake.events(SESSION).take(1).toList()</ID>
@@ -1150,6 +1149,7 @@
     <ID>OneDotPerExpression:JupyterSpaceServersTest.kt:JupyterSpaceServersTest$servers.server("base").connection()</ID>
     <ID>OneDotPerExpression:KernelDebugRepliesTest.kt:KernelDebugRepliesTest$error?.message?.contains("attach")</ID>
     <ID>OneDotPerExpression:KernelDebugRepliesTest.kt:KernelDebugRepliesTest$error?.message?.contains("not started")</ID>
+    <ID>OneDotPerExpression:KernelDebuggerDoubles.kt:RecordingKernelDebugger$fake.setBreakpoints(session, codeId, breakpoints).also { calls += "setBreakpoints" }</ID>
     <ID>OneDotPerExpression:KernelGatewayContract.kt:KernelGatewayContract$gateway.execute(session, "cell-1", "2 + 2").toList()</ID>
     <ID>OneDotPerExpression:KernelGatewayContract.kt:KernelGatewayContract$result.matches.any { it.insert == "print" }</ID>
     <ID>OneDotPerExpression:KernelGatewayContract.kt:KernelGatewayContract$session.id.isNotBlank()</ID>
@@ -1248,6 +1248,7 @@
     <ID>OneDotPerExpression:LspRenameTest.kt:LspRenameTest$edit.changes.mapValues { it.value.single().newText }</ID>
     <ID>OneDotPerExpression:LspRenameTest.kt:LspRenameTest$edits[0].newText.startsWith("def summed")</ID>
     <ID>OneDotPerExpression:LspRenameTest.kt:LspRenameTest$it.value.single().newText</ID>
+    <ID>OneDotPerExpression:MainAreaTabsBackStackTest.kt:MainAreaTabsBackStackTest$backStack.mainAreaTabs().orderedAsOpened(order)</ID>
     <ID>OneDotPerExpression:MarkdownDocumentTest.kt:MarkdownDocumentTest$(blocks.single() as RichBlock.Paragraph).inlines.images().single().source</ID>
     <ID>OneDotPerExpression:MarkdownDocumentTest.kt:MarkdownDocumentTest$(blocks.single() as RichBlock.Paragraph).inlines.plainText()</ID>
     <ID>OneDotPerExpression:MarkdownDocumentTest.kt:MarkdownDocumentTest$(blocks.single() as RichBlock.Paragraph).inlines.single()</ID>
@@ -1292,7 +1293,6 @@
     <ID>OneDotPerExpression:MatchPreviewTest.kt:MatchPreviewTest$preview.match.length</ID>
     <ID>OneDotPerExpression:MatchedCellsTest.kt:MatchedCellsTest$matches.single().range</ID>
     <ID>OneDotPerExpression:MatchedCellsTest.kt:MatchedCellsTest$matches.single().text</ID>
-    <ID>OneDotPerExpression:NotebookBackStackTest.kt:NotebookBackStackTest$backStack.mainAreaTabs().orderedAsOpened(order)</ID>
     <ID>OneDotPerExpression:NotebookChordRunsTest.kt:NotebookChordRunsTest$state.cells.last()</ID>
     <ID>OneDotPerExpression:NotebookChordRunsTest.kt:NotebookChordRunsTest$state.cells.size</ID>
     <ID>OneDotPerExpression:NotebookChordRunsTest.kt:NotebookChordRunsTest$state.undoable.isNotEmpty()</ID>
@@ -1318,36 +1318,45 @@
     <ID>OneDotPerExpression:NotebookDebuggerEvaluateTest.kt:NotebookDebuggerEvaluateTest$viewModel.debugger.evaluate("1 + 1")</ID>
     <ID>OneDotPerExpression:NotebookDebuggerEvaluateTest.kt:NotebookDebuggerEvaluateTest$viewModel.debugger.evaluate("x + 1")</ID>
     <ID>OneDotPerExpression:NotebookDebuggerEvaluateTest.kt:NotebookDebuggerEvaluateTest$viewModel.debugger.watchForStop(session, codeCell)</ID>
-    <ID>OneDotPerExpression:NotebookDebuggerTest.kt:NotebookDebuggerTest$fake.attachedSessions.isEmpty()</ID>
-    <ID>OneDotPerExpression:NotebookDebuggerTest.kt:NotebookDebuggerTest$fake.breakpointsByCodeId.values.last()</ID>
-    <ID>OneDotPerExpression:NotebookDebuggerTest.kt:NotebookDebuggerTest$fake.stepRequests.isEmpty()</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerFixtures.kt:viewModel.debugger.watchForStop(session, codeCell)</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerFramesTest.kt:NotebookDebuggerFramesTest$recorder.scopesRequestedForFrame.clear()</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerFramesTest.kt:NotebookDebuggerFramesTest$viewModel.debugger.expand(9)</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerFramesTest.kt:NotebookDebuggerFramesTest$viewModel.debugger.selectFrame(5)</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerFramesTest.kt:NotebookDebuggerFramesTest$viewModel.debugger.selectFrame(999)</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerFramesTest.kt:NotebookDebuggerFramesTest$viewModel.debugger.selectFrame(innerFrame.id)</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerFramesTest.kt:NotebookDebuggerFramesTest$viewModel.debugger.watchForStop(session, codeCell)</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerFramesTest.kt:NotebookDebuggerFramesTest$viewModel.uiState.value</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerFramesTest.kt:NotebookDebuggerFramesTest$viewModel.uiState.value.debugStack</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerFramesTest.kt:NotebookDebuggerFramesTest$viewModel.uiState.value.stoppedAt</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerFramesTest.kt:NotebookDebuggerFramesTest$viewModel.uiState.value.stoppedLineOf(codeCell.id)</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerFramesTest.kt:NotebookDebuggerFramesTest$viewModel.uiState.value.stoppedLineOf(secondCodeCell.id)</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerSessionTest.kt:NotebookDebuggerSessionTest$fake.attachedSessions.isEmpty()</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerSessionTest.kt:NotebookDebuggerSessionTest$fake.breakpointsByCodeId.values.last()</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerSessionTest.kt:NotebookDebuggerSessionTest$gateway.executed.isEmpty()</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerSessionTest.kt:NotebookDebuggerSessionTest$recorder.calls.count { it == "attach" }</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerSessionTest.kt:NotebookDebuggerSessionTest$recorder.calls.isEmpty()</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerSessionTest.kt:NotebookDebuggerSessionTest$viewModel.debugger.startSession(session, codeCell)</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerSessionTest.kt:NotebookDebuggerSessionTest$viewModel.debugger.toggle(codeCell.id, line = 1)</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerSessionTest.kt:NotebookDebuggerSessionTest$viewModel.debugger.toggle(codeCell.id, line = 2)</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerSessionTest.kt:NotebookDebuggerSessionTest$viewModel.kernel.runCell(codeCell)</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerSessionTest.kt:NotebookDebuggerSessionTest$viewModel.uiState.value.breakpointsByCellId</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerStopTest.kt:NotebookDebuggerStopTest$fake.stepRequests.isEmpty()</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerStopTest.kt:NotebookDebuggerStopTest$viewModel.debugger.clearStop()</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerStopTest.kt:NotebookDebuggerStopTest$viewModel.debugger.step(SteppingCommand.CONTINUE)</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerStopTest.kt:NotebookDebuggerStopTest$viewModel.debugger.step(SteppingCommand.NEXT)</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerStopTest.kt:NotebookDebuggerStopTest$viewModel.debugger.step(SteppingCommand.STEP_IN)</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerStopTest.kt:NotebookDebuggerStopTest$viewModel.debugger.toggle(codeCell.id, line = 1)</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerStopTest.kt:NotebookDebuggerStopTest$viewModel.debugger.watchForStop(session, codeCell)</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerStopTest.kt:NotebookDebuggerStopTest$viewModel.kernel.runCell(codeCell)</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerStopTest.kt:NotebookDebuggerStopTest$viewModel.kernel.step(SteppingCommand.NEXT)</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerStopTest.kt:NotebookDebuggerStopTest$viewModel.uiState.value.debugStack</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerStopTest.kt:NotebookDebuggerStopTest$viewModel.uiState.value.stepping</ID>
+    <ID>OneDotPerExpression:NotebookDebuggerStopTest.kt:NotebookDebuggerStopTest$viewModel.uiState.value.stoppedAt</ID>
     <ID>OneDotPerExpression:NotebookDebuggerTest.kt:NotebookDebuggerTest$first.debugger.toggle(codeCell.id, line = 4)</ID>
-    <ID>OneDotPerExpression:NotebookDebuggerTest.kt:NotebookDebuggerTest$gateway.executed.isEmpty()</ID>
-    <ID>OneDotPerExpression:NotebookDebuggerTest.kt:NotebookDebuggerTest$recorder.calls.count { it == "attach" }</ID>
-    <ID>OneDotPerExpression:NotebookDebuggerTest.kt:NotebookDebuggerTest$recorder.calls.isEmpty()</ID>
-    <ID>OneDotPerExpression:NotebookDebuggerTest.kt:NotebookDebuggerTest$recorder.scopesRequestedForFrame.clear()</ID>
     <ID>OneDotPerExpression:NotebookDebuggerTest.kt:NotebookDebuggerTest$second.uiState.value.breakpointsByCellId</ID>
-    <ID>OneDotPerExpression:NotebookDebuggerTest.kt:NotebookDebuggerTest$viewModel.debugger.clearStop()</ID>
-    <ID>OneDotPerExpression:NotebookDebuggerTest.kt:NotebookDebuggerTest$viewModel.debugger.expand(9)</ID>
-    <ID>OneDotPerExpression:NotebookDebuggerTest.kt:NotebookDebuggerTest$viewModel.debugger.selectFrame(5)</ID>
-    <ID>OneDotPerExpression:NotebookDebuggerTest.kt:NotebookDebuggerTest$viewModel.debugger.selectFrame(999)</ID>
-    <ID>OneDotPerExpression:NotebookDebuggerTest.kt:NotebookDebuggerTest$viewModel.debugger.selectFrame(innerFrame.id)</ID>
-    <ID>OneDotPerExpression:NotebookDebuggerTest.kt:NotebookDebuggerTest$viewModel.debugger.startSession(session, codeCell)</ID>
-    <ID>OneDotPerExpression:NotebookDebuggerTest.kt:NotebookDebuggerTest$viewModel.debugger.step(SteppingCommand.CONTINUE)</ID>
-    <ID>OneDotPerExpression:NotebookDebuggerTest.kt:NotebookDebuggerTest$viewModel.debugger.step(SteppingCommand.NEXT)</ID>
-    <ID>OneDotPerExpression:NotebookDebuggerTest.kt:NotebookDebuggerTest$viewModel.debugger.step(SteppingCommand.STEP_IN)</ID>
     <ID>OneDotPerExpression:NotebookDebuggerTest.kt:NotebookDebuggerTest$viewModel.debugger.toggle(codeCell.id, line = 1)</ID>
     <ID>OneDotPerExpression:NotebookDebuggerTest.kt:NotebookDebuggerTest$viewModel.debugger.toggle(codeCell.id, line = 2)</ID>
-    <ID>OneDotPerExpression:NotebookDebuggerTest.kt:NotebookDebuggerTest$viewModel.debugger.watchForStop(session, codeCell)</ID>
-    <ID>OneDotPerExpression:NotebookDebuggerTest.kt:NotebookDebuggerTest$viewModel.kernel.runCell(codeCell)</ID>
-    <ID>OneDotPerExpression:NotebookDebuggerTest.kt:NotebookDebuggerTest$viewModel.kernel.step(SteppingCommand.NEXT)</ID>
-    <ID>OneDotPerExpression:NotebookDebuggerTest.kt:NotebookDebuggerTest$viewModel.uiState.value</ID>
     <ID>OneDotPerExpression:NotebookDebuggerTest.kt:NotebookDebuggerTest$viewModel.uiState.value.breakpointsByCellId</ID>
-    <ID>OneDotPerExpression:NotebookDebuggerTest.kt:NotebookDebuggerTest$viewModel.uiState.value.debugStack</ID>
-    <ID>OneDotPerExpression:NotebookDebuggerTest.kt:NotebookDebuggerTest$viewModel.uiState.value.stepping</ID>
-    <ID>OneDotPerExpression:NotebookDebuggerTest.kt:NotebookDebuggerTest$viewModel.uiState.value.stoppedAt</ID>
-    <ID>OneDotPerExpression:NotebookDebuggerTest.kt:NotebookDebuggerTest$viewModel.uiState.value.stoppedLineOf(codeCell.id)</ID>
-    <ID>OneDotPerExpression:NotebookDebuggerTest.kt:NotebookDebuggerTest$viewModel.uiState.value.stoppedLineOf(secondCodeCell.id)</ID>
     <ID>OneDotPerExpression:NotebookDefinitionTest.kt:NotebookDefinitionTest$recording.spaceIds.toSet()</ID>
     <ID>OneDotPerExpression:NotebookDefinitionTest.kt:NotebookDefinitionTest$server.asks.isEmpty()</ID>
     <ID>OneDotPerExpression:NotebookDefinitionTest.kt:NotebookDefinitionTest$server.syncs.isEmpty()</ID>
@@ -1548,6 +1557,9 @@
     <ID>OneDotPerExpression:NotebookRepositoryContract.kt:NotebookRepositoryContract$repository.readNotebook(opened.notebook.id).cells.map { it.source }</ID>
     <ID>OneDotPerExpression:NotebookRepositoryContract.kt:NotebookRepositoryContract$repository.readNotebook(same.id).cells.map { it.source }</ID>
     <ID>OneDotPerExpression:NotebookRepositoryContract.kt:NotebookRepositoryContract$repository.readStampedNotebook(opened.notebook.id).stamp</ID>
+    <ID>OneDotPerExpression:NotebookRepositoryDoubles.kt:SlowToSaveNotebookRepository$CompletableDeferred&lt;Unit&gt;().also { held.addLast(it) }.await()</ID>
+    <ID>OneDotPerExpression:NotebookRepositoryDoubles.kt:SlowToSaveNotebookRepository$delegate.saveNotebook(notebook, expected).also { completedWrites += notebook }</ID>
+    <ID>OneDotPerExpression:NotebookRepositoryDoubles.kt:SlowToSaveNotebookRepository$held.removeLastOrNull()?.complete(Unit)</ID>
     <ID>OneDotPerExpression:NotebookRoundTripTest.kt:NotebookRoundTripTest$(kernelspec["name"] as JsonElement).toString().trim('"')</ID>
     <ID>OneDotPerExpression:NotebookRoundTripTest.kt:NotebookRoundTripTest$ORIGINAL.cells().first()</ID>
     <ID>OneDotPerExpression:NotebookRoundTripTest.kt:NotebookRoundTripTest$ORIGINAL.toNotebook().cells</ID>
@@ -1683,38 +1695,6 @@
     <ID>OneDotPerExpression:OkHttpKernelLifecycleSetPathTest.kt:OkHttpKernelLifecycleSetPathTest$serverRule.server.port</ID>
     <ID>OneDotPerExpression:OkHttpKernelLifecycleSetPathTest.kt:OkHttpKernelLifecycleSetPathTest$serverRule.server.takeRequest(TIMEOUT_SECONDS, TimeUnit.SECONDS)</ID>
     <ID>OneDotPerExpression:OkHttpKernelLifecycleSetPathTest.kt:OkHttpKernelLifecycleSetPathTest$serverRule.server.url("/").toString()</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$failure.exceptionOrNull()?.message</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$failure.exceptionOrNull()?.message.orEmpty()</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$failure.exceptionOrNull()?.message?.contains("500")</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$lifecycle().start("Analysis.ipynb").kernelName</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$request.body?.utf8()</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$server.url("/").toString()</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$serverRule.server.enqueue( MockResponse( code = 200, body = """{"id":"session-1","kernel":{"id":"kernel-abc","name":"python3"}}""", ), )</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$serverRule.server.enqueue( MockResponse( code = 200, body = """{"id":"session-1","kernel":{"id":"kernel-new","name":"pypy3"}}""", ), )</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$serverRule.server.enqueue( MockResponse( code = 201, body = """{"id":"session-1","path":"Analysis.ipynb","kernel":{"id":"kernel-abc","name":"python3"}}""", ), )</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$serverRule.server.enqueue( MockResponse(code = 501, body = """{"message":"The 'gone' kernel could not be started"}"""), )</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$serverRule.server.enqueue(MockResponse(code = 200, body = "[$KERNEL_SESSION_JSON]"))</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$serverRule.server.enqueue(MockResponse(code = 200, body = "[]"))</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$serverRule.server.enqueue(MockResponse(code = 200, body = "{\"id\":\"kernel-abc\",\"name\":\"python3\"}"))</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$serverRule.server.enqueue(MockResponse(code = 200, body = "{}"))</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$serverRule.server.enqueue(MockResponse(code = 200, body = KERNELSPECS_JSON))</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$serverRule.server.enqueue(MockResponse(code = 200, body = idLess))</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$serverRule.server.enqueue(MockResponse(code = 200, body = kernelLess))</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$serverRule.server.enqueue(MockResponse(code = 201, body = """{"id":"session-1","kernel":null}"""))</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$serverRule.server.enqueue(MockResponse(code = 201, body = """{"kernel":{"id":"kernel-abc"}}"""))</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$serverRule.server.enqueue(MockResponse(code = 201, body = KERNEL_SESSION))</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$serverRule.server.enqueue(MockResponse(code = 201, body = session))</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$serverRule.server.enqueue(MockResponse(code = 204))</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$serverRule.server.enqueue(MockResponse(code = 404, body = """{"message":"Session not found"}"""))</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$serverRule.server.enqueue(MockResponse(code = 404, body = "Session not found"))</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$serverRule.server.enqueue(MockResponse(code = 404, body = "no such kernel"))</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$serverRule.server.enqueue(MockResponse(code = 410, body = "Kernel deleted before session"))</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$serverRule.server.enqueue(MockResponse(code = 500, body = "boom"))</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$serverRule.server.takeRequest(TIMEOUT_SECONDS, TimeUnit.SECONDS)</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$sessions.single().kernelId</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$sessions.single().kernelName</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$sessions.single().serverSessionId</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$takeRequest().body?.utf8()</ID>
     <ID>OneDotPerExpression:OkHttpKernelSocketOpenerTest.kt:OkHttpKernelSocketOpenerTest$ended.reason.contains("404")</ID>
     <ID>OneDotPerExpression:OkHttpKernelSocketOpenerTest.kt:OkHttpKernelSocketOpenerTest$server.url("/").toString()</ID>
     <ID>OneDotPerExpression:OkHttpKernelSocketOpenerTest.kt:OkHttpKernelSocketOpenerTest$serverRule.server.apply { enqueue( MockResponse.Builder().headersDelay(upgradeDelaySeconds, TimeUnit.SECONDS).webSocketUpgrade( object : WebSocketListener() { override fun onMessage(webSocket: WebSocket, text: String) { webSocket.send("echo:$text") } // A real server completes the close handshake; without this the client waits for // a close frame that never comes and onClosed never fires. override fun onClosing(webSocket: WebSocket, code: Int, reason: String) { webSocket.close(code, reason) } }, ).build(), ) }</ID>
@@ -1928,17 +1908,6 @@
     <ID>OneDotPerExpression:RealKernelGatewayStdinTest.kt:RealKernelGatewayStdinTest$opener.sent.single { """"msg_type":"input_reply"""" in it }</ID>
     <ID>OneDotPerExpression:RealKernelGatewayStdinTest.kt:RealKernelGatewayStdinTest$reply["channel"]!!.jsonPrimitive.content</ID>
     <ID>OneDotPerExpression:RealKernelGatewayStdinTest.kt:RealKernelGatewayStdinTest$reply["content"]!!.jsonObject["value"]!!.jsonPrimitive.content</ID>
-    <ID>OneDotPerExpression:RealKernelGatewayTest.kt:RealKernelGatewayTest$cell.toList().last()</ID>
-    <ID>OneDotPerExpression:RealKernelGatewayTest.kt:RealKernelGatewayTest$events.filterIsInstance&lt;KernelEvent.Output&gt;().isNotEmpty()</ID>
-    <ID>OneDotPerExpression:RealKernelGatewayTest.kt:RealKernelGatewayTest$events.filterIsInstance&lt;KernelEvent.Output&gt;().map { it.output }</ID>
-    <ID>OneDotPerExpression:RealKernelGatewayTest.kt:RealKernelGatewayTest$failure.exceptionOrNull()?.message?.contains("connection reset")</ID>
-    <ID>OneDotPerExpression:RealKernelGatewayTest.kt:RealKernelGatewayTest$gateway.execute(changed, "cell-2", "3 + 3").toList()</ID>
-    <ID>OneDotPerExpression:RealKernelGatewayTest.kt:RealKernelGatewayTest$gateway.execute(gateway.connect(SPACE, "Analysis.ipynb"), "cell-1", "2 + 2").toList()</ID>
-    <ID>OneDotPerExpression:RealKernelGatewayTest.kt:RealKernelGatewayTest$gateway.execute(session, "cell-$it", "2 + 2").toList()</ID>
-    <ID>OneDotPerExpression:RealKernelGatewayTest.kt:RealKernelGatewayTest$gateway.execute(session, "cell-1", "2 + 2").toList()</ID>
-    <ID>OneDotPerExpression:RealKernelGatewayTest.kt:RealKernelGatewayTest$gateway.execute(session, "cell-2", "2 + 2").toList()</ID>
-    <ID>OneDotPerExpression:RealKernelGatewayTest.kt:RealKernelGatewayTest$opener.sent.single { """"msg_type":"history_request"""" in it }</ID>
-    <ID>OneDotPerExpression:RealKernelGatewayTest.kt:RealKernelGatewayTest$result.matches.map { it.insert }</ID>
     <ID>OneDotPerExpression:RealTerminalGatewayContractTest.kt:FakeTerminalLifecycle$(++created).toString().also { terminals += it }</ID>
     <ID>OneDotPerExpression:RealTerminalGatewayTest.kt:RealTerminalGatewayTest$events.filterIsInstance&lt;TerminalEvent.Ended&gt;().single()</ID>
     <ID>OneDotPerExpression:RealTerminalGatewayTest.kt:RealTerminalGatewayTest$failure?.message?.contains("404")</ID>
@@ -2345,30 +2314,6 @@
     <ID>OneDotPerExpression:SpaceRepositoryContract.kt:SpaceRepositoryContract$seen.dropLast(1).forEach { (fraction, ids) -&gt; assertFalse("${created.id} was listed at fraction $fraction: $ids", created.id in ids) }</ID>
     <ID>OneDotPerExpression:SpaceRepositoryContract.kt:SpaceRepositoryContract$seen.last().second</ID>
     <ID>OneDotPerExpression:SpaceRepositoryContract.kt:SpaceRepositoryContract$spaces.single().name</ID>
-    <ID>OneDotPerExpression:SpaceRuntimeTest.kt:SpaceRuntimeTest$File(this, library).apply { parentFile!!.mkdirs() }.writeText("ELF")</ID>
-    <ID>OneDotPerExpression:SpaceRuntimeTest.kt:SpaceRuntimeTest$SpaceRuntime(empty, nativeDir).environment().containsKey("LD_PRELOAD")</ID>
-    <ID>OneDotPerExpression:SpaceRuntimeTest.kt:SpaceRuntimeTest$SpaceRuntime(installed, nativeDir).environment().getValue("LD_PRELOAD")</ID>
-    <ID>OneDotPerExpression:SpaceRuntimeTest.kt:SpaceRuntimeTest$SpaceRuntime(spaceWithHandler(), nativeDir).environment().getValue("LD_PRELOAD")</ID>
-    <ID>OneDotPerExpression:SpaceRuntimeTest.kt:SpaceRuntimeTest$builder.command().contains(SPACE_INTERPRETER)</ID>
-    <ID>OneDotPerExpression:SpaceRuntimeTest.kt:SpaceRuntimeTest$builder.command().takeLast(2)</ID>
-    <ID>OneDotPerExpression:SpaceRuntimeTest.kt:SpaceRuntimeTest$env.keys.any { it in setOf("PYTHONHOME", "LD_LIBRARY_PATH", "JUPYDROID_SPACE_ROOT") }</ID>
-    <ID>OneDotPerExpression:SpaceRuntimeTest.kt:SpaceRuntimeTest$env.values.none { "/data/" in it || tempFolder.root.path in it }</ID>
-    <ID>OneDotPerExpression:SpaceRuntimeTest.kt:SpaceRuntimeTest$resolvConf.parentFile?.mkdirs()</ID>
-    <ID>OneDotPerExpression:SpaceRuntimeTest.kt:SpaceRuntimeTest$runtime.environment().containsKey("JUPYDROID_NAMESERVERS")</ID>
-    <ID>OneDotPerExpression:SpaceRuntimeTest.kt:SpaceRuntimeTest$runtime.environment().containsKey("PIP_USER")</ID>
-    <ID>OneDotPerExpression:SpaceRuntimeTest.kt:SpaceRuntimeTest$runtime.execProcessBuilder(listOf(SPACE_PYLSP)).environment()</ID>
-    <ID>OneDotPerExpression:SpaceRuntimeTest.kt:SpaceRuntimeTest$runtime.processBuilder(listOf("-c", "pass")).environment()</ID>
-    <ID>OneDotPerExpression:SpaceRuntimeTest.kt:SpaceRuntimeTest$runtime.processBuilder(listOf("-c", "pass")).environment().keys</ID>
-    <ID>OneDotPerExpression:SpaceRuntimeTest.kt:SpaceRuntimeTest$runtime.terminalShell.id</ID>
-    <ID>OneDotPerExpression:SpaceRuntimeTest.kt:SpaceRuntimeTest$tempFolder.newFile("outside.conf").apply { writeText("nameserver 192.0.2.9\n") }</ID>
-    <ID>OneDotPerExpression:SpaceRuntimeTest.kt:SpaceRuntimeTest$tempFolder.newFolder().apply { File(this, library).apply { parentFile!!.mkdirs() }.writeText("ELF") }</ID>
-    <ID>OneDotPerExpression:SpaceRuntimeTest.kt:SpaceRuntimeTest$tempFolder.root.path</ID>
-    <ID>OneDotPerExpression:SpaceRuntimeTest.kt:SpaceRuntimeTest$userSpaceRuntime.execProcessBuilder(listOf(SPACE_SHELL, "-c", "pass")).environment()</ID>
-    <ID>OneDotPerExpression:SpaceRuntimeTest.kt:SpaceRuntimeTest$userSpaceRuntime.processBuilder(listOf("-c", "pass")).environment()</ID>
-    <ID>OneDotPerExpression:SpaceServerTest.kt:SpaceServerTest$claim.await()?.kernelId</ID>
-    <ID>OneDotPerExpression:SpaceServerTest.kt:SpaceServerTest$recordingLog.failures.isNotEmpty()</ID>
-    <ID>OneDotPerExpression:SpaceServerTest.kt:SpaceServerTest$server.claimSpareKernel()?.kernelId</ID>
-    <ID>OneDotPerExpression:SpaceServerTest.kt:SpaceServerTest$server.connection().generation</ID>
     <ID>OneDotPerExpression:SpaceServersContract.kt:SpaceServersContract$servers().running.value</ID>
     <ID>OneDotPerExpression:SpaceServersContract.kt:SpaceServersContract$servers.running.value</ID>
     <ID>OneDotPerExpression:SpaceShellContract.kt:SpaceShellContract$events.dropLast(1).all { it is SpaceShellEvent.Output }</ID>
@@ -2385,25 +2330,6 @@
     <ID>OneDotPerExpression:SpaceVariableRowTest.kt:SpaceVariableRowTest$rows.toVariables().toList()</ID>
     <ID>OneDotPerExpression:SpacesViewModelDefaultKernelNoteTest.kt:SpacesViewModelDefaultKernelNoteTest$model.uiState.value.defaultKernelNotes</ID>
     <ID>OneDotPerExpression:SpacesViewModelDefaultKernelNoteTest.kt:SpacesViewModelDefaultKernelNoteTest$model.uiState.value.defaultKernelNotes.keys</ID>
-    <ID>OneDotPerExpression:SpacesViewModelTest.kt:DeleteWitnessSpaceRepository$servers.running.value</ID>
-    <ID>OneDotPerExpression:SpacesViewModelTest.kt:ReadCountingKernelSpecs$fake.specs(space).also { reads++ }</ID>
-    <ID>OneDotPerExpression:SpacesViewModelTest.kt:SpacesViewModelTest$gated.release.complete(Unit)</ID>
-    <ID>OneDotPerExpression:SpacesViewModelTest.kt:SpacesViewModelTest$model.uiState.value.busy</ID>
-    <ID>OneDotPerExpression:SpacesViewModelTest.kt:SpacesViewModelTest$model.uiState.value.environments</ID>
-    <ID>OneDotPerExpression:SpacesViewModelTest.kt:SpacesViewModelTest$model.uiState.value.failure</ID>
-    <ID>OneDotPerExpression:SpacesViewModelTest.kt:SpacesViewModelTest$model.uiState.value.failure.orEmpty().contains("envs/nowhere")</ID>
-    <ID>OneDotPerExpression:SpacesViewModelTest.kt:SpacesViewModelTest$model.uiState.value.failure.orEmpty().contains("space-404")</ID>
-    <ID>OneDotPerExpression:SpacesViewModelTest.kt:SpacesViewModelTest$model.uiState.value.failure.toString()</ID>
-    <ID>OneDotPerExpression:SpacesViewModelTest.kt:SpacesViewModelTest$model.uiState.value.kernelChoices</ID>
-    <ID>OneDotPerExpression:SpacesViewModelTest.kt:SpacesViewModelTest$model.uiState.value.progress</ID>
-    <ID>OneDotPerExpression:SpacesViewModelTest.kt:SpacesViewModelTest$model.uiState.value.running</ID>
-    <ID>OneDotPerExpression:SpacesViewModelTest.kt:SpacesViewModelTest$model.uiState.value.spaces.last().let { it.id to it.name }</ID>
-    <ID>OneDotPerExpression:SpacesViewModelTest.kt:SpacesViewModelTest$model.uiState.value.spaces.last().name</ID>
-    <ID>OneDotPerExpression:SpacesViewModelTest.kt:SpacesViewModelTest$model.uiState.value.spaces.last().settings.idleShutdownMinutes</ID>
-    <ID>OneDotPerExpression:SpacesViewModelTest.kt:SpacesViewModelTest$model.uiState.value.spaces.map { it.id }</ID>
-    <ID>OneDotPerExpression:SpacesViewModelTest.kt:SpacesViewModelTest$reporting.release.complete(Unit)</ID>
-    <ID>OneDotPerExpression:SpacesViewModelTest.kt:SpacesViewModelTest$repository.spaces().last().settings</ID>
-    <ID>OneDotPerExpression:SpacesViewModelTest.kt:SpacesViewModelTest$repository.spaces().last().settings.idleShutdownMinutes</ID>
     <ID>OneDotPerExpression:SpacingTest.kt:SpacingTest$it.value.toInt()</ID>
     <ID>OneDotPerExpression:SpacingTest.kt:SpacingTest$it.value.toInt().toFloat()</ID>
     <ID>OneDotPerExpression:SpareBindingKernelLifecycleTest.kt:SpareBindingKernelLifecycleTest.OneSpareKernel$spare?.takeIf(accepts)?.also { spare = null }</ID>
@@ -2569,17 +2495,6 @@
     <ID>OneDotPerExpression:TerminalPaneViewModelScrollbackTest.kt:TerminalPaneViewModelScrollbackTest$viewModel.selector.selectedText()</ID>
     <ID>OneDotPerExpression:TerminalPaneViewModelScrollbackTest.kt:TerminalPaneViewModelScrollbackTest$viewModel.uiState.value.redraw</ID>
     <ID>OneDotPerExpression:TerminalPaneViewModelScrollbackTest.kt:TerminalPaneViewModelScrollbackTest$viewModel.uiState.value.topRow</ID>
-    <ID>OneDotPerExpression:TerminalPaneViewModelTest.kt:TerminalPaneViewModelTest$attachOn(viewModel).also { advanceUntilIdle() }.cancel()</ID>
-    <ID>OneDotPerExpression:TerminalPaneViewModelTest.kt:TerminalPaneViewModelTest$gateway.resized.size</ID>
-    <ID>OneDotPerExpression:TerminalPaneViewModelTest.kt:TerminalPaneViewModelTest$settings.observeSettings().first().fontSizeSp</ID>
-    <ID>OneDotPerExpression:TerminalPaneViewModelTest.kt:TerminalPaneViewModelTest$viewModel.emulator.screen.colors.at(CellStyle.COLOR_INDEX_BACKGROUND)</ID>
-    <ID>OneDotPerExpression:TerminalPaneViewModelTest.kt:TerminalPaneViewModelTest$viewModel.emulator.screen.columns</ID>
-    <ID>OneDotPerExpression:TerminalPaneViewModelTest.kt:TerminalPaneViewModelTest$viewModel.emulator.screen.rows</ID>
-    <ID>OneDotPerExpression:TerminalPaneViewModelTest.kt:TerminalPaneViewModelTest$viewModel.uiState.value.endedReason</ID>
-    <ID>OneDotPerExpression:TerminalPaneViewModelTest.kt:TerminalPaneViewModelTest$viewModel.uiState.value.fontSizeSp</ID>
-    <ID>OneDotPerExpression:TerminalPaneViewModelTest.kt:TerminalPaneViewModelTest$viewModel.uiState.value.latches.ctrl</ID>
-    <ID>OneDotPerExpression:TerminalPaneViewModelTest.kt:TerminalPaneViewModelTest$viewModel.uiState.value.ready</ID>
-    <ID>OneDotPerExpression:TerminalPaneViewModelTest.kt:TerminalPaneViewModelTest$viewModel.uiState.value.redraw</ID>
     <ID>OneDotPerExpression:TerminalRowTest.kt:TerminalRowTest$failure?.message?.contains("80")</ID>
     <ID>OneDotPerExpression:TerminalRowTest.kt:TerminalRowTest$row.styles.at(0)</ID>
     <ID>OneDotPerExpression:TerminalRowTest.kt:TerminalRowTest$row.styles.at(1)</ID>
@@ -2642,26 +2557,37 @@
     <ID>OneDotPerExpression:WorkspaceRepositoryContract.kt:WorkspaceRepositoryContract$repository().list("reports").map { it.name }</ID>
     <ID>OneDotPerExpression:WorkspaceRepositoryContract.kt:WorkspaceRepositoryContract$repository().list("reports").single()</ID>
     <ID>OneDotPerExpression:WorkspaceRepositoryContract.kt:WorkspaceRepositoryContract$repository.list("").map { it.name }</ID>
-    <ID>OneDotPerExpression:WorkspaceSearchViewModelTest.kt:WorkspaceSearchViewModelTest$model.uiState.value.completed</ID>
-    <ID>OneDotPerExpression:WorkspaceSearchViewModelTest.kt:WorkspaceSearchViewModelTest$model.uiState.value.limitHit</ID>
-    <ID>OneDotPerExpression:WorkspaceSearchViewModelTest.kt:WorkspaceSearchViewModelTest$model.uiState.value.parseError</ID>
-    <ID>OneDotPerExpression:WorkspaceSearchViewModelTest.kt:WorkspaceSearchViewModelTest$model.uiState.value.preserveCase</ID>
+    <ID>OneDotPerExpression:SearchSettledStateTest.kt:SearchSettledStateTest$model.uiState.value.completed</ID>
+    <ID>OneDotPerExpression:SearchWalkLifecycleTest.kt:SearchWalkLifecycleTest$model.uiState.value.completed</ID>
+    <ID>OneDotPerExpression:SearchSettledStateTest.kt:SearchSettledStateTest$model.uiState.value.limitHit</ID>
+    <ID>OneDotPerExpression:SearchWalkLifecycleTest.kt:SearchWalkLifecycleTest$model.uiState.value.limitHit</ID>
+    <ID>OneDotPerExpression:SearchSettledStateTest.kt:SearchSettledStateTest$model.uiState.value.parseError</ID>
+    <ID>OneDotPerExpression:SearchReplaceStateTest.kt:SearchReplaceStateTest$model.uiState.value.preserveCase</ID>
+    <ID>OneDotPerExpression:SearchReplaceStateTest.kt:SearchReplaceStateTest$model.uiState.value.query.caseSensitive</ID>
     <ID>OneDotPerExpression:WorkspaceSearchViewModelTest.kt:WorkspaceSearchViewModelTest$model.uiState.value.query.caseSensitive</ID>
     <ID>OneDotPerExpression:WorkspaceSearchViewModelTest.kt:WorkspaceSearchViewModelTest$model.uiState.value.query.text</ID>
-    <ID>OneDotPerExpression:WorkspaceSearchViewModelTest.kt:WorkspaceSearchViewModelTest$model.uiState.value.replaceShown</ID>
-    <ID>OneDotPerExpression:WorkspaceSearchViewModelTest.kt:WorkspaceSearchViewModelTest$model.uiState.value.replaceText</ID>
+    <ID>OneDotPerExpression:SearchReplaceStateTest.kt:SearchReplaceStateTest$model.uiState.value.replaceShown</ID>
+    <ID>OneDotPerExpression:SearchReplaceStateTest.kt:SearchReplaceStateTest$model.uiState.value.replaceText</ID>
+    <ID>OneDotPerExpression:SearchSettledStateTest.kt:SearchSettledStateTest$model.uiState.value.results.isEmpty()</ID>
     <ID>OneDotPerExpression:WorkspaceSearchViewModelTest.kt:WorkspaceSearchViewModelTest$model.uiState.value.results.isEmpty()</ID>
+    <ID>OneDotPerExpression:SearchReplaceStateTest.kt:SearchReplaceStateTest$model.uiState.value.results.map { it.path }</ID>
+    <ID>OneDotPerExpression:SearchScopeTest.kt:SearchScopeTest$model.uiState.value.results.map { it.path }</ID>
+    <ID>OneDotPerExpression:SearchSettledStateTest.kt:SearchSettledStateTest$model.uiState.value.results.map { it.path }</ID>
+    <ID>OneDotPerExpression:SearchWalkLifecycleTest.kt:SearchWalkLifecycleTest$model.uiState.value.results.map { it.path }</ID>
     <ID>OneDotPerExpression:WorkspaceSearchViewModelTest.kt:WorkspaceSearchViewModelTest$model.uiState.value.results.map { it.path }</ID>
     <ID>OneDotPerExpression:WorkspaceSearchViewModelTest.kt:WorkspaceSearchViewModelTest$model.uiState.value.results.single().matches.map { it.line }</ID>
-    <ID>OneDotPerExpression:WorkspaceSearchViewModelTest.kt:WorkspaceSearchViewModelTest$model.uiState.value.scopeShown</ID>
-    <ID>OneDotPerExpression:WorkspaceSearchViewModelTest.kt:WorkspaceSearchViewModelTest$model.uiState.value.searching</ID>
-    <ID>OneDotPerExpression:WorkspaceSearchViewModelTest.kt:WorkspaceSearchViewModelTest$slow.finished.map { it.text }</ID>
+    <ID>OneDotPerExpression:SearchScopeTest.kt:SearchScopeTest$model.uiState.value.scopeShown</ID>
+    <ID>OneDotPerExpression:SearchSettledStateTest.kt:SearchSettledStateTest$model.uiState.value.searching</ID>
+    <ID>OneDotPerExpression:SearchWalkLifecycleTest.kt:SearchWalkLifecycleTest$model.uiState.value.searching</ID>
+    <ID>OneDotPerExpression:SearchWalkLifecycleTest.kt:SearchWalkLifecycleTest$slow.finished.map { it.text }</ID>
+    <ID>OneDotPerExpression:SearchScopeTest.kt:SearchScopeTest$walk.queries.isEmpty()</ID>
     <ID>OneDotPerExpression:WorkspaceSearchViewModelTest.kt:WorkspaceSearchViewModelTest$walk.queries.isEmpty()</ID>
-    <ID>OneDotPerExpression:WorkspaceSearchViewModelTest.kt:WorkspaceSearchViewModelTest$walk.queries.last().text</ID>
+    <ID>OneDotPerExpression:SearchScopeTest.kt:SearchScopeTest$walk.queries.last().text</ID>
     <ID>OneDotPerExpression:WorkspaceSearchViewModelTest.kt:WorkspaceSearchViewModelTest$walk.queries.map { it.caseSensitive }</ID>
+    <ID>OneDotPerExpression:SearchSettledStateTest.kt:SearchSettledStateTest$walk.queries.map { it.text }</ID>
     <ID>OneDotPerExpression:WorkspaceSearchViewModelTest.kt:WorkspaceSearchViewModelTest$walk.queries.map { it.text }</ID>
-    <ID>OneDotPerExpression:WorkspaceSearchViewModelTest.kt:WorkspaceSearchViewModelTest$walk.scopes.isEmpty()</ID>
-    <ID>OneDotPerExpression:WorkspaceSearchViewModelTest.kt:WorkspaceSearchViewModelTest$walk.scopes.last()</ID>
+    <ID>OneDotPerExpression:SearchScopeTest.kt:SearchScopeTest$walk.scopes.isEmpty()</ID>
+    <ID>OneDotPerExpression:SearchScopeTest.kt:SearchScopeTest$walk.scopes.last()</ID>
     <ID>OneDotPerExpression:WorkspaceSearcherContract.kt:WorkspaceSearcherContract$found.matches.first().range</ID>
     <ID>OneDotPerExpression:WorkspaceSearcherContract.kt:WorkspaceSearcherContract$found.matches.first().text</ID>
     <ID>OneDotPerExpression:WorkspaceSearcherContract.kt:WorkspaceSearcherContract$found.matches.map { it.line }</ID>
@@ -2683,6 +2609,181 @@
     <ID>OneDotPerExpression:WorkspaceTextReadContract.kt:WorkspaceTextReadContract$runCatching { repository.readText("plot.png") }.exceptionOrNull()?.message.orEmpty()</ID>
     <ID>OneDotPerExpression:WorkspaceTextSaveContract.kt:WorkspaceTextSaveContract$repository.readStampedText(NOTES).stamp</ID>
     <ID>OneDotPerExpression:WorkspaceTextSaveContract.kt:WorkspaceTextSaveContract$repository.readStampedText(NOTES).text</ID>
+    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$shell.runs.single { it.script == catalogHarness.probeScript() }</ID>
+    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$shell.runs.single { it.script == shellEntry.probeScript() }</ID>
+    <ID>OneDotPerExpression:CatalogInstallsFixture.kt:CHAT_HARNESS_CATALOG.first { it.id == "opencode" }.probeScript()</ID>
+    <ID>OneDotPerExpression:CatalogInstallsFixture.kt:CatalogInstallsFixture$it.entry.id</ID>
+    <ID>OneDotPerExpression:CatalogInstallsFixture.kt:CatalogInstallsFixture$uiState.value.rows.first { it.entry.id == id }</ID>
+    <ID>OneDotPerExpression:CatalogInstallsScriptTest.kt:CatalogInstallsScriptTest$failed.message.contains("opencode")</ID>
+    <ID>OneDotPerExpression:CatalogInstallsScriptTest.kt:CatalogInstallsScriptTest$model.row("claude-agent-acp").script</ID>
+    <ID>OneDotPerExpression:CatalogInstallsScriptTest.kt:CatalogInstallsScriptTest$model.row("opencode").probe</ID>
+    <ID>OneDotPerExpression:CatalogInstallsScriptTest.kt:CatalogInstallsScriptTest$model.row("opencode").script</ID>
+    <ID>OneDotPerExpression:CatalogInstallsScriptTest.kt:CatalogInstallsScriptTest$model.row("sh").probe</ID>
+    <ID>OneDotPerExpression:CatalogInstallsScriptTest.kt:CatalogInstallsScriptTest$model.row("sh").script</ID>
+    <ID>OneDotPerExpression:CatalogInstallsScriptTest.kt:CatalogInstallsScriptTest$model.row(catalogHarness.id).script</ID>
+    <ID>OneDotPerExpression:CatalogInstallsScriptTest.kt:CatalogInstallsScriptTest$model.row(shellEntry.id).probe</ID>
+    <ID>OneDotPerExpression:CatalogInstallsScriptTest.kt:CatalogInstallsScriptTest$model.uiState.value.rows.map { it.entry }</ID>
+    <ID>OneDotPerExpression:CatalogInstallsScriptTest.kt:CatalogInstallsScriptTest$shell.runs.any { it.script == shown }</ID>
+    <ID>OneDotPerExpression:CatalogInstallsScriptTest.kt:CatalogInstallsScriptTest$shell.runs.none { it.script == "refetched-opencode" }</ID>
+    <ID>OneDotPerExpression:CatalogInstallsScriptTest.kt:CatalogInstallsScriptTest$shell.runs.size</ID>
+    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$failed.excerpt.contains("npm ERR! Log files were not written")</ID>
+    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$failed.message.contains("space-404")</ID>
+    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$model.row("opencode").install</ID>
+    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$model.row("opencode").probe</ID>
+    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$model.row(catalogHarness.id).probe</ID>
+    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$model.uiState.value.rows.forEach { row -&gt; assertTrue(row.probe is CatalogProbeState.Probing) assertEquals(CatalogInstallState.Idle, row.install) }</ID>
+    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$model.uiState.value.rows.map { it.entry }</ID>
+    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$refused.message.contains("proot refused 'base'")</ID>
+    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$shell.runs.count { it.script == installScript }</ID>
+    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$shell.runs.drop(CHAT_HARNESS_CATALOG.size)</ID>
+    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$shell.runs.isEmpty()</ID>
+    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$shell.runs.single { it.script == installScript }</ID>
+    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$shell.runs.size</ID>
+    <ID>OneDotPerExpression:JupyterServerLauncherStopTest.kt:JupyterServerLauncherStopTest$serverRule.server.takeRequest(TIMEOUT_SECONDS, TimeUnit.SECONDS)</ID>
+    <ID>OneDotPerExpression:JupyterSpaceServersExitTest.kt:JupyterSpaceServersExitTest$servers.running.value</ID>
+    <ID>OneDotPerExpression:JupyterSpaceServersTest.kt:JupyterSpaceServersTest$servers.running.value</ID>
+    <ID>OneDotPerExpression:KernelGreetingRecoveryTest.kt:KernelGreetingRecoveryTest$gateway.execute(session, "cell-1", "2 + 2").toList()</ID>
+    <ID>OneDotPerExpression:KernelInfoHandshakeTest.kt:KernelInfoHandshakeTest$gateway.execute(session, "cell-1", "2 + 2").toList()</ID>
+    <ID>OneDotPerExpression:KernelRequestWaitsForTheSocketTest.kt:KernelRequestWaitsForTheSocketTest$gateway.execute(session, "cell-1", "2 + 2").toList()</ID>
+    <ID>OneDotPerExpression:OkHttpBareKernelStartTest.kt:OkHttpBareKernelStartTest$failure.exceptionOrNull()?.message</ID>
+    <ID>OneDotPerExpression:OkHttpBareKernelStartTest.kt:OkHttpBareKernelStartTest$failure.exceptionOrNull()?.message.orEmpty()</ID>
+    <ID>OneDotPerExpression:OkHttpBareKernelStartTest.kt:OkHttpBareKernelStartTest$request.body?.utf8()</ID>
+    <ID>OneDotPerExpression:OkHttpBareKernelStartTest.kt:OkHttpBareKernelStartTest$server.url("/").toString()</ID>
+    <ID>OneDotPerExpression:OkHttpBareKernelStartTest.kt:OkHttpBareKernelStartTest$serverRule.server.enqueue(MockResponse(code = 500, body = "boom"))</ID>
+    <ID>OneDotPerExpression:OkHttpBareKernelStartTest.kt:OkHttpBareKernelStartTest$serverRule.server.takeRequest(TIMEOUT_SECONDS, TimeUnit.SECONDS)</ID>
+    <ID>OneDotPerExpression:OkHttpKernelChoiceTest.kt:OkHttpKernelChoiceTest$failure.exceptionOrNull()?.message</ID>
+    <ID>OneDotPerExpression:OkHttpKernelChoiceTest.kt:OkHttpKernelChoiceTest$failure.exceptionOrNull()?.message.orEmpty()</ID>
+    <ID>OneDotPerExpression:OkHttpKernelChoiceTest.kt:OkHttpKernelChoiceTest$lifecycle().start("Analysis.ipynb").kernelName</ID>
+    <ID>OneDotPerExpression:OkHttpKernelChoiceTest.kt:OkHttpKernelChoiceTest$request.body?.utf8()</ID>
+    <ID>OneDotPerExpression:OkHttpKernelChoiceTest.kt:OkHttpKernelChoiceTest$serverRule.server.enqueue( MockResponse( code = 200, body = """{"id":"session-1","kernel":{"id":"kernel-abc","name":"python3"}}""", ), )</ID>
+    <ID>OneDotPerExpression:OkHttpKernelChoiceTest.kt:OkHttpKernelChoiceTest$serverRule.server.enqueue( MockResponse( code = 200, body = """{"id":"session-1","kernel":{"id":"kernel-new","name":"pypy3"}}""", ), )</ID>
+    <ID>OneDotPerExpression:OkHttpKernelChoiceTest.kt:OkHttpKernelChoiceTest$serverRule.server.enqueue( MockResponse(code = 501, body = """{"message":"The 'gone' kernel could not be started"}"""), )</ID>
+    <ID>OneDotPerExpression:OkHttpKernelChoiceTest.kt:OkHttpKernelChoiceTest$serverRule.server.enqueue(MockResponse(code = 200, body = KERNELSPECS_JSON))</ID>
+    <ID>OneDotPerExpression:OkHttpKernelChoiceTest.kt:OkHttpKernelChoiceTest$serverRule.server.enqueue(MockResponse(code = 201, body = KERNEL_SESSION))</ID>
+    <ID>OneDotPerExpression:OkHttpKernelChoiceTest.kt:OkHttpKernelChoiceTest$serverRule.server.enqueue(MockResponse(code = 404, body = "Session not found"))</ID>
+    <ID>OneDotPerExpression:OkHttpKernelChoiceTest.kt:OkHttpKernelChoiceTest$takeRequest().body?.utf8()</ID>
+    <ID>OneDotPerExpression:OkHttpKernelFixture.kt:OkHttpKernelFixture$server.url("/").toString()</ID>
+    <ID>OneDotPerExpression:OkHttpKernelFixture.kt:OkHttpKernelFixture$serverRule.server.takeRequest(TIMEOUT_SECONDS, TimeUnit.SECONDS)</ID>
+    <ID>OneDotPerExpression:OkHttpKernelLifecycleSetPathTest.kt:OkHttpKernelLifecycleSetPathTest$failure.exceptionOrNull()?.message</ID>
+    <ID>OneDotPerExpression:OkHttpKernelLifecycleSetPathTest.kt:OkHttpKernelLifecycleSetPathTest$failure.exceptionOrNull()?.message.orEmpty()</ID>
+    <ID>OneDotPerExpression:OkHttpKernelLifecycleSetPathTest.kt:OkHttpKernelLifecycleSetPathTest$request.body?.utf8()</ID>
+    <ID>OneDotPerExpression:OkHttpKernelLifecycleSetPathTest.kt:OkHttpKernelLifecycleSetPathTest$server.url("/").toString()</ID>
+    <ID>OneDotPerExpression:OkHttpKernelLifecycleSetPathTest.kt:OkHttpKernelLifecycleSetPathTest$serverRule.server.enqueue(MockResponse(code = 404, body = "Session not found"))</ID>
+    <ID>OneDotPerExpression:OkHttpKernelLifecycleSetPathTest.kt:OkHttpKernelLifecycleSetPathTest$serverRule.server.takeRequest(TIMEOUT_SECONDS, TimeUnit.SECONDS)</ID>
+    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$failure.exceptionOrNull()?.message</ID>
+    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$failure.exceptionOrNull()?.message?.contains("500")</ID>
+    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$serverRule.server.enqueue( MockResponse( code = 201, body = """{"id":"session-1","path":"Analysis.ipynb","kernel":{"id":"kernel-abc","name":"python3"}}""", ), )</ID>
+    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$serverRule.server.enqueue(MockResponse(code = 201, body = """{"id":"session-1","kernel":null}"""))</ID>
+    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$serverRule.server.enqueue(MockResponse(code = 201, body = """{"kernel":{"id":"kernel-abc"}}"""))</ID>
+    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$serverRule.server.enqueue(MockResponse(code = 201, body = KERNEL_SESSION))</ID>
+    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$serverRule.server.enqueue(MockResponse(code = 201, body = session))</ID>
+    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$serverRule.server.enqueue(MockResponse(code = 500, body = "boom"))</ID>
+    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$takeRequest().body?.utf8()</ID>
+    <ID>OneDotPerExpression:OkHttpKernelSessionTest.kt:OkHttpKernelSessionTest$failure.exceptionOrNull()?.message</ID>
+    <ID>OneDotPerExpression:OkHttpKernelSessionTest.kt:OkHttpKernelSessionTest$failure.exceptionOrNull()?.message.orEmpty()</ID>
+    <ID>OneDotPerExpression:OkHttpKernelSessionTest.kt:OkHttpKernelSessionTest$failure.exceptionOrNull()?.message?.contains("500")</ID>
+    <ID>OneDotPerExpression:OkHttpKernelSessionTest.kt:OkHttpKernelSessionTest$serverRule.server.enqueue(MockResponse(code = 200, body = "[$KERNEL_SESSION_JSON]"))</ID>
+    <ID>OneDotPerExpression:OkHttpKernelSessionTest.kt:OkHttpKernelSessionTest$serverRule.server.enqueue(MockResponse(code = 200, body = "[]"))</ID>
+    <ID>OneDotPerExpression:OkHttpKernelSessionTest.kt:OkHttpKernelSessionTest$serverRule.server.enqueue(MockResponse(code = 200, body = "{\"id\":\"kernel-abc\",\"name\":\"python3\"}"))</ID>
+    <ID>OneDotPerExpression:OkHttpKernelSessionTest.kt:OkHttpKernelSessionTest$serverRule.server.enqueue(MockResponse(code = 200, body = "{}"))</ID>
+    <ID>OneDotPerExpression:OkHttpKernelSessionTest.kt:OkHttpKernelSessionTest$serverRule.server.enqueue(MockResponse(code = 200, body = idLess))</ID>
+    <ID>OneDotPerExpression:OkHttpKernelSessionTest.kt:OkHttpKernelSessionTest$serverRule.server.enqueue(MockResponse(code = 200, body = kernelLess))</ID>
+    <ID>OneDotPerExpression:OkHttpKernelSessionTest.kt:OkHttpKernelSessionTest$serverRule.server.enqueue(MockResponse(code = 204))</ID>
+    <ID>OneDotPerExpression:OkHttpKernelSessionTest.kt:OkHttpKernelSessionTest$serverRule.server.enqueue(MockResponse(code = 404, body = """{"message":"Session not found"}"""))</ID>
+    <ID>OneDotPerExpression:OkHttpKernelSessionTest.kt:OkHttpKernelSessionTest$serverRule.server.enqueue(MockResponse(code = 404, body = "no such kernel"))</ID>
+    <ID>OneDotPerExpression:OkHttpKernelSessionTest.kt:OkHttpKernelSessionTest$serverRule.server.enqueue(MockResponse(code = 410, body = "Kernel deleted before session"))</ID>
+    <ID>OneDotPerExpression:OkHttpKernelSessionTest.kt:OkHttpKernelSessionTest$serverRule.server.enqueue(MockResponse(code = 500, body = "boom"))</ID>
+    <ID>OneDotPerExpression:OkHttpKernelSessionTest.kt:OkHttpKernelSessionTest$sessions.single().kernelId</ID>
+    <ID>OneDotPerExpression:OkHttpKernelSessionTest.kt:OkHttpKernelSessionTest$sessions.single().kernelName</ID>
+    <ID>OneDotPerExpression:OkHttpKernelSessionTest.kt:OkHttpKernelSessionTest$sessions.single().serverSessionId</ID>
+    <ID>OneDotPerExpression:OkHttpKernelSocketOpenerTest.kt:OkHttpKernelSocketOpenerTest$server.url("/").toString()</ID>
+    <ID>OneDotPerExpression:OkHttpNotebookExporterTest.kt:OkHttpNotebookExporterTest$failure.exceptionOrNull()?.message</ID>
+    <ID>OneDotPerExpression:OkHttpNotebookExporterTest.kt:OkHttpNotebookExporterTest$server.url("/").toString()</ID>
+    <ID>OneDotPerExpression:OkHttpNotebookExporterTest.kt:OkHttpNotebookExporterTest$serverRule.server.takeRequest(TIMEOUT_SECONDS, TimeUnit.SECONDS)</ID>
+    <ID>OneDotPerExpression:OkHttpTerminalLifecycleTest.kt:OkHttpTerminalLifecycleTest$server.url("/").toString()</ID>
+    <ID>OneDotPerExpression:OkHttpTerminalLifecycleTest.kt:OkHttpTerminalLifecycleTest$serverRule.server.enqueue(MockResponse(code = 200, body = "[]"))</ID>
+    <ID>OneDotPerExpression:OkHttpTerminalLifecycleTest.kt:OkHttpTerminalLifecycleTest$serverRule.server.enqueue(MockResponse(code = 200, body = "{}"))</ID>
+    <ID>OneDotPerExpression:OkHttpTerminalLifecycleTest.kt:OkHttpTerminalLifecycleTest$serverRule.server.enqueue(MockResponse(code = 204))</ID>
+    <ID>OneDotPerExpression:OkHttpTerminalLifecycleTest.kt:OkHttpTerminalLifecycleTest$serverRule.server.enqueue(MockResponse(code = 500, body = "boom"))</ID>
+    <ID>OneDotPerExpression:OkHttpTerminalLifecycleTest.kt:OkHttpTerminalLifecycleTest$serverRule.server.takeRequest(TIMEOUT_SECONDS, TimeUnit.SECONDS)</ID>
+    <ID>OneDotPerExpression:OkHttpTerminalLifecycleTest.kt:OkHttpTerminalLifecycleTest$takeRequest().body?.utf8()</ID>
+    <ID>OneDotPerExpression:OkHttpTerminalSocketOpenerTest.kt:OkHttpTerminalSocketOpenerTest$server.url("/").toString()</ID>
+    <ID>OneDotPerExpression:RealKernelGatewayCompletionTest.kt:RealKernelGatewayCompletionTest$gateway.execute(session, "cell-1", "2 + 2").toList()</ID>
+    <ID>OneDotPerExpression:RealKernelGatewayCompletionTest.kt:RealKernelGatewayCompletionTest$result.matches.map { it.insert }</ID>
+    <ID>OneDotPerExpression:RealKernelGatewayHistoryTest.kt:RealKernelGatewayHistoryTest$opener.sent.single { """"msg_type":"history_request"""" in it }</ID>
+    <ID>OneDotPerExpression:RealKernelGatewayObservabilityTest.kt:RealKernelGatewayObservabilityTest$gateway.execute(session, "cell-1", "2 + 2").toList()</ID>
+    <ID>OneDotPerExpression:RealKernelGatewaySessionTest.kt:RealKernelGatewaySessionTest$gateway.execute(changed, "cell-2", "3 + 3").toList()</ID>
+    <ID>OneDotPerExpression:RealKernelGatewaySessionTest.kt:RealKernelGatewaySessionTest$gateway.execute(session, "cell-1", "2 + 2").toList()</ID>
+    <ID>OneDotPerExpression:RealKernelGatewayTest.kt:RealKernelGatewayTest$cell.toList().last()</ID>
+    <ID>OneDotPerExpression:RealKernelGatewayTest.kt:RealKernelGatewayTest$events.filterIsInstance&lt;KernelEvent.Output&gt;().isNotEmpty()</ID>
+    <ID>OneDotPerExpression:RealKernelGatewayTest.kt:RealKernelGatewayTest$events.filterIsInstance&lt;KernelEvent.Output&gt;().map { it.output }</ID>
+    <ID>OneDotPerExpression:RealKernelGatewayTest.kt:RealKernelGatewayTest$failure.exceptionOrNull()?.message</ID>
+    <ID>OneDotPerExpression:RealKernelGatewayTest.kt:RealKernelGatewayTest$failure.exceptionOrNull()?.message?.contains("connection reset")</ID>
+    <ID>OneDotPerExpression:RealKernelGatewayTest.kt:RealKernelGatewayTest$gateway.execute(gateway.connect(SPACE, "Analysis.ipynb"), "cell-1", "2 + 2").toList()</ID>
+    <ID>OneDotPerExpression:RealKernelGatewayTest.kt:RealKernelGatewayTest$gateway.execute(session, "cell-$it", "2 + 2").toList()</ID>
+    <ID>OneDotPerExpression:RealKernelGatewayTest.kt:RealKernelGatewayTest$gateway.execute(session, "cell-1", "2 + 2").toList()</ID>
+    <ID>OneDotPerExpression:RealKernelGatewayTest.kt:RealKernelGatewayTest$gateway.execute(session, "cell-2", "2 + 2").toList()</ID>
+    <ID>OneDotPerExpression:SpaceRuntimeCommandTest.kt:SpaceRuntimeCommandTest$builder.command().contains(SPACE_INTERPRETER)</ID>
+    <ID>OneDotPerExpression:SpaceRuntimeCommandTest.kt:SpaceRuntimeCommandTest$builder.command().takeLast(2)</ID>
+    <ID>OneDotPerExpression:SpaceRuntimeCommandTest.kt:SpaceRuntimeCommandTest$runtime.processBuilder(listOf("-c", "pass")).environment()</ID>
+    <ID>OneDotPerExpression:SpaceRuntimeEnvironmentTest.kt:SpaceRuntimeEnvironmentTest$env.keys.any { it in setOf("PYTHONHOME", "LD_LIBRARY_PATH", "JUPYDROID_SPACE_ROOT") }</ID>
+    <ID>OneDotPerExpression:SpaceRuntimeEnvironmentTest.kt:SpaceRuntimeEnvironmentTest$env.values.none { "/data/" in it || tempFolder.root.path in it }</ID>
+    <ID>OneDotPerExpression:SpaceRuntimeEnvironmentTest.kt:SpaceRuntimeEnvironmentTest$runtime.environment().containsKey("PIP_USER")</ID>
+    <ID>OneDotPerExpression:SpaceRuntimeEnvironmentTest.kt:SpaceRuntimeEnvironmentTest$runtime.terminalShell.id</ID>
+    <ID>OneDotPerExpression:SpaceRuntimeEnvironmentTest.kt:SpaceRuntimeEnvironmentTest$tempFolder.root.path</ID>
+    <ID>OneDotPerExpression:SpaceRuntimeFixture.kt:SpaceRuntimeFixture$File(this, library).apply { parentFile!!.mkdirs() }.writeText("ELF")</ID>
+    <ID>OneDotPerExpression:SpaceRuntimeFixture.kt:SpaceRuntimeFixture$tempFolder.newFolder().apply { File(this, library).apply { parentFile!!.mkdirs() }.writeText("ELF") }</ID>
+    <ID>OneDotPerExpression:SpaceRuntimePreloadTest.kt:SpaceRuntimePreloadTest$SpaceRuntime(empty, nativeDir).environment().containsKey("LD_PRELOAD")</ID>
+    <ID>OneDotPerExpression:SpaceRuntimePreloadTest.kt:SpaceRuntimePreloadTest$SpaceRuntime(installed, nativeDir).environment().getValue("LD_PRELOAD")</ID>
+    <ID>OneDotPerExpression:SpaceRuntimePreloadTest.kt:SpaceRuntimePreloadTest$SpaceRuntime(spaceWithHandler(), nativeDir).environment().getValue("LD_PRELOAD")</ID>
+    <ID>OneDotPerExpression:SpaceRuntimePreloadTest.kt:SpaceRuntimePreloadTest$resolvConf.parentFile?.mkdirs()</ID>
+    <ID>OneDotPerExpression:SpaceRuntimePreloadTest.kt:SpaceRuntimePreloadTest$runtime.environment().containsKey("JUPYDROID_NAMESERVERS")</ID>
+    <ID>OneDotPerExpression:SpaceRuntimePreloadTest.kt:SpaceRuntimePreloadTest$tempFolder.newFile("outside.conf").apply { writeText("nameserver 192.0.2.9\n") }</ID>
+    <ID>OneDotPerExpression:SpaceRuntimeTest.kt:SpaceRuntimeTest$runtime.execProcessBuilder(listOf(SPACE_PYLSP)).environment()</ID>
+    <ID>OneDotPerExpression:SpaceRuntimeTest.kt:SpaceRuntimeTest$runtime.processBuilder(listOf("-c", "pass")).environment()</ID>
+    <ID>OneDotPerExpression:SpaceRuntimeTest.kt:SpaceRuntimeTest$runtime.processBuilder(listOf("-c", "pass")).environment().keys</ID>
+    <ID>OneDotPerExpression:SpaceRuntimeTest.kt:SpaceRuntimeTest$userSpaceRuntime.execProcessBuilder(listOf(SPACE_SHELL, "-c", "pass")).environment()</ID>
+    <ID>OneDotPerExpression:SpaceRuntimeTest.kt:SpaceRuntimeTest$userSpaceRuntime.processBuilder(listOf("-c", "pass")).environment()</ID>
+    <ID>OneDotPerExpression:SpaceServerSpareKernelTest.kt:SpaceServerSpareKernelTest$claim.await()?.kernelId</ID>
+    <ID>OneDotPerExpression:SpaceServerSpareKernelTest.kt:SpaceServerSpareKernelTest$server.claimSpareKernel()?.kernelId</ID>
+    <ID>OneDotPerExpression:SpaceServerTest.kt:SpaceServerTest$recordingLog.failures.isNotEmpty()</ID>
+    <ID>OneDotPerExpression:SpaceServerTest.kt:SpaceServerTest$server.connection().generation</ID>
+    <ID>OneDotPerExpression:SpacesViewModelFixture.kt:DeleteWitnessSpaceRepository$servers.running.value</ID>
+    <ID>OneDotPerExpression:SpacesViewModelFixture.kt:ReadCountingKernelSpecs$fake.specs(space).also { reads++ }</ID>
+    <ID>OneDotPerExpression:SpacesViewModelFixture.kt:SpacesViewModelFixture$model.uiState.value.spaces.map { it.id }</ID>
+    <ID>OneDotPerExpression:SpacesViewModelRunStopTest.kt:SpacesViewModelRunStopTest$model.uiState.value.failure</ID>
+    <ID>OneDotPerExpression:SpacesViewModelRunStopTest.kt:SpacesViewModelRunStopTest$model.uiState.value.running</ID>
+    <ID>OneDotPerExpression:SpacesViewModelSettingsTest.kt:SpacesViewModelSettingsTest$gated.release.complete(Unit)</ID>
+    <ID>OneDotPerExpression:SpacesViewModelSettingsTest.kt:SpacesViewModelSettingsTest$model.uiState.value.busy</ID>
+    <ID>OneDotPerExpression:SpacesViewModelSettingsTest.kt:SpacesViewModelSettingsTest$model.uiState.value.environments</ID>
+    <ID>OneDotPerExpression:SpacesViewModelSettingsTest.kt:SpacesViewModelSettingsTest$model.uiState.value.failure</ID>
+    <ID>OneDotPerExpression:SpacesViewModelSettingsTest.kt:SpacesViewModelSettingsTest$model.uiState.value.failure.orEmpty().contains("envs/nowhere")</ID>
+    <ID>OneDotPerExpression:SpacesViewModelSettingsTest.kt:SpacesViewModelSettingsTest$model.uiState.value.failure.orEmpty().contains("space-404")</ID>
+    <ID>OneDotPerExpression:SpacesViewModelSettingsTest.kt:SpacesViewModelSettingsTest$model.uiState.value.failure.toString()</ID>
+    <ID>OneDotPerExpression:SpacesViewModelSettingsTest.kt:SpacesViewModelSettingsTest$model.uiState.value.kernelChoices</ID>
+    <ID>OneDotPerExpression:SpacesViewModelSettingsTest.kt:SpacesViewModelSettingsTest$model.uiState.value.spaces.last().settings.idleShutdownMinutes</ID>
+    <ID>OneDotPerExpression:SpacesViewModelSettingsTest.kt:SpacesViewModelSettingsTest$repository.spaces().last().settings</ID>
+    <ID>OneDotPerExpression:SpacesViewModelSettingsTest.kt:SpacesViewModelSettingsTest$repository.spaces().last().settings.idleShutdownMinutes</ID>
+    <ID>OneDotPerExpression:SpacesViewModelTest.kt:SpacesViewModelTest$gated.release.complete(Unit)</ID>
+    <ID>OneDotPerExpression:SpacesViewModelTest.kt:SpacesViewModelTest$model.uiState.value.busy</ID>
+    <ID>OneDotPerExpression:SpacesViewModelTest.kt:SpacesViewModelTest$model.uiState.value.failure</ID>
+    <ID>OneDotPerExpression:SpacesViewModelTest.kt:SpacesViewModelTest$model.uiState.value.progress</ID>
+    <ID>OneDotPerExpression:SpacesViewModelTest.kt:SpacesViewModelTest$model.uiState.value.spaces.last().let { it.id to it.name }</ID>
+    <ID>OneDotPerExpression:SpacesViewModelTest.kt:SpacesViewModelTest$model.uiState.value.spaces.last().name</ID>
+    <ID>OneDotPerExpression:SpacesViewModelTest.kt:SpacesViewModelTest$reporting.release.complete(Unit)</ID>
+    <ID>OneDotPerExpression:TerminalPaneViewModelFixture.kt:viewModel.emulator.screen.rows</ID>
+    <ID>OneDotPerExpression:TerminalPaneViewModelFontSizeTest.kt:TerminalPaneViewModelFontSizeTest$settings.observeSettings().first().fontSizeSp</ID>
+    <ID>OneDotPerExpression:TerminalPaneViewModelFontSizeTest.kt:TerminalPaneViewModelFontSizeTest$viewModel.uiState.value.fontSizeSp</ID>
+    <ID>OneDotPerExpression:TerminalPaneViewModelInputTest.kt:TerminalPaneViewModelInputTest$viewModel.uiState.value.latches.ctrl</ID>
+    <ID>OneDotPerExpression:TerminalPaneViewModelResizeTest.kt:TerminalPaneViewModelResizeTest$gateway.resized.size</ID>
+    <ID>OneDotPerExpression:TerminalPaneViewModelResizeTest.kt:TerminalPaneViewModelResizeTest$viewModel.emulator.screen.columns</ID>
+    <ID>OneDotPerExpression:TerminalPaneViewModelResizeTest.kt:TerminalPaneViewModelResizeTest$viewModel.emulator.screen.rows</ID>
+    <ID>OneDotPerExpression:TerminalPaneViewModelResizeTest.kt:TerminalPaneViewModelResizeTest$viewModel.uiState.value.redraw</ID>
+    <ID>OneDotPerExpression:TerminalPaneViewModelScrollbackTest.kt:TerminalPaneViewModelScrollbackTest$viewModel.uiState.value.redraw</ID>
+    <ID>OneDotPerExpression:TerminalPaneViewModelTest.kt:TerminalPaneViewModelTest$attachOn(viewModel).also { advanceUntilIdle() }.cancel()</ID>
+    <ID>OneDotPerExpression:TerminalPaneViewModelTest.kt:TerminalPaneViewModelTest$viewModel.emulator.screen.colors.at(CellStyle.COLOR_INDEX_BACKGROUND)</ID>
+    <ID>OneDotPerExpression:TerminalPaneViewModelTest.kt:TerminalPaneViewModelTest$viewModel.uiState.value.endedReason</ID>
+    <ID>OneDotPerExpression:TerminalPaneViewModelTest.kt:TerminalPaneViewModelTest$viewModel.uiState.value.ready</ID>
     <ID>RedundantSuspendModifier:FileEditorFollowTest.kt:FileEditorFollowTest$suspend</ID>
     <ID>RedundantSuspendModifier:FileEditorReloadTest.kt:FileEditorReloadTest$suspend</ID>
     <ID>RedundantSuspendModifier:FileEditorSaveConflictTest.kt:FileEditorSaveConflictTest$suspend</ID>
@@ -2692,18 +2793,18 @@
     <ID>SuspendFunWithFlowReturnType:ConsoleViewModelTest.kt:AlwaysRaisingKernelGateway$suspend</ID>
     <ID>SuspendFunWithFlowReturnType:ConsoleViewModelTest.kt:AskingTwiceKernelGateway$suspend</ID>
     <ID>SuspendFunWithFlowReturnType:ConsoleViewModelTest.kt:ProgressBarKernelGateway$suspend</ID>
-    <ID>SuspendFunWithFlowReturnType:EditorTestFixtures.kt:AskingUntilAnsweredKernelGateway$suspend</ID>
-    <ID>SuspendFunWithFlowReturnType:EditorTestFixtures.kt:RecordingKernelGateway$suspend</ID>
-    <ID>SuspendFunWithFlowReturnType:EditorTestFixtures.kt:StaleSessionKernelGateway$suspend</ID>
-    <ID>SuspendFunWithFlowReturnType:EditorTestFixtures.kt:UnreachableKernelGateway$suspend</ID>
+    <ID>SuspendFunWithFlowReturnType:KernelGatewayDoubles.kt:AskingUntilAnsweredKernelGateway$suspend</ID>
+    <ID>SuspendFunWithFlowReturnType:KernelGatewayDoubles.kt:RecordingKernelGateway$suspend</ID>
+    <ID>SuspendFunWithFlowReturnType:KernelGatewayDoubles.kt:StaleSessionKernelGateway$suspend</ID>
+    <ID>SuspendFunWithFlowReturnType:KernelGatewayDoubles.kt:UnreachableKernelGateway$suspend</ID>
     <ID>SuspendFunWithFlowReturnType:NotebookExecutionAdoptionTest.kt:NotebookExecutionAdoptionTest.StreamingUntilInterruptedKernelGateway$suspend</ID>
     <ID>SuspendFunWithFlowReturnType:PipExplanationRunEndTest.kt:PipExplanationRunEndTest.PipMissKernelGateway$suspend</ID>
     <ID>SuspendFunWithFlowReturnType:SlowToConnectKernelGateway.kt:SlowToConnectKernelGateway$suspend</ID>
     <ID>UnusedPrivateProperty:ScriptedLanguageServer.kt:ScriptedLanguageServer$private val server = thread(isDaemon = true, name = "scripted-lsp") { serve() }</ID>
-    <ID>UseCheckOrError:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$throw IllegalStateException("proot refused 'base'")</ID>
-    <ID>UseCheckOrError:CatalogInstallsViewModelTest.kt:FailingInstallScripts$throw IllegalStateException("no install script for '${entry.id}'")</ID>
     <ID>UseCheckOrError:DocumentOpenersTest.kt:DocumentOpenersTest.RefusingSpaceServers$throw IllegalStateException("'$spaceId' did not start")</ID>
     <ID>UseCheckOrError:DocumentOpenersTest.kt:DocumentOpenersTest.RefusingTerminalGateway$throw IllegalStateException("server refused the mint")</ID>
     <ID>UseCheckOrError:LicencesViewModelTest.kt:MissingAssetLicenceDocuments$throw IllegalStateException("licence asset 'licences/NOTICE' is not in the APK")</ID>
+    <ID>UseCheckOrError:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$throw IllegalStateException("proot refused 'base'")</ID>
+    <ID>UseCheckOrError:CatalogInstallsFixture.kt:FailingInstallScripts$throw IllegalStateException("no install script for '${entry.id}'")</ID>
   </CurrentIssues>
 </SmellBaseline>

@@ -166,7 +166,7 @@ class SidePaneNavigationTest {
    *
    * A box still holding *"cat"* proves the whole of the claim: a rebuilt `WorkspaceSearchViewModel`
    * starts at `SearchQuery("")`, so surviving text is a surviving instance. The results half is
-   * `SearchSidePanelTest.whatWasFoundSurvivesThePanelLeavingComposition`, where the panel is hosted
+   * `SearchResultTreeTest.whatWasFoundSurvivesThePanelLeavingComposition`, where the panel is hosted
    * on its own and has a window to be laid out in.
    */
   @Test

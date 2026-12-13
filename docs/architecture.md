@@ -2845,10 +2845,10 @@ row already answered, which draws no choices at all.
 The repair moves the name out of the command's `Row` onto a line beneath it, where its width is the
 pane's and not what the command left. Measured: `- Always allow` drew on **14 lines** at a 360 dp
 panel under the long command and draws on **1**
-(`ChatSidePanelTest.aChosenOptionIsNamedOnOneLineUnderALongCommand`); on the tablet it reads on one
+(`ChatToolCallsTest.aChosenOptionIsNamedOnOneLineUnderALongCommand`); on the tablet it reads on one
 line beneath the command, in the side panel and in a `.chat` tab. The choices' own rows were already
 right and a test now says so at both widths
-(`ChatSidePanelTest.aWaitingCallsOptionsStayOnOneLineAtThePanelsWidth`, `…InATab`).
+(`ChatToolCallsTest.aWaitingCallsOptionsStayOnOneLineAtThePanelsWidth`, `…InATab`).
 
 **The hung turn was a second defect, and it is fixed.** The three later prompts are messages, not
 queue pills: `QuestionQueue.due` held a question only while `agentWriting`, and an agent writes

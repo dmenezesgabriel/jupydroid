@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The vendored agent-harness skills are the ones the pin names, byte for byte.
 
-`.claude/skills/` holds 28 skills copied from `dmenezesgabriel/agent-harness` at the commit recorded in
+`.claude/skills/` holds 31 skills copied from `dmenezesgabriel/agent-harness` at the commit recorded in
 `.claude/agent-harness-skills.sha256` (ADR-0149). A skill is prose an agent obeys, so a changed byte is a
 changed instruction: the manifest carries the sha256 of every vendored file, the way `uv.lock` and the
 Gradle lockfiles do for code (ADR-0123, ADR-0130), and this gate fails on a file that differs, one that is
