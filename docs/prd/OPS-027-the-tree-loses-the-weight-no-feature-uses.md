@@ -171,7 +171,7 @@ is written; a file split is a move, proven by the suite that already covers it.
 - [x] T3 — the six editor/notebook test files over the limit split (`EditorViewModelTest`,
   `NotebookDebuggerTest`, `CellHeadingsTest`, `EditorTestFixtures`, `CellOperationTest`,
   `NotebookBackStackTest`). Commit `refactor(test)`.
-- [ ] T4 — the seven shell/explorer/spaces test files split (`ExplorerScreenTest`,
+- [x] T4 — the seven shell/explorer/spaces test files split (`ExplorerScreenTest`,
   `ChatSidePanelTest`, `SearchSidePanelTest`, `MainAreaTabStripTest`, `SpacesHomeScreenTest`,
   `WorkspaceSearchViewModelTest`, `ExplorerViewModelTest`). Commit `refactor(test)`.
 - [ ] T5 — the seven `data/space` and spaces-viewmodel test files split (`SpaceServerTest`,
