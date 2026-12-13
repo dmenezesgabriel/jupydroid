@@ -69,16 +69,16 @@
     <ID>NoAbbreviatedNames:ScriptedLanguageServer.kt:ScriptedLanguageServer$msg</ID>
     <ID>NoAbbreviatedNames:SpaceDirsTest.kt:SpaceDirsTest$clearRuntime_isANoOpWhereNothingWasProvisionedYet</ID>
     <ID>NoAbbreviatedNames:SpaceHomeBackupScopeTest.kt:SpaceHomeBackupScopeTest$aDirectoryNamedVenvWithoutPyvenvCfgIsBackedUp</ID>
-    <ID>NoAbbreviatedNames:SpaceRuntimeTest.kt:SpaceRuntimeTest$environment_placesHomeAndTmpInsideTheRoot</ID>
-    <ID>NoAbbreviatedNames:SpaceRuntimeTest.kt:SpaceRuntimeTest$execProcessBuilder_execsTheProgramDirectlyUnderProot</ID>
-    <ID>NoAbbreviatedNames:SpaceRuntimeTest.kt:SpaceRuntimeTest$execProcessBuilder_givesTheChildTheSpacesRuntimeDirectory</ID>
     <ID>NoAbbreviatedNames:StdioLanguageServerRenameTest.kt:StdioLanguageServerRenameTest$params</ID>
     <ID>NoAbbreviatedNames:StdioLanguageServerTest.kt:StdioLanguageServerTest$init</ID>
     <ID>NoAbbreviatedNames:StdioLanguageServerTest.kt:StdioLanguageServerTest$params</ID>
     <ID>NoAbbreviatedNames:StdioLanguageServerTest.kt:StdioLanguageServerTest$stopAll_whenNeverStarted_isANoOp</ID>
     <ID>NoAbbreviatedNames:TarZstdExtractorTest.kt:TarZstdExtractorTest.&lt;no name provided&gt;$len</ID>
     <ID>NoAbbreviatedNames:TarZstdExtractorTest.kt:TarZstdExtractorTest.ReadToTheEndSource.&lt;no name provided&gt;$len</ID>
-    <ID>NoAbbreviatedNames:TerminalPaneViewModelTest.kt:TerminalPaneViewModelTest$resizeIsANoOpWhenTheGridSizeIsUnchanged</ID>
+    <ID>NoAbbreviatedNames:SpaceRuntimeCommandTest.kt:SpaceRuntimeCommandTest$execProcessBuilder_execsTheProgramDirectlyUnderProot</ID>
+    <ID>NoAbbreviatedNames:SpaceRuntimeEnvironmentTest.kt:SpaceRuntimeEnvironmentTest$environment_placesHomeAndTmpInsideTheRoot</ID>
+    <ID>NoAbbreviatedNames:SpaceRuntimeTest.kt:SpaceRuntimeTest$execProcessBuilder_givesTheChildTheSpacesRuntimeDirectory</ID>
+    <ID>NoAbbreviatedNames:TerminalPaneViewModelResizeTest.kt:TerminalPaneViewModelResizeTest$resizeIsANoOpWhenTheGridSizeIsUnchanged</ID>
     <ID>OneDotPerExpression:ActiveCellRunsTest.kt:ActiveCellRunsTest$ActiveCellRuns().inFlight.value</ID>
     <ID>OneDotPerExpression:ActiveCellRunsTest.kt:ActiveCellRunsTest$raised.exceptionOrNull()?.message</ID>
     <ID>OneDotPerExpression:ActiveCellRunsTest.kt:ActiveCellRunsTest$runs.inFlight.value</ID>
@@ -148,33 +148,6 @@
     <ID>OneDotPerExpression:BaseSpaceKernelSpecsTest.kt:BaseSpaceKernelSpecsTest$models.specs.single().displayName</ID>
     <ID>OneDotPerExpression:BaseSpaceTerminalGatewayTest.kt:BaseSpaceTerminalGatewayTest$events.filterIsInstance&lt;TerminalEvent.Ended&gt;().single()</ID>
     <ID>OneDotPerExpression:BaseSpaceTerminalGatewayTest.kt:BaseSpaceTerminalGatewayTest$gateway.attach(TerminalSession("1")).toList()</ID>
-    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CHAT_HARNESS_CATALOG.first { it.id == "opencode" }.probeScript()</ID>
-    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$failed.excerpt.contains("npm ERR! Log files were not written")</ID>
-    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$failed.message.contains("opencode")</ID>
-    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$failed.message.contains("space-404")</ID>
-    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$it.entry.id</ID>
-    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$model.row("claude-agent-acp").script</ID>
-    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$model.row("opencode").install</ID>
-    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$model.row("opencode").probe</ID>
-    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$model.row("opencode").script</ID>
-    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$model.row("sh").probe</ID>
-    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$model.row("sh").script</ID>
-    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$model.row(catalogHarness.id).probe</ID>
-    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$model.row(catalogHarness.id).script</ID>
-    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$model.row(shellEntry.id).probe</ID>
-    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$model.uiState.value.rows.forEach { row -&gt; assertTrue(row.probe is CatalogProbeState.Probing) assertEquals(CatalogInstallState.Idle, row.install) }</ID>
-    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$model.uiState.value.rows.map { it.entry }</ID>
-    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$refused.message.contains("proot refused 'base'")</ID>
-    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$shell.runs.any { it.script == shown }</ID>
-    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$shell.runs.count { it.script == installScript }</ID>
-    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$shell.runs.drop(CHAT_HARNESS_CATALOG.size)</ID>
-    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$shell.runs.isEmpty()</ID>
-    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$shell.runs.none { it.script == "refetched-opencode" }</ID>
-    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$shell.runs.single { it.script == catalogHarness.probeScript() }</ID>
-    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$shell.runs.single { it.script == installScript }</ID>
-    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$shell.runs.single { it.script == shellEntry.probeScript() }</ID>
-    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$shell.runs.size</ID>
-    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$uiState.value.rows.first { it.entry.id == id }</ID>
     <ID>OneDotPerExpression:CatchingRefusalTest.kt:CatchingRefusalTest$held.exceptionOrNull()?.message</ID>
     <ID>OneDotPerExpression:CellActionItemsTest.kt:CellActionItemsTest$cellActionItems(Cell("c1", kind, "x = 1"), canPaste = false, selecting = false) .map { it.first } .filter { it.startsWith("Change to") &amp;&amp; it != CHANGE_TO_HEADING }</ID>
     <ID>OneDotPerExpression:CellActionItemsTest.kt:CellActionItemsTest$items.single { it.first == CHANGE_TO_HEADING }.second</ID>
@@ -1722,38 +1695,6 @@
     <ID>OneDotPerExpression:OkHttpKernelLifecycleSetPathTest.kt:OkHttpKernelLifecycleSetPathTest$serverRule.server.port</ID>
     <ID>OneDotPerExpression:OkHttpKernelLifecycleSetPathTest.kt:OkHttpKernelLifecycleSetPathTest$serverRule.server.takeRequest(TIMEOUT_SECONDS, TimeUnit.SECONDS)</ID>
     <ID>OneDotPerExpression:OkHttpKernelLifecycleSetPathTest.kt:OkHttpKernelLifecycleSetPathTest$serverRule.server.url("/").toString()</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$failure.exceptionOrNull()?.message</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$failure.exceptionOrNull()?.message.orEmpty()</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$failure.exceptionOrNull()?.message?.contains("500")</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$lifecycle().start("Analysis.ipynb").kernelName</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$request.body?.utf8()</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$server.url("/").toString()</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$serverRule.server.enqueue( MockResponse( code = 200, body = """{"id":"session-1","kernel":{"id":"kernel-abc","name":"python3"}}""", ), )</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$serverRule.server.enqueue( MockResponse( code = 200, body = """{"id":"session-1","kernel":{"id":"kernel-new","name":"pypy3"}}""", ), )</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$serverRule.server.enqueue( MockResponse( code = 201, body = """{"id":"session-1","path":"Analysis.ipynb","kernel":{"id":"kernel-abc","name":"python3"}}""", ), )</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$serverRule.server.enqueue( MockResponse(code = 501, body = """{"message":"The 'gone' kernel could not be started"}"""), )</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$serverRule.server.enqueue(MockResponse(code = 200, body = "[$KERNEL_SESSION_JSON]"))</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$serverRule.server.enqueue(MockResponse(code = 200, body = "[]"))</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$serverRule.server.enqueue(MockResponse(code = 200, body = "{\"id\":\"kernel-abc\",\"name\":\"python3\"}"))</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$serverRule.server.enqueue(MockResponse(code = 200, body = "{}"))</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$serverRule.server.enqueue(MockResponse(code = 200, body = KERNELSPECS_JSON))</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$serverRule.server.enqueue(MockResponse(code = 200, body = idLess))</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$serverRule.server.enqueue(MockResponse(code = 200, body = kernelLess))</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$serverRule.server.enqueue(MockResponse(code = 201, body = """{"id":"session-1","kernel":null}"""))</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$serverRule.server.enqueue(MockResponse(code = 201, body = """{"kernel":{"id":"kernel-abc"}}"""))</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$serverRule.server.enqueue(MockResponse(code = 201, body = KERNEL_SESSION))</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$serverRule.server.enqueue(MockResponse(code = 201, body = session))</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$serverRule.server.enqueue(MockResponse(code = 204))</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$serverRule.server.enqueue(MockResponse(code = 404, body = """{"message":"Session not found"}"""))</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$serverRule.server.enqueue(MockResponse(code = 404, body = "Session not found"))</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$serverRule.server.enqueue(MockResponse(code = 404, body = "no such kernel"))</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$serverRule.server.enqueue(MockResponse(code = 410, body = "Kernel deleted before session"))</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$serverRule.server.enqueue(MockResponse(code = 500, body = "boom"))</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$serverRule.server.takeRequest(TIMEOUT_SECONDS, TimeUnit.SECONDS)</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$sessions.single().kernelId</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$sessions.single().kernelName</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$sessions.single().serverSessionId</ID>
-    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$takeRequest().body?.utf8()</ID>
     <ID>OneDotPerExpression:OkHttpKernelSocketOpenerTest.kt:OkHttpKernelSocketOpenerTest$ended.reason.contains("404")</ID>
     <ID>OneDotPerExpression:OkHttpKernelSocketOpenerTest.kt:OkHttpKernelSocketOpenerTest$server.url("/").toString()</ID>
     <ID>OneDotPerExpression:OkHttpKernelSocketOpenerTest.kt:OkHttpKernelSocketOpenerTest$serverRule.server.apply { enqueue( MockResponse.Builder().headersDelay(upgradeDelaySeconds, TimeUnit.SECONDS).webSocketUpgrade( object : WebSocketListener() { override fun onMessage(webSocket: WebSocket, text: String) { webSocket.send("echo:$text") } // A real server completes the close handshake; without this the client waits for // a close frame that never comes and onClosed never fires. override fun onClosing(webSocket: WebSocket, code: Int, reason: String) { webSocket.close(code, reason) } }, ).build(), ) }</ID>
@@ -1967,17 +1908,6 @@
     <ID>OneDotPerExpression:RealKernelGatewayStdinTest.kt:RealKernelGatewayStdinTest$opener.sent.single { """"msg_type":"input_reply"""" in it }</ID>
     <ID>OneDotPerExpression:RealKernelGatewayStdinTest.kt:RealKernelGatewayStdinTest$reply["channel"]!!.jsonPrimitive.content</ID>
     <ID>OneDotPerExpression:RealKernelGatewayStdinTest.kt:RealKernelGatewayStdinTest$reply["content"]!!.jsonObject["value"]!!.jsonPrimitive.content</ID>
-    <ID>OneDotPerExpression:RealKernelGatewayTest.kt:RealKernelGatewayTest$cell.toList().last()</ID>
-    <ID>OneDotPerExpression:RealKernelGatewayTest.kt:RealKernelGatewayTest$events.filterIsInstance&lt;KernelEvent.Output&gt;().isNotEmpty()</ID>
-    <ID>OneDotPerExpression:RealKernelGatewayTest.kt:RealKernelGatewayTest$events.filterIsInstance&lt;KernelEvent.Output&gt;().map { it.output }</ID>
-    <ID>OneDotPerExpression:RealKernelGatewayTest.kt:RealKernelGatewayTest$failure.exceptionOrNull()?.message?.contains("connection reset")</ID>
-    <ID>OneDotPerExpression:RealKernelGatewayTest.kt:RealKernelGatewayTest$gateway.execute(changed, "cell-2", "3 + 3").toList()</ID>
-    <ID>OneDotPerExpression:RealKernelGatewayTest.kt:RealKernelGatewayTest$gateway.execute(gateway.connect(SPACE, "Analysis.ipynb"), "cell-1", "2 + 2").toList()</ID>
-    <ID>OneDotPerExpression:RealKernelGatewayTest.kt:RealKernelGatewayTest$gateway.execute(session, "cell-$it", "2 + 2").toList()</ID>
-    <ID>OneDotPerExpression:RealKernelGatewayTest.kt:RealKernelGatewayTest$gateway.execute(session, "cell-1", "2 + 2").toList()</ID>
-    <ID>OneDotPerExpression:RealKernelGatewayTest.kt:RealKernelGatewayTest$gateway.execute(session, "cell-2", "2 + 2").toList()</ID>
-    <ID>OneDotPerExpression:RealKernelGatewayTest.kt:RealKernelGatewayTest$opener.sent.single { """"msg_type":"history_request"""" in it }</ID>
-    <ID>OneDotPerExpression:RealKernelGatewayTest.kt:RealKernelGatewayTest$result.matches.map { it.insert }</ID>
     <ID>OneDotPerExpression:RealTerminalGatewayContractTest.kt:FakeTerminalLifecycle$(++created).toString().also { terminals += it }</ID>
     <ID>OneDotPerExpression:RealTerminalGatewayTest.kt:RealTerminalGatewayTest$events.filterIsInstance&lt;TerminalEvent.Ended&gt;().single()</ID>
     <ID>OneDotPerExpression:RealTerminalGatewayTest.kt:RealTerminalGatewayTest$failure?.message?.contains("404")</ID>
@@ -2384,30 +2314,6 @@
     <ID>OneDotPerExpression:SpaceRepositoryContract.kt:SpaceRepositoryContract$seen.dropLast(1).forEach { (fraction, ids) -&gt; assertFalse("${created.id} was listed at fraction $fraction: $ids", created.id in ids) }</ID>
     <ID>OneDotPerExpression:SpaceRepositoryContract.kt:SpaceRepositoryContract$seen.last().second</ID>
     <ID>OneDotPerExpression:SpaceRepositoryContract.kt:SpaceRepositoryContract$spaces.single().name</ID>
-    <ID>OneDotPerExpression:SpaceRuntimeTest.kt:SpaceRuntimeTest$File(this, library).apply { parentFile!!.mkdirs() }.writeText("ELF")</ID>
-    <ID>OneDotPerExpression:SpaceRuntimeTest.kt:SpaceRuntimeTest$SpaceRuntime(empty, nativeDir).environment().containsKey("LD_PRELOAD")</ID>
-    <ID>OneDotPerExpression:SpaceRuntimeTest.kt:SpaceRuntimeTest$SpaceRuntime(installed, nativeDir).environment().getValue("LD_PRELOAD")</ID>
-    <ID>OneDotPerExpression:SpaceRuntimeTest.kt:SpaceRuntimeTest$SpaceRuntime(spaceWithHandler(), nativeDir).environment().getValue("LD_PRELOAD")</ID>
-    <ID>OneDotPerExpression:SpaceRuntimeTest.kt:SpaceRuntimeTest$builder.command().contains(SPACE_INTERPRETER)</ID>
-    <ID>OneDotPerExpression:SpaceRuntimeTest.kt:SpaceRuntimeTest$builder.command().takeLast(2)</ID>
-    <ID>OneDotPerExpression:SpaceRuntimeTest.kt:SpaceRuntimeTest$env.keys.any { it in setOf("PYTHONHOME", "LD_LIBRARY_PATH", "JUPYDROID_SPACE_ROOT") }</ID>
-    <ID>OneDotPerExpression:SpaceRuntimeTest.kt:SpaceRuntimeTest$env.values.none { "/data/" in it || tempFolder.root.path in it }</ID>
-    <ID>OneDotPerExpression:SpaceRuntimeTest.kt:SpaceRuntimeTest$resolvConf.parentFile?.mkdirs()</ID>
-    <ID>OneDotPerExpression:SpaceRuntimeTest.kt:SpaceRuntimeTest$runtime.environment().containsKey("JUPYDROID_NAMESERVERS")</ID>
-    <ID>OneDotPerExpression:SpaceRuntimeTest.kt:SpaceRuntimeTest$runtime.environment().containsKey("PIP_USER")</ID>
-    <ID>OneDotPerExpression:SpaceRuntimeTest.kt:SpaceRuntimeTest$runtime.execProcessBuilder(listOf(SPACE_PYLSP)).environment()</ID>
-    <ID>OneDotPerExpression:SpaceRuntimeTest.kt:SpaceRuntimeTest$runtime.processBuilder(listOf("-c", "pass")).environment()</ID>
-    <ID>OneDotPerExpression:SpaceRuntimeTest.kt:SpaceRuntimeTest$runtime.processBuilder(listOf("-c", "pass")).environment().keys</ID>
-    <ID>OneDotPerExpression:SpaceRuntimeTest.kt:SpaceRuntimeTest$runtime.terminalShell.id</ID>
-    <ID>OneDotPerExpression:SpaceRuntimeTest.kt:SpaceRuntimeTest$tempFolder.newFile("outside.conf").apply { writeText("nameserver 192.0.2.9\n") }</ID>
-    <ID>OneDotPerExpression:SpaceRuntimeTest.kt:SpaceRuntimeTest$tempFolder.newFolder().apply { File(this, library).apply { parentFile!!.mkdirs() }.writeText("ELF") }</ID>
-    <ID>OneDotPerExpression:SpaceRuntimeTest.kt:SpaceRuntimeTest$tempFolder.root.path</ID>
-    <ID>OneDotPerExpression:SpaceRuntimeTest.kt:SpaceRuntimeTest$userSpaceRuntime.execProcessBuilder(listOf(SPACE_SHELL, "-c", "pass")).environment()</ID>
-    <ID>OneDotPerExpression:SpaceRuntimeTest.kt:SpaceRuntimeTest$userSpaceRuntime.processBuilder(listOf("-c", "pass")).environment()</ID>
-    <ID>OneDotPerExpression:SpaceServerTest.kt:SpaceServerTest$claim.await()?.kernelId</ID>
-    <ID>OneDotPerExpression:SpaceServerTest.kt:SpaceServerTest$recordingLog.failures.isNotEmpty()</ID>
-    <ID>OneDotPerExpression:SpaceServerTest.kt:SpaceServerTest$server.claimSpareKernel()?.kernelId</ID>
-    <ID>OneDotPerExpression:SpaceServerTest.kt:SpaceServerTest$server.connection().generation</ID>
     <ID>OneDotPerExpression:SpaceServersContract.kt:SpaceServersContract$servers().running.value</ID>
     <ID>OneDotPerExpression:SpaceServersContract.kt:SpaceServersContract$servers.running.value</ID>
     <ID>OneDotPerExpression:SpaceShellContract.kt:SpaceShellContract$events.dropLast(1).all { it is SpaceShellEvent.Output }</ID>
@@ -2424,25 +2330,6 @@
     <ID>OneDotPerExpression:SpaceVariableRowTest.kt:SpaceVariableRowTest$rows.toVariables().toList()</ID>
     <ID>OneDotPerExpression:SpacesViewModelDefaultKernelNoteTest.kt:SpacesViewModelDefaultKernelNoteTest$model.uiState.value.defaultKernelNotes</ID>
     <ID>OneDotPerExpression:SpacesViewModelDefaultKernelNoteTest.kt:SpacesViewModelDefaultKernelNoteTest$model.uiState.value.defaultKernelNotes.keys</ID>
-    <ID>OneDotPerExpression:SpacesViewModelTest.kt:DeleteWitnessSpaceRepository$servers.running.value</ID>
-    <ID>OneDotPerExpression:SpacesViewModelTest.kt:ReadCountingKernelSpecs$fake.specs(space).also { reads++ }</ID>
-    <ID>OneDotPerExpression:SpacesViewModelTest.kt:SpacesViewModelTest$gated.release.complete(Unit)</ID>
-    <ID>OneDotPerExpression:SpacesViewModelTest.kt:SpacesViewModelTest$model.uiState.value.busy</ID>
-    <ID>OneDotPerExpression:SpacesViewModelTest.kt:SpacesViewModelTest$model.uiState.value.environments</ID>
-    <ID>OneDotPerExpression:SpacesViewModelTest.kt:SpacesViewModelTest$model.uiState.value.failure</ID>
-    <ID>OneDotPerExpression:SpacesViewModelTest.kt:SpacesViewModelTest$model.uiState.value.failure.orEmpty().contains("envs/nowhere")</ID>
-    <ID>OneDotPerExpression:SpacesViewModelTest.kt:SpacesViewModelTest$model.uiState.value.failure.orEmpty().contains("space-404")</ID>
-    <ID>OneDotPerExpression:SpacesViewModelTest.kt:SpacesViewModelTest$model.uiState.value.failure.toString()</ID>
-    <ID>OneDotPerExpression:SpacesViewModelTest.kt:SpacesViewModelTest$model.uiState.value.kernelChoices</ID>
-    <ID>OneDotPerExpression:SpacesViewModelTest.kt:SpacesViewModelTest$model.uiState.value.progress</ID>
-    <ID>OneDotPerExpression:SpacesViewModelTest.kt:SpacesViewModelTest$model.uiState.value.running</ID>
-    <ID>OneDotPerExpression:SpacesViewModelTest.kt:SpacesViewModelTest$model.uiState.value.spaces.last().let { it.id to it.name }</ID>
-    <ID>OneDotPerExpression:SpacesViewModelTest.kt:SpacesViewModelTest$model.uiState.value.spaces.last().name</ID>
-    <ID>OneDotPerExpression:SpacesViewModelTest.kt:SpacesViewModelTest$model.uiState.value.spaces.last().settings.idleShutdownMinutes</ID>
-    <ID>OneDotPerExpression:SpacesViewModelTest.kt:SpacesViewModelTest$model.uiState.value.spaces.map { it.id }</ID>
-    <ID>OneDotPerExpression:SpacesViewModelTest.kt:SpacesViewModelTest$reporting.release.complete(Unit)</ID>
-    <ID>OneDotPerExpression:SpacesViewModelTest.kt:SpacesViewModelTest$repository.spaces().last().settings</ID>
-    <ID>OneDotPerExpression:SpacesViewModelTest.kt:SpacesViewModelTest$repository.spaces().last().settings.idleShutdownMinutes</ID>
     <ID>OneDotPerExpression:SpacingTest.kt:SpacingTest$it.value.toInt()</ID>
     <ID>OneDotPerExpression:SpacingTest.kt:SpacingTest$it.value.toInt().toFloat()</ID>
     <ID>OneDotPerExpression:SpareBindingKernelLifecycleTest.kt:SpareBindingKernelLifecycleTest.OneSpareKernel$spare?.takeIf(accepts)?.also { spare = null }</ID>
@@ -2608,17 +2495,6 @@
     <ID>OneDotPerExpression:TerminalPaneViewModelScrollbackTest.kt:TerminalPaneViewModelScrollbackTest$viewModel.selector.selectedText()</ID>
     <ID>OneDotPerExpression:TerminalPaneViewModelScrollbackTest.kt:TerminalPaneViewModelScrollbackTest$viewModel.uiState.value.redraw</ID>
     <ID>OneDotPerExpression:TerminalPaneViewModelScrollbackTest.kt:TerminalPaneViewModelScrollbackTest$viewModel.uiState.value.topRow</ID>
-    <ID>OneDotPerExpression:TerminalPaneViewModelTest.kt:TerminalPaneViewModelTest$attachOn(viewModel).also { advanceUntilIdle() }.cancel()</ID>
-    <ID>OneDotPerExpression:TerminalPaneViewModelTest.kt:TerminalPaneViewModelTest$gateway.resized.size</ID>
-    <ID>OneDotPerExpression:TerminalPaneViewModelTest.kt:TerminalPaneViewModelTest$settings.observeSettings().first().fontSizeSp</ID>
-    <ID>OneDotPerExpression:TerminalPaneViewModelTest.kt:TerminalPaneViewModelTest$viewModel.emulator.screen.colors.at(CellStyle.COLOR_INDEX_BACKGROUND)</ID>
-    <ID>OneDotPerExpression:TerminalPaneViewModelTest.kt:TerminalPaneViewModelTest$viewModel.emulator.screen.columns</ID>
-    <ID>OneDotPerExpression:TerminalPaneViewModelTest.kt:TerminalPaneViewModelTest$viewModel.emulator.screen.rows</ID>
-    <ID>OneDotPerExpression:TerminalPaneViewModelTest.kt:TerminalPaneViewModelTest$viewModel.uiState.value.endedReason</ID>
-    <ID>OneDotPerExpression:TerminalPaneViewModelTest.kt:TerminalPaneViewModelTest$viewModel.uiState.value.fontSizeSp</ID>
-    <ID>OneDotPerExpression:TerminalPaneViewModelTest.kt:TerminalPaneViewModelTest$viewModel.uiState.value.latches.ctrl</ID>
-    <ID>OneDotPerExpression:TerminalPaneViewModelTest.kt:TerminalPaneViewModelTest$viewModel.uiState.value.ready</ID>
-    <ID>OneDotPerExpression:TerminalPaneViewModelTest.kt:TerminalPaneViewModelTest$viewModel.uiState.value.redraw</ID>
     <ID>OneDotPerExpression:TerminalRowTest.kt:TerminalRowTest$failure?.message?.contains("80")</ID>
     <ID>OneDotPerExpression:TerminalRowTest.kt:TerminalRowTest$row.styles.at(0)</ID>
     <ID>OneDotPerExpression:TerminalRowTest.kt:TerminalRowTest$row.styles.at(1)</ID>
@@ -2733,6 +2609,181 @@
     <ID>OneDotPerExpression:WorkspaceTextReadContract.kt:WorkspaceTextReadContract$runCatching { repository.readText("plot.png") }.exceptionOrNull()?.message.orEmpty()</ID>
     <ID>OneDotPerExpression:WorkspaceTextSaveContract.kt:WorkspaceTextSaveContract$repository.readStampedText(NOTES).stamp</ID>
     <ID>OneDotPerExpression:WorkspaceTextSaveContract.kt:WorkspaceTextSaveContract$repository.readStampedText(NOTES).text</ID>
+    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$shell.runs.single { it.script == catalogHarness.probeScript() }</ID>
+    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$shell.runs.single { it.script == shellEntry.probeScript() }</ID>
+    <ID>OneDotPerExpression:CatalogInstallsFixture.kt:CHAT_HARNESS_CATALOG.first { it.id == "opencode" }.probeScript()</ID>
+    <ID>OneDotPerExpression:CatalogInstallsFixture.kt:CatalogInstallsFixture$it.entry.id</ID>
+    <ID>OneDotPerExpression:CatalogInstallsFixture.kt:CatalogInstallsFixture$uiState.value.rows.first { it.entry.id == id }</ID>
+    <ID>OneDotPerExpression:CatalogInstallsScriptTest.kt:CatalogInstallsScriptTest$failed.message.contains("opencode")</ID>
+    <ID>OneDotPerExpression:CatalogInstallsScriptTest.kt:CatalogInstallsScriptTest$model.row("claude-agent-acp").script</ID>
+    <ID>OneDotPerExpression:CatalogInstallsScriptTest.kt:CatalogInstallsScriptTest$model.row("opencode").probe</ID>
+    <ID>OneDotPerExpression:CatalogInstallsScriptTest.kt:CatalogInstallsScriptTest$model.row("opencode").script</ID>
+    <ID>OneDotPerExpression:CatalogInstallsScriptTest.kt:CatalogInstallsScriptTest$model.row("sh").probe</ID>
+    <ID>OneDotPerExpression:CatalogInstallsScriptTest.kt:CatalogInstallsScriptTest$model.row("sh").script</ID>
+    <ID>OneDotPerExpression:CatalogInstallsScriptTest.kt:CatalogInstallsScriptTest$model.row(catalogHarness.id).script</ID>
+    <ID>OneDotPerExpression:CatalogInstallsScriptTest.kt:CatalogInstallsScriptTest$model.row(shellEntry.id).probe</ID>
+    <ID>OneDotPerExpression:CatalogInstallsScriptTest.kt:CatalogInstallsScriptTest$model.uiState.value.rows.map { it.entry }</ID>
+    <ID>OneDotPerExpression:CatalogInstallsScriptTest.kt:CatalogInstallsScriptTest$shell.runs.any { it.script == shown }</ID>
+    <ID>OneDotPerExpression:CatalogInstallsScriptTest.kt:CatalogInstallsScriptTest$shell.runs.none { it.script == "refetched-opencode" }</ID>
+    <ID>OneDotPerExpression:CatalogInstallsScriptTest.kt:CatalogInstallsScriptTest$shell.runs.size</ID>
+    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$failed.excerpt.contains("npm ERR! Log files were not written")</ID>
+    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$failed.message.contains("space-404")</ID>
+    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$model.row("opencode").install</ID>
+    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$model.row("opencode").probe</ID>
+    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$model.row(catalogHarness.id).probe</ID>
+    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$model.uiState.value.rows.forEach { row -&gt; assertTrue(row.probe is CatalogProbeState.Probing) assertEquals(CatalogInstallState.Idle, row.install) }</ID>
+    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$model.uiState.value.rows.map { it.entry }</ID>
+    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$refused.message.contains("proot refused 'base'")</ID>
+    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$shell.runs.count { it.script == installScript }</ID>
+    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$shell.runs.drop(CHAT_HARNESS_CATALOG.size)</ID>
+    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$shell.runs.isEmpty()</ID>
+    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$shell.runs.single { it.script == installScript }</ID>
+    <ID>OneDotPerExpression:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$shell.runs.size</ID>
+    <ID>OneDotPerExpression:JupyterServerLauncherStopTest.kt:JupyterServerLauncherStopTest$serverRule.server.takeRequest(TIMEOUT_SECONDS, TimeUnit.SECONDS)</ID>
+    <ID>OneDotPerExpression:JupyterSpaceServersExitTest.kt:JupyterSpaceServersExitTest$servers.running.value</ID>
+    <ID>OneDotPerExpression:JupyterSpaceServersTest.kt:JupyterSpaceServersTest$servers.running.value</ID>
+    <ID>OneDotPerExpression:KernelGreetingRecoveryTest.kt:KernelGreetingRecoveryTest$gateway.execute(session, "cell-1", "2 + 2").toList()</ID>
+    <ID>OneDotPerExpression:KernelInfoHandshakeTest.kt:KernelInfoHandshakeTest$gateway.execute(session, "cell-1", "2 + 2").toList()</ID>
+    <ID>OneDotPerExpression:KernelRequestWaitsForTheSocketTest.kt:KernelRequestWaitsForTheSocketTest$gateway.execute(session, "cell-1", "2 + 2").toList()</ID>
+    <ID>OneDotPerExpression:OkHttpBareKernelStartTest.kt:OkHttpBareKernelStartTest$failure.exceptionOrNull()?.message</ID>
+    <ID>OneDotPerExpression:OkHttpBareKernelStartTest.kt:OkHttpBareKernelStartTest$failure.exceptionOrNull()?.message.orEmpty()</ID>
+    <ID>OneDotPerExpression:OkHttpBareKernelStartTest.kt:OkHttpBareKernelStartTest$request.body?.utf8()</ID>
+    <ID>OneDotPerExpression:OkHttpBareKernelStartTest.kt:OkHttpBareKernelStartTest$server.url("/").toString()</ID>
+    <ID>OneDotPerExpression:OkHttpBareKernelStartTest.kt:OkHttpBareKernelStartTest$serverRule.server.enqueue(MockResponse(code = 500, body = "boom"))</ID>
+    <ID>OneDotPerExpression:OkHttpBareKernelStartTest.kt:OkHttpBareKernelStartTest$serverRule.server.takeRequest(TIMEOUT_SECONDS, TimeUnit.SECONDS)</ID>
+    <ID>OneDotPerExpression:OkHttpKernelChoiceTest.kt:OkHttpKernelChoiceTest$failure.exceptionOrNull()?.message</ID>
+    <ID>OneDotPerExpression:OkHttpKernelChoiceTest.kt:OkHttpKernelChoiceTest$failure.exceptionOrNull()?.message.orEmpty()</ID>
+    <ID>OneDotPerExpression:OkHttpKernelChoiceTest.kt:OkHttpKernelChoiceTest$lifecycle().start("Analysis.ipynb").kernelName</ID>
+    <ID>OneDotPerExpression:OkHttpKernelChoiceTest.kt:OkHttpKernelChoiceTest$request.body?.utf8()</ID>
+    <ID>OneDotPerExpression:OkHttpKernelChoiceTest.kt:OkHttpKernelChoiceTest$serverRule.server.enqueue( MockResponse( code = 200, body = """{"id":"session-1","kernel":{"id":"kernel-abc","name":"python3"}}""", ), )</ID>
+    <ID>OneDotPerExpression:OkHttpKernelChoiceTest.kt:OkHttpKernelChoiceTest$serverRule.server.enqueue( MockResponse( code = 200, body = """{"id":"session-1","kernel":{"id":"kernel-new","name":"pypy3"}}""", ), )</ID>
+    <ID>OneDotPerExpression:OkHttpKernelChoiceTest.kt:OkHttpKernelChoiceTest$serverRule.server.enqueue( MockResponse(code = 501, body = """{"message":"The 'gone' kernel could not be started"}"""), )</ID>
+    <ID>OneDotPerExpression:OkHttpKernelChoiceTest.kt:OkHttpKernelChoiceTest$serverRule.server.enqueue(MockResponse(code = 200, body = KERNELSPECS_JSON))</ID>
+    <ID>OneDotPerExpression:OkHttpKernelChoiceTest.kt:OkHttpKernelChoiceTest$serverRule.server.enqueue(MockResponse(code = 201, body = KERNEL_SESSION))</ID>
+    <ID>OneDotPerExpression:OkHttpKernelChoiceTest.kt:OkHttpKernelChoiceTest$serverRule.server.enqueue(MockResponse(code = 404, body = "Session not found"))</ID>
+    <ID>OneDotPerExpression:OkHttpKernelChoiceTest.kt:OkHttpKernelChoiceTest$takeRequest().body?.utf8()</ID>
+    <ID>OneDotPerExpression:OkHttpKernelFixture.kt:OkHttpKernelFixture$server.url("/").toString()</ID>
+    <ID>OneDotPerExpression:OkHttpKernelFixture.kt:OkHttpKernelFixture$serverRule.server.takeRequest(TIMEOUT_SECONDS, TimeUnit.SECONDS)</ID>
+    <ID>OneDotPerExpression:OkHttpKernelLifecycleSetPathTest.kt:OkHttpKernelLifecycleSetPathTest$failure.exceptionOrNull()?.message</ID>
+    <ID>OneDotPerExpression:OkHttpKernelLifecycleSetPathTest.kt:OkHttpKernelLifecycleSetPathTest$failure.exceptionOrNull()?.message.orEmpty()</ID>
+    <ID>OneDotPerExpression:OkHttpKernelLifecycleSetPathTest.kt:OkHttpKernelLifecycleSetPathTest$request.body?.utf8()</ID>
+    <ID>OneDotPerExpression:OkHttpKernelLifecycleSetPathTest.kt:OkHttpKernelLifecycleSetPathTest$server.url("/").toString()</ID>
+    <ID>OneDotPerExpression:OkHttpKernelLifecycleSetPathTest.kt:OkHttpKernelLifecycleSetPathTest$serverRule.server.enqueue(MockResponse(code = 404, body = "Session not found"))</ID>
+    <ID>OneDotPerExpression:OkHttpKernelLifecycleSetPathTest.kt:OkHttpKernelLifecycleSetPathTest$serverRule.server.takeRequest(TIMEOUT_SECONDS, TimeUnit.SECONDS)</ID>
+    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$failure.exceptionOrNull()?.message</ID>
+    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$failure.exceptionOrNull()?.message?.contains("500")</ID>
+    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$serverRule.server.enqueue( MockResponse( code = 201, body = """{"id":"session-1","path":"Analysis.ipynb","kernel":{"id":"kernel-abc","name":"python3"}}""", ), )</ID>
+    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$serverRule.server.enqueue(MockResponse(code = 201, body = """{"id":"session-1","kernel":null}"""))</ID>
+    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$serverRule.server.enqueue(MockResponse(code = 201, body = """{"kernel":{"id":"kernel-abc"}}"""))</ID>
+    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$serverRule.server.enqueue(MockResponse(code = 201, body = KERNEL_SESSION))</ID>
+    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$serverRule.server.enqueue(MockResponse(code = 201, body = session))</ID>
+    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$serverRule.server.enqueue(MockResponse(code = 500, body = "boom"))</ID>
+    <ID>OneDotPerExpression:OkHttpKernelLifecycleTest.kt:OkHttpKernelLifecycleTest$takeRequest().body?.utf8()</ID>
+    <ID>OneDotPerExpression:OkHttpKernelSessionTest.kt:OkHttpKernelSessionTest$failure.exceptionOrNull()?.message</ID>
+    <ID>OneDotPerExpression:OkHttpKernelSessionTest.kt:OkHttpKernelSessionTest$failure.exceptionOrNull()?.message.orEmpty()</ID>
+    <ID>OneDotPerExpression:OkHttpKernelSessionTest.kt:OkHttpKernelSessionTest$failure.exceptionOrNull()?.message?.contains("500")</ID>
+    <ID>OneDotPerExpression:OkHttpKernelSessionTest.kt:OkHttpKernelSessionTest$serverRule.server.enqueue(MockResponse(code = 200, body = "[$KERNEL_SESSION_JSON]"))</ID>
+    <ID>OneDotPerExpression:OkHttpKernelSessionTest.kt:OkHttpKernelSessionTest$serverRule.server.enqueue(MockResponse(code = 200, body = "[]"))</ID>
+    <ID>OneDotPerExpression:OkHttpKernelSessionTest.kt:OkHttpKernelSessionTest$serverRule.server.enqueue(MockResponse(code = 200, body = "{\"id\":\"kernel-abc\",\"name\":\"python3\"}"))</ID>
+    <ID>OneDotPerExpression:OkHttpKernelSessionTest.kt:OkHttpKernelSessionTest$serverRule.server.enqueue(MockResponse(code = 200, body = "{}"))</ID>
+    <ID>OneDotPerExpression:OkHttpKernelSessionTest.kt:OkHttpKernelSessionTest$serverRule.server.enqueue(MockResponse(code = 200, body = idLess))</ID>
+    <ID>OneDotPerExpression:OkHttpKernelSessionTest.kt:OkHttpKernelSessionTest$serverRule.server.enqueue(MockResponse(code = 200, body = kernelLess))</ID>
+    <ID>OneDotPerExpression:OkHttpKernelSessionTest.kt:OkHttpKernelSessionTest$serverRule.server.enqueue(MockResponse(code = 204))</ID>
+    <ID>OneDotPerExpression:OkHttpKernelSessionTest.kt:OkHttpKernelSessionTest$serverRule.server.enqueue(MockResponse(code = 404, body = """{"message":"Session not found"}"""))</ID>
+    <ID>OneDotPerExpression:OkHttpKernelSessionTest.kt:OkHttpKernelSessionTest$serverRule.server.enqueue(MockResponse(code = 404, body = "no such kernel"))</ID>
+    <ID>OneDotPerExpression:OkHttpKernelSessionTest.kt:OkHttpKernelSessionTest$serverRule.server.enqueue(MockResponse(code = 410, body = "Kernel deleted before session"))</ID>
+    <ID>OneDotPerExpression:OkHttpKernelSessionTest.kt:OkHttpKernelSessionTest$serverRule.server.enqueue(MockResponse(code = 500, body = "boom"))</ID>
+    <ID>OneDotPerExpression:OkHttpKernelSessionTest.kt:OkHttpKernelSessionTest$sessions.single().kernelId</ID>
+    <ID>OneDotPerExpression:OkHttpKernelSessionTest.kt:OkHttpKernelSessionTest$sessions.single().kernelName</ID>
+    <ID>OneDotPerExpression:OkHttpKernelSessionTest.kt:OkHttpKernelSessionTest$sessions.single().serverSessionId</ID>
+    <ID>OneDotPerExpression:OkHttpKernelSocketOpenerTest.kt:OkHttpKernelSocketOpenerTest$server.url("/").toString()</ID>
+    <ID>OneDotPerExpression:OkHttpNotebookExporterTest.kt:OkHttpNotebookExporterTest$failure.exceptionOrNull()?.message</ID>
+    <ID>OneDotPerExpression:OkHttpNotebookExporterTest.kt:OkHttpNotebookExporterTest$server.url("/").toString()</ID>
+    <ID>OneDotPerExpression:OkHttpNotebookExporterTest.kt:OkHttpNotebookExporterTest$serverRule.server.takeRequest(TIMEOUT_SECONDS, TimeUnit.SECONDS)</ID>
+    <ID>OneDotPerExpression:OkHttpTerminalLifecycleTest.kt:OkHttpTerminalLifecycleTest$server.url("/").toString()</ID>
+    <ID>OneDotPerExpression:OkHttpTerminalLifecycleTest.kt:OkHttpTerminalLifecycleTest$serverRule.server.enqueue(MockResponse(code = 200, body = "[]"))</ID>
+    <ID>OneDotPerExpression:OkHttpTerminalLifecycleTest.kt:OkHttpTerminalLifecycleTest$serverRule.server.enqueue(MockResponse(code = 200, body = "{}"))</ID>
+    <ID>OneDotPerExpression:OkHttpTerminalLifecycleTest.kt:OkHttpTerminalLifecycleTest$serverRule.server.enqueue(MockResponse(code = 204))</ID>
+    <ID>OneDotPerExpression:OkHttpTerminalLifecycleTest.kt:OkHttpTerminalLifecycleTest$serverRule.server.enqueue(MockResponse(code = 500, body = "boom"))</ID>
+    <ID>OneDotPerExpression:OkHttpTerminalLifecycleTest.kt:OkHttpTerminalLifecycleTest$serverRule.server.takeRequest(TIMEOUT_SECONDS, TimeUnit.SECONDS)</ID>
+    <ID>OneDotPerExpression:OkHttpTerminalLifecycleTest.kt:OkHttpTerminalLifecycleTest$takeRequest().body?.utf8()</ID>
+    <ID>OneDotPerExpression:OkHttpTerminalSocketOpenerTest.kt:OkHttpTerminalSocketOpenerTest$server.url("/").toString()</ID>
+    <ID>OneDotPerExpression:RealKernelGatewayCompletionTest.kt:RealKernelGatewayCompletionTest$gateway.execute(session, "cell-1", "2 + 2").toList()</ID>
+    <ID>OneDotPerExpression:RealKernelGatewayCompletionTest.kt:RealKernelGatewayCompletionTest$result.matches.map { it.insert }</ID>
+    <ID>OneDotPerExpression:RealKernelGatewayHistoryTest.kt:RealKernelGatewayHistoryTest$opener.sent.single { """"msg_type":"history_request"""" in it }</ID>
+    <ID>OneDotPerExpression:RealKernelGatewayObservabilityTest.kt:RealKernelGatewayObservabilityTest$gateway.execute(session, "cell-1", "2 + 2").toList()</ID>
+    <ID>OneDotPerExpression:RealKernelGatewaySessionTest.kt:RealKernelGatewaySessionTest$gateway.execute(changed, "cell-2", "3 + 3").toList()</ID>
+    <ID>OneDotPerExpression:RealKernelGatewaySessionTest.kt:RealKernelGatewaySessionTest$gateway.execute(session, "cell-1", "2 + 2").toList()</ID>
+    <ID>OneDotPerExpression:RealKernelGatewayTest.kt:RealKernelGatewayTest$cell.toList().last()</ID>
+    <ID>OneDotPerExpression:RealKernelGatewayTest.kt:RealKernelGatewayTest$events.filterIsInstance&lt;KernelEvent.Output&gt;().isNotEmpty()</ID>
+    <ID>OneDotPerExpression:RealKernelGatewayTest.kt:RealKernelGatewayTest$events.filterIsInstance&lt;KernelEvent.Output&gt;().map { it.output }</ID>
+    <ID>OneDotPerExpression:RealKernelGatewayTest.kt:RealKernelGatewayTest$failure.exceptionOrNull()?.message</ID>
+    <ID>OneDotPerExpression:RealKernelGatewayTest.kt:RealKernelGatewayTest$failure.exceptionOrNull()?.message?.contains("connection reset")</ID>
+    <ID>OneDotPerExpression:RealKernelGatewayTest.kt:RealKernelGatewayTest$gateway.execute(gateway.connect(SPACE, "Analysis.ipynb"), "cell-1", "2 + 2").toList()</ID>
+    <ID>OneDotPerExpression:RealKernelGatewayTest.kt:RealKernelGatewayTest$gateway.execute(session, "cell-$it", "2 + 2").toList()</ID>
+    <ID>OneDotPerExpression:RealKernelGatewayTest.kt:RealKernelGatewayTest$gateway.execute(session, "cell-1", "2 + 2").toList()</ID>
+    <ID>OneDotPerExpression:RealKernelGatewayTest.kt:RealKernelGatewayTest$gateway.execute(session, "cell-2", "2 + 2").toList()</ID>
+    <ID>OneDotPerExpression:SpaceRuntimeCommandTest.kt:SpaceRuntimeCommandTest$builder.command().contains(SPACE_INTERPRETER)</ID>
+    <ID>OneDotPerExpression:SpaceRuntimeCommandTest.kt:SpaceRuntimeCommandTest$builder.command().takeLast(2)</ID>
+    <ID>OneDotPerExpression:SpaceRuntimeCommandTest.kt:SpaceRuntimeCommandTest$runtime.processBuilder(listOf("-c", "pass")).environment()</ID>
+    <ID>OneDotPerExpression:SpaceRuntimeEnvironmentTest.kt:SpaceRuntimeEnvironmentTest$env.keys.any { it in setOf("PYTHONHOME", "LD_LIBRARY_PATH", "JUPYDROID_SPACE_ROOT") }</ID>
+    <ID>OneDotPerExpression:SpaceRuntimeEnvironmentTest.kt:SpaceRuntimeEnvironmentTest$env.values.none { "/data/" in it || tempFolder.root.path in it }</ID>
+    <ID>OneDotPerExpression:SpaceRuntimeEnvironmentTest.kt:SpaceRuntimeEnvironmentTest$runtime.environment().containsKey("PIP_USER")</ID>
+    <ID>OneDotPerExpression:SpaceRuntimeEnvironmentTest.kt:SpaceRuntimeEnvironmentTest$runtime.terminalShell.id</ID>
+    <ID>OneDotPerExpression:SpaceRuntimeEnvironmentTest.kt:SpaceRuntimeEnvironmentTest$tempFolder.root.path</ID>
+    <ID>OneDotPerExpression:SpaceRuntimeFixture.kt:SpaceRuntimeFixture$File(this, library).apply { parentFile!!.mkdirs() }.writeText("ELF")</ID>
+    <ID>OneDotPerExpression:SpaceRuntimeFixture.kt:SpaceRuntimeFixture$tempFolder.newFolder().apply { File(this, library).apply { parentFile!!.mkdirs() }.writeText("ELF") }</ID>
+    <ID>OneDotPerExpression:SpaceRuntimePreloadTest.kt:SpaceRuntimePreloadTest$SpaceRuntime(empty, nativeDir).environment().containsKey("LD_PRELOAD")</ID>
+    <ID>OneDotPerExpression:SpaceRuntimePreloadTest.kt:SpaceRuntimePreloadTest$SpaceRuntime(installed, nativeDir).environment().getValue("LD_PRELOAD")</ID>
+    <ID>OneDotPerExpression:SpaceRuntimePreloadTest.kt:SpaceRuntimePreloadTest$SpaceRuntime(spaceWithHandler(), nativeDir).environment().getValue("LD_PRELOAD")</ID>
+    <ID>OneDotPerExpression:SpaceRuntimePreloadTest.kt:SpaceRuntimePreloadTest$resolvConf.parentFile?.mkdirs()</ID>
+    <ID>OneDotPerExpression:SpaceRuntimePreloadTest.kt:SpaceRuntimePreloadTest$runtime.environment().containsKey("JUPYDROID_NAMESERVERS")</ID>
+    <ID>OneDotPerExpression:SpaceRuntimePreloadTest.kt:SpaceRuntimePreloadTest$tempFolder.newFile("outside.conf").apply { writeText("nameserver 192.0.2.9\n") }</ID>
+    <ID>OneDotPerExpression:SpaceRuntimeTest.kt:SpaceRuntimeTest$runtime.execProcessBuilder(listOf(SPACE_PYLSP)).environment()</ID>
+    <ID>OneDotPerExpression:SpaceRuntimeTest.kt:SpaceRuntimeTest$runtime.processBuilder(listOf("-c", "pass")).environment()</ID>
+    <ID>OneDotPerExpression:SpaceRuntimeTest.kt:SpaceRuntimeTest$runtime.processBuilder(listOf("-c", "pass")).environment().keys</ID>
+    <ID>OneDotPerExpression:SpaceRuntimeTest.kt:SpaceRuntimeTest$userSpaceRuntime.execProcessBuilder(listOf(SPACE_SHELL, "-c", "pass")).environment()</ID>
+    <ID>OneDotPerExpression:SpaceRuntimeTest.kt:SpaceRuntimeTest$userSpaceRuntime.processBuilder(listOf("-c", "pass")).environment()</ID>
+    <ID>OneDotPerExpression:SpaceServerSpareKernelTest.kt:SpaceServerSpareKernelTest$claim.await()?.kernelId</ID>
+    <ID>OneDotPerExpression:SpaceServerSpareKernelTest.kt:SpaceServerSpareKernelTest$server.claimSpareKernel()?.kernelId</ID>
+    <ID>OneDotPerExpression:SpaceServerTest.kt:SpaceServerTest$recordingLog.failures.isNotEmpty()</ID>
+    <ID>OneDotPerExpression:SpaceServerTest.kt:SpaceServerTest$server.connection().generation</ID>
+    <ID>OneDotPerExpression:SpacesViewModelFixture.kt:DeleteWitnessSpaceRepository$servers.running.value</ID>
+    <ID>OneDotPerExpression:SpacesViewModelFixture.kt:ReadCountingKernelSpecs$fake.specs(space).also { reads++ }</ID>
+    <ID>OneDotPerExpression:SpacesViewModelFixture.kt:SpacesViewModelFixture$model.uiState.value.spaces.map { it.id }</ID>
+    <ID>OneDotPerExpression:SpacesViewModelRunStopTest.kt:SpacesViewModelRunStopTest$model.uiState.value.failure</ID>
+    <ID>OneDotPerExpression:SpacesViewModelRunStopTest.kt:SpacesViewModelRunStopTest$model.uiState.value.running</ID>
+    <ID>OneDotPerExpression:SpacesViewModelSettingsTest.kt:SpacesViewModelSettingsTest$gated.release.complete(Unit)</ID>
+    <ID>OneDotPerExpression:SpacesViewModelSettingsTest.kt:SpacesViewModelSettingsTest$model.uiState.value.busy</ID>
+    <ID>OneDotPerExpression:SpacesViewModelSettingsTest.kt:SpacesViewModelSettingsTest$model.uiState.value.environments</ID>
+    <ID>OneDotPerExpression:SpacesViewModelSettingsTest.kt:SpacesViewModelSettingsTest$model.uiState.value.failure</ID>
+    <ID>OneDotPerExpression:SpacesViewModelSettingsTest.kt:SpacesViewModelSettingsTest$model.uiState.value.failure.orEmpty().contains("envs/nowhere")</ID>
+    <ID>OneDotPerExpression:SpacesViewModelSettingsTest.kt:SpacesViewModelSettingsTest$model.uiState.value.failure.orEmpty().contains("space-404")</ID>
+    <ID>OneDotPerExpression:SpacesViewModelSettingsTest.kt:SpacesViewModelSettingsTest$model.uiState.value.failure.toString()</ID>
+    <ID>OneDotPerExpression:SpacesViewModelSettingsTest.kt:SpacesViewModelSettingsTest$model.uiState.value.kernelChoices</ID>
+    <ID>OneDotPerExpression:SpacesViewModelSettingsTest.kt:SpacesViewModelSettingsTest$model.uiState.value.spaces.last().settings.idleShutdownMinutes</ID>
+    <ID>OneDotPerExpression:SpacesViewModelSettingsTest.kt:SpacesViewModelSettingsTest$repository.spaces().last().settings</ID>
+    <ID>OneDotPerExpression:SpacesViewModelSettingsTest.kt:SpacesViewModelSettingsTest$repository.spaces().last().settings.idleShutdownMinutes</ID>
+    <ID>OneDotPerExpression:SpacesViewModelTest.kt:SpacesViewModelTest$gated.release.complete(Unit)</ID>
+    <ID>OneDotPerExpression:SpacesViewModelTest.kt:SpacesViewModelTest$model.uiState.value.busy</ID>
+    <ID>OneDotPerExpression:SpacesViewModelTest.kt:SpacesViewModelTest$model.uiState.value.failure</ID>
+    <ID>OneDotPerExpression:SpacesViewModelTest.kt:SpacesViewModelTest$model.uiState.value.progress</ID>
+    <ID>OneDotPerExpression:SpacesViewModelTest.kt:SpacesViewModelTest$model.uiState.value.spaces.last().let { it.id to it.name }</ID>
+    <ID>OneDotPerExpression:SpacesViewModelTest.kt:SpacesViewModelTest$model.uiState.value.spaces.last().name</ID>
+    <ID>OneDotPerExpression:SpacesViewModelTest.kt:SpacesViewModelTest$reporting.release.complete(Unit)</ID>
+    <ID>OneDotPerExpression:TerminalPaneViewModelFixture.kt:viewModel.emulator.screen.rows</ID>
+    <ID>OneDotPerExpression:TerminalPaneViewModelFontSizeTest.kt:TerminalPaneViewModelFontSizeTest$settings.observeSettings().first().fontSizeSp</ID>
+    <ID>OneDotPerExpression:TerminalPaneViewModelFontSizeTest.kt:TerminalPaneViewModelFontSizeTest$viewModel.uiState.value.fontSizeSp</ID>
+    <ID>OneDotPerExpression:TerminalPaneViewModelInputTest.kt:TerminalPaneViewModelInputTest$viewModel.uiState.value.latches.ctrl</ID>
+    <ID>OneDotPerExpression:TerminalPaneViewModelResizeTest.kt:TerminalPaneViewModelResizeTest$gateway.resized.size</ID>
+    <ID>OneDotPerExpression:TerminalPaneViewModelResizeTest.kt:TerminalPaneViewModelResizeTest$viewModel.emulator.screen.columns</ID>
+    <ID>OneDotPerExpression:TerminalPaneViewModelResizeTest.kt:TerminalPaneViewModelResizeTest$viewModel.emulator.screen.rows</ID>
+    <ID>OneDotPerExpression:TerminalPaneViewModelResizeTest.kt:TerminalPaneViewModelResizeTest$viewModel.uiState.value.redraw</ID>
+    <ID>OneDotPerExpression:TerminalPaneViewModelScrollbackTest.kt:TerminalPaneViewModelScrollbackTest$viewModel.uiState.value.redraw</ID>
+    <ID>OneDotPerExpression:TerminalPaneViewModelTest.kt:TerminalPaneViewModelTest$attachOn(viewModel).also { advanceUntilIdle() }.cancel()</ID>
+    <ID>OneDotPerExpression:TerminalPaneViewModelTest.kt:TerminalPaneViewModelTest$viewModel.emulator.screen.colors.at(CellStyle.COLOR_INDEX_BACKGROUND)</ID>
+    <ID>OneDotPerExpression:TerminalPaneViewModelTest.kt:TerminalPaneViewModelTest$viewModel.uiState.value.endedReason</ID>
+    <ID>OneDotPerExpression:TerminalPaneViewModelTest.kt:TerminalPaneViewModelTest$viewModel.uiState.value.ready</ID>
     <ID>RedundantSuspendModifier:FileEditorFollowTest.kt:FileEditorFollowTest$suspend</ID>
     <ID>RedundantSuspendModifier:FileEditorReloadTest.kt:FileEditorReloadTest$suspend</ID>
     <ID>RedundantSuspendModifier:FileEditorSaveConflictTest.kt:FileEditorSaveConflictTest$suspend</ID>
@@ -2750,10 +2801,10 @@
     <ID>SuspendFunWithFlowReturnType:PipExplanationRunEndTest.kt:PipExplanationRunEndTest.PipMissKernelGateway$suspend</ID>
     <ID>SuspendFunWithFlowReturnType:SlowToConnectKernelGateway.kt:SlowToConnectKernelGateway$suspend</ID>
     <ID>UnusedPrivateProperty:ScriptedLanguageServer.kt:ScriptedLanguageServer$private val server = thread(isDaemon = true, name = "scripted-lsp") { serve() }</ID>
-    <ID>UseCheckOrError:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$throw IllegalStateException("proot refused 'base'")</ID>
-    <ID>UseCheckOrError:CatalogInstallsViewModelTest.kt:FailingInstallScripts$throw IllegalStateException("no install script for '${entry.id}'")</ID>
     <ID>UseCheckOrError:DocumentOpenersTest.kt:DocumentOpenersTest.RefusingSpaceServers$throw IllegalStateException("'$spaceId' did not start")</ID>
     <ID>UseCheckOrError:DocumentOpenersTest.kt:DocumentOpenersTest.RefusingTerminalGateway$throw IllegalStateException("server refused the mint")</ID>
     <ID>UseCheckOrError:LicencesViewModelTest.kt:MissingAssetLicenceDocuments$throw IllegalStateException("licence asset 'licences/NOTICE' is not in the APK")</ID>
+    <ID>UseCheckOrError:CatalogInstallsViewModelTest.kt:CatalogInstallsViewModelTest$throw IllegalStateException("proot refused 'base'")</ID>
+    <ID>UseCheckOrError:CatalogInstallsFixture.kt:FailingInstallScripts$throw IllegalStateException("no install script for '${entry.id}'")</ID>
   </CurrentIssues>
 </SmellBaseline>

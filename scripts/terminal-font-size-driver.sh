@@ -2,7 +2,7 @@
 # Gate: the terminal's own font-size setting actually reflows the grid and redraws
 # the glyphs at the new scale against a real shell - not only the unit/instrumented proof that
 # the setting persists and the stepper clamps (`TerminalSettingsRepositoryContract`,
-# `TerminalPaneViewModelTest`, `TerminalActionsMenuTest`).
+# `TerminalPaneViewModelFontSizeTest`, `TerminalActionsMenuTest`).
 #
 # `vi`'s own full-screen `~` fill is the same oracle idea the resize driver already uses,
 # read differently again: `terminal_row_spacing_px` measures the pixel gap between consecutive
