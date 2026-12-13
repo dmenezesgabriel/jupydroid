@@ -7,7 +7,6 @@ import androidx.compose.material3.adaptive.navigation.BackNavigationBehavior
 import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
 import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -16,15 +15,10 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
-import com.jupydroid.app.di.AppContainer
-import com.jupydroid.app.di.EnteredSpacePorts
-import com.jupydroid.app.domain.model.MatchedLine
 import com.jupydroid.app.ui.console.ConsoleScreen
 import com.jupydroid.app.ui.console.ConsoleViewModel
 import com.jupydroid.app.ui.editor.EditorScreen
-import com.jupydroid.app.ui.editor.NotebookExecutions
 import com.jupydroid.app.ui.fileeditor.FileEditorScreen
-import com.jupydroid.app.ui.launcher.LaunchedDocument
 import com.jupydroid.app.ui.launcher.LauncherScreen
 import com.jupydroid.app.ui.launcher.LauncherViewModel
 import com.jupydroid.app.ui.settings.DiagnosticsViewModel
@@ -35,85 +29,8 @@ import com.jupydroid.app.ui.shell.WindowKeyRowHosted
 import com.jupydroid.app.ui.shell.anyOpenDocumentDirty
 import com.jupydroid.app.ui.shell.saveAllOpenDocuments
 import com.jupydroid.app.ui.spaces.SpacesHomeScreen
-import com.jupydroid.extension.api.SidePanelHost
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-
-/**
- * One destination's view of the composition root: the entered Space, its ports and the stack the
- * destinations are pushed on. A holder rather than a parameter list because a destination reads a
- * subset of the same three facts, and every name here is the one `MainNavigation` computed.
- */
-internal data class WorkspaceShell(
-  val backStack: MutableList<NavKey>,
-  val appContainer: AppContainer,
-  val spacePorts: EnteredSpacePorts,
-)
-
-/**
- * The tab strip's state and its one entrance: opened documents, where each lives now, the strip's
- * opening order, the live titles a shell reports, the Running panel's rows, and the slot every
- * document entry draws itself in.
- */
-internal data class DocumentStrip(
-  val openDocuments: OpenDocuments,
-  val openDocumentPaths: SnapshotStateMap<NavKey, String>,
-  val openDocument: (String) -> Unit,
-  val orderedTabs: List<NavKey>,
-  val liveTabTitles: SnapshotStateMap<NavKey, String>,
-  val runningTabs: List<RunningTab>,
-  val tabbedPane: @Composable (@Composable (saveTabAs: (NavKey) -> Unit) -> Unit) -> Unit,
-)
-
-/** The holders two entries share: what a document publishes, and what outlives its tab. */
-internal data class DocumentHandles(
-  val outline: OpenDocumentOutline,
-  val debugPanel: OpenDebugStack,
-  val notebookCells: OpenNotebookCells,
-  val retainedConsole: RetainedConsole,
-  val notebookExecutions: NotebookExecutions,
-  val contributionHost: SidePanelHost,
-)
-
-/**
- * The shell's chrome and the callbacks it reaches: which pane is showing, the width fact, the
- * browser's and the editor's pending requests, and the acts the bar and the pane can take.
- */
-internal data class WorkspaceChrome(
-  val twoPane: Boolean,
-  /**
-   * Which side panel is showing, **read where the pane composes**.
-   *
-   * A `ShownPanel?` value here was the panel chosen when `NavDisplay` built the Explorer entry:
-   * the display keeps an entry's content, so a pick in the rail moved the selection and left the
-   * pane drawing Files (`SidePaneNavigationTest.theRailSwapsTheFileBrowserForTheTableOfContents`).
-   * The lambda closes over the state - every call reads it - which is what puts the read inside
-   * the pane's own composition. `chrome.sidePanel()` at a call site that is not composed per pick
-   * must not be hoisted into a `val`.
-   */
-  val sidePanel: () -> ShownPanel?,
-  val onChoosePanel: (ShownPanel?) -> Unit,
-  val closeTab: (NavKey) -> Unit,
-  val leaveWorkspace: () -> Unit,
-  /**
-   * The row the browser marks - a lambda read where the pane composes, like [sidePanel]: a rename
-   * moves the path in `openDocumentPaths` without touching the back stack, and an entry's content
-   * is not rebuilt for that (`SidePaneNavigationTest.theRailSwapsTheFileBrowserForTheTableOfContents`).
-   */
-  val openDocumentPath: () -> String?,
-  val browseRequest: String?,
-  val onBrowseRequestHandled: () -> Unit,
-  val revealRequest: MatchedLine?,
-  val onRevealMatch: (MatchedLine) -> Unit,
-  val onRevealHandled: () -> Unit,
-  val browsedDirectory: String,
-  val onBrowsedDirectory: (String) -> Unit,
-  val openLauncher: () -> Unit,
-  val newTerminal: (String) -> Unit,
-  val openSettings: () -> Unit,
-  val goToFolder: (String) -> Unit,
-  val openLaunched: (LaunchedDocument) -> Unit,
-)
 
 /**
  * Every entry the strip draws, as the builder `NavDisplay` asks for - named rather than inline so

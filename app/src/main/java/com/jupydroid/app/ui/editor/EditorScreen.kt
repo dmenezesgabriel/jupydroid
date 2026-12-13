@@ -494,10 +494,3 @@ fun EditorScreen(
     )
   }
 }
-
-/**
- * Whether system Back reaches the close gate at all: the contextual handlers own it while any of
- * their states is up, and as the later-registered callbacks they answer first - so a `dirty`
- * flip while the find bar is held must not let this one overtake them.
- */
-private fun EditorUiState.backAsksToClose(): Boolean = dirty && mode != CellMode.EDIT && !selecting && search == null
