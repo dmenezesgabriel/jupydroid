@@ -356,6 +356,45 @@ class TarZstdExtractorTest {
   }
 
   /**
+   * A link whose target directory is made by a *later* entry. One writer makes the order the
+   * archive's own, so the bad interleaving - the link applied, its target still absent - is forced
+   * rather than scheduled; with four writers any of them may own the directory, and one did.
+   */
+  @Test
+  fun extract_landsAnEntryUnderALinkWhoseTargetIsMadeByALaterEntry() = runTest {
+    val archive = tarZst {
+      symlink(name = "usr/lib2", target = "../usr/lib")
+      file("usr/lib2/moved", "through the link")
+      directory("usr/lib")
+    }
+    val target = tempFolder.newFolder("rootfs")
+
+    TarZstdExtractor(writers = 1).extract({ archive.inputStream() }, target)
+
+    assertTrue("usr/lib2 must stay the archive's link", File(target, "usr/lib2").isSymlink())
+    assertEquals("through the link", File(target, "usr/lib/moved").readText())
+  }
+
+  /**
+   * A directory entry an earlier entry has already made, which is what any writer may leave behind
+   * for the directory's own writer. The count states how many entries the archive wrote, so it must
+   * not fall because the directory was already there.
+   */
+  @Test
+  fun extract_countsADirectoryAnEarlierEntryAlreadyMade() = runTest {
+    val archive = tarZst {
+      file("usr/bin/hello", "#!/bin/sh\n")
+      directory("usr/bin")
+    }
+    val target = tempFolder.newFolder("rootfs")
+
+    val count = TarZstdExtractor(writers = 1).extract({ archive.inputStream() }, target)
+
+    assertTrue(File(target, "usr/bin").isDirectory)
+    assertEquals("both entries were written", 2, count)
+  }
+
+  /**
    * The fraction reported is of the *compressed* stream consumed: it is the one denominator the
    * archive answers for free, so progress needs no second pass over it.
    */
