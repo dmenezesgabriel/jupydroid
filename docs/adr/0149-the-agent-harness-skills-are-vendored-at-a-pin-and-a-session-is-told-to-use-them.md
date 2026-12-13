@@ -1,14 +1,17 @@
 # ADR-0149 — The agent-harness skills are vendored at a pin and a session is told to use them
 
-Status: accepted
+Status: accepted; the pin, the skill count and the file total are amended 2026-12-12 to 31 skills and 77 files
+at `b400f25596ef`, which adds three skills over this same mechanism - the measurements below dated 2026-11-14 are
+what was measured at the old pin
 Date: 2026-11-14
 
 ## Context
 
-`dmenezesgabriel/agent-harness` is a kit of 28 skills in the Agent Skills format: `engineering-mode`,
-`tdd`, 20 `principle-*` skills and six `find-*` checks. A sibling repository installs it for Devin
-sessions, as a copy at commit `40b3474954c2` under `.agents/skills/`, so that the sessions its autopilot
-loop opens work to the same principles. The same loop runs here (ADR-0147), through `claude-agent-acp`.
+`dmenezesgabriel/agent-harness` is a kit of 31 skills in the Agent Skills format: `engineering-mode`,
+`tdd`, 20 `principle-*` skills, seven `find-*` checks and two session skills (`slice-session`,
+`init-doc-framework`). A sibling repository installs it for Devin sessions, as a copy at commit
+`40b3474954c2` under `.agents/skills/`, so that the sessions its autopilot loop opens work to the same
+principles. The same loop runs here (ADR-0147), through `claude-agent-acp`.
 
 Measured on 2026-11-14:
 
@@ -33,6 +36,18 @@ Measured on 2026-11-14:
   result on Python 3.12 and without `-I`, so it is the dependency and not the interpreter.
 - `tdd` says "prefer no new test over a bad one", where `AGENTS.md` rule 1 allows none.
 
+Measured on 2026-12-12:
+
+- `agent-harness@b400f25596efb90a1b76c6734d4e6310de32df99` is on `origin/master` and adds three skills -
+  `find-doc-drift`, `slice-session` and `init-doc-framework` - as 25 files under `scripts/`, `references/` and
+  `assets/templates/*.md.j2`, which takes the kit to 31 skills and 77 files. `git diff --stat 40b3474 b400f255
+  -- skills` lists only those three directories, so the 28 vendored skills are byte-unchanged and their
+  manifest rows keep their hashes.
+- The two new checks run on this tree with the interpreter alone, `-I` and no dependency:
+  `find_doc_drift.py . --rev HEAD --min-severity error --summary` exits 0 and prints no finding, and
+  `slice_orient.py .` resolves `docs/backlog.md`, `docs/adr`, `docs/prd` and `docs/architecture.md`, names
+  `OPS-027` as the next row and warns that it has no PRD file.
+
 ## Decision drivers
 
 - A skill is prose an agent obeys, so what is installed must be exactly what was reviewed, and provable.
@@ -47,14 +62,14 @@ Measured on 2026-11-14:
 | `npx skills@latest add` | one command | unpinned and unlocked: an installed skill changes under the repository (ADR-0123, ADR-0139) |
 | Install at user level, `~/.claude/skills/` | no files in the repository | a clone, CI and another machine's sessions do not have them |
 | A git submodule | the pin is the submodule commit | a second checkout step, and a skill directory that is not in the tree an agent reads |
-| **A copy at the pin under `.claude/skills/`, a sha256 manifest and a gate** | what the sibling does; byte-checkable | 52 files in the tree, and an update is a deliberate copy |
+| **A copy at the pin under `.claude/skills/`, a sha256 manifest and a gate** | what the sibling does; byte-checkable | 77 files in the tree, and an update is a deliberate copy |
 
 ## Decision
 
-**The 28 skills are copied from `agent-harness@40b3474954c2` into `.claude/skills/`, unedited, and every
+**The 31 skills are copied from `agent-harness@b400f25596ef` into `.claude/skills/`, unedited, and every
 session the loop opens is told to use them.**
 
-- `.claude/agent-harness-skills.sha256` records the pin and the sha256 of each of the 52 files;
+- `.claude/agent-harness-skills.sha256` records the pin and the sha256 of each of the 77 files;
   `scripts/check_agent_harness_skills.py` fails on a changed file, a missing one, and one added inside a
   vendored skill, and ignores a skill that is not in the manifest (`playwright-cli`). It runs as a commit hook.
 - An update is: clone upstream at the new commit, copy `skills/` over, regenerate the manifest from

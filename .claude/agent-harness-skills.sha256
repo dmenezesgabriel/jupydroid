@@ -1,5 +1,9 @@
-# pin: 40b3474954c20546b32c76e6c767b224e6515c8a
+# pin: b400f25596efb90a1b76c6734d4e6310de32df99
 2ef807db42529a547a21ed1db5b8b70cd30c4ab44e8188db96769df92651dd92  .claude/skills/engineering-mode/SKILL.md
+de1c706204383505f676a39619cf4963e08f7e28cdc88c5fb50f92a623536946  .claude/skills/find-doc-drift/SKILL.md
+68b5a4e50b6bf331c55c4e65550bbfa7803d56b58ea8e175abd014abdf752345  .claude/skills/find-doc-drift/scripts/find_doc_drift.py
+e418818ee8d314751c0b2382592090951920b17babeae93dcb26284f2af292ff  .claude/skills/find-doc-drift/scripts/setup.cfg
+6e9dcf7b839bf7b0fec79cb5d27d14fecb09e31d73ea76453b122add0d082320  .claude/skills/find-doc-drift/scripts/test_find_doc_drift.py
 d771000b4078f300c8e58b1b94b09396fe1da69d90d4512572ccc72bf1085ff6  .claude/skills/find-feature-envy/SKILL.md
 2becc3f89b64dece3b06c70ed887dea99ed5c3a577995a0d9e8f69753db45c3a  .claude/skills/find-feature-envy/scripts/find_feature_envy.py
 50cdd4c08969b90fa2d72d83d84e8dbadedf2a3fd1ffee58a64c98203136400f  .claude/skills/find-feature-envy/scripts/setup.cfg
@@ -30,6 +34,20 @@ f33ac329b209e115678c0ab68b82053ebe3f3bd765c9729091e938517e668a71  .claude/skills
 540ae20b53b64a467353294075e49551a783e8c41f02e215c039c7157c0a10d1  .claude/skills/find-train-wrecks/scripts/setup.cfg
 9ad255a2801be973e83a7fcf4c61650b98a6d2e35b9dde309cad7ec057765119  .claude/skills/find-train-wrecks/scripts/test_find_train_wrecks.py
 9899930de0f9fac5c295f5c9892e19a7fe506ae6e262c279779224ddb9900b69  .claude/skills/find-train-wrecks/scripts/test_find_train_wrecks_langs.py
+fe9440427a3c91e94db45d4b28f2500c3eb9a259315089773d6565208534ca54  .claude/skills/init-doc-framework/SKILL.md
+8ccfa7be2aa3b8529567918e094420373c501e7ffe1a6bb136ed5c4a2eaf5a46  .claude/skills/init-doc-framework/assets/templates/adr-0000-template.md.j2
+5c68c9135f5c7c10d5fe621d2be567009b1a7b29fa6fb956c0860dcbb0f5824c  .claude/skills/init-doc-framework/assets/templates/adr-0001-lifetime.md.j2
+1782f7a5c0968171b5c9e9430096d293d1a357b44929341897b5fdebc9e0e7ac  .claude/skills/init-doc-framework/assets/templates/architecture-building-blocks.md.j2
+5043689aa0b1ede9f81e484e7bfd321a4856de27254915d3ae744e1ab6f43c9f  .claude/skills/init-doc-framework/assets/templates/architecture-cross-cutting.md.j2
+0ca55ec70ad1e45fe2b4fb14568b10aae818d4d5ff2f1b9d27e8b6d5d2412d10  .claude/skills/init-doc-framework/assets/templates/architecture-runtime-views.md.j2
+a07811bdcc0672aec602950dc111da98e8d8d73bab7997bd74424b1ef55aa5b5  .claude/skills/init-doc-framework/assets/templates/architecture.md.j2
+b83ad092fd32c5d86292ca47a7b3ad8a703e5566aa848e8c903cdf4cd8daff17  .claude/skills/init-doc-framework/assets/templates/backlog.md.j2
+8a6651592e1d68bca569b98db10135f5084fa6a5558dc8e36118a0ed6a8bdd80  .claude/skills/init-doc-framework/assets/templates/feature-census.md.j2
+64176853b34fc3e65c8bfd416cced060a0926ba31bafe7daec15469269330efc  .claude/skills/init-doc-framework/assets/templates/gaps.md.j2
+65dc1fbb9ba214ad88595d8f06e7251cad0af5977f9c7bf1b3d7cde4be9609a5  .claude/skills/init-doc-framework/assets/templates/slice-prd-template.md.j2
+9d93fadf933a9425d5a50b50c61d4b602ef5681ada3ca3583aa231714abde60b  .claude/skills/init-doc-framework/scripts/init_doc_framework.py
+b33a114355d80d512f59467dfa7f8655a086acf3dc6d007cebbd5f7365d48be0  .claude/skills/init-doc-framework/scripts/setup.cfg
+184b4a5279c2bc17266988730ff6fd52fd6cbf35abc721f36054f05743126933  .claude/skills/init-doc-framework/scripts/test_init_doc_framework.py
 1b8a4d43ed3fec54f37b6b5c179d4d436772eae8046ec0a0502948f60f9f21c8  .claude/skills/principle-attack-the-premise/SKILL.md
 879963566ca6770d33c67194acc1ce4f41e017895e1befb92ca8151a223c23ad  .claude/skills/principle-avoid-complexity/SKILL.md
 0d7728e7aeba607529ec75a30bc4b22aece4362cb2210b450cdcd2e13bcf0cbf  .claude/skills/principle-dependency-inversion/SKILL.md
@@ -50,4 +68,11 @@ e4147ca70e852592efa84158d0c4cf901ae56b15532b1fb12050c35c4e5b3e17  .claude/skills
 80fa3c77a941850f29300fc803c58a625198199965494e8e32bcdd43cd420577  .claude/skills/principle-tell-dont-ask/SKILL.md
 d2d0366b7fa5a182ee47b2357d208698e4ccac2a2cad5ec5fc71b05850d9cdc7  .claude/skills/principle-test-behavior-not-implementation/SKILL.md
 2e5c5b025b4fd9c3d5e70df62258d4ce00b4349d9910fa0f7df088caea00bcf8  .claude/skills/principle-working-code-is-not-enough/SKILL.md
+aeeb28fa632aaedd1b847405a7efc35a1736d9781cbb73fd66e87a75b301f3d4  .claude/skills/slice-session/SKILL.md
+e85e5e20f80763d553bb6db109f64c53d093134a365baa1dfe86ff8588d54cca  .claude/skills/slice-session/references/arc42-outline.md
+a39d5f71ff53507ed34b72b56778607727853df29b67376b26c8133dc99c5b58  .claude/skills/slice-session/references/madr-template.md
+daa83eecc3ab692e4f28ac942bf86e68ef276820e1c41bb00e22073125c99b51  .claude/skills/slice-session/references/slice-prd-template.md
+db95b6f8194800c51ee3a31d5d4ab0120784650cf4e48267116c316fdad4378b  .claude/skills/slice-session/scripts/setup.cfg
+59d6b6e85b49cfe461829b904fb8672978d577677e4bf4a7193c36e42ef1db5a  .claude/skills/slice-session/scripts/slice_orient.py
+7099a133fb600255e6869ac2c93643117f3f255390a72f0300b77cff83d052e4  .claude/skills/slice-session/scripts/test_slice_orient.py
 1bc770cae4457d76c124c53526b37d74af4ff1d07544d7c8d0e804475daca84c  .claude/skills/tdd/SKILL.md
