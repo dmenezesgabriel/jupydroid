@@ -43,8 +43,11 @@ internal class TarFanOut(
 ) {
   private val queues = List(writers) { Channel<TarStep>(STEPS_PER_WRITER) }
 
+  /** The directories this extract makes, whichever writer makes one - what the entry count reads. */
+  private val made = CreatedDirectories()
+
   private val counts: List<Deferred<Int>> =
-    queues.map { queue -> scope.async(dispatcher) { TarEntryWriter(root).writeAll(queue) } }
+    queues.map { queue -> scope.async(dispatcher) { TarEntryWriter(root, made).writeAll(queue) } }
 
   /** The queue a large file's header, chunks and end all go to, while it is being written. */
   private var openFile: Channel<TarStep>? = null
@@ -100,7 +103,7 @@ internal class TarFanOut(
   suspend fun join(progress: TarProgress): Int {
     queues.forEach { it.close() }
     val written = counts.sumOf { it.await() }
-    val links = TarEntryWriter(root)
+    val links = TarEntryWriter(root, made)
     val linked = deferredLinks.count { links.writeOne(it) }
     progress.finish()
     return written + linked

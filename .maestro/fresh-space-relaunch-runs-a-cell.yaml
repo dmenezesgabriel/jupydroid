@@ -1,0 +1,52 @@
+appId: com.jupydroid.app
+---
+# Part 2 of the fresh-Space demo: the app was force-stopped after part 1's cell ran, and this
+# relaunch is the step that shows the tree survives. Starting the Space again costs a server start
+# and no extract, and the notebook opened again runs a cell the kernel computes - which is only
+# possible if the image, the gnu overlay and the workspace are all still on disk.
+#
+# Run by scripts/fresh-space-relaunch-driver.sh, which force-stops the app between the parts and
+# reads the tree's own modification times on both sides.
+#
+# TABLET ONLY (SM-X216B): the cell must be computed by a real kernel - on x86_64 the app falls
+# back to `FakeKernelGateway`, which echoes the cell's source back as its output.
+- launchApp
+- extendedWaitUntil:
+    visible: "Spaces"
+    timeout: 30000
+- takeScreenshot: 05-relaunched-home
+- tapOn: "Run Fresh Extract \\(space-1\\)"
+- extendedWaitUntil:
+    visible: "Stop Fresh Extract \\(space-1\\)"
+    timeout: 120000
+- takeScreenshot: 06-rerun-started
+- tapOn: "Open Fresh Extract \\(space-1\\)"
+- extendedWaitUntil:
+    visible: "Workspace"
+    timeout: 60000
+- tapOn: "Untitled.ipynb"
+# The saved notebook's gutter reads `[1]:` from part 1's run, not `[ ]:`, so the field itself is
+# what is waited for - and `focus-cell.yaml` names the same node.
+- extendedWaitUntil:
+    visible:
+      text: "Code cell"
+      index: 0
+    timeout: 60000
+- runFlow:
+    file: focus-cell.yaml
+    env:
+      CELL_INDEX: 0
+# The cell part 1 left holds the install and the imports; the relaunch clears it, so the value
+# below is the kernel's own answer and nothing the field already says.
+- eraseText: 300
+- inputText: 'print("RELAUNCHED", 6 * 7)'
+- hideKeyboard
+- tapOn:
+    text: "Run cell"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      text: "RELAUNCHED 42"
+      childOf: {text: "Cell output"}
+    timeout: 180000
+- takeScreenshot: 07-relaunched-cell

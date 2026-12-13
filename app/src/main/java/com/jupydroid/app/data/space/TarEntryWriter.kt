@@ -51,7 +51,9 @@ internal val TarArchiveEntry.isRegularFile: Boolean
  * val written = TarEntryWriter(targetDir.canonicalFile).writeAll(steps)
  * ```
  */
-internal class TarEntryWriter(root: File) {
+internal class TarEntryWriter(root: File, private val made: CreatedDirectories = CreatedDirectories()) {
+  private val root = root.canonicalFile
+
   /** The entry being written: from its header to its end, or within one [TarStep.Whole]. */
   private class OpenEntry(val header: TarArchiveEntry, val destination: File, val begun: Boolean) {
     val name: String = header.name
@@ -105,14 +107,33 @@ internal class TarEntryWriter(root: File) {
 
   private fun begin(header: TarArchiveEntry) {
     val destination = containment.destinationFor(header)
+    ensureParent(destination)
     val begun = when (kindOf(header)) {
-      EntryKind.DIRECTORY -> destination.mkdirs()
+      EntryKind.DIRECTORY -> madeDirectory(destination)
       EntryKind.SYMLINK -> destination.linkTo(containment.targetFor(header))
       EntryKind.HARDLINK -> destination.copyFrom(containment.sourceFor(header))
       EntryKind.FILE -> true.also { output = destination.openReplacing() }
       null -> false
     }
     current = OpenEntry(header, destination, begun)
+  }
+
+  /**
+   * Every directory on the entry's resolved path exists before it is written, whichever writer owns
+   * one: an archive states a link before the directory it points into, and four writers mean that
+   * directory may still be another writer's step.
+   */
+  private fun ensureParent(destination: File) {
+    // The root entry's own parent is the app's space directory, which is not inside the root.
+    if (destination == root) return
+    val parent = destination.parentFile ?: return
+    parent.ensureDirectoryInside(root, made)
+  }
+
+  /** A directory entry counts as written whether or not another entry made the directory first. */
+  private fun madeDirectory(destination: File): Boolean {
+    destination.ensureDirectoryInside(root, made)
+    return made.holds(destination)
   }
 
   /** The first kind whose test holds; a FIFO or a device node is none of them and is skipped. */
