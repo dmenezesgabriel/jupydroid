@@ -11,7 +11,7 @@ import com.jupydroid.app.domain.model.Cell
  * and a signature that long is a design fact rather than a formatting one. It holds **values only**,
  * and the header's four acts stay parameters of [CellHeader]: a holder rebuilt at each call site
  * that also carried lambdas would compare unequal every time and defeat the skipping this type
- * exists to keep. Being `@Immutable` over values, two calls built from one reading
+ * exists to keep (ADR-0239). Being `@Immutable` over values, two calls built from one reading
  * compare equal, so a cell that recomposes without changing this header's reading does not
  * recompose the header.
  *

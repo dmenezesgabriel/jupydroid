@@ -182,7 +182,7 @@ is written; a file split is a move, proven by the suite that already covers it.
   `scripts/check_file_line_length_test.py` red first (a file of 480 non-blank/501 physical lines
   fails; 500 physical passes), the `.sh` deleted, the hook entry and `AGENTS.md`'s tooling row
   updated, ruff and mypy covering the new file. Commit `chore(gate)`.
-- [ ] T7 — the parameter-list rule and its pilot: one cell-composable family restructured per the
+- [x] T7 — the parameter-list rule and its pilot: one cell-composable family restructured per the
   chosen shape, its recomposition cost measured on the tablet before and after (the launch/frame
   tools the repo already has), and the result written as an ADR. Commits `refactor(ui)` then
   `docs(adr)`.

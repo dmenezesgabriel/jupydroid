@@ -10,7 +10,8 @@ import com.jupydroid.app.domain.model.KernelInputRequest
  *
  * One value rather than five parameters on the rule [CellHeaderState] records: these travel
  * together, and **values only** - [CellOutputs]' two acts stay parameters, since a holder carrying
- * lambdas rebuilt at each call site would compare unequal and defeat the skipping.
+ * lambdas rebuilt at each call site would compare unequal and defeat the skipping
+ * (ADR-0239).
  */
 @Immutable
 internal data class CellOutputsState(
