@@ -6,7 +6,7 @@ appId: com.jupydroid.app
 #
 # Thesis was copied from base, so its default is `python3` like base's. What this flow can tell
 # apart is where the file lands and that it reads back with a `display_name`; which default is
-# asked for is `ExplorerViewModelTest.aNewNotebookRecordsTheEnteredSpacesDefaultKernel`'s.
+# asked for is `ExplorerCreateTest.aNewNotebookRecordsTheEnteredSpacesDefaultKernel`'s.
 - launchApp
 - extendedWaitUntil:
     visible: "Run Thesis \\(space-1\\)"

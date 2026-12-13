@@ -118,7 +118,7 @@ private fun FollowTheNewest(list: LazyListState, shown: List<ChatMessage>) {
     // Judged once the reader's drag ends and its fling settles, and at no other move. On SM-X216B the
     // keyboard coming up moved the list back an item with no one scrolling it, and judged then, the
     // panel stopped following and the answer streamed out of sight
-    // (ChatSidePanelTest.aMoveNoDragMadeDoesNotEndTheFollowing).
+    // (ChatFollowingTest.aMoveNoDragMadeDoesNotEndTheFollowing).
     val ended = list.dragEnds
     ended.collectLatest {
       // A frame first, so a fling the drag ends in has begun before its end is awaited.

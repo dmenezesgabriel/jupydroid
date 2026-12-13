@@ -62,7 +62,7 @@
     <ID>LongMethod:RenamedTabBeneathTest.kt:RenamedTabBeneathTest$private fun startApp</ID>
     <ID>LongMethod:RunningSidePanelFontScaleTest.kt:RunningSidePanelFontScaleTest$private fun showOnAPhoneAt2x</ID>
     <ID>LongMethod:SaveFailureBannerTest.kt:SaveFailureBannerTest$private fun startAppWithANotebookNothingCanWrite</ID>
-    <ID>LongMethod:SearchSidePanelTest.kt:SearchSidePanelTest$@Test fun whatWasFoundSurvivesThePanelLeavingComposition</ID>
+    <ID>LongMethod:SearchResultTreeTest.kt:SearchResultTreeTest$@Test fun whatWasFoundSurvivesThePanelLeavingComposition</ID>
     <ID>LongMethod:SettingsNavigationTest.kt:SettingsNavigationTest$private fun startApp</ID>
     <ID>LongMethod:ShellSidePaneTest.kt:ShellSidePaneTest$private fun startSidePane</ID>
     <ID>LongMethod:SiblingProotServiceDeviceTest.kt:SiblingProotServiceDeviceTest$@Test fun aRefusedSpawnAnswersInBand</ID>
@@ -105,7 +105,7 @@
     <ID>MaxLineLength:TerminalLinkTapTest.kt:TerminalLinkTapTest$/** `TermuxTerminalViewClient.onSingleTapUp` (termux-app `3df69d1d`): a tap while selecting only ends the selection. */</ID>
     <ID>MaxLineLength:TerminalNavigationTest.kt:TerminalNavigationTest$*</ID>
     <ID>MaxLineLength:TerminalSelectionTest.kt:TerminalSelectionTest$/** `ACTION_PASTE` in `TextSelectionCursorController` (termux-app `3df69d1d`): the selection ends, then the clipboard is pasted. */</ID>
-    <ID>MayBeConstant:ChatSidePanelTest.kt:ChatSidePanelTest.Companion$/** A heading, a list and a fenced block: the three things an agent's answer is most made of. */ val MARKDOWN_ANSWER = "## Result\n\n- one\n\n```python\nx = 1\n```"</ID>
+    <ID>MayBeConstant:ChatPanelFixture.kt:ChatPanelFixture.Companion$/** A heading, a list and a fenced block: the three things an agent's answer is most made of. */ val MARKDOWN_ANSWER = "## Result\n\n- one\n\n```python\nx = 1\n```"</ID>
     <ID>MayBeConstant:PipImportProbeDeviceTest.kt:PipImportProbeDeviceTest.Companion$/** The kernel's own account of its path, before anything is installed in it. */ val KERNEL_DIAGNOSTICS = "import os, site, sys; user_site = site.getusersitepackages(); " + "print('user_site:', user_site); print('user_site_exists:', os.path.isdir(user_site)); " + "print('user_site_on_path:', user_site in sys.path)"</ID>
     <ID>MayBeConstant:SpaceSettingsDialogHarnessesTest.kt:SpaceSettingsDialogHarnessesTest.Companion$val settingsThesis = "Settings Thesis (space-1)"</ID>
     <ID>NoAbbreviatedNames:DockerFrontDeviceTest.kt:DockerFrontDeviceTest$args</ID>
@@ -424,61 +424,63 @@
     <ID>OneDotPerExpression:ChatSenderNameTest.kt:ChatSenderNameTest$compose.onNode(hasTestTag("chat-sender") and hasText("OpenCode")) .assertIsDisplayed().getBoundsInRoot()</ID>
     <ID>OneDotPerExpression:ChatSenderNameTest.kt:ChatSenderNameTest$compose.onNodeWithText("first").assertIsDisplayed().getBoundsInRoot()</ID>
     <ID>OneDotPerExpression:ChatSenderNameTest.kt:ChatSenderNameTest$node.config.getOrNull(SemanticsProperties.Text).orEmpty().joinToString { it.text }</ID>
-    <ID>OneDotPerExpression:ChatSidePanelTest.kt:ChatSidePanelTest$chat.shown.value</ID>
+    <ID>OneDotPerExpression:ChatFollowingTest.kt:ChatFollowingTest$chat.shown.value</ID>
     <ID>OneDotPerExpression:ChatSidePanelTest.kt:ChatSidePanelTest$compose.mainClock.advanceTimeBy(COPIED_FOR_MILLIS)</ID>
     <ID>OneDotPerExpression:ChatSidePanelTest.kt:ChatSidePanelTest$compose.mainClock.advanceTimeByFrame()</ID>
     <ID>OneDotPerExpression:ChatSidePanelTest.kt:ChatSidePanelTest$compose.mainClock.autoAdvance</ID>
     <ID>OneDotPerExpression:ChatSidePanelTest.kt:ChatSidePanelTest$compose.onAllNodesWithContentDescription("Copy").assertCountEquals(0)</ID>
-    <ID>OneDotPerExpression:ChatSidePanelTest.kt:ChatSidePanelTest$compose.onAllNodesWithTag("chat-tool-call")[0].fetchSemanticsNode().boundsInRoot</ID>
+    <ID>OneDotPerExpression:ChatToolCallsTest.kt:ChatToolCallsTest$compose.onAllNodesWithTag("chat-tool-call")[0].fetchSemanticsNode().boundsInRoot</ID>
     <ID>OneDotPerExpression:ChatSidePanelTest.kt:ChatSidePanelTest$compose.onAllNodesWithText("##", substring = true).assertCountEquals(0)</ID>
     <ID>OneDotPerExpression:ChatSidePanelTest.kt:ChatSidePanelTest$compose.onAllNodesWithText("```", substring = true).assertCountEquals(0)</ID>
-    <ID>OneDotPerExpression:ChatSidePanelTest.kt:ChatSidePanelTest$compose.onAllNodesWithText("read back").fetchSemanticsNodes().isNotEmpty()</ID>
+    <ID>OneDotPerExpression:ChatToolCallsTest.kt:ChatToolCallsTest$compose.onAllNodesWithText("read back").fetchSemanticsNodes().isNotEmpty()</ID>
     <ID>OneDotPerExpression:ChatSidePanelTest.kt:ChatSidePanelTest$compose.onNodeWithContentDescription("Copied").assertIsDisplayed()</ID>
     <ID>OneDotPerExpression:ChatSidePanelTest.kt:ChatSidePanelTest$compose.onNodeWithContentDescription("Copy").assertIsDisplayed()</ID>
     <ID>OneDotPerExpression:ChatSidePanelTest.kt:ChatSidePanelTest$compose.onNodeWithContentDescription("Copy").getBoundsInRoot()</ID>
     <ID>OneDotPerExpression:ChatSidePanelTest.kt:ChatSidePanelTest$compose.onNodeWithContentDescription("Copy").performClick()</ID>
-    <ID>OneDotPerExpression:ChatSidePanelTest.kt:ChatSidePanelTest$compose.onNodeWithTag("chat-input").assert(hasText("@/"))</ID>
-    <ID>OneDotPerExpression:ChatSidePanelTest.kt:ChatSidePanelTest$compose.onNodeWithTag("chat-input").performClick()</ID>
-    <ID>OneDotPerExpression:ChatSidePanelTest.kt:ChatSidePanelTest$compose.onNodeWithTag("chat-input").performTextInput("Again")</ID>
-    <ID>OneDotPerExpression:ChatSidePanelTest.kt:ChatSidePanelTest$compose.onNodeWithTag("chat-input").performTextInput("Count")</ID>
+    <ID>OneDotPerExpression:ChatComposerTest.kt:ChatComposerTest$compose.onNodeWithTag("chat-input").assert(hasText("@/"))</ID>
+    <ID>OneDotPerExpression:ChatComposerTest.kt:ChatComposerTest$compose.onNodeWithTag("chat-input").performClick()</ID>
+    <ID>OneDotPerExpression:ChatFollowingTest.kt:ChatFollowingTest$compose.onNodeWithTag("chat-input").performTextInput("Again")</ID>
+    <ID>OneDotPerExpression:ChatFollowingTest.kt:ChatFollowingTest$compose.onNodeWithTag("chat-input").performTextInput("Count")</ID>
     <ID>OneDotPerExpression:ChatSidePanelTest.kt:ChatSidePanelTest$compose.onNodeWithTag("chat-input").performTextInput("What is a Space?")</ID>
-    <ID>OneDotPerExpression:ChatSidePanelTest.kt:ChatSidePanelTest$compose.onNodeWithTag("chat-input").performTextInput("again")</ID>
-    <ID>OneDotPerExpression:ChatSidePanelTest.kt:ChatSidePanelTest$compose.onNodeWithTag("chat-messages").fetchSemanticsNode() .config</ID>
-    <ID>OneDotPerExpression:ChatSidePanelTest.kt:ChatSidePanelTest$compose.onNodeWithTag("chat-messages").performScrollToIndex(0)</ID>
-    <ID>OneDotPerExpression:ChatSidePanelTest.kt:ChatSidePanelTest$compose.onNodeWithTag("chat-messages").performTouchInput { swipeDown() }</ID>
-    <ID>OneDotPerExpression:ChatSidePanelTest.kt:ChatSidePanelTest$compose.onNodeWithTag("chat-send").assertIsEnabled()</ID>
-    <ID>OneDotPerExpression:ChatSidePanelTest.kt:ChatSidePanelTest$compose.onNodeWithTag("chat-send").assertIsNotEnabled()</ID>
+    <ID>OneDotPerExpression:ChatToolCallsTest.kt:ChatToolCallsTest$compose.onNodeWithTag("chat-input").performTextInput("again")</ID>
+    <ID>OneDotPerExpression:ChatPanelFixture.kt:ChatPanelFixture$compose.onNodeWithTag("chat-messages").fetchSemanticsNode() .config</ID>
+    <ID>OneDotPerExpression:ChatFollowingTest.kt:ChatFollowingTest$compose.onNodeWithTag("chat-messages").performScrollToIndex(0)</ID>
+    <ID>OneDotPerExpression:ChatFollowingTest.kt:ChatFollowingTest$compose.onNodeWithTag("chat-messages").performTouchInput { swipeDown() }</ID>
+    <ID>OneDotPerExpression:ChatToolCallsTest.kt:ChatToolCallsTest$compose.onNodeWithTag("chat-send").assertIsEnabled()</ID>
+    <ID>OneDotPerExpression:ChatComposerTest.kt:ChatComposerTest$compose.onNodeWithTag("chat-send").assertIsNotEnabled()</ID>
+    <ID>OneDotPerExpression:ChatToolCallsTest.kt:ChatToolCallsTest$compose.onNodeWithTag("chat-send").assertIsNotEnabled()</ID>
+    <ID>OneDotPerExpression:ChatFollowingTest.kt:ChatFollowingTest$compose.onNodeWithTag("chat-send").performClick()</ID>
     <ID>OneDotPerExpression:ChatSidePanelTest.kt:ChatSidePanelTest$compose.onNodeWithTag("chat-send").performClick()</ID>
-    <ID>OneDotPerExpression:ChatSidePanelTest.kt:ChatSidePanelTest$compose.onNodeWithTag("chat-stop").assertDoesNotExist()</ID>
-    <ID>OneDotPerExpression:ChatSidePanelTest.kt:ChatSidePanelTest$compose.onNodeWithTag("chat-stop").performClick()</ID>
-    <ID>OneDotPerExpression:ChatSidePanelTest.kt:ChatSidePanelTest$compose.onNodeWithTag(CHAT_KEY_ROW).assertDoesNotExist()</ID>
-    <ID>OneDotPerExpression:ChatSidePanelTest.kt:ChatSidePanelTest$compose.onNodeWithTag(CHAT_KEY_ROW).assertIsDisplayed()</ID>
-    <ID>OneDotPerExpression:ChatSidePanelTest.kt:ChatSidePanelTest$compose.onNodeWithTag(CHAT_KEY_ROW).getBoundsInRoot().width</ID>
-    <ID>OneDotPerExpression:ChatSidePanelTest.kt:ChatSidePanelTest$compose.onNodeWithText("- Allow once").assertIsDisplayed()</ID>
-    <ID>OneDotPerExpression:ChatSidePanelTest.kt:ChatSidePanelTest$compose.onNodeWithText("- Reject").assertIsDisplayed()</ID>
+    <ID>OneDotPerExpression:ChatToolCallsTest.kt:ChatToolCallsTest$compose.onNodeWithTag("chat-stop").assertDoesNotExist()</ID>
+    <ID>OneDotPerExpression:ChatToolCallsTest.kt:ChatToolCallsTest$compose.onNodeWithTag("chat-stop").performClick()</ID>
+    <ID>OneDotPerExpression:ChatComposerTest.kt:ChatComposerTest$compose.onNodeWithTag(CHAT_KEY_ROW).assertDoesNotExist()</ID>
+    <ID>OneDotPerExpression:ChatComposerTest.kt:ChatComposerTest$compose.onNodeWithTag(CHAT_KEY_ROW).assertIsDisplayed()</ID>
+    <ID>OneDotPerExpression:ChatComposerTest.kt:ChatComposerTest$compose.onNodeWithTag(CHAT_KEY_ROW).getBoundsInRoot().width</ID>
+    <ID>OneDotPerExpression:ChatToolCallsTest.kt:ChatToolCallsTest$compose.onNodeWithText("- Allow once").assertIsDisplayed()</ID>
+    <ID>OneDotPerExpression:ChatToolCallsTest.kt:ChatToolCallsTest$compose.onNodeWithText("- Reject").assertIsDisplayed()</ID>
     <ID>OneDotPerExpression:ChatSidePanelTest.kt:ChatSidePanelTest$compose.onNodeWithText("A Linux userland the app runs.").assertIsDisplayed()</ID>
-    <ID>OneDotPerExpression:ChatSidePanelTest.kt:ChatSidePanelTest$compose.onNodeWithText("Allow once").performClick()</ID>
-    <ID>OneDotPerExpression:ChatSidePanelTest.kt:ChatSidePanelTest$compose.onNodeWithText("Allow?", substring = true).assertDoesNotExist()</ID>
-    <ID>OneDotPerExpression:ChatSidePanelTest.kt:ChatSidePanelTest$compose.onNodeWithText("Allow?", substring = true).assertIsDisplayed()</ID>
+    <ID>OneDotPerExpression:ChatToolCallsTest.kt:ChatToolCallsTest$compose.onNodeWithText("Allow once").performClick()</ID>
+    <ID>OneDotPerExpression:ChatToolCallsTest.kt:ChatToolCallsTest$compose.onNodeWithText("Allow?", substring = true).assertDoesNotExist()</ID>
+    <ID>OneDotPerExpression:ChatToolCallsTest.kt:ChatToolCallsTest$compose.onNodeWithText("Allow?", substring = true).assertIsDisplayed()</ID>
     <ID>OneDotPerExpression:ChatSidePanelTest.kt:ChatSidePanelTest$compose.onNodeWithText("Chat").assertIsDisplayed()</ID>
-    <ID>OneDotPerExpression:ChatSidePanelTest.kt:ChatSidePanelTest$compose.onNodeWithText("Reconnecting: ${DroppingAgentChat.DROPPED}").assertIsDisplayed()</ID>
+    <ID>OneDotPerExpression:ChatToolCallsTest.kt:ChatToolCallsTest$compose.onNodeWithText("Reconnecting: ${DroppingAgentChat.DROPPED}").assertIsDisplayed()</ID>
     <ID>OneDotPerExpression:ChatSidePanelTest.kt:ChatSidePanelTest$compose.onNodeWithText("Result").assertIsDisplayed()</ID>
     <ID>OneDotPerExpression:ChatSidePanelTest.kt:ChatSidePanelTest$compose.onNodeWithText("What is a Space?").assertIsDisplayed()</ID>
-    <ID>OneDotPerExpression:ChatSidePanelTest.kt:ChatSidePanelTest$compose.onNodeWithText("\u2713").assertIsDisplayed()</ID>
-    <ID>OneDotPerExpression:ChatSidePanelTest.kt:ChatSidePanelTest$compose.onNodeWithText("\u2717").assertIsDisplayed()</ID>
-    <ID>OneDotPerExpression:ChatSidePanelTest.kt:ChatSidePanelTest$compose.onNodeWithText("before the drop").assertIsDisplayed()</ID>
-    <ID>OneDotPerExpression:ChatSidePanelTest.kt:ChatSidePanelTest$compose.onNodeWithText("echo probe").assertIsDisplayed()</ID>
+    <ID>OneDotPerExpression:ChatToolCallsTest.kt:ChatToolCallsTest$compose.onNodeWithText("\u2713").assertIsDisplayed()</ID>
+    <ID>OneDotPerExpression:ChatToolCallsTest.kt:ChatToolCallsTest$compose.onNodeWithText("\u2717").assertIsDisplayed()</ID>
+    <ID>OneDotPerExpression:ChatToolCallsTest.kt:ChatToolCallsTest$compose.onNodeWithText("before the drop").assertIsDisplayed()</ID>
+    <ID>OneDotPerExpression:ChatToolCallsTest.kt:ChatToolCallsTest$compose.onNodeWithText("echo probe").assertIsDisplayed()</ID>
     <ID>OneDotPerExpression:ChatSidePanelTest.kt:ChatSidePanelTest$compose.onNodeWithText("one").assertIsDisplayed()</ID>
-    <ID>OneDotPerExpression:ChatSidePanelTest.kt:ChatSidePanelTest$compose.onNodeWithText("probe.txt").assertIsDisplayed()</ID>
-    <ID>OneDotPerExpression:ChatSidePanelTest.kt:ChatSidePanelTest$compose.onNodeWithText("read it").fetchSemanticsNode().boundsInRoot.bottom</ID>
+    <ID>OneDotPerExpression:ChatToolCallsTest.kt:ChatToolCallsTest$compose.onNodeWithText("probe.txt").assertIsDisplayed()</ID>
+    <ID>OneDotPerExpression:ChatToolCallsTest.kt:ChatToolCallsTest$compose.onNodeWithText("read it").fetchSemanticsNode().boundsInRoot.bottom</ID>
     <ID>OneDotPerExpression:ChatSidePanelTest.kt:ChatSidePanelTest$compose.onNodeWithText("x = 1").assertIsDisplayed()</ID>
     <ID>OneDotPerExpression:ChatSidePanelTest.kt:ChatSidePanelTest$compose.onNodeWithText("x = 1").getBoundsInRoot()</ID>
     <ID>OneDotPerExpression:ChatSidePanelTest.kt:ChatSidePanelTest$compose.onNodeWithText(MARKDOWN_ANSWER).assertIsDisplayed()</ID>
-    <ID>OneDotPerExpression:ChatSidePanelTest.kt:ChatSidePanelTest$compose.onNodeWithText(it).assertIsDisplayed()</ID>
-    <ID>OneDotPerExpression:ChatSidePanelTest.kt:ChatSidePanelTest$compose.onRoot().getBoundsInRoot().width</ID>
-    <ID>OneDotPerExpression:ChatSidePanelTest.kt:ChatSidePanelTest$panel.bounds("chat-input").bottom</ID>
-    <ID>OneDotPerExpression:ChatSidePanelTest.kt:ChatSidePanelTest$send.center.y</ID>
-    <ID>OneDotPerExpression:ChatSidePanelTest.kt:ChatSidePanelTest$stop.center.y</ID>
+    <ID>OneDotPerExpression:ChatToolCallsTest.kt:ChatToolCallsTest$compose.onNodeWithText(it).assertIsDisplayed()</ID>
+    <ID>OneDotPerExpression:ChatComposerTest.kt:ChatComposerTest$compose.onRoot().getBoundsInRoot().width</ID>
+    <ID>OneDotPerExpression:ChatComposerTest.kt:ChatComposerTest$panel.bounds("chat-input").bottom</ID>
+    <ID>OneDotPerExpression:ChatToolCallsTest.kt:ChatToolCallsTest$send.center.y</ID>
+    <ID>OneDotPerExpression:ChatToolCallsTest.kt:ChatToolCallsTest$stop.center.y</ID>
     <ID>OneDotPerExpression:ChatSlashCommandsTest.kt:ChatSlashCommandsTest$compose.onNodeWithTag("chat-input").assertIsDisplayed()</ID>
     <ID>OneDotPerExpression:ChatSlashCommandsTest.kt:ChatSlashCommandsTest$compose.onNodeWithTag("chat-input").assertTextEquals("/compact ")</ID>
     <ID>OneDotPerExpression:ChatSlashCommandsTest.kt:ChatSlashCommandsTest$compose.onNodeWithTag("chat-input").assertTextEquals("/init now")</ID>
@@ -867,53 +869,55 @@
     <ID>OneDotPerExpression:ExplorerRowColourTest.kt:ExplorerRowColourTest$compose.onAllNodes(hasText(NAME), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()</ID>
     <ID>OneDotPerExpression:ExplorerRowColourTest.kt:ExplorerRowColourTest$compose.onNodeWithText(text, useUnmergedTree = true) .textLayout().layoutInput.style.color</ID>
     <ID>OneDotPerExpression:ExplorerScreenTest.kt:ExplorerScreenTest$compose.onAllNodesWithContentDescription("Back to recents").assertCountEquals(0)</ID>
-    <ID>OneDotPerExpression:ExplorerScreenTest.kt:ExplorerScreenTest$compose.onAllNodesWithContentDescription(RECENTS_ACTIONS).assertCountEquals(0)</ID>
-    <ID>OneDotPerExpression:ExplorerScreenTest.kt:ExplorerScreenTest$compose.onAllNodesWithText("Delete").filterToOne(hasClickAction()).performClick()</ID>
-    <ID>OneDotPerExpression:ExplorerScreenTest.kt:ExplorerScreenTest$compose.onAllNodesWithText("Workspace").fetchSemanticsNodes().isNotEmpty()</ID>
+    <ID>OneDotPerExpression:ExplorerRecentsTest.kt:ExplorerRecentsTest$compose.onAllNodesWithContentDescription(RECENTS_ACTIONS).assertCountEquals(0)</ID>
+    <ID>OneDotPerExpression:ExplorerScreenFixture.kt:ExplorerScreenFixture$compose.onAllNodesWithText("Delete").filterToOne(hasClickAction()).performClick()</ID>
+    <ID>OneDotPerExpression:ExplorerScreenFixture.kt:ExplorerScreenFixture$compose.onAllNodesWithText("Workspace").fetchSemanticsNodes().isNotEmpty()</ID>
     <ID>OneDotPerExpression:ExplorerScreenTest.kt:ExplorerScreenTest$compose.onAllNodesWithText("removed_by_a_cell.txt").fetchSemanticsNodes().isEmpty()</ID>
     <ID>OneDotPerExpression:ExplorerScreenTest.kt:ExplorerScreenTest$compose.onAllNodesWithText("written_by_a_cell.csv").fetchSemanticsNodes().isNotEmpty()</ID>
-    <ID>OneDotPerExpression:ExplorerScreenTest.kt:ExplorerScreenTest$compose.onAllNodesWithText(RECENTS_HEADING).assertCountEquals(0)</ID>
-    <ID>OneDotPerExpression:ExplorerScreenTest.kt:ExplorerScreenTest$compose.onAllNodesWithText(RECENT_ROW).assertCountEquals(0)</ID>
-    <ID>OneDotPerExpression:ExplorerScreenTest.kt:ExplorerScreenTest$compose.onAllNodesWithText(text).fetchSemanticsNodes().isEmpty()</ID>
-    <ID>OneDotPerExpression:ExplorerScreenTest.kt:ExplorerScreenTest$compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()</ID>
+    <ID>OneDotPerExpression:ExplorerRecentsTest.kt:ExplorerRecentsTest$compose.onAllNodesWithText(RECENTS_HEADING).assertCountEquals(0)</ID>
+    <ID>OneDotPerExpression:ExplorerRecentsTest.kt:ExplorerRecentsTest$compose.onAllNodesWithText(RECENT_ROW).assertCountEquals(0)</ID>
+    <ID>OneDotPerExpression:ExplorerScreenFixture.kt:ExplorerScreenFixture$compose.onAllNodesWithText(text).fetchSemanticsNodes().isEmpty()</ID>
+    <ID>OneDotPerExpression:ExplorerScreenFixture.kt:ExplorerScreenFixture$compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()</ID>
     <ID>OneDotPerExpression:ExplorerScreenTest.kt:ExplorerScreenTest$compose.onNodeWithContentDescription("File").assertIsDisplayed()</ID>
+    <ID>OneDotPerExpression:ExplorerNewMenuTest.kt:ExplorerNewMenuTest$compose.onNodeWithContentDescription("Folder").assertIsDisplayed()</ID>
     <ID>OneDotPerExpression:ExplorerScreenTest.kt:ExplorerScreenTest$compose.onNodeWithContentDescription("Folder").assertIsDisplayed()</ID>
-    <ID>OneDotPerExpression:ExplorerScreenTest.kt:ExplorerScreenTest$compose.onNodeWithContentDescription("New").performClick()</ID>
-    <ID>OneDotPerExpression:ExplorerScreenTest.kt:ExplorerScreenTest$compose.onNodeWithContentDescription(RECENTS_ACTIONS).performClick()</ID>
-    <ID>OneDotPerExpression:ExplorerScreenTest.kt:ExplorerScreenTest$compose.onNodeWithTag(RENAME_FIELD_TAG).performTextInput("kept")</ID>
-    <ID>OneDotPerExpression:ExplorerScreenTest.kt:ExplorerScreenTest$compose.onNodeWithTag(RENAME_FIELD_TAG).performTextInput("taken")</ID>
-    <ID>OneDotPerExpression:ExplorerScreenTest.kt:ExplorerScreenTest$compose.onNodeWithText("Are you sure you want to permanently delete: notes.txt?").assertIsDisplayed()</ID>
-    <ID>OneDotPerExpression:ExplorerScreenTest.kt:ExplorerScreenTest$compose.onNodeWithText("Cancel").performClick()</ID>
-    <ID>OneDotPerExpression:ExplorerScreenTest.kt:ExplorerScreenTest$compose.onNodeWithText("Delete").performClick()</ID>
-    <ID>OneDotPerExpression:ExplorerScreenTest.kt:ExplorerScreenTest$compose.onNodeWithText("New Python file").performClick()</ID>
-    <ID>OneDotPerExpression:ExplorerScreenTest.kt:ExplorerScreenTest$compose.onNodeWithText("New folder").performClick()</ID>
-    <ID>OneDotPerExpression:ExplorerScreenTest.kt:ExplorerScreenTest$compose.onNodeWithText("New notebook").performClick()</ID>
-    <ID>OneDotPerExpression:ExplorerScreenTest.kt:ExplorerScreenTest$compose.onNodeWithText("Rename").assertIsDisplayed()</ID>
-    <ID>OneDotPerExpression:ExplorerScreenTest.kt:ExplorerScreenTest$compose.onNodeWithText("Rename").performClick()</ID>
-    <ID>OneDotPerExpression:ExplorerScreenTest.kt:ExplorerScreenTest$compose.onNodeWithText("Untitled.ipynb").assertIsDisplayed()</ID>
+    <ID>OneDotPerExpression:ExplorerNewMenuTest.kt:ExplorerNewMenuTest$compose.onNodeWithContentDescription("New").performClick()</ID>
+    <ID>OneDotPerExpression:ExplorerRecentsTest.kt:ExplorerRecentsTest$compose.onNodeWithContentDescription(RECENTS_ACTIONS).performClick()</ID>
+    <ID>OneDotPerExpression:ExplorerRowActionsTest.kt:ExplorerRowActionsTest$compose.onNodeWithTag(RENAME_FIELD_TAG).performTextInput("kept")</ID>
+    <ID>OneDotPerExpression:ExplorerRowActionsTest.kt:ExplorerRowActionsTest$compose.onNodeWithTag(RENAME_FIELD_TAG).performTextInput("taken")</ID>
+    <ID>OneDotPerExpression:ExplorerRowActionsTest.kt:ExplorerRowActionsTest$compose.onNodeWithText("Are you sure you want to permanently delete: notes.txt?").assertIsDisplayed()</ID>
+    <ID>OneDotPerExpression:ExplorerRowActionsTest.kt:ExplorerRowActionsTest$compose.onNodeWithText("Cancel").performClick()</ID>
+    <ID>OneDotPerExpression:ExplorerRowActionsTest.kt:ExplorerRowActionsTest$compose.onNodeWithText("Delete").performClick()</ID>
+    <ID>OneDotPerExpression:ExplorerNewMenuTest.kt:ExplorerNewMenuTest$compose.onNodeWithText("New Python file").performClick()</ID>
+    <ID>OneDotPerExpression:ExplorerNewMenuTest.kt:ExplorerNewMenuTest$compose.onNodeWithText("New folder").performClick()</ID>
+    <ID>OneDotPerExpression:ExplorerNewMenuTest.kt:ExplorerNewMenuTest$compose.onNodeWithText("New notebook").performClick()</ID>
+    <ID>OneDotPerExpression:ExplorerRowActionsTest.kt:ExplorerRowActionsTest$compose.onNodeWithText("Rename").assertIsDisplayed()</ID>
+    <ID>OneDotPerExpression:ExplorerRowActionsTest.kt:ExplorerRowActionsTest$compose.onNodeWithText("Rename").performClick()</ID>
+    <ID>OneDotPerExpression:ExplorerNewMenuTest.kt:ExplorerNewMenuTest$compose.onNodeWithText("Untitled.ipynb").assertIsDisplayed()</ID>
     <ID>OneDotPerExpression:ExplorerScreenTest.kt:ExplorerScreenTest$compose.onNodeWithText("Workspace").performClick()</ID>
-    <ID>OneDotPerExpression:ExplorerScreenTest.kt:ExplorerScreenTest$compose.onNodeWithText("\"taken.txt\" already exists, overwrite?").assertIsDisplayed()</ID>
+    <ID>OneDotPerExpression:ExplorerRowActionsTest.kt:ExplorerRowActionsTest$compose.onNodeWithText("\"taken.txt\" already exists, overwrite?").assertIsDisplayed()</ID>
     <ID>OneDotPerExpression:ExplorerScreenTest.kt:ExplorerScreenTest$compose.onNodeWithText("just now").assertIsDisplayed()</ID>
+    <ID>OneDotPerExpression:ExplorerRowActionsTest.kt:ExplorerRowActionsTest$compose.onNodeWithText("notes.txt").assertIsDisplayed()</ID>
     <ID>OneDotPerExpression:ExplorerScreenTest.kt:ExplorerScreenTest$compose.onNodeWithText("notes.txt").assertIsDisplayed()</ID>
     <ID>OneDotPerExpression:ExplorerScreenTest.kt:ExplorerScreenTest$compose.onNodeWithText("notes.txt").performClick()</ID>
-    <ID>OneDotPerExpression:ExplorerScreenTest.kt:ExplorerScreenTest$compose.onNodeWithText("notes.txt").performTouchInput { longClick() }</ID>
+    <ID>OneDotPerExpression:ExplorerRowActionsTest.kt:ExplorerRowActionsTest$compose.onNodeWithText("notes.txt").performTouchInput { longClick() }</ID>
     <ID>OneDotPerExpression:ExplorerScreenTest.kt:ExplorerScreenTest$compose.onNodeWithText("removed_by_a_cell.txt").assertIsDisplayed()</ID>
     <ID>OneDotPerExpression:ExplorerScreenTest.kt:ExplorerScreenTest$compose.onNodeWithText("reports").assertIsDisplayed()</ID>
     <ID>OneDotPerExpression:ExplorerScreenTest.kt:ExplorerScreenTest$compose.onNodeWithText("reports").performClick()</ID>
-    <ID>OneDotPerExpression:ExplorerScreenTest.kt:ExplorerScreenTest$compose.onNodeWithText("reports").performTouchInput { longClick() }</ID>
-    <ID>OneDotPerExpression:ExplorerScreenTest.kt:ExplorerScreenTest$compose.onNodeWithText("reports/summary.ipynb").performClick()</ID>
+    <ID>OneDotPerExpression:ExplorerRowActionsTest.kt:ExplorerRowActionsTest$compose.onNodeWithText("reports").performTouchInput { longClick() }</ID>
+    <ID>OneDotPerExpression:ExplorerRecentsTest.kt:ExplorerRecentsTest$compose.onNodeWithText("reports/summary.ipynb").performClick()</ID>
     <ID>OneDotPerExpression:ExplorerScreenTest.kt:ExplorerScreenTest$compose.onNodeWithText("summary.ipynb").assertIsDisplayed()</ID>
-    <ID>OneDotPerExpression:ExplorerScreenTest.kt:ExplorerScreenTest$compose.onNodeWithText("untitled.py").assertIsDisplayed()</ID>
+    <ID>OneDotPerExpression:ExplorerNewMenuTest.kt:ExplorerNewMenuTest$compose.onNodeWithText("untitled.py").assertIsDisplayed()</ID>
     <ID>OneDotPerExpression:ExplorerScreenTest.kt:ExplorerScreenTest$compose.onNodeWithText("written_by_a_cell.csv").assertIsDisplayed()</ID>
-    <ID>OneDotPerExpression:ExplorerScreenTest.kt:ExplorerScreenTest$compose.onNodeWithText(CLEAR_RECENTS).performClick()</ID>
-    <ID>OneDotPerExpression:ExplorerScreenTest.kt:ExplorerScreenTest$compose.onNodeWithText(RECENTS_HEADING).assert(SemanticsMatcher.keyIsDefined(SemanticsActions.Collapse))</ID>
-    <ID>OneDotPerExpression:ExplorerScreenTest.kt:ExplorerScreenTest$compose.onNodeWithText(RECENTS_HEADING).assert(SemanticsMatcher.keyIsDefined(SemanticsActions.Expand))</ID>
-    <ID>OneDotPerExpression:ExplorerScreenTest.kt:ExplorerScreenTest$compose.onNodeWithText(RECENTS_HEADING).assert(hasStateDescription(COLLAPSED))</ID>
-    <ID>OneDotPerExpression:ExplorerScreenTest.kt:ExplorerScreenTest$compose.onNodeWithText(RECENTS_HEADING).assert(hasStateDescription(EXPANDED))</ID>
-    <ID>OneDotPerExpression:ExplorerScreenTest.kt:ExplorerScreenTest$compose.onNodeWithText(RECENTS_HEADING).assertIsDisplayed()</ID>
-    <ID>OneDotPerExpression:ExplorerScreenTest.kt:ExplorerScreenTest$compose.onNodeWithText(RECENTS_HEADING).performClick()</ID>
+    <ID>OneDotPerExpression:ExplorerRecentsTest.kt:ExplorerRecentsTest$compose.onNodeWithText(CLEAR_RECENTS).performClick()</ID>
+    <ID>OneDotPerExpression:ExplorerRecentsTest.kt:ExplorerRecentsTest$compose.onNodeWithText(RECENTS_HEADING).assert(SemanticsMatcher.keyIsDefined(SemanticsActions.Collapse))</ID>
+    <ID>OneDotPerExpression:ExplorerRecentsTest.kt:ExplorerRecentsTest$compose.onNodeWithText(RECENTS_HEADING).assert(SemanticsMatcher.keyIsDefined(SemanticsActions.Expand))</ID>
+    <ID>OneDotPerExpression:ExplorerRecentsTest.kt:ExplorerRecentsTest$compose.onNodeWithText(RECENTS_HEADING).assert(hasStateDescription(COLLAPSED))</ID>
+    <ID>OneDotPerExpression:ExplorerRecentsTest.kt:ExplorerRecentsTest$compose.onNodeWithText(RECENTS_HEADING).assert(hasStateDescription(EXPANDED))</ID>
+    <ID>OneDotPerExpression:ExplorerRecentsTest.kt:ExplorerRecentsTest$compose.onNodeWithText(RECENTS_HEADING).assertIsDisplayed()</ID>
+    <ID>OneDotPerExpression:ExplorerRecentsTest.kt:ExplorerRecentsTest$compose.onNodeWithText(RECENTS_HEADING).performClick()</ID>
     <ID>OneDotPerExpression:ExplorerScreenTest.kt:ExplorerScreenTest$file.apply { parentFile?.mkdirs() }.writeText("x")</ID>
-    <ID>OneDotPerExpression:ExplorerScreenTest.kt:ExplorerScreenTest$temp.root.list()?.toList()</ID>
+    <ID>OneDotPerExpression:ExplorerRowActionsTest.kt:ExplorerRowActionsTest$temp.root.list()?.toList()</ID>
     <ID>OneDotPerExpression:ExportProgressBarTest.kt:ExportProgressBarTest$compose.onNodeWithContentDescription(exportingLabel("html")).assertDoesNotExist()</ID>
     <ID>OneDotPerExpression:ExportProgressBarTest.kt:ExportProgressBarTest$compose.onNodeWithContentDescription(exportingLabel("html")).assertIsDisplayed()</ID>
     <ID>OneDotPerExpression:ExtractProbeDeviceTest.kt:ExtractProbeDeviceTest$context.assets.open("spaces/base/rootfs-arm64-v8a.tzst")</ID>
@@ -1228,43 +1232,45 @@
     <ID>OneDotPerExpression:MainAreaTabStripRevealTest.kt:MainAreaTabStripRevealTest$compose.onNodeWithContentDescription(description).fetchSemanticsNode().boundsInRoot</ID>
     <ID>OneDotPerExpression:MainAreaTabStripRevealTest.kt:MainAreaTabStripRevealTest$node.boundsInRoot.width</ID>
     <ID>OneDotPerExpression:MainAreaTabStripRevealTest.kt:MainAreaTabStripRevealTest$node.size.width.toFloat()</ID>
-    <ID>OneDotPerExpression:MainAreaTabStripTest.kt:MainAreaTabStripTest$backStack.mainAreaTabs().orderedAsOpened(order)</ID>
+    <ID>OneDotPerExpression:MainAreaTabStripFixture.kt:MainAreaTabStripFixture$backStack.mainAreaTabs().orderedAsOpened(order)</ID>
     <ID>OneDotPerExpression:MainAreaTabStripTest.kt:MainAreaTabStripTest$compose.onAllNodes(hasContentDescription("Back", substring = true)).assertCountEquals(0)</ID>
-    <ID>OneDotPerExpression:MainAreaTabStripTest.kt:MainAreaTabStripTest$compose.onAllNodes(hasContentDescription("Close tab: Launcher"), useUnmergedTree = true) .fetchSemanticsNodes().let { assertTrue(it.isEmpty()) }</ID>
-    <ID>OneDotPerExpression:MainAreaTabStripTest.kt:MainAreaTabStripTest$compose.onAllNodes(hasContentDescription("Tab: ", substring = true)) .fetchSemanticsNodes() .sortedBy { it.boundsInRoot.left } .map { it.config[SemanticsProperties.ContentDescription].joinToString() }</ID>
-    <ID>OneDotPerExpression:MainAreaTabStripTest.kt:MainAreaTabStripTest$compose.onAllNodes(hasContentDescription("Tab: Files"), useUnmergedTree = true) .fetchSemanticsNodes().let { assertTrue("the list pane is not a tab", it.isEmpty()) }</ID>
-    <ID>OneDotPerExpression:MainAreaTabStripTest.kt:MainAreaTabStripTest$compose.onAllNodes(hasContentDescription("Unsaved changes"), useUnmergedTree = true) .fetchSemanticsNodes().isNotEmpty()</ID>
-    <ID>OneDotPerExpression:MainAreaTabStripTest.kt:MainAreaTabStripTest$compose.onAllNodesWithText("Rename Error").assertCountEquals(0)</ID>
-    <ID>OneDotPerExpression:MainAreaTabStripTest.kt:MainAreaTabStripTest$compose.onAllNodesWithText("Rename Error").fetchSemanticsNodes().isNotEmpty()</ID>
-    <ID>OneDotPerExpression:MainAreaTabStripTest.kt:MainAreaTabStripTest$compose.onAllNodesWithText("Rename…").assertCountEquals(0)</ID>
+    <ID>OneDotPerExpression:MainAreaTabsTest.kt:MainAreaTabsTest$compose.onAllNodes(hasContentDescription("Close tab: Launcher"), useUnmergedTree = true) .fetchSemanticsNodes().let { assertTrue(it.isEmpty()) }</ID>
+    <ID>OneDotPerExpression:MainAreaTabsTest.kt:MainAreaTabsTest$compose.onAllNodes(hasContentDescription("Tab: ", substring = true)) .fetchSemanticsNodes() .sortedBy { it.boundsInRoot.left } .map { it.config[SemanticsProperties.ContentDescription].joinToString() }</ID>
+    <ID>OneDotPerExpression:MainAreaTabsTest.kt:MainAreaTabsTest$compose.onAllNodes(hasContentDescription("Tab: Files"), useUnmergedTree = true) .fetchSemanticsNodes().let { assertTrue("the list pane is not a tab", it.isEmpty()) }</ID>
+    <ID>OneDotPerExpression:DirtyTabCloseTest.kt:DirtyTabCloseTest$compose.onAllNodes(hasContentDescription("Unsaved changes"), useUnmergedTree = true) .fetchSemanticsNodes().isNotEmpty()</ID>
+    <ID>OneDotPerExpression:DocumentTabMenuTest.kt:DocumentTabMenuTest$compose.onAllNodesWithText("Rename Error").assertCountEquals(0)</ID>
+    <ID>OneDotPerExpression:DocumentTabMenuTest.kt:DocumentTabMenuTest$compose.onAllNodesWithText("Rename Error").fetchSemanticsNodes().isNotEmpty()</ID>
+    <ID>OneDotPerExpression:DocumentTabMenuTest.kt:DocumentTabMenuTest$compose.onAllNodesWithText("Rename…").assertCountEquals(0)</ID>
     <ID>OneDotPerExpression:MainAreaTabStripTest.kt:MainAreaTabStripTest$compose.onNodeWithContentDescription("Back to Spaces").assertIsDisplayed()</ID>
     <ID>OneDotPerExpression:MainAreaTabStripTest.kt:MainAreaTabStripTest$compose.onNodeWithContentDescription("Back to a.ipynb").assertIsDisplayed()</ID>
     <ID>OneDotPerExpression:MainAreaTabStripTest.kt:MainAreaTabStripTest$compose.onNodeWithContentDescription("Back to files").assertIsDisplayed()</ID>
     <ID>OneDotPerExpression:MainAreaTabStripTest.kt:MainAreaTabStripTest$compose.onNodeWithContentDescription("Back to files").performClick()</ID>
-    <ID>OneDotPerExpression:MainAreaTabStripTest.kt:MainAreaTabStripTest$compose.onNodeWithTag(RENAME_FIELD_TAG).assertIsDisplayed()</ID>
-    <ID>OneDotPerExpression:MainAreaTabStripTest.kt:MainAreaTabStripTest$compose.onNodeWithTag(RENAME_FIELD_TAG).performTextClearance()</ID>
-    <ID>OneDotPerExpression:MainAreaTabStripTest.kt:MainAreaTabStripTest$compose.onNodeWithTag(RENAME_FIELD_TAG).performTextInput(to)</ID>
-    <ID>OneDotPerExpression:MainAreaTabStripTest.kt:MainAreaTabStripTest$compose.onNodeWithText("Cancel").performClick()</ID>
-    <ID>OneDotPerExpression:MainAreaTabStripTest.kt:MainAreaTabStripTest$compose.onNodeWithText("Discard").performClick()</ID>
-    <ID>OneDotPerExpression:MainAreaTabStripTest.kt:MainAreaTabStripTest$compose.onNodeWithText("OK").performClick()</ID>
-    <ID>OneDotPerExpression:MainAreaTabStripTest.kt:MainAreaTabStripTest$compose.onNodeWithText("Overwrite file?").assertIsDisplayed()</ID>
-    <ID>OneDotPerExpression:MainAreaTabStripTest.kt:MainAreaTabStripTest$compose.onNodeWithText("Overwrite").performClick()</ID>
-    <ID>OneDotPerExpression:MainAreaTabStripTest.kt:MainAreaTabStripTest$compose.onNodeWithText("Rename file").assertIsDisplayed()</ID>
-    <ID>OneDotPerExpression:MainAreaTabStripTest.kt:MainAreaTabStripTest$compose.onNodeWithText("Rename").performClick()</ID>
-    <ID>OneDotPerExpression:MainAreaTabStripTest.kt:MainAreaTabStripTest$compose.onNodeWithText("Rename…").assertIsDisplayed()</ID>
-    <ID>OneDotPerExpression:MainAreaTabStripTest.kt:MainAreaTabStripTest$compose.onNodeWithText("Rename…").performClick()</ID>
-    <ID>OneDotPerExpression:MainAreaTabStripTest.kt:MainAreaTabStripTest$compose.onNodeWithText("Save As…").assertIsDisplayed()</ID>
+    <ID>OneDotPerExpression:DocumentTabMenuTest.kt:DocumentTabMenuTest$compose.onNodeWithTag(RENAME_FIELD_TAG).assertIsDisplayed()</ID>
+    <ID>OneDotPerExpression:MainAreaTabStripFixture.kt:MainAreaTabStripFixture$compose.onNodeWithTag(RENAME_FIELD_TAG).performTextClearance()</ID>
+    <ID>OneDotPerExpression:MainAreaTabStripFixture.kt:MainAreaTabStripFixture$compose.onNodeWithTag(RENAME_FIELD_TAG).performTextInput(to)</ID>
+    <ID>OneDotPerExpression:DirtyTabCloseTest.kt:DirtyTabCloseTest$compose.onNodeWithText("Cancel").performClick()</ID>
+    <ID>OneDotPerExpression:DirtyTabCloseTest.kt:DirtyTabCloseTest$compose.onNodeWithText("Discard").performClick()</ID>
+    <ID>OneDotPerExpression:DocumentTabMenuTest.kt:DocumentTabMenuTest$compose.onNodeWithText("OK").performClick()</ID>
+    <ID>OneDotPerExpression:DocumentTabMenuTest.kt:DocumentTabMenuTest$compose.onNodeWithText("Overwrite file?").assertIsDisplayed()</ID>
+    <ID>OneDotPerExpression:DocumentTabMenuTest.kt:DocumentTabMenuTest$compose.onNodeWithText("Overwrite").performClick()</ID>
+    <ID>OneDotPerExpression:DocumentTabMenuTest.kt:DocumentTabMenuTest$compose.onNodeWithText("Rename file").assertIsDisplayed()</ID>
+    <ID>OneDotPerExpression:MainAreaTabStripFixture.kt:MainAreaTabStripFixture$compose.onNodeWithText("Rename").performClick()</ID>
+    <ID>OneDotPerExpression:DocumentTabMenuTest.kt:DocumentTabMenuTest$compose.onNodeWithText("Rename…").assertIsDisplayed()</ID>
+    <ID>OneDotPerExpression:DocumentTabMenuTest.kt:DocumentTabMenuTest$compose.onNodeWithText("Rename…").performClick()</ID>
+    <ID>OneDotPerExpression:MainAreaTabStripFixture.kt:MainAreaTabStripFixture$compose.onNodeWithText("Rename…").performClick()</ID>
+    <ID>OneDotPerExpression:DocumentTabMenuTest.kt:DocumentTabMenuTest$compose.onNodeWithText("Save As…").assertIsDisplayed()</ID>
+    <ID>OneDotPerExpression:DirtyTabCloseTest.kt:DirtyTabCloseTest$compose.onNodeWithText("Save your work").assertIsDisplayed()</ID>
     <ID>OneDotPerExpression:MainAreaTabStripTest.kt:MainAreaTabStripTest$compose.onNodeWithText("Save your work").assertIsDisplayed()</ID>
-    <ID>OneDotPerExpression:MainAreaTabStripTest.kt:MainAreaTabStripTest$compose.onNodeWithText("Save").performClick()</ID>
-    <ID>OneDotPerExpression:MainAreaTabStripTest.kt:MainAreaTabStripTest$compose.onNodeWithText("could not replace 'full' in the workspace").assertIsDisplayed()</ID>
-    <ID>OneDotPerExpression:MainAreaTabStripTest.kt:MainAreaTabStripTest$compose.onNodeWithText("nothing at 'a.ipynb' in the workspace to rename").assertIsDisplayed()</ID>
-    <ID>OneDotPerExpression:MainAreaTabStripTest.kt:MainAreaTabStripTest$compose.tabInReach("a.ipynb").performClick()</ID>
-    <ID>OneDotPerExpression:MainAreaTabStripTest.kt:MainAreaTabStripTest$compose.tabInReach("a.ipynb").performTouchInput { longClick() }</ID>
-    <ID>OneDotPerExpression:MainAreaTabStripTest.kt:MainAreaTabStripTest$compose.tabInReach(title).performTouchInput { longClick() }</ID>
-    <ID>OneDotPerExpression:MainAreaTabStripTest.kt:MainAreaTabStripTest$it.boundsInRoot.left</ID>
-    <ID>OneDotPerExpression:MainAreaTabStripTest.kt:MainAreaTabStripTest$workspace.overwrites.isNotEmpty()</ID>
-    <ID>OneDotPerExpression:MainAreaTabStripTest.kt:MainAreaTabStripTest$workspace.renames.isNotEmpty()</ID>
-    <ID>OneDotPerExpression:MainAreaTabStripTest.kt:MainAreaTabStripTest.RecordingFiles$path.substringBeforeLast('/', missingDelimiterValue = "").let { if (it.isEmpty()) name else "$it/$name" }</ID>
+    <ID>OneDotPerExpression:DirtyTabCloseTest.kt:DirtyTabCloseTest$compose.onNodeWithText("Save").performClick()</ID>
+    <ID>OneDotPerExpression:DocumentTabMenuTest.kt:DocumentTabMenuTest$compose.onNodeWithText("could not replace 'full' in the workspace").assertIsDisplayed()</ID>
+    <ID>OneDotPerExpression:DocumentTabMenuTest.kt:DocumentTabMenuTest$compose.onNodeWithText("nothing at 'a.ipynb' in the workspace to rename").assertIsDisplayed()</ID>
+    <ID>OneDotPerExpression:MainAreaTabsTest.kt:MainAreaTabsTest$compose.tabInReach("a.ipynb").performClick()</ID>
+    <ID>OneDotPerExpression:DocumentTabMenuTest.kt:DocumentTabMenuTest$compose.tabInReach("a.ipynb").performTouchInput { longClick() }</ID>
+    <ID>OneDotPerExpression:MainAreaTabStripFixture.kt:MainAreaTabStripFixture$compose.tabInReach(title).performTouchInput { longClick() }</ID>
+    <ID>OneDotPerExpression:MainAreaTabsTest.kt:MainAreaTabsTest$it.boundsInRoot.left</ID>
+    <ID>OneDotPerExpression:DocumentTabMenuTest.kt:DocumentTabMenuTest$workspace.overwrites.isNotEmpty()</ID>
+    <ID>OneDotPerExpression:DocumentTabMenuTest.kt:DocumentTabMenuTest$workspace.renames.isNotEmpty()</ID>
+    <ID>OneDotPerExpression:MainAreaTabStripFixture.kt:MainAreaTabStripFixture.RecordingFiles$path.substringBeforeLast('/', missingDelimiterValue = "").let { if (it.isEmpty()) name else "$it/$name" }</ID>
     <ID>OneDotPerExpression:MarkdownCellFieldTest.kt:MarkdownCellFieldTest$compose.onNodeWithTag(MARKDOWN_FIELD).getUnclippedBoundsInRoot().height.value</ID>
     <ID>OneDotPerExpression:MarkdownCellFieldTest.kt:MarkdownCellFieldTest$compose.onNodeWithTag(RAW_FIELD).getUnclippedBoundsInRoot().height.value</ID>
     <ID>OneDotPerExpression:MarkdownCellFieldTest.kt:MarkdownCellFieldTest$compose.onNodeWithText("# heading").assertIsDisplayed()</ID>
@@ -1664,50 +1670,52 @@
     <ID>OneDotPerExpression:SearchReplaceAllTest.kt:SearchReplaceAllTest$compose.onNodeWithText(REPLACE_ALL_TITLE).assertIsDisplayed()</ID>
     <ID>OneDotPerExpression:SearchReplaceAllTest.kt:SearchReplaceAllTest$compose.onNodeWithText(UNDO_THE_REPLACE).assertDoesNotExist()</ID>
     <ID>OneDotPerExpression:SearchReplaceAllTest.kt:SearchReplaceAllTest$compose.onNodeWithText(UNDO_THE_REPLACE).performClick()</ID>
-    <ID>OneDotPerExpression:SearchSidePanelTest.kt:SearchSidePanelTest$compose.onAllNodes(hasContentDescription(heading)).fetchSemanticsNodes().size</ID>
-    <ID>OneDotPerExpression:SearchSidePanelTest.kt:SearchSidePanelTest$compose.onAllNodes(hasText("print(cat)")).fetchSemanticsNodes().isNotEmpty()</ID>
-    <ID>OneDotPerExpression:SearchSidePanelTest.kt:SearchSidePanelTest$compose.onAllNodes(hasText(heading)).fetchSemanticsNodes().size</ID>
-    <ID>OneDotPerExpression:SearchSidePanelTest.kt:SearchSidePanelTest$compose.onAllNodes(hasText(resultCountMessage(results = 1, files = 1))).fetchSemanticsNodes().isNotEmpty()</ID>
-    <ID>OneDotPerExpression:SearchSidePanelTest.kt:SearchSidePanelTest$compose.onAllNodes(until).fetchSemanticsNodes().isNotEmpty()</ID>
-    <ID>OneDotPerExpression:SearchSidePanelTest.kt:SearchSidePanelTest$compose.onNodeWithContentDescription("Cell 2, line 1, print(cat)").assertIsDisplayed()</ID>
-    <ID>OneDotPerExpression:SearchSidePanelTest.kt:SearchSidePanelTest$compose.onNodeWithContentDescription("Line 1, print(cat)").assertIsDisplayed()</ID>
-    <ID>OneDotPerExpression:SearchSidePanelTest.kt:SearchSidePanelTest$compose.onNodeWithContentDescription(FILES_TO_EXCLUDE).assertDoesNotExist()</ID>
-    <ID>OneDotPerExpression:SearchSidePanelTest.kt:SearchSidePanelTest$compose.onNodeWithContentDescription(FILES_TO_EXCLUDE).assertIsDisplayed()</ID>
-    <ID>OneDotPerExpression:SearchSidePanelTest.kt:SearchSidePanelTest$compose.onNodeWithContentDescription(FILES_TO_EXCLUDE).performTextInput("reports")</ID>
-    <ID>OneDotPerExpression:SearchSidePanelTest.kt:SearchSidePanelTest$compose.onNodeWithContentDescription(FILES_TO_INCLUDE).assertDoesNotExist()</ID>
-    <ID>OneDotPerExpression:SearchSidePanelTest.kt:SearchSidePanelTest$compose.onNodeWithContentDescription(FILES_TO_INCLUDE).assertIsDisplayed()</ID>
-    <ID>OneDotPerExpression:SearchSidePanelTest.kt:SearchSidePanelTest$compose.onNodeWithContentDescription(FILES_TO_INCLUDE).assertIsFocused()</ID>
-    <ID>OneDotPerExpression:SearchSidePanelTest.kt:SearchSidePanelTest$compose.onNodeWithContentDescription(FILES_TO_INCLUDE).performTextInput("*.py")</ID>
-    <ID>OneDotPerExpression:SearchSidePanelTest.kt:SearchSidePanelTest$compose.onNodeWithContentDescription(HIDE_REPLACE).assertIsAtLeastMinimumTouchTarget(compose.density)</ID>
-    <ID>OneDotPerExpression:SearchSidePanelTest.kt:SearchSidePanelTest$compose.onNodeWithContentDescription(HIDE_REPLACE).assertIsDisplayed()</ID>
-    <ID>OneDotPerExpression:SearchSidePanelTest.kt:SearchSidePanelTest$compose.onNodeWithContentDescription(HIDE_SEARCH_DETAILS).assertIsDisplayed()</ID>
-    <ID>OneDotPerExpression:SearchSidePanelTest.kt:SearchSidePanelTest$compose.onNodeWithContentDescription(IGNORE_CASE).assertIsDisplayed()</ID>
-    <ID>OneDotPerExpression:SearchSidePanelTest.kt:SearchSidePanelTest$compose.onNodeWithContentDescription(MATCH_CASE).assertDoesNotExist()</ID>
-    <ID>OneDotPerExpression:SearchSidePanelTest.kt:SearchSidePanelTest$compose.onNodeWithContentDescription(MATCH_CASE).performClick()</ID>
-    <ID>OneDotPerExpression:SearchSidePanelTest.kt:SearchSidePanelTest$compose.onNodeWithContentDescription(PRESERVE_CASE).assertDoesNotExist()</ID>
-    <ID>OneDotPerExpression:SearchSidePanelTest.kt:SearchSidePanelTest$compose.onNodeWithContentDescription(PRESERVE_CASE).assertIsDisplayed()</ID>
-    <ID>OneDotPerExpression:SearchSidePanelTest.kt:SearchSidePanelTest$compose.onNodeWithContentDescription(PRESERVE_CASE).assertReservesMinimumTouchTarget()</ID>
-    <ID>OneDotPerExpression:SearchSidePanelTest.kt:SearchSidePanelTest$compose.onNodeWithContentDescription(PRESERVE_CASE).performClick()</ID>
-    <ID>OneDotPerExpression:SearchSidePanelTest.kt:SearchSidePanelTest$compose.onNodeWithContentDescription(REPLACE_IN_WORKSPACE_BOX).assertDoesNotExist()</ID>
-    <ID>OneDotPerExpression:SearchSidePanelTest.kt:SearchSidePanelTest$compose.onNodeWithContentDescription(REPLACE_IN_WORKSPACE_BOX).assertIsDisplayed()</ID>
-    <ID>OneDotPerExpression:SearchSidePanelTest.kt:SearchSidePanelTest$compose.onNodeWithContentDescription(REPLACE_VERBATIM).assertIsDisplayed()</ID>
-    <ID>OneDotPerExpression:SearchSidePanelTest.kt:SearchSidePanelTest$compose.onNodeWithContentDescription(SEARCH_WORKSPACE_BOX).assertDoesNotExist()</ID>
+    <ID>OneDotPerExpression:SearchGlobScopeTest.kt:SearchGlobScopeTest$compose.onAllNodes(hasContentDescription(heading)).fetchSemanticsNodes().size</ID>
+    <ID>OneDotPerExpression:SearchResultTreeTest.kt:SearchResultTreeTest$compose.onAllNodes(hasText("print(cat)")).fetchSemanticsNodes().isNotEmpty()</ID>
+    <ID>OneDotPerExpression:SearchGlobScopeTest.kt:SearchGlobScopeTest$compose.onAllNodes(hasText(heading)).fetchSemanticsNodes().size</ID>
+    <ID>OneDotPerExpression:SearchQueryOptionsTest.kt:SearchQueryOptionsTest$compose.onAllNodes(hasText(resultCountMessage(results = 1, files = 1))).fetchSemanticsNodes().isNotEmpty()</ID>
+    <ID>OneDotPerExpression:SearchPanelFixture.kt:SearchPanelFixture$compose.onAllNodes(until).fetchSemanticsNodes().isNotEmpty()</ID>
+    <ID>OneDotPerExpression:SearchResultTreeTest.kt:SearchResultTreeTest$compose.onNodeWithContentDescription("Cell 2, line 1, print(cat)").assertIsDisplayed()</ID>
+    <ID>OneDotPerExpression:SearchResultTreeTest.kt:SearchResultTreeTest$compose.onNodeWithContentDescription("Line 1, print(cat)").assertIsDisplayed()</ID>
+    <ID>OneDotPerExpression:SearchGlobScopeTest.kt:SearchGlobScopeTest$compose.onNodeWithContentDescription(FILES_TO_EXCLUDE).assertDoesNotExist()</ID>
+    <ID>OneDotPerExpression:SearchGlobScopeTest.kt:SearchGlobScopeTest$compose.onNodeWithContentDescription(FILES_TO_EXCLUDE).assertIsDisplayed()</ID>
+    <ID>OneDotPerExpression:SearchGlobScopeTest.kt:SearchGlobScopeTest$compose.onNodeWithContentDescription(FILES_TO_EXCLUDE).performTextInput("reports")</ID>
+    <ID>OneDotPerExpression:SearchGlobScopeTest.kt:SearchGlobScopeTest$compose.onNodeWithContentDescription(FILES_TO_INCLUDE).assertDoesNotExist()</ID>
+    <ID>OneDotPerExpression:SearchGlobScopeTest.kt:SearchGlobScopeTest$compose.onNodeWithContentDescription(FILES_TO_INCLUDE).assertIsDisplayed()</ID>
+    <ID>OneDotPerExpression:SearchGlobScopeTest.kt:SearchGlobScopeTest$compose.onNodeWithContentDescription(FILES_TO_INCLUDE).assertIsFocused()</ID>
+    <ID>OneDotPerExpression:SearchGlobScopeTest.kt:SearchGlobScopeTest$compose.onNodeWithContentDescription(FILES_TO_INCLUDE).performTextInput("*.py")</ID>
+    <ID>OneDotPerExpression:SearchReplaceRowTest.kt:SearchReplaceRowTest$compose.onNodeWithContentDescription(HIDE_REPLACE).assertIsAtLeastMinimumTouchTarget(compose.density)</ID>
+    <ID>OneDotPerExpression:SearchReplaceRowTest.kt:SearchReplaceRowTest$compose.onNodeWithContentDescription(HIDE_REPLACE).assertIsDisplayed()</ID>
+    <ID>OneDotPerExpression:SearchGlobScopeTest.kt:SearchGlobScopeTest$compose.onNodeWithContentDescription(HIDE_SEARCH_DETAILS).assertIsDisplayed()</ID>
+    <ID>OneDotPerExpression:SearchQueryOptionsTest.kt:SearchQueryOptionsTest$compose.onNodeWithContentDescription(IGNORE_CASE).assertIsDisplayed()</ID>
+    <ID>OneDotPerExpression:SearchQueryOptionsTest.kt:SearchQueryOptionsTest$compose.onNodeWithContentDescription(MATCH_CASE).assertDoesNotExist()</ID>
+    <ID>OneDotPerExpression:SearchQueryOptionsTest.kt:SearchQueryOptionsTest$compose.onNodeWithContentDescription(MATCH_CASE).performClick()</ID>
+    <ID>OneDotPerExpression:SearchReplaceRowTest.kt:SearchReplaceRowTest$compose.onNodeWithContentDescription(PRESERVE_CASE).assertDoesNotExist()</ID>
+    <ID>OneDotPerExpression:SearchReplaceRowTest.kt:SearchReplaceRowTest$compose.onNodeWithContentDescription(PRESERVE_CASE).assertIsDisplayed()</ID>
+    <ID>OneDotPerExpression:SearchReplaceRowTest.kt:SearchReplaceRowTest$compose.onNodeWithContentDescription(PRESERVE_CASE).assertReservesMinimumTouchTarget()</ID>
+    <ID>OneDotPerExpression:SearchReplaceRowTest.kt:SearchReplaceRowTest$compose.onNodeWithContentDescription(PRESERVE_CASE).performClick()</ID>
+    <ID>OneDotPerExpression:SearchReplaceRowTest.kt:SearchReplaceRowTest$compose.onNodeWithContentDescription(REPLACE_IN_WORKSPACE_BOX).assertDoesNotExist()</ID>
+    <ID>OneDotPerExpression:SearchReplaceRowTest.kt:SearchReplaceRowTest$compose.onNodeWithContentDescription(REPLACE_IN_WORKSPACE_BOX).assertIsDisplayed()</ID>
+    <ID>OneDotPerExpression:SearchReplaceRowTest.kt:SearchReplaceRowTest$compose.onNodeWithContentDescription(REPLACE_VERBATIM).assertIsDisplayed()</ID>
+    <ID>OneDotPerExpression:SearchResultTreeTest.kt:SearchResultTreeTest$compose.onNodeWithContentDescription(SEARCH_WORKSPACE_BOX).assertDoesNotExist()</ID>
     <ID>OneDotPerExpression:SearchSidePanelTest.kt:SearchSidePanelTest$compose.onNodeWithContentDescription(SEARCH_WORKSPACE_BOX).assertIsDisplayed()</ID>
-    <ID>OneDotPerExpression:SearchSidePanelTest.kt:SearchSidePanelTest$compose.onNodeWithContentDescription(SEARCH_WORKSPACE_BOX).assertTextEquals("cat")</ID>
-    <ID>OneDotPerExpression:SearchSidePanelTest.kt:SearchSidePanelTest$compose.onNodeWithContentDescription(SEARCH_WORKSPACE_BOX).performTextInput(text)</ID>
-    <ID>OneDotPerExpression:SearchSidePanelTest.kt:SearchSidePanelTest$compose.onNodeWithContentDescription(SHOW_REPLACE).assertDoesNotExist()</ID>
-    <ID>OneDotPerExpression:SearchSidePanelTest.kt:SearchSidePanelTest$compose.onNodeWithContentDescription(SHOW_REPLACE).performClick()</ID>
-    <ID>OneDotPerExpression:SearchSidePanelTest.kt:SearchSidePanelTest$compose.onNodeWithContentDescription(SHOW_SEARCH_DETAILS).assertDoesNotExist()</ID>
-    <ID>OneDotPerExpression:SearchSidePanelTest.kt:SearchSidePanelTest$compose.onNodeWithContentDescription(SHOW_SEARCH_DETAILS).performClick()</ID>
-    <ID>OneDotPerExpression:SearchSidePanelTest.kt:SearchSidePanelTest$compose.onNodeWithContentDescription(fileMatchLabel("lower.py", 1)).assertIsDisplayed()</ID>
+    <ID>OneDotPerExpression:SearchResultTreeTest.kt:SearchResultTreeTest$compose.onNodeWithContentDescription(SEARCH_WORKSPACE_BOX).assertTextEquals("cat")</ID>
+    <ID>OneDotPerExpression:SearchPanelFixture.kt:SearchPanelFixture$compose.onNodeWithContentDescription(SEARCH_WORKSPACE_BOX).performTextInput(text)</ID>
+    <ID>OneDotPerExpression:SearchReplaceRowTest.kt:SearchReplaceRowTest$compose.onNodeWithContentDescription(SHOW_REPLACE).assertDoesNotExist()</ID>
+    <ID>OneDotPerExpression:SearchReplaceRowTest.kt:SearchReplaceRowTest$compose.onNodeWithContentDescription(SHOW_REPLACE).performClick()</ID>
+    <ID>OneDotPerExpression:SearchGlobScopeTest.kt:SearchGlobScopeTest$compose.onNodeWithContentDescription(SHOW_SEARCH_DETAILS).assertDoesNotExist()</ID>
+    <ID>OneDotPerExpression:SearchGlobScopeTest.kt:SearchGlobScopeTest$compose.onNodeWithContentDescription(SHOW_SEARCH_DETAILS).performClick()</ID>
+    <ID>OneDotPerExpression:SearchQueryOptionsTest.kt:SearchQueryOptionsTest$compose.onNodeWithContentDescription(fileMatchLabel("lower.py", 1)).assertIsDisplayed()</ID>
+    <ID>OneDotPerExpression:SearchGlobScopeTest.kt:SearchGlobScopeTest$compose.onNodeWithContentDescription(fileMatchLabel("notes.py", 1)).assertIsDisplayed()</ID>
     <ID>OneDotPerExpression:SearchSidePanelTest.kt:SearchSidePanelTest$compose.onNodeWithContentDescription(fileMatchLabel("notes.py", 1)).assertIsDisplayed()</ID>
     <ID>OneDotPerExpression:SearchSidePanelTest.kt:SearchSidePanelTest$compose.onNodeWithContentDescription(fileMatchLabel("notes.py", 1)).assertReservesMinimumTouchTarget()</ID>
-    <ID>OneDotPerExpression:SearchSidePanelTest.kt:SearchSidePanelTest$compose.onNodeWithContentDescription(fileMatchLabel("notes.py", 1)).performClick()</ID>
-    <ID>OneDotPerExpression:SearchSidePanelTest.kt:SearchSidePanelTest$compose.onNodeWithContentDescription(fileMatchLabel("upper.py", 1)).assertDoesNotExist()</ID>
+    <ID>OneDotPerExpression:SearchResultTreeTest.kt:SearchResultTreeTest$compose.onNodeWithContentDescription(fileMatchLabel("notes.py", 1)).performClick()</ID>
+    <ID>OneDotPerExpression:SearchQueryOptionsTest.kt:SearchQueryOptionsTest$compose.onNodeWithContentDescription(fileMatchLabel("upper.py", 1)).assertDoesNotExist()</ID>
     <ID>OneDotPerExpression:SearchSidePanelTest.kt:SearchSidePanelTest$compose.onNodeWithContentDescription(matchRowLabel(MatchedLine(line = 1, text = "print(cat)", range = 6..8))) .assertReservesMinimumTouchTarget()</ID>
-    <ID>OneDotPerExpression:SearchSidePanelTest.kt:SearchSidePanelTest$compose.onNodeWithContentDescription(option).assertIsDisplayed().getUnclippedBoundsInRoot().left</ID>
-    <ID>OneDotPerExpression:SearchSidePanelTest.kt:SearchSidePanelTest$compose.onNodeWithContentDescription(option).assertReservesMinimumTouchTarget()</ID>
-    <ID>OneDotPerExpression:SearchSidePanelTest.kt:SearchSidePanelTest$compose.onNodeWithText("print(cat)").assertDoesNotExist()</ID>
+    <ID>OneDotPerExpression:SearchQueryOptionsTest.kt:SearchQueryOptionsTest$compose.onNodeWithContentDescription(option).assertIsDisplayed().getUnclippedBoundsInRoot().left</ID>
+    <ID>OneDotPerExpression:SearchQueryOptionsTest.kt:SearchQueryOptionsTest$compose.onNodeWithContentDescription(option).assertReservesMinimumTouchTarget()</ID>
+    <ID>OneDotPerExpression:SearchResultTreeTest.kt:SearchResultTreeTest$compose.onNodeWithText("print(cat)").assertDoesNotExist()</ID>
+    <ID>OneDotPerExpression:SearchResultTreeTest.kt:SearchResultTreeTest$compose.onNodeWithText("print(cat)").assertIsDisplayed()</ID>
     <ID>OneDotPerExpression:SearchSidePanelTest.kt:SearchSidePanelTest$compose.onNodeWithText("print(cat)").assertIsDisplayed()</ID>
     <ID>OneDotPerExpression:SearchSidePanelTest.kt:SearchSidePanelTest$compose.onNodeWithText("print(cat)").performClick()</ID>
     <ID>OneDotPerExpression:SearchSidePanelTest.kt:SearchSidePanelTest$compose.onNodeWithText(NO_RESULTS_FOUND).assertDoesNotExist()</ID>
@@ -2084,76 +2092,86 @@
     <ID>OneDotPerExpression:SpacesHomeScreenFontScaleTest.kt:SpacesHomeScreenFontScaleTest$run.center.y</ID>
     <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onAllNodesWithContentDescription("Delete ${BASE_SPACE.name}", substring = true) .assertCountEquals(0)</ID>
     <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onAllNodesWithContentDescription("Rename ${BASE_SPACE.name}", substring = true) .assertCountEquals(0)</ID>
-    <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onAllNodesWithContentDescription(SPACES_BUSY).fetchSemanticsNodes().isEmpty()</ID>
-    <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onAllNodesWithContentDescription(registerLabel("envs/stats")).fetchSemanticsNodes().isNotEmpty()</ID>
-    <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onAllNodesWithText("'space-9'", substring = true).fetchSemanticsNodes().isNotEmpty()</ID>
-    <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onAllNodesWithText("Delete").filterToOne(hasClickAction()).performClick()</ID>
+    <ID>OneDotPerExpression:SpaceActsTest.kt:SpaceActsTest$compose.onAllNodesWithContentDescription(SPACES_BUSY).fetchSemanticsNodes().isEmpty()</ID>
+    <ID>OneDotPerExpression:SpaceSettingsDialogTest.kt:SpaceSettingsDialogTest$compose.onAllNodesWithContentDescription(registerLabel("envs/stats")).fetchSemanticsNodes().isNotEmpty()</ID>
+    <ID>OneDotPerExpression:SpaceActsTest.kt:SpaceActsTest$compose.onAllNodesWithText("'space-9'", substring = true).fetchSemanticsNodes().isNotEmpty()</ID>
+    <ID>OneDotPerExpression:SpacesHomeFixture.kt:SpacesHomeFixture$compose.onAllNodesWithText("Delete").filterToOne(hasClickAction()).performClick()</ID>
     <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onAllNodesWithText("Dissertation").fetchSemanticsNodes().isNotEmpty()</ID>
-    <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onAllNodesWithText("envs/stats").fetchSemanticsNodes().isNotEmpty()</ID>
-    <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onAllNodesWithText(RUNNING).fetchSemanticsNodes().size</ID>
-    <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onAllNodesWithText(STOPPED).assertCountEquals(2)</ID>
-    <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onAllNodesWithText(STOPPED).fetchSemanticsNodes().size</ID>
+    <ID>OneDotPerExpression:SpaceSettingsDialogTest.kt:SpaceSettingsDialogTest$compose.onAllNodesWithText("envs/stats").fetchSemanticsNodes().isNotEmpty()</ID>
+    <ID>OneDotPerExpression:SpaceRunStopTest.kt:SpaceRunStopTest$compose.onAllNodesWithText(RUNNING).fetchSemanticsNodes().size</ID>
+    <ID>OneDotPerExpression:SpacesListingTest.kt:SpacesListingTest$compose.onAllNodesWithText(STOPPED).assertCountEquals(2)</ID>
+    <ID>OneDotPerExpression:SpaceRunStopTest.kt:SpaceRunStopTest$compose.onAllNodesWithText(STOPPED).fetchSemanticsNodes().size</ID>
     <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onAllNodesWithText(THESIS).assertCountEquals(0)</ID>
     <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onAllNodesWithText(THESIS).fetchSemanticsNodes().isEmpty()</ID>
+    <ID>OneDotPerExpression:SpaceActsTest.kt:SpaceActsTest$compose.onAllNodesWithText(THESIS).fetchSemanticsNodes().isNotEmpty()</ID>
     <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onAllNodesWithText(THESIS).fetchSemanticsNodes().isNotEmpty()</ID>
-    <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onAllNodesWithText(registeredLabel("stats")).fetchSemanticsNodes().isNotEmpty()</ID>
-    <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo(0.5f, 0f..1f))).assertIsDisplayed()</ID>
+    <ID>OneDotPerExpression:SpaceSettingsDialogTest.kt:SpaceSettingsDialogTest$compose.onAllNodesWithText(registeredLabel("stats")).fetchSemanticsNodes().isNotEmpty()</ID>
+    <ID>OneDotPerExpression:SpaceActsTest.kt:SpaceActsTest$compose.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo(0.5f, 0f..1f))).assertIsDisplayed()</ID>
     <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onNodeWithContentDescription("Delete $THESIS (space-1)").assertIsDisplayed()</ID>
-    <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onNodeWithContentDescription("Delete $THESIS (space-1)").assertIsNotEnabled()</ID>
+    <ID>OneDotPerExpression:SpaceActsTest.kt:SpaceActsTest$compose.onNodeWithContentDescription("Delete $THESIS (space-1)").assertIsNotEnabled()</ID>
     <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onNodeWithContentDescription("Delete $THESIS (space-1)").performClick()</ID>
     <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onNodeWithContentDescription("Rename $THESIS (space-1)").assertIsDisplayed()</ID>
-    <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onNodeWithContentDescription("Rename $THESIS (space-1)").assertIsNotEnabled()</ID>
+    <ID>OneDotPerExpression:SpaceActsTest.kt:SpaceActsTest$compose.onNodeWithContentDescription("Rename $THESIS (space-1)").assertIsNotEnabled()</ID>
     <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onNodeWithContentDescription("Rename $THESIS (space-1)").performClick()</ID>
-    <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onNodeWithContentDescription("Run $THESIS (space-1)").assertIsDisplayed()</ID>
-    <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onNodeWithContentDescription("Run $THESIS (space-1)").performClick()</ID>
-    <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onNodeWithContentDescription(NEW_SPACE).assertIsEnabled()</ID>
-    <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onNodeWithContentDescription(NEW_SPACE).assertIsNotEnabled()</ID>
+    <ID>OneDotPerExpression:SpaceRunStopTest.kt:SpaceRunStopTest$compose.onNodeWithContentDescription("Run $THESIS (space-1)").assertIsDisplayed()</ID>
+    <ID>OneDotPerExpression:SpacesListingTest.kt:SpacesListingTest$compose.onNodeWithContentDescription("Run $THESIS (space-1)").assertIsDisplayed()</ID>
+    <ID>OneDotPerExpression:SpaceRunStopTest.kt:SpaceRunStopTest$compose.onNodeWithContentDescription("Run $THESIS (space-1)").performClick()</ID>
+    <ID>OneDotPerExpression:SpaceActsTest.kt:SpaceActsTest$compose.onNodeWithContentDescription(NEW_SPACE).assertIsEnabled()</ID>
+    <ID>OneDotPerExpression:SpaceActsTest.kt:SpaceActsTest$compose.onNodeWithContentDescription(NEW_SPACE).assertIsNotEnabled()</ID>
     <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onNodeWithContentDescription(NEW_SPACE).performClick()</ID>
+    <ID>OneDotPerExpression:SpaceActsTest.kt:SpaceActsTest$compose.onNodeWithContentDescription(SPACES_BUSY).assertIsDisplayed()</ID>
     <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onNodeWithContentDescription(SPACES_BUSY).assertIsDisplayed()</ID>
-    <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onNodeWithContentDescription(openBase).assertIsEnabled()</ID>
-    <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onNodeWithContentDescription(openBase).assertIsNotEnabled()</ID>
-    <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onNodeWithContentDescription(openThesis).assertIsEnabled()</ID>
-    <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onNodeWithContentDescription(openThesis).assertIsNotEnabled()</ID>
-    <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onNodeWithContentDescription(openThesis).performClick()</ID>
-    <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onNodeWithContentDescription(registerLabel("envs/stats")).performScrollTo().performClick()</ID>
-    <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onNodeWithContentDescription(runBase).assertIsDisplayed()</ID>
-    <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onNodeWithContentDescription(runBase).assertIsEnabled()</ID>
-    <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onNodeWithContentDescription(runBase).assertIsNotEnabled()</ID>
-    <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onNodeWithContentDescription(runBase).performClick()</ID>
-    <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onNodeWithContentDescription(settingsBase).assertIsNotEnabled()</ID>
-    <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onNodeWithContentDescription(settingsThesis).assertIsEnabled()</ID>
-    <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onNodeWithContentDescription(settingsThesis).performClick()</ID>
-    <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onNodeWithContentDescription(stopBase).assertIsDisplayed()</ID>
-    <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onNodeWithContentDescription(stopBase).performClick()</ID>
-    <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onNodeWithTag(IDLE_SHUTDOWN_FIELD_TAG).assertTextContains("7")</ID>
-    <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onNodeWithTag(IDLE_SHUTDOWN_FIELD_TAG).performTextReplacement("0")</ID>
-    <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onNodeWithTag(IDLE_SHUTDOWN_FIELD_TAG).performTextReplacement("2")</ID>
-    <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onNodeWithTag(IDLE_SHUTDOWN_FIELD_TAG).performTextReplacement(typed)</ID>
+    <ID>OneDotPerExpression:SpaceRunStopTest.kt:SpaceRunStopTest$compose.onNodeWithContentDescription(openBase).assertIsEnabled()</ID>
+    <ID>OneDotPerExpression:SpaceRunStopTest.kt:SpaceRunStopTest$compose.onNodeWithContentDescription(openBase).assertIsNotEnabled()</ID>
+    <ID>OneDotPerExpression:SpaceRunStopTest.kt:SpaceRunStopTest$compose.onNodeWithContentDescription(openThesis).assertIsEnabled()</ID>
+    <ID>OneDotPerExpression:SpaceRunStopTest.kt:SpaceRunStopTest$compose.onNodeWithContentDescription(openThesis).assertIsNotEnabled()</ID>
+    <ID>OneDotPerExpression:SpaceRunStopTest.kt:SpaceRunStopTest$compose.onNodeWithContentDescription(openThesis).performClick()</ID>
+    <ID>OneDotPerExpression:SpaceSettingsDialogTest.kt:SpaceSettingsDialogTest$compose.onNodeWithContentDescription(registerLabel("envs/stats")).performScrollTo().performClick()</ID>
+    <ID>OneDotPerExpression:SpaceRunStopTest.kt:SpaceRunStopTest$compose.onNodeWithContentDescription(runBase).assertIsDisplayed()</ID>
+    <ID>OneDotPerExpression:SpacesListingTest.kt:SpacesListingTest$compose.onNodeWithContentDescription(runBase).assertIsDisplayed()</ID>
+    <ID>OneDotPerExpression:SpaceActsTest.kt:SpaceActsTest$compose.onNodeWithContentDescription(runBase).assertIsEnabled()</ID>
+    <ID>OneDotPerExpression:SpaceActsTest.kt:SpaceActsTest$compose.onNodeWithContentDescription(runBase).assertIsNotEnabled()</ID>
+    <ID>OneDotPerExpression:SpaceRunStopTest.kt:SpaceRunStopTest$compose.onNodeWithContentDescription(runBase).performClick()</ID>
+    <ID>OneDotPerExpression:SpaceRunStopTest.kt:SpaceRunStopTest$compose.onNodeWithContentDescription(settingsBase).assertIsNotEnabled()</ID>
+    <ID>OneDotPerExpression:SpaceRunStopTest.kt:SpaceRunStopTest$compose.onNodeWithContentDescription(settingsThesis).assertIsEnabled()</ID>
+    <ID>OneDotPerExpression:SpaceSettingsDialogTest.kt:SpaceSettingsDialogTest$compose.onNodeWithContentDescription(settingsThesis).performClick()</ID>
+    <ID>OneDotPerExpression:SpaceRunStopTest.kt:SpaceRunStopTest$compose.onNodeWithContentDescription(stopBase).assertIsDisplayed()</ID>
+    <ID>OneDotPerExpression:SpaceRunStopTest.kt:SpaceRunStopTest$compose.onNodeWithContentDescription(stopBase).performClick()</ID>
+    <ID>OneDotPerExpression:SpaceSettingsDialogTest.kt:SpaceSettingsDialogTest$compose.onNodeWithTag(IDLE_SHUTDOWN_FIELD_TAG).assertTextContains("7")</ID>
+    <ID>OneDotPerExpression:SpaceSettingsDialogTest.kt:SpaceSettingsDialogTest$compose.onNodeWithTag(IDLE_SHUTDOWN_FIELD_TAG).performTextReplacement("0")</ID>
+    <ID>OneDotPerExpression:SpaceSettingsDialogTest.kt:SpaceSettingsDialogTest$compose.onNodeWithTag(IDLE_SHUTDOWN_FIELD_TAG).performTextReplacement("2")</ID>
+    <ID>OneDotPerExpression:SpaceSettingsDialogTest.kt:SpaceSettingsDialogTest$compose.onNodeWithTag(IDLE_SHUTDOWN_FIELD_TAG).performTextReplacement(typed)</ID>
     <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onNodeWithTag(RENAME_FIELD_TAG).performTextInput(" ")</ID>
     <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onNodeWithTag(RENAME_FIELD_TAG).performTextInput(THESIS)</ID>
     <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onNodeWithTag(RENAME_FIELD_TAG).performTextReplacement("Dissertation")</ID>
-    <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onNodeWithText("${BASE_SPACE.id} · ", substring = true).assertIsDisplayed()</ID>
-    <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onNodeWithText("'space-9'", substring = true).assertIsDisplayed()</ID>
+    <ID>OneDotPerExpression:SpacesListingTest.kt:SpacesListingTest$compose.onNodeWithText("${BASE_SPACE.id} · ", substring = true).assertIsDisplayed()</ID>
+    <ID>OneDotPerExpression:SpaceActsTest.kt:SpaceActsTest$compose.onNodeWithText("'space-9'", substring = true).assertIsDisplayed()</ID>
     <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onNodeWithText("Are you sure you want to permanently delete: $THESIS (space-1)?").assertIsDisplayed()</ID>
     <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onNodeWithText("Cancel").performClick()</ID>
     <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onNodeWithText("Create").assertIsNotEnabled()</ID>
     <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onNodeWithText("Create").performClick()</ID>
     <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onNodeWithText("Rename").performClick()</ID>
-    <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onNodeWithText("Spaces").assertIsDisplayed()</ID>
-    <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onNodeWithText("its environment ~/envs/stats is gone", substring = true).assertIsDisplayed()</ID>
+    <ID>OneDotPerExpression:SpacesListingTest.kt:SpacesListingTest$compose.onNodeWithText("Spaces").assertIsDisplayed()</ID>
+    <ID>OneDotPerExpression:SpacesListingTest.kt:SpacesListingTest$compose.onNodeWithText("its environment ~/envs/stats is gone", substring = true).assertIsDisplayed()</ID>
     <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onNodeWithText("space-1 · ", substring = true).assertIsDisplayed()</ID>
+    <ID>OneDotPerExpression:SpacesListingTest.kt:SpacesListingTest$compose.onNodeWithText("space-1 · ", substring = true).assertIsDisplayed()</ID>
     <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onNodeWithText(BASE_SPACE.name).assertIsDisplayed()</ID>
-    <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onNodeWithText(BASE_SPACE.name).fetchSemanticsNode().boundsInRoot.top</ID>
-    <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onNodeWithText(SAVE_SETTINGS).assertIsEnabled()</ID>
-    <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onNodeWithText(SAVE_SETTINGS).assertIsNotEnabled()</ID>
-    <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onNodeWithText(SAVE_SETTINGS).performClick()</ID>
+    <ID>OneDotPerExpression:SpacesListingTest.kt:SpacesListingTest$compose.onNodeWithText(BASE_SPACE.name).assertIsDisplayed()</ID>
+    <ID>OneDotPerExpression:SpacesListingTest.kt:SpacesListingTest$compose.onNodeWithText(BASE_SPACE.name).fetchSemanticsNode().boundsInRoot.top</ID>
+    <ID>OneDotPerExpression:SpaceSettingsDialogTest.kt:SpaceSettingsDialogTest$compose.onNodeWithText(SAVE_SETTINGS).assertIsEnabled()</ID>
+    <ID>OneDotPerExpression:SpaceSettingsDialogTest.kt:SpaceSettingsDialogTest$compose.onNodeWithText(SAVE_SETTINGS).assertIsNotEnabled()</ID>
+    <ID>OneDotPerExpression:SpaceSettingsDialogTest.kt:SpaceSettingsDialogTest$compose.onNodeWithText(SAVE_SETTINGS).performClick()</ID>
+    <ID>OneDotPerExpression:SpaceActsTest.kt:SpaceActsTest$compose.onNodeWithText(THESIS).assertIsDisplayed()</ID>
     <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onNodeWithText(THESIS).assertIsDisplayed()</ID>
-    <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$compose.onNodeWithText(THESIS).fetchSemanticsNode().boundsInRoot.top</ID>
-    <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$copying.release.complete(Unit)</ID>
+    <ID>OneDotPerExpression:SpacesListingTest.kt:SpacesListingTest$compose.onNodeWithText(THESIS).fetchSemanticsNode().boundsInRoot.top</ID>
+    <ID>OneDotPerExpression:SpaceActsTest.kt:SpaceActsTest$copying.release.complete(Unit)</ID>
+    <ID>OneDotPerExpression:SpaceActsTest.kt:SpaceActsTest$gated.release.complete(Unit)</ID>
+    <ID>OneDotPerExpression:SpaceRunStopTest.kt:SpaceRunStopTest$gated.release.complete(Unit)</ID>
     <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$gated.release.complete(Unit)</ID>
-    <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$model.uiState.value.busy</ID>
-    <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$model.uiState.value.spaces.isNotEmpty()</ID>
-    <ID>OneDotPerExpression:SpacesHomeScreenTest.kt:SpacesHomeScreenTest$repository.spaces().last().settings.idleShutdownMinutes</ID>
+    <ID>OneDotPerExpression:SpaceActsTest.kt:SpaceActsTest$model.uiState.value.busy</ID>
+    <ID>OneDotPerExpression:SpaceRunStopTest.kt:SpaceRunStopTest$model.uiState.value.busy</ID>
+    <ID>OneDotPerExpression:SpacesHomeFixture.kt:SpacesHomeFixture$model.uiState.value.spaces.isNotEmpty()</ID>
+    <ID>OneDotPerExpression:SpaceSettingsDialogTest.kt:SpaceSettingsDialogTest$repository.spaces().last().settings.idleShutdownMinutes</ID>
     <ID>OneDotPerExpression:StdioLanguageServerDeviceTest.kt:StdioLanguageServerDeviceTest$edit.changes.values.flatten().map { it.newText }</ID>
     <ID>OneDotPerExpression:StdioLanguageServerDeviceTest.kt:StdioLanguageServerDeviceTest$help!!.signatures.first()</ID>
     <ID>OneDotPerExpression:StdioLanguageServerDeviceTest.kt:StdioLanguageServerDeviceTest$hover!!.contents.value.take(80)</ID>

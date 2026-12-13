@@ -34,7 +34,7 @@ import java.time.Instant
 /**
  * What a Space's row does at the narrowest phone under a large font scale: its status word and its
  * id stay whole words, and every control stays inside the screen. The row's behaviour at the default
- * size is `SpacesHomeScreenTest`'s.
+ * size is `SpacesListingTest`'s.
  *
  * A row holds up to five fixed-width controls, so at 320 dp and twice the font scale they need nearly
  * the whole width; a name column left with the remainder broke "Stopped" inside its word.

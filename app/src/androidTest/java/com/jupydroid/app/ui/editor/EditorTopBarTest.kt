@@ -18,7 +18,7 @@ import org.junit.runner.RunWith
  * The notebook's action row. The document's name is **not** here - it is the tab's now, the way
  * the reference's `title.label` is the `lm-TabBar-tab`'s: `docmanager:rename` hangs off
  * `[data-type="document-title"]` on that node (`packages/docmanager-extension/schema/plugin.json:73-77`),
- * so the rename affordance moved to `MainAreaTabStripTest` with the strip itself.
+ * so the rename affordance moved to `DocumentTabMenuTest` with the strip itself.
  *
  * Instrumented because "is there something here to press" is not a question a JVM test can
  * answer, which is the whole reason `CellHeaderTest` exists.

@@ -1002,17 +1002,29 @@
     <ID>OneDotPerExpression:ExplorerSettingsRepositoryContract.kt:ExplorerSettingsRepositoryContract$repository().observeSettings().first().recentsCollapsed</ID>
     <ID>OneDotPerExpression:ExplorerSettingsRepositoryContract.kt:ExplorerSettingsRepositoryContract$repository.observeSettings().first().recentsCollapsed</ID>
     <ID>OneDotPerExpression:ExplorerViewModelTest.kt:ExplorerViewModelTest$file.apply { parentFile?.mkdirs() }.writeText("x")</ID>
-    <ID>OneDotPerExpression:ExplorerViewModelTest.kt:ExplorerViewModelTest$notebooks.readNotebook("Untitled.ipynb").id</ID>
-    <ID>OneDotPerExpression:ExplorerViewModelTest.kt:ExplorerViewModelTest$notebooks.readNotebook("Untitled.ipynb").kernelId</ID>
+    <ID>OneDotPerExpression:ExplorerCreateTest.kt:ExplorerCreateTest$notebooks.readNotebook("Untitled.ipynb").id</ID>
+    <ID>OneDotPerExpression:ExplorerCreateTest.kt:ExplorerCreateTest$notebooks.readNotebook("Untitled.ipynb").kernelId</ID>
     <ID>OneDotPerExpression:ExplorerViewModelTest.kt:ExplorerViewModelTest$viewModel.uiState.value.canGoUp</ID>
     <ID>OneDotPerExpression:ExplorerViewModelTest.kt:ExplorerViewModelTest$viewModel.uiState.value.crumbs</ID>
-    <ID>OneDotPerExpression:ExplorerViewModelTest.kt:ExplorerViewModelTest$viewModel.uiState.value.entries.first { it.name == "At Root.ipynb" }</ID>
-    <ID>OneDotPerExpression:ExplorerViewModelTest.kt:ExplorerViewModelTest$viewModel.uiState.value.entries.first { it.name == "notes.txt" }</ID>
+    <ID>OneDotPerExpression:ExplorerRelistTest.kt:ExplorerRelistTest$viewModel.uiState.value.entries.first { it.name == "At Root.ipynb" }</ID>
+    <ID>OneDotPerExpression:ExplorerDeleteTest.kt:ExplorerDeleteTest$viewModel.uiState.value.entries.first { it.name == "notes.txt" }</ID>
+    <ID>OneDotPerExpression:ExplorerRenameTest.kt:ExplorerRenameTest$viewModel.uiState.value.entries.first { it.name == "notes.txt" }</ID>
     <ID>OneDotPerExpression:ExplorerViewModelTest.kt:ExplorerViewModelTest$viewModel.uiState.value.entries.first { it.name == "reports" }</ID>
+    <ID>OneDotPerExpression:ExplorerCreateTest.kt:ExplorerCreateTest$viewModel.uiState.value.entries.map { it.name }</ID>
+    <ID>OneDotPerExpression:ExplorerDeleteTest.kt:ExplorerDeleteTest$viewModel.uiState.value.entries.map { it.name }</ID>
+    <ID>OneDotPerExpression:ExplorerRelistTest.kt:ExplorerRelistTest$viewModel.uiState.value.entries.map { it.name }</ID>
+    <ID>OneDotPerExpression:ExplorerRenameTest.kt:ExplorerRenameTest$viewModel.uiState.value.entries.map { it.name }</ID>
     <ID>OneDotPerExpression:ExplorerViewModelTest.kt:ExplorerViewModelTest$viewModel.uiState.value.entries.map { it.name }</ID>
+    <ID>OneDotPerExpression:ExplorerCreateTest.kt:ExplorerCreateTest$viewModel.uiState.value.entries.single()</ID>
+    <ID>OneDotPerExpression:ExplorerDeleteTest.kt:ExplorerDeleteTest$viewModel.uiState.value.entries.single()</ID>
+    <ID>OneDotPerExpression:ExplorerRenameTest.kt:ExplorerRenameTest$viewModel.uiState.value.entries.single()</ID>
     <ID>OneDotPerExpression:ExplorerViewModelTest.kt:ExplorerViewModelTest$viewModel.uiState.value.entries.single()</ID>
+    <ID>OneDotPerExpression:ExplorerDeleteTest.kt:ExplorerDeleteTest$viewModel.uiState.value.error</ID>
+    <ID>OneDotPerExpression:ExplorerRelistTest.kt:ExplorerRelistTest$viewModel.uiState.value.error</ID>
+    <ID>OneDotPerExpression:ExplorerRenameTest.kt:ExplorerRenameTest$viewModel.uiState.value.error</ID>
     <ID>OneDotPerExpression:ExplorerViewModelTest.kt:ExplorerViewModelTest$viewModel.uiState.value.error</ID>
-    <ID>OneDotPerExpression:ExplorerViewModelTest.kt:ExplorerViewModelTest$viewModel.uiState.value.nameTaken</ID>
+    <ID>OneDotPerExpression:ExplorerRenameTest.kt:ExplorerRenameTest$viewModel.uiState.value.nameTaken</ID>
+    <ID>OneDotPerExpression:ExplorerRelistTest.kt:ExplorerRelistTest$viewModel.uiState.value.path</ID>
     <ID>OneDotPerExpression:ExplorerViewModelTest.kt:ExplorerViewModelTest$viewModel.uiState.value.path</ID>
     <ID>OneDotPerExpression:ExplorerViewModelTest.kt:ExplorerViewModelTest$viewModel.uiState.value.path.parentDirectory()</ID>
     <ID>OneDotPerExpression:FakeKernelDebuggerContractTest.kt:FakeKernelDebuggerContractTest$fake.events(SESSION).take(1).toList()</ID>
@@ -2669,26 +2681,37 @@
     <ID>OneDotPerExpression:WorkspaceRepositoryContract.kt:WorkspaceRepositoryContract$repository().list("reports").map { it.name }</ID>
     <ID>OneDotPerExpression:WorkspaceRepositoryContract.kt:WorkspaceRepositoryContract$repository().list("reports").single()</ID>
     <ID>OneDotPerExpression:WorkspaceRepositoryContract.kt:WorkspaceRepositoryContract$repository.list("").map { it.name }</ID>
-    <ID>OneDotPerExpression:WorkspaceSearchViewModelTest.kt:WorkspaceSearchViewModelTest$model.uiState.value.completed</ID>
-    <ID>OneDotPerExpression:WorkspaceSearchViewModelTest.kt:WorkspaceSearchViewModelTest$model.uiState.value.limitHit</ID>
-    <ID>OneDotPerExpression:WorkspaceSearchViewModelTest.kt:WorkspaceSearchViewModelTest$model.uiState.value.parseError</ID>
-    <ID>OneDotPerExpression:WorkspaceSearchViewModelTest.kt:WorkspaceSearchViewModelTest$model.uiState.value.preserveCase</ID>
+    <ID>OneDotPerExpression:SearchSettledStateTest.kt:SearchSettledStateTest$model.uiState.value.completed</ID>
+    <ID>OneDotPerExpression:SearchWalkLifecycleTest.kt:SearchWalkLifecycleTest$model.uiState.value.completed</ID>
+    <ID>OneDotPerExpression:SearchSettledStateTest.kt:SearchSettledStateTest$model.uiState.value.limitHit</ID>
+    <ID>OneDotPerExpression:SearchWalkLifecycleTest.kt:SearchWalkLifecycleTest$model.uiState.value.limitHit</ID>
+    <ID>OneDotPerExpression:SearchSettledStateTest.kt:SearchSettledStateTest$model.uiState.value.parseError</ID>
+    <ID>OneDotPerExpression:SearchReplaceStateTest.kt:SearchReplaceStateTest$model.uiState.value.preserveCase</ID>
+    <ID>OneDotPerExpression:SearchReplaceStateTest.kt:SearchReplaceStateTest$model.uiState.value.query.caseSensitive</ID>
     <ID>OneDotPerExpression:WorkspaceSearchViewModelTest.kt:WorkspaceSearchViewModelTest$model.uiState.value.query.caseSensitive</ID>
     <ID>OneDotPerExpression:WorkspaceSearchViewModelTest.kt:WorkspaceSearchViewModelTest$model.uiState.value.query.text</ID>
-    <ID>OneDotPerExpression:WorkspaceSearchViewModelTest.kt:WorkspaceSearchViewModelTest$model.uiState.value.replaceShown</ID>
-    <ID>OneDotPerExpression:WorkspaceSearchViewModelTest.kt:WorkspaceSearchViewModelTest$model.uiState.value.replaceText</ID>
+    <ID>OneDotPerExpression:SearchReplaceStateTest.kt:SearchReplaceStateTest$model.uiState.value.replaceShown</ID>
+    <ID>OneDotPerExpression:SearchReplaceStateTest.kt:SearchReplaceStateTest$model.uiState.value.replaceText</ID>
+    <ID>OneDotPerExpression:SearchSettledStateTest.kt:SearchSettledStateTest$model.uiState.value.results.isEmpty()</ID>
     <ID>OneDotPerExpression:WorkspaceSearchViewModelTest.kt:WorkspaceSearchViewModelTest$model.uiState.value.results.isEmpty()</ID>
+    <ID>OneDotPerExpression:SearchReplaceStateTest.kt:SearchReplaceStateTest$model.uiState.value.results.map { it.path }</ID>
+    <ID>OneDotPerExpression:SearchScopeTest.kt:SearchScopeTest$model.uiState.value.results.map { it.path }</ID>
+    <ID>OneDotPerExpression:SearchSettledStateTest.kt:SearchSettledStateTest$model.uiState.value.results.map { it.path }</ID>
+    <ID>OneDotPerExpression:SearchWalkLifecycleTest.kt:SearchWalkLifecycleTest$model.uiState.value.results.map { it.path }</ID>
     <ID>OneDotPerExpression:WorkspaceSearchViewModelTest.kt:WorkspaceSearchViewModelTest$model.uiState.value.results.map { it.path }</ID>
     <ID>OneDotPerExpression:WorkspaceSearchViewModelTest.kt:WorkspaceSearchViewModelTest$model.uiState.value.results.single().matches.map { it.line }</ID>
-    <ID>OneDotPerExpression:WorkspaceSearchViewModelTest.kt:WorkspaceSearchViewModelTest$model.uiState.value.scopeShown</ID>
-    <ID>OneDotPerExpression:WorkspaceSearchViewModelTest.kt:WorkspaceSearchViewModelTest$model.uiState.value.searching</ID>
-    <ID>OneDotPerExpression:WorkspaceSearchViewModelTest.kt:WorkspaceSearchViewModelTest$slow.finished.map { it.text }</ID>
+    <ID>OneDotPerExpression:SearchScopeTest.kt:SearchScopeTest$model.uiState.value.scopeShown</ID>
+    <ID>OneDotPerExpression:SearchSettledStateTest.kt:SearchSettledStateTest$model.uiState.value.searching</ID>
+    <ID>OneDotPerExpression:SearchWalkLifecycleTest.kt:SearchWalkLifecycleTest$model.uiState.value.searching</ID>
+    <ID>OneDotPerExpression:SearchWalkLifecycleTest.kt:SearchWalkLifecycleTest$slow.finished.map { it.text }</ID>
+    <ID>OneDotPerExpression:SearchScopeTest.kt:SearchScopeTest$walk.queries.isEmpty()</ID>
     <ID>OneDotPerExpression:WorkspaceSearchViewModelTest.kt:WorkspaceSearchViewModelTest$walk.queries.isEmpty()</ID>
-    <ID>OneDotPerExpression:WorkspaceSearchViewModelTest.kt:WorkspaceSearchViewModelTest$walk.queries.last().text</ID>
+    <ID>OneDotPerExpression:SearchScopeTest.kt:SearchScopeTest$walk.queries.last().text</ID>
     <ID>OneDotPerExpression:WorkspaceSearchViewModelTest.kt:WorkspaceSearchViewModelTest$walk.queries.map { it.caseSensitive }</ID>
+    <ID>OneDotPerExpression:SearchSettledStateTest.kt:SearchSettledStateTest$walk.queries.map { it.text }</ID>
     <ID>OneDotPerExpression:WorkspaceSearchViewModelTest.kt:WorkspaceSearchViewModelTest$walk.queries.map { it.text }</ID>
-    <ID>OneDotPerExpression:WorkspaceSearchViewModelTest.kt:WorkspaceSearchViewModelTest$walk.scopes.isEmpty()</ID>
-    <ID>OneDotPerExpression:WorkspaceSearchViewModelTest.kt:WorkspaceSearchViewModelTest$walk.scopes.last()</ID>
+    <ID>OneDotPerExpression:SearchScopeTest.kt:SearchScopeTest$walk.scopes.isEmpty()</ID>
+    <ID>OneDotPerExpression:SearchScopeTest.kt:SearchScopeTest$walk.scopes.last()</ID>
     <ID>OneDotPerExpression:WorkspaceSearcherContract.kt:WorkspaceSearcherContract$found.matches.first().range</ID>
     <ID>OneDotPerExpression:WorkspaceSearcherContract.kt:WorkspaceSearcherContract$found.matches.first().text</ID>
     <ID>OneDotPerExpression:WorkspaceSearcherContract.kt:WorkspaceSearcherContract$found.matches.map { it.line }</ID>
