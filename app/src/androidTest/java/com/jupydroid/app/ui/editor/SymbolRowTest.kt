@@ -250,7 +250,7 @@ class SymbolRowTest {
     Column {
       MarkdownCellField(
         state = rememberTextFieldState("x"),
-        onSourceEdited = { edits += it },
+        asks = CellFieldAsks(onSourceEdited = { edits += it }),
         modifier = androidx.compose.ui.Modifier.testTag(FIELD),
         input = input,
       )

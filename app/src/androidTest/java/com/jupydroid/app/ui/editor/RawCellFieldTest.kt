@@ -25,7 +25,9 @@ class RawCellFieldTest {
   /** Verbatim: nothing parses it, so what is stored is what is drawn. */
   @Test
   fun showsItsSourceExactlyAsWritten() {
-    compose.setContent { RawCellField(state = rememberTextFieldState(LATEX), onSourceEdited = {}) }
+    compose.setContent {
+      RawCellField(state = rememberTextFieldState(LATEX), asks = CellFieldAsks(onSourceEdited = {}))
+    }
 
     compose.onNodeWithText(LATEX).assertIsDisplayed()
   }
@@ -37,7 +39,12 @@ class RawCellFieldTest {
   @Test
   fun acceptsTypingAndReportsWhatWasTyped() {
     var reported: String? = null
-    compose.setContent { RawCellField(state = rememberTextFieldState(LATEX), onSourceEdited = { reported = it }) }
+    compose.setContent {
+      RawCellField(
+        state = rememberTextFieldState(LATEX),
+        asks = CellFieldAsks(onSourceEdited = { reported = it }),
+      )
+    }
 
     compose.onNodeWithText(LATEX).performTextReplacement(".. note::")
 
@@ -51,7 +58,9 @@ class RawCellFieldTest {
    */
   @Test
   fun doesNotTakeTheCaretJustForBeingComposed() {
-    compose.setContent { RawCellField(state = rememberTextFieldState(LATEX), onSourceEdited = {}) }
+    compose.setContent {
+      RawCellField(state = rememberTextFieldState(LATEX), asks = CellFieldAsks(onSourceEdited = {}))
+    }
 
     compose.onNodeWithText(LATEX).assertIsNotFocused()
   }
@@ -62,7 +71,7 @@ class RawCellFieldTest {
    */
   @Test
   fun offersNoMarkdownPlaceholderWhenEmpty() {
-    compose.setContent { RawCellField(state = rememberTextFieldState(""), onSourceEdited = {}) }
+    compose.setContent { RawCellField(state = rememberTextFieldState(""), asks = CellFieldAsks(onSourceEdited = {})) }
 
     compose.onNodeWithText(MARKDOWN_PLACEHOLDER).assertDoesNotExist()
   }

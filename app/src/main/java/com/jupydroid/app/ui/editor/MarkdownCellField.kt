@@ -47,16 +47,17 @@ internal const val MARKDOWN_PLACEHOLDER = "Write markdown…"
  *
  * What it draws with - the font size, the gutter's toggle, the find bar's match - arrives as one
  * [CellFieldReading] rather than as a parameter each, so the six settings a cell was told one by one
- * travel as the [com.jupydroid.app.domain.model.EditorSettings] the caller already holds.
+ * travel as the [com.jupydroid.app.domain.model.EditorSettings] the caller already holds. What it is
+ * asked to do arrives as the [CellFieldAsks] [RawCellField] takes too.
  *
  * ```
- * MarkdownCellField(state = state, onSourceEdited = { … }, reading = CellFieldReading(settings))
+ * MarkdownCellField(state = state, asks = CellFieldAsks(onSourceEdited), reading = CellFieldReading(settings))
  * ```
  */
 @Composable
 internal fun MarkdownCellField(
   state: TextFieldState,
-  onSourceEdited: (String) -> Unit,
+  asks: CellFieldAsks,
   modifier: Modifier = Modifier,
   /** Null where no symbol row is on screen, which is every test that drives a field alone. */
   input: FocusedCellInput? = null,
@@ -80,7 +81,7 @@ internal fun MarkdownCellField(
   val searchStyles = searchMatchStyles()
   val searching = rememberUpdatedState(reading.search)
 
-  reportCellEdits(state, onSourceEdited)
+  reportCellEdits(state, asks.onSourceEdited)
   // The row is on screen in edit mode whatever the cell is, so a markdown cell has to be reachable
   // from it. Without this it sat above the keyboard doing nothing.
   input.attachWhileFocused(state, focused.value)

@@ -53,7 +53,7 @@ class LineNumberGutterTest {
     assertGutterIsReservedOnlyWhenShown(PROSE) { shown ->
       MarkdownCellField(
         state = rememberTextFieldState(PROSE),
-        onSourceEdited = {},
+        asks = CellFieldAsks(onSourceEdited = {}),
         reading = CellFieldReading(settings = EditorSettings(lineNumbersShown = shown)),
       )
     }
@@ -64,8 +64,8 @@ class LineNumberGutterTest {
     assertGutterIsReservedOnlyWhenShown(RAW) { shown ->
       RawCellField(
         state = rememberTextFieldState(RAW),
-        onSourceEdited = {},
-        lineNumbersShown = shown,
+        asks = CellFieldAsks(onSourceEdited = {}),
+        reading = CellFieldReading(settings = EditorSettings(lineNumbersShown = shown)),
       )
     }
   }

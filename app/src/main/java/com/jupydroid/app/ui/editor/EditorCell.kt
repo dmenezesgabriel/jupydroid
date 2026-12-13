@@ -243,14 +243,15 @@ internal fun EditorCell(
   val rawArea: @Composable () -> Unit = {
     RawCellField(
       state = field,
-      onSourceEdited = onSourceEdited,
+      asks = CellFieldAsks(onSourceEdited = onSourceEdited, onCaretTaken = onCaretTaken),
       input = cellInput,
-      lineNumbersShown = settings.lineNumbersShown,
-      codeFontSizeSp = settings.codeFontSizeSp,
-      search = search,
-      takesCaret = takesCaret,
-      onCaretTaken = onCaretTaken,
-      modifier = Modifier.fillMaxWidth().cellEditorBox(editing),
+      reading = CellFieldReading(
+        settings = settings,
+        search = search,
+        editing = editing,
+        takesCaret = takesCaret,
+      ),
+      modifier = Modifier.fillMaxWidth(),
     )
   }
   val expandCollapsed = { act(CellAction.ToggleSourceHidden) }

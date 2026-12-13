@@ -129,7 +129,7 @@ class CellSourceTrackingTest {
   @Composable
   private fun AdoptedField(asMarkdown: Boolean) {
     when (asMarkdown) {
-      true -> MarkdownCellField(state = state, onSourceEdited = {})
+      true -> MarkdownCellField(state = state, asks = CellFieldAsks(onSourceEdited = {}))
       false -> CodeCellField(state = state, onSourceEdited = {})
     }
   }

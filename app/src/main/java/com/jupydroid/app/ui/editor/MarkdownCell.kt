@@ -53,7 +53,7 @@ internal fun MarkdownCell(
   if (!reading.rendered) {
     MarkdownCellField(
       state = state,
-      onSourceEdited = onSourceEdited,
+      asks = CellFieldAsks(onSourceEdited = onSourceEdited),
       modifier = frame,
       input = input,
       reading = reading.field,

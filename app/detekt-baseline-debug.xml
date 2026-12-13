@@ -61,7 +61,6 @@
     <ID>LongParameterList:NotebookKernelPicker.kt:NotebookKernelPicker</ID>
     <ID>LongParameterList:NotebookKernelSession.kt:NotebookKernelSession</ID>
     <ID>LongParameterList:NotebookSaveConflict.kt:NotebookSaveConflict</ID>
-    <ID>LongParameterList:RawCellField.kt:@Composable fun RawCellField</ID>
     <ID>LongParameterList:RunningRows.kt:@Composable internal fun RunningRow</ID>
     <ID>LongParameterList:RunningRows.kt:@Composable internal fun RunningSection</ID>
     <ID>LongParameterList:RunningSidePanel.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun RunningSidePanel</ID>
@@ -1308,7 +1307,7 @@
     <ID>OneDotPerExpression:PythonTypingRules.kt:PythonTypingRules$broken.trimEnd().endsWith(':')</ID>
     <ID>OneDotPerExpression:PythonTypingRules.kt:PythonTypingRules$changes.getOriginalRange(0).collapsed</ID>
     <ID>OneDotPerExpression:PythonTypingRules.kt:PythonTypingRules$inserted.start.takeIf { oneKeystroke }</ID>
-    <ID>OneDotPerExpression:RawCellField.kt:modifier.focusRequester(caret).lineNumbers(reading)</ID>
+    <ID>OneDotPerExpression:RawCellField.kt:modifier .cellEditorBox(reading.editing) .focusRequester(caret) .lineNumbers(gutterReading)</ID>
     <ID>OneDotPerExpression:RealKernelDebugger.kt:CellDumpCache$dumpedPathsBySession.getOrPut(session.id) { mutableMapOf() } .getOrPut(codeId) { KernelDebugReplies.sourcePath(dumpCell()) }</ID>
     <ID>OneDotPerExpression:RealKernelDebugger.kt:RealKernelDebugger$sockets.socketFor(session).askOnce( request = { msgId -&gt; JupyterMessage.debugRequest(command, args, seq, session.id, msgId) }, readReply = KernelDebugReplies::of, )</ID>
     <ID>OneDotPerExpression:RealKernelDebugger.kt:RealKernelDebugger$sockets.socketFor(session).events.mapNotNull { event -&gt; (event as? JupyterSocketEvent.Received)?.let { KernelDebugEvents.eventOf(it.frame) } }</ID>

@@ -239,11 +239,18 @@ is written; a file split is a move, proven by the suite that already covers it.
         an outside press or a BACK (the finding `DiagnosticMarks.kt` records at its `focusable = true`), and
         accepting an offer re-asks nothing on the device - the applied frame of `completion-popup` shows no
         list. That guard keeps its behaviour and its own task waits for a way to observe it.
-      - [ ] T8c-ii-b — the raw field and the acts: `RawCellField` and the `CellFieldAsks` a values-only
+      - [x] T8c-ii-b — the raw field and the acts: `RawCellField` and the `CellFieldAsks` a values-only
         holder cannot be. Its nine parameters collapse to a reading plus the two acts on it, and the
         markdown field takes the same pair so the family has one shape; ADR-0239's refusal of a holder of
         acts is settled by a test that counts whether the field is skipped when its parent recomposes.
-        77 → 76, one ADR.
+        77 → 76, one ADR. **The count is not writable from outside the field**: an argument that can
+        count differs between the two compositions, which is what stops the skip, and
+        `Modifier.composed` has no `equals`, so a fresh one forces the recomposition and a remembered
+        one is never re-materialized. What decides the skip is the holder's equality, which
+        `CellFieldAsksTest` pins (two of its three assertions fail against a `class`), and the compose
+        compiler prints both fields `restartable skippable` with `stable asks: CellFieldAsks` -
+        [ADR-0240](../adr/0240-a-fields-acts-travel-as-one-holder-the-caller-already-owns.md) records
+        both, and leaves the frame measurement to T8c-ii-c. 77 → 76.
       - [ ] T8c-ii-c — the code field: `CodeCellField`. Twenty-nine parameters - twenty values and nine
         acts - over four call sites in `main` and twenty-one in `androidTest`: the values become one
         `CodeFieldReading`, the acts the same `CellFieldAsks`, and the frame cost of the acts holder is

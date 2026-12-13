@@ -6,7 +6,7 @@ import com.jupydroid.app.domain.model.EditorSettings
 /**
  * What one cell's editor is told besides its text: the settings it draws with, what the find bar
  * found in it, whether it is the cell being typed into, and whether a command asked it for the
- * caret.
+ * caret. What it is asked to *do* is [CellFieldAsks], the other half of the pair every field takes.
  *
  * Four values, and every one of them was enumerated at the caller of each field: the notebook's
  * cells, the console's prompt and the file editor each repeated the same list with their own
@@ -19,7 +19,7 @@ import com.jupydroid.app.domain.model.EditorSettings
  * argument rather than a reading, for the reason [CodeCellField]'s doc gives.
  *
  * ```
- * MarkdownCellField(state = field, onSourceEdited = { … }, reading = CellFieldReading(settings = settings))
+ * MarkdownCellField(state = field, asks = CellFieldAsks(onSourceEdited), reading = CellFieldReading(settings))
  * ```
  */
 @Immutable
