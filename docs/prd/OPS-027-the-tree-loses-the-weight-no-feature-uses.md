@@ -162,8 +162,8 @@ port and no app capability.
 One unit each, one conventional commit each, one per session. Red → green → refactor wherever code
 is written; a file split is a move, proven by the suite that already covers it.
 
-- [ ] T1 — this PRD. Commit `docs(ops)`.
-- [ ] T2 — the six `main` files split by responsibility, each ≤500 **physical** lines; new files
+- [x] T1 — this PRD. Commit `docs(ops)`.
+- [x] T2 — the six `main` files split by responsibility, each ≤500 **physical** lines; new files
   named for what they hold (`SearchOptionsMenu.kt`, `EntryRow.kt`, `CellPopups.kt`, and the two the
   two large screens need). Proof: the `find` above prints nothing for `app/src/main`, and
   `devjob scripts/gradlew-jbr :app:testDebugUnitTest :app:assembleDebug` is green. Commit
