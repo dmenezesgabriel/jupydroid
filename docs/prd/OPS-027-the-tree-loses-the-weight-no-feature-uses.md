@@ -178,7 +178,7 @@ is written; a file split is a move, proven by the suite that already covers it.
   `OkHttpKernelLifecycleTest`, `SpaceRuntimeTest`, `CatalogInstallsViewModelTest`,
   `SpacesViewModelTest`, `RealKernelGatewayTest`, `TerminalPaneViewModelTest`). Commit
   `refactor(test)`.
-- [ ] T6 — the gate measures physical lines: `scripts/check_file_line_length.py` with
+- [x] T6 — the gate measures physical lines: `scripts/check_file_line_length.py` with
   `scripts/check_file_line_length_test.py` red first (a file of 480 non-blank/501 physical lines
   fails; 500 physical passes), the `.sh` deleted, the hook entry and `AGENTS.md`'s tooling row
   updated, ruff and mypy covering the new file. Commit `chore(gate)`.
