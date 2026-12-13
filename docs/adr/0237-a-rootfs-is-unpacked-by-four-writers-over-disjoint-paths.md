@@ -75,9 +75,9 @@ under it.
 - **A directory entry counts when the extract created the directory.** The count is the archive's
   entries written, so a directory another entry had already made counted as nothing and the number
   changed with the schedule (2 one run, 1 the next). One `CreatedDirectories` is shared by the
-  writers and the join, every directory an entry makes is recorded there, and a directory entry
-  reads its own answer from it - so the count is the same whatever order the writers run in, and a
-  directory that was on disk before the extract still counts as nothing.
+  writers and the join, and a directory's claim is recorded *before* the directory is made, so a
+  writer that sees it on disk can never see it unrecorded - the count is the same whatever order the
+  writers run in, and a directory that was on disk before the extract still counts as nothing.
 - **A hard link waits for the join.** Hard links are collected as the archive lists them and applied,
   in that order, once every writer is done - so the source is on disk whichever writer wrote it.
 - **The guard is asked per entry, by every writer**: `ArchiveContainment` is unchanged and one
@@ -101,20 +101,24 @@ rotated a count per round, medians:
 | **4** | **17,882 ms** | **9,188 ms** |
 | 6 | 17,605 ms | 9,563 ms |
 
-Re-measured after the two ordering rules above, on the same tablet
-(`ExtractProbeDeviceTest.whatEachWriterCountCosts`, one run, three rounds a count):
+Re-measured after the ordering rules above, on the same tablet
+(`ExtractProbeDeviceTest.whatEachWriterCountCosts`; two runs, three rotated rounds over every count
+each):
 
-| writers | image (431 MB) | overlay (173 MB) |
-|---|---:|---:|
-| 1 | 37,566 ms | 22,725 ms |
-| 2 | 21,954 ms | 12,866 ms |
-| **4** | **17,458 ms** | **9,622 ms** |
-| 6 | 17,272 ms | 9,683 ms |
+| writers | image run 1 | image run 2 | overlay run 1 | overlay run 2 |
+|---|---:|---:|---:|---:|
+| 1 | 36,578 ms | 38,360 ms | 21,814 ms | 22,079 ms |
+| 2 | 22,216 ms | 22,273 ms | 13,855 ms | 13,573 ms |
+| **4** | **17,705 ms** | **18,848 ms** | **11,094 ms** | **10,609 ms** |
+| 6 | 18,203 ms | 17,599 ms | 10,577 ms | 10,596 ms |
 
-The day reads slower than the table above at every count, serial included (37,566 against 31,983),
-so the ratio is what the fix is judged on rather than the absolute second (ADR-0227): four writers
-still take **2.15x** off the image and **2.36x** off the overlay, and the shipped count's own median
-is 17,458 ms against the 17,882 ms the decision was made on.
+The day reads slower than the decision's table at every count, serial included (36,578-38,360 ms
+against 31,983 ms on the image; 21,814-22,079 ms against 19,853 ms on the overlay), so the ratio and
+the four-writer point are what the fix is judged on rather than the absolute second (ADR-0227): four
+writers take **2.0x-2.1x** off the image and **2.0x-2.1x** off the overlay, and the shipped count's
+own median is 17,705-18,848 ms against the 17,882 ms the decision was made on. The absolute gain over
+today's serial is 18,873-19,512 ms on the image and 10,720-11,470 ms on the overlay, no smaller than
+the 14,101 ms and 10,665 ms the decision's own table shows.
 
 The app path, on the same tablet: a New Space's create - the image, unpacked into its staging
 directory - answered in **12.5 s** (`commands.json` of the flow's run), and the Space's first Run,
@@ -136,3 +140,7 @@ which unpacks the overlay and writes its kernelspec and helpers, logged `install
   conclusion).
 - A hard link whose source the same archive lists *later* now extracts; before, it failed with
   `NoSuchFileException` naming the source, because the writer met the link first.
+- A directory entry the archive *names* through an in-root link counts 0 even when the extract made
+  the directory: the walk records the link's target, while the entry reads its own name. Both
+  shipped blobs carry no member under a link, so no payload meets it today; an archive that does
+  needs the count to resolve the entry's own path before it ships.

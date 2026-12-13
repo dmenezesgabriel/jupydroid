@@ -5,7 +5,6 @@ import java.io.File
 import java.io.OutputStream
 import java.nio.file.Files
 import java.nio.file.Path
-import java.util.Collections
 
 /**
  * How one archive entry lands on disk under the Space's root: the three shapes a tree carries
@@ -63,20 +62,34 @@ internal fun File.copyFrom(source: File): Boolean {
  * reads: the entry is written by the extract if the extract is what created the directory, and not
  * when it was already on disk - and neither answer may depend on which writer ran first.
  *
+ * A claim is recorded before the directory is made, so a writer that sees the directory on disk can
+ * never see it unrecorded: the answer is the same whichever writer reaches a name first. The
+ * creation itself runs outside the lock, so a slow filesystem call never holds another writer up.
+ *
  * ```
  * val made = CreatedDirectories()
- * File(root, "usr/bin").ensureDirectoryInside(root, made)  // recorded when absent
+ * File(root, "usr/bin").ensureDirectoryInside(root, made)  // made and recorded when absent
  * made.holds(File(root, "usr/bin"))                        // true
  * ```
  */
-internal class CreatedDirectories {
-  private val paths = Collections.synchronizedSet(mutableSetOf<String>())
+internal class CreatedDirectories(private val createDirectory: (File) -> Unit = { directory -> directory.mkdirs() }) {
+  private val lock = Any()
+  private val paths = mutableSetOf<String>()
 
-  fun record(directory: File) {
-    paths.add(directory.path)
+  /** Makes [directory] and answers whether this extract is what made it, whichever writer asked. */
+  fun claimAndMake(directory: File): Boolean {
+    synchronized(lock) {
+      if (directory.isDirectory) return paths.contains(directory.path)
+      paths.add(directory.path)
+    }
+    createDirectory(directory)
+    check(directory.isDirectory) {
+      "'${directory.path}' could not be made; expected a writable path or an in-root link to a directory"
+    }
+    return true
   }
 
-  fun holds(directory: File): Boolean = paths.contains(directory.path)
+  fun holds(directory: File): Boolean = synchronized(lock) { paths.contains(directory.path) }
 }
 
 /**
@@ -131,9 +144,7 @@ private fun symbolicTarget(file: File): Path? {
 }
 
 private fun File.madeDirectory(made: CreatedDirectories): File {
-  if (isDirectory) return this
-  mkdirs()
-  made.record(this)
+  made.claimAndMake(this)
   return this
 }
 
