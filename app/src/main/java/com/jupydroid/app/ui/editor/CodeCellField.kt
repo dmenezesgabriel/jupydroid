@@ -175,6 +175,17 @@ fun CodeCellField(
   val codeStyle = codeSourceStyle(fontSize = codeFontSizeSp.sp)
   val numberStyle = codeStyle.copy(color = editorPalette.lineNumber)
   val gutter = gutterWidth(state.text, numberStyle, lineNumbersShown)
+  // One reading for both ways this gutter reaches the screen: the folded-into-the-chain modifier
+  // below and the sibling overlay that wrapping-off mode draws (see [CodeCellArea]).
+  val reading = GutterReading(
+    text = state.text,
+    layout = layout,
+    style = numberStyle,
+    width = gutter,
+    breakpoints = breakpoints,
+    diagnostics = diagnostics,
+    stoppedLine = stoppedLine,
+  )
   val completions by rememberCellCompletions(state, focused, completionsAt, enabled = completionEnabled)
   val signatureHelp by rememberCellSignatureHelp(state, focused, highlighter, signatureHelpAt)
   val searchStyles = searchMatchStyles()
@@ -232,17 +243,7 @@ fun CodeCellField(
   // The squiggle sits after `lineNumbers`: its own trailing `.padding(start = gutter)` makes this
   // `drawBehind` the innermost one, so its draw scope starts at the code's left edge - the
   // `TextLayoutResult` coordinates `drawSquiggleSpan` resolves, one-to-one.
-  val lined = fieldChain.lineNumbers(
-    state.text,
-    layout,
-    numberStyle,
-    gutter,
-    breakpoints,
-    diagnostics,
-    onGutterTap,
-    onGutterLongPress,
-    stoppedLine,
-  )
+  val lined = fieldChain.lineNumbers(reading, onGutterTap, onGutterLongPress)
   val squiggled = lined.diagnosticSquiggles(diagnostics, layout)
   val tapped = squiggled.diagnosticTaps(diagnostics, layout, onTap = lineTapped)
   val wrapped = tapped.symbolFlash(symbolFlash, layout)
@@ -288,15 +289,9 @@ fun CodeCellField(
     modifier = modifier,
     gutter = {
       GutterOverlay(
-        text = state.text,
-        layout = layout,
-        style = numberStyle,
-        width = gutter,
-        breakpoints = breakpoints,
-        diagnostics = diagnostics,
+        reading = reading,
         onGutterTap = onGutterTap,
         onGutterLongPress = onGutterLongPress,
-        stoppedLine = stoppedLine,
       )
     },
     field = {

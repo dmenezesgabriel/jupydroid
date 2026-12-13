@@ -79,6 +79,7 @@ fun RawCellField(
   val sourceStyle = codeSourceStyle(fontSize = codeFontSizeSp.sp)
   val numberStyle = sourceStyle.copy(color = editorPalette.lineNumber)
   val gutter = gutterWidth(state.text, numberStyle, lineNumbersShown)
+  val reading = GutterReading(text = state.text, layout = layout, style = numberStyle, width = gutter)
   val searchStyles = searchMatchStyles()
   val searching = rememberUpdatedState(search)
 
@@ -96,7 +97,7 @@ fun RawCellField(
 
   BasicTextField(
     state = state,
-    modifier = modifier.focusRequester(caret).lineNumbers(state.text, layout, numberStyle, gutter),
+    modifier = modifier.focusRequester(caret).lineNumbers(reading),
     onTextLayout = { getResult -> layout = getResult() },
     textStyle = sourceStyle,
     interactionSource = interactions,

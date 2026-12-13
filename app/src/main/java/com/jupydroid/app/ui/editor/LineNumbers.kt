@@ -46,17 +46,22 @@ import com.jupydroid.app.theme.editorPalette
  * next number two rows down.
  *
  * ```
- * BasicTextField(state = state, modifier = Modifier.lineNumbers(state.text, layout, style, width))
+ * BasicTextField(state = state, modifier = Modifier.lineNumbers(reading))
  * ```
  *
- * **A [width] of zero is the gutter turned off** - `notebook:toggle-all-cell-line-numbers`. The
- * width is the one authority on whether there are numbers, rather than a second flag beside it:
+ * **A [GutterReading.width] of zero is the gutter turned off** - `notebook:toggle-all-cell-line-numbers`.
+ * The width is the one authority on whether there are numbers, rather than a second flag beside it:
  * the completion popup anchors against this same edge, so a field that drew no numbers while the
  * popup still allowed for them is a disagreement this shape cannot have.
  *
- * @param layout the field's latest [TextLayoutResult], or null before it has laid out once.
- * @param width from [gutterWidth]; passed in rather than computed here because the completion
- *   popup anchors against the same edge and the two must not disagree.
+ * The stopped-line wash is drawn full width from the reading's own line, **before** the
+ * numbers/dots so those stay legible over it, and before `padding(start = width)` shrinks this
+ * `drawBehind`'s own size - the one reason that lives beside the gutter's geometry rather than in
+ * a modifier of its own.
+ *
+ * @param reading what the gutter is told: the text and its layout, the style and width the numbers
+ *   are measured in, the breakpoints it marks, the diagnostics it states for TalkBack, and the line
+ *   the kernel is paused on.
  * @param onGutterTap a tap landed in the gutter, reporting the **one-based** logical line it hit -
  *   `KernelDebugger.setBreakpoints`'s own numbering. Fires the moment the release resolves as an
  *   ordinary tap rather than [onGutterLongPress]'s own precondition - see [detectGutterTap].
@@ -64,55 +69,46 @@ import com.jupydroid.app.theme.editorPalette
  *   that line - opens the condition editor, in place of [onGutterTap] for that one press rather
  *   than beside it. Never fires for a line with no breakpoint: there is nothing yet to attach a
  *   condition to, so a long hold there is still an ordinary tap (arms it), same as a quick one.
- * @param stoppedLine where the kernel is paused, one-based, or null while nothing is - see
- *   [EditorPalette.debugStoppedLine]. Drawn full width, **before** the numbers/dots so those stay
- *   legible over the wash, and before `padding(start = width)` shrinks this `drawBehind`'s own
- *   size - the one reason this lives beside the gutter's geometry rather than in a modifier of
- *   its own.
  */
 @Composable
-fun Modifier.lineNumbers(
-  text: CharSequence,
-  layout: TextLayoutResult?,
-  style: TextStyle,
-  width: Dp,
-  breakpoints: List<Breakpoint> = emptyList(),
-  diagnostics: List<CellDiagnostic> = emptyList(),
+internal fun Modifier.lineNumbers(
+  reading: GutterReading,
   onGutterTap: (line: Int) -> Unit = {},
   onGutterLongPress: (line: Int) -> Unit = {},
-  stoppedLine: Int? = null,
 ): Modifier {
-  if (width <= 0.dp) return this
-  val metrics = rememberGutterMetrics(text, style, width, breakpoints)
+  if (reading.width <= 0.dp) return this
+  val metrics = rememberGutterMetrics(reading)
   return this
-    .gutterGestures(metrics, layout, onGutterTap, onGutterLongPress)
-    .gutterDrawing(metrics, layout, stoppedLine)
-    .diagnosticSemantics(diagnostics)
-    .padding(start = width)
+    .gutterGestures(metrics, reading, onGutterTap, onGutterLongPress)
+    .gutterDrawing(metrics, reading, editorPalette)
+    .diagnosticSemantics(reading.diagnostics)
+    .padding(start = reading.width)
 }
 
-/** Everything [lineNumbers] and [GutterOverlay] both measure once, so neither keeps its own copy. */
+/**
+ * Everything [lineNumbers] and [GutterOverlay] both measure once, so neither keeps its own copy:
+ * the offset each logical line begins at, the measure of every number and of the condition badge,
+ * the breakpoint column's width, and the armed lines as a long-press asks about them.
+ *
+ * What the gutter was *told* is the [GutterReading] this is measured from; **the pixels that
+ * reading's width converts to, and the palette it is drawn in, are deliberately not mirrored
+ * here** - both the gesture and the draw run in a `Density` scope and the draw reads the theme
+ * where the composable that calls it does, so those convert where they are used rather than
+ * travelling twice.
+ */
 internal class GutterMetrics(
   val starts: List<Int>,
   val numbers: List<TextLayoutResult>,
   val badge: TextLayoutResult,
   val breakpointColumnPx: Int,
-  val digitsPx: Int,
-  val widthPx: Float,
-  val armed: Map<Int, Breakpoint>,
   val currentArmed: State<Map<Int, Breakpoint>>,
-  val palette: EditorPalette,
 )
 
 @Composable
-internal fun rememberGutterMetrics(
-  text: CharSequence,
-  style: TextStyle,
-  width: Dp,
-  breakpoints: List<Breakpoint>,
-): GutterMetrics {
-  val starts = logicalLineStarts(text)
+internal fun rememberGutterMetrics(reading: GutterReading): GutterMetrics {
+  val starts = logicalLineStarts(reading.text)
   val measurer = rememberTextMeasurer()
+  val style = reading.style
   // Measured once per line count rather than per frame: a TextMeasurer's cache is small, and a
   // thirty-line cell would miss it on every draw.
   val numbers = remember(starts.size, style) { List(starts.size) { measurer.measure("${it + 1}", style) } }
@@ -124,8 +120,7 @@ internal fun rememberGutterMetrics(
   // The breakpoint column's own width - one row tall, VS Code's own `glyphMarginWidth` - measured
   // off the digits themselves so it shares their font metrics rather than a second measurement.
   val breakpointColumnPx = numbers.first().size.height
-  val digitsPx = with(LocalDensity.current) { (width - NUMBER_GAP).roundToPx() }
-  val widthPx = with(LocalDensity.current) { width.toPx() }
+  val breakpoints = reading.breakpoints
   val armed = remember(breakpoints) { breakpoints.associateBy { it.line } }
   // Read inside the gesture through this rather than closing over `armed` directly, and kept out
   // of the `pointerInput` key below on purpose: `onTap` toggles the very breakpoint a long-press
@@ -134,18 +129,18 @@ internal fun rememberGutterMetrics(
   // that starts it disarmed the line. Found live on the tablet, not guessed: the dot vanished on
   // press and the condition dialog never opened, for every hold, long or short.
   val currentArmed = rememberUpdatedState(armed)
-  return GutterMetrics(
-    starts, numbers, badge, breakpointColumnPx, digitsPx, widthPx, armed, currentArmed, editorPalette,
-  )
+  return GutterMetrics(starts, numbers, badge, breakpointColumnPx, currentArmed)
 }
 
 /** The tap/long-press gesture both [lineNumbers] and [GutterOverlay] hit-test with. */
 internal fun Modifier.gutterGestures(
   metrics: GutterMetrics,
-  layout: TextLayoutResult?,
+  reading: GutterReading,
   onGutterTap: (line: Int) -> Unit,
   onGutterLongPress: (line: Int) -> Unit,
 ): Modifier {
+  val layout = reading.layout
+
   /** The logical line [y] falls on, or null when there is no text layout yet. */
   fun lineAtOrNull(y: Float): Int? = layout?.let { it.lineNumberAt(y, metrics.starts) }
 
@@ -156,9 +151,10 @@ internal fun Modifier.gutterGestures(
     val armed = current.value
     return armed.containsKey(line)
   }
-  return pointerInput(metrics.widthPx, layout, metrics.starts) {
+  val width = reading.width
+  return pointerInput(width, layout, metrics.starts) {
     detectGutterTap(
-      metrics.widthPx,
+      width.toPx(),
       onTap = { y -> lineAtOrNull(y)?.let(onGutterTap) },
       // Asked before `onTap` runs, so a long-press on a line that *was* armed still counts as
       // one even though `onTap`'s own toggle disarms it in the same gesture.
@@ -169,9 +165,9 @@ internal fun Modifier.gutterGestures(
 }
 
 /** The numbers, the breakpoint marks and the stopped-line wash both [lineNumbers] and [GutterOverlay] paint. */
-internal fun Modifier.gutterDrawing(metrics: GutterMetrics, layout: TextLayoutResult?, stoppedLine: Int?): Modifier {
-  /** The line numbers and their breakpoint marks, one row at a time. */
-  fun DrawScope.drawGutterNumbers(textLayout: TextLayoutResult) {
+internal fun Modifier.gutterDrawing(metrics: GutterMetrics, reading: GutterReading, palette: EditorPalette): Modifier {
+  /** The line numbers and their breakpoint marks, one row at a time, right-aligned in [digitsPx]. */
+  fun DrawScope.drawGutterNumbers(textLayout: TextLayoutResult, digitsPx: Int) {
     val numbers = metrics.numbers
     numbers.forEachIndexed { index, number ->
       val start = metrics.starts[index]
@@ -180,18 +176,23 @@ internal fun Modifier.gutterDrawing(metrics: GutterMetrics, layout: TextLayoutRe
       // Right-aligned past the breakpoint column, so the digits line up with each other rather
       // than with the code - always drawn now, whether or not the line carries a breakpoint.
       val size = number.size
-      val x = (metrics.digitsPx - size.width).toFloat()
+      val x = (digitsPx - size.width).toFloat()
       drawText(number, topLeft = Offset(x, top))
-      val armed = metrics.armed
+      val currentArmed = metrics.currentArmed
+      val armed = currentArmed.value
       val mark = armed[index + 1]
       val height = size.height
-      mark?.let { drawBreakpointMark(it, metrics, top, height.toFloat()) }
+      mark?.let { drawBreakpointMark(it, metrics, palette, top, height.toFloat()) }
     }
   }
   return drawBehind {
-    if (layout == null) return@drawBehind
-    stoppedLine?.let { drawStoppedLineBackground(it, metrics.starts, layout, metrics.palette, size.width) }
-    drawGutterNumbers(layout)
+    val layout = reading.layout ?: return@drawBehind
+    val stoppedLine = reading.stoppedLine
+    val width = reading.width
+    val widthPx = width.toPx()
+    val digitsPx = (width - NUMBER_GAP).roundToPx()
+    stoppedLine?.let { drawStoppedLineBackground(it, metrics.starts, layout, palette, widthPx) }
+    drawGutterNumbers(layout, digitsPx)
   }
 }
 
@@ -222,8 +223,13 @@ private fun DrawScope.drawStoppedLineBackground(
  * IntelliJ's own `withQuestionBadgeIfNeeded` badges the base icon rather than swapping it for a
  * different one, so a conditional breakpoint still reads as a breakpoint first.
  */
-private fun DrawScope.drawBreakpointMark(breakpoint: Breakpoint, metrics: GutterMetrics, top: Float, rowHeight: Float) {
-  val palette = metrics.palette
+private fun DrawScope.drawBreakpointMark(
+  breakpoint: Breakpoint,
+  metrics: GutterMetrics,
+  palette: EditorPalette,
+  top: Float,
+  rowHeight: Float,
+) {
   val color = when (breakpoint.verified) {
     true -> palette.breakpointVerified
     false -> palette.breakpointUnverified

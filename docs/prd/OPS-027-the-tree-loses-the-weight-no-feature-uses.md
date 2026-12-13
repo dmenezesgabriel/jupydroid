@@ -207,7 +207,7 @@ is written; a file split is a move, proven by the suite that already covers it.
     five values both surfaces and both item builders already read (`cell`, `canPaste`, `selecting`, `count`,
     `inspection`), so the menu, the sheet and the accessibility context menu take one reading while each
     keeps its acts. 86 → 84.
-  - [ ] T8b — the gutter trio: `lineNumbers`, `GutterOverlay`, `GutterMetrics`. The three already share
+  - [x] T8b — the gutter trio: `lineNumbers`, `GutterOverlay`, `GutterMetrics`. The three already share
     every input, and `rememberGutterMetrics` exists so "neither keeps its own copy"; one holder for what the
     gutter draws, read by all three. 84 → 81.
   - [ ] T8c — the field family and its popups: `MarkdownCell`, `MarkdownCellBody`, `MarkdownCellField`,

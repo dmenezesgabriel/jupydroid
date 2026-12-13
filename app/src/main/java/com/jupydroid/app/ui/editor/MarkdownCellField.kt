@@ -82,6 +82,7 @@ fun MarkdownCellField(
   val sourceStyle = codeSourceStyle(fontSize = codeFontSizeSp.sp)
   val numberStyle = sourceStyle.copy(color = editorPalette.lineNumber)
   val gutter = gutterWidth(state.text, numberStyle, lineNumbersShown)
+  val reading = GutterReading(text = state.text, layout = layout, style = numberStyle, width = gutter)
   val searchStyles = searchMatchStyles()
   val searching = rememberUpdatedState(search)
 
@@ -116,7 +117,7 @@ fun MarkdownCellField(
       modifier = modifier
         .cellEditorBox(editing)
         .focusRequester(caret)
-        .lineNumbers(state.text, layout, numberStyle, gutter),
+        .lineNumbers(reading),
       onTextLayout = { getResult -> layout = getResult() },
       textStyle = sourceStyle,
       interactionSource = interactions,

@@ -38,7 +38,6 @@
     <ID>LongParameterList:SearchOptionsMenu.kt:@Composable internal fun SearchOptionsMenu</ID>
     <ID>LongParameterList:FindTopBar.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun FindTopBar</ID>
     <ID>LongParameterList:GridSelection.kt:GridSelection$fun textIn: String</ID>
-    <ID>LongParameterList:GutterOverlay.kt:@Composable fun GutterOverlay</ID>
     <ID>LongParameterList:JupydroidApplication.kt:JupydroidApplication$@Suppress("LongMethod") private fun containerFor</ID>
     <ID>LongParameterList:JupyterMessage.kt:JupyterMessage$private fun request</ID>
     <ID>LongParameterList:JupyterServerLauncher.kt:JupyterServerLauncher</ID>
@@ -47,8 +46,6 @@
     <ID>LongParameterList:KernelPickerDialog.kt:@Composable internal fun KernelPickerDialog</ID>
     <ID>LongParameterList:KernelSockets.kt:SessionSocket</ID>
     <ID>LongParameterList:LauncherViewModel.kt:LauncherViewModel</ID>
-    <ID>LongParameterList:LineNumbers.kt:@Composable fun Modifier.lineNumbers: Modifier</ID>
-    <ID>LongParameterList:LineNumbers.kt:GutterMetrics</ID>
     <ID>LongParameterList:MainAreaTab.kt:@Composable internal fun MainAreaTab</ID>
     <ID>LongParameterList:MainAreaTabStrip.kt:@Composable fun TabbedDocumentPane</ID>
     <ID>LongParameterList:MainAreaTabRow.kt:@Composable internal fun MainAreaTabStrip</ID>
@@ -746,7 +743,7 @@
     <ID>OneDotPerExpression:GuestPreloadPolicy.kt:GuestPreloadPolicy$File(rootfs, it).list()?.toList()</ID>
     <ID>OneDotPerExpression:GuestPreloadPolicy.kt:GuestPreloadPolicy$policy.shimPaths.map { File(spaceDir, it) }.filter { it.isFile }</ID>
     <ID>OneDotPerExpression:GutterOverlay.kt:layout?.size?.height</ID>
-    <ID>OneDotPerExpression:GutterOverlay.kt:modifier .width(width) .height(heightDp) .background(editorPalette.cellBackground) .gutterGestures(metrics, layout, onGutterTap, onGutterLongPress) .gutterDrawing(metrics, layout, stoppedLine) .diagnosticSemantics(diagnostics)</ID>
+    <ID>OneDotPerExpression:GutterOverlay.kt:modifier .width(reading.width) .height(heightDp) .background(editorPalette.cellBackground) .gutterGestures(metrics, reading, onGutterTap, onGutterLongPress) .gutterDrawing(metrics, reading, editorPalette) .diagnosticSemantics(reading.diagnostics)</ID>
     <ID>OneDotPerExpression:HeadingAnchors.kt:headingSlug(fragment).takeIf { it.isNotEmpty() }?.let { slug -&gt; headings.firstOrNull { (_, text) -&gt; headingSlug(text) == slug }?.first }</ID>
     <ID>OneDotPerExpression:HeadingAnchors.kt:headings.firstOrNull { (_, text) -&gt; headingAnchorId(text) == fragment }?.first</ID>
     <ID>OneDotPerExpression:HeadingAnchors.kt:headings.firstOrNull { (_, text) -&gt; headingSlug(text) == slug }?.first</ID>
@@ -942,7 +939,7 @@
     <ID>OneDotPerExpression:LineNumbers.kt:number.size.height.toFloat()</ID>
     <ID>OneDotPerExpression:LineNumbers.kt:number.size.width</ID>
     <ID>OneDotPerExpression:LineNumbers.kt:numbers.first().size.height</ID>
-    <ID>OneDotPerExpression:LineNumbers.kt:this .gutterGestures(metrics, layout, onGutterTap, onGutterLongPress) .gutterDrawing(metrics, layout, stoppedLine) .diagnosticSemantics(diagnostics) .padding(start = width)</ID>
+    <ID>OneDotPerExpression:LineNumbers.kt:this .gutterGestures(metrics, reading, onGutterTap, onGutterLongPress) .gutterDrawing(metrics, reading, editorPalette) .diagnosticSemantics(reading.diagnostics) .padding(start = reading.width)</ID>
     <ID>OneDotPerExpression:LspCompletion.kt:LspCompletion$((edit["range"] as? JsonObject) ?: (edit["insert"] as? JsonObject)) ?.let(LspWire::languageRange) ?.let { range -&gt; edit["newText"]?.jsonPrimitive?.contentOrNull?.let { LanguageEdit(range, it) } }</ID>
     <ID>OneDotPerExpression:LspCompletion.kt:LspCompletion$edit["newText"]?.jsonPrimitive?.contentOrNull?.let { LanguageEdit(range, it) }</ID>
     <ID>OneDotPerExpression:LspCompletion.kt:LspCompletion$item["detail"]?.jsonPrimitive?.contentOrNull</ID>
@@ -1018,7 +1015,7 @@
     <ID>OneDotPerExpression:MainAreaTabs.kt:liveDocumentPaths.keys.retainAll(open)</ID>
     <ID>OneDotPerExpression:MainAreaTabs.kt:liveTabTitles.keys.retainAll(open)</ID>
     <ID>OneDotPerExpression:MarkdownCell.kt:modifier .fillMaxWidth() .clickable(onClickLabel = "Edit markdown") { onEditRequested() } .semantics { contentDescription = RENDERED_MARKDOWN }</ID>
-    <ID>OneDotPerExpression:MarkdownCellField.kt:modifier .cellEditorBox(editing) .focusRequester(caret) .lineNumbers(state.text, layout, numberStyle, gutter)</ID>
+    <ID>OneDotPerExpression:MarkdownCellField.kt:modifier .cellEditorBox(editing) .focusRequester(caret) .lineNumbers(reading)</ID>
     <ID>OneDotPerExpression:MarkdownCellField.kt:state.text.isEmpty()</ID>
     <ID>OneDotPerExpression:MarkdownDocument.kt:MarkdownDocument$blocks.filterIsInstance&lt;RichBlock.Heading&gt;().reduceOrNull { lowest, next -&gt; if (lowest.level &lt;= next.level) lowest else next }</ID>
     <ID>OneDotPerExpression:MarkdownDocument.kt:MarkdownDocument$children().filterIsInstance&lt;ListItem&gt;().map { it.blocks() }</ID>
@@ -1316,7 +1313,7 @@
     <ID>OneDotPerExpression:PythonTypingRules.kt:PythonTypingRules$broken.trimEnd().endsWith(':')</ID>
     <ID>OneDotPerExpression:PythonTypingRules.kt:PythonTypingRules$changes.getOriginalRange(0).collapsed</ID>
     <ID>OneDotPerExpression:PythonTypingRules.kt:PythonTypingRules$inserted.start.takeIf { oneKeystroke }</ID>
-    <ID>OneDotPerExpression:RawCellField.kt:modifier.focusRequester(caret).lineNumbers(state.text, layout, numberStyle, gutter)</ID>
+    <ID>OneDotPerExpression:RawCellField.kt:modifier.focusRequester(caret).lineNumbers(reading)</ID>
     <ID>OneDotPerExpression:RealKernelDebugger.kt:CellDumpCache$dumpedPathsBySession.getOrPut(session.id) { mutableMapOf() } .getOrPut(codeId) { KernelDebugReplies.sourcePath(dumpCell()) }</ID>
     <ID>OneDotPerExpression:RealKernelDebugger.kt:RealKernelDebugger$sockets.socketFor(session).askOnce( request = { msgId -&gt; JupyterMessage.debugRequest(command, args, seq, session.id, msgId) }, readReply = KernelDebugReplies::of, )</ID>
     <ID>OneDotPerExpression:RealKernelDebugger.kt:RealKernelDebugger$sockets.socketFor(session).events.mapNotNull { event -&gt; (event as? JupyterSocketEvent.Received)?.let { KernelDebugEvents.eventOf(it.frame) } }</ID>
