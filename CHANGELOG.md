@@ -2,6 +2,23 @@
 
 <!-- version list -->
 
+## v0.14.1 (2026-12-13)
+
+### Performance Improvements
+
+- **launch**: A launch's first frame reads no file on the thread that draws it, so scrolling and
+  running a cell drop fewer frames
+  ([`62c7ea5`](https://github.com/dmenezesgabriel/jupydroid/commit/62c7ea541b224c7b204633e2f068404d104f1b94))
+
+- **launch**: The release ships the profile of the journeys it is judged on
+  ([`7461e67`](https://github.com/dmenezesgabriel/jupydroid/commit/7461e6702fc87a3319cc94fa890a50d39df40484))
+
+- **space**: A rootfs is unpacked by four writers over disjoint paths, so a new Space unpacks in
+  about half the time (on a Galaxy Tab A9+: the image 36.6 s to 17.7 s, the add-on layer 21.8 s
+  to 11.1 s)
+  ([`7bccbf0`](https://github.com/dmenezesgabriel/jupydroid/commit/7bccbf00d87efb71f3e8bc747734838aaa8d4167))
+
+
 ## v0.14.0 (2026-12-12)
 
 ### Bug Fixes
