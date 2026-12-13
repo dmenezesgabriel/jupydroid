@@ -270,17 +270,19 @@ fun CodeCellField(
   val popups: @Composable () -> Unit = {
     CellPopups(
       state = state,
-      layout = layout,
-      gutter = gutter,
-      diagnostics = diagnostics,
-      completions = completions,
-      settled = settled,
+      reading = CellPopupReading(
+        layout = layout,
+        gutter = gutter,
+        diagnostics = diagnostics,
+        detailLine = detailLine,
+        completions = completions,
+        settled = settled,
+        hover = hover,
+        signatureHelp = signatureHelp,
+      ),
       onSettled = settledAt,
-      detailLine = detailLine,
       onDetailDismissed = dismissDetail,
-      hover = hover,
       onHoverDismissed = dismissHover,
-      signatureHelp = signatureHelp,
     )
   }
 

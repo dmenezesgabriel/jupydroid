@@ -225,7 +225,32 @@ is written; a file split is a move, proven by the suite that already covers it.
     - [ ] T8c-ii — the raw and code fields and the popups: `RawCellField`, `CodeCellField`, `CellPopups`.
       The settings arrive as the `EditorSettings` the caller holds, the code field's marks and caret asks
       become one reading, and the ten acts a values-only holder cannot fold are settled against ADR-0239's
-      own refusal by a measurement. 78 → 75.
+      own refusal by a measurement. 78 → 75, in three batches: `CodeCellField` alone carries twenty-nine
+      parameters, nine of them acts, and twenty-one test call sites, and neither the acts question nor the
+      settings a non-notebook caller means is answered by the same change as the popups'.
+      - [x] T8c-ii-a — the popups: `CellPopups`. Twelve parameters, nine of them the values of the four
+        cards it draws - the field's layout and gutter, the tapped finding, the completion list, the code
+        a card was already answered for, the hover and the signature help - and three acts, which stay
+        parameters. One `@Immutable` reading of what a field shows over its own text. 78 → 77. The one new
+        assertion went to the pair nothing pinned: the finding's card names only the tapped line's findings
+        while the same cell carries a hint on another line
+        (`DiagnosticMarkTapTest.theCardNamesOnlyTheFindingsOnTheLineThatWasTapped`). The code a card was
+        already answered for (`settled`) is **not** isolatable here: a non-focusable `Popup` never receives
+        an outside press or a BACK (the finding `DiagnosticMarks.kt` records at its `focusable = true`), and
+        accepting an offer re-asks nothing on the device - the applied frame of `completion-popup` shows no
+        list. That guard keeps its behaviour and its own task waits for a way to observe it.
+      - [ ] T8c-ii-b — the raw field and the acts: `RawCellField` and the `CellFieldAsks` a values-only
+        holder cannot be. Its nine parameters collapse to a reading plus the two acts on it, and the
+        markdown field takes the same pair so the family has one shape; ADR-0239's refusal of a holder of
+        acts is settled by a test that counts whether the field is skipped when its parent recomposes.
+        77 → 76, one ADR.
+      - [ ] T8c-ii-c — the code field: `CodeCellField`. Twenty-nine parameters - twenty values and nine
+        acts - over four call sites in `main` and twenty-one in `androidTest`: the values become one
+        `CodeFieldReading`, the acts the same `CellFieldAsks`, and the frame cost of the acts holder is
+        read off `scripts/footprint-edits-ab.sh` on the tablet, which is the second measurement
+        [ADR-0239](../adr/0239-a-composables-parameter-holder-holds-values-and-its-acts-stay-parameters.md)
+        names as what would change it. The three non-notebook callers keep the settings they ignore today
+        explicitly, since this item ships no capability. 76 → 75.
   - [ ] T8d — the notebook chrome: `NotebookBar`, `NotebookActionsMenu`. Both are the act-heavy shapes a
     values-only holder cannot solve, so the acts join the object that already owns them -
     `NotebookKernelCommands` for the first, and a commands object built the way `notebookKernelCommands`

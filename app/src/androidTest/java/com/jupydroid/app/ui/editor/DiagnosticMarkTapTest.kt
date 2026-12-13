@@ -59,6 +59,26 @@ class DiagnosticMarkTapTest {
     compose.waitUntil(CARET_TIMEOUT_MS) { state.selection.start in RANGE_START..RANGE_END }
   }
 
+  /**
+   * The card is the tapped line's, not the cell's.
+   *
+   * A cell can carry findings on several lines at once - the hint on the line above is what a
+   * tap there opens - and the card has to name only the row the finger landed on.
+   */
+  @Test
+  fun theCardNamesOnlyTheFindingsOnTheLineThatWasTapped() {
+    setContent(diagnostics = listOf(HINT) + DIAGNOSTICS)
+    focusField()
+
+    compose.onNodeWithTag(FIELD_TAG).performTouchInput { click(Offset(insideRangePx(), rowMiddlePx(line = 2))) }
+
+    compose.onNodeWithContentDescription(DETAIL_DESCRIPTION).assertIsDisplayed()
+    val itsFinding = compose.onNodeWithText("undefined name 'never_defined'", substring = true)
+    itsFinding.assertIsDisplayed()
+    val theLineAbove = compose.onNodeWithText("consider a docstring", substring = true)
+    theLineAbove.assertDoesNotExist()
+  }
+
   @Test
   fun tappingWhereTheOldMarkWasTogglesABreakpointAndShowsNoCard() {
     var tapped: Int? = null
