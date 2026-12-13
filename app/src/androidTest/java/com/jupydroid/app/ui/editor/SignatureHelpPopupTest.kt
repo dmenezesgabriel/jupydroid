@@ -288,9 +288,8 @@ class SignatureHelpPopupTest {
     ) {
       CodeCellField(
         state = field,
-        onSourceEdited = {},
+        asks = CellFieldAsks(onSourceEdited = {}, signatureHelpAt = signatureHelpAt),
         modifier = boxedFieldModifier(boxed),
-        signatureHelpAt = signatureHelpAt,
       )
     }
   }

@@ -171,39 +171,49 @@ internal fun EditorCell(
   // arguments are read from the left margin.
   val fold = cell.headingLevel?.let { HeadingFold(it, cell.headingCollapsed) }
   val toggleHeadingCollapse = { act(CellAction.ToggleHeadingCollapse) }
-  val completionsFor: suspend (String, Int) -> CompletionResult = { code, cursorOffset ->
-    completionsAt(cell.id, code, cursorOffset)
-  }
-  val hoverFor: suspend (String, Int) -> LanguageHover? = { code, cursorOffset -> hoverAt(cell.id, code, cursorOffset) }
-  val signatureHelpFor: suspend (String, Int) -> LanguageSignatureHelp? = { code, cursorOffset ->
-    signatureHelpAt(cell.id, code, cursorOffset)
+  // The acts a code field takes, in the one value it takes them as. Built inside `remember`
+  // because the three language asks are bound to this cell here, and a holder rebuilt on every
+  // recomposition would carry fresh lambdas, compare unequal against the last one, and stop the
+  // field being skipped - ADR-0240's rule that a caller passes acts it owns, met by owning them
+  // here instead.
+  val codeAsks = remember(
+    cell.id,
+    completionsAt,
+    hoverAt,
+    signatureHelpAt,
+    onSourceEdited,
+    onGutterTap,
+    onGutterLongPress,
+    onCaretLanded,
+    onCaretTaken,
+  ) {
+    CellFieldAsks(
+      onSourceEdited = onSourceEdited,
+      onCaretTaken = onCaretTaken,
+      onGutterTap = onGutterTap,
+      onGutterLongPress = onGutterLongPress,
+      onCaretLanded = onCaretLanded,
+      completionsAt = { code, cursorOffset -> completionsAt(cell.id, code, cursorOffset) },
+      hoverAt = { code, cursorOffset -> hoverAt(cell.id, code, cursorOffset) },
+      signatureHelpAt = { code, cursorOffset -> signatureHelpAt(cell.id, code, cursorOffset) },
+    )
   }
   val codeArea: @Composable () -> Unit = {
     CodeCellField(
       state = field,
-      onSourceEdited = onSourceEdited,
-      completionsAt = completionsFor,
-      hoverAt = hoverFor,
-      signatureHelpAt = signatureHelpFor,
-      symbolAsk = symbolAsk,
-      input = cellInput,
-      lineNumbersShown = settings.lineNumbersShown,
-      codeFontSizeSp = settings.codeFontSizeSp,
-      wrapEnabled = settings.codeWrapEnabled,
-      completionEnabled = settings.completionEnabled,
-      breakpoints = breakpoints,
-      diagnostics = diagnostics,
-      onGutterTap = onGutterTap,
-      onGutterLongPress = onGutterLongPress,
-      stoppedLine = stoppedLine,
-      search = search,
-      autoClosingBrackets = settings.autoClosingBrackets,
-      indentUnit = settings.indentUnit,
-      caretLanding = caretLanding,
-      onCaretLanded = onCaretLanded,
-      takesCaret = takesCaret,
-      onCaretTaken = onCaretTaken,
-      fieldName = CODE_CELL_NAME,
+      asks = codeAsks,
+      reading = CodeFieldReading(
+        settings = settings,
+        search = search,
+        takesCaret = takesCaret,
+        fieldName = CODE_CELL_NAME,
+        symbolAsk = symbolAsk,
+        input = cellInput,
+        breakpoints = breakpoints,
+        diagnostics = diagnostics,
+        stoppedLine = stoppedLine,
+        caretLanding = caretLanding,
+      ),
       modifier = Modifier.fillMaxWidth().cellEditorBox(editing),
     )
   }

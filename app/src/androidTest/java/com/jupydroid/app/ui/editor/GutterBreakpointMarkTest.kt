@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jupydroid.app.domain.model.Breakpoint
+import com.jupydroid.app.domain.model.EditorSettings
 import com.jupydroid.app.theme.DarkEditorPalette
 import com.jupydroid.app.ui.setThemedContent
 import org.junit.Assert.assertEquals
@@ -116,10 +117,12 @@ class GutterBreakpointMarkTest {
     Box(Modifier.width(FIELD_WIDTH).testTag(BOX)) {
       CodeCellField(
         state = rememberTextFieldState(FIRST_LINE),
-        onSourceEdited = {},
+        asks = CellFieldAsks(onSourceEdited = {}),
+        reading = CodeFieldReading(
+          settings = EditorSettings(codeWrapEnabled = false),
+          breakpoints = breakpoints,
+        ),
         modifier = Modifier.fillMaxWidth(),
-        wrapEnabled = false,
-        breakpoints = breakpoints,
       )
     }
   }

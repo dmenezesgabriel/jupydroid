@@ -130,14 +130,14 @@ class CellSourceTrackingTest {
   private fun AdoptedField(asMarkdown: Boolean) {
     when (asMarkdown) {
       true -> MarkdownCellField(state = state, asks = CellFieldAsks(onSourceEdited = {}))
-      false -> CodeCellField(state = state, onSourceEdited = {})
+      false -> CodeCellField(state = state, asks = CellFieldAsks(onSourceEdited = {}))
     }
   }
 
   private fun showField() {
     compose.setThemedContent {
       adoptRewrittenSource(state, source, revision)
-      CodeCellField(state = state, onSourceEdited = {})
+      CodeCellField(state = state, asks = CellFieldAsks(onSourceEdited = {}))
     }
   }
 }

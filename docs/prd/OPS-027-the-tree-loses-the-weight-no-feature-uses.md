@@ -251,13 +251,22 @@ is written; a file split is a move, proven by the suite that already covers it.
         compiler prints both fields `restartable skippable` with `stable asks: CellFieldAsks` -
         [ADR-0240](../adr/0240-a-fields-acts-travel-as-one-holder-the-caller-already-owns.md) records
         both, and leaves the frame measurement to T8c-ii-c. 77 → 76.
-      - [ ] T8c-ii-c — the code field: `CodeCellField`. Twenty-nine parameters - twenty values and nine
-        acts - over four call sites in `main` and twenty-one in `androidTest`: the values become one
-        `CodeFieldReading`, the acts the same `CellFieldAsks`, and the frame cost of the acts holder is
-        read off `scripts/footprint-edits-ab.sh` on the tablet, which is the second measurement
-        [ADR-0239](../adr/0239-a-composables-parameter-holder-holds-values-and-its-acts-stay-parameters.md)
-        names as what would change it. The three non-notebook callers keep the settings they ignore today
-        explicitly, since this item ships no capability. 76 → 75.
+      - [x] T8c-ii-c — the code field: `CodeCellField`. Twenty-nine parameters - twenty values and nine
+        acts - over four call sites in `main` and nineteen in `androidTest` plus one in a KDoc: the values
+        became one `CodeFieldReading` (the six settings inside the `EditorSettings` the caller already holds,
+        the five code-only readings a markdown or raw field has no answer for), the acts the same
+        `CellFieldAsks` grown to nine - the seven only a code field has, each defaulted to one no-op value -
+        and the field sits at `(state, asks, modifier, fieldModifier, reading)`. 76 → 75, no entry added and
+        none re-keyed, and the compose compiler prints it `restartable skippable` with `stable asks` and
+        `stable reading`. The acts' frame cost is
+        [ADR-0240](../adr/0240-a-fields-acts-travel-as-one-holder-the-caller-already-owns.md)'s amendment:
+        seven cycles a side on `SM-X216B` put every delta inside the spread, so nine acts cost no frame.
+        `EditorCell` is the first caller in `main` whose asks are bound per cell, so it remembers the holder;
+        `FileEditorScreen` remembers its layout act for the same reason; the spaces dialog's empty
+        `InputTransformation` became one named value so its reading compares equal. The three non-notebook
+        callers kept every setting they ignored before - the file editor still honours only `codeWrapEnabled`,
+        since this item ships no capability. The one assertion added pins the seven acts: two holders built
+        from the same nine references are one value, and a holder nobody configured is not that value.
   - [ ] T8d — the notebook chrome: `NotebookBar`, `NotebookActionsMenu`. Both are the act-heavy shapes a
     values-only holder cannot solve, so the acts join the object that already owns them -
     `NotebookKernelCommands` for the first, and a commands object built the way `notebookKernelCommands`

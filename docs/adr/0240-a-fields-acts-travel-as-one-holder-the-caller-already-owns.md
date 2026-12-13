@@ -137,3 +137,58 @@ restoring the `data class` turns them green.
   and it is the one ADR-0239 left open for a holder whose parent recomposes per keystroke.
 - A Compose API that reports a child's compositions from outside it, which would let the test this
   ADR explains away be written as it was first described.
+
+## Amendment — 2026-12-13 (the family's third member, and what the acts cost)
+
+`CodeCellField` takes the same pair now: its twenty values as `CodeFieldReading` - the six settings
+scalars inside the `EditorSettings` the caller already holds, and the five code-only readings a
+markdown or raw field has no answer for - and its nine acts as `CellFieldAsks`, grown from two to
+nine with every new one defaulted to a single no-op value. The field is five parameters,
+`(state, asks, modifier, fieldModifier, reading)`, and its two modifiers keep slots of their own
+because a `testTag` and a focus observer belong to the field's node rather than to the area it is
+framed in.
+
+`app/detekt-baseline-debug.xml` loses its `LongParameterList` entry, 76 → 75, and gains none; no
+entry is re-keyed. The compiler prints what the skip rests on:
+
+```
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun com.jupydroid.app.ui.editor.CodeCellField(
+  stable state: TextFieldState
+  stable asks: CellFieldAsks
+  stable modifier: Modifier? = @static <expression>
+  stable fieldModifier: Modifier? = @static <expression>
+  stable reading: CodeFieldReading? = @static <expression>
+)
+```
+
+**The acts do not cost a frame**, read off `scripts/footprint-edits-ab.sh` on `SM-X216B`: the two
+builds installed interleaved cycle by cycle, seven cycles a side, so a battery warming or an `f2fs`
+tidying cannot be read as a difference. Medians, and `dumpsys gfxinfo`'s own reading rather than one
+computed here - `before` is the field at twenty-nine parameters, `after` this one:
+
+| State | Side | frames | janky % | p50 ms | p90 ms | p99 ms | CPU ms |
+|---|---|---|---|---|---|---|---|
+| `02-scroll` | before | 431 | 1.86 | 8 | 9 | 19 | 3,200 |
+| `02-scroll` | after | 431 | 1.86 | 8 | 9 | 18 | 3,200 |
+| `03-edit-image` | before | 21 | 23.81 | 11 | 27 | 36 | 220 |
+| `03-edit-image` | after | 21 | 23.81 | 9 | 29 | 38 | 220 |
+| `04-edit-text` | before | 22 | 27.27 | 9 | 28 | 40 | 240 |
+| `04-edit-text` | after | 22 | 27.27 | 11 | 31 | 40 | 240 |
+| `05-run` | before | 31 | 19.35 | 19 | 36 | 65 | 620 |
+| `05-run` | after | 33 | 15.62 | 19 | 32 | 61 | 620 |
+
+Every delta is inside the spread the same side shows cycle to cycle: the two edit states' share of
+janky frames ran 22.73–28.57 % and 19.05–28.57 % over the seven cycles on the first side, and
+19.05–33.33 % on both states on the second. The CPU medians are equal to 10 ms. **Nine acts in one
+holder cost nothing measurable on a per-keystroke path** - the one question this ADR left open for a
+holder whose parent recomposes per keystroke, answered rather than assumed.
+
+**The caller rule gains its first wrapping callers.** The rule above says a caller that has to build
+an act on the spot puts the holder inside `remember`, and records that no caller in `main` did.
+`EditorCell` now does: its three language asks are bound to the cell (`completionsAt(cell.id, …)`),
+so the holder is remembered against those asks and the cell id. `FileEditorScreen` does too, for its
+one layout act. A caller whose acts are its own parameters - the console's prompt, the spaces
+dialog's startup script - keeps passing them directly. The rule is therefore not free: a caller that
+binds an act pays one `remember`, and the alternative is a field reached on every recomposition of
+its caller.
+

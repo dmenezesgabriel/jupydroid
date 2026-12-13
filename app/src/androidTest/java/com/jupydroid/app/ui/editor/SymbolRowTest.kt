@@ -231,9 +231,9 @@ class SymbolRowTest {
     Column {
       CodeCellField(
         state = state,
-        onSourceEdited = { edits += it },
+        asks = CellFieldAsks(onSourceEdited = { edits += it }),
+        reading = CodeFieldReading(input = input),
         fieldModifier = androidx.compose.ui.Modifier.testTag(FIELD),
-        input = input,
       )
       SymbolRow(
         input = input,

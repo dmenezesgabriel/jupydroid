@@ -42,8 +42,8 @@ class LineNumberGutterTest {
     assertGutterIsReservedOnlyWhenShown(CODE) { shown ->
       CodeCellField(
         state = rememberTextFieldState(CODE),
-        onSourceEdited = {},
-        lineNumbersShown = shown,
+        asks = CellFieldAsks(onSourceEdited = {}),
+        reading = CodeFieldReading(settings = EditorSettings(lineNumbersShown = shown)),
       )
     }
   }

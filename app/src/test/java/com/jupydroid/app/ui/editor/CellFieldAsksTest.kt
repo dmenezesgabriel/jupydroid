@@ -1,5 +1,9 @@
 package com.jupydroid.app.ui.editor
 
+import androidx.compose.ui.text.TextLayoutResult
+import com.jupydroid.app.domain.port.CompletionResult
+import com.jupydroid.app.domain.port.LanguageHover
+import com.jupydroid.app.domain.port.LanguageSignatureHelp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Test
@@ -55,4 +59,40 @@ class CellFieldAsksTest {
 
     assertNotEquals(asks(), asks())
   }
+
+  /**
+   * A code field is asked for seven things a markdown or raw field never is, and every one of them
+   * travels in the same value: a holder that quietly dropped its gutter tap or its caret landing
+   * would leave that act doing nothing, and nothing on screen would say so.
+   */
+  @Test
+  fun theSevenAsksOnlyACodeFieldHasAreInTheOneValue() {
+    val first = codeFieldAsks()
+    val second = codeFieldAsks()
+
+    assertEquals(first, second)
+    assertEquals(first.hashCode(), second.hashCode())
+    assertNotEquals(first, CellFieldAsks(onSourceEdited = edited))
+  }
+
+  /** The nine acts one caller holds, rebuilt from the same references at each call. */
+  private fun codeFieldAsks() = CellFieldAsks(
+    onSourceEdited = edited,
+    onGutterTap = tapped,
+    onGutterLongPress = longPressed,
+    onCaretLanded = landed,
+    onLayoutMeasured = measured,
+    completionsAt = completions,
+    hoverAt = hover,
+    signatureHelpAt = signature,
+  )
+
+  private val edited: (String) -> Unit = { }
+  private val tapped: (Int) -> Unit = { }
+  private val longPressed: (Int) -> Unit = { }
+  private val landed: () -> Unit = { }
+  private val measured: (TextLayoutResult) -> Unit = { }
+  private val completions: suspend (String, Int) -> CompletionResult = { _, _ -> CompletionResult.NONE }
+  private val hover: suspend (String, Int) -> LanguageHover? = { _, _ -> null }
+  private val signature: suspend (String, Int) -> LanguageSignatureHelp? = { _, _ -> null }
 }

@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.jupydroid.app.domain.model.EditorSettings
 import com.jupydroid.app.ui.setThemedContent
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -44,9 +45,8 @@ class CodeCellFieldFontSizeTest {
   private fun FieldAt(codeFontSizeSp: Int, onLayoutMeasured: (TextLayoutResult) -> Unit) {
     CodeCellField(
       state = rememberTextFieldState(CODE),
-      onSourceEdited = {},
-      codeFontSizeSp = codeFontSizeSp,
-      onLayoutMeasured = onLayoutMeasured,
+      asks = CellFieldAsks(onSourceEdited = {}, onLayoutMeasured = onLayoutMeasured),
+      reading = CodeFieldReading(settings = EditorSettings(codeFontSizeSp = codeFontSizeSp)),
     )
   }
 

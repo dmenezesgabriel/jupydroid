@@ -254,12 +254,16 @@ class DiagnosticMarkTapTest {
     Box(modifier = Modifier.width(width).testTag(FIELD_TAG)) {
       CodeCellField(
         state = state,
-        onSourceEdited = {},
+        asks = CellFieldAsks(
+          onSourceEdited = {},
+          onGutterTap = reading.onTap,
+          onGutterLongPress = reading.onLongPress,
+        ),
+        reading = CodeFieldReading(
+          breakpoints = reading.breakpoints,
+          diagnostics = reading.diagnostics,
+        ),
         modifier = boxedFieldModifier(boxed),
-        breakpoints = reading.breakpoints,
-        diagnostics = reading.diagnostics,
-        onGutterTap = reading.onTap,
-        onGutterLongPress = reading.onLongPress,
       )
     }
   }

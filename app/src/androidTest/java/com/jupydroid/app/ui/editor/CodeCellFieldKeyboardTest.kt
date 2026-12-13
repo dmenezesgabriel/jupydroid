@@ -62,6 +62,7 @@ class CodeCellFieldKeyboardTest {
     compose.onNode(hasSetTextAction()).assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Password))
   }
 
-  private fun askedInputType(): Int =
-    compose.inputTypeAskedBy { CodeCellField(state = rememberTextFieldState("import getpass"), onSourceEdited = {}) }
+  private fun askedInputType(): Int = compose.inputTypeAskedBy {
+    CodeCellField(state = rememberTextFieldState("import getpass"), asks = CellFieldAsks(onSourceEdited = {}))
+  }
 }
