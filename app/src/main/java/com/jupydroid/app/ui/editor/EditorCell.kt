@@ -294,12 +294,14 @@ internal fun EditorCell(
     ),
   ) {
     CellHeader(
-      cell = cell,
-      executionCount = executionCount,
-      execution = execution,
-      canPaste = canPaste,
-      inspection = inspectionOffered,
-      mark = mark,
+      state = CellHeaderState(
+        cell = cell,
+        executionCount = executionCount,
+        execution = execution,
+        canPaste = canPaste,
+        mark = mark,
+        inspection = inspectionOffered,
+      ),
       onToggleSelected = onToggleSelected,
       // One Run for both kinds now: `runCells` is what decides that a code cell reaches the kernel
       // and a markdown cell renders, exactly as `Private.runCells` does.
@@ -310,12 +312,14 @@ internal fun EditorCell(
     Spacer(modifier = Modifier.height(Spacing.xs))
     sourceArea()
     CellOutputs(
-      outputs = outputs,
-      hidden = cell.outputsHidden,
-      scrolled = cell.outputsScrolled,
-      search = outputSearch,
+      state = CellOutputsState(
+        outputs = outputs,
+        hidden = cell.outputsHidden,
+        scrolled = cell.outputsScrolled,
+        search = outputSearch,
+        inputRequest = inputRequest,
+      ),
       onExpand = { act(CellAction.ToggleOutputsHidden) },
-      inputRequest = inputRequest,
       onAnswerInput = onAnswerInput,
     )
     // Inside this cell's frame rather than between it and the next, because that is what it is

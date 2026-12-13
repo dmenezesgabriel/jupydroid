@@ -53,19 +53,15 @@ internal val cellRunIcon: ImageVector = Icons.Outlined.PlayArrow
  */
 @Composable
 internal fun CellHeader(
-  cell: Cell,
-  executionCount: Int?,
-  execution: CellExecution?,
-  canPaste: Boolean,
-  /** The tick this cell shows while a run is being marked, or null when none is - see [CellMark]. */
-  mark: CellMark?,
+  state: CellHeaderState,
   onToggleSelected: () -> Unit,
   onRun: () -> Unit,
   onStop: () -> Unit,
   onCellAction: (CellAction) -> Unit,
-  /** Whether a session can answer the inspect rows - passed to [CellActions] untouched. */
-  inspection: Boolean = false,
 ) {
+  val cell = state.cell
+  val execution = state.execution
+  val mark = state.mark
   val status = execution?.status ?: ExecutionStatus.NOT_STARTED
   // No gesture on the Row itself. It briefly carried a long press - a workaround for having no
   // button - and that made the whole strip one target: it took the ripple, it took focus, and
@@ -87,7 +83,7 @@ internal fun CellHeader(
     // (`packages/cells/src/widget.ts:1693-1700`), so their prompt node is drawn and left textless.
     // Composed away rather than drawn empty - an empty `Text` still measures its line height and
     // still sits between the collapser and the Run control.
-    executionLabel(cell.kind, status, executionCount)?.let { prompt ->
+    executionLabel(cell.kind, status, state.executionCount)?.let { prompt ->
       Text(
         text = prompt,
         style = MaterialTheme.typography.labelSmall,
@@ -122,7 +118,12 @@ internal fun CellHeader(
     // Visible, not just long-pressable. A thin strip that happens to react to a long press is
     // not something anyone finds; JupyterLab puts real buttons on the cell for the same
     // actions, and only hides them below 760px - which is every screen this app runs on.
-    CellMenuButton(cell = cell, canPaste = canPaste, inspection = inspection, onCellAction = onCellAction)
+    CellMenuButton(
+      cell = cell,
+      canPaste = state.canPaste,
+      inspection = state.inspection,
+      onCellAction = onCellAction,
+    )
   }
 }
 

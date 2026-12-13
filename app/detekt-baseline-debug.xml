@@ -15,8 +15,6 @@
     <ID>LongParameterList:AppContainer.kt:AppContainer</ID>
     <ID>LongParameterList:CellActions.kt:@Composable fun CellActions</ID>
     <ID>LongParameterList:CellCustomActions.kt:@Composable internal fun Modifier.cellCustomActions: Modifier</ID>
-    <ID>LongParameterList:CellHeader.kt:@Composable internal fun CellHeader</ID>
-    <ID>LongParameterList:CellOutputsView.kt:@Composable internal fun CellOutputs</ID>
     <ID>LongParameterList:CodeCellField.kt:@Composable fun CodeCellField</ID>
     <ID>LongParameterList:CellPopups.kt:@Composable internal fun CellPopups</ID>
     <ID>LongParameterList:ConsoleInputRow.kt:@Composable fun ConsoleInputRow</ID>

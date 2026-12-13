@@ -56,15 +56,17 @@ class CellOutputsViewTest {
     var scrolled by mutableStateOf(false)
     compose.setThemedContent {
       CellOutputs(
-        outputs = listOf(
-          tallStream(),
+        state = CellOutputsState(
+          outputs = listOf(
+            tallStream(),
+          ),
+          hidden = false,
+          scrolled = scrolled,
+          search = emptyList(),
+          inputRequest = null,
         ),
-        hidden = false,
-        scrolled = scrolled,
-        search = emptyList(),
         onExpand = {
         },
-        inputRequest = null,
         onAnswerInput = {},
       )
     }
@@ -86,12 +88,14 @@ class CellOutputsViewTest {
   fun aHiddenCellStaysCollapsedEvenWhenScrolled() {
     compose.setThemedContent {
       CellOutputs(
-        outputs = listOf(tallStream()),
-        hidden = true,
-        scrolled = true,
-        search = emptyList(),
+        state = CellOutputsState(
+          outputs = listOf(tallStream()),
+          hidden = true,
+          scrolled = true,
+          search = emptyList(),
+          inputRequest = null,
+        ),
         onExpand = {},
-        inputRequest = null,
         onAnswerInput = {},
       )
     }
@@ -354,12 +358,14 @@ class CellOutputsViewTest {
   private fun ScrollingOutputs(outputs: List<CellOutput>, scrolled: Boolean, search: () -> List<CellSearchHighlight>) {
     Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
       CellOutputs(
-        outputs = outputs,
-        hidden = false,
-        scrolled = scrolled,
-        search = search(),
+        state = CellOutputsState(
+          outputs = outputs,
+          hidden = false,
+          scrolled = scrolled,
+          search = search(),
+          inputRequest = null,
+        ),
         onExpand = {},
-        inputRequest = null,
         onAnswerInput = {},
       )
     }
@@ -370,12 +376,14 @@ class CellOutputsViewTest {
   private fun OutputBesideCodeLine(output: CellOutput, text: String) {
     Box {
       CellOutputs(
-        outputs = listOf(output),
-        hidden = false,
-        scrolled = false,
-        search = emptyList(),
+        state = CellOutputsState(
+          outputs = listOf(output),
+          hidden = false,
+          scrolled = false,
+          search = emptyList(),
+          inputRequest = null,
+        ),
         onExpand = {},
-        inputRequest = null,
         onAnswerInput = {},
       )
       Text(text = text, style = codeTextStyle(), modifier = Modifier.testTag(CODE_LINE))
