@@ -30,8 +30,8 @@ repos:
   - repo: local
     hooks:
       - id: file-line-length
-        name: kotlin files <= 500 lines
-        entry: scripts/check-file-line-length.sh
+        name: kotlin files <= 500 physical lines
+        entry: uv run --locked python scripts/check_file_line_length.py
         language: system
         files: '\.kt$'
       - id: baseline-profile
