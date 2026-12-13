@@ -11,6 +11,8 @@
 #
 # The caller decides whether this device may import (the emulator seeds through `run-as` instead);
 # `refresh_fixture` itself always imports, so the policy stays with the device that has one.
+# `FOOTPRINT_REUSE_FIXTURE=1` keeps the copy the last import left and opens that one, which is what
+# an A/B run of two builds needs: the same tree on both sides, with no import between two cycles.
 set -euo pipefail
 
 # shellcheck disable=SC2154 # the caller's APP, ACTIVITY, ADB_DEVICE, adb_shell, fail, SCREEN_W, SCREEN_H and OPEN_TIMEOUT_SECONDS
@@ -76,6 +78,12 @@ import_fixture() { # import_fixture <fixture> <row>
 
 refresh_fixture() { # refresh_fixture <fixture> <row> - the previous copy removed, then this one imported
   local fixture="$1" row="$2" center
+  if [ "${FOOTPRINT_REUSE_FIXTURE:-0}" = 1 ]; then
+    # An A/B run must open the same tree on both sides, and an import between two cycles changes
+    # the tab it opens in; the copy already in the Space is the fixture the last import made.
+    echo "reusing the $row already in the Space, as FOOTPRINT_REUSE_FIXTURE asks" >&2
+    return 0
+  fi
   launch_app
   open_space
   if center="$(reveal_row "$row")"; then

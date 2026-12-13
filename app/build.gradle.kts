@@ -138,6 +138,27 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
+        // What `scripts/collect-baseline-profile.sh` installs on the tablet for the profile capture:
+        // the release configuration with R8 off, because the rules a capture records must name the
+        // code's own symbols and R8 rewrites them for the release (the platform requires the capture
+        // build to be neither optimized nor debuggable:
+        // https://developer.android.com/topic/performance/baselineprofiles/manually-create-measure).
+        // `isProfileable` is what lets `pm dump-profiles` read the profile without root, and the
+        // debug key keeps the tablet's Spaces when this installs over a developer build - the
+        // release key is not needed for a build that never ships. Never minified, so a capture is
+        // always the code as written; `scripts/check_shipped_apk.py` refuses a release like this.
+        create("profileable") {
+            initWith(getByName("release"))
+            // Only `:app` needs this variant; the modules beside it are libraries with `debug` and
+            // `release` alone, and their release variant is what the capture must link - building a
+            // third variant of each would be three copies of a name for one build (`matchingFallbacks`).
+            matchingFallbacks += listOf("release")
+            isMinifyEnabled = false
+            isShrinkResources = false
+            isDebuggable = false
+            isProfileable = true
+            signingConfig = signingConfigs.getByName("debug")
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -146,7 +167,10 @@ android {
     buildFeatures {
         compose = true
         aidl = false
-        buildConfig = false
+        // `BuildConfig.VERSION_NAME`, so the error log and a fetched image's User-Agent name this
+        // build from a constant rather than from two `getPackageInfo` binder calls made while a
+        // launch draws its first frame (ADR-0234).
+        buildConfig = true
         shaders = false
     }
 

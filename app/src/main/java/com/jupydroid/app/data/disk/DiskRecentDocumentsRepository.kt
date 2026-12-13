@@ -9,6 +9,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -44,8 +45,33 @@ class DiskRecentDocumentsRepository(
    * filesystem refuses must not broadcast a list the next launch never kept. `recordOpening`
    * writes twice per document tap and the stack's opens race freely, so the list a record starts
    * from and the list it publishes are one [writeMutex] step.
+   *
+   * It starts empty and is filled by [load] on the first collection: a launch builds one of these
+   * before it draws its first frame, and the stored list is read off that thread (ADR-0234).
    */
-  private val recents = MutableStateFlow(file.read(spaceId).filter { stillThere(it) })
+  private val recents = MutableStateFlow<List<RecentDocument>>(emptyList())
+
+  /** One read for every collector, and a record that finds the read done - never two lists. */
+  private val loadMutex = Mutex()
+  private var loaded = false
+
+  /**
+   * Reads the stored list once, on [ioDispatcher], the first time a collector or a record asks.
+   *
+   * `_loadRecents` filters every entry through `_isValid` before the list is ever shown
+   * (`recents.ts:203-224`), which is why the read and the filter are one step here.
+   */
+  private suspend fun load() {
+    loadMutex.withLock {
+      if (loaded) return
+      val stored = withContext(ioDispatcher) { storedRecents() }
+      recents.value = stored
+      loaded = true
+    }
+  }
+
+  /** What the file holds, filtered to what this Space's workspace can still open. */
+  private fun storedRecents(): List<RecentDocument> = file.read(spaceId).filter { stillThere(it) }
 
   /**
    * One read-modify-publish at a time, the shape [DiskEditorSettingsRepository] gives its own
@@ -54,7 +80,7 @@ class DiskRecentDocumentsRepository(
    */
   private val writeMutex = Mutex()
 
-  override fun observeRecents(): Flow<List<RecentDocument>> = recents
+  override fun observeRecents(): Flow<List<RecentDocument>> = recents.onStart { load() }
 
   /**
    * A path the workspace cannot address is dropped rather than stored.
@@ -65,6 +91,9 @@ class DiskRecentDocumentsRepository(
    */
   override suspend fun record(document: RecentDocument) = withContext(ioDispatcher) {
     if (!isInsideTheWorkspace(document)) return@withContext
+    // The stored list first: a record that landed before any collection starts from what the file
+    // holds, not from the empty list this repository was built with (ADR-0234).
+    load()
     // From the published list rather than the stored one, which still holds what the launch found
     // gone. Only this Space's repository writes its entries, so the two differ by that alone.
     publish { recents.value.withMostRecent(document) }

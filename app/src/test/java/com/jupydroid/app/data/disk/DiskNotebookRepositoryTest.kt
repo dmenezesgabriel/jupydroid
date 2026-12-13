@@ -13,6 +13,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Rule
@@ -307,6 +308,39 @@ class DiskNotebookRepositoryTest {
     repository().saveNotebook(notebook(id = "nb-1.ipynb"))
 
     assertEquals(listOf("nb-1.ipynb"), tempFolder.root.list()?.toList())
+  }
+
+  /**
+   * Legacy notebooks are moved into the workspace on a thread that is not drawing, so the first
+   * read waits for that move: a read that beat it would answer "no notebook" for a file that is
+   * about to arrive.
+   */
+  @Test
+  fun theFirstReadWaitsForTheNotebooksToBeMovedIn() = runTest {
+    val repository = DiskNotebookRepository(
+      tempFolder.root,
+      awaitPreparation = {
+        DiskNotebookRepository(tempFolder.root).createNotebook("Notes", BASE_SPACE.kernels.single())
+      },
+    )
+
+    val read = repository.readStampedNotebook("Notes.ipynb")
+    val notebook = read.notebook
+
+    assertEquals("Notes.ipynb", notebook.id)
+  }
+
+  /**
+   * Building a notebook repository creates nothing: the root it reads is made by the write that
+   * first needs it, so a launch that builds one does not touch the disk (ADR-0234).
+   */
+  @Test
+  fun buildingItCreatesNothingOnDisk() {
+    val missing = File(tempFolder.root, "not-yet")
+
+    DiskNotebookRepository(missing)
+
+    assertFalse(missing.exists())
   }
 
   private fun notebook(id: String): Notebook = Notebook(id = id, title = id, kernelId = "python3", cells = emptyList())

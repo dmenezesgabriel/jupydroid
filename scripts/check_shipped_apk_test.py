@@ -11,6 +11,10 @@ import unittest
 import zipfile
 
 from check_shipped_apk import (
+    BASELINE_PROFILE,
+    BASELINE_PROFILE_FLOOR_BYTES,
+    BASELINE_PROFILE_METADATA,
+    baseline_profile_problems,
     dex_over_ceiling_problems,
     main,
     native_library_groups,
@@ -22,10 +26,13 @@ from check_shipped_apk import (
 from read_apk_payload import ApkPayload, PayloadEntry, read_apk
 
 #: An APK that carries a Space's own pair: one image, one glibc overlay, on the only ABI the
-#: platform ever loads.
+#: platform ever loads, and a compiled profile heavy enough to be the app's own capture.
+CAPTURED_BASELINE_PROFILE = BASELINE_PROFILE_FLOOR_BYTES + 1000
 ARM64_ONLY: tuple[tuple[str, bytes], ...] = (
     ("assets/spaces/base/rootfs-arm64-v8a.tzst", b"r" * 1000),
     ("assets/spaces/gnu/gnu-arm64-v8a.tzst", b"g" * 400),
+    (BASELINE_PROFILE, b"p" * CAPTURED_BASELINE_PROFILE),
+    (BASELINE_PROFILE_METADATA, b"m" * 200),
     ("classes.dex", b"c" * 200),
     ("lib/arm64-v8a/libproot.so", b"p" * 80),
     ("lib/arm64-v8a/libproot-loader.so", b"l" * 40),
@@ -50,6 +57,33 @@ def write_apk(directory: pathlib.Path, entries: tuple[tuple[str, bytes], ...]) -
         for name, data in entries:
             archive.writestr(name, data)
     return path
+
+
+class CompiledProfileTest(unittest.TestCase):
+    """The profile AGP compiles from the libraries' rules and `app/src/main/baseline-prof.txt`."""
+
+    def test_an_apk_without_the_compiled_profile_is_refused(self) -> None:
+        entries = tuple(entry for entry in ARM64_ONLY if not entry[0].startswith(BASELINE_PROFILE))
+        with tempfile.TemporaryDirectory() as tmp:
+            payload = read_apk(write_apk(pathlib.Path(tmp), entries))
+        problems = baseline_profile_problems(payload)
+        self.assertEqual(2, len(problems))
+        self.assertIn(BASELINE_PROFILE, problems[0])
+        self.assertIn(BASELINE_PROFILE_METADATA, problems[1])
+
+    def test_a_profile_of_the_libraries_alone_is_named_with_its_size(self) -> None:
+        entries = tuple((name, b"p" * 9_231) if name == BASELINE_PROFILE else (name, data) for name, data in ARM64_ONLY)
+        with tempfile.TemporaryDirectory() as tmp:
+            payload = read_apk(write_apk(pathlib.Path(tmp), entries))
+        problems = baseline_profile_problems(payload)
+        self.assertEqual(1, len(problems))
+        self.assertIn("9,231", problems[0])
+        self.assertIn(f"{BASELINE_PROFILE_FLOOR_BYTES:,}", problems[0])
+
+    def test_a_captured_profile_beside_its_metadata_passes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            payload = read_apk(write_apk(pathlib.Path(tmp), ARM64_ONLY))
+        self.assertEqual([], baseline_profile_problems(payload))
 
 
 class VerdictTest(unittest.TestCase):

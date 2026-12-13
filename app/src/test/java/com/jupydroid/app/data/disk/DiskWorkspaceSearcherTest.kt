@@ -299,4 +299,15 @@ class DiskWorkspaceSearcherTest : WorkspaceSearcherContract() {
 
     assertTrue(found("cat").none { it.contains("outside") })
   }
+
+  /** The walk is prepared off the drawing thread too, so a notebook the move brings in is searched. */
+  @Test
+  fun theWalkWaitsForTheWorkspaceToBePrepared() = runTest {
+    val searcher = DiskWorkspaceSearcher(
+      temp.root,
+      awaitPreparation = { File(temp.root, "Notes.py").writeText("cat") },
+    )
+
+    assertEquals(listOf("Notes.py"), foundIn(searcher, "cat"))
+  }
 }

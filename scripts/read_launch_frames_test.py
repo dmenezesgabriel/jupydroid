@@ -6,6 +6,8 @@ from __future__ import annotations
 import io
 import pathlib
 import struct
+import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -74,6 +76,25 @@ class MainTest(unittest.TestCase):
         self.assertEqual(3, len(printed.getvalue().splitlines()))
         self.assertIn("#FFFFFF", printed.getvalue().splitlines()[1])
         self.assertEqual(["frame-000.png", "frame-001.png", "frame-002.png"], sorted(p.name for p in out.iterdir()))
+
+
+class RunAsAScriptTest(unittest.TestCase):
+    def test_it_runs_by_path_from_another_directory_as_the_theme_driver_runs_it(self) -> None:
+        # The driver piped into `python3 -I`, which implies `-P` on Python 3.11+: the script's own
+        # directory leaves sys.path, and `from pixel_reads import pixel_at` failed before a frame
+        # was read. Running it by path from elsewhere is the invocation the driver now uses.
+        script = pathlib.Path(__file__).resolve().with_name("read_launch_frames.py")
+        with tempfile.TemporaryDirectory() as elsewhere:
+            out = pathlib.Path(elsewhere) / "out"
+            result = subprocess.run(
+                [sys.executable, str(script), str(out)],
+                input=b"",
+                capture_output=True,
+                cwd=elsewhere,
+                check=False,
+            )
+            self.assertEqual(0, result.returncode, result.stderr)
+            self.assertTrue(out.is_dir())
 
 
 if __name__ == "__main__":

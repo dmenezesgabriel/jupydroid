@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 import pathlib
+import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -118,6 +120,25 @@ class ThisRepositoryTest(unittest.TestCase):
                 rail_to_panel, panel_to_document = part_seams(str(before / theme / "01-the-file-browser.png"))
                 self.assertIn(border, rail_to_panel.colours)
                 self.assertEqual((), panel_to_document.colours)
+
+
+class RunAsAScriptTest(unittest.TestCase):
+    def test_it_runs_by_path_from_another_directory_as_the_theme_driver_runs_it(self) -> None:
+        # The driver piped into `python3 -I`, which implies `-P` on Python 3.11+: the script's own
+        # directory leaves sys.path, and `from pixel_reads import pixel_at` failed before a band
+        # was read. Running it by path from elsewhere is the invocation the driver now uses.
+        script = pathlib.Path(__file__).resolve().with_name("read_chrome_parts.py")
+        frame = _painted([(400, RAIL), (200, PAGE)])
+        with tempfile.TemporaryDirectory() as elsewhere:
+            result = subprocess.run(
+                [sys.executable, str(script), frame],
+                capture_output=True,
+                text=True,
+                cwd=elsewhere,
+                check=False,
+            )
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn("#191A1B", result.stdout)
 
 
 if __name__ == "__main__":

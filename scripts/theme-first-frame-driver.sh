@@ -44,7 +44,7 @@ record_cold_launch() { # record_cold_launch <dir>
   "${adb[@]}" shell input keyevent KEYCODE_HOME
   sleep 2
   "${adb[@]}" exec-out screenrecord --output-format=frames --size 960x600 - \
-    | python3 -I "$ROOT/scripts/read_launch_frames.py" "$1" | tee -a "$EVIDENCE/frames.txt" &
+    | python3 "$ROOT/scripts/read_launch_frames.py" "$1" | tee -a "$EVIDENCE/frames.txt" &
   sleep 2
   "${adb[@]}" shell am start -W -n "$APP/.MainActivity" >/dev/null
   # Long enough for the launch to settle on the Spaces home.
@@ -55,7 +55,7 @@ record_cold_launch() { # record_cold_launch <dir>
 
 read_settled_home() { # read_settled_home <dir>
   "${adb[@]}" exec-out screencap -p >"$1/02-spaces-home.png"
-  python3 -I "$ROOT/scripts/read_chrome_parts.py" "$1/02-spaces-home.png" | sed "s#$EVIDENCE/##" \
+  python3 "$ROOT/scripts/read_chrome_parts.py" "$1/02-spaces-home.png" | sed "s#$EVIDENCE/##" \
     | tee -a "$EVIDENCE/frames.txt"
 }
 

@@ -49,10 +49,17 @@ class DiskWorkspaceSearcher(
    */
   private val json: Json = Json { ignoreUnknownKeys = true },
   private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+  /**
+   * What has to have happened before the tree is walked - the move of the legacy notebooks into it,
+   * started off the thread that draws. Defaults to nothing, for a test and a workspace that needs no
+   * move.
+   */
+  private val awaitPreparation: suspend () -> Unit = {},
 ) : WorkspaceSearcher {
   private val root = WorkspaceRoot(rootDir)
 
   override fun search(query: SearchQuery, scope: SearchScope): Flow<SearchProgress> = flow {
+    awaitPreparation()
     val regex = (query.compile() as? CompiledQuery.Matching)?.regex
     // A query that came to nothing walked nothing, so nothing was left out - see `SearchProgress`.
     emit(SearchProgress.Complete(limitHit = regex != null && emitMatchingFiles(regex, scope)))
