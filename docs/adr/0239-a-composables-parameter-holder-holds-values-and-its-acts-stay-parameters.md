@@ -88,11 +88,11 @@ side, so a battery warming or an `f2fs` tidying cannot be read as a difference. 
 | `05-run` | before | 32 | 15.62 | 19 | 31 | 65 | 610 |
 | `05-run` | after | 31 | 18.75 | 17 | 31 | 69 | 650 |
 
-Every delta is inside the spread the same side shows cycle to cycle — the edit states' share of
-janky frames ran 13.64–28.57 % on the first side and 13.64–38.10 % on the second — and the CPU
-medians are the same to 10 ms. **The holder does not cost a frame, and it does not buy one**: an
-argument list is not where a frame goes, and the pilot is the regression guard the rule needs rather
-than a speed-up.
+Every delta is inside the spread the same side shows cycle to cycle — the two edit states' share of
+janky frames ran 14.29–33.33 % across the seven cycles on the first side and 13.64–38.10 % on the
+second — and the CPU medians are the same to 10 ms. **The holder does not cost a frame, and it does
+not buy one**: an argument list is not where a frame goes, and the pilot is the regression guard the
+rule needs rather than a speed-up.
 
 **Why the holder keeps the skipping**, from the Compose compiler's own report — printed by a build
 that sets `composeCompiler { reportsDestination = … }` — on the pilot:
