@@ -213,7 +213,19 @@ is written; a file split is a move, proven by the suite that already covers it.
   - [ ] T8c — the field family and its popups: `MarkdownCell`, `MarkdownCellBody`, `MarkdownCellField`,
     `RawCellField`, `CodeCellField`, `CellPopups`. The six settings scalars collapse to the `EditorSettings`
     the caller already holds, and what remains is the split ADR-0239 names; it depends on T8b's holder.
-    81 → 75.
+    81 → 75, in two batches: `CodeCellField` alone carries twenty-nine parameters, ten of them acts, and
+    about twenty test call sites — three times what T8a and T8b each moved.
+    - [x] T8c-i — the markdown field family: `MarkdownCell`, `MarkdownCellBody` and `MarkdownCellField`.
+      What a markdown cell shows (its source, its rendered state, its heading's number), what its editor is
+      told (`CellFieldReading`: the `EditorSettings` it draws with, the find bar's match, whether it is the
+      cell being typed into, whether a command asked it for the caret) and the fold row it shares with a
+      heading are three readings: the cell and its editor take the two holders, and the fold row leaves the
+      cell for the frame that draws it — which is also what takes `MarkdownCellBody` away rather than
+      shortening it. 81 → 78.
+    - [ ] T8c-ii — the raw and code fields and the popups: `RawCellField`, `CodeCellField`, `CellPopups`.
+      The settings arrive as the `EditorSettings` the caller holds, the code field's marks and caret asks
+      become one reading, and the ten acts a values-only holder cannot fold are settled against ADR-0239's
+      own refusal by a measurement. 78 → 75.
   - [ ] T8d — the notebook chrome: `NotebookBar`, `NotebookActionsMenu`. Both are the act-heavy shapes a
     values-only holder cannot solve, so the acts join the object that already owns them -
     `NotebookKernelCommands` for the first, and a commands object built the way `notebookKernelCommands`

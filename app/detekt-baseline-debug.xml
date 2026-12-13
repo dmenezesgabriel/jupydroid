@@ -49,9 +49,6 @@
     <ID>LongParameterList:MainAreaTab.kt:@Composable internal fun MainAreaTab</ID>
     <ID>LongParameterList:MainAreaTabStrip.kt:@Composable fun TabbedDocumentPane</ID>
     <ID>LongParameterList:MainAreaTabRow.kt:@Composable internal fun MainAreaTabStrip</ID>
-    <ID>LongParameterList:MarkdownCell.kt:@Composable fun MarkdownCell</ID>
-    <ID>LongParameterList:MarkdownCell.kt:@Composable private fun MarkdownCellBody</ID>
-    <ID>LongParameterList:MarkdownCellField.kt:@Composable fun MarkdownCellField</ID>
     <ID>LongParameterList:MoreRail.kt:@Composable fun MoreRail</ID>
     <ID>LongParameterList:Navigation.kt:@OptIn(ExperimentalMaterial3AdaptiveApi::class) @Composable fun MainNavigation</ID>
     <ID>LongParameterList:NotebookActionsMenu.kt:@Composable internal fun NotebookActionsMenu</ID>
@@ -1014,8 +1011,7 @@
     <ID>OneDotPerExpression:MainAreaTabs.kt:documentIn(openDocuments)?.path?.substringAfterLast('/')</ID>
     <ID>OneDotPerExpression:MainAreaTabs.kt:liveDocumentPaths.keys.retainAll(open)</ID>
     <ID>OneDotPerExpression:MainAreaTabs.kt:liveTabTitles.keys.retainAll(open)</ID>
-    <ID>OneDotPerExpression:MarkdownCell.kt:modifier .fillMaxWidth() .clickable(onClickLabel = "Edit markdown") { onEditRequested() } .semantics { contentDescription = RENDERED_MARKDOWN }</ID>
-    <ID>OneDotPerExpression:MarkdownCellField.kt:modifier .cellEditorBox(editing) .focusRequester(caret) .lineNumbers(reading)</ID>
+    <ID>OneDotPerExpression:MarkdownCellField.kt:modifier .cellEditorBox(reading.editing) .focusRequester(caret) .lineNumbers(gutterReading)</ID>
     <ID>OneDotPerExpression:MarkdownCellField.kt:state.text.isEmpty()</ID>
     <ID>OneDotPerExpression:MarkdownDocument.kt:MarkdownDocument$blocks.filterIsInstance&lt;RichBlock.Heading&gt;().reduceOrNull { lowest, next -&gt; if (lowest.level &lt;= next.level) lowest else next }</ID>
     <ID>OneDotPerExpression:MarkdownDocument.kt:MarkdownDocument$children().filterIsInstance&lt;ListItem&gt;().map { it.blocks() }</ID>

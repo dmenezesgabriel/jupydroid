@@ -43,11 +43,9 @@ class MarkdownCellTest {
     compose.setContent {
       MarkdownCell(
         rememberTextFieldState("## Results"),
-        "## Results",
-        rendered = true,
+        MarkdownCellReading("## Results", rendered = true, headingPrefix = "1.2. "),
         {},
         {},
-        headingPrefix = "1.2. ",
       )
     }
 
@@ -56,7 +54,9 @@ class MarkdownCellTest {
 
   @Test
   fun rendersTheMarkdownRatherThanItsSource() {
-    compose.setContent { MarkdownCell(rememberTextFieldState("## Results"), "## Results", rendered = true, {}, {}) }
+    compose.setContent {
+      MarkdownCell(rememberTextFieldState("## Results"), MarkdownCellReading("## Results", rendered = true), {}, {})
+    }
 
     // The heading's text without its hashes is the whole point of rendering.
     compose.onNodeWithText("Results").assertIsDisplayed()
@@ -67,7 +67,9 @@ class MarkdownCellTest {
   fun tappingTheRenderedCellAsksForTheEditor() {
     var asked = false
     compose.setContent {
-      MarkdownCell(rememberTextFieldState("# Title"), "# Title", rendered = true, { asked = true }, {})
+      MarkdownCell(rememberTextFieldState("# Title"), MarkdownCellReading("# Title", rendered = true), {
+        asked = true
+      }, {})
     }
 
     compose.onNodeWithContentDescription(RENDERED_MARKDOWN).performClick()
@@ -123,14 +125,12 @@ class MarkdownCellTest {
     compose.setContent {
       MarkdownCell(
         rememberTextFieldState("# Title"),
-        "# Title",
-        rendered,
+        MarkdownCellReading("# Title", rendered = rendered, field = CellFieldReading(takesCaret = takesCaret)),
         onEditRequested = {
           rendered = false
           takesCaret = true
         },
         onSourceEdited = {},
-        takesCaret = takesCaret,
       )
     }
 
@@ -148,7 +148,7 @@ class MarkdownCellTest {
   @Test
   fun anEditorNobodyAskedForLeavesTheCaretAlone() {
     compose.setContent {
-      MarkdownCell(rememberTextFieldState("# Title"), "# Title", rendered = false, {}, {})
+      MarkdownCell(rememberTextFieldState("# Title"), MarkdownCellReading("# Title", rendered = false), {}, {})
     }
 
     compose.onNodeWithText("# Title").assertIsNotFocused()
@@ -157,14 +157,16 @@ class MarkdownCellTest {
   /** Rendered empty markdown is nothing at all, which would be a row with no way into it. */
   @Test
   fun anEmptyCellStillOffersSomethingToTap() {
-    compose.setContent { MarkdownCell(rememberTextFieldState(""), "", rendered = true, {}, {}) }
+    compose.setContent { MarkdownCell(rememberTextFieldState(""), MarkdownCellReading("", rendered = true), {}, {}) }
 
     compose.onNodeWithText(MARKDOWN_PLACEHOLDER).assertIsDisplayed()
   }
 
   @Test
   fun editingShowsTheSourceAgain() {
-    compose.setContent { MarkdownCell(rememberTextFieldState("## Results"), "## Results", rendered = false, {}, {}) }
+    compose.setContent {
+      MarkdownCell(rememberTextFieldState("## Results"), MarkdownCellReading("## Results", rendered = false), {}, {})
+    }
 
     compose.onNodeWithText("## Results").assertIsDisplayed()
   }
@@ -180,8 +182,7 @@ class MarkdownCellTest {
     compose.setContent {
       MarkdownCell(
         state = rememberTextFieldState("start"),
-        source = source,
-        rendered = rendered,
+        reading = MarkdownCellReading(source = source, rendered = rendered),
         onEditRequested = { rendered = false },
         onSourceEdited = { source = it },
       )
@@ -191,6 +192,22 @@ class MarkdownCellTest {
     rendered = true
 
     compose.waitUntil(TIMEOUT_MILLIS) { source == "start and more" }
+  }
+
+  /**
+   * **A heading's open source takes the caret when a command asks for it, exactly as a prose cell's
+   * does.** The frame that draws the heading's caret and the cell it wraps are two composables
+   * since the cell's reading took what it reads, and this ask crosses that seam. A reshape that
+   * dropped it would leave every "open this heading's source" command with an editor nobody can
+   * type into - invisible to `performTextInput`, which focuses the node itself
+   * (`openingTheEditorPutsTheCursorInIt`'s own note), and visible only to a thumb.
+   */
+  @Test
+  fun aHeadingsOpenSourceTakesTheCaretWhenACommandAsks() {
+    compose.setContent { AskedHeadingCell() }
+
+    val openSource = compose.onNodeWithText(HEADING_SOURCE)
+    openSource.assertIsFocused()
   }
 
   private companion object {
@@ -205,6 +222,9 @@ class MarkdownCellTest {
 
     /** Markdown's own six, which is what `headingStyle` branches over. */
     const val HEADING_LEVELS = 6
+
+    /** The heading [AskedHeadingCell] opens, matched by what that cell draws. */
+    const val HEADING_SOURCE = "## Results"
   }
 
   // --- the heading collapser, beside the heading it folds ---------------------------------
@@ -229,16 +249,7 @@ class MarkdownCellTest {
    */
   @Test
   fun theCollapserSitsBesideTheHeadingRatherThanAboveIt() {
-    compose.setContent {
-      MarkdownCell(
-        rememberTextFieldState("## Results"),
-        "## Results",
-        rendered = true,
-        {},
-        {},
-        fold = HeadingFold(level = 2, collapsed = false),
-      )
-    }
+    compose.setContent { HeadingCell(level = 2, title = "Results", fold = HeadingFold(level = 2, collapsed = false)) }
 
     val caret = compose.onNodeWithContentDescription(COLLAPSE_HEADING).getUnclippedBoundsInRoot()
     val heading = compose.onNodeWithText("Results").getUnclippedBoundsInRoot()
@@ -288,12 +299,9 @@ class MarkdownCellTest {
   @Test
   fun theCaretKeepsItsPressAtTheSmallestHeading() {
     compose.setContent {
-      MarkdownCell(
-        rememberTextFieldState("###### Deep"),
-        "###### Deep",
-        rendered = true,
-        {},
-        {},
+      HeadingCell(
+        level = HEADING_LEVELS,
+        title = "Deep",
         fold = HeadingFold(level = HEADING_LEVELS, collapsed = false),
       )
     }
@@ -313,14 +321,7 @@ class MarkdownCellTest {
   @Test
   fun theCollapserIsGoneWhileTheHeadingsSourceIsOpen() {
     compose.setContent {
-      MarkdownCell(
-        rememberTextFieldState("## Results"),
-        "## Results",
-        rendered = false,
-        {},
-        {},
-        fold = HeadingFold(level = 2, collapsed = false),
-      )
+      HeadingCell(level = 2, rendered = false, title = "Results", fold = HeadingFold(level = 2, collapsed = false))
     }
 
     compose.onNodeWithContentDescription(COLLAPSE_HEADING).assertDoesNotExist()
@@ -329,16 +330,7 @@ class MarkdownCellTest {
   /** The other half of the pair: rendered, the caret is back where it folds what it names. */
   @Test
   fun theCollapserIsBesideTheHeadingOnceItRenders() {
-    compose.setContent {
-      MarkdownCell(
-        rememberTextFieldState("## Results"),
-        "## Results",
-        rendered = true,
-        {},
-        {},
-        fold = HeadingFold(level = 2, collapsed = false),
-      )
-    }
+    compose.setContent { HeadingCell(level = 2, title = "Results", fold = HeadingFold(level = 2, collapsed = false)) }
 
     compose.onNodeWithContentDescription(COLLAPSE_HEADING).assertIsDisplayed()
   }
@@ -362,7 +354,7 @@ class MarkdownCellTest {
   @Test
   fun proseCarriesNoCollapser() {
     compose.setContent {
-      MarkdownCell(rememberTextFieldState("just prose"), "just prose", rendered = true, {}, {})
+      MarkdownCell(rememberTextFieldState("just prose"), MarkdownCellReading("just prose", rendered = true), {}, {})
     }
 
     compose.onNodeWithContentDescription(COLLAPSE_HEADING).assertDoesNotExist()
@@ -371,16 +363,7 @@ class MarkdownCellTest {
   /** The label names what a tap will do, so it is the other word once the section is folded. */
   @Test
   fun aFoldedHeadingOffersToExpandInstead() {
-    compose.setContent {
-      MarkdownCell(
-        rememberTextFieldState("## Results"),
-        "## Results",
-        rendered = true,
-        {},
-        {},
-        fold = HeadingFold(level = 2, collapsed = true),
-      )
-    }
+    compose.setContent { HeadingCell(level = 2, title = "Results", fold = HeadingFold(level = 2, collapsed = true)) }
 
     compose.onNodeWithContentDescription(EXPAND_HEADING).assertIsDisplayed()
   }
@@ -389,12 +372,9 @@ class MarkdownCellTest {
   fun tappingTheCollapserAsksForTheToggle() {
     var toggles = 0
     compose.setContent {
-      MarkdownCell(
-        rememberTextFieldState("## Results"),
-        "## Results",
-        rendered = true,
-        {},
-        {},
+      HeadingCell(
+        level = 2,
+        title = "Results",
         fold = HeadingFold(level = 2, collapsed = false),
         onToggleHeadingCollapse = { toggles++ },
       )
@@ -411,8 +391,7 @@ class MarkdownCellTest {
     CompositionLocalProvider(LocalUriHandler provides handler) {
       MarkdownCell(
         state = rememberTextFieldState(source),
-        source = source,
-        rendered = true,
+        reading = MarkdownCellReading(source = source, rendered = true),
         onEditRequested = onEditRequested,
         onSourceEdited = {},
       )
@@ -429,15 +408,27 @@ class MarkdownCellTest {
     onToggleHeadingCollapse: () -> Unit = {},
   ) {
     val source = "${"#".repeat(level)} $title"
-    MarkdownCell(
-      state = rememberTextFieldState(source),
-      source = source,
-      rendered = rendered,
-      onEditRequested = {},
-      onSourceEdited = {},
-      fold = fold,
-      onToggleHeadingCollapse = onToggleHeadingCollapse,
+    HeadingFoldRow(fold = fold, rendered = rendered, onToggle = onToggleHeadingCollapse) { frame ->
+      MarkdownCell(
+        state = rememberTextFieldState(source),
+        reading = MarkdownCellReading(source = source, rendered = rendered, frame = frame),
+        onEditRequested = {},
+        onSourceEdited = {},
+      )
+    }
+  }
+
+  /** The same heading cell as [HeadingCell], with a command's caret ask on its open source. */
+  @Composable
+  private fun AskedHeadingCell() {
+    val reading = MarkdownCellReading(
+      source = HEADING_SOURCE,
+      rendered = false,
+      field = CellFieldReading(takesCaret = true),
     )
+    HeadingFoldRow(fold = HeadingFold(level = 2, collapsed = false), rendered = false, onToggle = {}) { frame ->
+      MarkdownCell(rememberTextFieldState(HEADING_SOURCE), reading.copy(frame = frame), {}, {})
+    }
   }
 
   /** Every heading level in one composition, each with the caret its level draws. */
@@ -455,7 +446,7 @@ class MarkdownCellTest {
   private fun OpenHeadingBesideProse() {
     Column {
       HeadingCell(level = 2, rendered = false, title = "Results", fold = HeadingFold(level = 2, collapsed = false))
-      MarkdownCell(rememberTextFieldState("just prose"), "just prose", rendered = false, {}, {})
+      MarkdownCell(rememberTextFieldState("just prose"), MarkdownCellReading("just prose", rendered = false), {}, {})
     }
   }
 }

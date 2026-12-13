@@ -17,7 +17,7 @@ import com.jupydroid.app.domain.model.Breakpoint
 import com.jupydroid.app.domain.model.Cell
 import com.jupydroid.app.domain.model.CellKind
 import com.jupydroid.app.domain.model.CellOutput
-import com.jupydroid.app.domain.model.IndentUnit
+import com.jupydroid.app.domain.model.EditorSettings
 import com.jupydroid.app.domain.model.KernelInputRequest
 import com.jupydroid.app.domain.port.CompletionResult
 import com.jupydroid.app.domain.port.LanguageHover
@@ -81,14 +81,8 @@ internal fun EditorCell(
   onMarkdownEditRequested: () -> Unit,
   /** How many cells this heading is hiding, or 0 when it is hiding none - see [HiddenCellsRow]. */
   hiddenBelow: Int,
-  /** `notebook:toggle-all-cell-line-numbers`, the notebook's - see [gutterWidth]. */
-  lineNumbersShown: Boolean,
-  /** See [codeSourceStyle]. */
-  codeFontSizeSp: Int,
-  /** Code cells only, see [CodeCellField]'s own parameter. */
-  wrapEnabled: Boolean,
-  /** Code cells only, see [CodeCellField]'s own parameter. */
-  completionEnabled: Boolean,
+  /** The editor preferences all three fields draw with - see [EditorContent]. */
+  settings: EditorSettings,
   /** Breakpoints set on this cell, by line - code cells only. See [NotebookDebugger]. */
   breakpoints: List<Breakpoint>,
   /** The language server's diagnostics on this cell, by line - code cells only. See [NotebookDiagnostics]. */
@@ -108,10 +102,6 @@ internal fun EditorCell(
    * empty while the `output` filter is off, which is its default.
    */
   outputSearch: List<CellSearchHighlight>,
-  /** `notebook:toggle-autoclosing-brackets`, universal - code cells only, like the reference's. */
-  autoClosingBrackets: Boolean,
-  /** `indentUnit` - the level a `:` line adds; see `EditorSettings.indentUnit`. */
-  indentUnit: IndentUnit,
   cellInput: FocusedCellInput,
   /**
    * A definition jump waiting to be taken, or null - `EditorUiState.caretLanding` already
@@ -197,18 +187,18 @@ internal fun EditorCell(
       signatureHelpAt = signatureHelpFor,
       symbolAsk = symbolAsk,
       input = cellInput,
-      lineNumbersShown = lineNumbersShown,
-      codeFontSizeSp = codeFontSizeSp,
-      wrapEnabled = wrapEnabled,
-      completionEnabled = completionEnabled,
+      lineNumbersShown = settings.lineNumbersShown,
+      codeFontSizeSp = settings.codeFontSizeSp,
+      wrapEnabled = settings.codeWrapEnabled,
+      completionEnabled = settings.completionEnabled,
       breakpoints = breakpoints,
       diagnostics = diagnostics,
       onGutterTap = onGutterTap,
       onGutterLongPress = onGutterLongPress,
       stoppedLine = stoppedLine,
       search = search,
-      autoClosingBrackets = autoClosingBrackets,
-      indentUnit = indentUnit,
+      autoClosingBrackets = settings.autoClosingBrackets,
+      indentUnit = settings.indentUnit,
       caretLanding = caretLanding,
       onCaretLanded = onCaretLanded,
       takesCaret = takesCaret,
@@ -217,25 +207,34 @@ internal fun EditorCell(
       modifier = Modifier.fillMaxWidth().cellEditorBox(editing),
     )
   }
-  val markdownArea: @Composable () -> Unit = {
-    CellAttachmentImagesResolved(cell.preserved) {
-      MarkdownCell(
-        state = field,
+  // The markdown cell's one face, drawn in whatever frame the fold row hands it - named at this
+  // level for the reason every other slot here is.
+  val markdownFace: @Composable (Modifier) -> Unit = { frame ->
+    MarkdownCell(
+      state = field,
+      reading = MarkdownCellReading(
         source = cell.source,
         rendered = markdownRendered,
-        // Null on anything that is not a heading, which is the reference's `level > 0` guard.
-        fold = fold,
-        onToggleHeadingCollapse = toggleHeadingCollapse,
         headingPrefix = headingPrefix,
-        editing = editing,
-        onEditRequested = onMarkdownEditRequested,
-        onSourceEdited = onSourceEdited,
-        input = cellInput,
-        takesCaret = markdownTakesCaret,
-        lineNumbersShown = lineNumbersShown,
-        codeFontSizeSp = codeFontSizeSp,
-        search = search,
-        modifier = Modifier.fillMaxWidth(),
+        frame = frame,
+        field = CellFieldReading(
+          settings = settings,
+          search = search,
+          editing = editing,
+          takesCaret = markdownTakesCaret,
+        ),
+      ),
+      onEditRequested = onMarkdownEditRequested,
+      onSourceEdited = onSourceEdited,
+    )
+  }
+  val markdownArea: @Composable () -> Unit = {
+    CellAttachmentImagesResolved(cell.preserved) {
+      HeadingFoldRow(
+        fold = fold,
+        rendered = markdownRendered,
+        onToggle = toggleHeadingCollapse,
+        content = markdownFace,
       )
     }
   }
@@ -246,8 +245,8 @@ internal fun EditorCell(
       state = field,
       onSourceEdited = onSourceEdited,
       input = cellInput,
-      lineNumbersShown = lineNumbersShown,
-      codeFontSizeSp = codeFontSizeSp,
+      lineNumbersShown = settings.lineNumbersShown,
+      codeFontSizeSp = settings.codeFontSizeSp,
       search = search,
       takesCaret = takesCaret,
       onCaretTaken = onCaretTaken,

@@ -22,7 +22,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import com.jupydroid.app.domain.model.Cell
 import com.jupydroid.app.domain.model.CellKind
-import com.jupydroid.app.domain.model.IndentUnit
+import com.jupydroid.app.domain.model.EditorSettings
 import com.jupydroid.app.domain.port.CompletionResult
 import com.jupydroid.app.domain.port.LanguageHover
 import com.jupydroid.app.domain.port.LanguageSignatureHelp
@@ -56,18 +56,12 @@ internal fun EditorContent(
   onToggleSelected: (String) -> Unit,
   onMarkdownEditRequested: (String) -> Unit,
   cellInput: FocusedCellInput,
-  /** `notebook:toggle-autoclosing-brackets`, universal - code cells only, like the reference's. */
-  autoClosingBrackets: Boolean,
-  /** `indentUnit` - the level a `:` line adds; see [EditorSettings.indentUnit]. */
-  indentUnit: IndentUnit,
-  /** `notebook:toggle-all-cell-line-numbers` - app-wide and persisted. */
-  lineNumbersShown: Boolean,
-  /** App-wide and persisted, see [codeSourceStyle]. */
-  codeFontSizeSp: Int,
-  /** App-wide and persisted, code cells only. See [EditorCell]. */
-  wrapEnabled: Boolean,
-  /** App-wide and persisted, code cells only. See [EditorCell]. */
-  completionEnabled: Boolean,
+  /**
+   * The editor preferences every cell draws with - one object rather than the five booleans it used
+   * to be split into, because the cells already hold it and the reading they hand their fields
+   * carries it whole (see [CellFieldReading]).
+   */
+  settings: EditorSettings,
   /** `toc:display-numbering` / `toc:display-h1-numbering` - see [MarkdownCell]. */
   tocNumbering: TocNumbering,
   /** Every heading in the notebook, numbered as one document - see [tableOfContentsHeadings]. */
@@ -237,12 +231,9 @@ internal fun EditorContent(
       // Only ever non-zero on a collapsed heading, which is the reference's own condition for
       // drawing the row at all (`packages/cells/src/widget.ts:2424-2427`).
       hiddenBelow = state.hiddenSectionSize(cell.id),
-      // One flag for the whole notebook and all three cell types, which is what the command
+      // One object for the whole notebook and all three cell types, which is what the command
       // is: `toggleAllLineNumbers` writes code, markdown and raw together.
-      lineNumbersShown = lineNumbersShown,
-      codeFontSizeSp = codeFontSizeSp,
-      wrapEnabled = wrapEnabled,
-      completionEnabled = completionEnabled,
+      settings = settings,
       breakpoints = state.breakpointsByCellId[cell.id].orEmpty(),
       // The language server's own marks - see [EditorUiState.diagnosticsByCellId].
       diagnostics = state.diagnosticsByCellId[cell.id].orEmpty(),
@@ -254,8 +245,6 @@ internal fun EditorContent(
       // matches depend only on that cell - see [searchHighlightOf].
       search = state.searchHighlightOf(cell.id),
       outputSearch = state.outputSearchHighlightsOf(cell.id),
-      autoClosingBrackets = autoClosingBrackets,
-      indentUnit = indentUnit,
       cellInput = cellInput,
       // A pending jump names exactly one cell, so the state's landing is filtered to it
       // before it is handed down - every other cell's field sees null and does nothing.
