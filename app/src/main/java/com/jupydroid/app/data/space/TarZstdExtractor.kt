@@ -42,7 +42,10 @@ class TarZstdExtractor(
   private val writers: Int = EXTRACT_WRITERS,
 ) {
   /**
-   * Returns the number of entries written.
+   * Returns the number of entries this extract wrote: every file, link and directory admitted by
+   * the archive, where a directory counts when the extract created it - not when it was already on
+   * disk, and not only when the archive's own entry is what made it. The count therefore answers the
+   * same whichever writer reaches a name first (ADR-0237).
    *
    * [onProgress] gets the fraction of the archive consumed so far, after each entry - the
    * stream's own `available()` answers both the total and how much of it is left, so progress

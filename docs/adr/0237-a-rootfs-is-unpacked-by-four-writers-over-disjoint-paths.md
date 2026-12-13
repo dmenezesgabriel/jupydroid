@@ -63,6 +63,21 @@ under it.
   its own writer and keeps it pending; an entry whose path passes through it awaits that writer
   before it is dispatched. An entry under an in-root link still lands where the link points, and an
   entry under a link that leaves the root is still refused.
+- **An entry's directories exist before it is written, whatever writer owns them.** The link rule
+  above waits for a link, not for the directory it points into: `usr/lib2 -> ../usr/lib` is applied
+  before the archive states `usr/lib`, so an entry under the link met a missing parent -
+  `FileNotFoundException` from `TarDestination.openReplacing` - on whichever run scheduled the two
+  writers that way. Each entry now makes every directory on its resolved path itself, following an
+  in-root link whose target is not there yet (`TarDestination.ensureDirectoryInside`), so the order
+  the writers happen to take cannot lose a write. The shipped blobs carry no member under a link,
+  so this is a guarantee rather than a repair of today's payloads: a future archive, or a link the
+  decoder reaches first, already holds.
+- **A directory entry counts when the extract created the directory.** The count is the archive's
+  entries written, so a directory another entry had already made counted as nothing and the number
+  changed with the schedule (2 one run, 1 the next). One `CreatedDirectories` is shared by the
+  writers and the join, every directory an entry makes is recorded there, and a directory entry
+  reads its own answer from it - so the count is the same whatever order the writers run in, and a
+  directory that was on disk before the extract still counts as nothing.
 - **A hard link waits for the join.** Hard links are collected as the archive lists them and applied,
   in that order, once every writer is done - so the source is on disk whichever writer wrote it.
 - **The guard is asked per entry, by every writer**: `ArchiveContainment` is unchanged and one
@@ -85,6 +100,21 @@ rotated a count per round, medians:
 | 2 | 21,331 ms | 12,431 ms |
 | **4** | **17,882 ms** | **9,188 ms** |
 | 6 | 17,605 ms | 9,563 ms |
+
+Re-measured after the two ordering rules above, on the same tablet
+(`ExtractProbeDeviceTest.whatEachWriterCountCosts`, one run, three rounds a count):
+
+| writers | image (431 MB) | overlay (173 MB) |
+|---|---:|---:|
+| 1 | 37,566 ms | 22,725 ms |
+| 2 | 21,954 ms | 12,866 ms |
+| **4** | **17,458 ms** | **9,622 ms** |
+| 6 | 17,272 ms | 9,683 ms |
+
+The day reads slower than the table above at every count, serial included (37,566 against 31,983),
+so the ratio is what the fix is judged on rather than the absolute second (ADR-0227): four writers
+still take **2.15x** off the image and **2.36x** off the overlay, and the shipped count's own median
+is 17,458 ms against the 17,882 ms the decision was made on.
 
 The app path, on the same tablet: a New Space's create - the image, unpacked into its staging
 directory - answered in **12.5 s** (`commands.json` of the flow's run), and the Space's first Run,

@@ -4,6 +4,8 @@ import org.apache.commons.compress.archivers.tar.TarArchiveEntry
 import java.io.File
 import java.io.OutputStream
 import java.nio.file.Files
+import java.nio.file.Path
+import java.util.Collections
 
 /**
  * How one archive entry lands on disk under the Space's root: the three shapes a tree carries
@@ -54,6 +56,90 @@ internal fun File.copyFrom(source: File): Boolean {
   parentFile?.mkdirs()
   source.copyTo(this, overwrite = true)
   return true
+}
+
+/**
+ * The directories one extract made, whichever writer made one. It is what a directory entry's count
+ * reads: the entry is written by the extract if the extract is what created the directory, and not
+ * when it was already on disk - and neither answer may depend on which writer ran first.
+ *
+ * ```
+ * val made = CreatedDirectories()
+ * File(root, "usr/bin").ensureDirectoryInside(root, made)  // recorded when absent
+ * made.holds(File(root, "usr/bin"))                        // true
+ * ```
+ */
+internal class CreatedDirectories {
+  private val paths = Collections.synchronizedSet(mutableSetOf<String>())
+
+  fun record(directory: File) {
+    paths.add(directory.path)
+  }
+
+  fun holds(directory: File): Boolean = paths.contains(directory.path)
+}
+
+/**
+ * Makes [this] a directory, creating through an in-root link whose target is not there yet.
+ *
+ * Another writer owns the directory a link points into, and may not have applied it when an entry
+ * written through the link arrives: `usr/lib2 -> ../usr/lib` is in the image before the archive
+ * states `usr/lib`, so waiting for the link alone leaves the entry a missing parent (ADR-0237).
+ * The entry makes every directory on its resolved path itself instead, so no entry ever meets a
+ * missing parent, whichever writer owns which name, and records each one in [made].
+ *
+ * ```
+ * File(root, "usr/lib2/moved").parentFile.ensureDirectoryInside(root, made)
+ * ```
+ */
+internal fun File.ensureDirectoryInside(root: File, made: CreatedDirectories) {
+  if (isDirectory) return
+  var directory = root
+  for (name in namesBelow(root)) {
+    directory = directory.stepInto(name, root, made)
+  }
+  check(directory.isDirectory) {
+    "'$path' needs '$directory' to be a directory; expected a name a directory or an in-root link can be made at"
+  }
+}
+
+/** [this]'s path below [root], as the components a walk applies in order. */
+private fun File.namesBelow(root: File): List<String> {
+  val below = path.removePrefix(root.path)
+  val parts = below.split(File.separatorChar)
+  return parts.filter { it.isNotEmpty() }
+}
+
+/** One component of the walk: a directory, a link followed to its target, or one just made. */
+private fun File.stepInto(name: String, root: File, made: CreatedDirectories): File {
+  val next = File(this, name)
+  val link = symbolicTarget(next) ?: return next.madeDirectory(made)
+  val resolved = link.takeIf { it.isAbsolute } ?: toPath().resolve(link)
+  val normalized = resolved.normalize()
+  require(isInside(normalized, root)) {
+    "archive path through '${next.path}' resolves to '$normalized', outside '$root'"
+  }
+  val target = normalized.toFile()
+  return target.madeDirectory(made)
+}
+
+/** What a name points at when it is a link, and nothing when it is not one or is not there. */
+private fun symbolicTarget(file: File): Path? {
+  val path = file.toPath()
+  if (!Files.isSymbolicLink(path)) return null
+  return Files.readSymbolicLink(path)
+}
+
+private fun File.madeDirectory(made: CreatedDirectories): File {
+  if (isDirectory) return this
+  mkdirs()
+  made.record(this)
+  return this
+}
+
+private fun isInside(path: Path, root: File): Boolean {
+  val rootPath = root.toPath()
+  return path.startsWith(rootPath)
 }
 
 private const val OWNER_EXECUTE = 0b001_000_000
