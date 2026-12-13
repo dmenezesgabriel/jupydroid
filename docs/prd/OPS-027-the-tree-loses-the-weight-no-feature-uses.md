@@ -1,0 +1,248 @@
+# OPS-027 — The tree loses the weight no feature uses
+
+Milestone: `M13.5` · State: open · Depends on: — · Closes: `GAP-243`
+
+> An OPS item ([ADR-0122](../adr/0122-work-that-ships-no-app-capability-is-an-ops-item.md)): it
+> changes the repository, not the app. It runs no Maestro flow; what stands in for the device is the
+> command that reproduces each measurement.
+>
+> Delete this file when the item ships
+> ([ADR-0001](../adr/0001-split-durable-decisions-from-ephemeral-build-evidence.md)).
+
+## Outcome
+
+Every size rule the working agreement states is enforced by a gate that measures the thing the rule
+says — no Kotlin file over 500 physical lines, no `LongParameterList` in the detekt baseline, no
+forwarding function that hides nothing, and one copy of each script helper — with the flow suite
+still green on the tablet afterwards.
+
+## The four censuses, run on `61f6da0bf`
+
+Each number below was produced by the command beside it, in the session that wrote this PRD. They
+disagree with `GAP-243`'s because the tree grew; the command, not the number, is the record.
+
+| Census | Result | Command |
+|---|---|---|
+| Exact pass-through functions | **74** (was 67), 36 of them in `data/space/` | `uv run .claude/skills/find-pass-through-functions/scripts/find_pass_through.py app/src/main` |
+| `LongParameterList` in the debug baseline | **88** — **57 `@Composable`**, 31 classes/functions | `grep -c LongParameterList app/detekt-baseline-debug.xml` |
+| Test-side `LongParameterList` | 6 unit-test, 3 androidTest | `for f in app/detekt-baseline-debugUnitTest.xml app/detekt-baseline-debugAndroidTest.xml; do grep -c LongParameterList $f; done` |
+| Kotlin files over 500 **physical** lines | **6 in `main`**, **20 in `test`/`androidTest`** | `find app/src -name '*.kt' -exec wc -l {} + \| awk '$1>500 && $2!="total"'` |
+| Script and flow tree | **137,475 lines / 2,115 files** (`scripts` 923 files / 87,778 lines; `.maestro` 920 flows / 49,697 lines) | `git ls-files -z scripts .maestro \| xargs -0 wc -l` |
+| Duplicated shell function names | **48** names over 2+ files, **1,804** lines inside the copies | the census script T16 adds |
+
+The six `main` files: `StdioLanguageServer.kt` 529, `WorkspaceDestinations.kt` 513, `FindTopBar.kt`
+512, `ExplorerScreen.kt` 511, `EditorScreen.kt` 503, `CodeCellField.kt` 502. The gate does not see
+them because **`scripts/check-file-line-length.sh` counts non-blank lines** (`awk 'NF'`), while
+`AGENTS.md` rule 6 says "files under 500 lines" — 496, 476, 488 and 500 non-blank against 513, 512,
+511 and 503 physical.
+
+### The pass-through classification
+
+The 74 split three ways, which is the whole judgement this item makes:
+
+| Target of the forwarding call | Count | What it is | Verdict |
+|---|---|---|---|
+| a stable constructor property (`positions.hover`, `ring.scrollDownOneLine`, `packed.findStartOfColumn`, `delegate.append`) | 43 | a decorator whose only job is another field's | replaceable by Kotlin's `by` where the target implements the port; delete where the target is a value with no port |
+| a target computed per call (`issued.gatewayKnowing(session).execute`, `resolveDebugger(session).evaluate`) | 11 | routing — the call is because the target depends on the argument | survives; it hides a real decision |
+| a constructor or a file-local function (`BaseSpaceNotebookExporter(...)`, `walk`) | 20 | a factory or a two-name path to one function | inline unless the name states a unit the constructor does not |
+
+`principle-modules-should-be-deep` is the test: a wrapper survives only if it hides something the
+caller would otherwise repeat.
+
+### The one trap that shapes T16–T19
+
+Flows are referenced by **prefix**, not by filename: `scripts/text-output-url-driver.sh` sets
+`FLOWS="$ROOT/.maestro/text-output-url"` and appends `-partN`. A basename reference count calls 339
+of the 920 flows orphaned; they are not. Any retirement census must match the prefix a driver
+builds, or it deletes live coverage.
+
+## Demo
+
+An OPS item runs no flow, so the demo is the six commands above plus the two below, each runnable in
+a fresh clone:
+
+1. `find app/src -name '*.kt' -exec wc -l {} + | awk '$1>500 && $2!="total"'` prints nothing.
+2. `grep -c LongParameterList app/detekt-baseline-debug.xml` answers `0`.
+3. The pass-through census answers only the rows the PRD classifies as surviving, and its count of
+   the other two classes is `0`.
+4. `git ls-files -z scripts .maestro | xargs -0 wc -l` is materially below 137,475, with each
+   removed flow named in a commit body beside the flow that replaced it.
+5. `ANDROID_SERIAL=<tablet> scripts/run-all-flows.sh` — the consolidated suite, green, on `SM-X216B`
+   (the flows that run cells prove nothing on x86_64; `AGENTS.md` rule 2).
+
+## Who else implements this
+
+Every reference has none of it as a gate. Verified by reading the clones today, not by memory.
+
+| Reference | Has it | Entry points | Approach in one line |
+|---|---|---|---|
+| `jupyterlab@7f0e690680a7` | ABSENT | `pyproject.toml:348` | ruff `line-length = 100` only; no file length, parameter count or wrapper rule |
+| `vscode@3f3380c668d0` | ABSENT | `eslint.config.js` | no `max-lines`, `max-params` or `complexity` rule enabled |
+| `vscode-jupyter@f01d80ca0aa0` | ABSENT | `.eslintrc.js` | same |
+| `intellij-community@406a27a8da07` | PARTIAL | `.editorconfig:8`, `.idea/inspectionProfiles/` | `max_line_length = 140`; `TooManyParameters` exists as an inspection but is not enabled in the default or CI profile |
+| `termux-app@3df69d1da197` | ABSENT | — | no detekt, ktlint or editorconfig limit |
+| `winlator@fb66541b93a4` | ABSENT | — | same |
+| the shipped rootfs | ABSENT | — | no size gate over its Python |
+
+**Count:** 0 of 7 enforce a file-length or parameter-count gate; 1 enforces line length. What that
+says: this is the repository's own hygiene rule, stricter than every reference, and the repair is
+ours to design rather than to port.
+
+## Implementation inventory
+
+The files an executing session must open, by task.
+
+| Concern | Files |
+|---|---|
+| The gate that under-measures | `scripts/check-file-line-length.sh` (`awk 'NF'`), `.pre-commit-config.yaml:32-36` (`file-line-length` hook), `AGENTS.md` tooling table |
+| Files over the physical limit (`main`) | `app/src/main/java/com/jupydroid/app/data/space/StdioLanguageServer.kt`, `…/app/WorkspaceDestinations.kt`, `…/ui/editor/FindTopBar.kt`, `…/ui/explorer/ExplorerScreen.kt`, `…/ui/editor/EditorScreen.kt`, `…/ui/editor/CodeCellField.kt` |
+| Files over the physical limit (`test`) | the 20 named in the outcome table's `find`, largest `NotebookBackStackTest.kt` 620 |
+| The parameter lists | `app/detekt-baseline-debug.xml` (88), `app/detekt-baseline-debugUnitTest.xml` (6), `app/detekt-baseline-debugAndroidTest.xml` (3), `config/detekt/detekt.yml` (`LongParameterList` is at its defaults: function 6, constructor 7, defaulted parameters counted) |
+| The decorators | `app/src/main/java/com/jupydroid/app/data/space/BaseSpaceKernelGateway.kt`, `BaseSpaceKernelDebugger.kt`, `StdioLanguageServer.kt`, `AndroidBaseSpaceKernel.kt`, `…/ui/editor/NotebookKernel.kt`, `…/ui/terminal/TerminalPaneViewModel.kt` |
+| The script helpers | `scripts/maestro-run.sh` (the one shared library, 437 lines), `scripts/java-home.sh`, `scripts/rotation-reads.sh`, `scripts/space-server.sh`, `scripts/driver-rules.sh` |
+| The suite that proves coverage | `scripts/run-all-flows.sh`, `scripts/driver-rules.sh`, `scripts/shard_flows.py` |
+
+## Trade-offs and what we adopt
+
+| Axis | Options seen | Trade-off | Our choice, and why |
+|---|---|---|---|
+| What "500 lines" measures | non-blank lines (today); physical lines; lines of code minus comments | non-blank is what the gate does and it under-reports by up to 15 lines/file; physical is what `AGENTS.md` says and what `wc -l` answers; excluding comments invites a parser | **physical**, and the gate moves to Python with a test — the rule then measures what it states, and one place decides it |
+| When the gate flips | before the splits; after them; with them | before leaves `main` red for twenty commits; with them makes one unreviewably large commit; after keeps every commit green | **after** the tree already complies, with the gate's test red first in its own commit |
+| Shortening a `@Composable` signature | a parameter holder (state + `*Actions`); splitting the composable; per-composable judgement | a holder allocated at the call site is an unstable argument and defeats skipping — a frame-path cost JD-145 just paid down; splitting adds no type but pushes the callbacks down a level | **a holder, measured on one pilot before mass churn**; the ADR fixes the rule and the pilot's frame numbers are its evidence. Where a composable's parameters are not cohesive, the split wins and the ADR says when |
+| Shortening a non-composable signature | parameter object; a builder; grouping by the object that already owns the values | parameter objects over 7 fields recreate the same smell; grouping by owner usually removes the function instead | the owner — `NotebookDocument`, `NotebookKernel` and `SpaceServer` already hold the values, so the call site passes one object |
+| A pass-through function | delete; `by` delegation; keep with a comment | Kotlin's `by` is the language's own answer and removes the whole class of copies; deleting an adapter's method is impossible where a port requires it | **`by`** where the target is a field implementing the port; **delete by inlining** where it is a value with no port; **keep** the 11 routers and say why in the class doc |
+| Script consolidation depth | helpers only; also retire drivers and flows | a retired driver is the only reproduction script for a shipped item's evidence, which is local by ADR-0132; but a duplicated helper is a divergence waiting to happen | **helpers first**; retirement only where a named replacement proves the same coverage in the same commit body |
+| Commit shape for the splits | one commit per file; one per class of file | per file is 26 gate runs; per class is one reviewable move with no behaviour change | **one commit per class** (`main`, then test files by area), each proven by `wc -l` and the suite |
+
+## Gap analysis — what we already have vs what the item needs
+
+| Concern | Ours today (file) | Needed | Gap |
+|---|---|---|---|
+| File-length gate | `scripts/check-file-line-length.sh` counts `NF`; no test | counts physical lines; a test that fails on a 501-line file of 480 non-blank lines | present but measuring the wrong thing |
+| Files within the rule | 26 over the physical limit | none | present and partial |
+| `LongParameterList` baseline | 88 + 9 entries | 0, by restructuring | absent |
+| Pass-through census | the vendored skill's script, run by hand | a classification in this PRD, and only the survivors left | present and partial |
+| Script helpers | one shared library (`maestro-run.sh`), 48 duplicated function names elsewhere | one copy per helper, the census enforcing it | present and partial |
+| Driver retirement census | none; basename greps mislead | a prefix-aware reader with a test | absent |
+
+## Deviations
+
+- The vendored pass-through script needs `uv run` and downloads `tree-sitter-language-pack`; it stays
+  a census, never a commit-time gate, so no hook needs the network.
+- `@Composable` functions keep no exemption from `LongParameterList`. `LongMethod` has one because a
+  composable wires state and children by construction; a parameter list that long is a design fact,
+  and the ADR records why the two rules differ.
+- Test files are split even though `GAP-243` named only the UI files: the rule is about files, and a
+  gate that exempts tests would be a second measure to explain.
+
+## Open decisions
+
+None. The four the plan left open (the measure, when it flips, the restructure shape, the
+consolidation depth) are settled in the trade-off table above; the ADR T7 writes records the
+parameter-list rule with the pilot's frame numbers, and may narrow it where a measurement disagrees.
+
+## Surface
+
+| Layer | Files |
+|---|---|
+| `ui/editor` | `CodeCellField.kt` (`CellPopups`), `FindTopBar.kt` (`SearchOptionsMenu`), `EditorScreen.kt` and the files they move to |
+| `ui/explorer` | `ExplorerScreen.kt` (`EntryRow`) |
+| app root | `WorkspaceDestinations.kt` |
+| `data/space` | `StdioLanguageServer.kt`, `BaseSpaceKernelGateway.kt`, `BaseSpaceKernelDebugger.kt` |
+| detekt | `app/detekt-baseline-debug.xml`, `…-debugUnitTest.xml`, `…-debugAndroidTest.xml`, `config/detekt/detekt.yml` |
+| tests | the 20 over-limit test files; a test per gate script this item writes |
+| scripts | `check-file-line-length.py` + `_test.py` (replacing the `.sh`), `read_script_duplication.py` + `_test.py` (T16), `read_flow_references.py` + `_test.py` (T19), the helper files the duplicates move into |
+| hooks and docs | `.pre-commit-config.yaml`, `AGENTS.md` tooling table, one ADR per durable decision |
+
+No `domain`, `data/fake` or `di` change beyond `AppContainer`'s own constructor: this item ships no
+port and no app capability.
+
+## Tasks
+
+One unit each, one conventional commit each, one per session. Red → green → refactor wherever code
+is written; a file split is a move, proven by the suite that already covers it.
+
+- [ ] T1 — this PRD. Commit `docs(ops)`.
+- [ ] T2 — the six `main` files split by responsibility, each ≤500 **physical** lines; new files
+  named for what they hold (`SearchOptionsMenu.kt`, `EntryRow.kt`, `CellPopups.kt`, and the two the
+  two large screens need). Proof: the `find` above prints nothing for `app/src/main`, and
+  `devjob scripts/gradlew-jbr :app:testDebugUnitTest :app:assembleDebug` is green. Commit
+  `refactor(app)`.
+- [ ] T3 — the six editor/notebook test files over the limit split (`EditorViewModelTest`,
+  `NotebookDebuggerTest`, `CellHeadingsTest`, `EditorTestFixtures`, `CellOperationTest`,
+  `NotebookBackStackTest`). Commit `refactor(test)`.
+- [ ] T4 — the seven shell/explorer/spaces test files split (`ExplorerScreenTest`,
+  `ChatSidePanelTest`, `SearchSidePanelTest`, `MainAreaTabStripTest`, `SpacesHomeScreenTest`,
+  `WorkspaceSearchViewModelTest`, `ExplorerViewModelTest`). Commit `refactor(test)`.
+- [ ] T5 — the seven `data/space` and spaces-viewmodel test files split (`SpaceServerTest`,
+  `OkHttpKernelLifecycleTest`, `SpaceRuntimeTest`, `CatalogInstallsViewModelTest`,
+  `SpacesViewModelTest`, `RealKernelGatewayTest`, `TerminalPaneViewModelTest`). Commit
+  `refactor(test)`.
+- [ ] T6 — the gate measures physical lines: `scripts/check_file_line_length.py` with
+  `scripts/check_file_line_length_test.py` red first (a file of 480 non-blank/501 physical lines
+  fails; 500 physical passes), the `.sh` deleted, the hook entry and `AGENTS.md`'s tooling row
+  updated, ruff and mypy covering the new file. Commit `chore(gate)`.
+- [ ] T7 — the parameter-list rule and its pilot: one cell-composable family restructured per the
+  chosen shape, its recomposition cost measured on the tablet before and after (the launch/frame
+  tools the repo already has), and the result written as an ADR. Commits `refactor(ui)` then
+  `docs(adr)`.
+- [ ] T8 — the cell composables' entries leave the baseline: `CellActions`, `CellHeader`,
+  `CellOutputs`, `CellCustomActions`, `MarkdownCell`, `MarkdownCellBody`, `MarkdownCellField`,
+  `RawCellField`, `CodeCellField`, `CellPopups`, `GutterOverlay`, `lineNumbers`, `GutterMetrics`,
+  `NotebookBar`, `NotebookActionsMenu`. Baseline lines deleted, never added to. Commit
+  `refactor(ui)`.
+- [ ] T9 — the editor and find entries leave: `EditorScreen`, `EditorTopBar`, `EditorTopBars`,
+  `DocumentTopBar`, `EditorBottomBars`, `EditorCell`, `EditorContent`, `FileEditorScreen`,
+  `FindTopBar`, `SearchOptionsMenu`, `SearchReplaceRow`, `SelectionTopBar`, `ImportedNotebookEffect`.
+  Commit `refactor(ui)`.
+- [ ] T10 — the panels leave: `RunningSidePanel`, `RunningRow`, `RunningSection`, `SidePanelBar`,
+  `SidePanelRail`, `ShellSidePane`, `TableOfContentsPanel`, `EnvironmentsSidePanel`,
+  `DebuggerControlBar`, `MoreRail`, `MainAreaTab`, `MainAreaTabStrip`, `TabbedDocumentPane`,
+  `SpaceSettingsDialog`, `KernelPickerDialog`, `SettingsScreen`, `SettingsStepperRow`,
+  `SpacesHomeScreen`, `ConsoleScreen`, `ConsoleScaffold`, `ConsoleInputRow`, `MainNavigation`,
+  `WorkspaceLinksFollowed`, `SaveBeforeCloseGate`, `TerminalPaneScreen`, `TerminalCanvas`,
+  `TerminalSelectionHandles`, `TerminalExtraKeysRow`, `drawRun`. Commit `refactor(ui)`.
+- [ ] T11 — the non-composable constructors leave: `AppContainer`, `EditorViewModel`,
+  `FileEditorViewModel`, `LauncherViewModel`, `EnteredSpacePorts`, `JupyterServerLauncher`,
+  `jupyterServerArgs`, `jupyterServerProcess`, `containerFor`, `SessionSocket`, `TerminalEmulator`.
+  Commit `refactor(domain)`.
+- [ ] T12 — the value and data classes leave: `NotebookDocument`, `NotebookExecution`,
+  `NotebookKernel`, `NotebookKernelSession`, `NotebookKernelPicker`, `NotebookAsks`,
+  `NotebookCellRuns`, `NotebookExecutions.retain`, `SpaceServer`, `SpaceKernelSpec.installEnvironment`,
+  `FileSaveConflict`, `NotebookSaveConflict`, `JupyterMessage.request`, `GridSelection.textIn`,
+  `TerminalGrid.blockCopy`, `blockSet`, `resize`, `selectedText`. Commit `refactor(domain)`.
+- [ ] T13 — the pass-through table lands: `by` delegation where the target is a field implementing
+  the port, inlining where it is a value, a doc line on each surviving router, and the census's
+  remaining rows all classified. Commit `refactor(app)`.
+- [ ] T14 — the duplication census: `scripts/read_script_duplication.py` + `_test.py`, naming
+  duplicated shell function bodies per file with the 48 measured now. Measurement only. Commit
+  `chore(scripts)`.
+- [ ] T15 — the device and reporting helpers move into one shared file each (`fail`, `capture`,
+  `record`, `dump_hierarchy`, `in_app`, `on_disk`, `read_ws`, `read_on_disk`, `adb_shell`, `app_pid`),
+  every driver sourcing it, proven by running the drivers that used the copies. Commit
+  `refactor(scripts)`.
+- [ ] T16 — the device-state helpers move the same way (`rotate_to`, `restore_rotation`,
+  `restore_device`, `cold_start`, `key`, `expect_line`), with each driver's trap still restoring
+  what it read. Commit `refactor(scripts)`.
+- [ ] T17 — the flow-running and server helpers move the same way (`run_part`, `saved_run`,
+  `run_in_theme`, `servers`, `servers_under`, `server_pids`, `server_info`, `expect_servers`,
+  `in_thesis`, `saved_run`). Commit `refactor(scripts)`.
+- [ ] T18 — `scripts/read_flow_references.py` + `_test.py`: the prefix-aware census that names every
+  flow no driver runs and every driver no tracked file names, with the `-partN` case as a fixture.
+  Commit `chore(scripts)`.
+- [ ] T19 — the drivers and flows T18 names are retired in batches, each batch's commit body naming
+  the surviving flow that covers the same screen. Commit `chore(scripts)`.
+- [ ] T20 — the censuses re-run, `GAP-243` gains its "Repaired" paragraph with these numbers,
+  `scripts/run-all-flows.sh` green on the tablet, the backlog row flipped to `shipped`, this PRD
+  deleted. Commit `docs` then `chore(backlog)`.
+
+## Out of scope
+
+- Anything a user sees: a de-bloat of a *screen* is `JD-147`–`JD-150`, and `AUD-018` owns the design
+  system's own measurements.
+- `scripts/autopilot/` and `tools/rootfs/`: their line counts are the loop's and the image's, and a
+  consolidation there is `OPS` work of its own with its own suite.
+- The `.maestro` fixtures under `scripts/testdata/`: they are recorded frames a test asserts on, not
+  duplication.
+- Raising any detekt threshold or adding any `ignoreAnnotated` entry: the baseline drains by
+  restructuring, and a suppression is the one answer this item refuses.
