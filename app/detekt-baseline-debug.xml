@@ -49,9 +49,7 @@
     <ID>LongParameterList:MainAreaTabRow.kt:@Composable internal fun MainAreaTabStrip</ID>
     <ID>LongParameterList:MoreRail.kt:@Composable fun MoreRail</ID>
     <ID>LongParameterList:Navigation.kt:@OptIn(ExperimentalMaterial3AdaptiveApi::class) @Composable fun MainNavigation</ID>
-    <ID>LongParameterList:NotebookActionsMenu.kt:@Composable internal fun NotebookActionsMenu</ID>
     <ID>LongParameterList:NotebookAsks.kt:NotebookAsks</ID>
-    <ID>LongParameterList:NotebookBar.kt:@Composable internal fun NotebookBar</ID>
     <ID>LongParameterList:NotebookCellRuns.kt:NotebookCellRuns</ID>
     <ID>LongParameterList:NotebookDocument.kt:NotebookDocument</ID>
     <ID>LongParameterList:NotebookExecution.kt:NotebookExecution</ID>

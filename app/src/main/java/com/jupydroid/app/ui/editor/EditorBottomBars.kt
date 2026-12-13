@@ -84,14 +84,8 @@ internal fun EditorBottomBars(
     }
     EditorBottomBar.KERNEL -> NotebookBar(
       busy = state.runningCellId != null,
-      onRunAll = { viewModel.kernel.run(RunRange.ALL) },
-      onInterrupt = viewModel.kernel::stopRunningCell,
-      onRestart = { viewModel.kernel.restart() },
-      // Each of the three is the same restart with a different continuation, which is exactly
-      // how the reference composes them (`index.ts:3245-3345`). The other two are in the menu.
-      onRestartAndRunAll = viewModel.kernel::restartAndRunAll,
-      // Everything behind the `⋮`, wired where the kernel indicator's copy is wired too - see
-      // [notebookKernelCommands], which is what stops the two anchors from drifting apart.
+      // Everything the bar draws and everything behind its `⋮`, wired where the kernel
+      // indicator's copy is wired too - see [notebookKernelCommands].
       commands = notebookKernelCommands(state, viewModel, onBack, onOpenConsole),
     )
   }

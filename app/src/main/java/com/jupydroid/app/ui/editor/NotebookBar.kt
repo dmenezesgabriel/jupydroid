@@ -37,17 +37,14 @@ import com.jupydroid.extension.api.FocusRingIconButton
  * [KernelMenu], which lives next door because it has a second anchor.
  *
  * ```
- * NotebookBar(busy = state.runningCellId != null, notebookTitle = state.title, …)
+ * NotebookBar(busy = state.runningCellId != null, commands = notebookKernelCommands(state, viewModel, onBack))
  * ```
  */
 @Composable
 internal fun NotebookBar(
+  /** Whether a cell is running - what makes Run All dead and Interrupt live. */
   busy: Boolean,
-  onRunAll: () -> Unit,
-  onInterrupt: () -> Unit,
-  onRestart: () -> Unit,
-  onRestartAndRunAll: () -> Unit,
-  /** Everything behind the `⋮` - see [NotebookKernelCommands], which the indicator shares. */
+  /** Everything this bar draws and everything behind its `⋮` - the indicator shares the type. */
   commands: NotebookKernelCommands = NotebookKernelCommands(),
   modifier: Modifier = Modifier,
 ) {
@@ -59,8 +56,8 @@ internal fun NotebookBar(
   val confirmRestart = { request: RestartRequest ->
     confirming = null
     when (request) {
-      RestartRequest.RESTART -> onRestart()
-      RestartRequest.RESTART_AND_RUN_ALL -> onRestartAndRunAll()
+      RestartRequest.RESTART -> commands.onRestart()
+      RestartRequest.RESTART_AND_RUN_ALL -> commands.onRestartAndRunAll()
       // [KernelMenu]'s rows ask these, and they never reach this bar's own dialog.
       RestartRequest.RESTART_AND_CLEAR, RestartRequest.RESTART_AND_RUN_TO_SELECTED -> Unit
     }
@@ -69,12 +66,12 @@ internal fun NotebookBar(
   BottomAppBar(modifier = modifier.imePadding()) {
     // Disabled while a cell runs: a second Run All would queue every cell again behind the one
     // already going.
-    FocusRingIconButton(onClick = onRunAll, enabled = !busy) {
+    FocusRingIconButton(onClick = commands.onRunAll, enabled = !busy) {
       Icon(Icons.Filled.PlayArrow, contentDescription = "Run all cells")
     }
     // Only while something is running - interrupting an idle kernel is a no-op the user cannot
     // tell from a broken button.
-    FocusRingIconButton(onClick = onInterrupt, enabled = busy) {
+    FocusRingIconButton(onClick = commands.onInterrupt, enabled = busy) {
       // **A stop square, which is what the reference draws**: `createInterruptButton` takes
       // `stopIcon` (`apputils/src/toolbar/widget.tsx:50`) and that icon is `M6 6h12v12H6z`
       // (`ui-components/style/icons/toolbar/stop.svg`) - a filled square, never a cross. This drew

@@ -192,3 +192,30 @@ dialog's startup script - keeps passing them directly. The rule is therefore not
 binds an act pays one `remember`, and the alternative is a field reached on every recomposition of
 its caller.
 
+## Amendment — 2026-12-13 (the chrome outside the cell, and a value the menu already had)
+
+The rule is not a field's. The notebook's two chrome composables carried the same shape and take the
+same answer:
+
+- **`NotebookBar`** took four acts beside a `NotebookKernelCommands` it already received. The four
+  are things the bar asks of a kernel exactly as the menu's rows are, so they joined that value and
+  the bar is `(busy, commands, modifier)`. `busy` stays a parameter because it is the one reading
+  the bar makes its own decision on - Run All dead and Interrupt live - and folding it in would put
+  a value in an object whose fields are otherwise what a *kernel* offers.
+- **`NotebookActionsMenu`** took twelve things: four readings and eight acts. They are now one
+  `NotebookOverflowCommands` the bar builds from the acts it was handed, which is the rule above
+  applied rather than a new one. The bar holds the pickers' outcomes and none of their state, so
+  the menu still owns its four `remember`s.
+
+`NotebookBar`'s four are wired by `withBarActs`, a named extension on the value rather than four
+more lines in `notebookKernelCommands`: the builder crossed detekt's method length with them, and
+the two surfaces are two different things a notebook is asked for. Both holders are `data class`es,
+which `LongParameterList` ignores, so the count still moves downward only: 75 → 73, with nothing
+added and nothing re-keyed.
+
+**What the skip rests on here is the same equality, pinned the same way.** `NotebookKernelCommandsTest`
+and `NotebookOverflowCommandsTest` assert that a value rebuilt from the same act references is one
+value, that an unwired one is, and that the failure mode above - an act built on the spot - is not.
+Declared `class` instead of `data class`, four of the nine assertions fail and the restore turns
+them green. `busy` is not in either value, so the bar is still skipped on a busy change alone.
+

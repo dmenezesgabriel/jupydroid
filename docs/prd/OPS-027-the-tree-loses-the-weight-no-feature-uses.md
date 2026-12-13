@@ -194,7 +194,7 @@ is written; a file split is a move, proven by the suite that already covers it.
   T8–T13 pays: **a baseline entry is keyed `Rule:File:text`**, so a declaration that changes file
   loses its entry and the entry has to move with it — T2 re-keyed 17 and `grep -c
   LongParameterList` stayed 88. A batch is finished only when the count has gone *down*.
-- [ ] T8 — the cell composables' entries leave the baseline, in **four** batches: thirteen declarations over
+- [x] T8 — the cell composables' entries leave the baseline, in **four** batches: thirteen declarations over
   twelve files and sixty-seven test call sites in thirty instrumented classes is three times what T2–T5 moved,
   and each family needs its own answer from
   [ADR-0239](../adr/0239-a-composables-parameter-holder-holds-values-and-its-acts-stay-parameters.md).
@@ -210,7 +210,7 @@ is written; a file split is a move, proven by the suite that already covers it.
   - [x] T8b — the gutter trio: `lineNumbers`, `GutterOverlay`, `GutterMetrics`. The three already share
     every input, and `rememberGutterMetrics` exists so "neither keeps its own copy"; one holder for what the
     gutter draws, read by all three. 84 → 81.
-  - [ ] T8c — the field family and its popups: `MarkdownCell`, `MarkdownCellBody`, `MarkdownCellField`,
+  - [x] T8c — the field family and its popups: `MarkdownCell`, `MarkdownCellBody`, `MarkdownCellField`,
     `RawCellField`, `CodeCellField`, `CellPopups`. The six settings scalars collapse to the `EditorSettings`
     the caller already holds, and what remains is the split ADR-0239 names; it depends on T8b's holder.
     81 → 75, in two batches: `CodeCellField` alone carries twenty-nine parameters, ten of them acts, and
@@ -222,7 +222,7 @@ is written; a file split is a move, proven by the suite that already covers it.
       heading are three readings: the cell and its editor take the two holders, and the fold row leaves the
       cell for the frame that draws it — which is also what takes `MarkdownCellBody` away rather than
       shortening it. 81 → 78.
-    - [ ] T8c-ii — the raw and code fields and the popups: `RawCellField`, `CodeCellField`, `CellPopups`.
+    - [x] T8c-ii — the raw and code fields and the popups: `RawCellField`, `CodeCellField`, `CellPopups`.
       The settings arrive as the `EditorSettings` the caller holds, the code field's marks and caret asks
       become one reading, and the ten acts a values-only holder cannot fold are settled against ADR-0239's
       own refusal by a measurement. 78 → 75, in three batches: `CodeCellField` alone carries twenty-nine
@@ -267,7 +267,7 @@ is written; a file split is a move, proven by the suite that already covers it.
         callers kept every setting they ignored before - the file editor still honours only `codeWrapEnabled`,
         since this item ships no capability. The one assertion added pins the seven acts: two holders built
         from the same nine references are one value, and a holder nobody configured is not that value.
-  - [ ] T8d — the notebook chrome: `NotebookBar`, `NotebookActionsMenu`. Both are the act-heavy shapes a
+  - [x] T8d — the notebook chrome: `NotebookBar`, `NotebookActionsMenu`. Both are the act-heavy shapes a
     values-only holder cannot solve, so the acts join the object that already owns them -
     `NotebookKernelCommands` for the first, and a commands object built the way `notebookKernelCommands`
     already is for the second. 75 → 73.

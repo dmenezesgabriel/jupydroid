@@ -141,6 +141,23 @@ fun EditorTopBar(
   // assertion in this suite sees a system inset, because the test environment has none.
   // Moved, not copied: null once the bar above carries the control itself.
   val cellTypeInMenu = activeCellKind?.takeUnless { cellTypeOnBar }
+  // **The overflow's whole reading, built here from the acts this bar was handed** rather than
+  // inside the menu: an act the menu built itself would be a new lambda at every recomposition, and
+  // the one value would then compare unequal and pull the menu in with its parent (ADR-0240).
+  val overflow = NotebookOverflowCommands(
+    exportState = exportState,
+    tableOfContentsHeadings = tableOfContentsHeadings,
+    tocNumbering = tocNumbering,
+    cellTypeInMenu = cellTypeInMenu,
+    onExportPickerOpened = onExportPickerOpened,
+    onExportPickerDismissed = onExportPickerDismissed,
+    onExportAs = onExportAs,
+    onSetAllHeadingsCollapsed = onSetAllHeadingsCollapsed,
+    onTableOfContentsHeadingSelected = onTableOfContentsHeadingSelected,
+    onShowTableOfContentsPanel = onShowTableOfContentsPanel,
+    onShowDebuggerPanel = onShowDebuggerPanel,
+    onChangeCellKind = onChangeCellKind,
+  )
   Column(
     modifier = Modifier
       .background(TopAppBarDefaults.topAppBarColors().containerColor)
@@ -178,20 +195,7 @@ fun EditorTopBar(
         // toolbar's last widget is the popup opener, which `ReactiveToolbar` inserts first and
         // never collects (`toolbar.tsx:391`, `:470-480`, `:661-700`). Ours is the `⋮` below.
         kernelIndicator()
-        NotebookActionsMenu(
-          exportState = exportState,
-          onExportPickerOpened = onExportPickerOpened,
-          onExportPickerDismissed = onExportPickerDismissed,
-          onExportAs = onExportAs,
-          onSetAllHeadingsCollapsed = onSetAllHeadingsCollapsed,
-          tableOfContentsHeadings = tableOfContentsHeadings,
-          onTableOfContentsHeadingSelected = onTableOfContentsHeadingSelected,
-          tocNumbering = tocNumbering,
-          onShowTableOfContentsPanel = onShowTableOfContentsPanel,
-          onShowDebuggerPanel = onShowDebuggerPanel,
-          cellTypeInMenu = cellTypeInMenu,
-          onChangeCellKind = onChangeCellKind,
-        )
+        NotebookActionsMenu(overflow)
       },
     )
   }
