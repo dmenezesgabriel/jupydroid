@@ -85,9 +85,8 @@ class SheetStatusBarAppearanceTest {
   @Composable
   private fun cellActionSheet() {
     CellActions(
+      state = CellActionState(cell = Cell(id = "c1", kind = CellKind.CODE, source = "print(1)")),
       expanded = true,
-      cell = Cell(id = "c1", kind = CellKind.CODE, source = "print(1)"),
-      canPaste = false,
       onDismiss = {},
       onAction = {},
       presentation = CellActionPresentation.SHEET,

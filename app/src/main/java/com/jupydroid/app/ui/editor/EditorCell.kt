@@ -284,12 +284,14 @@ internal fun EditorCell(
       false -> Color.Unspecified
     },
     modifier = modifier.cellCustomActions(
-      cell = cell,
-      canPaste = canPaste,
-      selecting = mark != null,
-      // What *this* cell's menu will act on: the whole run when it is in it, itself when not.
-      count = markedCount.takeIf { mark?.checked == true } ?: 1,
-      inspection = inspectionOffered,
+      state = CellActionState(
+        cell = cell,
+        canPaste = canPaste,
+        // What *this* cell's menu will act on: the whole run when it is in it, itself when not.
+        selecting = mark != null,
+        count = markedCount.takeIf { mark?.checked == true } ?: 1,
+        inspection = inspectionOffered,
+      ),
       onAction = act,
     ),
   ) {

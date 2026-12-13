@@ -23,11 +23,7 @@ class CellContextActionsTest {
   @Test
   fun withinTheLimit_theHeadingRowExpands() {
     val labels = contextActionItems(
-      CODE_CELL,
-      canPaste = true,
-      selecting = false,
-      count = 1,
-      inspection = false,
+      CellActionState(cell = CODE_CELL, canPaste = true, inspection = false),
     ).map { it.first }
 
     assertTrue("Heading 3" in labels)
@@ -41,7 +37,7 @@ class CellContextActionsTest {
    */
   @Test
   fun atTheLimit_thePickerRowStandsInstead() {
-    val actions = contextActionItems(CODE_CELL, canPaste = true, selecting = false, count = 1, inspection = true)
+    val actions = contextActionItems(CellActionState(cell = CODE_CELL, canPaste = true, inspection = true))
 
     assertTrue(actions.size < 32)
     assertTrue("Heading 1" !in actions.map { it.first })
@@ -51,7 +47,9 @@ class CellContextActionsTest {
   /** A marked run's list is short either way; the cap must not clip anything that fit before. */
   @Test
   fun aListThatFitsIsNeverFolded() {
-    val actions = contextActionItems(CODE_CELL, canPaste = true, selecting = true, count = 4, inspection = true)
+    val actions = contextActionItems(
+      CellActionState(cell = CODE_CELL, canPaste = true, selecting = true, count = 4, inspection = true),
+    )
 
     assertTrue("Heading 1" in actions.map { it.first })
   }

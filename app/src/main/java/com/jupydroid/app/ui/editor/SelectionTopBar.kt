@@ -156,7 +156,9 @@ private fun SelectionOverflow(
       expanded = menuOpen && !pickingLevel,
       items = reachItems(onExtend) +
         cellActionRows(
-          items = cellActionItems(headCell, canPaste, selecting = true, count = selectedCount),
+          items = cellActionItems(
+            CellActionState(cell = headCell, canPaste = canPaste, selecting = true, count = selectedCount),
+          ),
           openHeadingPicker = { pickingLevel = true },
           onAction = onCellAction,
         ),

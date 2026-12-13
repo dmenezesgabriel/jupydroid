@@ -194,11 +194,30 @@ is written; a file split is a move, proven by the suite that already covers it.
   T8–T13 pays: **a baseline entry is keyed `Rule:File:text`**, so a declaration that changes file
   loses its entry and the entry has to move with it — T2 re-keyed 17 and `grep -c
   LongParameterList` stayed 88. A batch is finished only when the count has gone *down*.
-- [ ] T8 — the cell composables' entries leave the baseline: `CellActions`, `CellHeader`,
-  `CellOutputs`, `CellCustomActions`, `MarkdownCell`, `MarkdownCellBody`, `MarkdownCellField`,
-  `RawCellField`, `CodeCellField`, `CellPopups`, `GutterOverlay`, `lineNumbers`, `GutterMetrics`,
-  `NotebookBar`, `NotebookActionsMenu`. Baseline lines deleted, never added to. Commit
-  `refactor(ui)`.
+- [ ] T8 — the cell composables' entries leave the baseline, in **four** batches: thirteen declarations over
+  twelve files and sixty-seven test call sites in thirty instrumented classes is three times what T2–T5 moved,
+  and each family needs its own answer from
+  [ADR-0239](../adr/0239-a-composables-parameter-holder-holds-values-and-its-acts-stay-parameters.md).
+  `CellHeader` and `CellOutputs` are already gone (the pilot), so T8 starts at **86** entries and ends at
+  **73**: 86 → 84 → 81 → 75 → 73. Every batch deletes baseline lines and adds none, and every commit is
+  `refactor(ui)`. The order follows the callers: T9 drains `EditorCell`, `EditorTopBar` and
+  `EditorBottomBars`, so the two batches whose callers those are come last and T9 builds on their new shapes
+  rather than re-doing the same lines.
+  - [x] T8a — the cell-action surfaces: `CellActions`, `CellCustomActions`. One `@Immutable` holder of the
+    five values both surfaces and both item builders already read (`cell`, `canPaste`, `selecting`, `count`,
+    `inspection`), so the menu, the sheet and the accessibility context menu take one reading while each
+    keeps its acts. 86 → 84.
+  - [ ] T8b — the gutter trio: `lineNumbers`, `GutterOverlay`, `GutterMetrics`. The three already share
+    every input, and `rememberGutterMetrics` exists so "neither keeps its own copy"; one holder for what the
+    gutter draws, read by all three. 84 → 81.
+  - [ ] T8c — the field family and its popups: `MarkdownCell`, `MarkdownCellBody`, `MarkdownCellField`,
+    `RawCellField`, `CodeCellField`, `CellPopups`. The six settings scalars collapse to the `EditorSettings`
+    the caller already holds, and what remains is the split ADR-0239 names; it depends on T8b's holder.
+    81 → 75.
+  - [ ] T8d — the notebook chrome: `NotebookBar`, `NotebookActionsMenu`. Both are the act-heavy shapes a
+    values-only holder cannot solve, so the acts join the object that already owns them -
+    `NotebookKernelCommands` for the first, and a commands object built the way `notebookKernelCommands`
+    already is for the second. 75 → 73.
 - [ ] T9 — the editor and find entries leave: `EditorScreen`, `EditorTopBar`, `EditorTopBars`,
   `DocumentTopBar`, `EditorBottomBars`, `EditorCell`, `EditorContent`, `FileEditorScreen`,
   `FindTopBar`, `SearchOptionsMenu`, `SearchReplaceRow`, `SelectionTopBar`, `ImportedNotebookEffect`.

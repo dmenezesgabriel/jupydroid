@@ -27,7 +27,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
-import com.jupydroid.app.domain.model.Cell
 import com.jupydroid.app.domain.model.CellKind
 import com.jupydroid.app.theme.Spacing
 import com.jupydroid.app.theme.editorPalette
@@ -118,12 +117,7 @@ internal fun CellHeader(
     // Visible, not just long-pressable. A thin strip that happens to react to a long press is
     // not something anyone finds; JupyterLab puts real buttons on the cell for the same
     // actions, and only hides them below 760px - which is every screen this app runs on.
-    CellMenuButton(
-      cell = cell,
-      canPaste = state.canPaste,
-      inspection = state.inspection,
-      onCellAction = onCellAction,
-    )
+    CellMenuButton(header = state, onCellAction = onCellAction)
   }
 }
 
@@ -134,17 +128,15 @@ internal fun CellHeader(
  * full-width Row it opened at the far left - a whole cell away from the button tapped.
  */
 @Composable
-private fun CellMenuButton(cell: Cell, canPaste: Boolean, inspection: Boolean, onCellAction: (CellAction) -> Unit) {
+private fun CellMenuButton(header: CellHeaderState, onCellAction: (CellAction) -> Unit) {
   var menuOpen by remember { mutableStateOf(false) }
   Box {
     FocusRingIconButton(onClick = { menuOpen = true }) {
       Icon(Icons.Filled.MoreVert, contentDescription = "Cell actions")
     }
     CellActions(
+      state = CellActionState(cell = header.cell, canPaste = header.canPaste, inspection = header.inspection),
       expanded = menuOpen,
-      cell = cell,
-      canPaste = canPaste,
-      inspection = inspection,
       onDismiss = { menuOpen = false },
       onAction = onCellAction,
     )
