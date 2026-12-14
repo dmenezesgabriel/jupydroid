@@ -121,3 +121,36 @@ and it is pinned by tests rather than assumed.
 - A `viewModel` composition local or a screen root that no longer takes its view model as a parameter,
   which would let the screen be skippable and make the holders' equality load-bearing rather than
   stated.
+
+## Amendment — 2026-12-14 (the plain-file screen, and where one holder is right)
+
+`FileEditorScreen` — the composable a plain file's `NavEntry` draws — took the same answer the
+notebook's did. It was told fifteen parameters and now takes `(setup, asks, modifier, viewModel)`:
+
+- **`FileEditorScreenSetup`** is the nine values: the file it opens, the eight that are exactly
+  `FileEditorViewModel`'s constructor, and the search result it was opened to land on. Its
+  `fileEditorViewModel()` is the depth, in the same place `EditorScreenSetup.editorViewModel()` is.
+- **`FileEditorScreenAsks`** is the four acts, `onBack` the only one every caller wires.
+
+`app/detekt-baseline-debug.xml` loses its entry, 62 → 60, and gains none; no `OneDotPerExpression` or
+`IgnoredReturnValue` entry is re-keyed, because the screen reads its members into locals named exactly
+as the parameters were. The file is 382 → 329 physical lines. The compiler prints the screen
+`restartable skippable` with `stable setup` and `stable asks`; as with the notebook screen it is not
+skipped on the strip's account, because `FileEditorDestination` builds the asks on the spot.
+
+**And a case the rule had not met: an effect that emits nothing.** `ImportedNotebookEffect` — the
+VIEW intent — was told six things and now takes one: `NotebookLanding`, a holder of the request, the
+container, the stack, the two acts that finish it and the snackbar a refusal is reported through,
+whose `land(reportScope)` hides the import and the scope a snackbar is shown on. It is **one** holder
+where the two screens take a setup and an asks pair, and ADR-0240's allowance is why: the builder,
+`MainNavigation`, already holds every act. The screens split because a screen is compared for a skip
+and an act rebuilt on the spot would deny it; an effect has no skip to lose — it emits nothing, and
+its one observable is the key of its `LaunchedEffect`, which is the shared notebook. A value rebuilt
+at each recomposition therefore costs nothing and buys no claim, and `NotebookLanding` carries no
+`@Immutable` for the same reason.
+
+**Teeth and coverage.** Three JVM test files pin the value contract: `FileEditorScreenSetupTest` (4),
+`FileEditorScreenAsksTest` (4) and `NotebookLandingTest` (4), each comparing holders built from one
+set of references and each differing when one reference differs. `NotebookLandingTest` also lands a
+shared notebook through `land` and lands a refused one, asserting what the effect relies on: the
+request is consumed either way, and only a landed one is opened.
