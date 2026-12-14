@@ -84,6 +84,14 @@ internal fun NotebookActionsMenu(
   }
   // One link per expression, and null where the shell has no side area.
   val showDebugger = commands.onShowDebuggerPanel
+  // Built once per row set and remembered, so the overlay compares equal across recompositions
+  // that did not change what it is asked (ADR-0239, ADR-0240).
+  val tocAsks = remember(commands) {
+    TableOfContentsAsks(
+      onHeadingSelected = commands.onTableOfContentsHeadingSelected,
+      onDismiss = { tocOpen = false },
+    )
+  }
   // What the menu holds, named at the function's own level: written inside the box and the menu's
   // own content block, every row's callback sat three levels down.
   val rows: @Composable ColumnScope.() -> Unit = {
@@ -151,11 +159,13 @@ internal fun NotebookActionsMenu(
     // Never both surfaces at once: with the editor drawing the list, a copy over the top of it
     // would be two answers to one question.
     TableOfContentsPanel(
-      expanded = tocOpen,
-      headings = commands.tableOfContentsHeadings,
-      onHeadingSelected = commands.onTableOfContentsHeadingSelected,
-      onDismiss = { tocOpen = false },
-      numbering = commands.tocNumbering,
+      reading = TableOfContentsReading(
+        expanded = tocOpen,
+        headings = commands.tableOfContentsHeadings,
+        numbering = commands.tocNumbering,
+        presentation = currentCellActionPresentation(),
+      ),
+      asks = tocAsks,
     )
     // In the same Box for the same reason, so it anchors to the button that was tapped.
     ExportPicker(

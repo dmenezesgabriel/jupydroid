@@ -17,6 +17,7 @@ import com.jupydroid.app.domain.port.KernelSessionModel
 import com.jupydroid.app.domain.port.TerminalSession
 import com.jupydroid.app.theme.chromePalette
 import com.jupydroid.app.ui.environments.EnvironmentsSidePanel
+import com.jupydroid.app.ui.environments.EnvironmentsSidePanelSetup
 import com.jupydroid.app.ui.explorer.ExplorerScreen
 import com.jupydroid.app.ui.shell.ContributedSidePanel
 import com.jupydroid.app.ui.shell.DebuggerSidePanel
@@ -274,11 +275,13 @@ private fun PanelContent(sources: PanelSources) {
       )
     SidePanel.ENVIRONMENTS ->
       EnvironmentsSidePanel(
-        spaceEnvironments = container.spaceEnvironments,
-        spaceEnvironmentCreation = container.spaceEnvironmentCreation,
-        spaceKernelRegistration = container.spaceKernelRegistration,
-        workspaceRepository = ports.workspaceRepository,
-        spaceId = space.id,
+        setup = EnvironmentsSidePanelSetup(
+          spaceEnvironments = container.spaceEnvironments,
+          spaceEnvironmentCreation = container.spaceEnvironmentCreation,
+          spaceKernelRegistration = container.spaceKernelRegistration,
+          workspaceRepository = ports.workspaceRepository,
+          spaceId = space.id,
+        ),
       )
     SidePanel.SEARCH -> SearchPanel(sources)
     null -> Unit

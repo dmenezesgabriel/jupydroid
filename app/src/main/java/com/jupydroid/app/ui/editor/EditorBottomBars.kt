@@ -111,17 +111,8 @@ private fun DebuggerBottomBar(
   variablesOpen: Boolean,
   onToggleVariables: () -> Unit,
 ) {
-  Column {
-    if (!twoPane && variablesOpen) {
-      DebuggerVariablesSheet(
-        stack = state.debugStack,
-        onExpand = viewModel.debugger::expand,
-        onSelectFrame = viewModel.debugger::selectFrame,
-        onEvaluate = viewModel.debugger::evaluate,
-      )
-    }
-    DebuggerControlBar(
-      stepping = state.stepping,
+  val asks = remember(viewModel, onToggleVariables, twoPane) {
+    DebuggerControlAsks(
       onContinue = { viewModel.kernel.step(SteppingCommand.CONTINUE) },
       onNext = { viewModel.kernel.step(SteppingCommand.NEXT) },
       onStepIn = { viewModel.kernel.step(SteppingCommand.STEP_IN) },
@@ -132,5 +123,16 @@ private fun DebuggerBottomBar(
       },
       onToggleVariables = onToggleVariables.takeIf { !twoPane },
     )
+  }
+  Column {
+    if (!twoPane && variablesOpen) {
+      DebuggerVariablesSheet(
+        stack = state.debugStack,
+        onExpand = viewModel.debugger::expand,
+        onSelectFrame = viewModel.debugger::selectFrame,
+        onEvaluate = viewModel.debugger::evaluate,
+      )
+    }
+    DebuggerControlBar(stepping = state.stepping, asks = asks)
   }
 }

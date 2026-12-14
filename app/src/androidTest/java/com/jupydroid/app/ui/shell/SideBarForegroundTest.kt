@@ -27,6 +27,7 @@ import com.jupydroid.app.theme.ChromePalette
 import com.jupydroid.app.theme.chromePalette
 import com.jupydroid.app.ui.environments.EnvironmentsPanelViewModel
 import com.jupydroid.app.ui.environments.EnvironmentsSidePanel
+import com.jupydroid.app.ui.environments.EnvironmentsSidePanelSetup
 import com.jupydroid.app.ui.environments.NO_ENVIRONMENTS
 import com.jupydroid.app.ui.setThemedContent
 import com.jupydroid.app.ui.textLayout
@@ -126,11 +127,13 @@ class SideBarForegroundTest {
     val viewModel = EnvironmentsPanelViewModel(BASE_SPACE.id, environments, creation, registration, workspace)
     show {
       EnvironmentsSidePanel(
-        spaceEnvironments = environments,
-        spaceEnvironmentCreation = creation,
-        spaceKernelRegistration = registration,
-        workspaceRepository = workspace,
-        spaceId = BASE_SPACE.id,
+        setup = EnvironmentsSidePanelSetup(
+          spaceEnvironments = environments,
+          spaceEnvironmentCreation = creation,
+          spaceKernelRegistration = registration,
+          workspaceRepository = workspace,
+          spaceId = BASE_SPACE.id,
+        ),
         viewModel = viewModel,
       )
     }

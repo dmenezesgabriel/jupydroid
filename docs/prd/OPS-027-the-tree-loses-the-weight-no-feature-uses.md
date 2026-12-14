@@ -334,8 +334,13 @@ is written; a file split is a move, proven by the suite that already covers it.
   - [x] T10a — the running panel: `RunningRow` (7), `RunningSection` (8), `RunningSidePanel` (12).
     One reading for each row and section, and one setup/asks pair for the panel whose view model is
     built from the two ports it takes. 60 → 57.
-  - [ ] T10b — the side-panel contents: `DebuggerControlBar` (8), `TableOfContentsPanel` (6),
-    `EnvironmentsSidePanel` (7). 57 → 54.
+  - [x] T10b — the side-panel contents: `DebuggerControlBar` (8), `TableOfContentsPanel` (6),
+    `EnvironmentsSidePanel` (7). 57 → 54. The bar's six acts travel as `DebuggerControlAsks`,
+    remembered in `DebuggerBottomBar` on the view model, the toggle and the pane count; the
+    table of contents takes a `TableOfContentsReading` plus `TableOfContentsAsks`, its asks
+    remembered in `NotebookActionsMenu`; the environments panel takes an
+    `EnvironmentsSidePanelSetup` whose `environmentsPanelViewModel()` builds the five-port view
+    model.
   - [ ] T10c — the side-panel chrome: `MoreRail` (7), `SidePanelBar` (8), `SidePanelRail` (7).
     54 → 51.
   - [ ] T10d — the main-area tabs: `MainAreaTab` (20), `MainAreaTabStrip` (16),

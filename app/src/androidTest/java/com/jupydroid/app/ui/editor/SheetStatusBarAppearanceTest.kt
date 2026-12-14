@@ -88,11 +88,12 @@ class SheetStatusBarAppearanceTest {
   @Composable
   private fun tableOfContentsSheet() {
     TableOfContentsPanel(
-      expanded = true,
-      headings = listOf(TocHeading("h1", 1, "Chapter one")),
-      onHeadingSelected = {},
-      onDismiss = {},
-      presentation = CellActionPresentation.SHEET,
+      reading = TableOfContentsReading(
+        expanded = true,
+        headings = listOf(TocHeading("h1", 1, "Chapter one")),
+        presentation = CellActionPresentation.SHEET,
+      ),
+      asks = TableOfContentsAsks(onHeadingSelected = {}, onDismiss = {}),
     )
   }
 
