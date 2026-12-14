@@ -26,201 +26,44 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jupydroid.app.DocumentOutline
-import com.jupydroid.app.OpenDebugStack
-import com.jupydroid.app.OpenDocumentOutline
-import com.jupydroid.app.OpenDocuments
-import com.jupydroid.app.OpenNotebookCells
-import com.jupydroid.app.data.fake.FakeKernelSessions
-import com.jupydroid.app.data.fake.FakeKernelSpecs
-import com.jupydroid.app.data.fake.FakeLanguageServerPort
-import com.jupydroid.app.data.fake.FakeWheelIndex
-import com.jupydroid.app.data.fake.FakeWorkspaceFiles
-import com.jupydroid.app.data.fake.FakeWorkspaceWatcher
-import com.jupydroid.app.domain.model.ActiveCellRuns
-import com.jupydroid.app.domain.model.BASE_SPACE
 import com.jupydroid.app.domain.model.CellKind
 import com.jupydroid.app.domain.model.EditorSettings
-import com.jupydroid.app.domain.model.LanguageServerClients
-import com.jupydroid.app.domain.model.MatchedLine
-import com.jupydroid.app.domain.model.NotebookBreakpoints
-import com.jupydroid.app.domain.model.Space
-import com.jupydroid.app.domain.port.DocumentSharer
-import com.jupydroid.app.domain.port.EditorSettingsRepository
-import com.jupydroid.app.domain.port.KernelDebugger
-import com.jupydroid.app.domain.port.KernelGateway
-import com.jupydroid.app.domain.port.KernelSessions
-import com.jupydroid.app.domain.port.KernelSpecs
-import com.jupydroid.app.domain.port.LanguageServerPort
-import com.jupydroid.app.domain.port.NotebookExporter
-import com.jupydroid.app.domain.port.NotebookRepository
-import com.jupydroid.app.domain.port.WheelIndex
-import com.jupydroid.app.domain.port.WorkspaceFiles
-import com.jupydroid.app.domain.port.WorkspaceRepository
-import com.jupydroid.app.domain.port.WorkspaceWatcher
 import com.jupydroid.app.theme.editorPalette
 import com.jupydroid.app.ui.FileChangedDialog
 import com.jupydroid.app.ui.ROOT_LABEL
 import com.jupydroid.app.ui.SaveBeforeCloseGate
 import com.jupydroid.app.ui.ancestorCrumbsFor
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 @Composable
 fun EditorScreen(
-  notebookId: String,
-  notebookRepository: NotebookRepository,
-  /** Read for the images and links a notebook's Markdown names, and written for an export. */
-  workspaceRepository: WorkspaceRepository,
-  /** Hears the file written by anything else. Defaulted for a test that drives this screen alone. */
-  workspaceWatcher: WorkspaceWatcher = FakeWorkspaceWatcher(),
-  /** Only listened to: a rename made beside this document moves it. Defaulted as [workspaceWatcher] is. */
-  workspaceFiles: WorkspaceFiles = FakeWorkspaceFiles(),
-  kernelGateway: KernelGateway,
-  /** DAP over the same kernel session - the handshake `EditorViewModel.debugger` sends. */
-  kernelDebugger: KernelDebugger,
-  /**
-   * The Space's language server - the completion source, asked before the kernel. Defaulted
-   * the way [openDocuments] is, for the tests that drive this screen alone.
-   */
-  languageServer: LanguageServerPort = FakeLanguageServerPort(),
-  languageServerClients: LanguageServerClients = LanguageServerClients(),
-  /**
-   * The Running panel's "a session ended" feed, so its shutdown lands this notebook on No
-   * Kernel - `session.disposed`'s route in the reference. Defaulted as [languageServer] is.
-   */
-  kernelSessions: KernelSessions = FakeKernelSessions(),
-  /**
-   * The kernelspec catalogue the picker lists and the saved `kernelspec.name` resolves through -
-   * `specsManager.specs` in the reference. Defaulted as [kernelSessions] is.
-   */
-  kernelSpecs: KernelSpecs = FakeKernelSpecs(),
-  /** The entered Space, whose server runs this notebook's kernel. Defaulted as [kernelSpecs] is. */
-  space: Space = BASE_SPACE,
-  /** `notebook:export-to-format` - see [NotebookExport]. Not a kernel act. */
-  notebookExporter: NotebookExporter,
-  /** Where an exported file goes next, from the report that says it was written. */
-  documentSharer: DocumentSharer,
-  applicationScope: CoroutineScope,
-  /** The app's count of runs in flight, which the idle backstop reads; see [ActiveCellRuns]. */
-  activeCellRuns: ActiveCellRuns,
-  /**
-   * `notebook:toggle-autoclosing-brackets`, universal - read here rather than through the
-   * ViewModel, because it is app state and not a fact about this document.
-   */
-  editorSettingsRepository: EditorSettingsRepository,
-  /**
-   * Where this document publishes its structure for the shell's side panel - see
-   * [OpenDocumentOutline]. Not a table of contents drawn here; the one place the headings are
-   * derived, offered to the pane that cannot reach this entry's `EditorViewModel`.
-   */
-  outline: OpenDocumentOutline,
-  /**
-   * `toc:show-panel`, whose whole body there is `labShell.activateById(toc.id)`
-   * (`packages/toc-extension/src/index.ts:161-172`): it *activates* the shell's panel and nothing
-   * else. **Null when the shell has no side area** - on a compact window the notebook's own menu
-   * shows the overlay instead, which is the narrow adaptation of a sidebar this app has always had.
-   */
-  onShowTableOfContents: (() -> Unit)?,
-  /** Where this document publishes its stop's call stack and variables - see [OpenDebugStack]. */
-  debugPanel: OpenDebugStack,
-  /** Where this document publishes its cells and its insert - see [OpenNotebookCells]. */
-  notebookCells: OpenNotebookCells,
-  /** [onShowTableOfContents]'s own rule, for the debugger's side panel - see [SidePanel.DEBUGGER]. */
-  onShowDebugger: (() -> Unit)?,
-  /**
-   * Whether a browser is drawn beside this notebook, which decides one thing here: whether the
-   * debugger's bottom bar carries a variables toggle - see [EditorBottomBars]. How the document
-   * is left is the tab strip's own act now (the ✕ at two panes, the arrow below).
-   *
-   * **A second reading of the width, and it is worth naming as one.** [onShowTableOfContents] is
-   * null for the same underlying reason - there is no side area to activate - and the two are
-   * derived from one `twoPane` at the single call site, so they cannot disagree there. They are not
-   * folded because they answer different questions of different widgets: one is *"is there a panel
-   * to ask"*, whose lambda differs in body and not only in presence, and this is *"is the browser
-   * already on screen"*. The rule against two parameters is about one widget's state.
-   */
-  twoPane: Boolean = false,
-  /**
-   * A breadcrumb segment was tapped: browse that folder (`""` is the workspace root).
-   *
-   * `filebrowser` is a different `NavEntry` with its own `ViewModel`, so this cannot reach it -
-   * but unlike the outline, which flows *sideways*, this flows **down** from the entries' common
-   * parent and needs nothing but the state `MainNavigation` hoists. See [EditorTopBar].
-   */
-  onGoToFolder: (String) -> Unit,
-  /** A workspace link was tapped and named a file: open it, as the browser would (`openDocument`). */
-  openDocument: (String) -> Unit = {},
-  onBack: () -> Unit,
-  /**
-   * `notebook:create-console` - a Console session sharing this notebook's own kernel,
-   * handed the session `NotebookKernel.attachConsole()` mints so the caller can push it wherever a
-   * Console screen is reached from - see `MainNavigation`.
-   */
-  onOpenConsole: (NotebookKernelSession) -> Unit = {},
-  /**
-   * `docmanager:save-as` (`Ctrl`+`Shift`+`S`): the copy's path is the shell's ask - the tab
-   * strip's `onSaveTabAs` - so the chord climbs out as this callback rather than reaching the
-   * dialog through the ViewModel. No-op where nothing above offers it, as `onOpenConsole` is.
-   */
-  onSaveAs: () -> Unit = {},
-  /**
-   * Reports where the notebook lives *now*, because a rename moves it.
-   *
-   * The navigation key keeps the path the editor was opened under - replacing it would re-create
-   * the entry and throw the editor's state away. The reference has the same split: a `Context`
-   * holds the live path and `_contextsForPath` looks up by that, never by the path a widget was
-   * created with.
-   */
-  onNotebookMoved: (String) -> Unit = {},
-  /**
-   * A workspace search result this notebook was opened from, to be landed on - the notebook half of
-   * what [com.jupydroid.app.ui.fileeditor.FileEditorScreen] already does for a plain file.
-   *
-   * Null for every other way of opening a notebook, which is every way but a search result.
-   */
-  reveal: MatchedLine? = null,
-  /** Consumed once, the way `browseRequest` is - see the `LaunchedEffect` below. */
-  onRevealHandled: () -> Unit = {},
-  /**
-   * Where this document says it is open, so a workspace replace edits its cells rather than
-   * rewriting the file underneath it. Defaulted for a test that drives this screen alone.
-   */
-  openDocuments: OpenDocuments = remember { OpenDocuments() },
-  /** Where a breakpoint outlives this screen's `EditorViewModel`; see [NotebookBreakpoints]. */
-  notebookBreakpoints: NotebookBreakpoints = remember { NotebookBreakpoints() },
-  /** Where a detached run is handed when this screen clears - see [NotebookExecutions]. */
-  notebookExecutions: NotebookExecutions = remember { NotebookExecutions() },
-  /** Which of [notebookId]'s opens this screen's tab is - see `DocumentOpening`. */
-  opening: Int = 0,
-  /** What PyPI publishes, so a `%pip` miss is explained from its files; see [PipInstallExplanation]. */
-  wheelIndex: WheelIndex = FakeWheelIndex(),
+  /** What this entry is built from - the notebook, its ports and the four values it draws with. */
+  setup: EditorScreenSetup,
+  /** Where this entry reports to, and the two panels it may put up - see [EditorScreenAsks]. */
+  asks: EditorScreenAsks,
   modifier: Modifier = Modifier,
-  viewModel: EditorViewModel = viewModel {
-    EditorViewModel(
-      notebookId,
-      notebookRepository,
-      workspaceRepository,
-      kernelGateway,
-      notebookExporter,
-      applicationScope,
-      activeCellRuns,
-      openDocuments,
-      notebookBreakpoints,
-      kernelDebugger,
-      editorSettingsRepository,
-      languageServer,
-      kernelSessions,
-      kernelSpecs,
-      space,
-      opening,
-      workspaceWatcher,
-      workspaceFiles,
-      wheelIndex,
-      notebookExecutions,
-      languageServerClients,
-    )
-  },
+  /** Built from [setup]; a test that drives the view model itself passes its own. */
+  viewModel: EditorViewModel = viewModel { setup.editorViewModel() },
 ) {
+  // Named once, so every expression below keeps the text it had when these were parameters - which
+  // is also what keeps the file's OneDotPerExpression baseline entries keyed on exactly that text.
+  val editorSettingsRepository = setup.editorSettingsRepository
+  val workspaceRepository = setup.workspaceRepository
+  val documentSharer = setup.documentSharer
+  val outline = setup.outline
+  val debugPanel = setup.debugPanel
+  val notebookCells = setup.notebookCells
+  val twoPane = setup.twoPane
+  val reveal = setup.reveal
+  val onShowTableOfContents = asks.onShowTableOfContents
+  val onShowDebugger = asks.onShowDebugger
+  val onGoToFolder = asks.onGoToFolder
+  val openDocument = asks.openDocument
+  val onBack = asks.onBack
+  val onOpenConsole = asks.onOpenConsole
+  val onSaveAs = asks.onSaveAs
+  val onNotebookMoved = asks.onNotebookMoved
+  val onRevealHandled = asks.onRevealHandled
   val state by viewModel.uiState.collectAsStateWithLifecycle()
   val editorSettings by editorSettingsRepository.observeSettings().collectAsStateWithLifecycle(EditorSettings())
   val focusManager = LocalFocusManager.current

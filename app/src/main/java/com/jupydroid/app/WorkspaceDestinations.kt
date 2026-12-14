@@ -18,6 +18,8 @@ import androidx.navigation3.ui.NavDisplay
 import com.jupydroid.app.ui.console.ConsoleScreen
 import com.jupydroid.app.ui.console.ConsoleViewModel
 import com.jupydroid.app.ui.editor.EditorScreen
+import com.jupydroid.app.ui.editor.EditorScreenAsks
+import com.jupydroid.app.ui.editor.EditorScreenSetup
 import com.jupydroid.app.ui.fileeditor.FileEditorScreen
 import com.jupydroid.app.ui.launcher.LauncherScreen
 import com.jupydroid.app.ui.launcher.LauncherViewModel
@@ -240,66 +242,61 @@ private fun EditorDestination(
   val container = shell.appContainer
   val ports = shell.spacePorts
   val backStack = shell.backStack
-  val openDocuments = strip.openDocuments
   val twoPane = chrome.twoPane
   val choose = chrome.onChoosePanel
-  val goToFolder = chrome.goToFolder
-  val openDocument = strip.openDocument
   val retainedConsole = handles.retainedConsole
   strip.tabbedPane { saveTabAs ->
     EditorScreen(
-      notebookId = editor.notebookId,
-      notebookRepository = ports.notebookRepository,
-      workspaceRepository = ports.workspaceRepository,
-      workspaceWatcher = ports.workspaceWatcher,
-      workspaceFiles = ports.workspaceFiles,
-      kernelGateway = ports.kernelGateway,
-      kernelDebugger = ports.kernelDebugger,
-      kernelSessions = ports.kernelSessions,
-      kernelSpecs = ports.kernelSpecs,
-      space = ports.space,
-      languageServer = container.languageServer,
-      languageServerClients = container.languageServerClients,
-      notebookExporter = ports.notebookExporter,
-      documentSharer = ports.documentSharer,
-      applicationScope = container.applicationScope,
-      activeCellRuns = container.activeCellRuns,
-      notebookBreakpoints = container.notebookBreakpoints,
-      editorSettingsRepository = container.editorSettings,
-      wheelIndex = container.wheelIndex,
-      outline = handles.outline,
-      // `toc:show-panel` where there is a side area to activate, and null where there is not -
-      // which is what puts the overlay up on a compact window instead.
-      onShowTableOfContents = {
-        choose(ShownPanel.Shell(SidePanel.TABLE_OF_CONTENTS))
-      }.takeIf { twoPane },
-      debugPanel = handles.debugPanel,
-      notebookCells = handles.notebookCells,
-      onShowDebugger = { choose(ShownPanel.Shell(SidePanel.DEBUGGER)) }.takeIf { twoPane },
-      onGoToFolder = goToFolder,
-      openDocument = openDocument,
-      // Its own entry, as the file editor's is: the strip may have closed it already.
-      onBack = { backStack.remove(editor) },
-      // The one width fact this screen still reads, and it decides one thing now: whether
-      // the debugger's bottom bar carries a variables toggle (a side panel already shows
-      // it at two panes). How the document is left is the strip's own act.
-      twoPane = twoPane,
-      onOpenConsole = { session ->
-        retainedConsole.session = session
-        backStack.openConsole(editor.notebookId)
-      },
-      // `docmanager:save-as` (`Ctrl Shift S`) - the strip's dialog, reached with this
-      // entry's own key the way its menu reaches it.
-      onSaveAs = { saveTabAs(editor) },
-      onNotebookMoved = { moved -> strip.openDocumentPaths[editor] = moved },
-      // The same request the file editor takes, because the panel does not know - and should
-      // not - which of the two a path opens: `docmanager:open` decides the editor from the
-      // path alone, and the match travels beside it either way.
-      reveal = chrome.revealRequest,
-      onRevealHandled = chrome.onRevealHandled,
-      openDocuments = openDocuments,
-      opening = editor.opening,
-      notebookExecutions = handles.notebookExecutions,
+      setup = EditorScreenSetup(
+        notebookId = editor.notebookId,
+        notebookRepository = ports.notebookRepository,
+        workspaceRepository = ports.workspaceRepository,
+        workspaceWatcher = ports.workspaceWatcher,
+        workspaceFiles = ports.workspaceFiles,
+        kernelGateway = ports.kernelGateway,
+        kernelDebugger = ports.kernelDebugger,
+        kernelSessions = ports.kernelSessions,
+        kernelSpecs = ports.kernelSpecs,
+        space = ports.space,
+        languageServer = container.languageServer,
+        languageServerClients = container.languageServerClients,
+        notebookExporter = ports.notebookExporter,
+        documentSharer = ports.documentSharer,
+        applicationScope = container.applicationScope,
+        activeCellRuns = container.activeCellRuns,
+        notebookBreakpoints = container.notebookBreakpoints,
+        editorSettingsRepository = container.editorSettings,
+        wheelIndex = container.wheelIndex,
+        outline = handles.outline,
+        debugPanel = handles.debugPanel,
+        notebookCells = handles.notebookCells,
+        openDocuments = strip.openDocuments,
+        opening = editor.opening,
+        notebookExecutions = handles.notebookExecutions,
+        // The one width fact this screen still reads: whether the debugger's bottom bar carries a
+        // variables toggle (a side panel already shows it at two panes).
+        twoPane = twoPane,
+        reveal = chrome.revealRequest,
+      ),
+      asks = EditorScreenAsks(
+        // `toc:show-panel` where there is a side area to activate, and null where there is not -
+        // which is what puts the overlay up on a compact window instead.
+        onShowTableOfContents = { choose(ShownPanel.Shell(SidePanel.TABLE_OF_CONTENTS)) }.takeIf { twoPane },
+        onShowDebugger = { choose(ShownPanel.Shell(SidePanel.DEBUGGER)) }.takeIf { twoPane },
+        onGoToFolder = chrome.goToFolder,
+        openDocument = strip.openDocument,
+        // Its own entry, as the file editor's is: the strip may have closed it already.
+        onBack = { backStack.remove(editor) },
+        onOpenConsole = { session ->
+          retainedConsole.session = session
+          backStack.openConsole(editor.notebookId)
+        },
+        // `docmanager:save-as` (`Ctrl Shift S`) - the strip's dialog, reached with this entry's
+        // own key the way its menu reaches it.
+        onSaveAs = { saveTabAs(editor) },
+        onNotebookMoved = { moved -> strip.openDocumentPaths[editor] = moved },
+        onRevealHandled = chrome.onRevealHandled,
+      ),
     )
   }
 }
