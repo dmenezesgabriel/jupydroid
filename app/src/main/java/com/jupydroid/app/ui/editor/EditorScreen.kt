@@ -386,15 +386,12 @@ fun EditorScreen(
   }
   val bottomBar: @Composable () -> Unit = {
     EditorBottomBars(
-      state = state,
+      reading = EditorBottomReading(state = state, settings = editorSettings, input = cellInput, twoPane = twoPane),
       viewModel = viewModel,
-      editorSettings = editorSettings,
-      cellInput = cellInput,
       // `notebook:close-and-shutdown` awaits the kernel's end and then *closes* - so what it gets is
       // the gated close, and a dirty notebook is asked the same question here that the dismiss asks,
       // after the shutdown has already run (`index.ts:3189-3213`'s own order).
       onBack = closeOrAsk,
-      twoPane = twoPane,
       onOpenConsole = onOpenConsole,
     )
   }

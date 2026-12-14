@@ -18,7 +18,6 @@
     <ID>LongParameterList:ConsoleScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable private fun ConsoleScaffold</ID>
     <ID>LongParameterList:DebuggerControlBar.kt:@Composable internal fun DebuggerControlBar</ID>
     <ID>LongParameterList:DocumentOpeners.kt:@Composable internal fun ImportedNotebookEffect</ID>
-    <ID>LongParameterList:EditorBottomBars.kt:@Composable internal fun EditorBottomBars</ID>
     <ID>LongParameterList:EditorCell.kt:@Composable internal fun EditorCell</ID>
     <ID>LongParameterList:EditorContent.kt:@Composable internal fun EditorContent</ID>
     <ID>LongParameterList:EditorScreen.kt:@Composable fun EditorScreen</ID>

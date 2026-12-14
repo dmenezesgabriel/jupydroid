@@ -288,7 +288,7 @@ is written; a file split is a move, proven by the suite that already covers it.
     readable, and that branch can carry what it built. One `DocumentBarReading` for the values and
     one `DocumentBarActs` for the twelve acts, built where `EditorTopBars` already holds the
     `viewModel` that owns them. 69 → 66.
-  - [ ] T9c — the bottom bar: `EditorBottomBars` (7), whose four values are one `EditorBottomReading`
+  - [x] T9c — the bottom bar: `EditorBottomBars` (7), whose four values are one `EditorBottomReading`
     and whose two acts stay parameters. 66 → 65.
   - [ ] T9d — the cell: `EditorCell` (42), one reading of one cell (carrying the `CellHeaderState`
     and `CellOutputsState` it builds today) plus one `EditorCellAsks`, and the acts it already

@@ -6,7 +6,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import com.jupydroid.app.domain.model.EditorSettings
 import com.jupydroid.app.domain.port.SteppingCommand
 import com.jupydroid.extension.api.KeyRowPublished
 
@@ -20,22 +19,25 @@ import com.jupydroid.extension.api.KeyRowPublished
  *
  * It takes the [viewModel] rather than twenty callbacks, exactly as [EditorTopBars] does and for
  * the reason stated there: this is the screen's own wiring lifted out whole, and a callback per
- * control would be a second copy of [EditorScreen]'s parameter list to keep in step.
+ * control would be a second copy of [EditorScreen]'s parameter list to keep in step. What the bar
+ * is *told* travels as one [EditorBottomReading] and the two acts stay parameters (ADR-0239).
  */
 @Composable
 internal fun EditorBottomBars(
-  state: EditorUiState,
+  reading: EditorBottomReading,
   viewModel: EditorViewModel,
-  editorSettings: EditorSettings,
-  /** The focused cell's field, which the symbol row types into - see [FocusedCellInput]. */
-  cellInput: FocusedCellInput,
   /** `notebook:close-and-shutdown`'s second half; the shutdown is the first. */
   onBack: () -> Unit,
-  /** Whether a side panel already shows the call stack and variables - see [DebuggerControlBar]. */
-  twoPane: Boolean,
   /** `notebook:create-console` - see [notebookKernelCommands]. */
   onOpenConsole: (NotebookKernelSession) -> Unit = {},
 ) {
+  // Read back into the names the body below uses: `reading.state.selecting` and its neighbours are
+  // two links each, which the one-link rule refuses, and a four-entry destructuring is one over
+  // detekt's three.
+  val state = reading.state
+  val editorSettings = reading.settings
+  val cellInput = reading.input
+  val twoPane = reading.twoPane
   // Held here rather than inside [DebuggerBottomBar] itself: a real step's own DAP shape sends
   // `Continued` before the next `Stopped` (`NotebookDebuggerStopTest.watchForStopClearsOnAContinuedEvent`),
   // so `state.stoppedAt` is genuinely null for the width of that round trip and [editorBottomBar]
