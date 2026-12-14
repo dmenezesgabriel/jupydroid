@@ -349,7 +349,7 @@ is written; a file split is a move, proven by the suite that already covers it.
     parameter because it is a state object the caller mutates in place, which a holder of values
     must not promise. The bar builds the rail's pair from its own two holders, so the values
     compare equal across the bar's recompositions.
-  - [ ] T10d — the main-area tabs: `MainAreaTab` (20), `MainAreaTabStrip` (16),
+  - [x] T10d — the main-area tabs: `MainAreaTab` (20), `MainAreaTabStrip` (16),
     `TabbedDocumentPane` (15). 51 → 48.
   - [ ] T10e — settings and the kernel picker: `SettingsStepperRow` (9), `SettingsScreen` (7),
     `KernelPickerDialog` (6). 48 → 45.

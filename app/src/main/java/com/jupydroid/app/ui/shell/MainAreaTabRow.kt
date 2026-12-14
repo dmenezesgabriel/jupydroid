@@ -29,9 +29,7 @@ import androidx.navigation3.runtime.NavKey
 import com.jupydroid.app.ContributedDocument
 import com.jupydroid.app.Explorer
 import com.jupydroid.app.Launcher
-import com.jupydroid.app.OpenDocument
 import com.jupydroid.app.OpenDocuments
-import com.jupydroid.app.ShownPanel
 import com.jupydroid.app.SpacesHome
 import com.jupydroid.app.activateMainAreaTab
 import com.jupydroid.app.documentIn
@@ -41,7 +39,6 @@ import com.jupydroid.app.moveToSidePanel
 import com.jupydroid.app.runningTabTitle
 import com.jupydroid.app.sidePanelMoveOf
 import com.jupydroid.app.theme.chromePalette
-import com.jupydroid.extension.api.DocumentContribution
 import com.jupydroid.extension.api.FocusRingIconButton
 
 /**
@@ -51,24 +48,23 @@ import com.jupydroid.extension.api.FocusRingIconButton
  * touch target.
  */
 @Composable
-internal fun MainAreaTabStrip(
-  backStack: MutableList<NavKey>,
-  openDocuments: OpenDocuments,
-  liveDocumentPaths: Map<NavKey, String>,
-  liveTabTitles: Map<NavKey, String>,
-  tabs: List<NavKey>,
-  twoPane: Boolean,
-  documentContributions: List<DocumentContribution>,
-  onCloseTab: (NavKey) -> Unit,
-  onLeaveWorkspace: () -> Unit,
-  onShowSidePanel: (ShownPanel) -> Unit,
-  onRenameTab: (NavKey) -> Unit,
-  onSaveTabAs: (NavKey) -> Unit,
-  onRevertTab: (NavKey) -> Unit,
-  onDuplicateTab: (NavKey) -> Unit,
-  onDeleteTab: (NavKey) -> Unit,
-  onSaved: (OpenDocument) -> Unit,
-) {
+internal fun MainAreaTabStrip(reading: MainAreaTabStripReading, asks: MainAreaTabStripAsks) {
+  val backStack = reading.backStack
+  val openDocuments = reading.openDocuments
+  val liveDocumentPaths = reading.liveDocumentPaths
+  val liveTabTitles = reading.liveTabTitles
+  val tabs = reading.tabs
+  val twoPane = reading.twoPane
+  val documentContributions = reading.documentContributions
+  val onCloseTab = asks.onCloseTab
+  val onLeaveWorkspace = asks.onLeaveWorkspace
+  val onShowSidePanel = asks.onShowSidePanel
+  val onRenameTab = asks.onRenameTab
+  val onSaveTabAs = asks.onSaveTabAs
+  val onRevertTab = asks.onRevertTab
+  val onDuplicateTab = asks.onDuplicateTab
+  val onDeleteTab = asks.onDeleteTab
+  val onSaved = asks.onSaved
   val chrome = chromePalette
   // The Up arrow's label and the close it runs are named at the function's own level: written in
   // the row's content block each was a level deeper (`principle-flat-methods`).
@@ -120,7 +116,7 @@ internal fun MainAreaTabStrip(
       // tabs after this one, in the strip's opening order.
       val atThisAndAfter = tabs.dropWhile { it != tab }
       val toTheRight = atThisAndAfter.drop(1)
-      MainAreaTab(
+      val tabReading = MainAreaTabReading(
         icon = tabIcon(tab, documentContributions),
         // Live wins over static, in both its forms: a document's current path (`title.label`
         // follows `context.path`) and a terminal's reported OSC title (`title.label` again -
@@ -135,22 +131,39 @@ internal fun MainAreaTabStrip(
         // `docmanager:rename` only exists for what has a path (`document-title` tabs).
         renameable = tab.documentOpening() != null,
         width = tabWidth,
-        modifier = revealedFor(tab, revealActive),
         canCloseOthers = tabs.size > 1,
         canCloseRight = toTheRight.isNotEmpty(),
-        onActivate = { backStack.activateMainAreaTab(tab) },
-        onClose = { onCloseTab(tab) },
-        // A `widget.close()` per sibling, as the reference's two commands do: each goes through
-        // the close gate, so a dirty one still asks and the rest close around it (ADR-0103).
-        onCloseOthers = { (tabs - tab).forEach(onCloseTab) },
-        onCloseRight = { toTheRight.forEach(onCloseTab) },
-        onRename = { onRenameTab(tab) },
-        onSaveAs = { onSaveTabAs(tab) },
-        onRevert = { onRevertTab(tab) },
-        onDuplicate = { onDuplicateTab(tab) },
-        onDelete = { onDeleteTab(tab) },
-        onMoveToSidePanel = sidePanelMove(tab),
       )
+      val tabAsks = remember(
+        tab,
+        backStack,
+        tabs,
+        twoPane,
+        documentContributions,
+        onCloseTab,
+        onShowSidePanel,
+        onRenameTab,
+        onSaveTabAs,
+        onRevertTab,
+        onDuplicateTab,
+        onDeleteTab,
+      ) {
+        MainAreaTabAsks(
+          onActivate = { backStack.activateMainAreaTab(tab) },
+          onClose = { onCloseTab(tab) },
+          // A `widget.close()` per sibling, as the reference's two commands do: each goes through
+          // the close gate, so a dirty one still asks and the rest close around it (ADR-0103).
+          onCloseOthers = { (tabs - tab).forEach(onCloseTab) },
+          onCloseRight = { toTheRight.forEach(onCloseTab) },
+          onRename = { onRenameTab(tab) },
+          onSaveAs = { onSaveTabAs(tab) },
+          onRevert = { onRevertTab(tab) },
+          onDuplicate = { onDuplicateTab(tab) },
+          onDelete = { onDeleteTab(tab) },
+          onMoveToSidePanel = sidePanelMove(tab),
+        )
+      }
+      MainAreaTab(tabReading, tabAsks, revealedFor(tab, revealActive))
     }
 
     /**

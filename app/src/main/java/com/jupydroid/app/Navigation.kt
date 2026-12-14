@@ -18,6 +18,8 @@ import com.jupydroid.app.di.AppContainer
 import com.jupydroid.app.domain.model.MatchedLine
 import com.jupydroid.app.import.SharedNotebook
 import com.jupydroid.app.ui.shell.TabbedDocumentPane
+import com.jupydroid.app.ui.shell.TabbedDocumentPaneAsks
+import com.jupydroid.app.ui.shell.TabbedDocumentPaneSetup
 import com.jupydroid.app.ui.shell.rememberMainAreaCloseGate
 
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
@@ -89,22 +91,26 @@ fun MainNavigation(
   // because the notebook's own `Ctrl Shift S` reaches the shell's dialog through it.
   val tabbedPane: @Composable (@Composable (saveTabAs: (NavKey) -> Unit) -> Unit) -> Unit = { content ->
     TabbedDocumentPane(
-      backStack,
-      openDocuments,
-      openDocumentPaths,
-      orderedTabs,
-      liveTabTitles,
-      spacePorts.workspaceRepository,
-      spacePorts.workspaceFiles,
-      // The one width fact the strip reads: below two panes it leads with the Up affordance,
-      // because the document is the whole window there and leaving it goes back.
-      twoPane = twoPane,
-      onCloseTab = closeGate.closeTab,
-      onLeaveWorkspace = closeGate.leaveWorkspace,
-      onOpenDocument = openDocument,
-      documentCheckpoints = spacePorts.documentCheckpoints,
-      documentContributions = appContainer.documentContributions,
-      onShowSidePanel = { sidePanel = it },
+      setup = TabbedDocumentPaneSetup(
+        backStack = backStack,
+        openDocuments = openDocuments,
+        openDocumentPaths = openDocumentPaths,
+        tabs = orderedTabs,
+        liveTabTitles = liveTabTitles,
+        workspaceRepository = spacePorts.workspaceRepository,
+        workspaceFiles = spacePorts.workspaceFiles,
+        // The one width fact the strip reads: below two panes it leads with the Up affordance,
+        // because the document is the whole window there and leaving it goes back.
+        twoPane = twoPane,
+        documentCheckpoints = spacePorts.documentCheckpoints,
+        documentContributions = appContainer.documentContributions,
+      ),
+      asks = TabbedDocumentPaneAsks(
+        onCloseTab = closeGate.closeTab,
+        onLeaveWorkspace = closeGate.leaveWorkspace,
+        onOpenDocument = openDocument,
+        onShowSidePanel = { sidePanel = it },
+      ),
       content = content,
     )
   }

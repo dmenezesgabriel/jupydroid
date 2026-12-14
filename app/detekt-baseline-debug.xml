@@ -31,9 +31,6 @@
     <ID>LongParameterList:KernelPickerDialog.kt:@Composable internal fun KernelPickerDialog</ID>
     <ID>LongParameterList:KernelSockets.kt:SessionSocket</ID>
     <ID>LongParameterList:LauncherViewModel.kt:LauncherViewModel</ID>
-    <ID>LongParameterList:MainAreaTab.kt:@Composable internal fun MainAreaTab</ID>
-    <ID>LongParameterList:MainAreaTabStrip.kt:@Composable fun TabbedDocumentPane</ID>
-    <ID>LongParameterList:MainAreaTabRow.kt:@Composable internal fun MainAreaTabStrip</ID>
     <ID>LongParameterList:Navigation.kt:@OptIn(ExperimentalMaterial3AdaptiveApi::class) @Composable fun MainNavigation</ID>
     <ID>LongParameterList:NotebookAsks.kt:NotebookAsks</ID>
     <ID>LongParameterList:NotebookCellRuns.kt:NotebookCellRuns</ID>

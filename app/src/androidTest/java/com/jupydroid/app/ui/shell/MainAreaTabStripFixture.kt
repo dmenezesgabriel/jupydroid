@@ -95,13 +95,25 @@ open class MainAreaTabStripFixture {
       // The gate `MainNavigation` mounts for it - the strip's closes run through it.
       val closeTab = rememberMainAreaCloseGate(backStack, tabs, open, paths).closeTab
       TabbedDocumentPane(
-        backStack, open, paths, tabs, liveTitles, FakeWorkspaceRepository(), workspace, twoPane = twoPane, closeTab,
-        onOpenDocument = {}, documentCheckpoints = FakeDocumentCheckpoints(),
+        setup = stripSetup(tabs, twoPane),
+        asks = TabbedDocumentPaneAsks(onCloseTab = closeTab, onOpenDocument = {}),
       ) {
         Text("the document")
       }
     }
   }
+
+  private fun stripSetup(tabs: List<NavKey>, twoPane: Boolean) = TabbedDocumentPaneSetup(
+    backStack = backStack,
+    openDocuments = open,
+    openDocumentPaths = paths,
+    tabs = tabs,
+    liveTabTitles = liveTitles,
+    workspaceRepository = FakeWorkspaceRepository(),
+    workspaceFiles = workspace,
+    twoPane = twoPane,
+    documentCheckpoints = FakeDocumentCheckpoints(),
+  )
 
   internal fun tab(title: String) = compose.onNodeWithContentDescription("Tab: $title")
 

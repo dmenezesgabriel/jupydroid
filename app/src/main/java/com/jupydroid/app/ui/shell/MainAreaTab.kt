@@ -53,7 +53,6 @@ import com.jupydroid.app.Editor
 import com.jupydroid.app.FileEditor
 import com.jupydroid.app.Launcher
 import com.jupydroid.app.Licences
-import com.jupydroid.app.OpenDocument
 import com.jupydroid.app.Settings
 import com.jupydroid.app.Terminal
 import com.jupydroid.app.theme.Spacing
@@ -83,32 +82,26 @@ import com.jupydroid.extension.api.glyphBesideText
  * (jupyter-chat@2c224bc `packages/jupyterlab-chat-extension/src/index.ts`, `moveChat`).
  */
 @Composable
-internal fun MainAreaTab(
-  /** `title.icon` - see [tabIcon]. */
-  icon: ImageVector,
-  title: String,
-  document: OpenDocument?,
-  active: Boolean,
-  closable: Boolean,
-  renameable: Boolean,
-  width: Dp,
-  /** `closeOtherTabs.isEnabled`: a second tab exists. */
-  canCloseOthers: Boolean,
-  /** `closeRightTabs.isEnabled`: a tab exists after this one. */
-  canCloseRight: Boolean,
-  onActivate: () -> Unit,
-  onClose: () -> Unit,
-  onCloseOthers: () -> Unit,
-  onCloseRight: () -> Unit,
-  onRename: () -> Unit,
-  onSaveAs: () -> Unit,
-  onRevert: () -> Unit,
-  onDuplicate: () -> Unit,
-  onDelete: () -> Unit,
-  /** `moveChat` from the main area, or null for a tab whose contribution gives no side panel to move to. */
-  onMoveToSidePanel: (() -> Unit)? = null,
-  modifier: Modifier = Modifier,
-) {
+internal fun MainAreaTab(reading: MainAreaTabReading, asks: MainAreaTabAsks, modifier: Modifier = Modifier) {
+  val icon = reading.icon
+  val title = reading.title
+  val document = reading.document
+  val active = reading.active
+  val closable = reading.closable
+  val renameable = reading.renameable
+  val width = reading.width
+  val canCloseOthers = reading.canCloseOthers
+  val canCloseRight = reading.canCloseRight
+  val onActivate = asks.onActivate
+  val onClose = asks.onClose
+  val onCloseOthers = asks.onCloseOthers
+  val onCloseRight = asks.onCloseRight
+  val onRename = asks.onRename
+  val onSaveAs = asks.onSaveAs
+  val onRevert = asks.onRevert
+  val onDuplicate = asks.onDuplicate
+  val onDelete = asks.onDelete
+  val onMoveToSidePanel = asks.onMoveToSidePanel
   val chrome = chromePalette
   val glyph = LocalDensity.current.glyphBesideText(TAB_ICON)
   var menuOpen by remember { mutableStateOf(false) }

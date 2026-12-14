@@ -63,16 +63,17 @@ class TabDuplicateTest {
     backStack.add(FileEditor("other.py"))
     compose.setThemedContent {
       TabbedDocumentPane(
-        backStack = backStack,
-        openDocuments = open,
-        openDocumentPaths = paths,
-        tabs = backStack.mainAreaTabs(),
-        liveTabTitles = emptyMap(),
-        workspaceRepository = FakeWorkspaceRepository(),
-        workspaceFiles = workspace,
-        onCloseTab = {},
-        onOpenDocument = {},
-        documentCheckpoints = FakeDocumentCheckpoints(),
+        setup = TabbedDocumentPaneSetup(
+          backStack = backStack,
+          openDocuments = open,
+          openDocumentPaths = paths,
+          tabs = backStack.mainAreaTabs(),
+          liveTabTitles = emptyMap(),
+          workspaceRepository = FakeWorkspaceRepository(),
+          workspaceFiles = workspace,
+          documentCheckpoints = FakeDocumentCheckpoints(),
+        ),
+        asks = TabbedDocumentPaneAsks(onCloseTab = {}, onOpenDocument = {}),
       ) { Text("the document") }
     }
   }

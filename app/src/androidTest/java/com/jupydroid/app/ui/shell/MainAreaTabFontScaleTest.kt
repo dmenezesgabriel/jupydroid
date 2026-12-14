@@ -70,9 +70,17 @@ class MainAreaTabFontScaleTest {
       scaled = LocalDensity.current
       labelLine = with(scaled) { MaterialTheme.typography.bodySmall.lineHeight.toDp() }
       TabbedDocumentPane(
-        backStack, open, paths, tabs, liveTitles, FakeWorkspaceRepository(),
-        FakeWorkspaceFiles(), twoPane = true, onCloseTab = {}, onOpenDocument = {},
-        documentCheckpoints = FakeDocumentCheckpoints(),
+        setup = TabbedDocumentPaneSetup(
+          backStack = backStack,
+          openDocuments = open,
+          openDocumentPaths = paths,
+          tabs = tabs,
+          liveTabTitles = liveTitles,
+          workspaceRepository = FakeWorkspaceRepository(),
+          workspaceFiles = FakeWorkspaceFiles(),
+          documentCheckpoints = FakeDocumentCheckpoints(),
+        ),
+        asks = TabbedDocumentPaneAsks(onCloseTab = {}, onOpenDocument = {}),
       ) { Box(Modifier) }
     }
   }

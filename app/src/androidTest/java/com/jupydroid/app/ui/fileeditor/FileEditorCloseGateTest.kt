@@ -31,6 +31,8 @@ import com.jupydroid.app.mainAreaTabs
 import com.jupydroid.app.orderedAsOpened
 import com.jupydroid.app.ui.setThemedContent
 import com.jupydroid.app.ui.shell.TabbedDocumentPane
+import com.jupydroid.app.ui.shell.TabbedDocumentPaneAsks
+import com.jupydroid.app.ui.shell.TabbedDocumentPaneSetup
 import com.jupydroid.app.ui.shell.rememberMainAreaCloseGate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -196,9 +198,18 @@ class FileEditorCloseGateTest {
       }
       val closeTab = rememberMainAreaCloseGate(backStack, tabs, open, paths).closeTab
       TabbedDocumentPane(
-        backStack, open, paths, tabs, liveTitles, repository, FakeWorkspaceFiles(), twoPane = false, closeTab,
-        onOpenDocument = {},
-        documentCheckpoints = FakeDocumentCheckpoints(repository),
+        setup = TabbedDocumentPaneSetup(
+          backStack = backStack,
+          openDocuments = open,
+          openDocumentPaths = paths,
+          tabs = tabs,
+          liveTabTitles = liveTitles,
+          workspaceRepository = repository,
+          workspaceFiles = FakeWorkspaceFiles(),
+          twoPane = false,
+          documentCheckpoints = FakeDocumentCheckpoints(repository),
+        ),
+        asks = TabbedDocumentPaneAsks(onCloseTab = closeTab, onOpenDocument = {}),
       ) {
         DraftFilePane(repository)
       }

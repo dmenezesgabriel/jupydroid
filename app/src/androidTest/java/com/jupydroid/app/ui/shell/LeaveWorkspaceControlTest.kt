@@ -45,18 +45,22 @@ class LeaveWorkspaceControlTest {
       val tabs = backStack.mainAreaTabs()
       val gate = rememberMainAreaCloseGate(backStack, tabs, open, paths)
       TabbedDocumentPane(
-        backStack = backStack,
-        openDocuments = open,
-        openDocumentPaths = paths,
-        tabs = tabs,
-        liveTabTitles = emptyMap(),
-        workspaceRepository = FakeWorkspaceRepository(),
-        workspaceFiles = FakeWorkspaceFiles(),
-        twoPane = twoPane,
-        onCloseTab = gate.closeTab,
-        onOpenDocument = {},
-        documentCheckpoints = FakeDocumentCheckpoints(),
-        onLeaveWorkspace = gate.leaveWorkspace,
+        setup = TabbedDocumentPaneSetup(
+          backStack = backStack,
+          openDocuments = open,
+          openDocumentPaths = paths,
+          tabs = tabs,
+          liveTabTitles = emptyMap(),
+          workspaceRepository = FakeWorkspaceRepository(),
+          workspaceFiles = FakeWorkspaceFiles(),
+          twoPane = twoPane,
+          documentCheckpoints = FakeDocumentCheckpoints(),
+        ),
+        asks = TabbedDocumentPaneAsks(
+          onCloseTab = gate.closeTab,
+          onLeaveWorkspace = gate.leaveWorkspace,
+          onOpenDocument = {},
+        ),
       ) { Text("the document") }
     }
   }
