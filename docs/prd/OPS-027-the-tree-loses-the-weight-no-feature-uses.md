@@ -353,7 +353,7 @@ is written; a file split is a move, proven by the suite that already covers it.
     `TabbedDocumentPane` (15). 51 → 48.
   - [x] T10e — settings and the kernel picker: `SettingsStepperRow` (9), `SettingsScreen` (7),
     `KernelPickerDialog` (6). 48 → 45.
-  - [ ] T10f — spaces: `SpaceSettingsDialog` (13), `SpacesHomeScreen` (14). 45 → 43.
+  - [x] T10f — spaces: `SpaceSettingsDialog` (13), `SpacesHomeScreen` (14). 45 → 43.
   - [ ] T10g — the console and its links: `WorkspaceLinksFollowed` (7), `ConsoleInputRow` (10),
     `ConsoleScaffold` (6), `ConsoleScreen` (7). 43 → 39.
   - [ ] T10h — the terminal: `drawRun` (6), `TerminalCanvas` (6), `TerminalSelectionHandles` (7),

@@ -34,6 +34,7 @@ import com.jupydroid.app.ui.shell.WindowKeyRowHosted
 import com.jupydroid.app.ui.shell.anyOpenDocumentDirty
 import com.jupydroid.app.ui.shell.saveAllOpenDocuments
 import com.jupydroid.app.ui.spaces.SpacesHomeScreen
+import com.jupydroid.app.ui.spaces.SpacesHomeScreenSetup
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
@@ -95,14 +96,16 @@ private fun SpacesHomeDestination(shell: WorkspaceShell) {
   val container = shell.appContainer
   val backStack = shell.backStack
   SpacesHomeScreen(
-    spaceRepository = container.spaceRepository,
-    spaceServers = container.spaceServers,
-    spaceEnvironments = container.spaceEnvironments,
-    stoppedKernelSpecs = container.stoppedSpaceKernelSpecs,
-    spaceSizes = container.spaceSizes,
-    spaceShell = container.spaceShell,
-    installScripts = container.installScripts,
-    languageServer = container.languageServer,
+    setup = SpacesHomeScreenSetup(
+      spaceRepository = container.spaceRepository,
+      spaceServers = container.spaceServers,
+      spaceEnvironments = container.spaceEnvironments,
+      stoppedKernelSpecs = container.stoppedSpaceKernelSpecs,
+      spaceSizes = container.spaceSizes,
+      spaceShell = container.spaceShell,
+      installScripts = container.installScripts,
+      languageServer = container.languageServer,
+    ),
     onOpen = backStack::enterWorkspace,
   )
 }

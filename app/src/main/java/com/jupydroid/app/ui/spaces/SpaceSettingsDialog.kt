@@ -25,12 +25,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import com.jupydroid.app.domain.model.CatalogEntry
 import com.jupydroid.app.domain.model.EditorSettings
 import com.jupydroid.app.domain.model.IDLE_SHUTDOWN_MINUTES_RANGE
-import com.jupydroid.app.domain.model.KernelSpec
-import com.jupydroid.app.domain.model.PythonEnvironment
-import com.jupydroid.app.domain.model.SpaceConfig
 import com.jupydroid.app.domain.model.SpaceSettings
 import com.jupydroid.app.domain.model.THREAD_CAP_RANGE
-import com.jupydroid.app.domain.model.TerminalShell
 import com.jupydroid.app.syntax.ShellSyntax
 import com.jupydroid.app.theme.Spacing
 import com.jupydroid.app.ui.editor.CellFieldAsks
@@ -56,32 +52,6 @@ internal const val STARTUP_SCRIPT_NAME = "Startup script"
 /** The dialog's accept button. */
 internal const val SAVE_SETTINGS = "Save"
 
-/**
- * Edits one stopped Space's [SpaceSettings], opened from its row's Settings on the home.
- *
- * A dialog, as Rename and Delete are, rather than Winlator's detail screen
- * (`winlator@fb66541 app/src/main/java/com/winlator/ContainerDetailFragment.java`): it is reached
- * from the same row and changes the same record. **Save is held for any value the port would
- * refuse** - [IDLE_SHUTDOWN_MINUTES_RANGE] and [THREAD_CAP_RANGE] are the port's own ranges and
- * [refusals] the port's own variable rules, so the two cannot disagree - and what it hands [onSave]
- * is [space]'s settings with the edited fields changed. [environments] are what the Space's
- * workspace holds, null while they are being read; Register on one hands its path to [onRegister],
- * which acts at once rather than on Save, since it writes a spec rather than a setting.
- * [kernelChoices] are the kernelspecs on the Space's disk, null while being read, and the default
- * kernel is picked among them. [refusal] is the last refusal Settings' own acts met. [harnesses]
- * is the harnesses section's live state, null where the surface has no `SpaceShell` to probe with;
- * [onHarnessInstall] hands a catalog harness to `CatalogInstallsViewModel.install`. [shellChoices]
- * are the catalog shells the shells probe answered Installed for, null while they are read, and the
- * terminal shell is picked among them; [shells] is the shells section's own live state, and
- * [onShellInstall] hands a catalog shell to the same port's `install`. [restorePending] is what an
- * image replacement still has to re-add, drawn once above both sections.
- *
- * ```
- * SpaceSettingsDialog(
- *   space, state.environments, onSave = { viewModel.configure(space.id, it) }, onDismiss = { editing = null },
- * )
- * ```
- */
 /** The Space's two install catalogs, each drawn only while its probe has answered. */
 @Composable
 private fun CatalogSettingsSections(
@@ -96,23 +66,50 @@ private fun CatalogSettingsSections(
   if (shells != null) CatalogInstallsSection("Shells", SPACE_SHELLS_TAG, shells, onShellInstall)
 }
 
+/**
+ * Edits one stopped Space's [SpaceSettings], opened from its row's Settings on the home.
+ *
+ * A dialog, as Rename and Delete are, rather than Winlator's detail screen
+ * (`winlator@fb66541 app/src/main/java/com/winlator/ContainerDetailFragment.java`): it is reached
+ * from the same row and changes the same record. **Save is held for any value the port would
+ * refuse** - [IDLE_SHUTDOWN_MINUTES_RANGE] and [THREAD_CAP_RANGE] are the port's own ranges and
+ * [refusals] the port's own variable rules, so the two cannot disagree - and what it hands
+ * [SpaceSettingsDialogAsks.onSave] is the reading's Space settings with the edited fields changed.
+ * The `environments` are what the Space's workspace holds, null while they are being read;
+ * Register on one hands its path to [SpaceSettingsDialogAsks.onRegister], which acts at once
+ * rather than on Save, since it writes a spec rather than a setting. The `kernelChoices` are the
+ * kernelspecs on the Space's disk, null while being read, and the default kernel is picked among
+ * them. `refusal` is the last refusal Settings' own acts met. `harnesses` is the harnesses
+ * section's live state, null where the surface has no `SpaceShell` to probe with;
+ * [SpaceSettingsDialogAsks.onHarnessInstall] hands a catalog harness to
+ * `CatalogInstallsViewModel.install`. `shellChoices` are the catalog shells the shells probe
+ * answered Installed for, null while they are read, and the terminal shell is picked among them;
+ * `shells` is the shells section's own live state, and [SpaceSettingsDialogAsks.onShellInstall]
+ * hands a catalog shell to the same port's `install`. `restorePending` is what an image
+ * replacement still has to re-add, drawn once above both sections.
+ *
+ * ```
+ * SpaceSettingsDialog(
+ *   reading = SpaceSettingsDialogReading(space = space, environments = state.environments),
+ *   asks = SpaceSettingsDialogAsks(onSave = { viewModel.configure(space.id, it) }, onDismiss = { editing = null }),
+ * )
+ * ```
+ */
 @Composable
-fun SpaceSettingsDialog(
-  space: SpaceConfig,
-  environments: List<PythonEnvironment>? = null,
-  kernelChoices: List<KernelSpec>? = null,
-  onSave: (SpaceSettings) -> Unit,
-  onDismiss: () -> Unit,
-  onRegister: (String) -> Unit = {},
-  refusal: String? = null,
-  harnesses: CatalogInstallsState? = null,
-  onHarnessInstall: (CatalogEntry) -> Unit = {},
-  shellChoices: List<TerminalShell>? = null,
-  shells: CatalogInstallsState? = null,
-  onShellInstall: (CatalogEntry) -> Unit = {},
-  /** What this Space's last update still has to re-add, above both install sections (`PendingRestoreLine`). */
-  restorePending: PendingRestoreState = PendingRestoreState(),
-) {
+fun SpaceSettingsDialog(reading: SpaceSettingsDialogReading, asks: SpaceSettingsDialogAsks) {
+  val space = reading.space
+  val environments = reading.environments
+  val kernelChoices = reading.kernelChoices
+  val onSave = asks.onSave
+  val onDismiss = asks.onDismiss
+  val onRegister = asks.onRegister
+  val refusal = reading.refusal
+  val harnesses = reading.harnesses
+  val onHarnessInstall = asks.onHarnessInstall
+  val shellChoices = reading.shellChoices
+  val shells = reading.shells
+  val onShellInstall = asks.onShellInstall
+  val restorePending = reading.restorePending
   var idleText by remember(space) { mutableStateOf(space.settings.idleShutdownMinutes.toString()) }
   var capText by remember(space) { mutableStateOf(space.settings.threadCap?.toString().orEmpty()) }
   var variableRows by remember(space) { mutableStateOf(variableRowsOf(space.settings.environmentVariables)) }

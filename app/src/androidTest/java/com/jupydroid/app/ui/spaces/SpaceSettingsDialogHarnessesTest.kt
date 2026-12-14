@@ -23,6 +23,7 @@ import com.jupydroid.app.domain.model.CatalogEntry
 import com.jupydroid.app.domain.model.CatalogPresence
 import com.jupydroid.app.domain.model.CatalogVersion
 import com.jupydroid.app.domain.model.SpaceConfig
+import com.jupydroid.app.domain.model.TERMINAL_SHELL_CATALOG
 import com.jupydroid.app.domain.model.defaultSpaceConfig
 import com.jupydroid.app.domain.port.SpaceShellEvent
 import com.jupydroid.app.ui.setThemedContent
@@ -274,11 +275,12 @@ class SpaceSettingsDialogHarnessesTest {
   private fun show(state: CatalogInstallsState) {
     compose.setThemedContent {
       SpaceSettingsDialog(
-        space = thesis,
-        harnesses = state,
-        onHarnessInstall = { installs += it },
-        onSave = {},
-        onDismiss = {},
+        reading = SpaceSettingsDialogReading(space = thesis, harnesses = state),
+        asks = SpaceSettingsDialogAsks(
+          onSave = {},
+          onDismiss = {},
+          onHarnessInstall = { installs += it },
+        ),
       )
     }
   }
@@ -291,18 +293,26 @@ class SpaceSettingsDialogHarnessesTest {
     val sizes = FakeSpaceSizes(mapOf(BASE_SPACE.id to 0L, thesis.id to 0L))
     val spacesModel = SpacesViewModel(repository, servers, environments, kernelSpecs, sizes)
     val harnessesModel = CatalogInstallsViewModel(shell, scripts, CHAT_HARNESS_CATALOG)
+    val setup = SpacesHomeScreenSetup(
+      spaceRepository = repository,
+      spaceServers = servers,
+      spaceEnvironments = environments,
+      stoppedKernelSpecs = kernelSpecs,
+      spaceSizes = sizes,
+      spaceShell = shell,
+      installScripts = scripts,
+    )
+    val models = SpacesHomeViewModels(
+      viewModel = spacesModel,
+      harnessesViewModel = harnessesModel,
+      shellsViewModel = CatalogInstallsViewModel(shell, scripts, TERMINAL_SHELL_CATALOG),
+      pendingRestoreViewModel = PendingRestoreViewModel(shell),
+    )
     compose.setThemedContent {
       SpacesHomeScreen(
-        repository,
-        servers,
-        environments,
-        kernelSpecs,
-        spaceSizes = sizes,
-        spaceShell = shell,
-        installScripts = scripts,
+        setup = setup,
         onOpen = {},
-        viewModel = spacesModel,
-        harnessesViewModel = harnessesModel,
+        models = models,
       )
     }
     compose.waitUntil(TIMEOUT_MILLIS) { spacesModel.uiState.value.spaces.isNotEmpty() }

@@ -12,7 +12,9 @@ import com.jupydroid.app.data.fake.FakeSpaceServers
 import com.jupydroid.app.data.fake.FakeSpaceShell
 import com.jupydroid.app.data.fake.FakeSpaceSizes
 import com.jupydroid.app.domain.model.BASE_SPACE
+import com.jupydroid.app.domain.model.CHAT_HARNESS_CATALOG
 import com.jupydroid.app.domain.model.SpaceConfig
+import com.jupydroid.app.domain.model.TERMINAL_SHELL_CATALOG
 import com.jupydroid.app.domain.model.defaultSpaceConfig
 import com.jupydroid.app.domain.port.SpaceEnvironments
 import com.jupydroid.app.domain.port.SpaceRepository
@@ -47,24 +49,39 @@ open class SpacesHomeFixture {
       FakeSpaceEnvironments(mapOf(BASE_SPACE.id to emptyList(), thesis.id to emptyList())),
     sizes: SpaceSizes = DEFAULT_SIZES,
   ): SpacesViewModel {
-    val model = SpacesViewModel(repository, servers, environments, FakeKernelSpecs(), sizes)
-    compose.setContent {
-      JupydroidTheme {
-        SpacesHomeScreen(
-          repository,
-          servers,
-          environments,
-          FakeKernelSpecs(),
-          spaceSizes = sizes,
-          spaceShell = FakeSpaceShell(),
-          installScripts = FakeInstallScripts(),
-          onOpen = onOpen,
-          viewModel = model,
-        )
-      }
-    }
+    val kernelSpecs = FakeKernelSpecs()
+    val shell = FakeSpaceShell()
+    val scripts = FakeInstallScripts()
+    val model = SpacesViewModel(repository, servers, environments, kernelSpecs, sizes)
+    val setup = SpacesHomeScreenSetup(
+      spaceRepository = repository,
+      spaceServers = servers,
+      spaceEnvironments = environments,
+      stoppedKernelSpecs = kernelSpecs,
+      spaceSizes = sizes,
+      spaceShell = shell,
+      installScripts = scripts,
+    )
+    val models = homeModels(model, shell, scripts)
+    setHomeContent(setup, models, onOpen)
     compose.waitUntil(TIMEOUT_MILLIS) { model.uiState.value.spaces.isNotEmpty() }
     return model
+  }
+
+  private fun homeModels(viewModel: SpacesViewModel, shell: FakeSpaceShell, scripts: FakeInstallScripts) =
+    SpacesHomeViewModels(
+      viewModel = viewModel,
+      harnessesViewModel = CatalogInstallsViewModel(shell, scripts, CHAT_HARNESS_CATALOG),
+      shellsViewModel = CatalogInstallsViewModel(shell, scripts, TERMINAL_SHELL_CATALOG),
+      pendingRestoreViewModel = PendingRestoreViewModel(shell),
+    )
+
+  private fun setHomeContent(setup: SpacesHomeScreenSetup, models: SpacesHomeViewModels, onOpen: (String) -> Unit) {
+    compose.setContent {
+      JupydroidTheme {
+        SpacesHomeScreen(setup = setup, onOpen = onOpen, models = models)
+      }
+    }
   }
 
   /** The panel's state in one link, so a test reads a property instead of a chain of three. */

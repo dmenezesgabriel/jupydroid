@@ -126,12 +126,16 @@ class SpaceSettingsDialogEnvironmentsTest {
   ) {
     compose.setThemedContent {
       SpaceSettingsDialog(
-        thesis,
-        environments,
-        onSave = {},
-        onDismiss = {},
-        onRegister = onRegister,
-        refusal = refusal,
+        reading = SpaceSettingsDialogReading(
+          space = thesis,
+          environments = environments,
+          refusal = refusal,
+        ),
+        asks = SpaceSettingsDialogAsks(
+          onSave = {},
+          onDismiss = {},
+          onRegister = onRegister,
+        ),
       )
     }
   }
