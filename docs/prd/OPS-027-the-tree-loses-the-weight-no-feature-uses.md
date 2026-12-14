@@ -283,7 +283,7 @@ is written; a file split is a move, proven by the suite that already covers it.
     handed the other six - the shell's replace row its `SearchReplaceAsks`, and the selection bar's
     five its `SelectionAsks`. No reading holder is needed where the remaining values already fit:
     two values plus one asks value is three, four plus one is five. 73 → 69.
-  - [ ] T9b — the notebook's top bars: `EditorTopBar` (22), `EditorTopBars` (9), and `DocumentTopBar`
+  - [x] T9b — the notebook's top bars: `EditorTopBar` (22), `EditorTopBars` (9), and `DocumentTopBar`
     (10) **deleted rather than held**: its own doc says it exists only to keep the branch above it
     readable, and that branch can carry what it built. One `DocumentBarReading` for the values and
     one `DocumentBarActs` for the twelve acts, built where `EditorTopBars` already holds the
