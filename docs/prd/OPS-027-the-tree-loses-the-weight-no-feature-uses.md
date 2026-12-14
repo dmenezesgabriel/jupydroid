@@ -351,7 +351,7 @@ is written; a file split is a move, proven by the suite that already covers it.
     compare equal across the bar's recompositions.
   - [x] T10d — the main-area tabs: `MainAreaTab` (20), `MainAreaTabStrip` (16),
     `TabbedDocumentPane` (15). 51 → 48.
-  - [ ] T10e — settings and the kernel picker: `SettingsStepperRow` (9), `SettingsScreen` (7),
+  - [x] T10e — settings and the kernel picker: `SettingsStepperRow` (9), `SettingsScreen` (7),
     `KernelPickerDialog` (6). 48 → 45.
   - [ ] T10f — spaces: `SpaceSettingsDialog` (13), `SpacesHomeScreen` (14). 45 → 43.
   - [ ] T10g — the console and its links: `WorkspaceLinksFollowed` (7), `ConsoleInputRow` (10),

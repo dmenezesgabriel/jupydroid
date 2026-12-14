@@ -29,6 +29,7 @@ import com.jupydroid.app.ui.settings.DiagnosticsViewModel
 import com.jupydroid.app.ui.settings.LicencesScreen
 import com.jupydroid.app.ui.settings.LicencesViewModel
 import com.jupydroid.app.ui.settings.SettingsScreen
+import com.jupydroid.app.ui.settings.SettingsScreenSetup
 import com.jupydroid.app.ui.shell.WindowKeyRowHosted
 import com.jupydroid.app.ui.shell.anyOpenDocumentDirty
 import com.jupydroid.app.ui.shell.saveAllOpenDocuments
@@ -182,10 +183,12 @@ private fun SettingsDestination(shell: WorkspaceShell, strip: DocumentStrip) {
     // No onBack, no width fact: leaving a document is the strip's own act now - the ✕ at
     // two panes, the destination-named arrow below - so a screen states only its content.
     SettingsScreen(
-      editorSettingsRepository = container.editorSettings,
-      themeSettingsRepository = container.themeSettings,
-      appIconRepository = container.appIcon,
-      applicationScope = container.applicationScope,
+      setup = SettingsScreenSetup(
+        editorSettingsRepository = container.editorSettings,
+        themeSettingsRepository = container.themeSettings,
+        appIconRepository = container.appIcon,
+        applicationScope = container.applicationScope,
+      ),
       onOpenLicences = { backStack.openLicences() },
       diagnostics = viewModel { DiagnosticsViewModel(container.errorLog, container.errorLogSharer) },
     )

@@ -28,7 +28,6 @@
     <ID>LongParameterList:JupyterServerLauncher.kt:JupyterServerLauncher</ID>
     <ID>LongParameterList:JupyterServerLauncher.kt:internal fun jupyterServerArgs: List&lt;String&gt;</ID>
     <ID>LongParameterList:JupyterServerLauncher.kt:internal fun jupyterServerProcess: ProcessBuilder</ID>
-    <ID>LongParameterList:KernelPickerDialog.kt:@Composable internal fun KernelPickerDialog</ID>
     <ID>LongParameterList:KernelSockets.kt:SessionSocket</ID>
     <ID>LongParameterList:LauncherViewModel.kt:LauncherViewModel</ID>
     <ID>LongParameterList:Navigation.kt:@OptIn(ExperimentalMaterial3AdaptiveApi::class) @Composable fun MainNavigation</ID>
@@ -42,8 +41,6 @@
     <ID>LongParameterList:NotebookKernelSession.kt:NotebookKernelSession</ID>
     <ID>LongParameterList:NotebookSaveConflict.kt:NotebookSaveConflict</ID>
     <ID>LongParameterList:SaveBeforeCloseGate.kt:@Composable fun SaveBeforeCloseGate: () -&gt; Unit</ID>
-    <ID>LongParameterList:SettingsScreen.kt:@Composable fun SettingsScreen</ID>
-    <ID>LongParameterList:SettingsScreen.kt:@Composable private fun SettingsStepperRow</ID>
     <ID>LongParameterList:ShellSidePane.kt:@Composable fun ShellSidePane</ID>
     <ID>LongParameterList:SpaceKernelSpec.kt:SpaceKernelSpec$suspend fun installEnvironment</ID>
     <ID>LongParameterList:SpaceServer.kt:SpaceServer</ID>
@@ -852,7 +849,6 @@
     <ID>OneDotPerExpression:KernelPicker.kt:specs.specs.sortedBy { it.displayName }.map { it.toOption() }</ID>
     <ID>OneDotPerExpression:KernelPickerDialog.kt:group.options.forEach { option -&gt; item { KernelPickRow(option = option, picked = option.choice == picked, onClick = { picked = option.choice }) } }</ID>
     <ID>OneDotPerExpression:KernelPickerHost.kt:kernel.picker.open()</ID>
-    <ID>OneDotPerExpression:KernelPickerHost.kt:state.kernelPicker?.let { groups -&gt; KernelPickerDialog( groups = groups, notebookTitle = state.title, noKernel = !state.kernelConnected, kernelDisplayName = state.kernelDisplayName, onPick = kernel.picker::pick, onDismiss = kernel.picker::dismiss, ) }</ID>
     <ID>OneDotPerExpression:KernelSessionRegistry.kt:KernelSessionRegistry$tracked.keys.toList()</ID>
     <ID>OneDotPerExpression:KernelSessionRegistry.kt:KernelSessionRegistry$tracked.keys.toSet()</ID>
     <ID>OneDotPerExpression:KernelSessionRegistry.kt:KernelSessionRegistry$tracked.remove(serverSessionId)?.also { _ended.emit(serverSessionId) }</ID>
