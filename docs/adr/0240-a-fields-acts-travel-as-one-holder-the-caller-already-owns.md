@@ -297,3 +297,70 @@ state changes, which is what it exists for.
 - What the rule now says, in one line: an act travels inside a holder when the holder's builder
   already holds it — including one the *screen* rebuilds, which is read through
   `rememberUpdatedState` rather than keyed, and whose nullable presence is a key.
+
+## Amendment — 2026-12-14 (the cell, and a reading whose parent recomposes)
+
+The rule is not a field's and not a bar's either. `EditorCell` took forty-two parameters — twenty-six
+values, fifteen acts and its frame's modifier — and takes three: one `EditorCellReading`, one
+`EditorCellAsks`, and the modifier. The reading nests `CellHeaderState` and `CellOutputsState` whole,
+because those two are what the cell *is*; the seventeen members of its own beside them are what this
+cell was told about the document it belongs to.
+
+**The acts take the cell id as an argument**, so one value serves the whole list. Fourteen of the
+fifteen are `EditorContent`'s own parameters, which compare by reference, so the value is rebuilt at
+every recomposition and still compares equal; the fifteenth is the gutter's long-press, which writes
+the list's own `conditionPrompt`, and the list remembers that one rather than building it on the
+spot. The cell binds its own id where it already binds its language asks — inside the `remember` it
+keeps for `CellFieldAsks` — so no new binding arrives; the ones the list had done move into the
+composable that owns the cell.
+
+**The skip is the compiler's**, printed by a build that sets
+`composeCompiler { reportsDestination = … }` and reverted after the run:
+
+```
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun com.jupydroid.app.ui.editor.EditorCell(
+  stable reading: EditorCellReading
+  stable asks: EditorCellAsks
+  stable modifier: Modifier? = @static <expression>
+)
+```
+
+Both holders are stable because they are annotated `@Immutable`, not because their fields are: the
+reading carries a `Cell`, a `List<CellOutput>` and a `FocusedCellInput`, none of which the compiler
+infers stable. The annotation is the promise, and the two JVM tests state the equality it rests on:
+`EditorCellReadingTest` (7) and `EditorCellAsksTest` (4). Declared `class` instead of `data class`,
+**three of the eleven** fail — `theSameCellTwiceIsOneReading`, `theSameActsTwiceAreOneValue` and
+`theFourAsksNoCallerGaveAreTheSameValueEveryTime` — and the restore turns them green.
+
+**The frames**, read off `scripts/footprint-edits-ab.sh` on `SM-X216B`: the two builds installed
+interleaved cycle by cycle, seven cycles a side, so a battery warming or an `f2fs` tidying cannot be
+read as a difference. Medians, and `dumpsys gfxinfo`'s own reading rather than one computed here —
+`before` is the cell at forty-two parameters, `after` this one:
+
+| State | Side | frames | janky % | p50 ms | p90 ms | p99 ms | CPU ms |
+|---|---|---|---|---|---|---|---|
+| `02-scroll` | before | 435 | 1.87 | 8 | 9 | 20 | 3,220 |
+| `02-scroll` | after | 432 | 2.07 | 8 | 9 | 20 | 3,220 |
+| `03-edit-image` | before | 21 | 23.81 | 10 | 30 | 38 | 220 |
+| `03-edit-image` | after | 22 | 27.27 | 10 | 29 | 40 | 230 |
+| `04-edit-text` | before | 22 | 27.27 | 12 | 32 | 40 | 250 |
+| `04-edit-text` | after | 22 | 27.27 | 11 | 29 | 40 | 250 |
+| `05-run` | before | 34 | 15.62 | 19 | 36 | 57 | 690 |
+| `05-run` | after | 33 | 16.13 | 18 | 34 | 57 | 570 |
+
+Every delta is inside the spread the same side shows cycle to cycle: `03-edit-image`'s share of
+janky frames ran 21.74–28.57 % over the seven cycles on the first side and 13.04–30.43 % on the
+second, and `04-edit-text`'s 13.64–36.36 % against 18.18–31.82 %. The CPU medians are the same to
+10 ms on both edit states. **The reading and the asks cost nothing measurable on the state this
+change could plausibly move**, which is the case ADR-0239 left open — a holder whose parent
+recomposes while the cell is being typed into.
+
+### Consequences
+
+- `app/detekt-baseline-debug.xml` loses `EditorCell`'s `LongParameterList` entry, 65 → 64, and gains
+  none: both holders are `data class`es, which the rule ignores. No entry is re-keyed — the cell
+  reads the members it chains from into locals named as before, so every expression below keeps its
+  exact text and the `OneDotPerExpression` entries keyed on the file are untouched.
+- What the rule now says, in one line: an act travels inside a holder whose first argument is the
+  subject's id when the caller owns a *list* of subjects, and the composable that owns one keeps the
+  `remember` for the single act it has to bind.
