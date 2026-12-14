@@ -290,11 +290,17 @@ is written; a file split is a move, proven by the suite that already covers it.
     `viewModel` that owns them. 69 → 66.
   - [x] T9c — the bottom bar: `EditorBottomBars` (7), whose four values are one `EditorBottomReading`
     and whose two acts stay parameters. 66 → 65.
-  - [ ] T9d — the cell: `EditorCell` (42), one reading of one cell (carrying the `CellHeaderState`
+  - [x] T9d — the cell: `EditorCell` (42), one reading of one cell (carrying the `CellHeaderState`
     and `CellOutputsState` it builds today) plus one `EditorCellAsks`, and the acts it already
     binds per cell stay bound where they are. **This is the measurement ADR-0239 asks for**: a
     holder whose parent recomposes per keystroke, before and after, seven cycles a side on
-    `SM-X216B`. 65 → 64.
+    `SM-X216B`. 65 → 64. The reading nests the two states whole beside the seventeen values of its
+    own, and the asks take the cell id as an argument, so one value serves the whole list and each
+    cell binds its own id where it already binds its language asks. The list remembers the one act
+    it builds on the spot - the gutter's long-press, which writes its own dialog state - so the
+    value compares equal across its recompositions. The seven-cycle pair's medians leave every
+    delta inside the side's own spread, so the holders cost no frame and buy none
+    ([ADR-0240](../adr/0240-a-fields-acts-travel-as-one-holder-the-caller-already-owns.md)).
   - [ ] T9e — the list: `EditorContent` (26), a reading of what the list draws plus the
     `EditorCellAsks` it hands each cell. 64 → 63.
   - [ ] T9f — the screen: `EditorScreen` (38), whose parameters are its dependency set rather than

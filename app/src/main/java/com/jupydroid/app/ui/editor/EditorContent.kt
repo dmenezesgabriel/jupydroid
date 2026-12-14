@@ -182,6 +182,30 @@ internal fun EditorContent(
       state.cells.firstOrNull { it.id == state.selectedCellId }?.kind,
     )
   }
+  // The acts on every cell, in the one value the list hands each of them - see [EditorCellAsks].
+  // Fourteen arrive as this composable's own parameters, and a bound reference compares
+  // structurally, so the value is rebuilt each recomposition and still compares equal. The
+  // long-press is the exception: it writes this list's own dialog state, so it is remembered once
+  // rather than built on the spot, which is what ADR-0240 asks of an act a caller has to make
+  // while composing.
+  val openCondition = remember { { cellId: String, line: Int -> conditionPrompt = cellId to line } }
+  val cellAsks = EditorCellAsks(
+    onRunCell = onRunCell,
+    onStop = onStopCell,
+    onAnswerInput = onAnswerInput,
+    onEditCell = onEditCell,
+    onToggleBreakpoint = onToggleBreakpoint,
+    onGutterLongPress = openCondition,
+    completionsAt = completionsAt,
+    hoverAt = hoverAt,
+    signatureHelpAt = signatureHelpAt,
+    onCellAction = onCellAction,
+    onCellFocusChanged = onCellFocusChanged,
+    onToggleSelected = onToggleSelected,
+    onMarkdownEditRequested = onMarkdownEditRequested,
+    onCaretLanded = onCaretLanded,
+    onCaretTaken = onCaretTaken,
+  )
   // **Beside the notebook, never instead of it** - see [EditorUiState.saveFailure]. A failure to
   // save is a state that goes on being true, so it is a banner over the document rather than
   // the snackbar an export's outcome gets, and there is nothing to remember having shown.
@@ -191,68 +215,65 @@ internal fun EditorContent(
   // levels down.
   val cellRow: @Composable (Int, Cell) -> Unit = { at, cell ->
     EditorCell(
-      cell = cell,
-      outputs = state.outputs[cell.id].orEmpty(),
-      inputRequest = state.inputRequests[cell.id],
-      executionCount = state.executionCounts[cell.id],
-      sourceRevision = state.sourceRevisions[cell.id] ?: 0,
-      execution = state.executionOf(cell.id),
-      canPaste = state.clipboard.isNotEmpty(),
-      selected = state.selectedCellId == cell.id,
-      // Null unless a run is being marked, which is what keeps the tick and the `⋮` from
-      // ever being on screen together. The position is 1-based and is the screen reader's,
-      // not the eye's - see [CellMark].
-      mark = CellMark(cell.id in marked, position = at + 1).takeIf { state.selecting },
-      markedCount = marked.size,
-      // The reference's rule, read literally: the tint is on the cell node and the active
-      // cell only joins it once the run holds more than one - `jp-mod-multiSelected` is
-      // added at `count > 1` (`packages/notebook/src/widget.ts:2763-2765`).
-      tinted = marked.size > 1 && cell.id in marked,
-      mode = state.mode,
-      onRun = { onRunCell(cell) },
-      onStop = onStopCell,
-      onAnswerInput = { answer -> onAnswerInput(cell.id, answer) },
-      onSourceEdited = { source -> onEditCell(cell.id, source) },
-      completionsAt = completionsAt,
-      hoverAt = hoverAt,
-      signatureHelpAt = signatureHelpAt,
-      // The asks can only answer while a session stands - `cellActionItems`'s own rule
-      // about promising nothing that cannot come back.
-      inspectionOffered = state.kernelConnected,
-      onCellAction = { action, editor -> onCellAction(cell.id, action, editor) },
-      onFocusChanged = { focused -> onCellFocusChanged(cell.id, focused) },
-      onToggleSelected = { onToggleSelected(cell.id) },
-      // Rendered unless somebody opened this one - see [MarkdownEditing]. Read from the state
-      // rather than remembered in the cell, because a run has to be able to close the editor.
-      markdownRendered = state.isMarkdownRendered(cell.id),
-      // Only the cell a tap asked for - a command that unrenders leaves the caret alone.
-      markdownTakesCaret = state.markdownTakingCaret == cell.id,
-      onMarkdownEditRequested = { onMarkdownEditRequested(cell.id) },
-      // Only ever non-zero on a collapsed heading, which is the reference's own condition for
-      // drawing the row at all (`packages/cells/src/widget.ts:2424-2427`).
-      hiddenBelow = state.hiddenSectionSize(cell.id),
-      // One object for the whole notebook and all three cell types, which is what the command
-      // is: `toggleAllLineNumbers` writes code, markdown and raw together.
-      settings = settings,
-      breakpoints = state.breakpointsByCellId[cell.id].orEmpty(),
-      // The language server's own marks - see [EditorUiState.diagnosticsByCellId].
-      diagnostics = state.diagnosticsByCellId[cell.id].orEmpty(),
-      onGutterTap = { line -> onToggleBreakpoint(cell.id, line) },
-      onGutterLongPress = { line -> conditionPrompt = cell.id to line },
-      stoppedLine = state.stoppedLineOf(cell.id),
-      headingPrefix = headingPrefixes[cell.id].orEmpty(),
-      // Per cell rather than sliced once for the list, unlike the numbers above: a cell's
-      // matches depend only on that cell - see [searchHighlightOf].
-      search = state.searchHighlightOf(cell.id),
-      outputSearch = state.outputSearchHighlightsOf(cell.id),
-      cellInput = cellInput,
-      // A pending jump names exactly one cell, so the state's landing is filtered to it
-      // before it is handed down - every other cell's field sees null and does nothing.
-      caretLanding = state.caretLanding?.takeIf { it.cellId == cell.id },
-      onCaretLanded = onCaretLanded,
-      // The chord's caret ask names exactly one cell, filtered the way `caretLanding` is.
-      takesCaret = state.cellTakingCaret == cell.id,
-      onCaretTaken = onCaretTaken,
+      // What this cell draws by, as one reading - see [EditorCellReading]. The header's and the
+      // output area's own holders are built here rather than in the cell, because they are what
+      // the cell is and the list is what reads the document they come from.
+      reading = EditorCellReading(
+        header = CellHeaderState(
+          cell = cell,
+          executionCount = state.executionCounts[cell.id],
+          execution = state.executionOf(cell.id),
+          canPaste = state.clipboard.isNotEmpty(),
+          // Null unless a run is being marked, which is what keeps the tick and the `⋮` from
+          // ever being on screen together. The position is 1-based and is the screen reader's,
+          // not the eye's - see [CellMark].
+          mark = CellMark(cell.id in marked, position = at + 1).takeIf { state.selecting },
+          // The asks can only answer while a session stands - `cellActionItems`'s own rule
+          // about promising nothing that cannot come back.
+          inspection = state.kernelConnected,
+        ),
+        outputs = CellOutputsState(
+          outputs = state.outputs[cell.id].orEmpty(),
+          hidden = cell.outputsHidden,
+          scrolled = cell.outputsScrolled,
+          search = state.outputSearchHighlightsOf(cell.id),
+          inputRequest = state.inputRequests[cell.id],
+        ),
+        sourceRevision = state.sourceRevisions[cell.id] ?: 0,
+        selected = state.selectedCellId == cell.id,
+        markedCount = marked.size,
+        // The reference's rule, read literally: the tint is on the cell node and the active
+        // cell only joins it once the run holds more than one - `jp-mod-multiSelected` is
+        // added at `count > 1` (`packages/notebook/src/widget.ts:2763-2765`).
+        tinted = marked.size > 1 && cell.id in marked,
+        mode = state.mode,
+        // Rendered unless somebody opened this one - see [MarkdownEditing]. Read from the state
+        // rather than remembered in the cell, because a run has to be able to close the editor.
+        markdownRendered = state.isMarkdownRendered(cell.id),
+        // Only the cell a tap asked for - a command that unrenders leaves the caret alone.
+        markdownTakesCaret = state.markdownTakingCaret == cell.id,
+        // Only ever non-zero on a collapsed heading, which is the reference's own condition for
+        // drawing the row at all (`packages/cells/src/widget.ts:2424-2427`).
+        hiddenBelow = state.hiddenSectionSize(cell.id),
+        // One object for the whole notebook and all three cell types, which is what the command
+        // is: `toggleAllLineNumbers` writes code, markdown and raw together.
+        settings = settings,
+        breakpoints = state.breakpointsByCellId[cell.id].orEmpty(),
+        // The language server's own marks - see [EditorUiState.diagnosticsByCellId].
+        diagnostics = state.diagnosticsByCellId[cell.id].orEmpty(),
+        stoppedLine = state.stoppedLineOf(cell.id),
+        headingPrefix = headingPrefixes[cell.id].orEmpty(),
+        // Per cell rather than sliced once for the list, unlike the numbers above: a cell's
+        // matches depend only on that cell - see [searchHighlightOf].
+        search = state.searchHighlightOf(cell.id),
+        cellInput = cellInput,
+        // A pending jump names exactly one cell, so the state's landing is filtered to it
+        // before it is handed down - every other cell's field sees null and does nothing.
+        caretLanding = state.caretLanding?.takeIf { it.cellId == cell.id },
+        // The chord's caret ask names exactly one cell, filtered the way `caretLanding` is.
+        takesCaret = state.cellTakingCaret == cell.id,
+      ),
+      asks = cellAsks,
       modifier = state.cellFrameModifier(
         cellId = cell.id,
         headFocus = headFocus,
