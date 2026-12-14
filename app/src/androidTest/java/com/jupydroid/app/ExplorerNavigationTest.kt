@@ -3,8 +3,11 @@ package com.jupydroid.app
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jupydroid.app.data.disk.DiskNotebookRepository
 import com.jupydroid.app.data.disk.DiskRecentDocumentsFile
@@ -101,6 +104,38 @@ class ExplorerNavigationTest {
   }
 
   /**
+   * **A breadcrumb tapped in an open notebook moves the browser beside it**, which is the two-pane
+   * half: there the browser's entry is the one the app opened on, and a `NavEntry`'s content is not
+   * rebuilt when the shell's own state changes - so a request carried to it as a *value* arrived as
+   * of that moment, null, and the crumb did nothing at all. `WorkspaceChrome.browseRequest` is read
+   * where the pane composes, as its `sidePanel` and `openDocumentPath` are.
+   */
+  @Test
+  fun aBreadcrumbTappedInTheNotebookMovesTheBrowser() {
+    startAppWithANotebookInAFolder(twoPane = true)
+    waitForText("reports")
+    compose.onNodeWithText("reports").performClick()
+    waitForText("Nested.ipynb")
+    compose.onNodeWithText("Nested.ipynb").performClick()
+    waitForText(NESTED_SOURCE)
+
+    // The outline takes the side area, so the trail's `Workspace` is the only one on screen and
+    // the browser's entry is older than the request about to arrive.
+    val outline = compose.onNodeWithContentDescription("Table of contents")
+    outline.performClick()
+    waitForText("No headings")
+
+    val rootCrumb = compose.onNodeWithText("Workspace")
+    rootCrumb.performClick()
+
+    // Recents is drawn only at the root, which is what tells "the browser moved" from "the browser
+    // came back to the folder the notebook was opened from".
+    waitForText("Recent")
+    val recentHeader = compose.onNodeWithText("Recent")
+    recentHeader.assertIsDisplayed()
+  }
+
+  /**
    * Opening a notebook from a folder puts it in Recents, which it once did not.
    *
    * Recents was `rootDir.listFiles()` (`DiskNotebookRepository:149`), so a notebook in `reports/`
@@ -125,7 +160,7 @@ class ExplorerNavigationTest {
 
   private suspend fun recordedPaths(): Set<String> = recentDocuments.observeRecents().first().map { it.path }.toSet()
 
-  private fun startAppWithANotebookInAFolder() {
+  private fun startAppWithANotebookInAFolder(twoPane: Boolean = false) {
     File(temp.root, "reports").mkdirs()
     val repository = DiskNotebookRepository(temp.root)
     runBlocking {
@@ -138,7 +173,7 @@ class ExplorerNavigationTest {
         ),
       )
     }
-    compose.startAppAt {
+    compose.startAppAt(DpSize(1280.dp, 800.dp).takeIf { twoPane }) {
       MainNavigation(
         appContainer = AppContainer(
           launcherSettings = FakeLauncherSettingsRepository(LauncherSettings(launcherSeen = true)),
@@ -153,9 +188,9 @@ class ExplorerNavigationTest {
         ),
         sharedNotebook = null,
         onImportConsumed = {},
-        // Single pane, or the explorer and the editor would share the window and "reached it"
-        // would be true before anything was tapped.
-        twoPane = false,
+        // Single pane by default, or the explorer and the editor would share the window and
+        // "reached it" would be true before anything was tapped.
+        twoPane = twoPane,
       )
     }
     compose.enterBaseSpace()

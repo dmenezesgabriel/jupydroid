@@ -235,7 +235,7 @@ fun MainNavigation(
     closeTab = closeGate.closeTab,
     leaveWorkspace = closeGate.leaveWorkspace,
     openDocumentPath = openDocumentPath,
-    browseRequest = browseRequest,
+    browseRequest = { browseRequest },
     onBrowseRequestHandled = { browseRequest = null },
     revealRequest = revealRequest,
     onRevealMatch = { match -> revealRequest = match },
