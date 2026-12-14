@@ -212,11 +212,13 @@ class FileEditorCloseGateTest {
   @Composable
   private fun DraftFilePane(repository: WorkspaceRepository) {
     FileEditorScreen(
-      path = "notes.py",
-      workspaceRepository = repository,
-      applicationScope = scope,
-      editorSettingsRepository = FakeEditorSettingsRepository(EditorSettings(autosaveEnabled = false)),
-      onBack = { backStack.removeLastOrNull() },
+      setup = FileEditorScreenSetup(
+        path = "notes.py",
+        workspaceRepository = repository,
+        applicationScope = scope,
+        editorSettingsRepository = FakeEditorSettingsRepository(EditorSettings(autosaveEnabled = false)),
+      ),
+      asks = FileEditorScreenAsks(onBack = { backStack.removeLastOrNull() }),
       viewModel = editor,
     )
   }

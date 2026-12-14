@@ -17,13 +17,11 @@
     <ID>LongParameterList:ConsoleScreen.kt:@Composable fun ConsoleScreen</ID>
     <ID>LongParameterList:ConsoleScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable private fun ConsoleScaffold</ID>
     <ID>LongParameterList:DebuggerControlBar.kt:@Composable internal fun DebuggerControlBar</ID>
-    <ID>LongParameterList:DocumentOpeners.kt:@Composable internal fun ImportedNotebookEffect</ID>
     <ID>LongParameterList:EditorViewModel.kt:EditorViewModel</ID>
     <ID>LongParameterList:EnteredSpacePorts.kt:EnteredSpacePorts</ID>
     <ID>LongParameterList:EnvironmentsSidePanel.kt:@Composable fun EnvironmentsSidePanel</ID>
     <ID>LongParameterList:ExplorerScreen.kt:@Composable fun ExplorerScreen</ID>
     <ID>LongParameterList:EntryRow.kt:@Composable internal fun EntryRow</ID>
-    <ID>LongParameterList:FileEditorScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun FileEditorScreen</ID>
     <ID>LongParameterList:FileEditorViewModel.kt:FileEditorViewModel</ID>
     <ID>LongParameterList:FileSaveConflict.kt:FileSaveConflict</ID>
     <ID>LongParameterList:GridSelection.kt:GridSelection$fun textIn: String</ID>

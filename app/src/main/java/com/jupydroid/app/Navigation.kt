@@ -189,7 +189,9 @@ fun MainNavigation(
     !twoPane && onePanePanel != ShownPanel.Shell(SidePanel.FILES) && backStack.lastOrNull() is Explorer
 
   // The VIEW intent - opened in the Space entered, or in base from the home; see the effect's own KDoc.
-  ImportedNotebookEffect(sharedNotebook, appContainer, backStack, openDocument, onImportConsumed, importReports)
+  ImportedNotebookEffect(
+    NotebookLanding(sharedNotebook, appContainer, backStack, openDocument, onImportConsumed, importReports),
+  )
 
   // `maybeCreate` and the fill's provenance - extracted with the rest of the launcher lifecycle,
   // for the same reason `openLaunched` below is: a lambda's branches count toward this function's

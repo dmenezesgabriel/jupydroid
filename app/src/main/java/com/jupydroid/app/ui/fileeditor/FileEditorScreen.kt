@@ -25,17 +25,10 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.jupydroid.app.OpenDocuments
-import com.jupydroid.app.data.fake.FakeWorkspaceFiles
-import com.jupydroid.app.data.fake.FakeWorkspaceWatcher
 import com.jupydroid.app.domain.model.EditorSettings
 import com.jupydroid.app.domain.model.IndentUnit
 import com.jupydroid.app.domain.model.MatchedLine
 import com.jupydroid.app.domain.model.rangeIn
-import com.jupydroid.app.domain.port.EditorSettingsRepository
-import com.jupydroid.app.domain.port.WorkspaceFiles
-import com.jupydroid.app.domain.port.WorkspaceRepository
-import com.jupydroid.app.domain.port.WorkspaceWatcher
 import com.jupydroid.app.theme.Spacing
 import com.jupydroid.app.theme.editorPalette
 import com.jupydroid.app.ui.Breadcrumb
@@ -50,7 +43,6 @@ import com.jupydroid.app.ui.editor.FocusedCellInput
 import com.jupydroid.app.ui.editor.PythonTypingRules
 import com.jupydroid.app.ui.editor.SymbolRowWhileTyping
 import com.jupydroid.app.ui.editor.adoptRewrittenSource
-import kotlinx.coroutines.CoroutineScope
 
 /**
  * A file that is not a notebook, in one editor.
@@ -77,75 +69,30 @@ import kotlinx.coroutines.CoroutineScope
  * server required, so `GAP-029` is not what blocks it.
  *
  * ```
- * FileEditorScreen("reports/data.csv", workspaceRepository, applicationScope, onBack = { … })
+ * FileEditorScreen(setup = FileEditorScreenSetup(path = "reports/data.csv", …), asks = …)
  * ```
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FileEditorScreen(
-  path: String,
-  workspaceRepository: WorkspaceRepository,
-  applicationScope: CoroutineScope,
-  /** Hears the file written by anything else. Defaulted for a test that drives this screen alone. */
-  workspaceWatcher: WorkspaceWatcher = FakeWorkspaceWatcher(),
-  /** Announces a rename or delete made in the browser beside this file. Defaulted as [workspaceWatcher] is. */
-  workspaceFiles: WorkspaceFiles = FakeWorkspaceFiles(),
-  /**
-   * `fileeditor:toggle-autoclosing-brackets-universal` - the same setting the notebook's cells
-   * read, and the toggle for it lives on the notebook's View menu since this screen has no top
-   * bar of its own to put a second one on.
-   */
-  editorSettingsRepository: EditorSettingsRepository,
-  /**
-   * `fileeditor:close`'s effect - pops this entry. The gate below asks first when dirty; who
-   * draws the affordance is the tab strip's own business (✕, or the arrow below two panes).
-   */
-  onBack: () -> Unit,
-  /**
-   * A breadcrumb segment was tapped: browse that folder (`""` is the workspace root).
-   *
-   * The same door the notebook has (`EditorScreen.onGoToFolder`), wired to the same lambda in
-   * `Navigation.kt` rather than a second copy of it - the browser is a different `NavEntry`, so
-   * which half of the shell has to move differs by layout and neither document should know that.
-   */
-  onGoToFolder: (String) -> Unit = {},
-  /**
-   * A search result this screen was opened from, to be landed on - `IEditorOptions.selection`,
-   * which `searchView.open` builds from the match's own range (`searchView.ts:2240-2256`).
-   *
-   * Null for every other way of opening a file, which is every way but a search result.
-   */
-  reveal: MatchedLine? = null,
-  /** Consumed once, the way `browseRequest` is - see the `LaunchedEffect` below. */
-  onRevealHandled: () -> Unit = {},
-  /**
-   * This file moved - `EditorScreen.onNotebookMoved`'s counterpart, since the key keeps the path
-   * it was opened with and a rename moves the file underneath it. Reported up rather than into
-   * the key, so the tab strip and the browser's open-row marking can read where it lives now.
-   */
-  onFileMoved: (String) -> Unit = {},
-  /**
-   * Where this document says it is open, so a workspace replace edits the model rather than the
-   * file. Defaulted so a test driving this screen alone need not supply one.
-   */
-  openDocuments: OpenDocuments = remember { OpenDocuments() },
-  /** Which of [path]'s opens this screen's tab is - see `DocumentOpening`. */
-  opening: Int = 0,
+  /** What this entry is built from - the file, its ports and the search result it lands on. */
+  setup: FileEditorScreenSetup,
+  /** Where this entry reports to, and the one way out every caller wires - see [FileEditorScreenAsks]. */
+  asks: FileEditorScreenAsks,
   modifier: Modifier = Modifier,
-  viewModel: FileEditorViewModel =
-    viewModel {
-      FileEditorViewModel(
-        path,
-        workspaceRepository,
-        applicationScope,
-        openDocuments,
-        editorSettingsRepository,
-        opening,
-        workspaceWatcher,
-        workspaceFiles,
-      )
-    },
+  /** Built from [setup]; a test that drives the view model itself passes its own. */
+  viewModel: FileEditorViewModel = viewModel { setup.fileEditorViewModel() },
 ) {
+  // Named once, so every expression below keeps the text it had when these were parameters - which
+  // is also what keeps the file's IgnoredReturnValue and OneDotPerExpression baseline entries keyed
+  // on exactly that text.
+  val path = setup.path
+  val editorSettingsRepository = setup.editorSettingsRepository
+  val reveal = setup.reveal
+  val onBack = asks.onBack
+  val onGoToFolder = asks.onGoToFolder
+  val onRevealHandled = asks.onRevealHandled
+  val onFileMoved = asks.onFileMoved
   val state by viewModel.uiState.collectAsStateWithLifecycle()
   val editorSettings by editorSettingsRepository.observeSettings()
     .collectAsStateWithLifecycle(EditorSettings())

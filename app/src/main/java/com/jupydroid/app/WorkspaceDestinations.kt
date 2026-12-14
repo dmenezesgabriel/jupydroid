@@ -21,6 +21,8 @@ import com.jupydroid.app.ui.editor.EditorScreen
 import com.jupydroid.app.ui.editor.EditorScreenAsks
 import com.jupydroid.app.ui.editor.EditorScreenSetup
 import com.jupydroid.app.ui.fileeditor.FileEditorScreen
+import com.jupydroid.app.ui.fileeditor.FileEditorScreenAsks
+import com.jupydroid.app.ui.fileeditor.FileEditorScreenSetup
 import com.jupydroid.app.ui.launcher.LauncherScreen
 import com.jupydroid.app.ui.launcher.LauncherViewModel
 import com.jupydroid.app.ui.settings.DiagnosticsViewModel
@@ -211,22 +213,26 @@ private fun FileEditorDestination(
   val goToFolder = chrome.goToFolder
   strip.tabbedPane {
     FileEditorScreen(
-      path = file.path,
-      workspaceRepository = ports.workspaceRepository,
-      workspaceWatcher = ports.workspaceWatcher,
-      workspaceFiles = ports.workspaceFiles,
-      applicationScope = container.applicationScope,
-      editorSettingsRepository = container.editorSettings,
-      // Its own entry, never the last: a file deleted from its tab is closed by the strip
-      // first, and the screen's own close on hearing it go must then find nothing to remove
-      // rather than the tab beneath (`DeletedTabTest`).
-      onBack = { backStack.remove(file) },
-      onGoToFolder = goToFolder,
-      onFileMoved = { moved -> strip.openDocumentPaths[file] = moved },
-      reveal = chrome.revealRequest,
-      onRevealHandled = chrome.onRevealHandled,
-      openDocuments = openDocuments,
-      opening = file.opening,
+      setup = FileEditorScreenSetup(
+        path = file.path,
+        workspaceRepository = ports.workspaceRepository,
+        workspaceWatcher = ports.workspaceWatcher,
+        workspaceFiles = ports.workspaceFiles,
+        applicationScope = container.applicationScope,
+        editorSettingsRepository = container.editorSettings,
+        openDocuments = openDocuments,
+        opening = file.opening,
+        reveal = chrome.revealRequest,
+      ),
+      asks = FileEditorScreenAsks(
+        // Its own entry, never the last: a file deleted from its tab is closed by the strip
+        // first, and the screen's own close on hearing it go must then find nothing to remove
+        // rather than the tab beneath (`DeletedTabTest`).
+        onBack = { backStack.remove(file) },
+        onGoToFolder = goToFolder,
+        onFileMoved = { moved -> strip.openDocumentPaths[file] = moved },
+        onRevealHandled = chrome.onRevealHandled,
+      ),
     )
   }
 }
