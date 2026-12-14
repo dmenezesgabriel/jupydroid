@@ -37,7 +37,7 @@ class CellTouchTargetTest {
   @Test
   fun theRunAndMenuButtonsAreBigEnoughToHit() {
     compose.setContent {
-      CellHeader(CODE_CELL, executionCount = null, execution = null, canPaste = false, mark = null, {}, {}, {}, {})
+      CellHeader(CellHeaderState(CODE_CELL), {}, {}, {}, {})
     }
 
     compose.onNodeWithContentDescription("Run cell").assertIsAtLeastMinimumTouchTarget(compose.density)
@@ -49,12 +49,16 @@ class CellTouchTargetTest {
   fun theStopButtonIsBigEnoughToHit() {
     compose.setContent {
       CellHeader(
-        CODE_CELL, executionCount = null,
-        execution = CellExecution(
-          ExecutionStatus.RUNNING,
+        CellHeaderState(
+          CODE_CELL,
+          execution = CellExecution(
+            ExecutionStatus.RUNNING,
+          ),
         ),
-        canPaste = false, mark = null, {
-        }, {}, {}, {},
+        {},
+        {},
+        {},
+        {},
       )
     }
 
@@ -68,7 +72,7 @@ class CellTouchTargetTest {
   @Test
   fun theSelectionTickIsBigEnoughToHit() {
     compose.setContent {
-      CellHeader(CODE_CELL, executionCount = null, execution = null, canPaste = false, mark = MARK, {}, {}, {}, {})
+      CellHeader(CellHeaderState(CODE_CELL, mark = MARK), {}, {}, {}, {})
     }
 
     compose.onNodeWithContentDescription("Select cell 1").assertIsAtLeastMinimumTouchTarget(compose.density)
@@ -78,7 +82,7 @@ class CellTouchTargetTest {
   @Test
   fun aMarkdownCellsControlsAreBigEnoughToHit() {
     compose.setContent {
-      CellHeader(MARKDOWN_CELL, executionCount = null, execution = null, canPaste = false, mark = null, {}, {}, {}, {})
+      CellHeader(CellHeaderState(MARKDOWN_CELL), {}, {}, {}, {})
     }
 
     compose.onNodeWithContentDescription("Run cell").assertIsAtLeastMinimumTouchTarget(compose.density)

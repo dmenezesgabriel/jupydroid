@@ -37,8 +37,6 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.jupydroid.app.domain.model.CellOutput
-import com.jupydroid.app.domain.model.KernelInputRequest
 import com.jupydroid.app.richtext.plainTextLinks
 import com.jupydroid.app.theme.LocalAnsiPalette
 import com.jupydroid.app.theme.Spacing
@@ -46,24 +44,15 @@ import com.jupydroid.app.theme.Spacing
 /**
  * What a cell's outputs draw as - split out of [EditorScreen] on the file-length gate
  * (`AGENTS.md` rule 6). [RenderedOutput] decides *what* an output becomes; this is only how that
- * gets drawn, which is why the split sits at exactly that seam.
+ * gets drawn, which is why the split sits at exactly that seam. What it draws from is one
+ * [CellOutputsState] rather than five arguments ([CellOutputsState]'s own doc has the rule).
  */
 @Composable
-internal fun CellOutputs(
-  outputs: List<CellOutput>,
-  hidden: Boolean,
-  /** `notebook:toggle-output-scrolling` - see [scrolledOutputsHeight]. */
-  scrolled: Boolean,
-  /** One entry per rendered output, or empty - see [outputSearchHighlightsOf]. */
-  search: List<CellSearchHighlight>,
-  onExpand: () -> Unit,
-  /** What the run is blocked on, drawn after the outputs as a field - see [InputPromptField]. */
-  inputRequest: KernelInputRequest?,
-  onAnswerInput: (String) -> Unit,
-) {
-  RenderedOutputs(outputs, hidden, scrolled, search, onExpand)
+internal fun CellOutputs(state: CellOutputsState, onExpand: () -> Unit, onAnswerInput: (String) -> Unit) {
+  RenderedOutputs(state, onExpand)
   // Outside the fold and past the early return: `input("Name?")` has printed nothing yet, and a
   // collapsed output area must not hide a cell that is waiting on the user.
+  val inputRequest = state.inputRequest
   inputRequest?.let { request ->
     Spacer(modifier = Modifier.height(Spacing.xs))
     InputPromptField(request, onSubmit = onAnswerInput, modifier = Modifier.fillMaxWidth())
@@ -71,13 +60,9 @@ internal fun CellOutputs(
 }
 
 @Composable
-private fun RenderedOutputs(
-  outputs: List<CellOutput>,
-  hidden: Boolean,
-  scrolled: Boolean,
-  search: List<CellSearchHighlight>,
-  onExpand: () -> Unit,
-) {
+private fun RenderedOutputs(state: CellOutputsState, onExpand: () -> Unit) {
+  val search = state.search
+  val outputs = state.outputs
   val renderedByOutput = outputs.map { it.render() }
   val rendered = renderedByOutput.filterNotNull()
   // Nothing to fold when there is nothing to show, so an empty cell looks the same either way.
@@ -97,7 +82,7 @@ private fun RenderedOutputs(
   val currentHitUndrawn = drawnCount != null && isCurrentHitUndrawn(search, drawn.size)
   LaunchedEffect(currentHitUndrawn) { if (currentHitUndrawn) showAllOutputs = true }
   Spacer(modifier = Modifier.height(Spacing.xs))
-  when (outputsShapeOf(hidden, scrolled)) {
+  when (outputsShapeOf(state.hidden, state.scrolled)) {
     OutputsShape.COLLAPSED -> CollapsedCell(rendered.collapsedPreview(), COLLAPSED_OUTPUTS, onExpand)
     OutputsShape.SCROLLED -> ScrolledOutputs(drawn, search, onShowMore)
     OutputsShape.WHOLE -> OutputColumn(

@@ -312,6 +312,9 @@ fun EditorScreen(
   // One list for every surface that reads it - the panel, the numbers on the notebook's own
   // headings, and the jump - so a heading cannot be numbered one way here and another there.
   val tocHeadings = state.tableOfContentsHeadings(editorSettings.tocIncludeOutput)
+  // One answer to how the outline numbers itself, for the same reason: the table of contents and
+  // the notebook's own menu are two surfaces of one list.
+  val tocNumbering = editorSettings.tocNumbering()
   // The breadcrumb's row is not free on a phone, so it is not permanent either - see
   // [collapsibleRegionFraction]. Derived from the list the cells are drawn from rather than from a
   // `nestedScroll` connection, so there is one answer to "where is the document" and not two.
@@ -345,13 +348,8 @@ fun EditorScreen(
       onToggleSelected = viewModel.selection::extendTo,
       onMarkdownEditRequested = viewModel::markdownEditRequested,
       cellInput = cellInput,
-      autoClosingBrackets = editorSettings.autoClosingBrackets,
-      indentUnit = editorSettings.indentUnit,
-      lineNumbersShown = editorSettings.lineNumbersShown,
-      codeFontSizeSp = editorSettings.codeFontSizeSp,
-      wrapEnabled = editorSettings.codeWrapEnabled,
-      completionEnabled = editorSettings.completionEnabled,
-      tocNumbering = editorSettings.tocNumbering(),
+      settings = editorSettings,
+      tocNumbering = tocNumbering,
       tocHeadings = tocHeadings,
       listState = listState,
       headFocus = headFrame,
@@ -368,13 +366,18 @@ fun EditorScreen(
       EditorTopBars(
         state = state,
         viewModel = viewModel,
-        tocHeadings = tocHeadings,
-        tocNumbering = editorSettings.tocNumbering(),
-        onShowTableOfContents = onShowTableOfContents,
-        onShowDebugger = onShowDebugger,
-        onHeadingSelected = jumpToHeading,
-        collapsibleRegion = collapsibleRegion,
-        onGoToFolder = onGoToFolder,
+        // What the shell offers this notebook's chrome, and where the document sits: the outline
+        // the bar lists, the two side panels its commands activate, the heading jump and the folder
+        // browse. `collapsibleRegion` comes along because it is read off this screen's list.
+        surroundings = DocumentBarSurroundings(
+          tableOfContentsHeadings = tocHeadings,
+          tocNumbering = tocNumbering,
+          collapsibleRegion = collapsibleRegion,
+          onShowTableOfContents = onShowTableOfContents,
+          onShowDebugger = onShowDebugger,
+          onHeadingSelected = jumpToHeading,
+          onGoToFolder = onGoToFolder,
+        ),
       )
       // Under whichever bar is up rather than over the notebook: it says the *document* is busy,
       // and covering the document to say so would be the wrong trade. See [ExportStatus].
@@ -383,15 +386,12 @@ fun EditorScreen(
   }
   val bottomBar: @Composable () -> Unit = {
     EditorBottomBars(
-      state = state,
+      reading = EditorBottomReading(state = state, settings = editorSettings, input = cellInput, twoPane = twoPane),
       viewModel = viewModel,
-      editorSettings = editorSettings,
-      cellInput = cellInput,
       // `notebook:close-and-shutdown` awaits the kernel's end and then *closes* - so what it gets is
       // the gated close, and a dirty notebook is asked the same question here that the dismiss asks,
       // after the shutdown has already run (`index.ts:3189-3213`'s own order).
       onBack = closeOrAsk,
-      twoPane = twoPane,
       onOpenConsole = onOpenConsole,
     )
   }
@@ -438,7 +438,7 @@ fun EditorScreen(
   val clearOutline = { outline.clear() }
   val clearDebugPanel = { debugPanel.clear() }
   LaunchedEffect(outline, state.title, tocHeadings, editorSettings) {
-    outline.publish(DocumentOutline(state.title, tocHeadings, editorSettings.tocNumbering(), jumpTo = jump))
+    outline.publish(DocumentOutline(state.title, tocHeadings, tocNumbering, jumpTo = jump))
   }
   // Its own effect rather than an `onDispose` on the one above, which would clear and republish
   // on every keystroke in a heading. This runs once, when the editor entry goes.

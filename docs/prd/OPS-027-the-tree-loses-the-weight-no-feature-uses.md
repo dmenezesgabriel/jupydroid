@@ -178,11 +178,11 @@ is written; a file split is a move, proven by the suite that already covers it.
   `OkHttpKernelLifecycleTest`, `SpaceRuntimeTest`, `CatalogInstallsViewModelTest`,
   `SpacesViewModelTest`, `RealKernelGatewayTest`, `TerminalPaneViewModelTest`). Commit
   `refactor(test)`.
-- [ ] T6 — the gate measures physical lines: `scripts/check_file_line_length.py` with
+- [x] T6 — the gate measures physical lines: `scripts/check_file_line_length.py` with
   `scripts/check_file_line_length_test.py` red first (a file of 480 non-blank/501 physical lines
   fails; 500 physical passes), the `.sh` deleted, the hook entry and `AGENTS.md`'s tooling row
   updated, ruff and mypy covering the new file. Commit `chore(gate)`.
-- [ ] T7 — the parameter-list rule and its pilot: one cell-composable family restructured per the
+- [x] T7 — the parameter-list rule and its pilot: one cell-composable family restructured per the
   chosen shape, its recomposition cost measured on the tablet before and after (the launch/frame
   tools the repo already has), and the result written as an ADR. Commits `refactor(ui)` then
   `docs(adr)`.
@@ -194,22 +194,126 @@ is written; a file split is a move, proven by the suite that already covers it.
   T8–T13 pays: **a baseline entry is keyed `Rule:File:text`**, so a declaration that changes file
   loses its entry and the entry has to move with it — T2 re-keyed 17 and `grep -c
   LongParameterList` stayed 88. A batch is finished only when the count has gone *down*.
-- [ ] T8 — the cell composables' entries leave the baseline: `CellActions`, `CellHeader`,
-  `CellOutputs`, `CellCustomActions`, `MarkdownCell`, `MarkdownCellBody`, `MarkdownCellField`,
-  `RawCellField`, `CodeCellField`, `CellPopups`, `GutterOverlay`, `lineNumbers`, `GutterMetrics`,
-  `NotebookBar`, `NotebookActionsMenu`. Baseline lines deleted, never added to. Commit
-  `refactor(ui)`.
-- [ ] T9 — the editor and find entries leave: `EditorScreen`, `EditorTopBar`, `EditorTopBars`,
-  `DocumentTopBar`, `EditorBottomBars`, `EditorCell`, `EditorContent`, `FileEditorScreen`,
-  `FindTopBar`, `SearchOptionsMenu`, `SearchReplaceRow`, `SelectionTopBar`, `ImportedNotebookEffect`.
-  Commit `refactor(ui)`.
+- [x] T8 — the cell composables' entries leave the baseline, in **four** batches: thirteen declarations over
+  twelve files and sixty-seven test call sites in thirty instrumented classes is three times what T2–T5 moved,
+  and each family needs its own answer from
+  [ADR-0239](../adr/0239-a-composables-parameter-holder-holds-values-and-its-acts-stay-parameters.md).
+  `CellHeader` and `CellOutputs` are already gone (the pilot), so T8 starts at **86** entries and ends at
+  **73**: 86 → 84 → 81 → 75 → 73. Every batch deletes baseline lines and adds none, and every commit is
+  `refactor(ui)`. The order follows the callers: T9 drains `EditorCell`, `EditorTopBar` and
+  `EditorBottomBars`, so the two batches whose callers those are come last and T9 builds on their new shapes
+  rather than re-doing the same lines.
+  - [x] T8a — the cell-action surfaces: `CellActions`, `CellCustomActions`. One `@Immutable` holder of the
+    five values both surfaces and both item builders already read (`cell`, `canPaste`, `selecting`, `count`,
+    `inspection`), so the menu, the sheet and the accessibility context menu take one reading while each
+    keeps its acts. 86 → 84.
+  - [x] T8b — the gutter trio: `lineNumbers`, `GutterOverlay`, `GutterMetrics`. The three already share
+    every input, and `rememberGutterMetrics` exists so "neither keeps its own copy"; one holder for what the
+    gutter draws, read by all three. 84 → 81.
+  - [x] T8c — the field family and its popups: `MarkdownCell`, `MarkdownCellBody`, `MarkdownCellField`,
+    `RawCellField`, `CodeCellField`, `CellPopups`. The six settings scalars collapse to the `EditorSettings`
+    the caller already holds, and what remains is the split ADR-0239 names; it depends on T8b's holder.
+    81 → 75, in two batches: `CodeCellField` alone carries twenty-nine parameters, ten of them acts, and
+    about twenty test call sites — three times what T8a and T8b each moved.
+    - [x] T8c-i — the markdown field family: `MarkdownCell`, `MarkdownCellBody` and `MarkdownCellField`.
+      What a markdown cell shows (its source, its rendered state, its heading's number), what its editor is
+      told (`CellFieldReading`: the `EditorSettings` it draws with, the find bar's match, whether it is the
+      cell being typed into, whether a command asked it for the caret) and the fold row it shares with a
+      heading are three readings: the cell and its editor take the two holders, and the fold row leaves the
+      cell for the frame that draws it — which is also what takes `MarkdownCellBody` away rather than
+      shortening it. 81 → 78.
+    - [x] T8c-ii — the raw and code fields and the popups: `RawCellField`, `CodeCellField`, `CellPopups`.
+      The settings arrive as the `EditorSettings` the caller holds, the code field's marks and caret asks
+      become one reading, and the ten acts a values-only holder cannot fold are settled against ADR-0239's
+      own refusal by a measurement. 78 → 75, in three batches: `CodeCellField` alone carries twenty-nine
+      parameters, nine of them acts, and twenty-one test call sites, and neither the acts question nor the
+      settings a non-notebook caller means is answered by the same change as the popups'.
+      - [x] T8c-ii-a — the popups: `CellPopups`. Twelve parameters, nine of them the values of the four
+        cards it draws - the field's layout and gutter, the tapped finding, the completion list, the code
+        a card was already answered for, the hover and the signature help - and three acts, which stay
+        parameters. One `@Immutable` reading of what a field shows over its own text. 78 → 77. The one new
+        assertion went to the pair nothing pinned: the finding's card names only the tapped line's findings
+        while the same cell carries a hint on another line
+        (`DiagnosticMarkTapTest.theCardNamesOnlyTheFindingsOnTheLineThatWasTapped`). The code a card was
+        already answered for (`settled`) is **not** isolatable here: a non-focusable `Popup` never receives
+        an outside press or a BACK (the finding `DiagnosticMarks.kt` records at its `focusable = true`), and
+        accepting an offer re-asks nothing on the device - the applied frame of `completion-popup` shows no
+        list. That guard keeps its behaviour and its own task waits for a way to observe it.
+      - [x] T8c-ii-b — the raw field and the acts: `RawCellField` and the `CellFieldAsks` a values-only
+        holder cannot be. Its nine parameters collapse to a reading plus the two acts on it, and the
+        markdown field takes the same pair so the family has one shape; ADR-0239's refusal of a holder of
+        acts is settled by a test that counts whether the field is skipped when its parent recomposes.
+        77 → 76, one ADR. **The count is not writable from outside the field**: an argument that can
+        count differs between the two compositions, which is what stops the skip, and
+        `Modifier.composed` has no `equals`, so a fresh one forces the recomposition and a remembered
+        one is never re-materialized. What decides the skip is the holder's equality, which
+        `CellFieldAsksTest` pins (two of its three assertions fail against a `class`), and the compose
+        compiler prints both fields `restartable skippable` with `stable asks: CellFieldAsks` -
+        [ADR-0240](../adr/0240-a-fields-acts-travel-as-one-holder-the-caller-already-owns.md) records
+        both, and leaves the frame measurement to T8c-ii-c. 77 → 76.
+      - [x] T8c-ii-c — the code field: `CodeCellField`. Twenty-nine parameters - twenty values and nine
+        acts - over four call sites in `main` and nineteen in `androidTest` plus one in a KDoc: the values
+        became one `CodeFieldReading` (the six settings inside the `EditorSettings` the caller already holds,
+        the five code-only readings a markdown or raw field has no answer for), the acts the same
+        `CellFieldAsks` grown to nine - the seven only a code field has, each defaulted to one no-op value -
+        and the field sits at `(state, asks, modifier, fieldModifier, reading)`. 76 → 75, no entry added and
+        none re-keyed, and the compose compiler prints it `restartable skippable` with `stable asks` and
+        `stable reading`. The acts' frame cost is
+        [ADR-0240](../adr/0240-a-fields-acts-travel-as-one-holder-the-caller-already-owns.md)'s amendment:
+        seven cycles a side on `SM-X216B` put every delta inside the spread, so nine acts cost no frame.
+        `EditorCell` is the first caller in `main` whose asks are bound per cell, so it remembers the holder;
+        `FileEditorScreen` remembers its layout act for the same reason; the spaces dialog's empty
+        `InputTransformation` became one named value so its reading compares equal. The three non-notebook
+        callers kept every setting they ignored before - the file editor still honours only `codeWrapEnabled`,
+        since this item ships no capability. The one assertion added pins the seven acts: two holders built
+        from the same nine references are one value, and a holder nobody configured is not that value.
+  - [x] T8d — the notebook chrome: `NotebookBar`, `NotebookActionsMenu`. Both are the act-heavy shapes a
+    values-only holder cannot solve, so the acts join the object that already owns them -
+    `NotebookKernelCommands` for the first, and a commands object built the way `notebookKernelCommands`
+    already is for the second. 75 → 73.
+- [ ] T9 — the editor and find entries leave, in **seven** batches: thirteen declarations over 212
+  parameters and twenty-four instrumented call sites is three times what T8 moved in four, and
+  `EditorCell` alone (42 parameters) is larger than any two of T8's declarations together. Leaves
+  first, so no file's signature is reshaped twice: the find family, then the bars that call it, then
+  the cell, its list and its screen. Every batch deletes baseline lines and adds none, so the count
+  goes down and is never merely re-keyed. Commit `refactor(ui)` for each.
+  - [x] T9a — the find and selection surfaces: `FindTopBar` (14), `SearchReplaceRow` (8),
+    `SearchOptionsMenu` (7), `SelectionTopBar` (8). The bar's eleven acts are one `SearchAsks`, the
+    options menu's five its own `SearchOptionAsks` - a child that reads five of eleven must not be
+    handed the other six - the shell's replace row its `SearchReplaceAsks`, and the selection bar's
+    five its `SelectionAsks`. No reading holder is needed where the remaining values already fit:
+    two values plus one asks value is three, four plus one is five. 73 → 69.
+  - [x] T9b — the notebook's top bars: `EditorTopBar` (22), `EditorTopBars` (9), and `DocumentTopBar`
+    (10) **deleted rather than held**: its own doc says it exists only to keep the branch above it
+    readable, and that branch can carry what it built. One `DocumentBarReading` for the values and
+    one `DocumentBarActs` for the twelve acts, built where `EditorTopBars` already holds the
+    `viewModel` that owns them. 69 → 66.
+  - [x] T9c — the bottom bar: `EditorBottomBars` (7), whose four values are one `EditorBottomReading`
+    and whose two acts stay parameters. 66 → 65.
+  - [ ] T9d — the cell: `EditorCell` (42), one reading of one cell (carrying the `CellHeaderState`
+    and `CellOutputsState` it builds today) plus one `EditorCellAsks`, and the acts it already
+    binds per cell stay bound where they are. **This is the measurement ADR-0239 asks for**: a
+    holder whose parent recomposes per keystroke, before and after, seven cycles a side on
+    `SM-X216B`. 65 → 64.
+  - [ ] T9e — the list: `EditorContent` (26), a reading of what the list draws plus the
+    `EditorCellAsks` it hands each cell. 64 → 63.
+  - [ ] T9f — the screen: `EditorScreen` (38), whose parameters are its dependency set rather than
+    one reading, so it takes one setup value built where `WorkspaceDestinations` already holds every
+    piece. 63 → 62.
+  - [ ] T9g — the file editor and the import effect: `FileEditorScreen` (15) takes the same shape,
+    `ImportedNotebookEffect` (6) one landing value. 62 → 60.
 - [ ] T10 — the panels leave: `RunningSidePanel`, `RunningRow`, `RunningSection`, `SidePanelBar`,
   `SidePanelRail`, `ShellSidePane`, `TableOfContentsPanel`, `EnvironmentsSidePanel`,
   `DebuggerControlBar`, `MoreRail`, `MainAreaTab`, `MainAreaTabStrip`, `TabbedDocumentPane`,
   `SpaceSettingsDialog`, `KernelPickerDialog`, `SettingsScreen`, `SettingsStepperRow`,
   `SpacesHomeScreen`, `ConsoleScreen`, `ConsoleScaffold`, `ConsoleInputRow`, `MainNavigation`,
   `WorkspaceLinksFollowed`, `SaveBeforeCloseGate`, `TerminalPaneScreen`, `TerminalCanvas`,
-  `TerminalSelectionHandles`, `TerminalExtraKeysRow`, `drawRun`. Commit `refactor(ui)`.
+  `TerminalSelectionHandles`, `TerminalExtraKeysRow`, `drawRun`, and the browser the shell's pane
+  draws: `ExplorerScreen`, `EntryRow`. Commit `refactor(ui)`.
+  **The last two had no owner**: the 73 entries split 13 · 29 · 11 · 18 over T9–T12, which is 71,
+  and T2's split of `ExplorerScreen.kt` is where both were re-keyed into being. They are the shell's
+  own screen and the row it draws, so they leave with the panels above them rather than in a task
+  of their own.
 - [ ] T11 — the non-composable constructors leave: `AppContainer`, `EditorViewModel`,
   `FileEditorViewModel`, `LauncherViewModel`, `EnteredSpacePorts`, `JupyterServerLauncher`,
   `jupyterServerArgs`, `jupyterServerProcess`, `containerFor`, `SessionSocket`, `TerminalEmulator`.
@@ -219,6 +323,16 @@ is written; a file split is a move, proven by the suite that already covers it.
   `NotebookCellRuns`, `NotebookExecutions.retain`, `SpaceServer`, `SpaceKernelSpec.installEnvironment`,
   `FileSaveConflict`, `NotebookSaveConflict`, `JupyterMessage.request`, `GridSelection.textIn`,
   `TerminalGrid.blockCopy`, `blockSet`, `resize`, `selectedText`. Commit `refactor(domain)`.
+- [ ] T12b — the two **test** baselines' nine entries leave: `EditorTestFixtures.loadedEditor`,
+  `GradleLibraryLicencesTest.pom`, `LauncherViewModelTest.viewModel`,
+  `NotebookExecutionAdoptionTest.reopenedEditor`, `PlainTextInputTest.selection` and
+  `ScriptedLanguageServer` in the unit baseline; `DiagnosticMarkTapTest.setContent`,
+  `FindTopBarTest.bar` and `LspSurfaceProbeTest.request` in the instrumented one. The Outcome's
+  "no `LongParameterList` in the baseline" names all three files, and T9-T12 only ever mapped the
+  debug baseline's 73 - this task is where the other nine are paid. `FindTopBarTest.bar` is the
+  shape the rest copy: it takes the reading plus the one `SearchAsks` value instead of the eleven
+  acts, so the helper stops being a second copy of the wiring it stands in for. Commit
+  `refactor(test)`.
 - [ ] T13 — the pass-through table lands: `by` delegation where the target is a field implementing
   the port, inlining where it is a value, a doc line on each surviving router, and the census's
   remaining rows all classified. Commit `refactor(app)`.

@@ -8,7 +8,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.jupydroid.app.domain.model.IndentUnit
+import com.jupydroid.app.domain.model.EditorSettings
 import com.jupydroid.app.domain.port.CompletionResult
 import com.jupydroid.app.theme.JupydroidTheme
 import org.junit.Rule
@@ -52,12 +52,7 @@ class EditorLoadingStateTest {
       onToggleSelected = {},
       onMarkdownEditRequested = {},
       cellInput = FocusedCellInput(),
-      autoClosingBrackets = true,
-      indentUnit = IndentUnit.SPACES_4,
-      lineNumbersShown = false,
-      codeFontSizeSp = 14,
-      wrapEnabled = true,
-      completionEnabled = true,
+      settings = EditorSettings(),
       tocNumbering = TocNumbering(),
       tocHeadings = emptyList(),
       listState = rememberLazyListState(),

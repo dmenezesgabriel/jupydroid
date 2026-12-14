@@ -3,7 +3,6 @@ package com.jupydroid.app.ui.editor
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
@@ -188,6 +187,8 @@ class NotebookHardwareKeyTest : NotebookKeyFixture() {
   fun escape_leavesEditAndFocusesTheFrame() {
     showEditing(CELL)
 
+    // Spelled out rather than through [escapeToCommandMode]: this test's subject is the edge
+    // itself, and a helper that asserts it would hide what is under test.
     field(0).performKeyInput { pressKey(Key.Escape) }
 
     assertFrameFocused()
@@ -212,7 +213,7 @@ class NotebookHardwareKeyTest : NotebookKeyFixture() {
   @Test
   fun enterOnTheFrame_editsTheCell() {
     showEditing(CELL)
-    field(0).performKeyInput { pressKey(Key.Escape) }
+    escapeToCommandMode()
 
     headFrame().performKeyInput { pressKey(Key.Enter) }
 
@@ -227,21 +228,15 @@ class NotebookHardwareKeyTest : NotebookKeyFixture() {
   @Test
   fun enterOnAFocusedHeaderButton_opensItsMenu() {
     showEditing(CELL)
-    field(0).performKeyInput { pressKey(Key.Escape) }
-    // The frame's focus request is still settling when this returns - a RequestFocus on the `⋮`
-    // issued now queues behind it and loses, so the button first has to wait on the transaction
-    // landing, the same observable edge the Enter below then reads.
-    assertFrameFocused()
+    escapeToCommandMode()
 
     val overflow = compose.onNodeWithContentDescription("Cell actions")
     overflow.performSemanticsAction(SemanticsActions.RequestFocus)
-    // The gate `Enter` is about to meet reads the frame's own snapshot flag, which the blur writes
-    // a beat after the semantics `Focused` does - wait on the button's focus landing, the
-    // observable edge of the same transaction, rather than hoping the write applied (the tablet
-    // races it).
-    compose.waitUntil(TIMEOUT_MILLIS) {
-      overflow.fetchSemanticsNode().config[SemanticsProperties.Focused]
-    }
+    // The gate `Enter` is about to meet reads the frame's own live flag, which the blur clears -
+    // so wait on *that* going false, not on the button's `Focused` semantics, which the framework
+    // re-applies only when the node is invalidated and can stay false with the focus landed
+    // (`FrameOwnsFocusKey` records the same trap for the frame).
+    compose.waitUntil(TIMEOUT_MILLIS) { !frameOwnsFocus() }
     overflow.performKeyInput { pressKey(Key.Enter) }
 
     compose.onNodeWithContentDescription("Cell menu Insert code below").assertIsDisplayed()
@@ -260,7 +255,7 @@ class NotebookHardwareKeyTest : NotebookKeyFixture() {
   @Test
   fun aTapOnTheChrome_selectsWithoutEditing() {
     showEditing(CELL, SECOND_CELL)
-    field(0).performKeyInput { pressKey(Key.Escape) }
+    escapeToCommandMode()
 
     cellFrame("c2").performTouchInput { click(Offset(4f, 4f)) }
 
@@ -277,7 +272,7 @@ class NotebookHardwareKeyTest : NotebookKeyFixture() {
   @Test
   fun aTapOnTheHeadsOwnChrome_refocusesTheFrame() {
     showEditing(CELL)
-    field(0).performKeyInput { pressKey(Key.Escape) }
+    escapeToCommandMode()
     compose.onNodeWithContentDescription("Cell actions")
       .performSemanticsAction(SemanticsActions.RequestFocus)
 
@@ -295,7 +290,7 @@ class NotebookHardwareKeyTest : NotebookKeyFixture() {
   @Test
   fun jAndK_andTheArrows_onTheFrame_moveTheHead() {
     showEditing(CELL, SECOND_CELL, THIRD_CELL)
-    field(0).performKeyInput { pressKey(Key.Escape) }
+    escapeToCommandMode()
 
     headFrame().performKeyInput { pressKey(Key.J) }
     compose.runOnIdle { assertEquals("c2", viewModel.uiState.value.selectedCellId) }
@@ -319,7 +314,7 @@ class NotebookHardwareKeyTest : NotebookKeyFixture() {
   @Test
   fun shiftJ_marksARunAndKeepsTheFrameForTheNextExtend() {
     showEditing(CELL, SECOND_CELL, THIRD_CELL)
-    field(0).performKeyInput { pressKey(Key.Escape) }
+    escapeToCommandMode()
 
     headFrame().performKeyInput { withKeyDown(Key.ShiftLeft) { pressKey(Key.J) } }
     compose.runOnIdle { assertEquals(listOf("c1", "c2"), viewModel.uiState.value.selectedCellIds) }
@@ -339,7 +334,7 @@ class NotebookHardwareKeyTest : NotebookKeyFixture() {
   fun arrowLeft_jumpsThenCollapses_andArrowRightExpands() {
     val heading = Cell("h", CellKind.MARKDOWN, "# Chapter")
     showEditing(heading, CELL, SECOND_CELL)
-    field(0).performKeyInput { pressKey(Key.Escape) }
+    escapeToCommandMode()
 
     // Head on c1, a plain cell in h's section: ArrowLeft is the jump, not a fold.
     headFrame().performKeyInput { pressKey(Key.DirectionLeft) }
@@ -365,7 +360,7 @@ class NotebookHardwareKeyTest : NotebookKeyFixture() {
     val next = Cell("h2", CellKind.MARKDOWN, "# Next")
     showEditing(collapsed, CELL, SECOND_CELL, next, THIRD_CELL)
     // The only composed field is c3's - c1/c2 are inside the collapsed section.
-    field(0).performKeyInput { pressKey(Key.Escape) }
+    escapeToCommandMode()
 
     // From c3 up to the heading, then down through it: h → h2, with c1/c2 walked over.
     headFrame().performKeyInput { pressKey(Key.DirectionUp) }
@@ -386,7 +381,7 @@ class NotebookHardwareKeyTest : NotebookKeyFixture() {
   fun shiftEnd_marksToTheBottom_andScrollsTheHeadIntoView() {
     val many = (1..30).map { Cell("c$it", CellKind.CODE, "pass") }
     showEditing(*many.toTypedArray())
-    field(0).performKeyInput { pressKey(Key.Escape) }
+    escapeToCommandMode()
 
     headFrame().performKeyInput { withKeyDown(Key.ShiftLeft) { pressKey(Key.MoveEnd) } }
 
@@ -407,7 +402,7 @@ class NotebookHardwareKeyTest : NotebookKeyFixture() {
   @Test
   fun aCellsRunButton_selectsItBeforeRunning() {
     showEditing(CELL, SECOND_CELL)
-    field(0).performKeyInput { pressKey(Key.Escape) }
+    escapeToCommandMode()
 
     compose.onAllNodesWithContentDescription("Run cell")[1].performClick()
 

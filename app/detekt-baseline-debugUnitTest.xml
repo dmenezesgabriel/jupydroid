@@ -149,7 +149,6 @@
     <ID>OneDotPerExpression:BaseSpaceTerminalGatewayTest.kt:BaseSpaceTerminalGatewayTest$events.filterIsInstance&lt;TerminalEvent.Ended&gt;().single()</ID>
     <ID>OneDotPerExpression:BaseSpaceTerminalGatewayTest.kt:BaseSpaceTerminalGatewayTest$gateway.attach(TerminalSession("1")).toList()</ID>
     <ID>OneDotPerExpression:CatchingRefusalTest.kt:CatchingRefusalTest$held.exceptionOrNull()?.message</ID>
-    <ID>OneDotPerExpression:CellActionItemsTest.kt:CellActionItemsTest$cellActionItems(Cell("c1", kind, "x = 1"), canPaste = false, selecting = false) .map { it.first } .filter { it.startsWith("Change to") &amp;&amp; it != CHANGE_TO_HEADING }</ID>
     <ID>OneDotPerExpression:CellActionItemsTest.kt:CellActionItemsTest$items.single { it.first == CHANGE_TO_HEADING }.second</ID>
     <ID>OneDotPerExpression:CellActionItemsTest.kt:CellActionItemsTest$items.single { it.first == CHANGE_TO_RAW }.second</ID>
     <ID>OneDotPerExpression:CellActionItemsTest.kt:CellActionItemsTest$items.single { it.first == ENABLE_OUTPUT_SCROLLING }.second</ID>

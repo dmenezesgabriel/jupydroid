@@ -45,10 +45,6 @@ class NotebookBarOpenConsoleTest {
     compose.setThemedContent {
       NotebookBar(
         busy = false,
-        onRunAll = {},
-        onInterrupt = {},
-        onRestart = {},
-        onRestartAndRunAll = {},
         commands = NotebookKernelCommands(notebookTitle = "Data", onOpenConsole = onOpenConsole),
       )
     }

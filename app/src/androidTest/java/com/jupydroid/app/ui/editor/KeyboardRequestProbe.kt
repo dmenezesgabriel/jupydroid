@@ -17,7 +17,9 @@ private const val KEYBOARD_REQUEST_TIMEOUT_MS = 5_000L
  * Compose's own interception hook rather than assumed from the options the field wrote.
  *
  * ```
- * val asked = compose.inputTypeAskedBy { CodeCellField(state = rememberTextFieldState(), onSourceEdited = {}) }
+ * val asked = compose.inputTypeAskedBy {
+ *   CodeCellField(state = rememberTextFieldState(), asks = CellFieldAsks(onSourceEdited = {}))
+ * }
  * ```
  */
 fun ComposeContentTestRule.inputTypeAskedBy(field: @Composable () -> Unit): Int {

@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -24,6 +23,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.input.KeyboardType
 import com.jupydroid.app.domain.model.CatalogEntry
+import com.jupydroid.app.domain.model.EditorSettings
 import com.jupydroid.app.domain.model.IDLE_SHUTDOWN_MINUTES_RANGE
 import com.jupydroid.app.domain.model.KernelSpec
 import com.jupydroid.app.domain.model.PythonEnvironment
@@ -33,7 +33,10 @@ import com.jupydroid.app.domain.model.THREAD_CAP_RANGE
 import com.jupydroid.app.domain.model.TerminalShell
 import com.jupydroid.app.syntax.ShellSyntax
 import com.jupydroid.app.theme.Spacing
+import com.jupydroid.app.ui.editor.CellFieldAsks
 import com.jupydroid.app.ui.editor.CodeCellField
+import com.jupydroid.app.ui.editor.CodeFieldReading
+import com.jupydroid.app.ui.editor.NO_TYPING
 import com.jupydroid.app.ui.editor.cellEditorBox
 import com.jupydroid.extension.api.FocusRingTextButton
 import com.jupydroid.extension.api.MarginedAlertDialog
@@ -231,11 +234,14 @@ internal fun StartupScriptField(script: TextFieldState) {
     Text(STARTUP_SCRIPT_NAME, Modifier.clearAndSetSemantics { }, style = MaterialTheme.typography.labelLarge)
     CodeCellField(
       state = script,
-      onSourceEdited = {},
-      highlighter = remember { ShellSyntax() },
-      typing = InputTransformation { },
-      completionEnabled = false,
-      fieldName = STARTUP_SCRIPT_NAME,
+      asks = CellFieldAsks(onSourceEdited = {}),
+      reading = CodeFieldReading(
+        // A shell script in a code field's own shape, with no kernel behind it to suggest anything.
+        settings = EditorSettings(completionEnabled = false),
+        fieldName = STARTUP_SCRIPT_NAME,
+        highlighter = remember { ShellSyntax() },
+        typing = NO_TYPING,
+      ),
       modifier = Modifier.fillMaxWidth().cellEditorBox(editing = focused),
       fieldModifier = Modifier
         .onFocusChanged { focused = it.isFocused }

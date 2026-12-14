@@ -43,7 +43,9 @@ import com.jupydroid.app.ui.FileChangedDialog
 import com.jupydroid.app.ui.ROOT_LABEL
 import com.jupydroid.app.ui.SaveBeforeCloseGate
 import com.jupydroid.app.ui.ancestorCrumbsFor
+import com.jupydroid.app.ui.editor.CellFieldAsks
 import com.jupydroid.app.ui.editor.CodeCellField
+import com.jupydroid.app.ui.editor.CodeFieldReading
 import com.jupydroid.app.ui.editor.FocusedCellInput
 import com.jupydroid.app.ui.editor.PythonTypingRules
 import com.jupydroid.app.ui.editor.SymbolRowWhileTyping
@@ -264,17 +266,27 @@ private fun FileEditorText(
     scroll.scrollTo(measured.topOf(found.first))
   }
   LandOnReveal(reveal.match, state.text, layout, onLanded, reveal.onHandled)
+  // The acts travel as one holder, remembered because `{ layout = it }` is a lambda this screen
+  // builds while composing: rebuilt on every recomposition it would compare unequal against the
+  // last one, and the field would be reached each time (ADR-0240).
+  val fieldAsks = remember(viewModel) {
+    CellFieldAsks(onSourceEdited = viewModel::edit, onLayoutMeasured = { layout = it })
+  }
   CodeCellField(
     state = source,
-    onSourceEdited = viewModel::edit,
-    highlighter = state.syntax,
-    typing = remember(state.name, editorSettings.autoClosingBrackets, editorSettings.indentUnit) {
-      typingRulesFor(state.name, editorSettings.autoClosingBrackets, editorSettings.indentUnit)
-    },
-    wrapEnabled = editorSettings.codeWrapEnabled,
-    input = fileInput,
-    onLayoutMeasured = { layout = it },
-    fieldName = FILE_EDITOR_NAME,
+    asks = fieldAsks,
+    reading = CodeFieldReading(
+      // The one setting this screen honoured before the values became a holder, and no others: a
+      // restructure ships no capability, so its line numbers, font size and completions keep the
+      // defaults the field was given rather than following the notebook's preferences.
+      settings = EditorSettings(codeWrapEnabled = editorSettings.codeWrapEnabled),
+      fieldName = FILE_EDITOR_NAME,
+      input = fileInput,
+      highlighter = state.syntax,
+      typing = remember(state.name, editorSettings.autoClosingBrackets, editorSettings.indentUnit) {
+        typingRulesFor(state.name, editorSettings.autoClosingBrackets, editorSettings.indentUnit)
+      },
+    ),
     modifier = Modifier.fillMaxSize(),
     fieldModifier = Modifier.verticalScroll(scroll),
   )

@@ -2516,7 +2516,7 @@ its failing assertion in both runs, so nothing in the selection model is implica
 `KernelStatus.STARTING` is derived from "a run has work and no session is open yet"
 (`app/src/main/java/com/jupydroid/app/ui/editor/KernelStatus.kt`), and on an installed Space that
 window is 18–54 ms, because the Space pre-warms a spare kernel and the first run binds it instead
-of spawning one. Logcat from `.maestro/kernel-indicator-states.yaml`'s own run:
+of spawning one. Logcat from the flow's own run, before it was split into the two parts below:
 `kernel.session.requested` at 00:29:34.864 and `kernel.spare.bound`/`kernel.session.opened` at
 :34.882 (18 ms); after a *Shut Down Kernel* and a second run, requested :56.602 → opened :56.656
 (54 ms), with `kernel.socket.connected` 2.0 s later. No Maestro poll is that quick, so the flow's
@@ -2527,6 +2527,16 @@ comment calls it "the fourteen seconds"). The arms are pinned on the JVM by `Ker
 `JD-NNN`-sized: derive the state from the socket's connection rather than from the session object
 (the connect is 2 s, so *Busy* is currently claimed while nothing can execute), or run the
 assertion in a state where a kernel really is being spawned.
+
+**Repaired where it was measured, by the second of those two.** The flow is now two parts: part
+one opens the notebook, asserts *No Kernel* and backgrounds the app;
+`scripts/kernel-indicator-states-driver.sh` waits out
+the idle backstop, which stops base's server with the document still open; part two resumes with
+`stopApp: false`, and its Run pays the whole bring-up - server boot, session POST, kernel spawn -
+inside the connect. Measured on `SM-X216B`: the finished cell reports `ran in 18.1 s` against its
+own six-second sleep, so *Starting* held for roughly twelve seconds and an 18 ms window became a
+pollable one. Two consecutive driver runs are green. The derived-state repair above - *Busy*
+claimed while the socket is still opening - is untouched and stays open.
 
 ### GAP-230 — The debugger flows arm a breakpoint left of the number column
 

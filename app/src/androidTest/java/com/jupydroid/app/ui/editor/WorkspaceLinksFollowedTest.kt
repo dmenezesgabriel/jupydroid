@@ -67,7 +67,9 @@ class WorkspaceLinksFollowedTest {
   @Composable
   private fun CellContent(source: String, snackbar: SnackbarHostState) {
     Column {
-      MarkdownCell(rememberTextFieldState(source), source, rendered = true, { editorAsked = true }, {})
+      MarkdownCell(rememberTextFieldState(source), MarkdownCellReading(source, rendered = true), {
+        editorAsked = true
+      }, {})
       SnackbarHost(snackbar)
     }
   }

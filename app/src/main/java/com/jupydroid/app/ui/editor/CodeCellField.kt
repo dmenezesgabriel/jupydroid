@@ -31,14 +31,8 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.sp
-import com.jupydroid.app.domain.model.Breakpoint
-import com.jupydroid.app.domain.model.CodeFontSize
-import com.jupydroid.app.domain.model.IndentUnit
-import com.jupydroid.app.domain.port.CompletionResult
 import com.jupydroid.app.domain.port.LanguageHover
-import com.jupydroid.app.domain.port.LanguageSignatureHelp
 import com.jupydroid.app.syntax.IPythonSyntax
-import com.jupydroid.app.syntax.SyntaxHighlighter
 import com.jupydroid.app.theme.editorPalette
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
@@ -61,13 +55,20 @@ import kotlinx.coroutines.flow.drop
  *
  * ```
  * val state = rememberTextFieldState(cell.source)
- * CodeCellField(state = state, onSourceEdited = { … })
+ * CodeCellField(state = state, asks = CellFieldAsks(onSourceEdited = { … }), reading = CodeFieldReading(settings))
  * ```
+ *
+ * **Twenty-nine parameters became five**: its twenty values travel as the [CodeFieldReading] the
+ * caller builds once, and its nine acts as [CellFieldAsks], the pair the markdown and raw fields
+ * already take (ADR-0239, ADR-0240). The two modifiers keep a slot of their own, because a
+ * `testTag` and a focus observer belong to the field's node rather than to the area it is framed
+ * in.
  */
 @Composable
-fun CodeCellField(
+internal fun CodeCellField(
   state: TextFieldState,
-  onSourceEdited: (String) -> Unit,
+  /** The acts on this field - see [CellFieldAsks]. */
+  asks: CellFieldAsks,
   /**
    * The framed area holding the gutter and the field - what `cellEditorBox` draws.
    *
@@ -86,99 +87,52 @@ fun CodeCellField(
    * editable node to type into, and a `FocusRequester` on the area would never take the caret.
    */
   fieldModifier: Modifier = Modifier,
-  completionsAt: suspend (code: String, cursorOffset: Int) -> CompletionResult = NO_COMPLETIONS,
-  /**
-   * The "Symbol info" ask - `textDocument/hover` at the caret. Unlike [completionsAt]
-   * it is never invoked by typing: [symbolAsk] is the only trigger, which is the menu row's job.
-   */
-  hoverAt: suspend (code: String, cursorOffset: Int) -> LanguageHover? = NO_HOVER,
-  /**
-   * The signature-help ask - `textDocument/signatureHelp` at the caret. Like
-   * [completionsAt] it is driven by typing: a `(` or `,` inside a call asks, and the card
-   * stays while the call stays open.
-   */
-  signatureHelpAt: suspend (code: String, cursorOffset: Int) -> LanguageSignatureHelp? = NO_SIGNATURE_HELP,
-  /**
-   * The "Symbol info" request count - bumped by the surface that owns the menu, so one ask is
-   * one number rather than a boolean a second tap could not flip back. `0` is "never asked".
-   */
-  symbolAsk: Int = 0,
-  highlighter: SyntaxHighlighter = remember { IPythonSyntax() },
-  /** `notebook:toggle-autoclosing-brackets`, universal - see [PythonTypingRules]. */
-  autoClosingBrackets: Boolean = true,
-  /** `indentUnit` - the level a `:` line adds - see [PythonTypingRules]. */
-  indentUnit: IndentUnit = IndentUnit.SPACES_4,
-  typing: InputTransformation = remember(autoClosingBrackets, indentUnit) {
-    PythonTypingRules(autoClosingBrackets, indentUnit)
-  },
-  /** Null where no symbol row is on screen, which is every test that drives a field alone. */
-  input: FocusedCellInput? = null,
-  /** `notebook:toggle-all-cell-line-numbers`, the notebook's - see [gutterWidth]. */
-  lineNumbersShown: Boolean = true,
-  /** See [codeSourceStyle]. */
-  codeFontSizeSp: Int = CodeFontSize.DEFAULT,
-  /** False scrolls the code horizontally instead of wrapping it. */
-  wrapEnabled: Boolean = true,
-  /** False never asks the kernel for completions. */
-  completionEnabled: Boolean = true,
-  /** Breakpoints set on this cell, by line - see [NotebookDebugger]. Code cells only. */
-  breakpoints: List<Breakpoint> = emptyList(),
-  /** The language server's diagnostics on this cell, by line - see [NotebookDiagnostics]. */
-  diagnostics: List<CellDiagnostic> = emptyList(),
-  /** A tap in the gutter, reporting the one-based line it hit - see [Modifier.lineNumbers]. */
-  onGutterTap: (line: Int) -> Unit = {},
-  /** A long-press on an armed line's gutter - see [Modifier.lineNumbers]. */
-  onGutterLongPress: (line: Int) -> Unit = {},
-  /** Where the kernel is paused in this cell, one-based, or null - see [Modifier.lineNumbers]. */
-  stoppedLine: Int? = null,
-  /** What the find bar found in this cell - see [CellSearchHighlight]. */
-  search: CellSearchHighlight = CellSearchHighlight.NONE,
-  /**
-   * A definition jump waiting to be taken, or null - `EditorUiState.caretLanding` filtered to
-   * this cell. VS Code's `_openReference` (`goToCommands.ts`): the caret takes the range's
-   * start, the field takes focus, and the target range flashes for a beat (`symbolHighlight`,
-   * 350 ms), so the jumped-to name is picked out of the line it landed in.
-   */
-  caretLanding: DefinitionTarget? = null,
-  /** Told once the landing was applied - clears the state's one-shot. */
-  onCaretLanded: () -> Unit = {},
-  /**
-   * `true` when the notebook asked this cell's field to take the caret - `EditorUiState.cellTakingCaret`
-   * filtered to this cell. The run chords' way of reaching `mode = 'edit'`: `runAndAdvance` and
-   * `runAndInsert` set it on the cell they made, and the field taking focus is what edits it
-   * (`packages/notebook/src/actions.tsx:839-848`, `:913-918` - ours through the caret, theirs
-   * through the flag).
-   */
-  takesCaret: Boolean = false,
-  /** Told once the ask was taken - clears the state's one-shot, so a recomposition cannot re-yank it. */
-  onCaretTaken: () -> Unit = {},
-  /**
-   * How the text came out, for a caller that has to put a *place in it* on screen.
-   *
-   * The field owns this - it is what `BasicTextField` measured - and a caller that guessed instead
-   * would be guessing wrong the moment a line wraps. `FileEditorScreen` reads it to scroll a search
-   * match into view; everything else takes the default and never hears about layout.
-   */
-  onLayoutMeasured: (TextLayoutResult) -> Unit = {},
-  /**
-   * What a screen reader calls this field. It sits on the node that takes the text, so one string is
-   * both what is spoken and what a flow addresses; a caller that knows what the field edits says so
-   * (ADR-0143).
-   */
-  fieldName: String = CODE_EDITOR_NAME,
+  /** What this field is told besides its text - see [CodeFieldReading]. */
+  reading: CodeFieldReading = CodeFieldReading(),
 ) {
+  val settings = reading.settings
+  val diagnostics = reading.diagnostics
+  val breakpoints = reading.breakpoints
+  val takesCaret = reading.takesCaret
   val styles = syntaxStyles()
   val matched = bracketMatchStyle()
   val interactions = remember { MutableInteractionSource() }
   val focused = interactions.collectIsFocusedAsState()
   var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+  val codeFontSizeSp = settings.codeFontSizeSp
   val codeStyle = codeSourceStyle(fontSize = codeFontSizeSp.sp)
   val numberStyle = codeStyle.copy(color = editorPalette.lineNumber)
-  val gutter = gutterWidth(state.text, numberStyle, lineNumbersShown)
-  val completions by rememberCellCompletions(state, focused, completionsAt, enabled = completionEnabled)
-  val signatureHelp by rememberCellSignatureHelp(state, focused, highlighter, signatureHelpAt)
+  val gutter = gutterWidth(state.text, numberStyle, settings.lineNumbersShown)
+  // Resolved here rather than in the reading: a holder built at the call site cannot carry a
+  // remembered default, and a fresh instance per call would make every reading unequal - which is
+  // what stops the field being skipped. Both fallbacks are built whether or not they are used, so
+  // the `remember` slots do not move with the caller's answer.
+  val notebookHighlighter = remember { IPythonSyntax() }
+  val highlighter = reading.highlighter ?: notebookHighlighter
+  val notebookTyping = remember(settings.autoClosingBrackets, settings.indentUnit) {
+    PythonTypingRules(settings.autoClosingBrackets, settings.indentUnit)
+  }
+  val typing = reading.typing ?: notebookTyping
+  // One reading for both ways this gutter reaches the screen: the folded-into-the-chain modifier
+  // below and the sibling overlay that wrapping-off mode draws (see [CodeCellArea]).
+  val gutterReading = GutterReading(
+    text = state.text,
+    layout = layout,
+    style = numberStyle,
+    width = gutter,
+    breakpoints = breakpoints,
+    diagnostics = diagnostics,
+    stoppedLine = reading.stoppedLine,
+  )
+  val completions by rememberCellCompletions(
+    state,
+    focused,
+    asks.completionsAt,
+    enabled = settings.completionEnabled,
+  )
+  val signatureHelp by rememberCellSignatureHelp(state, focused, highlighter, asks.signatureHelpAt)
   val searchStyles = searchMatchStyles()
-  val searching = rememberUpdatedState(search)
+  val searching = rememberUpdatedState(reading.search)
   // The code a popup was already answered for, so accepting or dismissing one does not
   // immediately re-offer against the very text it just produced.
   var settled by remember { mutableStateOf<String?>(null) }
@@ -192,18 +146,18 @@ fun CodeCellField(
   var hover by remember { mutableStateOf<LanguageHover?>(null) }
   val scroll = remember { ScrollState(0) }
   val landingFocus = remember { FocusRequester() }
-  val symbolFlash = definitionLandingFlash(state, caretLanding, landingFocus, onCaretLanded)
+  val symbolFlash = definitionLandingFlash(state, reading.caretLanding, landingFocus, asks.onCaretLanded)
 
   // The chord's caret ask lands on the field's own requester - the field has to exist and be
   // on screen before it can hold a caret, the same fact `inViewportChanged` waits on upstream.
   LaunchedEffect(takesCaret) {
     if (!takesCaret) return@LaunchedEffect
     landingFocus.requestFocus()
-    onCaretTaken()
+    asks.onCaretTaken()
   }
 
-  LaunchedEffect(symbolAsk) {
-    if (symbolAsk > 0) hover = hoverAt(state.text.toString(), state.selection.end)
+  LaunchedEffect(reading.symbolAsk) {
+    if (reading.symbolAsk > 0) hover = asks.hoverAt(state.text.toString(), state.selection.end)
   }
 
   // VS Code's rule - `contentHoverController` cancels the hover on `onDidChangeModelContent`:
@@ -213,8 +167,9 @@ fun CodeCellField(
     snapshotFlow { state.text.toString() }.drop(1).collect { hover = null }
   }
 
-  reportCellEdits(state, onSourceEdited)
+  reportCellEdits(state, asks.onSourceEdited)
 
+  val input = reading.input
   input.attachWhileFocused(state, focused.value)
 
   // The field's own modifier: the focus requester a definition landing asks for is hoisted out
@@ -224,7 +179,7 @@ fun CodeCellField(
   // field's node begins where the frame's inner padding leaves it, which is where the sibling
   // gutter starts too - one origin for the numbers and the text they number.
   val fieldChain = Modifier.fillMaxWidth().then(fieldModifier).focusRequester(landingFocus).semantics {
-    contentDescription = fieldName
+    contentDescription = reading.fieldName
   }
   // Hoisted above the field rather than written in its arguments: under the box and the keyboard
   // wrapper, a `when` there put the wrap/no-wrap split and the decorator three levels down.
@@ -232,17 +187,7 @@ fun CodeCellField(
   // The squiggle sits after `lineNumbers`: its own trailing `.padding(start = gutter)` makes this
   // `drawBehind` the innermost one, so its draw scope starts at the code's left edge - the
   // `TextLayoutResult` coordinates `drawSquiggleSpan` resolves, one-to-one.
-  val lined = fieldChain.lineNumbers(
-    state.text,
-    layout,
-    numberStyle,
-    gutter,
-    breakpoints,
-    diagnostics,
-    onGutterTap,
-    onGutterLongPress,
-    stoppedLine,
-  )
+  val lined = fieldChain.lineNumbers(gutterReading, asks.onGutterTap, asks.onGutterLongPress)
   val squiggled = lined.diagnosticSquiggles(diagnostics, layout)
   val tapped = squiggled.diagnosticTaps(diagnostics, layout, onTap = lineTapped)
   val wrapped = tapped.symbolFlash(symbolFlash, layout)
@@ -251,14 +196,14 @@ fun CodeCellField(
   val squiggledUnwrapped = padded.diagnosticSquiggles(diagnostics, layout)
   val tappedUnwrapped = squiggledUnwrapped.diagnosticTaps(diagnostics, layout, onTap = lineTapped)
   val unwrapped = tappedUnwrapped.symbolFlash(symbolFlash, layout)
-  val fieldLayout = when (wrapEnabled) {
+  val fieldLayout = when (settings.codeWrapEnabled) {
     true -> wrapped
     false -> unwrapped
   }
   // The four popups ride the field's own layout node - see [CellPopups] - and are named here for
   // [fieldLayout]'s reason.
   val textLaidOut: Density.(() -> TextLayoutResult?) -> Unit = { result ->
-    layout = result()?.also(onLayoutMeasured)
+    layout = result()?.also(asks.onLayoutMeasured)
   }
   val highlight = remember(highlighter, styles, matched, searchStyles) {
     HighlightTransformation(highlighter, styles, focused, matched, searching, searchStyles)
@@ -269,34 +214,30 @@ fun CodeCellField(
   val popups: @Composable () -> Unit = {
     CellPopups(
       state = state,
-      layout = layout,
-      gutter = gutter,
-      diagnostics = diagnostics,
-      completions = completions,
-      settled = settled,
+      reading = CellPopupReading(
+        layout = layout,
+        gutter = gutter,
+        diagnostics = diagnostics,
+        detailLine = detailLine,
+        completions = completions,
+        settled = settled,
+        hover = hover,
+        signatureHelp = signatureHelp,
+      ),
       onSettled = settledAt,
-      detailLine = detailLine,
       onDetailDismissed = dismissDetail,
-      hover = hover,
       onHoverDismissed = dismissHover,
-      signatureHelp = signatureHelp,
     )
   }
 
   CodeCellArea(
-    wrapEnabled = wrapEnabled,
+    wrapEnabled = settings.codeWrapEnabled,
     modifier = modifier,
     gutter = {
       GutterOverlay(
-        text = state.text,
-        layout = layout,
-        style = numberStyle,
-        width = gutter,
-        breakpoints = breakpoints,
-        diagnostics = diagnostics,
-        onGutterTap = onGutterTap,
-        onGutterLongPress = onGutterLongPress,
-        stoppedLine = stoppedLine,
+        reading = gutterReading,
+        onGutterTap = asks.onGutterTap,
+        onGutterLongPress = asks.onGutterLongPress,
       )
     },
     field = {
@@ -404,11 +345,9 @@ internal const val CODE_EDITOR_NAME = "Code editor"
 /** How long a definition's `symbolHighlight` mark stays on - `_openReference`, 350 ms. */
 private const val SYMBOL_FLASH_MILLIS = 350L
 
-/** A cell with no kernel behind it still edits; it just has nothing to suggest. */
-private val NO_COMPLETIONS: suspend (String, Int) -> CompletionResult = { _, _ -> CompletionResult.NONE }
-
-/** A field nobody wired the ask into still edits; "Symbol info" simply stays silent on it. */
-private val NO_HOVER: suspend (String, Int) -> LanguageHover? = { _, _ -> null }
-
-/** The same for signature help - a field with no server behind it asks nothing of anyone. */
-private val NO_SIGNATURE_HELP: suspend (String, Int) -> LanguageSignatureHelp? = { _, _ -> null }
+/**
+ * The typing rules a field with none of its own applies: a shell script's lines are not Python, so
+ * the indent and bracket edits would rewrite them. One value rather than `InputTransformation { }`
+ * at the call site, because [CodeFieldReading] has to compare equal across recompositions.
+ */
+internal val NO_TYPING: InputTransformation = InputTransformation { }

@@ -9,7 +9,7 @@ import com.jupydroid.app.domain.model.CellKind
  * Split out of [CellActions] on detekt's `TooManyFunctions`, and detekt was pointing at a real
  * seam rather than at a count: the surface beside it draws *any* list of labelled things to do,
  * while this is the one list of cell actions - and a third caller ([SelectionTopBar]'s overflow)
- * passes a different argument from the other two.
+ * reads it over a marked run rather than over one cell.
  */
 
 /**
@@ -22,36 +22,20 @@ import com.jupydroid.app.domain.model.CellKind
  * two states - rendered and source - and a third way to hide it would fight them.
  *
  * The label says what tapping will do rather than what the cell is, so the menu reads as a
- * verb list throughout.
+ * verb list throughout. The words come from [CellActionState]'s five values: the reference
+ * pluralises with `trans._n` and only where the count changes the noun -
+ * `'Delete Cell'`/`'Delete Cells'` (`packages/notebook-extension/src/index.ts:3733`) - while
+ * `'Clear Cell Output'` and `'Collapse Selected Code'` have one form each (`:3365`, `:4741`).
+ * Every row that flips asks [rowLabel] for the pair.
  *
  * Internal rather than private because it is the one list three surfaces are built from: the
  * menu, the sheet, and the cell's accessibility context menu ([Modifier.cellCustomActions]).
  */
-internal fun cellActionItems(
-  cell: Cell,
-  canPaste: Boolean,
-  /** Whether a run of cells is already marked, which is the one row that then makes no sense. */
-  selecting: Boolean,
-  /**
-   * How many cells the rows will act on, which decides how they read.
-   *
-   * The reference pluralises with `trans._n` and only where the count changes the noun -
-   * `'Delete Cell'`/`'Delete Cells'` (`packages/notebook-extension/src/index.ts:3733`) - while
-   * `'Clear Cell Output'` and `'Collapse Selected Code'` have one form each (`:3365`, `:4741`).
-   * Every row that flips asks [rowLabel] for the pair.
-   */
-  count: Int = 1,
-  /**
-   * Whether a session is there to answer the inspect rows - the [canPaste] rule verbatim: an
-   * item that could only ever do nothing teaches the user the menu lies, and an ask with no
-   * language server behind it is exactly that.
-   */
-  inspection: Boolean = false,
-): List<Pair<String, CellAction>> {
-  val several = count > 1
-  return selectingItems(selecting) + inspectingItems(cell, inspection) + addingItems() +
-    shapingItems(cell, several) + clipboardItems(canPaste, several) + foldingItems(cell) +
-    removingItems(several)
+internal fun cellActionItems(state: CellActionState): List<Pair<String, CellAction>> {
+  val several = state.count > 1
+  return selectingItems(state.selecting) + inspectingItems(state.cell, state.inspection) + addingItems() +
+    shapingItems(state.cell, several) + clipboardItems(state.canPaste, several) +
+    foldingItems(state.cell) + removingItems(several)
 }
 
 /**
