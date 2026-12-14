@@ -331,7 +331,7 @@ is written; a file split is a move, proven by the suite that already covers it.
   contents and chrome, the main-area tabs, the settings and dialogs, spaces, the console and its
   links, the terminal, the explorer, and finally the shell that composes them and the navigation
   above it. Every batch deletes baseline lines and adds none. Commit `refactor(ui)` for each.
-  - [ ] T10a — the running panel: `RunningRow` (7), `RunningSection` (8), `RunningSidePanel` (12).
+  - [x] T10a — the running panel: `RunningRow` (7), `RunningSection` (8), `RunningSidePanel` (12).
     One reading for each row and section, and one setup/asks pair for the panel whose view model is
     built from the two ports it takes. 60 → 57.
   - [ ] T10b — the side-panel contents: `DebuggerControlBar` (8), `TableOfContentsPanel` (6),
