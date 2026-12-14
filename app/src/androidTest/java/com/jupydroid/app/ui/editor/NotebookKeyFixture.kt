@@ -1,6 +1,7 @@
 package com.jupydroid.app.ui.editor
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -10,6 +11,8 @@ import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
 import com.jupydroid.app.OpenDebugStack
 import com.jupydroid.app.OpenDocumentOutline
 import com.jupydroid.app.OpenDocuments
@@ -31,6 +34,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 
 /**
@@ -64,12 +68,28 @@ open class NotebookKeyFixture {
    * nothing, leaving the flag stale long after the target is Active.
    */
   protected fun assertFrameFocused() {
-    compose.waitUntil(TIMEOUT_MILLIS) {
-      runCatching {
-        headFrame().fetchSemanticsNode().config[FrameOwnsFocusKey]
-      }.getOrDefault(false)
-    }
+    compose.waitUntil(TIMEOUT_MILLIS) { frameOwnsFocus() }
     headFrame().assert(SemanticsMatcher.expectValue(FrameOwnsFocusKey, true))
+  }
+
+  /** [FrameOwnsFocusKey] as a predicate - the live flag, false while the frame has no focus. */
+  protected fun frameOwnsFocus(): Boolean = runCatching {
+    headFrame().fetchSemanticsNode().config[FrameOwnsFocusKey]
+  }.getOrDefault(false)
+
+  /**
+   * `Escape` into command mode, and the frame's focus has landed.
+   *
+   * A key addressed to [headFrame] is dispatched to whatever owns focus, and the Escape's move from
+   * the field to the frame is a focus transaction that settles a beat later - so a test that keys
+   * the frame straight after the Escape delivers its key to the field instead, the head never
+   * moves, and which test loses that race changes from run to run. This waits on the same edge
+   * [assertFrameFocused] reads, which is also what the enter-edit gate reads.
+   */
+  protected fun escapeToCommandMode() {
+    field(0).performKeyInput { pressKey(Key.Escape) }
+    assertFrameFocused()
+    compose.runOnIdle { assertEquals(CellMode.COMMAND, viewModel.uiState.value.mode) }
   }
 
   /** The notebook open on the given cells, the first field tapped, so it is being edited. */

@@ -2,6 +2,7 @@ package com.jupydroid.app.ui.editor
 
 import android.view.View
 import android.view.WindowInsetsController
+import android.view.WindowManager
 import android.view.inspector.WindowInspector
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
@@ -60,13 +61,26 @@ class SheetStatusBarAppearanceTest {
     )
   }
 
-  /** The one window the activity does not own: `WindowInspector` lists every root view of the process. */
+  /**
+   * The sheet's own window: the one *application* window the activity does not own.
+   *
+   * Not simply "the window that is not the activity's", which is what this asked for until the
+   * library changed under it: Material3 1.4.0 draws a sheet's drag handle through
+   * `SheetDefaults.DragHandleWithTooltip`, whose `TooltipBox` hosts the tooltip in a `Popup` - a
+   * `TYPE_APPLICATION_PANEL` window beside the sheet's own `TYPE_APPLICATION` one, so every root
+   * view of the process is one more than the sheet. The tooltip is the library's affordance and
+   * not a second sheet, so the window *type* is what selects, and exactly one is still asserted.
+   */
   private fun sheetWindowView(): View {
     val activityRoot = compose.activity.window.decorView
-    val sheets = WindowInspector.getGlobalWindowViews().filter { it !== activityRoot }
-    assertEquals("windows other than the activity's: $sheets, expected exactly the sheet", 1, sheets.size)
+    val sheets = WindowInspector.getGlobalWindowViews()
+      .filter { it !== activityRoot && it.windowType() == WindowManager.LayoutParams.TYPE_APPLICATION }
+    assertEquals("application windows other than the activity's: $sheets, expected exactly the sheet", 1, sheets.size)
     return sheets.single()
   }
+
+  /** Which kind of window a root view is: the sheet's own, or a popup's. */
+  private fun View.windowType(): Int? = (layoutParams as? WindowManager.LayoutParams)?.type
 
   private fun WindowInsetsController.drawsDarkStatusBarIcons(): Boolean =
     systemBarsAppearance and WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS != 0
