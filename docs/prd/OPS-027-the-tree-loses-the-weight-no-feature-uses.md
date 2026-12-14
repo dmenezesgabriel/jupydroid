@@ -271,17 +271,49 @@ is written; a file split is a move, proven by the suite that already covers it.
     values-only holder cannot solve, so the acts join the object that already owns them -
     `NotebookKernelCommands` for the first, and a commands object built the way `notebookKernelCommands`
     already is for the second. 75 → 73.
-- [ ] T9 — the editor and find entries leave: `EditorScreen`, `EditorTopBar`, `EditorTopBars`,
-  `DocumentTopBar`, `EditorBottomBars`, `EditorCell`, `EditorContent`, `FileEditorScreen`,
-  `FindTopBar`, `SearchOptionsMenu`, `SearchReplaceRow`, `SelectionTopBar`, `ImportedNotebookEffect`.
-  Commit `refactor(ui)`.
+- [ ] T9 — the editor and find entries leave, in **seven** batches: thirteen declarations over 212
+  parameters and twenty-four instrumented call sites is three times what T8 moved in four, and
+  `EditorCell` alone (42 parameters) is larger than any two of T8's declarations together. Leaves
+  first, so no file's signature is reshaped twice: the find family, then the bars that call it, then
+  the cell, its list and its screen. Every batch deletes baseline lines and adds none, so the count
+  goes down and is never merely re-keyed. Commit `refactor(ui)` for each.
+  - [ ] T9a — the find and selection surfaces: `FindTopBar` (14), `SearchReplaceRow` (8),
+    `SearchOptionsMenu` (7), `SelectionTopBar` (8). The bar's eleven acts are one `SearchAsks`, the
+    options menu's five its own `SearchOptionAsks` - a child that reads five of eleven must not be
+    handed the other six - the shell's replace row its `SearchReplaceAsks`, and the selection bar's
+    five its `SelectionAsks`. No reading holder is needed where the remaining values already fit:
+    two values plus one asks value is three, four plus one is five. 73 → 69.
+  - [ ] T9b — the notebook's top bars: `EditorTopBar` (22), `EditorTopBars` (9), and `DocumentTopBar`
+    (10) **deleted rather than held**: its own doc says it exists only to keep the branch above it
+    readable, and that branch can carry what it built. One `DocumentBarReading` for the values and
+    one `DocumentBarActs` for the twelve acts, built where `EditorTopBars` already holds the
+    `viewModel` that owns them. 69 → 66.
+  - [ ] T9c — the bottom bar: `EditorBottomBars` (7), whose four values are one `EditorBottomReading`
+    and whose two acts stay parameters. 66 → 65.
+  - [ ] T9d — the cell: `EditorCell` (42), one reading of one cell (carrying the `CellHeaderState`
+    and `CellOutputsState` it builds today) plus one `EditorCellAsks`, and the acts it already
+    binds per cell stay bound where they are. **This is the measurement ADR-0239 asks for**: a
+    holder whose parent recomposes per keystroke, before and after, seven cycles a side on
+    `SM-X216B`. 65 → 64.
+  - [ ] T9e — the list: `EditorContent` (26), a reading of what the list draws plus the
+    `EditorCellAsks` it hands each cell. 64 → 63.
+  - [ ] T9f — the screen: `EditorScreen` (38), whose parameters are its dependency set rather than
+    one reading, so it takes one setup value built where `WorkspaceDestinations` already holds every
+    piece. 63 → 62.
+  - [ ] T9g — the file editor and the import effect: `FileEditorScreen` (15) takes the same shape,
+    `ImportedNotebookEffect` (6) one landing value. 62 → 60.
 - [ ] T10 — the panels leave: `RunningSidePanel`, `RunningRow`, `RunningSection`, `SidePanelBar`,
   `SidePanelRail`, `ShellSidePane`, `TableOfContentsPanel`, `EnvironmentsSidePanel`,
   `DebuggerControlBar`, `MoreRail`, `MainAreaTab`, `MainAreaTabStrip`, `TabbedDocumentPane`,
   `SpaceSettingsDialog`, `KernelPickerDialog`, `SettingsScreen`, `SettingsStepperRow`,
   `SpacesHomeScreen`, `ConsoleScreen`, `ConsoleScaffold`, `ConsoleInputRow`, `MainNavigation`,
   `WorkspaceLinksFollowed`, `SaveBeforeCloseGate`, `TerminalPaneScreen`, `TerminalCanvas`,
-  `TerminalSelectionHandles`, `TerminalExtraKeysRow`, `drawRun`. Commit `refactor(ui)`.
+  `TerminalSelectionHandles`, `TerminalExtraKeysRow`, `drawRun`, and the browser the shell's pane
+  draws: `ExplorerScreen`, `EntryRow`. Commit `refactor(ui)`.
+  **The last two had no owner**: the 73 entries split 13 · 29 · 11 · 18 over T9–T12, which is 71,
+  and T2's split of `ExplorerScreen.kt` is where both were re-keyed into being. They are the shell's
+  own screen and the row it draws, so they leave with the panels above them rather than in a task
+  of their own.
 - [ ] T11 — the non-composable constructors leave: `AppContainer`, `EditorViewModel`,
   `FileEditorViewModel`, `LauncherViewModel`, `EnteredSpacePorts`, `JupyterServerLauncher`,
   `jupyterServerArgs`, `jupyterServerProcess`, `containerFor`, `SessionSocket`, `TerminalEmulator`.
