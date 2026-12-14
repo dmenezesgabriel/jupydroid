@@ -364,3 +364,93 @@ recomposes while the cell is being typed into.
 - What the rule now says, in one line: an act travels inside a holder whose first argument is the
   subject's id when the caller owns a *list* of subjects, and the composable that owns one keeps the
   `remember` for the single act it has to bind.
+
+## Amendment - 2026-12-14 (the list, and the act the screen cannot wire)
+
+The rule is not a field's, a bar's or a cell's either. `EditorContent` took twenty-six parameters -
+seven values, eighteen acts and its frame's modifier - and takes three: one `EditorContentReading`,
+one `EditorContentAsks`, and the modifier.
+
+The seven values are ADR-0239's shape unchanged, because they are one reading of one thing - the
+document the list windows. Four are values: the state, the outline's headings, the numbering they
+carry and the editor settings every cell draws with. The other three are objects the screen owns and
+the list aims - the focused cell's `FocusedCellInput`, the `LazyListState` the table of contents and
+the keys scroll, and the head cell's `FocusRequester` - carried as the instances the screen holds,
+which is the same trade `EditorCellReading.cellInput` makes: the reference is part of the value, and
+a fresh one per reading would make every reading unequal.
+
+The acts are one holder because they are one surface's asks: the fourteen on a cell, delivered as
+the screen's `EditorCellAsks` so the value the list hands each cell is the one the screen built, and
+the four the list answers itself - the frame's focus report, the condition a breakpoint's
+long-press asks for, a hardware chord, and an appended cell.
+
+Wiring them is `editorContentAsks(viewModel, onNotebookChord, onAddCell)`, in
+`app/src/main/java/com/jupydroid/app/ui/editor/EditorContentAsks.kt`: sixteen of the eighteen are the
+view model's own parts, so they are built beside the holder, as `documentBarActs` and `searchAsks`
+already are - and the list's own file still imports no view model, so what a composable is handed
+stays a value rather than the screen's wiring.
+
+### The one cell act a screen cannot wire
+
+`EditorCellAsks.onGutterLongPress` opens the condition dialog, and that dialog's state is the
+list's: a prompt is only ever opened from a composed cell, and a re-read that fails while it is up
+must not take the question away with the cells. No screen can answer it, so the field now defaults
+to one value and the list replaces it where it composes:
+
+```kotlin
+val cells = asks.cells
+val cellAsks = remember(cells) { cells.copy(onGutterLongPress = openCondition) }
+```
+
+The `remember` is keyed on the value it came from rather than on nothing: a copy rebuilt at every
+recomposition would be a new instance per frame, and the cells below it would be reached with it.
+`EditorCellAsksTest.theLongPressNoScreenCanWireIsTheSameValueEveryTime` pins the default this rests
+on, and `EditorContentAsksTest` builds the screen's holder without it, so the default is the one
+path every run exercises.
+
+### What the compiler says
+
+Printed by `:app:compileDebugKotlin` with `composeCompiler { reportsDestination = … }` - the same
+route the two amendments above took, and reverted after the run:
+
+```
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun com.jupydroid.app.ui.editor.EditorContent(
+  stable reading: EditorContentReading
+  stable asks: EditorContentAsks
+  stable modifier: Modifier? = @static <expression>
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun com.jupydroid.app.ui.editor.EditorCell(
+  stable reading: EditorCellReading
+  stable asks: EditorCellAsks
+  stable modifier: Modifier? = @static <expression>
+)
+```
+
+Both holders are `stable` because they are annotated `@Immutable`, not because their fields are: the
+reading carries an `EditorUiState`, a `FocusedCellInput`, a `LazyListState` and a `FocusRequester`,
+none of which the compiler infers stable. The annotation is the promise, and it is the same promise
+`EditorCellReading` already makes. The cell below the list is unchanged by this: it takes the same
+two holders it took before, so the skip the last amendment measured is the one that still applies,
+and no frame run was repeated for a signature that reaches the same child.
+
+### Consequences
+
+- `app/detekt-baseline-debug.xml` loses `EditorContent`'s `LongParameterList` entry, 64 → 63, and
+  gains none: both holders are `data class`es, which the rule ignores. One `OneDotPerExpression`
+  entry is deleted with the wiring it named (`EditorScreen.kt`'s `viewModel.kernel.asks`, which is
+  now `kernel.asks` inside the builder and therefore one link) and none is added - the reading's
+  members are read into locals named as before, so every baselined expression below them keeps its
+  exact text.
+- The wiring moved into the builder rather than into the screen for a measured reason: `EditorScreen`
+  stood at 496 physical lines against the 500-line gate, so a call site carrying both holders inline
+  would have pushed it over. It is 483 now, and `EditorContent.kt` went the other way, 459 → 403,
+  because twenty-six parameter comments became seven fields and five.
+- Three JVM tests state the contract Compose skips on: `EditorContentReadingTest` (7),
+  `EditorContentAsksTest` (3) and `EditorCellAsksTest`'s fifth (1). Of those eleven assertions,
+  **two fail** with both holders declared `class` instead of `data class` -
+  `theSameListTwiceIsOneReading` and `theSameAsksTwiceAreOneValue`, each
+  `expected:<…EditorContentReading@…> but was:<…EditorContentReading@…>` - and the restore turns
+  them green.
+- What the rule now says, in one line: a list takes one reading of its document and one holder of
+  its acts, and the act that only it can answer is the one it replaces - inside a `remember` keyed on
+  the holder it came from.
