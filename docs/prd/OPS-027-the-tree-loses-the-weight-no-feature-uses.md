@@ -319,8 +319,13 @@ is written; a file split is a move, proven by the suite that already covers it.
     `(setup, asks, modifier, viewModel)`: the compiler prints both holders `stable` and the screen
     `restartable skippable`, and the skip is not taken while the destination rebuilds the asks -
     [ADR-0241](../adr/0241-a-screens-dependency-set-travels-as-one-value-its-destination-builds.md).
-  - [ ] T9g — the file editor and the import effect: `FileEditorScreen` (15) takes the same shape,
-    `ImportedNotebookEffect` (6) one landing value. 62 → 60.
+  - [x] T9g — the file editor and the import effect: `FileEditorScreen` (15) takes the same shape,
+    `ImportedNotebookEffect` (6) one landing value. 62 → 60. `FileEditorScreen` is
+    `(setup, asks, modifier, viewModel)` and 382 → 329 physical lines; the effect takes one
+    `NotebookLanding` whose `land()` is the act, because an effect has no skip to lose and its one
+    observable is the `LaunchedEffect` key. Both `main` call sites and seven instrumented ones moved,
+    two baseline lines deleted and none added, no entry re-keyed
+    ([ADR-0241](../adr/0241-a-screens-dependency-set-travels-as-one-value-its-destination-builds.md)).
 - [ ] T10 — the panels leave: `RunningSidePanel`, `RunningRow`, `RunningSection`, `SidePanelBar`,
   `SidePanelRail`, `ShellSidePane`, `TableOfContentsPanel`, `EnvironmentsSidePanel`,
   `DebuggerControlBar`, `MoreRail`, `MainAreaTab`, `MainAreaTabStrip`, `TabbedDocumentPane`,
