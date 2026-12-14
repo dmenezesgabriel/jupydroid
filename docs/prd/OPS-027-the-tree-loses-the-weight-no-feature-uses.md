@@ -271,7 +271,7 @@ is written; a file split is a move, proven by the suite that already covers it.
     values-only holder cannot solve, so the acts join the object that already owns them -
     `NotebookKernelCommands` for the first, and a commands object built the way `notebookKernelCommands`
     already is for the second. 75 → 73.
-- [ ] T9 — the editor and find entries leave, in **seven** batches: thirteen declarations over 212
+- [x] T9 — the editor and find entries leave, in **seven** batches: thirteen declarations over 212
   parameters and twenty-four instrumented call sites is three times what T8 moved in four, and
   `EditorCell` alone (42 parameters) is larger than any two of T8's declarations together. Leaves
   first, so no file's signature is reshaped twice: the find family, then the bars that call it, then
@@ -326,18 +326,31 @@ is written; a file split is a move, proven by the suite that already covers it.
     observable is the `LaunchedEffect` key. Both `main` call sites and seven instrumented ones moved,
     two baseline lines deleted and none added, no entry re-keyed
     ([ADR-0241](../adr/0241-a-screens-dependency-set-travels-as-one-value-its-destination-builds.md)).
-- [ ] T10 — the panels leave: `RunningSidePanel`, `RunningRow`, `RunningSection`, `SidePanelBar`,
-  `SidePanelRail`, `ShellSidePane`, `TableOfContentsPanel`, `EnvironmentsSidePanel`,
-  `DebuggerControlBar`, `MoreRail`, `MainAreaTab`, `MainAreaTabStrip`, `TabbedDocumentPane`,
-  `SpaceSettingsDialog`, `KernelPickerDialog`, `SettingsScreen`, `SettingsStepperRow`,
-  `SpacesHomeScreen`, `ConsoleScreen`, `ConsoleScaffold`, `ConsoleInputRow`, `MainNavigation`,
-  `WorkspaceLinksFollowed`, `SaveBeforeCloseGate`, `TerminalPaneScreen`, `TerminalCanvas`,
-  `TerminalSelectionHandles`, `TerminalExtraKeysRow`, `drawRun`, and the browser the shell's pane
-  draws: `ExplorerScreen`, `EntryRow`. Commit `refactor(ui)`.
-  **The last two had no owner**: the 73 entries split 13 · 29 · 11 · 18 over T9–T12, which is 71,
-  and T2's split of `ExplorerScreen.kt` is where both were re-keyed into being. They are the shell's
-  own screen and the row it draws, so they leave with the panels above them rather than in a task
-  of their own.
+- [ ] T10 — the panels leave, in **ten** batches: thirty-one declarations over 60 → 29. Leaves
+  first, so no file's signature is reshaped twice: the running panel and its rows, the side-panel
+  contents and chrome, the main-area tabs, the settings and dialogs, spaces, the console and its
+  links, the terminal, the explorer, and finally the shell that composes them and the navigation
+  above it. Every batch deletes baseline lines and adds none. Commit `refactor(ui)` for each.
+  - [ ] T10a — the running panel: `RunningRow` (7), `RunningSection` (8), `RunningSidePanel` (12).
+    One reading for each row and section, and one setup/asks pair for the panel whose view model is
+    built from the two ports it takes. 60 → 57.
+  - [ ] T10b — the side-panel contents: `DebuggerControlBar` (8), `TableOfContentsPanel` (6),
+    `EnvironmentsSidePanel` (7). 57 → 54.
+  - [ ] T10c — the side-panel chrome: `MoreRail` (7), `SidePanelBar` (8), `SidePanelRail` (7).
+    54 → 51.
+  - [ ] T10d — the main-area tabs: `MainAreaTab` (20), `MainAreaTabStrip` (16),
+    `TabbedDocumentPane` (15). 51 → 48.
+  - [ ] T10e — settings and the kernel picker: `SettingsStepperRow` (9), `SettingsScreen` (7),
+    `KernelPickerDialog` (6). 48 → 45.
+  - [ ] T10f — spaces: `SpaceSettingsDialog` (13), `SpacesHomeScreen` (14). 45 → 43.
+  - [ ] T10g — the console and its links: `WorkspaceLinksFollowed` (7), `ConsoleInputRow` (10),
+    `ConsoleScaffold` (6), `ConsoleScreen` (7). 43 → 39.
+  - [ ] T10h — the terminal: `drawRun` (6), `TerminalCanvas` (6), `TerminalSelectionHandles` (7),
+    `TerminalExtraKeysRow` (7), `TerminalPaneScreen` (8). 39 → 34.
+  - [ ] T10i — the browser: `EntryRow` (6), `ExplorerScreen` (17). 34 → 32. Both were re-keyed by
+    T2's split of `ExplorerScreen.kt`; they are the shell's own screen and the row it draws.
+  - [ ] T10j — the shell and navigation: `ShellSidePane` (28), `SaveBeforeCloseGate` (6),
+    `MainNavigation` (9). 32 → 29.
 - [ ] T11 — the non-composable constructors leave: `AppContainer`, `EditorViewModel`,
   `FileEditorViewModel`, `LauncherViewModel`, `EnteredSpacePorts`, `JupyterServerLauncher`,
   `jupyterServerArgs`, `jupyterServerProcess`, `containerFor`, `SessionSocket`, `TerminalEmulator`.
