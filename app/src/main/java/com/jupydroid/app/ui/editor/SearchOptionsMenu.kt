@@ -12,7 +12,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import com.jupydroid.app.domain.model.SearchQuery
 import com.jupydroid.extension.api.FocusRingDropdownMenuItem
 import com.jupydroid.extension.api.FocusRingIconButton
 
@@ -33,11 +32,8 @@ import com.jupydroid.extension.api.FocusRingIconButton
 internal fun SearchOptionsMenu(
   search: SearchState,
   markedCells: Int,
-  onQueryChanged: (SearchQuery) -> Unit,
-  onToggleReplaceShown: () -> Unit,
-  onTogglePreserveCase: () -> Unit,
-  onToggleSearchOutputs: () -> Unit,
-  onToggleSearchInSelection: () -> Unit,
+  /** The five acts its rows take, projected from the bar's own value - see [SearchOptionAsks]. */
+  asks: SearchOptionAsks,
 ) {
   val query = search.query
   var open by remember { mutableStateOf(false) }
@@ -47,15 +43,15 @@ internal fun SearchOptionsMenu(
     // Each row's action opens the menu closed and asks, so the list is one call apiece here.
     SearchOptionRow(on = query.caseSensitive, onLabel = IGNORE_CASE, offLabel = MATCH_CASE) {
       open = false
-      onQueryChanged(query.copy(caseSensitive = !query.caseSensitive))
+      asks.onQueryChanged(query.copy(caseSensitive = !query.caseSensitive))
     }
     SearchOptionRow(on = query.wholeWords, onLabel = MATCH_ANYWHERE, offLabel = MATCH_WHOLE_WORD) {
       open = false
-      onQueryChanged(query.copy(wholeWords = !query.wholeWords))
+      asks.onQueryChanged(query.copy(wholeWords = !query.wholeWords))
     }
     SearchOptionRow(on = query.useRegex, onLabel = SEARCH_PLAIN_TEXT, offLabel = USE_REGULAR_EXPRESSION) {
       open = false
-      onQueryChanged(query.copy(useRegex = !query.useRegex))
+      asks.onQueryChanged(query.copy(useRegex = !query.useRegex))
     }
     // The `output` filter, and **not offered while the replace row is open** - the reference
     // declares it `supportReplace: false` and says so in the filter's own text, *"not available
@@ -67,7 +63,7 @@ internal fun SearchOptionsMenu(
       offLabel = SEARCH_CELL_OUTPUTS,
       onPick = {
         open = false
-        onToggleSearchOutputs()
+        asks.onToggleSearchOutputs()
       },
     )
     // The `selection` filter, offered only while there *is* a marked run - this app's rule for a
@@ -79,12 +75,12 @@ internal fun SearchOptionsMenu(
       offLabel = searchInSelection(markedCells),
       onPick = {
         open = false
-        onToggleSearchInSelection()
+        asks.onToggleSearchInSelection()
       },
     )
     SearchOptionRow(on = search.replaceShown, onLabel = HIDE_REPLACE, offLabel = SHOW_REPLACE) {
       open = false
-      onToggleReplaceShown()
+      asks.onToggleReplaceShown()
     }
     // Only while there is a replacement for it to change, which is this app's rule for a control
     // whose two states look identical - and the reference's own placement, since it lives inside
@@ -96,7 +92,7 @@ internal fun SearchOptionsMenu(
       offLabel = PRESERVE_CASE,
       onPick = {
         open = false
-        onTogglePreserveCase()
+        asks.onTogglePreserveCase()
       },
     )
   }

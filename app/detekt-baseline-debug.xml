@@ -33,8 +33,6 @@
     <ID>LongParameterList:FileEditorScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun FileEditorScreen</ID>
     <ID>LongParameterList:FileEditorViewModel.kt:FileEditorViewModel</ID>
     <ID>LongParameterList:FileSaveConflict.kt:FileSaveConflict</ID>
-    <ID>LongParameterList:SearchOptionsMenu.kt:@Composable internal fun SearchOptionsMenu</ID>
-    <ID>LongParameterList:FindTopBar.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun FindTopBar</ID>
     <ID>LongParameterList:GridSelection.kt:GridSelection$fun textIn: String</ID>
     <ID>LongParameterList:JupydroidApplication.kt:JupydroidApplication$@Suppress("LongMethod") private fun containerFor</ID>
     <ID>LongParameterList:JupyterMessage.kt:JupyterMessage$private fun request</ID>
@@ -62,8 +60,6 @@
     <ID>LongParameterList:RunningRows.kt:@Composable internal fun RunningSection</ID>
     <ID>LongParameterList:RunningSidePanel.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun RunningSidePanel</ID>
     <ID>LongParameterList:SaveBeforeCloseGate.kt:@Composable fun SaveBeforeCloseGate: () -&gt; Unit</ID>
-    <ID>LongParameterList:SearchReplaceRow.kt:@Composable fun SearchReplaceRow</ID>
-    <ID>LongParameterList:SelectionTopBar.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun SelectionTopBar</ID>
     <ID>LongParameterList:SettingsScreen.kt:@Composable fun SettingsScreen</ID>
     <ID>LongParameterList:SettingsScreen.kt:@Composable private fun SettingsStepperRow</ID>
     <ID>LongParameterList:ShellSidePane.kt:@Composable fun ShellSidePane</ID>

@@ -169,11 +169,13 @@ class SelectionTopBarTest {
     selectedCount = selectedCount,
     headCell = HEAD_CELL,
     canPaste = false,
-    onDeselectAll = onDeselectAll,
-    onSelectAll = onSelectAll,
-    onExtend = onExtend,
-    onCellAction = onCellAction,
-    onRunMarked = onRunMarked,
+    asks = SelectionAsks(
+      onDeselectAll = onDeselectAll,
+      onSelectAll = onSelectAll,
+      onExtend = onExtend,
+      onCellAction = onCellAction,
+      onRunMarked = onRunMarked,
+    ),
   )
 
   private companion object {

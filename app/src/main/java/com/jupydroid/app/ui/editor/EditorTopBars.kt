@@ -1,6 +1,7 @@
 package com.jupydroid.app.ui.editor
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import com.jupydroid.app.domain.model.Cell
 import com.jupydroid.app.ui.ROOT_LABEL
 import com.jupydroid.app.ui.ancestorCrumbsFor
@@ -47,35 +48,19 @@ internal fun EditorTopBars(
     searching != null -> FindTopBar(
       search = searching,
       counter = state.searchCounter(),
-      onQueryChanged = viewModel.search::queryChanged,
-      onPrevious = viewModel.search::previous,
-      onNext = viewModel.search::next,
-      onClose = viewModel.search::end,
-      onToggleReplaceShown = viewModel.replace::toggleShown,
-      onReplaceTextChanged = viewModel.replace::textChanged,
-      onTogglePreserveCase = viewModel.replace::togglePreserveCase,
-      onReplace = viewModel.replace::current,
-      onReplaceAll = viewModel.replace::all,
       // Zero unless a run is marked, which a cell's own menu can still start while this bar is up.
       markedCells = when (state.selecting) {
         true -> state.selectedCellIds.size
         false -> 0
       },
-      onToggleSearchOutputs = viewModel.search::toggleOutputs,
-      onToggleSearchInSelection = viewModel.search::toggleInSelection,
+      asks = searchAsks(viewModel),
     )
 
     state.selecting && head != null -> SelectionTopBar(
       selectedCount = state.selectedCellIds.size,
       headCell = head,
       canPaste = state.clipboard.isNotEmpty(),
-      onDeselectAll = viewModel.selection::deselectAll,
-      onSelectAll = viewModel.selection::selectAll,
-      onExtend = viewModel.selection::extend,
-      onCellAction = { action -> viewModel.edits.applyTo(head.id, action) },
-      // The run itself lets the selection go as it starts, which is `runSelected`'s own last two
-      // lines - so this bar goes away and the notebook's comes back while the cells run.
-      onRunMarked = { viewModel.kernel.run(RunRange.MARKED) },
+      asks = selectionAsks(viewModel, head),
     )
 
     // Dropped only on a window too short to afford it while a keyboard is up - see
@@ -151,5 +136,49 @@ private fun DocumentTopBar(
         onPickKernel = viewModel.kernel.picker::open,
       )
     },
+  )
+}
+
+/**
+ * The find bar's eleven acts as the one value it takes, built from the `viewModel` this screen
+ * already holds.
+ *
+ * Remembered on it, because a value rebuilt at every recomposition would carry fresh bound
+ * references, compare unequal against the last one and be reached every time the notebook's state
+ * changes - the cost [SearchAsks]' doc records (ADR-0240).
+ */
+@Composable
+private fun searchAsks(viewModel: EditorViewModel): SearchAsks = remember(viewModel) {
+  SearchAsks(
+    onQueryChanged = viewModel.search::queryChanged,
+    onPrevious = viewModel.search::previous,
+    onNext = viewModel.search::next,
+    onClose = viewModel.search::end,
+    onToggleReplaceShown = viewModel.replace::toggleShown,
+    onReplaceTextChanged = viewModel.replace::textChanged,
+    onTogglePreserveCase = viewModel.replace::togglePreserveCase,
+    onReplace = viewModel.replace::current,
+    onReplaceAll = viewModel.replace::all,
+    onToggleSearchOutputs = viewModel.search::toggleOutputs,
+    onToggleSearchInSelection = viewModel.search::toggleInSelection,
+  )
+}
+
+/**
+ * The selection bar's five acts as the one value it takes.
+ *
+ * The cell act reads the head's id, so the head is the remember's second key - a run whose head
+ * moves is another value, and one whose count alone changed is still the same one.
+ */
+@Composable
+private fun selectionAsks(viewModel: EditorViewModel, head: Cell): SelectionAsks = remember(viewModel, head.id) {
+  SelectionAsks(
+    onDeselectAll = viewModel.selection::deselectAll,
+    onSelectAll = viewModel.selection::selectAll,
+    onExtend = viewModel.selection::extend,
+    onCellAction = { action -> viewModel.edits.applyTo(head.id, action) },
+    // The run itself lets the selection go as it starts, which is `runSelected`'s own last two
+    // lines - so this bar goes away and the notebook's comes back while the cells run.
+    onRunMarked = { viewModel.kernel.run(RunRange.MARKED) },
   )
 }
