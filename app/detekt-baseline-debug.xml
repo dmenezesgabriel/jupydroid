@@ -47,9 +47,6 @@
     <ID>LongParameterList:NotebookKernelPicker.kt:NotebookKernelPicker</ID>
     <ID>LongParameterList:NotebookKernelSession.kt:NotebookKernelSession</ID>
     <ID>LongParameterList:NotebookSaveConflict.kt:NotebookSaveConflict</ID>
-    <ID>LongParameterList:RunningRows.kt:@Composable internal fun RunningRow</ID>
-    <ID>LongParameterList:RunningRows.kt:@Composable internal fun RunningSection</ID>
-    <ID>LongParameterList:RunningSidePanel.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun RunningSidePanel</ID>
     <ID>LongParameterList:SaveBeforeCloseGate.kt:@Composable fun SaveBeforeCloseGate: () -&gt; Unit</ID>
     <ID>LongParameterList:SettingsScreen.kt:@Composable fun SettingsScreen</ID>
     <ID>LongParameterList:SettingsScreen.kt:@Composable private fun SettingsStepperRow</ID>

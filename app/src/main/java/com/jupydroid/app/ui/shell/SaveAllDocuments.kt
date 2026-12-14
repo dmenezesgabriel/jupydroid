@@ -42,7 +42,7 @@ suspend fun saveAllOpenDocuments(tabs: List<NavKey>, openDocuments: OpenDocument
  * registry reads as the initial false.
  *
  * ```
- * RunningSidePanel(…, saveAllEnabled = anyOpenDocumentDirty(openDocuments), …)
+ * RunningSidePanel(setup = RunningSidePanelSetup(…, saveAllEnabled = anyOpenDocumentDirty(openDocuments)), …)
  * ```
  */
 @Composable

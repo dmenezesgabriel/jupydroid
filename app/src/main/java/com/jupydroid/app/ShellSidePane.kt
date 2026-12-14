@@ -21,6 +21,8 @@ import com.jupydroid.app.ui.explorer.ExplorerScreen
 import com.jupydroid.app.ui.shell.ContributedSidePanel
 import com.jupydroid.app.ui.shell.DebuggerSidePanel
 import com.jupydroid.app.ui.shell.RunningSidePanel
+import com.jupydroid.app.ui.shell.RunningSidePanelAsks
+import com.jupydroid.app.ui.shell.RunningSidePanelSetup
 import com.jupydroid.app.ui.shell.SearchSidePanel
 import com.jupydroid.app.ui.shell.SidePanelBar
 import com.jupydroid.app.ui.shell.TableOfContentsSidePanel
@@ -255,16 +257,20 @@ private fun PanelContent(sources: PanelSources) {
     )
     SidePanel.RUNNING ->
       RunningSidePanel(
-        kernelSessions = ports.kernelSessions,
-        terminalGateway = ports.terminalGateway,
-        openTabs = sources.openTabs,
-        onActivateTab = sources.onActivateTab,
-        onCloseTab = sources.onCloseTab,
-        saveAllEnabled = sources.saveAllEnabled,
-        onSaveAllTabs = sources.onSaveAllTabs,
-        onOpenSession = sources.onOpenSession,
-        onOpenTerminal = sources.onOpenTerminal,
-        documentContributions = container.documentContributions,
+        setup = RunningSidePanelSetup(
+          kernelSessions = ports.kernelSessions,
+          terminalGateway = ports.terminalGateway,
+          openTabs = sources.openTabs,
+          saveAllEnabled = sources.saveAllEnabled,
+          documentContributions = container.documentContributions,
+        ),
+        asks = RunningSidePanelAsks(
+          onActivateTab = sources.onActivateTab,
+          onCloseTab = sources.onCloseTab,
+          onSaveAllTabs = sources.onSaveAllTabs,
+          onOpenSession = sources.onOpenSession,
+          onOpenTerminal = sources.onOpenTerminal,
+        ),
       )
     SidePanel.ENVIRONMENTS ->
       EnvironmentsSidePanel(

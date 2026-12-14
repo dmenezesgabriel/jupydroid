@@ -82,22 +82,26 @@ class SideBarForegroundTest {
     val terminals = FakeTerminalGateway()
     val viewModel = RunningPanelViewModel(sessions, terminals)
     show {
-      RunningSidePanel(
-        kernelSessions = sessions,
-        terminalGateway = terminals,
-        openTabs = emptyList(),
-        onActivateTab = {},
-        onCloseTab = {},
-        saveAllEnabled = false,
-        onSaveAllTabs = {},
-        onOpenSession = {},
-        onOpenTerminal = {},
-        viewModel = viewModel,
-      )
+      RunningSidePanel(setup = runningPanelSetup(sessions, terminals), asks = runningPanelAsks(), viewModel = viewModel)
     }
 
     assertSideBarForeground("Open Tabs")
   }
+
+  private fun runningPanelSetup(sessions: FakeKernelSessions, terminals: FakeTerminalGateway) = RunningSidePanelSetup(
+    kernelSessions = sessions,
+    terminalGateway = terminals,
+    openTabs = emptyList(),
+    saveAllEnabled = false,
+  )
+
+  private fun runningPanelAsks() = RunningSidePanelAsks(
+    onActivateTab = {},
+    onCloseTab = {},
+    onSaveAllTabs = {},
+    onOpenSession = {},
+    onOpenTerminal = {},
+  )
 
   @Test
   fun aSearchResultsFileNameTakesTheSideBarForeground() {

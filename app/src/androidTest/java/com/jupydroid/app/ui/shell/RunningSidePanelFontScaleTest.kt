@@ -87,15 +87,19 @@ class RunningSidePanelFontScaleTest {
     val tabs = tabTitles.map { RunningTab(Editor(it), it) }
     compose.setThemedContentAtPhoneWidth(2f) {
       RunningSidePanel(
-        kernelSessions = kernelSessions,
-        terminalGateway = terminalGateway,
-        openTabs = tabs,
-        onActivateTab = {},
-        onCloseTab = {},
-        saveAllEnabled = false,
-        onSaveAllTabs = {},
-        onOpenSession = {},
-        onOpenTerminal = {},
+        setup = RunningSidePanelSetup(
+          kernelSessions = kernelSessions,
+          terminalGateway = terminalGateway,
+          openTabs = tabs,
+          saveAllEnabled = false,
+        ),
+        asks = RunningSidePanelAsks(
+          onActivateTab = {},
+          onCloseTab = {},
+          onSaveAllTabs = {},
+          onOpenSession = {},
+          onOpenTerminal = {},
+        ),
       )
     }
     compose.waitForIdle()
