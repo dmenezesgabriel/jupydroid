@@ -18,7 +18,6 @@
     <ID>LongParameterList:ConsoleScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable private fun ConsoleScaffold</ID>
     <ID>LongParameterList:DebuggerControlBar.kt:@Composable internal fun DebuggerControlBar</ID>
     <ID>LongParameterList:DocumentOpeners.kt:@Composable internal fun ImportedNotebookEffect</ID>
-    <ID>LongParameterList:EditorContent.kt:@Composable internal fun EditorContent</ID>
     <ID>LongParameterList:EditorScreen.kt:@Composable fun EditorScreen</ID>
     <ID>LongParameterList:EditorViewModel.kt:EditorViewModel</ID>
     <ID>LongParameterList:EnteredSpacePorts.kt:EnteredSpacePorts</ID>
@@ -556,7 +555,6 @@
     <ID>OneDotPerExpression:EditorScreen.kt:state.withCellRevealed(cellId).cellsOnScreen.indexOfFirst { it.id == cellId }</ID>
     <ID>OneDotPerExpression:EditorScreen.kt:viewModel.edits.appendCellInView(kind, listState)</ID>
     <ID>OneDotPerExpression:EditorScreen.kt:viewModel.edits.revealCell(cellId)</ID>
-    <ID>OneDotPerExpression:EditorScreen.kt:viewModel.kernel.asks</ID>
     <ID>OneDotPerExpression:EditorScreen.kt:viewModel.uiState.collectAsStateWithLifecycle()</ID>
     <ID>OneDotPerExpression:EditorTheme.kt:LocalTextStyle.current.copy( fontFamily = FontFamily.Monospace, fontSize = fontSize, lineHeight = CodeText.lineHeightFor(fontSize), )</ID>
     <ID>OneDotPerExpression:EditorTheme.kt:editorPalette.syntax.plain</ID>

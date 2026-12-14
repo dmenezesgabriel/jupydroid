@@ -10,11 +10,10 @@ import org.junit.Test
  * What a cell is asked to do is one value while the list asks the same thing of every cell.
  *
  * The acts take the cell id as their first argument, so one holder serves the whole list: it is
- * built by the composable that holds the acts ([EditorContent]'s parameters, later the screen's
- * wiring) and handed to each cell, which binds its own id where it already binds its language asks
- * (ADR-0240). Compose skips a cell by comparing this value, so a holder built from acts the caller
- * holds compares equal at every recomposition, and one built around a lambda the caller creates on
- * the spot does not.
+ * built by the screen's own wiring (`editorContentAsks`) and handed to each cell, which binds its
+ * own id where it already binds its language asks (ADR-0240). Compose skips a cell by comparing
+ * this value, so a holder built from acts the caller holds compares equal at every recomposition,
+ * and one built around a lambda the caller creates on the spot does not.
  *
  * ```
  * val asks = EditorCellAsks(onRunCell = runCell, onStop = stopCell, …)
@@ -42,6 +41,17 @@ class EditorCellAsksTest {
   }
 
   /**
+   * The one act no screen can wire: a long-press opens the condition dialog the *list* draws, so
+   * `EditorContent` replaces it with its own remembered handler rather than receiving it. The
+   * default has to be one value, or the holder the list remembers against would never compare
+   * equal and every cell of it would recompose for nothing.
+   */
+  @Test
+  fun theLongPressNoScreenCanWireIsTheSameValueEveryTime() {
+    assertEquals(theScreenWires(), theScreenWires())
+  }
+
+  /**
    * The failure mode, pinned: an act built around something the caller captures while composing is
    * a new lambda at every recomposition, so the holder compares unequal and every cell is reached
    * whenever the list is. That is why the list's own long-press is remembered rather than built
@@ -62,6 +72,22 @@ class EditorCellAsksTest {
   fun everyActIsInTheOneValue() {
     assertNotEquals(cellAsks(), cellAsks(onToggleSelected = {}))
   }
+
+  /**
+   * The ten acts a screen wires; the long-press is the one left to the list that draws the dialog.
+   */
+  private fun theScreenWires() = EditorCellAsks(
+    onRunCell = ran,
+    onStop = stopped,
+    onAnswerInput = answered,
+    onEditCell = edited,
+    onToggleBreakpoint = tapped,
+    completionsAt = completions,
+    onCellAction = actedOn,
+    onCellFocusChanged = focused,
+    onToggleSelected = selected,
+    onMarkdownEditRequested = editRequested,
+  )
 
   /** The eleven acts a list holds, rebuilt from the same references at each call. */
   private fun cellAsks(

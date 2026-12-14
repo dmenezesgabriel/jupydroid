@@ -21,77 +21,36 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import com.jupydroid.app.domain.model.Cell
-import com.jupydroid.app.domain.model.CellKind
-import com.jupydroid.app.domain.model.EditorSettings
-import com.jupydroid.app.domain.port.CompletionResult
-import com.jupydroid.app.domain.port.LanguageHover
-import com.jupydroid.app.domain.port.LanguageSignatureHelp
 
 /**
  * The notebook's own cell list, split out of [EditorScreen] for the same reason
  * [EditorTopBars]/[EditorBottomBars] were: a file-length gate, not a change in responsibility -
  * this is still [EditorScreen]'s own body, drawn by the `Scaffold` slot that used to hold it
  * inline.
+ *
+ * It is told two things: what it draws, as one [EditorContentReading], and what it is asked, as one
+ * [EditorContentAsks] - which carries the acts on each cell, so the value the list hands every cell
+ * is the one the screen built rather than a second copy of the wiring (ADR-0239, ADR-0240).
+ *
+ * ```
+ * EditorContent(reading = reading, asks = editorContentAsks(viewModel, onNotebookChord, onAddCell))
+ * ```
  */
 @Composable
-internal fun EditorContent(
-  state: EditorUiState,
-  onRunCell: (Cell) -> Unit,
-  onStopCell: () -> Unit,
-  /** `(cellId, answer)` - a cell's prompt field submitted. */
-  onAnswerInput: (String, String) -> Unit,
-  onEditCell: (String, String) -> Unit,
-  /** A tap in a cell's gutter, reporting which cell and which one-based line it hit. */
-  onToggleBreakpoint: (String, Int) -> Unit,
-  /** A long-press on an armed line's gutter, confirmed through [BreakpointConditionDialog]. */
-  onSetCondition: (cellId: String, line: Int, condition: String?) -> Unit,
-  /** `(cellId, code, cursorOffset)` - the cell keys the language server's document. */
-  completionsAt: suspend (cellId: String, code: String, cursorOffset: Int) -> CompletionResult,
-  /** `(cellId, code, cursorOffset)` - the "Symbol info" ask - see [EditorCell]. */
-  hoverAt: suspend (cellId: String, code: String, cursorOffset: Int) -> LanguageHover?,
-  /** `(cellId, code, cursorOffset)` - the signature-help ask - see [EditorCell]. */
-  signatureHelpAt: suspend (cellId: String, code: String, cursorOffset: Int) -> LanguageSignatureHelp?,
-  onCellAction: (String, CellAction, CellEditorText) -> Unit,
-  onCellFocusChanged: (String, Boolean) -> Unit,
-  onToggleSelected: (String) -> Unit,
-  onMarkdownEditRequested: (String) -> Unit,
-  cellInput: FocusedCellInput,
-  /**
-   * The editor preferences every cell draws with - one object rather than the five booleans it used
-   * to be split into, because the cells already hold it and the reading they hand their fields
-   * carries it whole (see [CellFieldReading]).
-   */
-  settings: EditorSettings,
-  /** `toc:display-numbering` / `toc:display-h1-numbering` - see [MarkdownCell]. */
-  tocNumbering: TocNumbering,
-  /** Every heading in the notebook, numbered as one document - see [tableOfContentsHeadings]. */
-  tocHeadings: List<TocHeading>,
-  /** Hoisted so the table of contents' click-to-jump drives the same list a tap does. */
-  listState: LazyListState,
-  /**
-   * The one [FocusRequester] the head cell's frame attaches - hoisted for the same reason
-   * [listState] is: `enter-command-mode` and the focus-following effect are asked of it from
-   * here and from [EditorScreen]'s BackHandler, and a requester a caller cannot reach is one it
-   * cannot aim.
-   */
-  headFocus: FocusRequester,
-  /** The frame's `_evtFocusIn` report - routed to `NotebookCellSelection.activate`. */
-  onCellFrameFocused: (String) -> Unit,
-  /** Told once a landing field took its caret - `NotebookCellEdits.caretLanded` wired through. */
-  onCaretLanded: () -> Unit,
-  /** Told once a caret-asked field took it - `NotebookCellEdits.caretTaken` wired through. */
-  onCaretTaken: () -> Unit,
-  /**
-   * A hardware key chord resolved to a notebook command - see [notebookChord]. Wired once on the
-   * list rather than per cell, which is where a focused field's key events surface on their way
-   * up: `onPreviewKeyEvent` runs before the editor's own Enter handling, so a claimed chord never
-   * reaches the field that would have made it a newline.
-   */
-  onNotebookChord: (NotebookChordIntent) -> Unit,
-  /** A tap on the footer's "Code" or "Markdown", reporting the kind to append - see [AddCellFooter]. */
-  onAddCell: (CellKind) -> Unit,
-  modifier: Modifier = Modifier,
-) {
+internal fun EditorContent(reading: EditorContentReading, asks: EditorContentAsks, modifier: Modifier = Modifier) {
+  // Read back into the names the body below uses: `reading.state.selecting` and its neighbours are
+  // two links each, which the one-link rule refuses, and every expression further down keeps the
+  // exact text its `OneDotPerExpression` entry is keyed on.
+  val state = reading.state
+  val cellInput = reading.cellInput
+  val settings = reading.settings
+  val tocNumbering = reading.tocNumbering
+  val tocHeadings = reading.tocHeadings
+  val listState = reading.listState
+  val headFocus = reading.headFocus
+  // The frame's own report is the one act read twice below; the three the body asks once are read
+  // off [asks] where they are asked.
+  val onCellFrameFocused = asks.onCellFrameFocused
   // Which cell/line's condition is being edited, or null while the dialog is closed - ephemeral
   // UI state, not something `EditorUiState` itself needs to carry: nothing outside this composable
   // reads it, the same reason `settled`/`tocOpen`-shaped flags in this file's siblings stay local.
@@ -104,7 +63,7 @@ internal fun EditorContent(
     BreakpointConditionDialog(
       currentCondition = existing,
       onConfirm = { condition ->
-        onSetCondition(cellId, line, condition)
+        asks.onSetCondition(cellId, line, condition)
         conditionPrompt = null
       },
       onDismiss = { conditionPrompt = null },
@@ -182,30 +141,15 @@ internal fun EditorContent(
       state.cells.firstOrNull { it.id == state.selectedCellId }?.kind,
     )
   }
-  // The acts on every cell, in the one value the list hands each of them - see [EditorCellAsks].
-  // Fourteen arrive as this composable's own parameters, and a bound reference compares
-  // structurally, so the value is rebuilt each recomposition and still compares equal. The
-  // long-press is the exception: it writes this list's own dialog state, so it is remembered once
-  // rather than built on the spot, which is what ADR-0240 asks of an act a caller has to make
-  // while composing.
+  // The acts on every cell arrive as the screen's one value - see [EditorCellAsks] - and the
+  // long-press is the one member this list replaces, because it writes the dialog state above.
+  // The replacement is remembered against the value it came from: a bound reference compares
+  // structurally, so the screen's holder reaches this list equal at every recomposition and the
+  // copy is rebuilt only when the wiring itself changes, which is what ADR-0240 asks of an act a
+  // caller has to make while composing.
   val openCondition = remember { { cellId: String, line: Int -> conditionPrompt = cellId to line } }
-  val cellAsks = EditorCellAsks(
-    onRunCell = onRunCell,
-    onStop = onStopCell,
-    onAnswerInput = onAnswerInput,
-    onEditCell = onEditCell,
-    onToggleBreakpoint = onToggleBreakpoint,
-    onGutterLongPress = openCondition,
-    completionsAt = completionsAt,
-    hoverAt = hoverAt,
-    signatureHelpAt = signatureHelpAt,
-    onCellAction = onCellAction,
-    onCellFocusChanged = onCellFocusChanged,
-    onToggleSelected = onToggleSelected,
-    onMarkdownEditRequested = onMarkdownEditRequested,
-    onCaretLanded = onCaretLanded,
-    onCaretTaken = onCaretTaken,
-  )
+  val cells = asks.cells
+  val cellAsks = remember(cells) { cells.copy(onGutterLongPress = openCondition) }
   // **Beside the notebook, never instead of it** - see [EditorUiState.saveFailure]. A failure to
   // save is a state that goes on being true, so it is a banner over the document rather than
   // the snackbar an export's outcome gets, and there is nothing to remember having shown.
@@ -290,7 +234,7 @@ internal fun EditorContent(
     itemsIndexed(onScreen, key = { _, cell -> cell.id }, contentType = { _, cell -> cell.kind }) { at, cell ->
       cellRow(at, cell)
     }
-    item(key = ADD_CELL_FOOTER_KEY, contentType = ADD_CELL_FOOTER_KEY) { AddCellFooter(onAdd = onAddCell) }
+    item(key = ADD_CELL_FOOTER_KEY, contentType = ADD_CELL_FOOTER_KEY) { AddCellFooter(onAdd = asks.onAddCell) }
   }
   Column(modifier = modifier.fillMaxSize()) {
     state.saveFailure?.let { SaveFailureBanner(it) }
@@ -300,7 +244,7 @@ internal fun EditorContent(
       // the head frame's tag rides the accessibility dump a flow or a `uiautomator` capture
       // reads, which is how the focus owner is named from outside the app.
       modifier = Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }.onPreviewKeyEvent { event ->
-        dispatchNotebookKey(event, keyContext(), keyState, requestHeadFocus, onNotebookChord)
+        dispatchNotebookKey(event, keyContext(), keyState, requestHeadFocus, asks.onNotebookChord)
       },
       content = rows,
     )

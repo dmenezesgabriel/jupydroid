@@ -11,8 +11,8 @@ import com.jupydroid.app.domain.port.LanguageSignatureHelp
  *
  * [EditorCell] was told forty-two things, fifteen of them acts, and a holder that carried those
  * acts built at each call site would compare unequal every time (ADR-0239). This one is admissible
- * because the caller passes acts it already holds (ADR-0240): the value is built from the list's
- * own parameters, which compare by reference, so a cell whose reading has not changed is still
+ * because the caller passes acts it already holds (ADR-0240): the value is built by the screen's
+ * own wiring, from the view model's parts, so a cell whose reading has not changed is still
  * skipped.
  *
  * **The cell id is an argument, not a capture.** One value serves every cell of the list - the
@@ -20,7 +20,7 @@ import com.jupydroid.app.domain.port.LanguageSignatureHelp
  * in the `remember` [EditorCell] keeps for `CellFieldAsks`. That is also what lets the list take
  * this value as a parameter rather than build one per cell.
  *
- * **The four acts a list may leave unwired default to one value each**, not to a lambda built per
+ * **The five acts a list may leave unwired default to one value each**, not to a lambda built per
  * call, so a holder nobody configured still compares equal to itself ([CellFieldAsks]'s rule).
  *
  * ```
@@ -41,9 +41,11 @@ internal data class EditorCellAsks(
   val onToggleBreakpoint: (cellId: String, line: Int) -> Unit,
   /**
    * A long-press on an armed line's gutter. It opens the condition dialog the list owns rather
-   * than setting the breakpoint, so the list - which holds that dialog's state - answers it.
+   * than setting the breakpoint, so the list - which holds that dialog's state - answers it. The
+   * screen's holder leaves this at its default and [EditorContent] replaces it with the handler it
+   * remembers, which is why the default has to be one value.
    */
-  val onGutterLongPress: (cellId: String, line: Int) -> Unit,
+  val onGutterLongPress: (cellId: String, line: Int) -> Unit = NO_GUTTER_LONG_PRESS,
   /** Completions at the caret - the language server keeps one document per cell. */
   val completionsAt: suspend (cellId: String, code: String, cursorOffset: Int) -> CompletionResult,
   /** The "Symbol info" ask - never invoked by typing; the symbol row's menu asks once per tap. */
@@ -70,6 +72,12 @@ internal data class EditorCellAsks(
 
 /** An act nobody wired, as one value so two holders that both omit it compare equal. */
 private val NOTHING: () -> Unit = {}
+
+/**
+ * The long-press the screen cannot wire, for that same reason: only the list that draws the
+ * condition dialog can answer it.
+ */
+private val NO_GUTTER_LONG_PRESS: (String, Int) -> Unit = { _, _ -> }
 
 /** A cell with no kernel behind it still edits; "Symbol info" simply stays silent on it. */
 private val NO_HOVER: suspend (String, String, Int) -> LanguageHover? = { _, _, _ -> null }

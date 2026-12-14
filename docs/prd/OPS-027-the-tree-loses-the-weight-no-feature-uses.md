@@ -301,8 +301,14 @@ is written; a file split is a move, proven by the suite that already covers it.
     value compares equal across its recompositions. The seven-cycle pair's medians leave every
     delta inside the side's own spread, so the holders cost no frame and buy none
     ([ADR-0240](../adr/0240-a-fields-acts-travel-as-one-holder-the-caller-already-owns.md)).
-  - [ ] T9e — the list: `EditorContent` (26), a reading of what the list draws plus the
-    `EditorCellAsks` it hands each cell. 64 → 63.
+  - [x] T9e — the list: `EditorContent` (26), a reading of what the list draws plus the
+    `EditorCellAsks` it hands each cell. 64 → 63. The seven values are `EditorContentReading` and
+    eighteen acts are `EditorContentAsks`, the cell asks **inside** it rather than beside it: the
+    five are one surface's asks, and a fourth argument for one question is the trade ADR-0239
+    refuses. One cell act no screen can wire - the gutter's long-press opens the dialog the list
+    holds the state of - so it defaults to one value and the list replaces it inside a `remember`
+    keyed on the holder it came from. The wiring is `editorContentAsks`, beside the holder, because
+    `EditorScreen` stood at 496 of 500 physical lines: it is 483 now and `EditorContent.kt` 403.
   - [ ] T9f — the screen: `EditorScreen` (38), whose parameters are its dependency set rather than
     one reading, so it takes one setup value built where `WorkspaceDestinations` already holds every
     piece. 63 → 62.

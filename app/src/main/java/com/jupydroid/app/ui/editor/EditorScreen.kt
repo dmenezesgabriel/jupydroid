@@ -330,34 +330,21 @@ fun EditorScreen(
     }
   }
   // What the notebook is handed, and the three bars around it, each named at the screen's own level
-  // so the scaffold's slots hold one call apiece rather than a content block apiece.
+  // so the scaffold's slots hold one call apiece rather than a content block apiece. What the list
+  // draws is the seven values below as one reading; what it is asked is the wiring [editorContentAsks]
+  // holds, so this slot names two values and the two acts only this screen decides.
   val notebookContent: @Composable RowScope.() -> Unit = {
     EditorContent(
-      state = state,
-      onRunCell = viewModel.kernel::runCell,
-      onStopCell = viewModel.kernel::stopRunningCell,
-      onAnswerInput = viewModel.kernel::answerInput,
-      onEditCell = viewModel::editCell,
-      onToggleBreakpoint = viewModel.debugger::toggle,
-      onSetCondition = viewModel.debugger::setCondition,
-      completionsAt = viewModel.kernel.asks::completionsAt,
-      hoverAt = viewModel.kernel.asks::hoverAt,
-      signatureHelpAt = viewModel.kernel.asks::signatureHelpAt,
-      onCellAction = viewModel::cellAction,
-      onCellFocusChanged = viewModel::cellFocusChanged,
-      onToggleSelected = viewModel.selection::extendTo,
-      onMarkdownEditRequested = viewModel::markdownEditRequested,
-      cellInput = cellInput,
-      settings = editorSettings,
-      tocNumbering = tocNumbering,
-      tocHeadings = tocHeadings,
-      listState = listState,
-      headFocus = headFrame,
-      onCellFrameFocused = viewModel.selection::activate,
-      onCaretLanded = viewModel.edits::caretLanded,
-      onCaretTaken = viewModel.edits::caretTaken,
-      onNotebookChord = answerNotebookChord,
-      onAddCell = appendCell,
+      reading = EditorContentReading(
+        state = state,
+        cellInput = cellInput,
+        settings = editorSettings,
+        tocNumbering = tocNumbering,
+        tocHeadings = tocHeadings,
+        listState = listState,
+        headFocus = headFrame,
+      ),
+      asks = editorContentAsks(viewModel, answerNotebookChord, appendCell),
       modifier = Modifier.weight(1f),
     )
   }
