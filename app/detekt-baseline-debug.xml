@@ -34,7 +34,6 @@
     <ID>LongParameterList:MainAreaTab.kt:@Composable internal fun MainAreaTab</ID>
     <ID>LongParameterList:MainAreaTabStrip.kt:@Composable fun TabbedDocumentPane</ID>
     <ID>LongParameterList:MainAreaTabRow.kt:@Composable internal fun MainAreaTabStrip</ID>
-    <ID>LongParameterList:MoreRail.kt:@Composable fun MoreRail</ID>
     <ID>LongParameterList:Navigation.kt:@OptIn(ExperimentalMaterial3AdaptiveApi::class) @Composable fun MainNavigation</ID>
     <ID>LongParameterList:NotebookAsks.kt:NotebookAsks</ID>
     <ID>LongParameterList:NotebookCellRuns.kt:NotebookCellRuns</ID>
@@ -49,8 +48,6 @@
     <ID>LongParameterList:SettingsScreen.kt:@Composable fun SettingsScreen</ID>
     <ID>LongParameterList:SettingsScreen.kt:@Composable private fun SettingsStepperRow</ID>
     <ID>LongParameterList:ShellSidePane.kt:@Composable fun ShellSidePane</ID>
-    <ID>LongParameterList:SidePanelBar.kt:@Composable fun SidePanelBar</ID>
-    <ID>LongParameterList:SidePanelRail.kt:@Composable fun SidePanelRail</ID>
     <ID>LongParameterList:SpaceKernelSpec.kt:SpaceKernelSpec$suspend fun installEnvironment</ID>
     <ID>LongParameterList:SpaceServer.kt:SpaceServer</ID>
     <ID>LongParameterList:SpaceSettingsDialog.kt:@Composable fun SpaceSettingsDialog</ID>

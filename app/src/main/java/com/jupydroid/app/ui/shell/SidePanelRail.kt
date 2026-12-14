@@ -41,31 +41,22 @@ import com.jupydroid.extension.api.focusRing
  * carries.
  *
  * ```
- * SidePanelRail(selected = panel, onChoose = { panel = panel.chosen(it) })
+ * SidePanelRail(reading = SidePanelRailReading(selected = panel, contributions = …), asks = …)
  * ```
  *
- * @param selected the panel on screen, or null when the area is collapsed - see `chosen`.
- * @param onChoose reports the pick as it was made. Whether picking the showing panel *collapses*
- *   the area is the caller's rule, not this one's, so that the two can be tested apart.
- * @param onOpenLauncher the tab strip's `+` - `launcher-extension`'s `addButtonEnabled` button,
- *   labelled *New Launcher*. A rail item and not a panel pick because the Launcher is a document:
- *   it has no selected state to hold.
- * @param onOpenSettings opens the app-wide Settings screen, from the rail's foot - see the item's
- *   own comment for why there.
- * @param onLeaveWorkspace leaves the Space for the Spaces list, from the rail's foot above Settings -
- *   the dirty-gated leave, so an unsaved document is asked about first.
- * @param contributions the panels extensions add (ADR-0104), each drawn with its own label and icon.
+ * @param reading the panel on screen, or null when the area is collapsed - see `chosen` - and the
+ *   panels extensions add (ADR-0104), each drawn with its own label and icon.
+ * @param asks the four things a pick on this rail reports - see [SidePanelRailAsks].
+ * @param modifier applied to the rail's own node.
  */
 @Composable
-fun SidePanelRail(
-  selected: ShownPanel?,
-  onChoose: (ShownPanel) -> Unit,
-  onOpenLauncher: () -> Unit,
-  onOpenSettings: () -> Unit,
-  onLeaveWorkspace: () -> Unit,
-  contributions: List<SidePanelContribution>,
-  modifier: Modifier = Modifier,
-) {
+fun SidePanelRail(reading: SidePanelRailReading, asks: SidePanelRailAsks, modifier: Modifier = Modifier) {
+  val selected = reading.selected
+  val contributions = reading.contributions
+  val onChoose = asks.onChoose
+  val onOpenLauncher = asks.onOpenLauncher
+  val onOpenSettings = asks.onOpenSettings
+  val onLeaveWorkspace = asks.onLeaveWorkspace
   val contributed = contributions.associateBy { it.id }
   // **`activityBar.background`, stated.** Material's default here is `colorScheme.surface`, which
   // this app maps to `editor.background` - so the rail used to be the same field as the document

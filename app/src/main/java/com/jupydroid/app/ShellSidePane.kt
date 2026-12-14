@@ -26,6 +26,8 @@ import com.jupydroid.app.ui.shell.RunningSidePanelAsks
 import com.jupydroid.app.ui.shell.RunningSidePanelSetup
 import com.jupydroid.app.ui.shell.SearchSidePanel
 import com.jupydroid.app.ui.shell.SidePanelBar
+import com.jupydroid.app.ui.shell.SidePanelBarAsks
+import com.jupydroid.app.ui.shell.SidePanelBarReading
 import com.jupydroid.app.ui.shell.TableOfContentsSidePanel
 import com.jupydroid.app.ui.shell.WorkspaceReplace
 import com.jupydroid.app.ui.shell.trailingBorder
@@ -170,13 +172,17 @@ fun ShellSidePane(
     // Never `SidePanel.chosen`: re-picking here would collapse the only thing on screen.
     if (!twoPane) {
       SidePanelBar(
-        selected = onePanePanel,
-        onChoose = onChoosePanel,
-        onOpenLauncher = onOpenLauncher,
-        onNewTerminal = onNewTerminal,
-        onOpenSettings = onOpenSettings,
-        onLeaveWorkspace = onLeaveWorkspace,
-        contributions = appContainer.sidePanelContributions,
+        reading = SidePanelBarReading(
+          selected = onePanePanel,
+          contributions = appContainer.sidePanelContributions,
+        ),
+        asks = SidePanelBarAsks(
+          onChoose = onChoosePanel,
+          onOpenLauncher = onOpenLauncher,
+          onNewTerminal = onNewTerminal,
+          onOpenSettings = onOpenSettings,
+          onLeaveWorkspace = onLeaveWorkspace,
+        ),
       )
     }
   }
