@@ -309,9 +309,16 @@ is written; a file split is a move, proven by the suite that already covers it.
     holds the state of - so it defaults to one value and the list replaces it inside a `remember`
     keyed on the holder it came from. The wiring is `editorContentAsks`, beside the holder, because
     `EditorScreen` stood at 496 of 500 physical lines: it is 483 now and `EditorContent.kt` 403.
-  - [ ] T9f — the screen: `EditorScreen` (38), whose parameters are its dependency set rather than
+  - [x] T9f — the screen: `EditorScreen` (38), whose parameters are its dependency set rather than
     one reading, so it takes one setup value built where `WorkspaceDestinations` already holds every
-    piece. 63 → 62.
+    piece. 63 → 62. **Two values, not one**: the 27 dependencies as `EditorScreenSetup`, whose
+    `editorViewModel()` is the one place the 21-member constructor is named, and the nine acts as
+    `EditorScreenAsks`, because the destination binds five of them on the spot and one of those -
+    `saveTabAs` - is a fresh lambda the strip hands it at every recomposition, so a combined holder
+    would make the 27 equal values unequal at every one of them. The screen is
+    `(setup, asks, modifier, viewModel)`: the compiler prints both holders `stable` and the screen
+    `restartable skippable`, and the skip is not taken while the destination rebuilds the asks -
+    [ADR-0241](../adr/0241-a-screens-dependency-set-travels-as-one-value-its-destination-builds.md).
   - [ ] T9g — the file editor and the import effect: `FileEditorScreen` (15) takes the same shape,
     `ImportedNotebookEffect` (6) one landing value. 62 → 60.
 - [ ] T10 — the panels leave: `RunningSidePanel`, `RunningRow`, `RunningSection`, `SidePanelBar`,
