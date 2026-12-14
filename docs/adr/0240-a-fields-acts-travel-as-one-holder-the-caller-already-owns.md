@@ -219,3 +219,81 @@ value, that an unwired one is, and that the failure mode above - an act built on
 Declared `class` instead of `data class`, four of the nine assertions fail and the restore turns
 them green. `busy` is not in either value, so the bar is still skipped on a busy change alone.
 
+## Amendment — 2026-12-13 (the document's bar, and an act the screen rebuilds)
+
+The largest parameter list in the package took the same answer, and taught the rule one thing it did
+not yet say.
+
+`EditorTopBar` was told twenty-two things: nine readings, twelve acts, and the kernel indicator's
+slot. They are now `(reading, acts, kernelIndicator)` — the nine values as `DocumentBarReading`,
+which is ADR-0239's shape unchanged, and the twelve acts as `DocumentBarActs`. `DocumentTopBar`, the
+private ten-parameter function whose own doc said it existed only to keep the branch above it
+readable, is **deleted**: that branch carries what it built, through two private helpers
+(`documentBarReading`, `documentBarActs`) in `app/src/main/java/com/jupydroid/app/ui/editor/EditorTopBars.kt`.
+
+`EditorTopBars`, the switcher over the three bars, takes a third holder, `DocumentBarSurroundings`:
+the seven things the *screen* supplies that no bar can derive — the outline it lists, the two side
+panels its commands activate, the heading jump, the folder browse, and how far the document has been
+read. It is not a reading of one bar; it is what the shell offers this document's chrome, and three
+values plus four acts as separate parameters is seven against a threshold of five.
+
+### An act the screen rebuilds every recomposition is read, not keyed
+
+`EditorScreen`'s `onHeadingSelected` is `jumpToHeading`, rebuilt at every recomposition because it
+closes over the coroutine scope and the `LazyListState` it scrolls — the screen's own comment beside
+the outline's `rememberUpdatedState` records it. Keying the twelve-act holder on that act would
+rebuild the holder every time the screen recomposes, so the bar would never be skipped: exactly the
+failure ADR-0239 refused. The holder is therefore keyed on the `viewModel` that owns eight of the
+acts, on the head cell's id the one bound act reads, and on `onShowTableOfContents`, `onShowDebugger`
+and `onGoToFolder`, which are the screen's own parameters and arrive stable. The jump is read through
+`rememberUpdatedState` instead:
+
+```kotlin
+val headingSelected by rememberUpdatedState(surroundings.onHeadingSelected)
+return remember(viewModel, head?.id, surroundings.onShowTableOfContents, …) {
+  DocumentBarActs(onTableOfContentsHeadingSelected = { headingSelected(it) }, …)
+}
+```
+
+`DocumentBarSurroundingsTest.aJumpTheScreenRebuildsIsNotTheSameValue` pins the fact that would break
+this — two surroundings built around the screen's jump are not one value — so the reason is checkable
+rather than a comment.
+
+**And a nullable act's presence is a key.** `DocumentBarActs.onShowTableOfContentsPanel` and
+`onShowDebuggerPanel` are null where the shell has no side area, and their presence is what puts the
+table of contents button and the debugger's row on screen. A remembered value cannot see a
+nullability flip through a `State`, so both are keys; `anOfferedPanelIsAnotherValueThanNone` pins
+that the offered panel is not the default.
+
+### What the compiler says
+
+```
+restartable skippable scheme("[androidx.compose.ui.UiComposable, [androidx.compose.ui.UiComposable]]") fun com.jupydroid.app.ui.editor.EditorTopBar(
+  stable reading: DocumentBarReading
+  stable acts: DocumentBarActs
+  stable kernelIndicator: Function2<Composer, Int, Unit>? = @static <expression>
+)
+restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun com.jupydroid.app.ui.editor.EditorTopBars(
+  state: EditorUiState
+  viewModel: EditorViewModel
+  stable surroundings: DocumentBarSurroundings
+)
+```
+
+Both bars are still skippable, and all three holders are admitted to that comparison. `state` and
+`viewModel` are not marked stable and never were: the switcher is reached whenever the notebook's
+state changes, which is what it exists for.
+
+### Consequences
+
+- `app/detekt-baseline-debug.xml` loses **three** `LongParameterList` entries — `EditorTopBar`,
+  `EditorTopBars` and the deleted `DocumentTopBar` — 69 → 66, and gains none: the three holders are
+  `data class`es, which the rule ignores. No entry is re-keyed: the moved expressions keep their
+  exact text in the same files, so the `OneDotPerExpression` entries keyed on them still land.
+- Three JVM tests state the contract Compose skips on: `DocumentBarReadingTest` (4),
+  `DocumentBarActsTest` (4) and `DocumentBarSurroundingsTest` (4). Declared `class` instead of
+  `data class`, **five of the twelve** fail (`expected:<…DocumentBarActs@…> but was:<…>`), and the
+  restore turns them green.
+- What the rule now says, in one line: an act travels inside a holder when the holder's builder
+  already holds it — including one the *screen* rebuilds, which is read through
+  `rememberUpdatedState` rather than keyed, and whose nullable presence is a key.
