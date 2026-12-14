@@ -277,7 +277,7 @@ is written; a file split is a move, proven by the suite that already covers it.
   first, so no file's signature is reshaped twice: the find family, then the bars that call it, then
   the cell, its list and its screen. Every batch deletes baseline lines and adds none, so the count
   goes down and is never merely re-keyed. Commit `refactor(ui)` for each.
-  - [ ] T9a — the find and selection surfaces: `FindTopBar` (14), `SearchReplaceRow` (8),
+  - [x] T9a — the find and selection surfaces: `FindTopBar` (14), `SearchReplaceRow` (8),
     `SearchOptionsMenu` (7), `SelectionTopBar` (8). The bar's eleven acts are one `SearchAsks`, the
     options menu's five its own `SearchOptionAsks` - a child that reads five of eleven must not be
     handed the other six - the shell's replace row its `SearchReplaceAsks`, and the selection bar's
