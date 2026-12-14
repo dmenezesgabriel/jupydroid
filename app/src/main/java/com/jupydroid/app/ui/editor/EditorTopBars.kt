@@ -1,8 +1,11 @@
 package com.jupydroid.app.ui.editor
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import com.jupydroid.app.domain.model.Cell
+import com.jupydroid.app.domain.model.CellKind
 import com.jupydroid.app.ui.ROOT_LABEL
 import com.jupydroid.app.ui.ancestorCrumbsFor
 
@@ -22,26 +25,12 @@ import com.jupydroid.app.ui.ancestorCrumbsFor
  * It takes the [viewModel] rather than twenty callbacks, which is the one place in this package
  * that does. This is the screen's own wiring lifted out whole for a file-length and complexity
  * gate; giving it a callback per control would have been a second copy of [EditorScreen]'s
- * parameter list to keep in step. Everything below it - [EditorCell] and its neighbours - still
- * takes callbacks.
+ * parameter list to keep in step. What the shell offers the bars it cannot derive is one value,
+ * [DocumentBarSurroundings]; what the document's bar reads and acts on are the pair
+ * [DocumentBarReading] and [DocumentBarActs].
  */
 @Composable
-internal fun EditorTopBars(
-  state: EditorUiState,
-  viewModel: EditorViewModel,
-  tocHeadings: List<TocHeading>,
-  /** How the overlay numbers what it lists - see [NotebookActionsMenu]. */
-  tocNumbering: TocNumbering,
-  /** `toc:show-panel` - null where the shell has no side area; see [EditorScreen]. */
-  onShowTableOfContents: (() -> Unit)?,
-  /** [onShowTableOfContents]'s own rule, for the debugger's side panel - see [EditorScreen]. */
-  onShowDebugger: (() -> Unit)?,
-  onHeadingSelected: (String) -> Unit,
-  /** See [collapsibleRegionFraction] - the document's bar is the only one of the three with a region to collapse. */
-  collapsibleRegion: Float,
-  /** A breadcrumb segment was tapped: browse that folder. See [EditorTopBar]. */
-  onGoToFolder: (String) -> Unit,
-) {
+internal fun EditorTopBars(state: EditorUiState, viewModel: EditorViewModel, surroundings: DocumentBarSurroundings) {
   val head = state.cells.firstOrNull { it.id == state.selectedCellId }
   val searching = state.search
   when {
@@ -66,76 +55,112 @@ internal fun EditorTopBars(
     // Dropped only on a window too short to afford it while a keyboard is up - see
     // [editorTopBarVisible]. On a phone in landscape the alternative is a notebook with zero
     // height, which is what this was.
-    isEditorTopBarVisible(state.mode) -> DocumentTopBar(
-      state = state,
-      viewModel = viewModel,
-      // The head cell is already resolved above for [SelectionTopBar]; the document's bar names
-      // its *type*, which is the reference's `cellType` item - see [CellTypeControl].
-      head = head,
-      tocHeadings = tocHeadings,
-      tocNumbering = tocNumbering,
-      onShowTableOfContents = onShowTableOfContents,
-      onShowDebugger = onShowDebugger,
-      onHeadingSelected = onHeadingSelected,
-      collapsibleRegion = collapsibleRegion,
-      onGoToFolder = onGoToFolder,
+    isEditorTopBarVisible(state.mode) -> EditorTopBar(
+      reading = documentBarReading(state, head, surroundings),
+      acts = documentBarActs(viewModel, head, surroundings),
+      kernelIndicator = { documentBarKernelIndicator(state, viewModel) },
     )
   }
 }
 
-/** [EditorTopBar] with this notebook's state on it - its own function only to keep the choice above readable. */
+/**
+ * [EditorTopBar]'s readings for this notebook - its own function only to keep the choice above
+ * readable.
+ *
+ * The head cell is already resolved above for [SelectionTopBar]; the document's bar names its
+ * *type*, which is the reference's `cellType` item - see [CellTypeControl].
+ */
 @Composable
-private fun DocumentTopBar(
+private fun documentBarReading(
   state: EditorUiState,
-  viewModel: EditorViewModel,
-  /** The selection's head, whose type the bar names. Null on a notebook with no active cell. */
   head: Cell?,
-  tocHeadings: List<TocHeading>,
-  tocNumbering: TocNumbering,
-  /** `toc:show-panel` - null where the shell has no side area; see [EditorScreen]. */
-  onShowTableOfContents: (() -> Unit)?,
-  /** [onShowTableOfContents]'s own rule, for the debugger's side panel - see [EditorScreen]. */
-  onShowDebugger: (() -> Unit)?,
-  onHeadingSelected: (String) -> Unit,
-  collapsibleRegion: Float,
-  onGoToFolder: (String) -> Unit,
-) {
-  EditorTopBar(
-    canUndo = state.undoable.isNotEmpty(),
-    canRedo = state.redoable.isNotEmpty(),
-    onUndo = viewModel.edits::undo,
-    onRedo = viewModel.edits::redo,
-    activeCellKind = head?.kind,
-    onChangeCellKind = { kind -> head?.let { viewModel.edits.applyTo(it.id, CellAction.ChangeKind(kind)) } },
-    cellTypeOnBar = labelsFitOnActionRow(),
-    onSetAllHeadingsCollapsed = viewModel.edits::setAllHeadingsCollapsed,
-    tableOfContentsHeadings = tocHeadings,
-    onTableOfContentsHeadingSelected = onHeadingSelected,
-    tocNumbering = tocNumbering,
-    onShowTableOfContentsPanel = onShowTableOfContents,
-    onShowDebuggerPanel = onShowDebugger,
-    collapsibleRegion = collapsibleRegion,
-    // The document's own name is never a segment - it is the tab's label. See [ancestorCrumbsFor].
-    crumbs = ancestorCrumbsFor(state.notebookId, ROOT_LABEL),
-    onGoToFolder = onGoToFolder,
-    onFind = viewModel.search::start,
-    exportState = state.export,
-    onExportPickerOpened = viewModel.export::pickerOpened,
-    onExportPickerDismissed = viewModel.export::pickerDismissed,
-    onExportAs = viewModel.export::exportAs,
-    // The kernel indicator's tap is the picker's - `kernelName` calls `selectKernel`, it does
-    // not open a menu (`toolbar/widget.tsx:155`). The commands [EditorBottomBars] gives
-    // [NotebookBar]'s `⋮` still reach it from that side, `change-kernel`'s row included.
-    kernelIndicator = {
-      KernelIndicator(
-        status = state.kernelStatus,
-        // The name goes where the row cannot afford it and the status glyph stays - see
-        // [labelsFitOnActionRow] for why the status is the half kept.
-        nameShown = labelsFitOnActionRow(),
-        kernelName = state.kernelDisplayName,
-        onPickKernel = viewModel.kernel.picker::open,
-      )
-    },
+  surroundings: DocumentBarSurroundings,
+): DocumentBarReading = DocumentBarReading(
+  canUndo = state.undoable.isNotEmpty(),
+  canRedo = state.redoable.isNotEmpty(),
+  activeCellKind = head?.kind,
+  cellTypeOnBar = labelsFitOnActionRow(),
+  tableOfContentsHeadings = surroundings.tableOfContentsHeadings,
+  tocNumbering = surroundings.tocNumbering,
+  exportState = state.export,
+  collapsibleRegion = surroundings.collapsibleRegion,
+  // The document's own name is never a segment - it is the tab's label. See [ancestorCrumbsFor].
+  crumbs = ancestorCrumbsFor(state.notebookId, ROOT_LABEL),
+)
+
+/**
+ * [EditorTopBar]'s twelve acts as the one value it takes, built from the `viewModel` this screen
+ * already holds.
+ *
+ * Remembered on it, and on the three acts the screen hands down stable, because a value rebuilt at
+ * every recomposition would carry fresh bound references, compare unequal against the last one and
+ * be reached every time the notebook's state changes - the cost [SearchAsks]' doc records
+ * (ADR-0240). The two panel acts are keys as well: their *presence* decides whether the table of
+ * contents button and the debugger's row exist, and a remembered value cannot see that flip.
+ *
+ * **[DocumentBarSurroundings.onHeadingSelected] is read instead of keyed.** [EditorScreen] rebuilds
+ * it on every recomposition, since it closes over the list it scrolls, so keying would rebuild this
+ * value as often - and the bar would never be skipped.
+ */
+@Composable
+private fun documentBarActs(
+  viewModel: EditorViewModel,
+  head: Cell?,
+  surroundings: DocumentBarSurroundings,
+): DocumentBarActs {
+  val headingSelected by rememberUpdatedState(surroundings.onHeadingSelected)
+  return remember(
+    viewModel,
+    head?.id,
+    surroundings.onShowTableOfContents,
+    surroundings.onShowDebugger,
+    surroundings.onGoToFolder,
+  ) {
+    DocumentBarActs(
+      onUndo = viewModel.edits::undo,
+      onRedo = viewModel.edits::redo,
+      onChangeCellKind = { kind -> retypeHeadCell(viewModel, head, kind) },
+      onSetAllHeadingsCollapsed = viewModel.edits::setAllHeadingsCollapsed,
+      onTableOfContentsHeadingSelected = { headingSelected(it) },
+      onShowTableOfContentsPanel = surroundings.onShowTableOfContents,
+      onShowDebuggerPanel = surroundings.onShowDebugger,
+      onFind = viewModel.search::start,
+      onExportPickerOpened = viewModel.export::pickerOpened,
+      onExportPickerDismissed = viewModel.export::pickerDismissed,
+      onExportAs = viewModel.export::exportAs,
+      onGoToFolder = surroundings.onGoToFolder,
+    )
+  }
+}
+
+/**
+ * One cell operation on the head cell - a type change, from the document bar's control or its
+ * overflow row.
+ *
+ * Held out of [documentBarActs] because the act is bound to a nullable head there, and the `let`
+ * that guards it inside that `remember`'s lambda nests three deep where detekt allows two.
+ */
+private fun retypeHeadCell(viewModel: EditorViewModel, head: Cell?, kind: CellKind) {
+  head?.let { viewModel.edits.applyTo(it.id, CellAction.ChangeKind(kind)) }
+}
+
+/**
+ * The document bar's kernel indicator - the slot [EditorTopBar] fills.
+ *
+ * It is a slot rather than a dozen parameters because what the control opens is [KernelMenu], and
+ * that menu needs every kernel callback the bottom bar already takes; passed as content, the bar
+ * gains one parameter and still decides the one thing that is its business: *where* the indicator
+ * sits.
+ */
+@Composable
+private fun documentBarKernelIndicator(state: EditorUiState, viewModel: EditorViewModel) {
+  KernelIndicator(
+    status = state.kernelStatus,
+    // The name goes where the row cannot afford it and the status glyph stays - see
+    // [labelsFitOnActionRow] for why the status is the half kept.
+    nameShown = labelsFitOnActionRow(),
+    kernelName = state.kernelDisplayName,
+    onPickKernel = viewModel.kernel.picker::open,
   )
 }
 

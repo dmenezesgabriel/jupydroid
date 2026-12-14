@@ -21,7 +21,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.jupydroid.app.domain.model.CellKind
 import com.jupydroid.app.ui.Breadcrumb
-import com.jupydroid.app.ui.ancestorCrumbsFor
 import com.jupydroid.extension.api.FocusRingIconButton
 
 /**
@@ -37,7 +36,7 @@ import com.jupydroid.extension.api.FocusRingIconButton
  *
  * **The breadcrumb is above the action row**, which is where `BreadcrumbsControl` sits
  * relative to a tab title in VS Code, and it is **absent** on a document at the workspace root -
- * see [ancestorCrumbsFor] for both departures. A tap navigates the file browser, which is
+ * see [DocumentBarReading.crumbs] for both departures. A tap navigates the file browser, which is
  * JupyterLab's behaviour rather than VS Code's picker (`packages/filebrowser/src/crumbs.ts:415`).
  * It collapses as the notebook scrolls, the way the title row it replaced did - see
  * [collapsibleRegionFraction].
@@ -64,66 +63,10 @@ import com.jupydroid.extension.api.FocusRingIconButton
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EditorTopBar(
-  /** Whether there is a cell operation to take back; the button is shown either way, see below. */
-  canUndo: Boolean,
-  canRedo: Boolean,
-  onUndo: () -> Unit,
-  onRedo: () -> Unit,
-  /**
-   * What the active cell is, for the control that names it - see [CellTypeControl]. Null on a
-   * notebook with no active cell, which draws nothing rather than a control about nothing.
-   */
-  activeCellKind: CellKind? = null,
-  /** `notebook:change-cell-to-{code,markdown,raw}`, from the control above. */
-  onChangeCellKind: (CellKind) -> Unit = {},
-  /**
-   * Whether this bar has the room to carry [activeCellKind] itself - [labelsFitOnActionRow].
-   *
-   * Passed in rather than read here, so a test states the branch it means for this row alone -
-   * a `ForcedSize` would put the whole scene on a compact window, while the question is whether
-   * *this* bar has the room. The same seam [EditorScreen] already crosses for the side area.
-   */
-  cellTypeOnBar: Boolean = false,
-  /** `notebook:collapse-all-headings` / `expand-all-headings` - see [NotebookActionsMenu]. */
-  onSetAllHeadingsCollapsed: (Boolean) -> Unit = {},
-  /** `toc:show-panel`'s content - every heading in the notebook; see [NotebookActionsMenu]. */
-  tableOfContentsHeadings: List<TocHeading> = emptyList(),
-  /** `toc:show-panel`'s pick on the overlay - jumps to the chosen heading's cell. */
-  onTableOfContentsHeadingSelected: (String) -> Unit = {},
-  /** How the overlay numbers what it lists - see [NotebookActionsMenu]. */
-  tocNumbering: TocNumbering = TocNumbering(),
-  /**
-   * `toc:show-panel` where the shell has a side area: activates its panel, and nothing else -
-   * `labShell.activateById(toc.id)` (`packages/toc-extension/src/index.ts:161-172`). Null where
-   * there is no side area, which is what puts the overlay up instead.
-   */
-  onShowTableOfContentsPanel: (() -> Unit)? = null,
-  /**
-   * [DebuggerSidePanel][com.jupydroid.app.ui.shell.DebuggerSidePanel]'s own rule, for the
-   * debugger's side panel. Null where there is none - [DebuggerControlBar]'s own toggle is where
-   * a one-pane window reaches the call stack and variables instead.
-   */
-  onShowDebuggerPanel: (() -> Unit)? = null,
-  /** `documentsearch:start` - see [FindTopBar], which is what it puts up. */
-  onFind: () -> Unit = {},
-  /** `notebook:export-to-format` - what its picker is doing; see [NotebookActionsMenu]. */
-  exportState: ExportState = ExportState(),
-  /** Asks the Space what it can convert to, and only when the picker is opened. */
-  onExportPickerOpened: () -> Unit = {},
-  onExportPickerDismissed: () -> Unit = {},
-  onExportAs: (String) -> Unit = {},
-  /**
-   * How far the breadcrumb's row has slid away as the notebook is read - see
-   * [collapsibleRegionFraction]. `0f` at the top of the document, `1f` once the row is gone.
-   */
-  collapsibleRegion: Float = 0f,
-  /**
-   * Where the document lives, root first - [ancestorCrumbsFor]. **Empty draws no row at all**,
-   * which is what a notebook at the workspace root gets.
-   */
-  crumbs: List<Pair<String, String>> = emptyList(),
-  /** A segment was tapped: browse that folder. `""` is the workspace root, not "no target". */
-  onGoToFolder: (String) -> Unit = {},
+  /** What this document's bar draws - see [DocumentBarReading]. */
+  reading: DocumentBarReading,
+  /** What it is asked to do - see [DocumentBarActs]. */
+  acts: DocumentBarActs,
   /**
    * The kernel indicator, at the right of this row - see [KernelIndicator].
    *
@@ -140,23 +83,25 @@ fun EditorTopBar(
   // drawn underneath the clock. Caught by looking at the screenshot and by nothing else - no
   // assertion in this suite sees a system inset, because the test environment has none.
   // Moved, not copied: null once the bar above carries the control itself.
-  val cellTypeInMenu = activeCellKind?.takeUnless { cellTypeOnBar }
+  val activeCellKind = reading.activeCellKind
+  val cellTypeInMenu = activeCellKind?.takeUnless { reading.cellTypeOnBar }
+  val crumbs = reading.crumbs
   // **The overflow's whole reading, built here from the acts this bar was handed** rather than
   // inside the menu: an act the menu built itself would be a new lambda at every recomposition, and
   // the one value would then compare unequal and pull the menu in with its parent (ADR-0240).
   val overflow = NotebookOverflowCommands(
-    exportState = exportState,
-    tableOfContentsHeadings = tableOfContentsHeadings,
-    tocNumbering = tocNumbering,
+    exportState = reading.exportState,
+    tableOfContentsHeadings = reading.tableOfContentsHeadings,
+    tocNumbering = reading.tocNumbering,
     cellTypeInMenu = cellTypeInMenu,
-    onExportPickerOpened = onExportPickerOpened,
-    onExportPickerDismissed = onExportPickerDismissed,
-    onExportAs = onExportAs,
-    onSetAllHeadingsCollapsed = onSetAllHeadingsCollapsed,
-    onTableOfContentsHeadingSelected = onTableOfContentsHeadingSelected,
-    onShowTableOfContentsPanel = onShowTableOfContentsPanel,
-    onShowDebuggerPanel = onShowDebuggerPanel,
-    onChangeCellKind = onChangeCellKind,
+    onExportPickerOpened = acts.onExportPickerOpened,
+    onExportPickerDismissed = acts.onExportPickerDismissed,
+    onExportAs = acts.onExportAs,
+    onSetAllHeadingsCollapsed = acts.onSetAllHeadingsCollapsed,
+    onTableOfContentsHeadingSelected = acts.onTableOfContentsHeadingSelected,
+    onShowTableOfContentsPanel = acts.onShowTableOfContentsPanel,
+    onShowDebuggerPanel = acts.onShowDebuggerPanel,
+    onChangeCellKind = acts.onChangeCellKind,
   )
   Column(
     modifier = Modifier
@@ -164,7 +109,11 @@ fun EditorTopBar(
       .windowInsetsPadding(TopAppBarDefaults.windowInsets),
   ) {
     if (crumbs.isNotEmpty()) {
-      Breadcrumb(crumbs = crumbs, onGoTo = onGoToFolder, modifier = Modifier.collapsedBy(collapsibleRegion))
+      Breadcrumb(
+        crumbs = crumbs,
+        onGoTo = acts.onGoToFolder,
+        modifier = Modifier.collapsedBy(reading.collapsibleRegion),
+      )
     }
     TopAppBar(
       // The space between the navigation icon and the actions, measured at **72dp at 320dp and
@@ -174,8 +123,8 @@ fun EditorTopBar(
       title = {
         CellTypeSlot(
           activeCellKind = activeCellKind,
-          cellTypeOnBar = cellTypeOnBar,
-          onChangeCellKind = onChangeCellKind,
+          cellTypeOnBar = reading.cellTypeOnBar,
+          onChangeCellKind = acts.onChangeCellKind,
         )
       },
       // Already taken by the Column that holds both rows, just above.
@@ -184,12 +133,12 @@ fun EditorTopBar(
       // browser, the destination-named arrow below one pane (see `MainAreaTabStrip`). The bar
       // itself is actions only, which is what the reference's `jp-NotebookPanel-toolbar` is too.
       actions = {
-        UndoRedo(canUndo, canRedo, onUndo, onRedo)
+        UndoRedo(reading.canUndo, reading.canRedo, acts.onUndo, acts.onRedo)
         // On the bar rather than in the View menu, and that is what it is: searching is neither a
         // view toggle nor something asked of the kernel, and both Material and the reference put it
         // where a thumb can reach it in one tap - `documentsearch:start` is `Ctrl F` there, the
         // shortest binding in the app.
-        FindAction(onFind = onFind)
+        FindAction(onFind = acts.onFind)
         // **Between Find and the overflow, which is the reference's own far right.** JupyterLab
         // ranks `kernelName` 1000 and `executionProgress` 1002, after the spacer at 100 - but its
         // toolbar's last widget is the popup opener, which `ReactiveToolbar` inserts first and

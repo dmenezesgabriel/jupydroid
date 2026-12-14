@@ -22,9 +22,6 @@
     <ID>LongParameterList:EditorCell.kt:@Composable internal fun EditorCell</ID>
     <ID>LongParameterList:EditorContent.kt:@Composable internal fun EditorContent</ID>
     <ID>LongParameterList:EditorScreen.kt:@Composable fun EditorScreen</ID>
-    <ID>LongParameterList:EditorTopBar.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun EditorTopBar</ID>
-    <ID>LongParameterList:EditorTopBars.kt:@Composable internal fun EditorTopBars</ID>
-    <ID>LongParameterList:EditorTopBars.kt:@Composable private fun DocumentTopBar</ID>
     <ID>LongParameterList:EditorViewModel.kt:EditorViewModel</ID>
     <ID>LongParameterList:EnteredSpacePorts.kt:EnteredSpacePorts</ID>
     <ID>LongParameterList:EnvironmentsSidePanel.kt:@Composable fun EnvironmentsSidePanel</ID>
