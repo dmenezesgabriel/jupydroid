@@ -341,8 +341,14 @@ is written; a file split is a move, proven by the suite that already covers it.
     remembered in `NotebookActionsMenu`; the environments panel takes an
     `EnvironmentsSidePanelSetup` whose `environmentsPanelViewModel()` builds the five-port view
     model.
-  - [ ] T10c — the side-panel chrome: `MoreRail` (7), `SidePanelBar` (8), `SidePanelRail` (7).
-    54 → 51.
+  - [x] T10c — the side-panel chrome: `MoreRail` (7), `SidePanelBar` (8), `SidePanelRail` (7).
+    54 → 51. The rail takes a `SidePanelRailReading` and `SidePanelRailAsks`, the bar a
+    `SidePanelBarReading` and `SidePanelBarAsks`, and the modal rail a `MoreRailReading` and
+    `MoreRailAsks` with the bar's launcher act left out - the rail never opens the launcher, and a
+    child handed five of four is the trade ADR-0239 refuses. The `WideNavigationRailState` stays a
+    parameter because it is a state object the caller mutates in place, which a holder of values
+    must not promise. The bar builds the rail's pair from its own two holders, so the values
+    compare equal across the bar's recompositions.
   - [ ] T10d — the main-area tabs: `MainAreaTab` (20), `MainAreaTabStrip` (16),
     `TabbedDocumentPane` (15). 51 → 48.
   - [ ] T10e — settings and the kernel picker: `SettingsStepperRow` (9), `SettingsScreen` (7),
