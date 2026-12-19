@@ -6,10 +6,10 @@ compatibility: Requires only python3 (3.11+ stdlib). Optional git check uses git
 
 # Find doc drift
 
-Run from this skill's root, against a repository root (defaults to `.`):
+Run against a repository root (defaults to `.`; use `ekit` when installed via `engineering-kit`, or fall back to `python3 -I scripts/find_doc_drift.py ...` from this skill's root):
 
 ```bash
-python3 -I scripts/find_doc_drift.py <repo-root> [--scope all|backlog|adr|arc42|prd|code] [--min-severity warning|error] [--git-staged] [--rev <git-rev>] [--summary]
+ekit drift <repo-root> [--scope all|backlog|adr|arc42|prd|code] [--min-severity warning|error] [--git-staged] [--rev <git-rev>] [--summary]
 ```
 
 Output is one JSON object per finding on stdout (`path`, `line`, `severity`, `code`, `message`, `fix`); errors go to stderr. Pass `--rev <git-rev>` to audit a committed snapshot via lock-free `git archive` (avoids working-tree races when called asynchronously after a commit); pass `--summary` to append a trailing `{"summary": true, "errors": N, "warnings": M}` line when findings are emitted. Exit `0` none at or above `--min-severity`, `1` findings reported, `2` bad input or no doc framework found.
