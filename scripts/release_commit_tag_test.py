@@ -17,7 +17,7 @@ from pathlib import Path
 
 from git_environment import environment_without_git
 from release_commit_tag import main, release_tag_of_merge, release_tag_of_subjects
-from workflow_reader import load_workflow, steps_of
+from workflow_reader import load_workflow
 
 RELEASE_SUBJECT = "chore(release): v0.1.0"
 MERGE_SUBJECT = "Merge pull request #24 from o/release/next"
@@ -134,12 +134,13 @@ class MainTest(unittest.TestCase):
 class TagWorkflowTest(unittest.TestCase):
     def test_the_workflow_asks_this_script_which_tag_and_fetches_the_parents_it_reads(self) -> None:
         workflow = load_workflow("release-tag.yml")
-        steps = steps_of(workflow, "tag")
-        checkout = next(s for s in steps if str(s.get("uses", "")).startswith("actions/checkout@"))
-        self.assertEqual(checkout["with"]["fetch-depth"], 2)
-        scripts = [str(s.get("run", "")) for s in steps]
-        self.assertTrue(any("scripts/release_commit_tag.py" in script for script in scripts))
-        self.assertFalse(any("chore\\(release\\)" in script for script in scripts), "the subject regex is back inline")
+        tag_job = workflow["jobs"]["tag"]
+        uses = str(tag_job.get("uses", "")).split(" ")[0]
+        self.assertRegex(
+            uses,
+            r"^dmenezesgabriel/reusable-actions/\.github/workflows/release-tag\.yml@[0-9a-f]{40}$",
+        )
+        self.assertEqual(tag_job["with"]["tag_script"], "scripts/release_commit_tag.py")
 
 
 if __name__ == "__main__":

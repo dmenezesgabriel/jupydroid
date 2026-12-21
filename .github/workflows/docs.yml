@@ -92,19 +92,11 @@ jobs:
           path: build/site
 
   deploy:
-    name: deploy
     needs: docs
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
     # Pages needs a public repository; the guard mirrors codeql/scorecard (ADR-0138) so the job
     # activates the moment visibility allows it rather than failing on every push before then.
     if: github.event_name == 'push' && github.event.repository.visibility == 'public'
     permissions:
       pages: write # deploy to Pages
       id-token: write # OIDC proof for deploy-pages
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+    uses: dmenezesgabriel/reusable-actions/.github/workflows/pages-deploy.yml@e7848639730b48aae6d1cd2eb0b642aa8a2eee95 # v0.1.2
