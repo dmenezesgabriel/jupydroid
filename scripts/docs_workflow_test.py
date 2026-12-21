@@ -79,7 +79,8 @@ class EveryJobTest(unittest.TestCase):
         self.assertEqual(docs_workflow()["permissions"], {})
         for name in ("docs", "deploy"):
             self.assertIn("permissions", job(name), f"job {name!r} inherits its token scopes")
-            self.assertIsInstance(job(name)["timeout-minutes"], int, f"job {name!r} has no timeout")
+            if "uses" not in job(name):
+                self.assertIsInstance(job(name)["timeout-minutes"], int, f"job {name!r} has no timeout")
 
     def test_every_action_is_pinned_to_a_full_sha(self) -> None:
         unpinned = [reference for reference in used_actions(docs_workflow()) if not FULL_SHA.search(reference)]
@@ -162,11 +163,11 @@ class PagesDeployTest(unittest.TestCase):
         self.assertEqual(upload["with"]["path"], built_site_directory())
 
     def test_deploy_runs_against_the_github_pages_environment(self) -> None:
-        self.assertEqual(job("deploy")["environment"]["name"], "github-pages")
-        deploy = next(
-            s for s in steps_of(docs_workflow(), "deploy") if str(s.get("uses", "")).startswith("actions/deploy-pages@")
+        uses = str(job("deploy").get("uses", "")).split(" ")[0]
+        self.assertRegex(
+            uses,
+            r"^dmenezesgabriel/reusable-actions/\.github/workflows/pages-deploy\.yml@[0-9a-f]{40}$",
         )
-        self.assertEqual(deploy["id"], "deployment")
 
 
 if __name__ == "__main__":
