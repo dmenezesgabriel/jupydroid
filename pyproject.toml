@@ -24,7 +24,7 @@ host = [
 # python-semantic-release computes the next version from the commit subjects in release-cut.yml (no wheel is built).
 # hypothesis runs the property suites in scripts/: imported by them, never by a gate (ADR-0211).
 dev = [
-    "hypothesis>=6.170,<7",
+    "hypothesis>=6.174.1,<7",
     "mypy>=2.0,<3",
     "pre-commit>=4.6,<5",
     "python-semantic-release>=10.7,<11",
