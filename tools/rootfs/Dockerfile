@@ -137,7 +137,7 @@ FROM alpine:3.23@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada1
 # its own release. busybox, busybox-binsh and ssl_client move together for the same reason, and the
 # final COPY below still replaces the binary those packages name.
 RUN apk add --no-cache python3 py3-pip git zlib=1.4-r0 libcrypto3=3.5.10-r0 libssl3=3.5.10-r0 \
-      busybox=1.37.0-r31 busybox-binsh=1.37.0-r31 ssl_client=1.37.0-r31
+      busybox=1.37.0-r34 busybox-binsh=1.37.0-r34 ssl_client=1.37.0-r34
 
 # --break-system-packages: Alpine marks the system interpreter PEP 668
 # externally-managed. This image *is* the environment, so there is nothing to

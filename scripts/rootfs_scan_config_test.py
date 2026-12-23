@@ -40,19 +40,24 @@ def final_stage_of(dockerfile: str) -> str:
     return parts[-1]
 
 
-def grype_job_text() -> str:
-    """Returns the `grype` job of the security workflow as one unwrapped JSON string.
+def grype_job() -> dict[str, Any]:
+    """Returns the `grype` job of the security workflow.
 
     Raises:
         AssertionError: the workflow has no `grype` job.
     """
     loaded: dict[str, Any] = yaml.safe_load(SECURITY_WORKFLOW.read_text(encoding="utf-8"))
-    job = loaded.get("jobs", {}).get("grype")
+    job: dict[str, Any] | None = loaded.get("jobs", {}).get("grype")
     if job is None:
         raise AssertionError(
             f"{SECURITY_WORKFLOW} must define a `grype` job, jobs are {list(loaded.get('jobs', {}))!r}"
         )
-    return json.dumps(job)
+    return job
+
+
+def grype_job_text() -> str:
+    """Returns the `grype` job as one unwrapped JSON string, for a search over every key and value."""
+    return json.dumps(grype_job())
 
 
 class RootfsBaseTest(unittest.TestCase):
@@ -115,10 +120,25 @@ class BusyboxSourceTest(unittest.TestCase):
 
 class RootfsScanTest(unittest.TestCase):
     def test_grype_scans_the_image_built_from_the_dockerfile_and_not_the_bare_base(self) -> None:
-        job = grype_job_text()
-        self.assertIn("docker build", job, "the grype job must build the rootfs image it scans")
-        self.assertIn("tools/rootfs", job)
-        self.assertNotIn("registry:", job, "a scan of the bare base cannot pass while the base lags the repository")
+        # The build and the scan are the shared workflow's; this repository's part is to point it at the
+        # rootfs Dockerfile, so the job is held to calling that workflow with that Dockerfile and context.
+        job = grype_job()
+        self.assertRegex(
+            job.get("uses", ""),
+            r"^dmenezesgabriel/reusable-actions/\.github/workflows/security-container\.yml@[0-9a-f]{40}$",
+            "the grype job must call the shared container scan, pinned by full SHA",
+        )
+        inputs = job.get("with", {})
+        self.assertEqual("tools/rootfs/Dockerfile", inputs.get("dockerfile"))
+        self.assertEqual("tools/rootfs", inputs.get("context"))
+        self.assertNotIn("registry:", grype_job_text(), "a scan of the bare base cannot pass while the base lags")
+
+    def test_grype_keeps_the_workflows_medium_threshold_for_fixed_advisories(self) -> None:
+        # `--fail-on` is the one dial that would quietly waive advisories, so a raised threshold is refused.
+        threshold = grype_job().get("with", {}).get("fail_on", "medium")
+        self.assertIn(
+            threshold, {"negligible", "low", "medium"}, f"fail_on must not exceed medium, found {threshold!r}"
+        )
 
     def test_grype_has_no_waiver_for_any_advisory(self) -> None:
         job = grype_job_text()

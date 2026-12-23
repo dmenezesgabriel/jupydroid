@@ -127,3 +127,18 @@ The release stays on `alpine:3.23@sha256:469c9ea4…`, which receives security f
 migration is planned for before **2027-05-01**, or earlier if a 3.23 advisory has no fix in 3.23.
 [ADR-0194](0194-keep-the-base-on-alpine-3-23-until-its-interpreter-is-measured-at-3-14.md) records the measured
 versions, the support dates, the scan result and every step the migration owes.
+
+## Update 2026-12-23: the busybox pin moved to r34, and the scan is the shared workflow's
+
+The pin did what it was written to do. `v3.23/main` stopped serving `busybox`, `busybox-binsh` and `ssl_client`
+1.37.0-r31 for `x86_64` and `aarch64` alike (it holds 1.37.0-r34, read from both `APKINDEX.tar.gz` files), so the
+`grype` job's image build failed at `apk add` on every run of `main` instead of shipping an older tree. The three
+move together to 1.37.0-r34; `zlib` 1.4-r0, `libcrypto3` and `libssl3` 3.5.10-r0 are still served.
+
+- `grype docker:<image> --only-fixed --fail-on medium` over the amd64 image built from the Dockerfile exits 0 with
+  `No vulnerabilities found`.
+- The scan and its pinned grype are now `reusable-actions`' `security-container.yml`; this repository passes only
+  the Dockerfile and context, and `scripts/rootfs_scan_config_test.py` holds the call to them and to the default
+  `medium` threshold, since the build and the scan are no longer in this file to read.
+- `BUNDLED_ROOTFS_VERSION` and `THIRD_PARTY.md` (read from the shipped arm64 tarball) move with the next rebuilt
+  rootfs, in their own change.
