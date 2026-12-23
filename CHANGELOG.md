@@ -2,6 +2,15 @@
 
 <!-- version list -->
 
+## v0.14.2 (2026-12-23)
+
+### Bug Fixes
+
+- **rootfs**: Move the busybox apk pin to r34 and scan through the shared workflow
+  ([#191](https://github.com/dmenezesgabriel/jupydroid/pull/191),
+  [`115f274`](https://github.com/dmenezesgabriel/jupydroid/commit/115f274d73eb03d910b659b2f32e70d04ab0caa8))
+
+
 ## v0.14.1 (2026-12-13)
 
 ### Performance Improvements
