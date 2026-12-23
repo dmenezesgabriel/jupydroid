@@ -1,0 +1,48 @@
+name: Dependency graph
+
+# Submits what Gradle resolves to GitHub's dependency graph, because the graph cannot read it from the
+# tree: Gradle's lockfiles and `libs.versions.toml` are not manifests it parses, so the repository's
+# SBOM listed no Maven package and a Gradle advisory could reach neither Dependabot alerts nor a
+# dependency-review check (ADR-0238). A snapshot of the default branch is what those read, so it runs on
+# a push to `main` and by hand, never on a pull request.
+#
+# Its own file because it is the only job here that writes: the snapshot API needs `contents: write`, and
+# `ci.yml` and `security.yml` hold `contents: read` on every job.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Default-deny: a job inherits nothing unless it re-declares a scope.
+permissions: {}
+
+# Only the newest snapshot of a branch is read, so a push replaces a run still going.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  submit:
+    name: submit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write # the dependency submission API refuses a token that cannot write contents
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Gradle's own JVM. The Kotlin toolchain is 17 and is resolved by Gradle, not by this step.
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      # No cache, read or written: this job holds a token that can write, so it runs on what the lockfiles
+      # name and not on bytes another workflow could have left behind. The snapshot is also kept out of
+      # the run's artifacts: the graph is the only place it is read.
+      - uses: gradle/actions/dependency-submission@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-disabled: true
+          dependency-graph: generate-and-submit
