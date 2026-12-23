@@ -150,9 +150,11 @@ class PagesDeployTest(unittest.TestCase):
         # is a release workflow end to end: a cache entry a lower-trust run wrote must never flow
         # into what Pages serves (zizmor's cache-poisoning audit).
         setup = next(
-            s for s in steps_of(docs_workflow(), "docs") if str(s.get("uses", "")).startswith("astral-sh/setup-uv@")
+            s
+            for s in steps_of(docs_workflow(), "docs")
+            if str(s.get("uses", "")).startswith("dmenezesgabriel/reusable-actions/actions/setup-uv@")
         )
-        self.assertIs(setup["with"]["enable-cache"], False)
+        self.assertEqual(setup["with"]["enable-cache"], "false")
 
     def test_the_uploaded_artifact_is_the_directory_mkdocs_built(self) -> None:
         upload = next(

@@ -30,7 +30,7 @@ jobs:
   security:
     permissions:
       contents: read
-    uses: dmenezesgabriel/reusable-actions/.github/workflows/security-repo.yml@e7848639730b48aae6d1cd2eb0b642aa8a2eee95 # v0.1.2
+    uses: dmenezesgabriel/reusable-actions/.github/workflows/security-repo.yml@bf6118f25ae70ed93ab9719a26fbd9018d9b6767 # v0.2.0
     with:
       osv_lockfiles: "uv.lock package-lock.json requirements.txt:tools/rootfs/requirements.lock requirements.txt:tools/rootfs/jupyter-ai-tools.lock buildscript-gradle.lockfile app/gradle.lockfile extension-api/gradle.lockfile extensions/ai/gradle.lockfile extensions/git/gradle.lockfile"
       opengrep_configs: "kotlin python bash"
@@ -101,11 +101,10 @@ jobs:
 
       # The driver is stdlib-only but written for the Python that `pyproject.toml` pins (3.14), which
       # the runner's own interpreter is not.
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: dmenezesgabriel/reusable-actions/actions/setup-uv@bf6118f25ae70ed93ab9719a26fbd9018d9b6767 # v0.2.0
         with:
-          version: "0.11.8"
-          checksum: "56dd1b66701ecb62fe896abb919444e4b83c5e8645cca953e6ddd496ff8a0feb"
-          enable-cache: true
+          enable-cache: "true"
+          sync: "false"
 
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:

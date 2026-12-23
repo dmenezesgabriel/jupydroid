@@ -47,18 +47,13 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: dmenezesgabriel/reusable-actions/actions/setup-uv@bf6118f25ae70ed93ab9719a26fbd9018d9b6767 # v0.2.0
         with:
-          version: "0.11.8"
-          checksum: "56dd1b66701ecb62fe896abb919444e4b83c5e8645cca953e6ddd496ff8a0feb"
           # Every push this workflow serves publishes the site - main and release tags alike - so
           # it is a release workflow end to end and never reads the shared cache: an entry a
           # lower-trust run wrote must not flow into what Pages serves (zizmor's cache-poisoning
           # audit). uv sync pays the download each run; the docs group is small.
-          enable-cache: false
-
-      - name: Install the locked tooling
-        run: uv sync --locked
+          enable-cache: "false"
 
       # The release the build documents: the tag on a tag deploy, else the latest published release.
       # gh's failure (no releases yet, an unreachable API) must not fail the required docs check -
@@ -99,4 +94,4 @@ jobs:
     permissions:
       pages: write # deploy to Pages
       id-token: write # OIDC proof for deploy-pages
-    uses: dmenezesgabriel/reusable-actions/.github/workflows/pages-deploy.yml@e7848639730b48aae6d1cd2eb0b642aa8a2eee95 # v0.1.2
+    uses: dmenezesgabriel/reusable-actions/.github/workflows/pages-deploy.yml@bf6118f25ae70ed93ab9719a26fbd9018d9b6767 # v0.2.0
