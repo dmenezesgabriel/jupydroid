@@ -60,6 +60,11 @@ Android SDK step is added: `ci.yml`'s `gradle-gate` configures the same projects
 The repository's SBOM and Dependabot alerts see the Maven packages once the first run on `main` succeeds;
 that is the check that closes this decision, and its count replaces the `0` above.
 
+A pull request's dependency-review still sees no Gradle change. It compares snapshots of the pull
+request's base and head, and this job submits only from `main`, never from a pull request's head. What
+this decision gains is Dependabot alerts on `main`. Submitting on `pull_request` too would put a write
+token in a run a pull request triggers; that is a separate decision, not taken here.
+
 The job resolves every configuration in a cold Gradle home, under the strict lockfiles and
 `gradle/verification-metadata.xml` ([ADR-0123](0123-dependencies-are-locked-strict-and-verified-by-sha256.md)).
 If a configuration resolves differently there, the job fails on `main` without blocking a merge; the fix

@@ -2,9 +2,9 @@ name: Dependency graph
 
 # Submits what Gradle resolves to GitHub's dependency graph, because the graph cannot read it from the
 # tree: Gradle's lockfiles and `libs.versions.toml` are not manifests it parses, so the repository's
-# SBOM listed no Maven package and a Gradle advisory could reach neither Dependabot alerts nor a
-# dependency-review check (ADR-0238). A snapshot of the default branch is what those read, so it runs on
-# a push to `main` and by hand, never on a pull request.
+# SBOM listed no Maven package and a Gradle advisory could not reach Dependabot alerts (ADR-0238).
+# Alerts read the default branch's snapshot, so it runs on a push to `main` and by hand, never on a pull
+# request; a pull request's dependency-review therefore still sees no Gradle change (ADR-0238).
 #
 # Its own file because it is the only job here that writes: the snapshot API needs `contents: write`, and
 # `ci.yml` and `security.yml` hold `contents: read` on every job.
