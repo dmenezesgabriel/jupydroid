@@ -36,50 +36,25 @@ jobs:
       opengrep_configs: "kotlin python bash"
       opengrep_paths: "app/src extension-api/src extensions/ai/src extensions/git/src scripts tools"
 
+  # The scan itself lives in reusable-actions (`security-container.yml`: pinned grype, build, scan).
+  # What stays here is what is this repository's: which Dockerfile, and when. The image is the one
+  # tools/rootfs/Dockerfile builds, not its base, because Alpine publishes base images less often than
+  # its package repository and a scan of the bare base would stay red however the Dockerfile moved
+  # (ADR-0156). The build is the runner's own linux/amd64 (the workflow passes no `--platform`, so
+  # it is the host's): the lock's hashes cover both ABIs and apk resolves the same versions for
+  # both, so the package set is the one the arm64 rootfs ships. Only a CVE with a fix blocks, and no
+  # advisory is waived (ADR-0156): `fail_on` is left at the workflow's `medium`.
   grype:
-    name: grype
     # Its input changes with the Dockerfile alone and a pull request spends minutes, so it runs on
     # `main`, the weekly cron and a manual dispatch.
     if: ${{ github.event_name != 'pull_request' }}
-    runs-on: ubuntu-24.04
-    # The image build alone took 140 s cold on 8 cores; the runner has fewer, and the scan adds a
-    # database fetch.
-    timeout-minutes: 20
     permissions:
       contents: read
-    env:
-      # Pinned twice, by version and by the sha256 the project publishes (grype_0.121.1_checksums.txt).
-      GRYPE_VERSION: "0.121.1"
-      GRYPE_SHA256: "bc3ea3f9e6fd56ac781c08c6c5e614271b79f438200757f6932085c19b0a4657"
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Install the pinned grype
-        run: |
-          archive="grype_${GRYPE_VERSION}_linux_amd64.tar.gz"
-          curl -fsSL --retry 3 -o "${RUNNER_TEMP}/${archive}" \
-            "https://github.com/anchore/grype/releases/download/v${GRYPE_VERSION}/${archive}"
-          echo "${GRYPE_SHA256}  ${RUNNER_TEMP}/${archive}" | sha256sum -c -
-          tar -xzf "${RUNNER_TEMP}/${archive}" -C "${RUNNER_TEMP}" grype
-
-      # The image is the one tools/rootfs/Dockerfile builds, not its base. Alpine publishes base images
-      # less often than its package repository, so the final stage installs the fixed zlib, libcrypto3,
-      # libssl3 and busybox itself and a scan of the bare base would stay red however the Dockerfile
-      # moved (ADR-0156). It is built for linux/amd64 on the runner's own CPU: the lock's hashes cover
-      # both ABIs and apk resolves the same versions for both, so the package set is the one the arm64
-      # rootfs ships, without the emulated build that `tools/rootfs/build.sh arm64-v8a` needs. Only a
-      # CVE with a fix blocks: an unfixed one (busybox, CVE-2025-60876) is listed and nothing can be
-      # done about it, and no advisory is waived (ADR-0156). The vulnerability database is fetched fresh
-      # on purpose, since a weekly run exists to meet advisories published after the last commit. The
-      # source-built busybox is not an apk package, so grype reads Alpine's, not ours.
-      - name: Build the rootfs image
-        run: docker build --platform linux/amd64 --tag jupydroid-rootfs:scan tools/rootfs
-
-      - name: Scan the rootfs image
-        run: |
-          "${RUNNER_TEMP}/grype" docker:jupydroid-rootfs:scan --only-fixed --fail-on medium
+    uses: dmenezesgabriel/reusable-actions/.github/workflows/security-container.yml@bf6118f25ae70ed93ab9719a26fbd9018d9b6767 # v0.2.0
+    with:
+      dockerfile: tools/rootfs/Dockerfile
+      context: tools/rootfs
+      image_tag: jupydroid-rootfs:scan
 
   mobsf:
     name: mobsf
