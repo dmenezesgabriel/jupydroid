@@ -12,7 +12,7 @@ package com.jupydroid.app.terminal
  * **Packed as flat `(low, high)` pairs rather than one range per line**, which is a shape change
  * and not a content one: the upstream `int[][]` literal is 349 lines for [ZERO_WIDTH] alone and
  * the whole file is 566, over this project's 500-line ceiling
- * (`scripts/check-file-line-length.sh`). `CharacterWidthTest` checks the pairing, the ordering,
+ * (`scripts/check_file_line_length.py`). `CharacterWidthTest` checks the pairing, the ordering,
  * the disjointness and the range counts, because a packed table cannot be eyeballed.
  *
  * Both tables are ascending and disjoint, which is what makes [CharacterWidth]'s binary search

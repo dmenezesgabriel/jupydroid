@@ -44,7 +44,8 @@ import com.jupydroid.extension.api.FocusRingTextButton
  * `position: absolute; right: -2px` (`searchview.css:124-133`).
  *
  * ```
- * SearchReplaceRow(state.replaceShown, state.replaceText, state.preserveCase, …)
+ * SearchReplaceRow(shown = true, replaceText = "", preserveCase = false, replaceAllEnabled = true,
+ *   asks = SearchReplaceAsks(…))
  * ```
  *
  * **The Replace All action is a labelled button on a row of its own, where the reference draws an
@@ -74,20 +75,19 @@ fun SearchReplaceRow(
   shown: Boolean,
   replaceText: String,
   preserveCase: Boolean,
-  onToggleShown: () -> Unit,
-  onReplaceTextChanged: (String) -> Unit,
-  onTogglePreserveCase: () -> Unit,
+  /** Whether a walk has found anything to replace - `searchView.ts:792`. */
   replaceAllEnabled: Boolean,
-  onReplaceAll: () -> Unit,
+  /** The four acts on a replacement, as the one value its panel already holds. */
+  asks: SearchReplaceAsks,
 ) {
   Column(modifier = Modifier.fillMaxWidth()) {
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-      ReplaceChevron(shown, onToggleShown)
-      ReplaceBoxWhenShown(shown, replaceText, preserveCase, onReplaceTextChanged, onTogglePreserveCase)
+      ReplaceChevron(shown, asks.onToggleShown)
+      ReplaceBoxWhenShown(shown, replaceText, preserveCase, asks.onReplaceTextChanged, asks.onTogglePreserveCase)
     }
     if (!shown) return@Column
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-      ReplaceAllButton(replaceAllEnabled, onReplaceAll)
+      ReplaceAllButton(replaceAllEnabled, asks.onReplaceAll)
     }
   }
 }

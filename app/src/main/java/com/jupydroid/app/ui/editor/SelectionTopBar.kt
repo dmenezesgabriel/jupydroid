@@ -43,7 +43,7 @@ import com.jupydroid.extension.api.FocusRingIconButton
  * the one command with no per-cell equivalent at all.
  *
  * ```
- * SelectionTopBar(selectedCount = 3, headCell = cell, canPaste = false, …)
+ * SelectionTopBar(selectedCount = 3, headCell = cell, canPaste = false, asks = SelectionAsks(…))
  * ```
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -56,12 +56,8 @@ fun SelectionTopBar(
    */
   headCell: Cell,
   canPaste: Boolean,
-  onDeselectAll: () -> Unit,
-  onSelectAll: () -> Unit,
-  onExtend: (SelectionReach) -> Unit,
-  onCellAction: (CellAction) -> Unit,
-  /** `notebook:run-cell` over the whole run - see [RUN_MARKED_CELLS] for why it is on the bar. */
-  onRunMarked: () -> Unit = {},
+  /** The five acts a marked run's bar takes, as the one value its caller already holds. */
+  asks: SelectionAsks,
 ) {
   TopAppBar(
     // Tinted, so it reads as a mode the notebook is in rather than as the notebook's own bar with
@@ -87,7 +83,7 @@ fun SelectionTopBar(
       // `notebook:deselect-all`, under Material's close affordance: leaving the mode and clearing
       // the run are one act, because a run of one is what "no selection" already means.
       FocusRingIconButton(
-        onClick = onDeselectAll,
+        onClick = asks.onDeselectAll,
         modifier = Modifier.semantics { contentDescription = "Deselect all cells" },
       ) {
         Icon(Icons.Filled.Close, contentDescription = null)
@@ -99,13 +95,13 @@ fun SelectionTopBar(
       // is the one command here with no per-cell equivalent while the bar is up - the cell's `⋮` is
       // hidden and its own Run still means that one cell.
       FocusRingIconButton(
-        onClick = onRunMarked,
+        onClick = asks.onRunMarked,
         modifier = Modifier.semantics { contentDescription = RUN_MARKED_CELLS },
       ) {
         Icon(Icons.Filled.PlayArrow, contentDescription = null)
       }
       FocusRingIconButton(
-        onClick = onSelectAll,
+        onClick = asks.onSelectAll,
         modifier = Modifier.semantics { contentDescription = "Select all cells" },
       ) {
         Icon(Icons.Filled.SelectAll, contentDescription = null)
@@ -116,8 +112,8 @@ fun SelectionTopBar(
         headCell = headCell,
         selectedCount = selectedCount,
         canPaste = canPaste,
-        onExtend = onExtend,
-        onCellAction = onCellAction,
+        onExtend = asks.onExtend,
+        onCellAction = asks.onCellAction,
       )
     },
   )
@@ -156,7 +152,9 @@ private fun SelectionOverflow(
       expanded = menuOpen && !pickingLevel,
       items = reachItems(onExtend) +
         cellActionRows(
-          items = cellActionItems(headCell, canPaste, selecting = true, count = selectedCount),
+          items = cellActionItems(
+            CellActionState(cell = headCell, canPaste = canPaste, selecting = true, count = selectedCount),
+          ),
           openHeadingPicker = { pickingLevel = true },
           onAction = onCellAction,
         ),

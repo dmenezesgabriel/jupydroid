@@ -21,9 +21,12 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
+import com.jupydroid.app.domain.model.EditorSettings
 import com.jupydroid.app.domain.model.IndentUnit
 import com.jupydroid.app.theme.Spacing
+import com.jupydroid.app.ui.editor.CellFieldAsks
 import com.jupydroid.app.ui.editor.CodeCellField
+import com.jupydroid.app.ui.editor.CodeFieldReading
 import com.jupydroid.app.ui.editor.FocusedCellInput
 import com.jupydroid.app.ui.editor.RECALL_NEXT_ENTRY
 import com.jupydroid.app.ui.editor.RECALL_PREVIOUS_ENTRY
@@ -150,7 +153,20 @@ private fun ConsolePromptField(
   Box(modifier) {
     CodeCellField(
       state = state,
-      onSourceEdited = onSourceEdited,
+      // `onSourceEdited` is the screen's own parameter, so the holder is one value across
+      // recompositions and the field is still skipped - ADR-0240.
+      asks = CellFieldAsks(onSourceEdited = onSourceEdited),
+      reading = CodeFieldReading(
+        // A prompt has no line numbers, and its brackets and indent are the input's, set on the
+        // row it comes from rather than a second copy of each.
+        settings = EditorSettings(
+          lineNumbersShown = false,
+          autoClosingBrackets = input.autoClosingBrackets,
+          indentUnit = input.indentUnit,
+        ),
+        fieldName = CONSOLE_INPUT_NAME,
+        input = input,
+      ),
       // `RenameFileDialog`'s own reason: an empty field with no placeholder has nothing a
       // Maestro flow can tap by visible text, unlike a notebook cell that always has `[ ]:` or
       // a source line to land on.
@@ -159,12 +175,6 @@ private fun ConsolePromptField(
         .onFocusChanged { focused = it.isFocused }
         .semantics { testTagsAsResourceId = true }
         .testTag(CONSOLE_INPUT_FIELD_TAG),
-      lineNumbersShown = false,
-      // The row set both on the input it hands down - one source, not a second copy of each.
-      autoClosingBrackets = input.autoClosingBrackets,
-      indentUnit = input.indentUnit,
-      input = input,
-      fieldName = CONSOLE_INPUT_NAME,
     )
   }
 }

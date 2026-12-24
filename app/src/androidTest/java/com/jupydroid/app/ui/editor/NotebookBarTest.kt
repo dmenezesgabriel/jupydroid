@@ -186,12 +186,12 @@ class NotebookBarTest {
     compose.setThemedContent {
       NotebookBar(
         busy = busy,
-        onRunAll = {},
-        onInterrupt = {},
-        onRestart = { restarts += "restart" },
-        onRestartAndRunAll = { restarts += "restart-and-run-all" },
         // The shutdown half is `NotebookBarShutdownTest`'s; this suite is about the restarts.
         commands = NotebookKernelCommands(
+          onRunAll = {},
+          onInterrupt = {},
+          onRestart = { restarts += "restart" },
+          onRestartAndRunAll = { restarts += "restart-and-run-all" },
           onClearAllOutputs = onClearAllOutputs,
           onRestartAndClear = { restarts += "restart-and-clear" },
           onRestartAndRunTo = { restarts += "restart-and-run-to" },

@@ -17,7 +17,7 @@ import com.jupydroid.app.domain.model.Breakpoint
 import com.jupydroid.app.domain.model.Cell
 import com.jupydroid.app.domain.model.CellKind
 import com.jupydroid.app.domain.model.CellOutput
-import com.jupydroid.app.domain.model.IndentUnit
+import com.jupydroid.app.domain.model.EditorSettings
 import com.jupydroid.app.domain.model.KernelInputRequest
 import com.jupydroid.app.domain.port.CompletionResult
 import com.jupydroid.app.domain.port.LanguageHover
@@ -81,14 +81,8 @@ internal fun EditorCell(
   onMarkdownEditRequested: () -> Unit,
   /** How many cells this heading is hiding, or 0 when it is hiding none - see [HiddenCellsRow]. */
   hiddenBelow: Int,
-  /** `notebook:toggle-all-cell-line-numbers`, the notebook's - see [gutterWidth]. */
-  lineNumbersShown: Boolean,
-  /** See [codeSourceStyle]. */
-  codeFontSizeSp: Int,
-  /** Code cells only, see [CodeCellField]'s own parameter. */
-  wrapEnabled: Boolean,
-  /** Code cells only, see [CodeCellField]'s own parameter. */
-  completionEnabled: Boolean,
+  /** The editor preferences all three fields draw with - see [EditorContent]. */
+  settings: EditorSettings,
   /** Breakpoints set on this cell, by line - code cells only. See [NotebookDebugger]. */
   breakpoints: List<Breakpoint>,
   /** The language server's diagnostics on this cell, by line - code cells only. See [NotebookDiagnostics]. */
@@ -108,10 +102,6 @@ internal fun EditorCell(
    * empty while the `output` filter is off, which is its default.
    */
   outputSearch: List<CellSearchHighlight>,
-  /** `notebook:toggle-autoclosing-brackets`, universal - code cells only, like the reference's. */
-  autoClosingBrackets: Boolean,
-  /** `indentUnit` - the level a `:` line adds; see `EditorSettings.indentUnit`. */
-  indentUnit: IndentUnit,
   cellInput: FocusedCellInput,
   /**
    * A definition jump waiting to be taken, or null - `EditorUiState.caretLanding` already
@@ -181,61 +171,80 @@ internal fun EditorCell(
   // arguments are read from the left margin.
   val fold = cell.headingLevel?.let { HeadingFold(it, cell.headingCollapsed) }
   val toggleHeadingCollapse = { act(CellAction.ToggleHeadingCollapse) }
-  val completionsFor: suspend (String, Int) -> CompletionResult = { code, cursorOffset ->
-    completionsAt(cell.id, code, cursorOffset)
-  }
-  val hoverFor: suspend (String, Int) -> LanguageHover? = { code, cursorOffset -> hoverAt(cell.id, code, cursorOffset) }
-  val signatureHelpFor: suspend (String, Int) -> LanguageSignatureHelp? = { code, cursorOffset ->
-    signatureHelpAt(cell.id, code, cursorOffset)
+  // The acts a code field takes, in the one value it takes them as. Built inside `remember`
+  // because the three language asks are bound to this cell here, and a holder rebuilt on every
+  // recomposition would carry fresh lambdas, compare unequal against the last one, and stop the
+  // field being skipped - ADR-0240's rule that a caller passes acts it owns, met by owning them
+  // here instead.
+  val codeAsks = remember(
+    cell.id,
+    completionsAt,
+    hoverAt,
+    signatureHelpAt,
+    onSourceEdited,
+    onGutterTap,
+    onGutterLongPress,
+    onCaretLanded,
+    onCaretTaken,
+  ) {
+    CellFieldAsks(
+      onSourceEdited = onSourceEdited,
+      onCaretTaken = onCaretTaken,
+      onGutterTap = onGutterTap,
+      onGutterLongPress = onGutterLongPress,
+      onCaretLanded = onCaretLanded,
+      completionsAt = { code, cursorOffset -> completionsAt(cell.id, code, cursorOffset) },
+      hoverAt = { code, cursorOffset -> hoverAt(cell.id, code, cursorOffset) },
+      signatureHelpAt = { code, cursorOffset -> signatureHelpAt(cell.id, code, cursorOffset) },
+    )
   }
   val codeArea: @Composable () -> Unit = {
     CodeCellField(
       state = field,
-      onSourceEdited = onSourceEdited,
-      completionsAt = completionsFor,
-      hoverAt = hoverFor,
-      signatureHelpAt = signatureHelpFor,
-      symbolAsk = symbolAsk,
-      input = cellInput,
-      lineNumbersShown = lineNumbersShown,
-      codeFontSizeSp = codeFontSizeSp,
-      wrapEnabled = wrapEnabled,
-      completionEnabled = completionEnabled,
-      breakpoints = breakpoints,
-      diagnostics = diagnostics,
-      onGutterTap = onGutterTap,
-      onGutterLongPress = onGutterLongPress,
-      stoppedLine = stoppedLine,
-      search = search,
-      autoClosingBrackets = autoClosingBrackets,
-      indentUnit = indentUnit,
-      caretLanding = caretLanding,
-      onCaretLanded = onCaretLanded,
-      takesCaret = takesCaret,
-      onCaretTaken = onCaretTaken,
-      fieldName = CODE_CELL_NAME,
+      asks = codeAsks,
+      reading = CodeFieldReading(
+        settings = settings,
+        search = search,
+        takesCaret = takesCaret,
+        fieldName = CODE_CELL_NAME,
+        symbolAsk = symbolAsk,
+        input = cellInput,
+        breakpoints = breakpoints,
+        diagnostics = diagnostics,
+        stoppedLine = stoppedLine,
+        caretLanding = caretLanding,
+      ),
       modifier = Modifier.fillMaxWidth().cellEditorBox(editing),
+    )
+  }
+  // The markdown cell's one face, drawn in whatever frame the fold row hands it - named at this
+  // level for the reason every other slot here is.
+  val markdownFace: @Composable (Modifier) -> Unit = { frame ->
+    MarkdownCell(
+      state = field,
+      reading = MarkdownCellReading(
+        source = cell.source,
+        rendered = markdownRendered,
+        headingPrefix = headingPrefix,
+        frame = frame,
+        field = CellFieldReading(
+          settings = settings,
+          search = search,
+          editing = editing,
+          takesCaret = markdownTakesCaret,
+        ),
+      ),
+      onEditRequested = onMarkdownEditRequested,
+      onSourceEdited = onSourceEdited,
     )
   }
   val markdownArea: @Composable () -> Unit = {
     CellAttachmentImagesResolved(cell.preserved) {
-      MarkdownCell(
-        state = field,
-        source = cell.source,
-        rendered = markdownRendered,
-        // Null on anything that is not a heading, which is the reference's `level > 0` guard.
+      HeadingFoldRow(
         fold = fold,
-        onToggleHeadingCollapse = toggleHeadingCollapse,
-        headingPrefix = headingPrefix,
-        editing = editing,
-        onEditRequested = onMarkdownEditRequested,
-        onSourceEdited = onSourceEdited,
-        input = cellInput,
-        takesCaret = markdownTakesCaret,
-        lineNumbersShown = lineNumbersShown,
-        codeFontSizeSp = codeFontSizeSp,
-        search = search,
-        modifier = Modifier.fillMaxWidth(),
+        rendered = markdownRendered,
+        onToggle = toggleHeadingCollapse,
+        content = markdownFace,
       )
     }
   }
@@ -244,14 +253,15 @@ internal fun EditorCell(
   val rawArea: @Composable () -> Unit = {
     RawCellField(
       state = field,
-      onSourceEdited = onSourceEdited,
+      asks = CellFieldAsks(onSourceEdited = onSourceEdited, onCaretTaken = onCaretTaken),
       input = cellInput,
-      lineNumbersShown = lineNumbersShown,
-      codeFontSizeSp = codeFontSizeSp,
-      search = search,
-      takesCaret = takesCaret,
-      onCaretTaken = onCaretTaken,
-      modifier = Modifier.fillMaxWidth().cellEditorBox(editing),
+      reading = CellFieldReading(
+        settings = settings,
+        search = search,
+        editing = editing,
+        takesCaret = takesCaret,
+      ),
+      modifier = Modifier.fillMaxWidth(),
     )
   }
   val expandCollapsed = { act(CellAction.ToggleSourceHidden) }
@@ -284,22 +294,26 @@ internal fun EditorCell(
       false -> Color.Unspecified
     },
     modifier = modifier.cellCustomActions(
-      cell = cell,
-      canPaste = canPaste,
-      selecting = mark != null,
-      // What *this* cell's menu will act on: the whole run when it is in it, itself when not.
-      count = markedCount.takeIf { mark?.checked == true } ?: 1,
-      inspection = inspectionOffered,
+      state = CellActionState(
+        cell = cell,
+        canPaste = canPaste,
+        // What *this* cell's menu will act on: the whole run when it is in it, itself when not.
+        selecting = mark != null,
+        count = markedCount.takeIf { mark?.checked == true } ?: 1,
+        inspection = inspectionOffered,
+      ),
       onAction = act,
     ),
   ) {
     CellHeader(
-      cell = cell,
-      executionCount = executionCount,
-      execution = execution,
-      canPaste = canPaste,
-      inspection = inspectionOffered,
-      mark = mark,
+      state = CellHeaderState(
+        cell = cell,
+        executionCount = executionCount,
+        execution = execution,
+        canPaste = canPaste,
+        mark = mark,
+        inspection = inspectionOffered,
+      ),
       onToggleSelected = onToggleSelected,
       // One Run for both kinds now: `runCells` is what decides that a code cell reaches the kernel
       // and a markdown cell renders, exactly as `Private.runCells` does.
@@ -310,12 +324,14 @@ internal fun EditorCell(
     Spacer(modifier = Modifier.height(Spacing.xs))
     sourceArea()
     CellOutputs(
-      outputs = outputs,
-      hidden = cell.outputsHidden,
-      scrolled = cell.outputsScrolled,
-      search = outputSearch,
+      state = CellOutputsState(
+        outputs = outputs,
+        hidden = cell.outputsHidden,
+        scrolled = cell.outputsScrolled,
+        search = outputSearch,
+        inputRequest = inputRequest,
+      ),
       onExpand = { act(CellAction.ToggleOutputsHidden) },
-      inputRequest = inputRequest,
       onAnswerInput = onAnswerInput,
     )
     // Inside this cell's frame rather than between it and the next, because that is what it is

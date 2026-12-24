@@ -231,9 +231,9 @@ class SymbolRowTest {
     Column {
       CodeCellField(
         state = state,
-        onSourceEdited = { edits += it },
+        asks = CellFieldAsks(onSourceEdited = { edits += it }),
+        reading = CodeFieldReading(input = input),
         fieldModifier = androidx.compose.ui.Modifier.testTag(FIELD),
-        input = input,
       )
       SymbolRow(
         input = input,
@@ -250,7 +250,7 @@ class SymbolRowTest {
     Column {
       MarkdownCellField(
         state = rememberTextFieldState("x"),
-        onSourceEdited = { edits += it },
+        asks = CellFieldAsks(onSourceEdited = { edits += it }),
         modifier = androidx.compose.ui.Modifier.testTag(FIELD),
         input = input,
       )

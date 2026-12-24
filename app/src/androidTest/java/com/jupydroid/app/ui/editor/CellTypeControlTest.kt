@@ -154,12 +154,13 @@ class CellTypeControlTest {
   fun itSitsClearOfTheActionsAtThatWidth() {
     compose.setThemedContentAt(NARROWEST_WITH_ROOM) {
       EditorTopBar(
-        canUndo = true,
-        canRedo = true,
-        onUndo = {},
-        onRedo = {},
-        activeCellKind = WIDEST_LABEL,
-        cellTypeOnBar = true,
+        reading = DocumentBarReading(
+          canUndo = true,
+          canRedo = true,
+          activeCellKind = WIDEST_LABEL,
+          cellTypeOnBar = true,
+        ),
+        acts = DocumentBarActs(onUndo = {}, onRedo = {}),
       )
     }
 
@@ -178,12 +179,13 @@ class CellTypeControlTest {
   fun theBarLeavesItAloneWhereThereIsNoRoom() {
     compose.setThemedContentAt(COMPACT) {
       EditorTopBar(
-        canUndo = true,
-        canRedo = true,
-        onUndo = {},
-        onRedo = {},
-        activeCellKind = WIDEST_LABEL,
-        cellTypeOnBar = false,
+        reading = DocumentBarReading(
+          canUndo = true,
+          canRedo = true,
+          activeCellKind = WIDEST_LABEL,
+          cellTypeOnBar = false,
+        ),
+        acts = DocumentBarActs(onUndo = {}, onRedo = {}),
       )
     }
 
@@ -240,12 +242,13 @@ class CellTypeControlTest {
   private fun BarBesideItsOwnLabel() {
     Column {
       EditorTopBar(
-        canUndo = true,
-        canRedo = true,
-        onUndo = {},
-        onRedo = {},
-        activeCellKind = WIDEST_LABEL,
-        cellTypeOnBar = true,
+        reading = DocumentBarReading(
+          canUndo = true,
+          canRedo = true,
+          activeCellKind = WIDEST_LABEL,
+          cellTypeOnBar = true,
+        ),
+        acts = DocumentBarActs(onUndo = {}, onRedo = {}),
       )
       Text(
         text = cellTypeLabel(WIDEST_LABEL),
@@ -258,13 +261,13 @@ class CellTypeControlTest {
   private fun showTopBar(cellTypeOnBar: Boolean, onChangeCellKind: (CellKind) -> Unit = {}) {
     compose.setThemedContent {
       EditorTopBar(
-        canUndo = true,
-        canRedo = true,
-        onUndo = {},
-        onRedo = {},
-        activeCellKind = WIDEST_LABEL,
-        onChangeCellKind = onChangeCellKind,
-        cellTypeOnBar = cellTypeOnBar,
+        reading = DocumentBarReading(
+          canUndo = true,
+          canRedo = true,
+          activeCellKind = WIDEST_LABEL,
+          cellTypeOnBar = cellTypeOnBar,
+        ),
+        acts = DocumentBarActs(onUndo = {}, onRedo = {}, onChangeCellKind = onChangeCellKind),
       )
     }
   }

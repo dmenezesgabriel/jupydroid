@@ -4,9 +4,7 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntRect
-import com.jupydroid.app.domain.port.LanguageHover
 
 /**
  * The four popups a cell emits over its own text: the completion list, a finding's detail card,
@@ -19,22 +17,28 @@ import com.jupydroid.app.domain.port.LanguageHover
  * added and nothing subtracted. Emitted beside the field they anchored on the padded Box
  * instead, and the card's top sat one padding inside the line it described - `PopupAnchorAsserts`
  * reads the same bounds on screen.
+ *
+ * [reading] is one value rather than nine parameters (ADR-0239); the three things a card can be
+ * told to do stay parameters, because a holder carrying them would compare unequal and defeat the
+ * skipping the reading keeps.
  */
 @Composable
 internal fun CellPopups(
   state: TextFieldState,
-  layout: TextLayoutResult?,
-  gutter: Dp,
-  diagnostics: List<CellDiagnostic>,
-  completions: CellCompletions?,
-  settled: String?,
+  reading: CellPopupReading,
   onSettled: (String) -> Unit,
-  detailLine: Int?,
   onDetailDismissed: () -> Unit,
-  hover: LanguageHover?,
   onHoverDismissed: () -> Unit,
-  signatureHelp: CellSignatureHelp?,
 ) {
+  // Unpacked once: each is read more than once below, and `reading.x.y` would be a second link.
+  val layout = reading.layout
+  val gutter = reading.gutter
+  val diagnostics = reading.diagnostics
+  val detailLine = reading.detailLine
+  val completions = reading.completions
+  val settled = reading.settled
+  val hover = reading.hover
+  val signatureHelp = reading.signatureHelp
   val offered = completions?.takeIf { it.query.code != settled }
   if (offered != null && layout != null) {
     CompletionPopup(

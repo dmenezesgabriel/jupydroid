@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -72,6 +73,12 @@ class ListGlyphFontScaleTest {
   private var fontScale by mutableFloatStateOf(1f)
   private var scaled = Density(1f)
 
+  /** Where the search panel's tail is hidden; see [cutThroughSearchHeader]. */
+  private var cutAt by mutableStateOf<Dp>(Dp.Unspecified)
+
+  /** Whether the readings are taken through a cut in the header row - the case the header test is about. */
+  private var cutThroughHeader = false
+
   /** A glyph and the text it leads, found by what each is tagged or says, and the node that holds both. */
   private class Surface(val name: String, val glyphTag: String, val label: String, val container: SemanticsMatcher) {
     override fun toString() = name
@@ -127,18 +134,42 @@ class ListGlyphFontScaleTest {
   }
 
   /** [cutAt] hides what the panel lays out below it, as the soft keyboard hides the list's tail. */
-  private fun showSearchWithOneMatch(cutAt: Dp = Dp.Unspecified) {
+  private fun showSearchWithOneMatch() {
     val replace = WorkspaceReplace(OpenDocuments(), FakeNotebookRepository(), FakeWorkspaceRepository())
-    compose.setThemedContent { ShownSearch(cutAt, replace) }
+    compose.setThemedContent { ShownSearch(replace) }
     compose.onNodeWithContentDescription(SEARCH_WORKSPACE_BOX).performTextInput("cat")
     compose.waitUntil(TIMEOUT_MILLIS) {
       compose.onAllNodes(hasContentDescription(fileMatchLabel(MATCHED_FILE, 1))).fetchSemanticsNodes().isNotEmpty()
     }
   }
 
+  /**
+   * Cuts the panel's tail inside the first file header's own row, and the row at the scale in force
+   * says where that is.
+   *
+   * The constant this replaces was 325dp, measured on `dev36`'s window, where the panel's chrome
+   * puts that header at 280dp. On a 1280dp-wide window the same chrome is taller in proportion and
+   * the header lands below the cut, which hid the very node the readings are taken from - the
+   * premise is the row, so the row is what is read. Unc ut first, because a cut can hide the node it
+   * is aimed at.
+   */
+  private fun cutThroughSearchHeader(): Dp {
+    cutAt = Dp.Unspecified
+    compose.waitForIdle()
+    return middle(compose.onNode(hasContentDescription(fileMatchLabel(MATCHED_FILE, 1))))
+  }
+
+  /** The middle of [node]'s own row, in dp. */
+  private fun middle(node: SemanticsNodeInteraction): Dp {
+    val box = node.fetchSemanticsNode()
+    val top = box.positionInRoot
+    val size = box.size
+    return with(scaled) { (top.y + size.height / 2f).toDp() }
+  }
+
   /** The search panel inside the cut, at the scale the readings are taken at. */
   @Composable
-  private fun ShownSearch(cutAt: Dp, replace: WorkspaceReplace) {
+  private fun ShownSearch(replace: WorkspaceReplace) {
     AtFontScale(fontScale) {
       scaled = LocalDensity.current
       CutAt(cutAt) {
@@ -162,6 +193,7 @@ class ListGlyphFontScaleTest {
 
   private fun surfaceAt(surface: Surface, scale: Float): SurfaceAt {
     fontScale = scale
+    if (cutThroughHeader) cutAt = cutThroughSearchHeader()
     compose.waitForIdle()
     return SurfaceAt(
       glyph = height(compose.onAllNodes(hasTestTag(surface.glyphTag), useUnmergedTree = true)[0]),
@@ -221,8 +253,10 @@ class ListGlyphFontScaleTest {
 
   @Test
   fun theSearchChevronKeepsItsRatioWhenTheListIsCutThroughItsHeader() {
-    showSearchWithOneMatch(cutAt = CUT_THROUGH_HEADER)
+    showSearchWithOneMatch()
 
+    // Re-cut inside the header at every scale read, which is the case this test is about.
+    cutThroughHeader = true
     assertEachKeepsItsRatio(searchSurfaces)
   }
 
@@ -239,11 +273,6 @@ class ListGlyphFontScaleTest {
     /** The 640dp window of `dev36`, which the panel fills when nothing cuts it. */
     val WINDOW_HEIGHT = 640.dp
 
-    /**
-     * Inside the header's row at every scale: it spans 280dp to 328dp at 1.0 and 306dp to 367dp at 2.0 on `dev36`.
-     * Higher, the clipped glyph and the clipped label shrink together and their ratio hides the cut.
-     */
-    val CUT_THROUGH_HEADER = 325.dp
     const val ENTRY_NAME = "notes.txt"
     const val RECENT_PATH = "reports/summary.ipynb"
     const val MATCHED_FILE = "found.py"

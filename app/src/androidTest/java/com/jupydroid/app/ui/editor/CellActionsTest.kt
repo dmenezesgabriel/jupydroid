@@ -44,9 +44,8 @@ class CellActionsTest {
     val chosen = mutableListOf<CellAction>()
     compose.setContent {
       CellActions(
+        state = CellActionState(cell = CODE_CELL),
         expanded = true,
-        cell = CODE_CELL,
-        canPaste = false,
         onDismiss = {},
         onAction = { chosen += it },
         presentation = presentation,
@@ -81,9 +80,8 @@ class CellActionsTest {
   private fun assertHidesPasteWithNothingToPaste(presentation: CellActionPresentation) {
     compose.setContent {
       CellActions(
+        state = CellActionState(cell = CODE_CELL),
         expanded = true,
-        cell = CODE_CELL,
-        canPaste = false,
         onDismiss = {},
         onAction = {},
         presentation = presentation,
@@ -115,9 +113,8 @@ class CellActionsTest {
     val chosen = mutableListOf<CellAction>()
     compose.setContent {
       CellActions(
+        state = CellActionState(cell = CODE_CELL),
         expanded = true,
-        cell = CODE_CELL,
-        canPaste = false,
         onDismiss = {},
         onAction = { chosen += it },
         presentation = presentation,
@@ -144,9 +141,8 @@ class CellActionsTest {
     val chosen = mutableListOf<CellAction>()
     compose.setContent {
       CellActions(
+        state = CellActionState(cell = CODE_CELL),
         expanded = true,
-        cell = CODE_CELL,
-        canPaste = false,
         onDismiss = {},
         onAction = { chosen += it },
         presentation = CellActionPresentation.MENU,
@@ -169,9 +165,8 @@ class CellActionsTest {
   fun aMarkdownCellIsOfferedSplitToo() {
     compose.setContent {
       CellActions(
+        state = CellActionState(cell = MARKDOWN_CELL),
         expanded = true,
-        cell = MARKDOWN_CELL,
-        canPaste = false,
         onDismiss = {},
         onAction = {},
         presentation = CellActionPresentation.SHEET,
@@ -179,6 +174,29 @@ class CellActionsTest {
     }
 
     compose.onNodeWithContentDescription("Cell menu Split cell").performScrollTo().assertIsDisplayed()
+  }
+
+  /**
+   * The menu draws the list the state describes, not a list of its own: a state that says the rows
+   * will act on three cells is pluralised exactly as the accessibility context menu's is.
+   *
+   * Red before the holder landed - the menu took the cell and nothing else, so it always built the
+   * single-cell list however many were marked.
+   */
+  @Test
+  fun aMenuToldOfARunPluralisesItsRows() {
+    compose.setContent {
+      CellActions(
+        state = CellActionState(cell = CODE_CELL, selecting = true, count = 3),
+        expanded = true,
+        onDismiss = {},
+        onAction = {},
+        presentation = CellActionPresentation.MENU,
+      )
+    }
+
+    val row = compose.onNodeWithContentDescription("Cell menu Delete cells")
+    row.assertExists()
   }
 
   private companion object {

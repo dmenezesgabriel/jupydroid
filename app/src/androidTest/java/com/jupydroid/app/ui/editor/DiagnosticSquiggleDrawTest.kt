@@ -114,10 +114,8 @@ class DiagnosticSquiggleDrawTest {
     Box(modifier = Modifier.width(FIELD_WIDTH).background(DarkEditorPalette.cellBackground).testTag(FIELD_TAG)) {
       CodeCellField(
         state = rememberTextFieldState(text),
-        onSourceEdited = {},
-        diagnostics = diagnostics,
-        onGutterTap = {},
-        onGutterLongPress = {},
+        asks = CellFieldAsks(onSourceEdited = {}),
+        reading = CodeFieldReading(diagnostics = diagnostics),
       )
     }
   }

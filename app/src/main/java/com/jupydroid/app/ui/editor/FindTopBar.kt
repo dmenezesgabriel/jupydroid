@@ -54,7 +54,7 @@ import com.jupydroid.extension.api.FocusRingTextButton
  * is asked for from the document's own bar, so [EditorScreen] only ever has one of the three up.
  *
  * ```
- * FindTopBar(query = state.search!!.query, counter = state.searchCounter(), …)
+ * FindTopBar(search = state.search!!, counter = state.searchCounter(), asks = SearchAsks(…))
  * ```
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -66,24 +66,8 @@ fun FindTopBar(
   markedCells: Int = 0,
   /** `${current + 1}/${total}` or `-/-` - see [searchCounterText]. */
   counter: String,
-  onQueryChanged: (SearchQuery) -> Unit,
-  /** `documentsearch:highlightPrevious`. */
-  onPrevious: () -> Unit,
-  /** `documentsearch:highlightNext`. */
-  onNext: () -> Unit,
-  onClose: () -> Unit,
-  /** `documentsearch:startWithReplace`, and its other half - see [SearchState.replaceShown]. */
-  onToggleReplaceShown: () -> Unit = {},
-  onReplaceTextChanged: (String) -> Unit = {},
-  onTogglePreserveCase: () -> Unit = {},
-  /** `Replace` - the match the arrows are on. */
-  onReplace: () -> Unit = {},
-  /** `Replace All` - every match in the notebook, as one undoable operation. */
-  onReplaceAll: () -> Unit = {},
-  /** The `output` filter. */
-  onToggleSearchOutputs: () -> Unit = {},
-  /** The `selection` filter. */
-  onToggleSearchInSelection: () -> Unit = {},
+  /** The eleven acts on a search, as the one value its caller already holds - see [SearchAsks]. */
+  asks: SearchAsks,
 ) {
   val box = remember { FocusRequester() }
   // Nothing found is nothing to step through - `-/-` is the counter's own way of saying it.
@@ -99,13 +83,23 @@ fun FindTopBar(
   // the chevron is opened (`searchview.tsx:690-700`), and the row it grows carries the same three
   // controls.
   val closeButton: @Composable () -> Unit = {
-    FocusRingIconButton(onClick = onClose, modifier = named(CLOSE_SEARCH)) {
+    FocusRingIconButton(onClick = asks.onClose, modifier = named(CLOSE_SEARCH)) {
       Icon(Icons.Filled.Close, contentDescription = null)
     }
   }
   val title: @Composable () -> Unit = {
-    FindBarTitle(search = search, onQueryChanged = onQueryChanged, focusRequester = box)
+    FindBarTitle(search = search, onQueryChanged = asks.onQueryChanged, focusRequester = box)
   }
+  // The overflow reads five of this bar's eleven acts, so it is handed its own value - projected
+  // here, where the eleven are already the bar's own parameters, rather than inside the menu, where
+  // a lambda it built itself would compare unequal and pull it into every recomposition (ADR-0240).
+  val optionAsks = SearchOptionAsks(
+    onQueryChanged = asks.onQueryChanged,
+    onToggleReplaceShown = asks.onToggleReplaceShown,
+    onTogglePreserveCase = asks.onTogglePreserveCase,
+    onToggleSearchOutputs = asks.onToggleSearchOutputs,
+    onToggleSearchInSelection = asks.onToggleSearchInSelection,
+  )
   val actions: @Composable RowScope.() -> Unit = {
     // Named as well as read, because "1/3" alone tells a screen reader nothing about what is
     // being counted - and it is what a Maestro flow addresses.
@@ -119,20 +113,16 @@ fun FindTopBar(
     // Greyed rather than absent while there is nothing to step through, which is the rule this
     // app already applies to every command whose two states would look identical - and here it
     // also keeps the bar's shape from changing under a thumb as the query is typed.
-    FocusRingIconButton(onClick = onPrevious, enabled = steppable, modifier = named(PREVIOUS_MATCH)) {
+    FocusRingIconButton(onClick = asks.onPrevious, enabled = steppable, modifier = named(PREVIOUS_MATCH)) {
       Icon(Icons.Filled.KeyboardArrowUp, contentDescription = null)
     }
-    FocusRingIconButton(onClick = onNext, enabled = steppable, modifier = named(NEXT_MATCH)) {
+    FocusRingIconButton(onClick = asks.onNext, enabled = steppable, modifier = named(NEXT_MATCH)) {
       Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null)
     }
     SearchOptionsMenu(
       search = search,
       markedCells = markedCells,
-      onQueryChanged = onQueryChanged,
-      onToggleReplaceShown = onToggleReplaceShown,
-      onTogglePreserveCase = onTogglePreserveCase,
-      onToggleSearchOutputs = onToggleSearchOutputs,
-      onToggleSearchInSelection = onToggleSearchInSelection,
+      asks = optionAsks,
     )
   }
   Column {
@@ -153,9 +143,9 @@ fun FindTopBar(
       ReplaceRow(
         replaceText = search.replaceText,
         canReplace = steppable,
-        onReplaceTextChanged = onReplaceTextChanged,
-        onReplace = onReplace,
-        onReplaceAll = onReplaceAll,
+        onReplaceTextChanged = asks.onReplaceTextChanged,
+        onReplace = asks.onReplace,
+        onReplaceAll = asks.onReplaceAll,
       )
     }
   }

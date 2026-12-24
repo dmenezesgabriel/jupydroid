@@ -113,11 +113,12 @@ class EditorTopBarTest {
   private fun showTopBar(canUndo: Boolean = false, canRedo: Boolean = false) {
     compose.setThemedContent {
       EditorTopBar(
-        canUndo = canUndo,
-        canRedo = canRedo,
-        onUndo = { undos++ },
-        onRedo = { redos++ },
-        onFind = { finds++ },
+        reading = DocumentBarReading(canUndo = canUndo, canRedo = canRedo),
+        acts = DocumentBarActs(
+          onUndo = { undos++ },
+          onRedo = { redos++ },
+          onFind = { finds++ },
+        ),
       )
     }
   }

@@ -1,6 +1,8 @@
 package com.jupydroid.app.ui.editor
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
@@ -17,6 +19,43 @@ import androidx.compose.ui.semantics.semantics
 import com.jupydroid.extension.api.FocusRingIconButton
 
 /**
+ * A heading cell's body in the frame its fold row draws: the caret beside it while the heading is
+ * rendered, and the body alone otherwise.
+ *
+ * **The decision lives here rather than in the cell**, because a cell draws prose or the field that
+ * writes it while where its heading's caret sits is a frame *around* it - the same frame whose
+ * [HeadingFold] the caller already holds. [content] is handed the modifier it draws in, so the
+ * caret's column and the prose are one row and one width, which is what
+ * `MarkdownCellTest.anOpenHeadingsSourceStartsWhereProseDoes` measures.
+ *
+ * ```
+ * HeadingFoldRow(fold = fold, rendered = rendered, onToggle = { act(CellAction.ToggleHeadingCollapse) }) { frame ->
+ *   MarkdownCell(state, MarkdownCellReading(cell.source, rendered = rendered, frame = frame), …)
+ * }
+ * ```
+ */
+@Composable
+internal fun HeadingFoldRow(
+  /** The heading this cell is, or null on every other cell - the reference's own `level > 0` guard. */
+  fold: HeadingFold?,
+  /** Whether the cell is showing its rendered self; the caret is drawn only then - see [HeadingCollapser]. */
+  rendered: Boolean,
+  onToggle: () -> Unit,
+  /** The body, handed the modifier it draws in - the full width, or what is left beside the caret. */
+  content: @Composable (Modifier) -> Unit,
+) {
+  // Not a heading, or its source is open: no caret, and the body runs the cell's full width.
+  if (fold == null || !rendered) {
+    content(Modifier.fillMaxWidth())
+    return
+  }
+  Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+    HeadingCollapser(fold = fold, onToggle = onToggle)
+    content(Modifier.weight(1f))
+  }
+}
+
+/**
  * The chevron that folds a heading's section away, drawn **beside the heading it folds** - and
  * only while that heading is rendered.
  *
@@ -26,7 +65,7 @@ import com.jupydroid.extension.api.FocusRingIconButton
  * beside an open source costs 48dp of the editor's width - measured, 80dp against 32dp
  * (`MarkdownCellTest.anOpenHeadingsSourceStartsWhereProseDoes`) - for an affordance nobody can use
  * mid-typing, since folding the section would close what is being written. ADR-0057 carries the
- * trade and its cost. [MarkdownCell] is where the state is decided; this composable is
+ * trade and its cost. [HeadingFoldRow] is where the state is decided; this composable is
  * unconditional and knows nothing about it.
  *
  * **Where it goes is the reference's, and this app had it somewhere else.** JupyterLab appends the

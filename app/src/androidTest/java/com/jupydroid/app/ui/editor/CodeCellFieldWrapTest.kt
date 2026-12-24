@@ -9,6 +9,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.jupydroid.app.domain.model.EditorSettings
 import com.jupydroid.app.ui.setThemedContent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -48,9 +49,8 @@ class CodeCellFieldWrapTest {
     Box(Modifier.width(BOX_WIDTH)) {
       CodeCellField(
         state = rememberTextFieldState(LONG_LINE),
-        onSourceEdited = {},
-        wrapEnabled = wrapEnabled,
-        onLayoutMeasured = onLayoutMeasured,
+        asks = CellFieldAsks(onSourceEdited = {}, onLayoutMeasured = onLayoutMeasured),
+        reading = CodeFieldReading(settings = EditorSettings(codeWrapEnabled = wrapEnabled)),
       )
     }
   }

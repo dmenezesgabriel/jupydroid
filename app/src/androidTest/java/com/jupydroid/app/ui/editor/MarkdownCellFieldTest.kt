@@ -33,7 +33,9 @@ class MarkdownCellFieldTest {
 
   @Test
   fun showsTheSourceItWasGiven() {
-    compose.setContent { MarkdownCellField(state = rememberTextFieldState("# heading"), onSourceEdited = {}) }
+    compose.setContent {
+      MarkdownCellField(state = rememberTextFieldState("# heading"), asks = CellFieldAsks(onSourceEdited = {}))
+    }
 
     compose.onNodeWithText("# heading").assertIsDisplayed()
   }
@@ -41,7 +43,9 @@ class MarkdownCellFieldTest {
   /** The bug in one assertion: an empty markdown cell must never be an invisible row. */
   @Test
   fun showsAPlaceholderWhileEmptySoTheCellIsNeverInvisible() {
-    compose.setContent { MarkdownCellField(state = rememberTextFieldState(""), onSourceEdited = {}) }
+    compose.setContent {
+      MarkdownCellField(state = rememberTextFieldState(""), asks = CellFieldAsks(onSourceEdited = {}))
+    }
 
     compose.onNodeWithText(MARKDOWN_PLACEHOLDER).assertIsDisplayed()
   }
@@ -49,7 +53,12 @@ class MarkdownCellFieldTest {
   @Test
   fun acceptsTypingAndReportsWhatWasTyped() {
     var reported: String? = null
-    compose.setContent { MarkdownCellField(state = rememberTextFieldState(""), onSourceEdited = { reported = it }) }
+    compose.setContent {
+      MarkdownCellField(
+        state = rememberTextFieldState(""),
+        asks = CellFieldAsks(onSourceEdited = { reported = it }),
+      )
+    }
 
     compose.onNodeWithText(MARKDOWN_PLACEHOLDER).performClick()
     compose.onNodeWithText(MARKDOWN_PLACEHOLDER).performTextInput("## notes")
@@ -59,7 +68,9 @@ class MarkdownCellFieldTest {
 
   @Test
   fun dropsThePlaceholderOnceThereIsText() {
-    compose.setContent { MarkdownCellField(state = rememberTextFieldState("written"), onSourceEdited = {}) }
+    compose.setContent {
+      MarkdownCellField(state = rememberTextFieldState("written"), asks = CellFieldAsks(onSourceEdited = {}))
+    }
 
     compose.onNodeWithText(MARKDOWN_PLACEHOLDER).assertDoesNotExist()
   }
@@ -104,12 +115,12 @@ class MarkdownCellFieldTest {
     Column(modifier = Modifier.width(FIELD_WIDTH)) {
       MarkdownCellField(
         state = rememberTextFieldState(THREE_LINES),
-        onSourceEdited = {},
+        asks = CellFieldAsks(onSourceEdited = {}),
         modifier = Modifier.testTag(MARKDOWN_FIELD),
       )
       RawCellField(
         state = rememberTextFieldState(THREE_LINES),
-        onSourceEdited = {},
+        asks = CellFieldAsks(onSourceEdited = {}),
         modifier = Modifier.testTag(RAW_FIELD),
       )
     }

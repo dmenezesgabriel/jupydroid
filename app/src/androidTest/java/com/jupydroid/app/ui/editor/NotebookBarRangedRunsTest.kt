@@ -102,12 +102,9 @@ class NotebookBarRangedRunsTest {
     compose.setThemedContent {
       NotebookBar(
         busy = false,
-        onRunAll = { ran += RunRange.ALL },
-        onInterrupt = {},
-        // The restarts are `NotebookBarTest`'s and the shutdowns `NotebookBarShutdownTest`'s.
-        onRestart = {},
-        onRestartAndRunAll = {},
         commands = NotebookKernelCommands(
+          onRunAll = { ran += RunRange.ALL },
+          // The restarts are `NotebookBarTest`'s and the shutdowns `NotebookBarShutdownTest`'s.
           onRun = { range -> ran += range },
           canRunAllAbove = canRunAllAbove,
           canRunSelectedAndBelow = canRunSelectedAndBelow,

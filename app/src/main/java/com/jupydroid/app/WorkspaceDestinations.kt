@@ -156,7 +156,7 @@ private fun ExplorerDestination(
     onOpenSession = { session -> backStack.openRunningSession(session, orderedTabs, openDocument) },
     // `terminal:open` - the stack's open-or-reveal reattaches to the named shell's socket.
     onOpenTerminal = { session -> backStack.openTerminal(session.name) },
-    browseRequest = chrome.browseRequest,
+    browseRequest = chrome.browseRequest(),
     onBrowseRequestHandled = chrome.onBrowseRequestHandled,
     onRevealMatch = chrome.onRevealMatch,
     // The bar's terminal item roots at the directory the explorer is showing - the same

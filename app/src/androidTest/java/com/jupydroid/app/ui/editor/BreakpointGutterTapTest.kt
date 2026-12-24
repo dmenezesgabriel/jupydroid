@@ -152,10 +152,12 @@ class BreakpointGutterTapTest {
     Box(modifier = Modifier.width(FIELD_WIDTH)) {
       CodeCellField(
         state = rememberTextFieldState(text),
-        onSourceEdited = {},
-        breakpoints = breakpoints,
-        onGutterTap = onGutterTap,
-        onGutterLongPress = onGutterLongPress,
+        asks = CellFieldAsks(
+          onSourceEdited = {},
+          onGutterTap = onGutterTap,
+          onGutterLongPress = onGutterLongPress,
+        ),
+        reading = CodeFieldReading(breakpoints = breakpoints),
         fieldModifier = Modifier.testTag(FIELD_TAG),
       )
     }

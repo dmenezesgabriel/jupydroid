@@ -112,9 +112,8 @@ class DefinitionLandingTest {
     compose.setThemedContent {
       CodeCellField(
         state = state,
-        onSourceEdited = {},
-        caretLanding = landing,
-        onCaretLanded = onCaretLanded,
+        asks = CellFieldAsks(onSourceEdited = {}, onCaretLanded = onCaretLanded),
+        reading = CodeFieldReading(caretLanding = landing),
         fieldModifier = Modifier.testTag(FIELD_TAG),
       )
     }
