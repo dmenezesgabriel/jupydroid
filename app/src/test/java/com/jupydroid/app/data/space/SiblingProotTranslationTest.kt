@@ -173,6 +173,35 @@ class SiblingProotTranslationTest {
     assertEquals("/root", launch.env["HOME"]) // the request's env survives beside the policy's
   }
 
+  /**
+   * A proot-distro guest gets the shared store's gnu shims through [GuestPreloadPolicy], so its
+   * sibling proot must name the store read-only too or one distro could edit every Space's shims.
+   */
+  @Test
+  fun aGnuGuestInAProotDistroGetsTheSharedStoreReadOnlyToo() {
+    val spaces = tempFolder.newFolder("spaces")
+    val space = File(spaces, "space-1").apply { mkdirs() }
+    val distroRootfs = File(space, guestCwd.removePrefix("/")).apply { mkdirs() }
+    File(distroRootfs, ".shm").mkdirs()
+    touch(distroRootfs, "lib/ld-linux-aarch64.so.1")
+    val store = SpaceGnuStore.inSpaces(spaces)
+    File(store.directory, "opt/gnu/python/bin/python3.12").apply {
+      parentFile?.mkdirs()
+      writeText("elf")
+    }
+    val shim = touch(store.directory, "usr/lib/aarch64-linux-gnu/libshm_sem_shim.so")
+
+    val launch = SiblingProotTranslation.toLaunch(request(pdLoginArgv), space, null)
+
+    val storeDirectory = store.directory
+    val env = launch.env
+    val prootArgs = launch.prootArgs
+    assertEquals(storeDirectory.canonicalPath, env[SpaceGnuStore.READ_ONLY_PATHS_VARIABLE])
+    assertTrue(env.toString(), shim.name in env["LD_PRELOAD"].orEmpty())
+    val bind = "--bind=${shim.path}:${GuestPreloadPolicy.GUEST_SHIM_DIR}/${shim.name}"
+    assertTrue(prootArgs.toString(), bind in prootArgs)
+  }
+
   @Test
   fun anUntypedGuestKeepsTheRequestEnvUntouched() {
     File(rootfsDir, ".shm").mkdirs() // no loader in its lib/ - no preload the policy can justify

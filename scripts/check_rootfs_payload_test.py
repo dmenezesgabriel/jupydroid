@@ -204,6 +204,23 @@ class VerdictTest(unittest.TestCase):
         self.assertEqual(1, len(problems))
         self.assertIn("usr/local/bin/opencode", problems[0])
 
+    def test_the_unused_libpython_shared_library_is_refused_naming_it(self) -> None:
+        members = CLEAN + (("opt/gnu/python/lib/libpython3.12.so.1.0", b"e" * 200_000),)
+        problems = problems_for(members)
+        self.assertEqual(1, len(problems))
+        self.assertIn("opt/gnu/python/lib/libpython3.12.so.1.0", problems[0])
+        self.assertIn("libpython", problems[0])
+
+    def test_every_libpython_artifact_in_the_gnu_payload_is_refused(self) -> None:
+        members = CLEAN + (
+            ("opt/gnu/python/lib/libpython3.12.so", b"link"),
+            ("opt/gnu/python/lib/libpython3.so", b"shim"),
+        )
+        problems = problems_for(members)
+        self.assertEqual(2, len(problems))
+        self.assertIn("opt/gnu/python/lib/libpython3.12.so", " ".join(problems))
+        self.assertIn("opt/gnu/python/lib/libpython3.so", " ".join(problems))
+
     def test_a_link_under_usr_local_is_refused_naming_it(self) -> None:
         members = (Entry("usr/local/bin/npm", link="/usr/lib/node_modules/npm/bin/npm-cli.js"),)
         with tempfile.TemporaryDirectory() as tmp:

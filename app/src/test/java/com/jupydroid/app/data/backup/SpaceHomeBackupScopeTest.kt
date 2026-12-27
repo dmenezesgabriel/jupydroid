@@ -112,6 +112,15 @@ class SpaceHomeBackupScopeTest {
     assertEquals(emptySet<String>(), backedUp())
   }
 
+  /** The shared gnu store is a dot-prefixed sibling, not a Space: nothing under it is backed up. */
+  @Test
+  fun theSharedGnuStoreIsNotASpace() {
+    write("spaces/.gnu/home/jupydroid/stray.ipynb")
+    write("spaces/.gnu/opt/gnu/python/bin/python3.12")
+
+    assertEquals(emptySet<String>(), backedUp())
+  }
+
   /** The app's settings and recents, and nothing else that happens to sit at the top. */
   @Test
   fun theAppsStateFilesAreBackedUp() {

@@ -1,0 +1,486 @@
+path: refuse writes under PROOT_RO_PATHS with EROFS
+
+A Space binds the device-shared gnu payload (spaces/.gnu) over its own
+placeholders so every Space reads one copy instead of a 172 MB overlay
+of its own.  proot's -b is writable, and fake_id0's permission override
+means a mode-only read-only store does not hold: chmod() succeeds on an
+app-owned file and a write then goes through, which would let one Space
+change what every other Space reads.
+
+PROOT_RO_PATHS names colon-separated absolute host path prefixes.  On
+syscall entry, after path translation and before any extension's
+SYSCALL_ENTER_END callback can act (link2symlink's link handling renames
+the original file), a mutating syscall whose translated path, fd, or
+/proc/<pid>/fd/<n> target lies under a named prefix is cancelled with
+EROFS.  The list covers opens for write/create/truncate, unlink, rmdir,
+mkdir, mknod, rename, link, symlink, chmod, chown, truncate, utimensat,
+xattr changes and the fd-only mutators.  The store's payload then stays
+identical for every Space: a guest write fails cleanly instead of leaking
+into another Space (ADR-0073), while the Space's own pip.conf is bound
+from its private .jupydroid/gnu-pip.conf outside the named root.
+
+diff --git a/src/GNUmakefile b/src/GNUmakefile
+index 448340e..c397961 100644
+--- a/src/GNUmakefile
++++ b/src/GNUmakefile
+@@ -49,6 +49,7 @@ OBJECTS += \
+ 	path/canon.o		\
+ 	path/path.o		\
+ 	path/proc.o		\
++	path/readonly.o		\
+ 	path/temp.o		\
+ 	syscall/seccomp.o	\
+ 	syscall/syscall.o	\
+diff --git a/src/path/readonly.c b/src/path/readonly.c
+new file mode 100644
+index 0000000..8160552
+--- /dev/null
++++ b/src/path/readonly.c
+@@ -0,0 +1,359 @@
++/* -*- c-set-style: "K&R"; c-basic-offset: 8 -*-
++ *
++ * This file is part of PRoot.
++ *
++ * Copyright (C) 2015 STMicroelectronics
++ *
++ * This program is free software; you can redistribute it and/or
++ * modify it under the terms of the GNU General Public License as
++ * published by the Free Software Foundation; either version 2 of the
++ * License, or (at your option) any later version.
++ *
++ * This program is distributed in the hope that it will be useful, but
++ * WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
++ * General Public License for more details.
++ *
++ * You should have received a copy of the GNU General Public License
++ * along with this program; if not, write to the Free Software
++ * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA
++ * 02110-1301 USA.
++ */
++
++#include <errno.h>       /* E*, */
++#include <fcntl.h>       /* O_*, AT_*, */
++#include <limits.h>      /* PATH_MAX, */
++#include <stdio.h>       /* snprintf(3), */
++#include <stdlib.h>      /* getenv(3), */
++#include <string.h>      /* str*, */
++#include <unistd.h>      /* readlink(2), */
++#include <sys/stat.h>    /* stat(2), */
++
++#include "path/readonly.h"
++#include "tracee/tracee.h"
++#include "tracee/reg.h"
++#include "tracee/mem.h"
++#include "syscall/sysnum.h"
++#include "syscall/syscall.h"
++#include "arch.h"
++
++#ifndef AT_EMPTY_PATH
++#    define AT_EMPTY_PATH 0x1000
++#endif
++
++#define MAX_READONLY_PATHS 8
++
++typedef struct {
++	char path[PATH_MAX];
++	size_t length;
++} ReadonlyPath;
++
++static ReadonlyPath readonly_paths[MAX_READONLY_PATHS];
++static int readonly_paths_count = -1;
++
++/**
++ * Parse PROOT_RO_PATHS, a colon-separated list of host path prefixes, once per
++ * tracer.  An unset or empty value means no path is read-only, so a proot
++ * invoked without the variable behaves exactly as before.
++ */
++static void load_readonly_paths(void)
++{
++	const char *value;
++	const char *cursor;
++
++	readonly_paths_count = 0;
++	value = getenv("PROOT_RO_PATHS");
++	if (value == NULL || value[0] == '\0')
++		return;
++
++	cursor = value;
++	while (*cursor != '\0' && readonly_paths_count < MAX_READONLY_PATHS) {
++		const char *end = strchr(cursor, ':');
++		size_t length = end == NULL ? strlen(cursor) : (size_t) (end - cursor);
++
++		while (length > 1 && cursor[length - 1] == '/')
++			length--;
++
++		if (length > 1 && length < PATH_MAX && cursor[0] == '/') {
++			ReadonlyPath *root = &readonly_paths[readonly_paths_count++];
++			memcpy(root->path, cursor, length);
++			root->path[length] = '\0';
++			root->length = length;
++		}
++
++		if (end == NULL)
++			break;
++		cursor = end + 1;
++	}
++}
++
++/**
++ * Whether @path is one of the read-only prefixes or lies under one.
++ */
++static int is_readonly_path(const char *path)
++{
++	int i;
++
++	for (i = 0; i < readonly_paths_count; i++) {
++		const ReadonlyPath *root = &readonly_paths[i];
++		if (strncmp(path, root->path, root->length) != 0)
++			continue;
++		if (path[root->length] == '\0' || path[root->length] == '/')
++			return 1;
++	}
++	return 0;
++}
++
++/**
++ * Whether @path names a file behind a tracee's fd, and whether the fd's target
++ * lies under a read-only prefix.  A guest can reopen /proc/<pid>/fd/<n> for
++ * writing, and that path is deliberately not canonicalized by PRoot, so it is
++ * resolved here before the kernel sees it.
++ */
++static int is_readonly_proc_fd(const Tracee *tracee, const char *path)
++{
++	const char *cursor;
++	const char *slash;
++	char proc_path[64];
++	char target[PATH_MAX];
++	ssize_t length;
++	int fd;
++	int pid_len = 0;
++	char pid_part[32];
++
++	if (strncmp(path, "/proc/", 6) != 0)
++		return 0;
++	cursor = path + 6;
++	slash = strchr(cursor, '/');
++	if (slash == NULL)
++		return 0;
++	pid_len = (int) (slash - cursor);
++	if (pid_len <= 0 || pid_len >= (int) sizeof(pid_part))
++		return 0;
++	memcpy(pid_part, cursor, pid_len);
++	pid_part[pid_len] = '\0';
++
++	if (strcmp(pid_part, "self") == 0 || strcmp(pid_part, "thread-self") == 0)
++		snprintf(pid_part, sizeof(pid_part), "%d", tracee->pid);
++	else {
++		char *end = NULL;
++		(void) strtol(pid_part, &end, 10);
++		if (end == NULL || *end != '\0')
++			return 0;
++	}
++
++	if (strncmp(slash, "/fd/", 4) != 0)
++		return 0;
++	cursor = slash + 4;
++	{
++		char *end = NULL;
++		long number = strtol(cursor, &end, 10);
++		if (end == cursor || (*end != '\0' && *end != '/')
++		    || number < 0 || number > INT_MAX)
++			return 0;
++		fd = (int) number;
++	}
++
++	snprintf(proc_path, sizeof(proc_path), "/proc/%s/fd/%d", pid_part, fd);
++	length = readlink(proc_path, target, sizeof(target) - 1);
++	if (length <= 0 || length >= (ssize_t) sizeof(target))
++		return 0;
++	target[length] = '\0';
++	{
++		static const char deleted[] = " (deleted)";
++		size_t target_length = (size_t) length;
++		size_t deleted_length = sizeof(deleted) - 1;
++		if (target_length > deleted_length
++		    && strcmp(target + target_length - deleted_length, deleted) == 0)
++			target[target_length - deleted_length] = '\0';
++	}
++	return is_readonly_path(target);
++}
++
++/**
++ * Whether the tracee's file descriptor @fd points under a read-only prefix.
++ */
++static int is_readonly_fd(const Tracee *tracee, int fd)
++{
++	char proc_path[64];
++	char target[PATH_MAX];
++	ssize_t length;
++	static const char deleted[] = " (deleted)";
++	size_t deleted_length = sizeof(deleted) - 1;
++
++	if (fd < 0)
++		return 0;
++	snprintf(proc_path, sizeof(proc_path), "/proc/%d/fd/%d", tracee->pid, fd);
++	length = readlink(proc_path, target, sizeof(target) - 1);
++	if (length <= 0 || length >= (ssize_t) sizeof(target))
++		return 0;
++	target[length] = '\0';
++	if ((size_t) length > deleted_length
++	    && strcmp(target + (size_t) length - deleted_length, deleted) == 0)
++		target[(size_t) length - deleted_length] = '\0';
++	return is_readonly_path(target);
++}
++
++/**
++ * Whether the translated path argument in @reg is protected by a read-only
++ * prefix.  PRoot has already written translated host paths into the tracee's
++ * memory by the time this runs.
++ */
++static int is_readonly_path_argument(const Tracee *tracee, Reg reg)
++{
++	char path[PATH_MAX];
++	int status;
++
++	status = get_sysarg_path(tracee, path, reg);
++	if (status < 0 || path[0] != '/')
++		return 0;
++	if (is_readonly_proc_fd(tracee, path))
++		return 1;
++	return is_readonly_path(path);
++}
++
++static int is_empty_path_argument(const Tracee *tracee, Reg reg)
++{
++	char path[PATH_MAX];
++	int status;
++
++	status = get_sysarg_path(tracee, path, reg);
++	return status <= 0 || path[0] == '\0';
++}
++
++/**
++ * Whether @flags asks an open(2) to write or create, or create an unnamed file
++ * in the directory (O_TMPFILE).
++ */
++static int open_writes(int flags)
++{
++	int access = flags & O_ACCMODE;
++
++	if (access == O_WRONLY || access == O_RDWR)
++		return 1;
++	if ((flags & (O_CREAT | O_TRUNC)) != 0)
++		return 1;
++#ifdef O_TMPFILE
++	if ((flags & O_TMPFILE) == O_TMPFILE)
++		return 1;
++#endif
++	return 0;
++}
++
++/**
++ * Whether a path argument, or an fd argument when the path is empty (AT_EMPTY_PATH
++ * or a NULL path such as futimens), touches a read-only prefix.
++ */
++static int path_or_fd_is_readonly(const Tracee *tracee, Reg path_reg, Reg fd_reg)
++{
++	if (is_empty_path_argument(tracee, path_reg))
++		return is_readonly_fd(tracee, (int) peek_reg(tracee, CURRENT, fd_reg));
++	return is_readonly_path_argument(tracee, path_reg);
++}
++
++/**
++ * Cancel a write, delete, metadata change or hard link that would modify a
++ * read-only prefix with -EROFS.  Called once on syscall entry after PRoot has
++ * translated the arguments and before any extension can mutate the host tree.
++ *
++ * Returns 0 to let the syscall proceed, or -EROFS to cancel it.
++ */
++int enforce_readonly(Tracee *tracee)
++{
++	word_t sysnum;
++
++	if (readonly_paths_count < 0)
++		load_readonly_paths();
++	if (readonly_paths_count == 0)
++		return 0;
++
++	sysnum = get_sysnum(tracee, ORIGINAL);
++	switch (sysnum) {
++	case PR_open:
++		if (!open_writes((int) peek_reg(tracee, CURRENT, SYSARG_2)))
++			return 0;
++		return is_readonly_path_argument(tracee, SYSARG_1) ? -EROFS : 0;
++
++	case PR_creat:
++		return is_readonly_path_argument(tracee, SYSARG_1) ? -EROFS : 0;
++
++	case PR_openat:
++		if (!open_writes((int) peek_reg(tracee, CURRENT, SYSARG_3)))
++			return 0;
++		return is_readonly_path_argument(tracee, SYSARG_2) ? -EROFS : 0;
++
++	case PR_truncate:
++	case PR_truncate64:
++	case PR_unlink:
++	case PR_rmdir:
++	case PR_mkdir:
++	case PR_mknod:
++	case PR_chmod:
++	case PR_chown:
++	case PR_chown32:
++	case PR_lchown:
++	case PR_lchown32:
++	case PR_utime:
++	case PR_utimes:
++	case PR_setxattr:
++	case PR_lsetxattr:
++	case PR_removexattr:
++	case PR_lremovexattr:
++		return is_readonly_path_argument(tracee, SYSARG_1) ? -EROFS : 0;
++
++	case PR_mkdirat:
++	case PR_mknodat:
++	case PR_unlinkat:
++	case PR_fchmodat:
++	case PR_symlinkat:
++		return is_readonly_path_argument(tracee, sysnum == PR_symlinkat ? SYSARG_3 : SYSARG_2) ? -EROFS : 0;
++
++	case PR_symlink:
++		return is_readonly_path_argument(tracee, SYSARG_2) ? -EROFS : 0;
++
++	case PR_fchownat:
++		return path_or_fd_is_readonly(tracee, SYSARG_2, SYSARG_1) ? -EROFS : 0;
++
++	case PR_utimensat:
++	case PR_utimensat_time64:
++	case PR_futimesat:
++		return path_or_fd_is_readonly(tracee, SYSARG_2, SYSARG_1) ? -EROFS : 0;
++
++	case PR_rename:
++		return (is_readonly_path_argument(tracee, SYSARG_1)
++			|| is_readonly_path_argument(tracee, SYSARG_2)) ? -EROFS : 0;
++
++	case PR_renameat:
++	case PR_renameat2:
++		return (is_readonly_path_argument(tracee, SYSARG_2)
++			|| is_readonly_path_argument(tracee, SYSARG_4)) ? -EROFS : 0;
++
++	case PR_link:
++		return (is_readonly_path_argument(tracee, SYSARG_1)
++			|| is_readonly_path_argument(tracee, SYSARG_2)) ? -EROFS : 0;
++
++	case PR_linkat: {
++		word_t flags = peek_reg(tracee, CURRENT, SYSARG_5);
++		int old_path_readonly = (is_empty_path_argument(tracee, SYSARG_2)
++			&& (flags & AT_EMPTY_PATH) != 0)
++			? is_readonly_fd(tracee, (int) peek_reg(tracee, CURRENT, SYSARG_1))
++			: is_readonly_path_argument(tracee, SYSARG_2);
++		if (old_path_readonly || is_readonly_path_argument(tracee, SYSARG_4))
++			return -EROFS;
++		return 0;
++	}
++
++	case PR_fchmod:
++	case PR_fchown:
++	case PR_fchown32:
++	case PR_ftruncate:
++	case PR_ftruncate64:
++	case PR_fallocate:
++	case PR_fsetxattr:
++	case PR_fremovexattr:
++		return is_readonly_fd(tracee, (int) peek_reg(tracee, CURRENT, SYSARG_1)) ? -EROFS : 0;
++
++	default:
++		return 0;
++	}
++}
+diff --git a/src/path/readonly.h b/src/path/readonly.h
+new file mode 100644
+index 0000000..5ca36ac
+--- /dev/null
++++ b/src/path/readonly.h
+@@ -0,0 +1,30 @@
++/* -*- c-set-style: "K&R"; c-basic-offset: 8 -*-
++ *
++ * This file is part of PRoot.
++ *
++ * Copyright (C) 2015 STMicroelectronics
++ *
++ * This program is free software; you can redistribute it and/or
++ * modify it under the terms of the GNU General Public License as
++ * published by the Free Software Foundation; either version 2 of the
++ * License, or (at your option) any later version.
++ *
++ * This program is distributed in the hope that it will be useful, but
++ * WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
++ * General Public License for more details.
++ *
++ * You should have received a copy of the GNU General Public License
++ * along with this program; if not, write to the Free Software
++ * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA
++ * 02110-1301 USA.
++ */
++
++#ifndef READONLY_H
++#define READONLY_H
++
++#include "tracee/tracee.h"
++
++extern int enforce_readonly(Tracee *tracee);
++
++#endif /* READONLY_H */
+diff --git a/src/syscall/enter.c b/src/syscall/enter.c
+index 6bee61a..938bbbf 100644
+--- a/src/syscall/enter.c
++++ b/src/syscall/enter.c
+@@ -42,6 +42,7 @@
+ #include "tracee/abi.h"
+ #include "path/path.h"
+ #include "path/canon.h"
++#include "path/readonly.h"
+ #include "arch.h"
+ 
+ /**
+@@ -583,6 +584,16 @@ int translate_syscall_enter(Tracee *tracee)
+ 	}
+ 
+ end:
++	/* A mutation under a read-only host root is refused after path
++	 * translation and before any extension can act on it: link2symlink's
++	 * SYSCALL_ENTER_END callback would otherwise move the original file
++	 * out of the shared layer before the syscall is cancelled.  */
++	if (status == 0) {
++		status = enforce_readonly(tracee);
++		if (status < 0)
++			return status;
++	}
++
+ 	status2 = notify_extensions(tracee, SYSCALL_ENTER_END, status, 0);
+ 	if (status2 < 0)
+ 		status = status2;
+diff --git a/src/syscall/seccomp.c b/src/syscall/seccomp.c
+index bb61a48..7933ebf 100644
+--- a/src/syscall/seccomp.c
++++ b/src/syscall/seccomp.c
+@@ -345,10 +345,18 @@ static FilteredSysnum proot_sysnums[] = {
+ 	{ PR_execve,		FILTER_SYSEXIT },
+ 	{ PR_faccessat,		0 },
+ 	{ PR_fchdir,		FILTER_SYSEXIT },
++	{ PR_fchmod,		0 },
+ 	{ PR_fchmodat,		0 },
++	{ PR_fchown,		0 },
++	{ PR_fchown32,		0 },
+ 	{ PR_fchownat,		0 },
+ 	{ PR_fstatat64,		0 },
+ 	{ PR_futimesat,		0 },
++	{ PR_fallocate,		0 },
++	{ PR_fremovexattr,	0 },
++	{ PR_fsetxattr,		0 },
++	{ PR_ftruncate,		0 },
++	{ PR_ftruncate64,	0 },
+ 	{ PR_getcwd,		FILTER_SYSEXIT },
+ 	{ PR_getpeername,	FILTER_SYSEXIT },
+ 	{ PR_getsockname,	FILTER_SYSEXIT },

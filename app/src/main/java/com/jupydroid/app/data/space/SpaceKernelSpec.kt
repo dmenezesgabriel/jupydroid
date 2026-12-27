@@ -101,8 +101,7 @@ object SpaceKernelSpec {
    * (tools/rootfs/gnu/shm_sem_shim.c).
    */
   internal fun gnuKernelEnv(spaceDir: File): Map<String, String> {
-    val shim = File(spaceDir, GNU_SHM_SEM_SHIM)
-    val preload = "/$GNU_SHM_SEM_SHIM".takeIf { shim.isFile }
+    val preload = "/$GNU_SHM_SEM_SHIM".takeIf { gnuPayloadFile(spaceDir, GNU_SHM_SEM_SHIM) != null }
     return DEFAULT_KERNEL_ENV + ("LD_PRELOAD" to preload.orEmpty())
   }
 

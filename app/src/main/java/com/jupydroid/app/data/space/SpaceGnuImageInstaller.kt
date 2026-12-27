@@ -3,6 +3,8 @@ package com.jupydroid.app.data.space
 import com.jupydroid.app.data.disk.deleteTreeUnlinkingLinks
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -10,13 +12,13 @@ import java.io.File
  * The gnu interpreter payload a Space gains beside its musl rootfs: the pinned CPython at
  * `opt/gnu/python`, the glibc runtime files at `usr/lib/aarch64-linux-gnu`, its loader at
  * `lib/ld-linux-aarch64.so.1`, and the kernel stack inside the CPython's own prefix
- * (ADR-0166).
+ * (ADR-0166), all extracted once into the device-shared [SpaceGnuStore] beside the Spaces.
  *
- * An overlay, never a re-extract: [ensureInstalled] extracts the payload into a Space that
- * already has its image and touches nothing else, so an existing Space gains the second
- * interpreter without losing what it `apk add`ed or installed (ADR-0073's rule, applied to a
- * second tree). The stamp under `.jupydroid` is what a payload bump re-extracts on; the
- * interpreter's presence is what a half extract fails.
+ * Each Space keeps empty placeholder entries under the payload's paths, which proot binds the
+ * store over ([SpaceGnuStore.bindArguments]): a new Space extracts nothing here, and a Space
+ * installed before the store has its local payload replaced by those placeholders, reclaiming
+ * the 172 MB. The Space's own `pip.conf` stays its own, migrated to
+ * [GnuPipConfig.PIP_CONF_PATH] and bound over the shared copy.
  *
  * ```
  * SpaceGnuImageInstaller(archive = { assets.open("spaces/gnu/gnu-arm64-v8a.tzst") })
@@ -30,37 +32,115 @@ class SpaceGnuImageInstaller(
   private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
   /**
-   * Fills [spaceDir] with the payload unless it already carries this version, and returns the
-   * entries written - 0 when there was nothing to do. A version bump clears the payload's own
-   * paths first, so a file only the old payload had cannot linger beside the new one.
+   * Ensures the shared store carries [bundledVersion] and leaves [spaceDir] with placeholders
+   * where its local payload was, returning the entries the store extract wrote - 0 when there was
+   * nothing to extract. The Space's pip.conf is ensured and rescued from a pre-shared install.
    */
-  suspend fun ensureInstalled(spaceDir: File): Int = withContext(ioDispatcher) {
-    if (isInstalled(spaceDir)) return@withContext 0
-    OVERLAY_PATHS.forEach { deleteTreeUnlinkingLinks(File(spaceDir, it).toPath()) }
-    extractor.extract(archive, spaceDir).also { stampVersion(spaceDir) }
+  suspend fun ensureInstalled(spaceDir: File): Int = installLock.withLock {
+    withContext(ioDispatcher) {
+      val store = SpaceGnuStore.beside(spaceDir)
+      val written = ensureStore(store)
+      GnuPipConfig.ensure(spaceDir)
+      replaceLocalPayloadWithPlaceholders(spaceDir)
+      stampSpace(spaceDir)
+      written
+    }
   }
 
-  /** The stamp says this version and the interpreter it names is actually there. */
-  private fun isInstalled(spaceDir: File): Boolean =
-    installedVersion(spaceDir) == bundledVersion && File(spaceDir, GNU_INTERPRETER_PATH).isFile
-
-  private fun installedVersion(spaceDir: File): Int? =
-    File(spaceDir, STAMP_PATH).takeIf { it.isFile }?.readText()?.trim()?.toIntOrNull()
-
-  private fun stampVersion(spaceDir: File) {
-    File(spaceDir, STAMP_PATH).apply { parentFile?.mkdirs() }.writeText(bundledVersion.toString())
+  /** Extracts the store only when its version or interpreter is missing, replacing it whole. */
+  private suspend fun ensureStore(store: SpaceGnuStore): Int {
+    if (store.installedVersion() == bundledVersion && store.hasPayload()) return 0
+    val storeDirectory = store.directory
+    val staging = File(storeDirectory.parentFile, SpaceGnuStore.STAGING_DIRECTORY_NAME)
+    deleteTreeUnlinkingLinks(staging.toPath())
+    try {
+      val written = extractor.extract(archive, staging)
+      stampFile(File(staging, SpaceGnuStore.STAMP_PATH)).writeText(bundledVersion.toString())
+      deleteTreeUnlinkingLinks(storeDirectory.toPath())
+      require(staging.renameTo(store.directory)) {
+        "could not move the gnu payload into place: '$staging' -> '${store.directory}'"
+      }
+      return written
+    } finally {
+      deleteTreeUnlinkingLinks(staging.toPath())
+    }
   }
+
+  /**
+   * A Space from before the shared store still carries `opt/gnu`, the multiarch libs and the
+   * loader. Whatever is not already the placeholder tree is deleted and the placeholders rebuilt;
+   * `GnuPipConfig` has already copied an edited pip.conf out of `opt/gnu` (ADR-0073, ADR-0166).
+   */
+  private fun replaceLocalPayloadWithPlaceholders(spaceDir: File) {
+    ensurePlaceholderDirectory(File(spaceDir, "usr/lib/aarch64-linux-gnu"), ::isEmptyDirectory)
+    ensurePlaceholderDirectory(File(spaceDir, "opt/gnu"), ::isGnuPlaceholderTree)
+    ensureGnuPipPlaceholder(File(spaceDir, "opt/gnu/python/pip.conf"))
+    ensurePlaceholderFile(File(spaceDir, "lib/ld-linux-aarch64.so.1"))
+  }
+
+  /** Replaces [directory] with an empty one unless [isPlaceholder] already says it is that tree. */
+  private fun ensurePlaceholderDirectory(directory: File, isPlaceholder: (File) -> Boolean) {
+    if (directory.isDirectory && isPlaceholder(directory)) return
+    deleteTreeUnlinkingLinks(directory.toPath())
+    check(directory.mkdirs()) { "could not create '$directory': expected a directory" }
+  }
+
+  /** `opt/gnu` is the placeholder tree when it holds only the nested pip.conf placeholder. */
+  private fun isGnuPlaceholderTree(gnu: File): Boolean {
+    val children = gnu.list()
+    if (children == null || children.toList() != listOf("python")) return false
+    val python = File(gnu, "python")
+    val pipChildren = python.list()
+    return python.isDirectory &&
+      pipChildren != null &&
+      pipChildren.toList() == listOf("pip.conf") &&
+      isEmptyPlaceholderFile(File(python, "pip.conf"))
+  }
+
+  private fun isEmptyDirectory(directory: File): Boolean {
+    if (!directory.isDirectory) return false
+    val children = directory.list()
+    return children != null && children.isEmpty()
+  }
+
+  /** The nested bind needs its guest path to exist in the Space root; an empty file is enough. */
+  private fun ensureGnuPipPlaceholder(placeholder: File) {
+    ensureParentDirectories(placeholder)
+    if (isEmptyPlaceholderFile(placeholder)) return
+    deleteTreeUnlinkingLinks(placeholder.toPath())
+    check(placeholder.createNewFile()) { "could not create '$placeholder': expected an empty placeholder file" }
+  }
+
+  private fun ensurePlaceholderFile(placeholder: File) {
+    if (isEmptyPlaceholderFile(placeholder)) return
+    deleteTreeUnlinkingLinks(placeholder.toPath())
+    ensureParentDirectories(placeholder)
+    check(placeholder.createNewFile()) { "could not create '$placeholder': expected an empty placeholder file" }
+  }
+
+  private fun ensureParentDirectories(file: File) {
+    val parent = file.parentFile ?: return
+    parent.mkdirs()
+  }
+
+  private fun isEmptyPlaceholderFile(file: File): Boolean =
+    file.isFile && file.length() == 0L && !java.nio.file.Files.isSymbolicLink(file.toPath())
+
+  private fun stampSpace(spaceDir: File) {
+    stampFile(File(spaceDir, SpaceGnuStore.STAMP_PATH)).writeText(bundledVersion.toString())
+  }
+
+  private fun stampFile(file: File): File = file.apply { parentFile?.mkdirs() }
 
   private companion object {
-    const val STAMP_PATH = ".jupydroid/gnu-version"
+    /**
+     * One install across every Space start in this process: two Spaces starting together must not
+     * both extract into the staging directory. Each check-then-extract is short because the store
+     * is installed once per payload version.
+     */
+    val installLock = Mutex()
 
-    /** The payload's interpreter under [spaceDir], which the kernelspec names inside the root. */
-    val GNU_INTERPRETER_PATH = GNU_INTERPRETER.removePrefix("/")
-
-    /** Everything the payload owns inside a Space - what a version bump must clear first. */
-    val OVERLAY_PATHS = listOf("opt/gnu", "usr/lib/aarch64-linux-gnu", "lib/ld-linux-aarch64.so.1")
-
-    /** Bump when the bundled gnu payload changes so Spaces re-extract it. */
-    const val BUNDLED_GNU_VERSION = 4
+    /** Bump when the bundled gnu payload changes so the store is re-extracted once. */
+    const val BUNDLED_GNU_VERSION = 5
   }
 }

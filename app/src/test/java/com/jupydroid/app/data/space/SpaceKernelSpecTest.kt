@@ -68,6 +68,21 @@ class SpaceKernelSpecTest {
   }
 
   @Test
+  fun install_preloadsTheGnuShmSemShimFromTheSharedStore() = runTest {
+    val spaces = tempFolder.newFolder("spaces")
+    val baseDir = File(spaces, "base").apply { mkdirs() }
+    val store = SpaceGnuStore.inSpaces(spaces)
+    File(store.directory, "usr/lib/aarch64-linux-gnu/libshm_sem_shim.so").apply {
+      parentFile?.mkdirs()
+      writeText("ELF")
+    }
+
+    SpaceKernelSpec.install(baseDir)
+
+    assertEquals("/usr/lib/aarch64-linux-gnu/libshm_sem_shim.so", kernelEnv(baseDir)["LD_PRELOAD"])
+  }
+
+  @Test
   fun installEnvironment_gnuInterpreterPreloadsTheShimWhereThePayloadCarriesIt() = runTest {
     val spaceDir = tempFolder.newFolder("space-1")
     File(spaceDir, "usr/lib/aarch64-linux-gnu").mkdirs()

@@ -18,8 +18,8 @@ class GuestPreloadPolicyTest {
   @get:Rule
   val tempFolder = TemporaryFolder()
 
-  private val spaceDir: File get() = tempFolder.root
-  private val rootfs: File get() = File(spaceDir, "guest").apply { mkdirs() }
+  private val spaceDir: File by lazy { tempFolder.newFolder("space-1") }
+  private val rootfs: File by lazy { File(spaceDir, "guest").apply { mkdirs() } }
 
   private fun loader(name: String, dir: String = "lib") {
     File(rootfs, dir).mkdirs()
@@ -95,6 +95,41 @@ class GuestPreloadPolicyTest {
       mapOf("LD_PRELOAD" to "${GuestPreloadPolicy.GUEST_SHIM_DIR}/libproc_fd_shim.so"),
       preload.env,
     )
+  }
+
+  /**
+   * Once the gnu payload lives in the shared store the Space carries only placeholders, so the
+   * glibc shims are read from `spaces/.gnu` and still bound under `/jupydroid`.
+   */
+  @Test
+  fun aGnuGuestGetsItsShimsFromTheSharedStoreWhenTheSpaceCarriesOnlyPlaceholders() {
+    loader("ld-linux-aarch64.so.1")
+    val paths = listOf(
+      "usr/lib/aarch64-linux-gnu/libshm_sem_shim.so",
+      "usr/lib/aarch64-linux-gnu/liblink_shim.so",
+    )
+    val stored = seedSharedShims(paths)
+
+    val preload = GuestPreloadPolicy.forGuest(rootfs, spaceDir)
+
+    assertEquals(
+      stored.map { "--bind=${it.path}:${GuestPreloadPolicy.GUEST_SHIM_DIR}/${it.name}" },
+      preload.prootArgs,
+    )
+    assertEquals(
+      expectedPreload(paths.map { File(it).name }, mapOf("PROOT_SIGSYS_ENOSYS" to "1")),
+      preload.env,
+    )
+  }
+
+  private fun seedSharedShims(paths: List<String>): List<File> {
+    val store = SpaceGnuStore.beside(spaceDir)
+    return paths.map { relative ->
+      File(store.directory, relative).apply {
+        parentFile?.mkdirs()
+        writeText("ELF")
+      }
+    }
   }
 
   @Test
