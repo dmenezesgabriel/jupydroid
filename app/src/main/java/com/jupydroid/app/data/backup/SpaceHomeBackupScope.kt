@@ -41,9 +41,15 @@ class SpaceHomeBackupScope(private val filesDir: File) {
 
   private fun appStateFiles(): List<File> = APP_STATE_FILE_NAMES.map { File(filesDir, it) }.filter(::isRegularFile)
 
-  // Every directory under `spaces/` is a Space, `config.json` or not (ADR-0010).
-  private fun spaceDirs(): List<File> =
-    spacesDirIn(filesDir).listFiles().orEmpty().filter { it.isDirectory && !isSymlink(it) }
+  // Every non-dot directory under `spaces/` is a Space, `config.json` or not (ADR-0010); the
+  // device-shared gnu payload store is dot-prefixed and not one.
+  private fun spaceDirs(): List<File> {
+    val spaces = spacesDirIn(filesDir)
+    val entries = spaces.listFiles() ?: emptyArray()
+    return entries.filter { it.isDirectory && !isSymlink(it) && !it.hasHiddenName() }
+  }
+
+  private fun File.hasHiddenName(): Boolean = name.startsWith(".")
 
   private fun spaceFiles(spaceDir: File): List<File> =
     listOf(File(spaceDir, SPACE_CONFIG_FILE_NAME)).filter(::isRegularFile) + homeFiles(notebookWorkspaceIn(spaceDir))
