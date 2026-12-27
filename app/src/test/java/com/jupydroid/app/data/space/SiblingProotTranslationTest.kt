@@ -185,21 +185,16 @@ class SiblingProotTranslationTest {
     File(distroRootfs, ".shm").mkdirs()
     touch(distroRootfs, "lib/ld-linux-aarch64.so.1")
     val store = SpaceGnuStore.inSpaces(spaces)
-    File(store.directory, "opt/gnu/python/bin/python3.12").apply {
-      parentFile?.mkdirs()
-      writeText("elf")
-    }
+    touch(store.directory, "opt/gnu/python/bin/python3.12")
     val shim = touch(store.directory, "usr/lib/aarch64-linux-gnu/libshm_sem_shim.so")
-
     val launch = SiblingProotTranslation.toLaunch(request(pdLoginArgv), space, null)
-
     val storeDirectory = store.directory
     val env = launch.env
-    val prootArgs = launch.prootArgs
+    val prootArguments = launch.prootArgs
     assertEquals(storeDirectory.canonicalPath, env[SpaceGnuStore.READ_ONLY_PATHS_VARIABLE])
     assertTrue(env.toString(), shim.name in env["LD_PRELOAD"].orEmpty())
     val bind = "--bind=${shim.path}:${GuestPreloadPolicy.GUEST_SHIM_DIR}/${shim.name}"
-    assertTrue(prootArgs.toString(), bind in prootArgs)
+    assertTrue(prootArguments.toString(), bind in prootArguments)
   }
 
   @Test

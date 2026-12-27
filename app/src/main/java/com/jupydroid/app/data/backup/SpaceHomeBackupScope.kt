@@ -45,7 +45,7 @@ class SpaceHomeBackupScope(private val filesDir: File) {
   // device-shared gnu payload store is dot-prefixed and not one.
   private fun spaceDirs(): List<File> {
     val spaces = spacesDirIn(filesDir)
-    val entries = spaces.listFiles().orEmpty()
+    val entries = spaces.listFiles() ?: emptyArray()
     return entries.filter { it.isDirectory && !isSymlink(it) && !it.hasHiddenName() }
   }
 

@@ -105,7 +105,8 @@ class SpaceGnuImageInstaller(
 
   /** The nested bind needs its guest path to exist in the Space root; an empty file is enough. */
   private fun ensureGnuPipPlaceholder(placeholder: File) {
-    ensureParentDirectories(placeholder)
+    val parent = placeholder.parentFile
+    parent?.mkdirs()
     if (isEmptyPlaceholderFile(placeholder)) return
     deleteTreeUnlinkingLinks(placeholder.toPath())
     check(placeholder.createNewFile()) { "could not create '$placeholder': expected an empty placeholder file" }
@@ -114,13 +115,9 @@ class SpaceGnuImageInstaller(
   private fun ensurePlaceholderFile(placeholder: File) {
     if (isEmptyPlaceholderFile(placeholder)) return
     deleteTreeUnlinkingLinks(placeholder.toPath())
-    ensureParentDirectories(placeholder)
+    val parent = placeholder.parentFile
+    parent?.mkdirs()
     check(placeholder.createNewFile()) { "could not create '$placeholder': expected an empty placeholder file" }
-  }
-
-  private fun ensureParentDirectories(file: File) {
-    val parent = file.parentFile ?: return
-    parent.mkdirs()
   }
 
   private fun isEmptyPlaceholderFile(file: File): Boolean =
