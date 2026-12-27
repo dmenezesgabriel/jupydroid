@@ -311,7 +311,7 @@ fun EditorScreen(
   val appendCell: (CellKind) -> Unit = { kind -> scope.launch { viewModel.edits.appendCellInView(kind, listState) } }
   // One list for every surface that reads it - the panel, the numbers on the notebook's own
   // headings, and the jump - so a heading cannot be numbered one way here and another there.
-  val tocHeadings = state.tableOfContentsHeadings(editorSettings.tocIncludeOutput)
+  val tocHeadings = rememberTocHeadings(state, editorSettings.tocIncludeOutput)
   // The breadcrumb's row is not free on a phone, so it is not permanent either - see
   // [collapsibleRegionFraction]. Derived from the list the cells are drawn from rather than from a
   // `nestedScroll` connection, so there is one answer to "where is the document" and not two.

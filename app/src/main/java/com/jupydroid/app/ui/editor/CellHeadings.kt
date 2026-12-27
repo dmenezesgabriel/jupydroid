@@ -3,8 +3,6 @@ package com.jupydroid.app.ui.editor
 import com.jupydroid.app.domain.model.Cell
 import com.jupydroid.app.domain.model.CellKind
 import com.jupydroid.app.markdown.MarkdownDocument
-import com.jupydroid.app.richtext.RichBlock
-import com.jupydroid.app.richtext.plainText
 
 /**
  * A heading owns a **section** of the document, and a collapsed one hides it.
@@ -38,78 +36,6 @@ val Cell.headingLevel: Int?
     CellKind.MARKDOWN -> MarkdownDocument.headingLevel(source)
     CellKind.CODE, CellKind.RAW -> null
   }
-
-/**
- * One entry in the table of contents: the cell it maps to, the heading's level and its text.
- *
- * `INotebookHeading` carries the same three, plus a `cellRef` to the widget in place of an id
- * (`packages/notebook/src/toc.ts:60-80`). Flat rather than nested - the reference's own tree is
- * built from a flat list at render time (`packages/toc/src/toctree.tsx:57-102`), the same rule
- * [headingSectionOf] already states for this app.
- */
-data class TocHeading(
-  /** The cell to jump to. Not unique: a code cell can print several headings. */
-  val cellId: String,
-  val level: Int,
-  val text: String,
-  /**
-   * What identifies this entry - to fold by, and to tell two headings of one cell apart. The cell's
-   * id for a heading written in a cell's source, and the cell plus where it was printed for one
-   * found in an output, which is `INotebookHeading.outputIndex`'s job there
-   * (`packages/notebook/src/toc.ts:60-80`).
-   */
-  val key: String = cellId,
-)
-
-/**
- * `NotebookToCModel.getHeadings()` (`packages/notebook/src/toc.ts:245-322`): every cell in order,
- * a markdown cell's own heading and - while [includeOutput] - the ones a code cell printed.
- *
- * A markdown cell yields at most one, which is where this is narrower than the reference:
- * [Cell.headingLevel]'s "lowest number wins" already collapses a cell to a single heading. An
- * output can yield several, exactly as there.
- *
- * **The list is unfiltered**: `filterHeadings` drops `level > maximalDepth` (schema default 4) and
- * headings marked `jp-toc-ignore`/`tocSkip` (`packages/toc/src/utils/common.ts:44-60,104-106`), and
- * neither bound exists here - `docs/architecture.md` §11's `GAP-043` records it.
- */
-fun EditorUiState.tableOfContentsHeadings(includeOutput: Boolean = true): List<TocHeading> {
-  // A markdown cell's own heading, or null when it heads nothing.
-  fun markdownEntryOf(cell: Cell): TocHeading? {
-    val heading = MarkdownDocument.heading(cell.source) ?: return null
-    val inlines = heading.inlines
-    return TocHeading(cell.id, heading.level, inlines.plainText())
-  }
-
-  // One cell's entries: a markdown cell's own heading, a code cell's printed ones, a raw cell's none.
-  fun entriesOf(cell: Cell): List<TocHeading> = when (cell.kind) {
-    CellKind.MARKDOWN -> listOfNotNull(markdownEntryOf(cell))
-    CellKind.CODE -> outputHeadingsOf(cell.id, includeOutput)
-    // `runCell` never reaches a raw cell and nothing renders one, so it has neither half.
-    CellKind.RAW -> emptyList()
-  }
-  return cells.flatMap { entriesOf(it) }
-}
-
-/**
- * The headings a code cell **printed** - `toc:display-outputs-numbering`'s half of the list.
- *
- * `CodeCell.getHeadings` walks the cell's outputs and reads the HTML or Markdown ones for
- * `<h1>`-`<h6>` (`packages/cells/src/widget.ts:1312-1370`, over `getHTMLHeadings`). Ours reads
- * whatever [CellOutput.render] made of the output instead, which narrows it to the mime types this
- * app actually draws: an entry then always points at something that is on screen, and an output
- * that falls back to plain text has no heading to offer.
- */
-internal fun EditorUiState.outputHeadingsOf(cellId: String, includeOutput: Boolean = true): List<TocHeading> {
-  if (!includeOutput) return emptyList()
-  return outputs[cellId].orEmpty().flatMapIndexed { at, output ->
-    (output.render() as? RenderedOutput.Document)?.blocks.orEmpty()
-      .filterIsInstance<RichBlock.Heading>()
-      .mapIndexed { n, heading ->
-        TocHeading(cellId, heading.level, heading.inlines.plainText(), key = "$cellId#$at.$n")
-      }
-  }
-}
 
 /**
  * The cells [cellId] owns: everything after it up to the next heading of **equal or higher** level.
