@@ -82,7 +82,7 @@ What a future reader will be tempted to "fix":
 
 Not covered, on purpose:
 
-- A Space's pip config (`SpacePipConfig.ensure`) is written only when it is missing; after that it
-  is the user's file, edited in the Space's terminal.
+- A Space's pip config (`SpacePipConfig.ensure`) is written only when it is missing or still holds
+  the app's earlier template; after that it is the user's file, edited in the Space's terminal.
 - The version stamps (`BaseSpaceInstaller.stampVersion`, `NotebookWorkspaceMigration.runOnce`) are
   a few bytes each, written once.
