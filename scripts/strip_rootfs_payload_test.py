@@ -125,6 +125,24 @@ class StripTest(unittest.TestCase):
         for name, _ in KEPT:
             self.assertIn(name, kept)
 
+    def test_itDropsTheGnuPayloadsUnusedLibpythonAndKeepsTheMuslImages(self) -> None:
+        members = KEPT + (
+            ("opt/gnu/python/lib/libpython3.12.so.1.0", b"e" * 500),
+            ("opt/gnu/python/lib/libpython3.so", b"s" * 60),
+            ("usr/lib/libpython3.12.so.1.0", b"m" * 500),
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            source = write_tzst(pathlib.Path(tmp), members)
+            output = pathlib.Path(tmp) / "stripped.tzst"
+            report = strip_payload(source, output, strip_command=("true",))
+            kept = members_of(output)
+            text = report_text(report)
+        self.assertNotIn("opt/gnu/python/lib/libpython3.12.so.1.0", kept)
+        self.assertNotIn("opt/gnu/python/lib/libpython3.so", kept)
+        self.assertIn("usr/lib/libpython3.12.so.1.0", kept)
+        self.assertIn("unused libpython", text)
+        self.assertIn("libpython", text)
+
     def test_itKeepsTheHeadersStubsStaticLibrariesAndBytecodeUntouched(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             source = write_tzst(pathlib.Path(tmp), KEPT)
@@ -242,6 +260,14 @@ class DropReasonTest(unittest.TestCase):
 
     def test_theSuffixIsCaseInsensitive(self) -> None:
         self.assertEqual("source maps", drop_reason("a/b/MAIN.MAP"))
+
+    def test_theGnuPayloadsLibpythonSharedLibrariesAreDroppedButTheMuslOnesKept(self) -> None:
+        self.assertEqual("unused libpython", drop_reason("opt/gnu/python/lib/libpython3.12.so.1.0"))
+        self.assertEqual("unused libpython", drop_reason("opt/gnu/python/lib/libpython3.12.so"))
+        self.assertEqual("unused libpython", drop_reason("opt/gnu/python/lib/libpython3.so"))
+        self.assertIsNone(drop_reason("usr/lib/libpython3.12.so.1.0"))
+        self.assertIsNone(drop_reason("opt/gnu/python/lib/python3.12/site-packages/x.py"))
+        self.assertIsNone(drop_reason("opt/gnu/python/lib/libpython3.12.a"))
 
 
 if __name__ == "__main__":
