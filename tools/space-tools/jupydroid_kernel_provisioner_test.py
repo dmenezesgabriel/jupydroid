@@ -179,6 +179,20 @@ class ProvisionerTestCase(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(0, await self.await_exit(provisioner))
         self.assertFalse(provisioner.has_process)
 
+    async def test_signallingADeadKernelIsIgnored(self) -> None:
+        provisioner = self.new_provisioner()
+        pid = await self.launch(provisioner, "dead-signal", extra_env={"ZYGOTE_TEST_SLEEP": "30"})
+        wait_for_file(os.path.join(self.reports, "dead-signal.ready"))
+        os.kill(pid, signal.SIGKILL)
+        deadline = time.monotonic() + 5.0
+        while time.monotonic() < deadline and provisioner.process.poll() is None:
+            await asyncio.sleep(0.02)
+        self.assertEqual(0, provisioner.process.poll())
+
+        provisioner.process.send_signal(signal.SIGINT)
+        provisioner.process.terminate()
+        provisioner.process.kill()
+
     async def await_exit(self, provisioner: Any, timeout: float = 5.0) -> int:
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
