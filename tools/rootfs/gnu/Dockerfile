@@ -97,8 +97,12 @@ RUN apt-get update \
 # each entry's own mode and symlink: libstdc++.so.6 stays a link to its soname target,
 # which the glob copies beside it; the pinned debs unpack the same way, each contributing
 # its `.so` files and their soname links to the multiarch directory.
+# The interpreter binary statically embeds CPython: its DT_NEEDED names no libpython and no
+# shipped ELF in this payload links libpython3.12.so.1.0 (or the libpython3.so shim beside it).
+# Shed the 20.5 MB shared library and its symlinks; scripts/check_rootfs_payload.py refuses them.
 RUN mkdir -p /payload/opt/gnu /payload/usr/lib/aarch64-linux-gnu /payload/lib \
  && tar -xzf /inputs/cpython.tar.gz -C /payload/opt/gnu \
+ && rm -f /payload/opt/gnu/python/lib/libpython* \
  && for lib in ld-linux-aarch64.so.1 libc.so.6 libm.so.6 libpthread.so.0 librt.so.1 \
       libdl.so.2 libutil.so.1 libgcc_s.so.1 libnss_dns.so.2 libnss_files.so.2; do \
       cp -a "/usr/lib/aarch64-linux-gnu/$lib" "/payload/usr/lib/aarch64-linux-gnu/$lib" \

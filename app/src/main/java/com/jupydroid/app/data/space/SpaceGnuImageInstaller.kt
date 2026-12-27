@@ -138,6 +138,6 @@ class SpaceGnuImageInstaller(
     val installLock = Mutex()
 
     /** Bump when the bundled gnu payload changes so the store is re-extracted once. */
-    const val BUNDLED_GNU_VERSION = 4
+    const val BUNDLED_GNU_VERSION = 5
   }
 }
