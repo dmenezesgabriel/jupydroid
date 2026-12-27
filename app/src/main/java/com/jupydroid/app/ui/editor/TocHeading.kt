@@ -117,12 +117,7 @@ internal fun EditorUiState.outputHeadingsOf(cellId: String, includeOutput: Boole
   return headings
 }
 
-private fun addOutputHeadingsOf(
-  output: CellOutput,
-  cellId: String,
-  at: Int,
-  headings: MutableList<TocHeading>,
-) {
+private fun addOutputHeadingsOf(output: CellOutput, cellId: String, at: Int, headings: MutableList<TocHeading>) {
   val document = output.headingDocument() ?: return
   val blocks = document.blocks
   var n = 0
@@ -143,12 +138,9 @@ private fun CellOutput.headingDocument(): RenderedOutput.Document? {
   val bundle = when (this) {
     is CellOutput.ExecuteResult -> mimeBundle
     is CellOutput.DisplayData -> mimeBundle
-    is CellOutput.Stream -> return null
-    is CellOutput.Error -> return null
-    is CellOutput.ClearOutput -> return null
-    is CellOutput.DisplayUpdate -> return null
+    is CellOutput.Stream, is CellOutput.Error, is CellOutput.ClearOutput, is CellOutput.DisplayUpdate -> null
   }
-  if (!bundle.hasDocumentPayload()) return null
+  if (bundle == null || !bundle.hasDocumentPayload()) return null
   return render() as? RenderedOutput.Document
 }
 

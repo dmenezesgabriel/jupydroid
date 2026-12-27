@@ -33,11 +33,10 @@ internal suspend fun collectBatched(events: Flow<KernelEvent>, cellId: String, a
   }
 }
 
-private fun CoroutineScope.launchProducer(events: Flow<KernelEvent>, channel: Channel<KernelEvent>): Job =
-  launch {
-    events.collect { channel.send(it) }
-    channel.close()
-  }
+private fun CoroutineScope.launchProducer(events: Flow<KernelEvent>, channel: Channel<KernelEvent>): Job = launch {
+  events.collect { channel.send(it) }
+  channel.close()
+}
 
 internal const val STREAM_BATCH_MILLIS = 33L
 
