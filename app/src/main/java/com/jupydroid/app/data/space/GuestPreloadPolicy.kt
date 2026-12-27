@@ -39,7 +39,8 @@ object GuestPreloadPolicy {
   fun forGuest(rootfs: File, spaceDir: File): GuestPreload {
     val libc = libcOf(rootfs) ?: return GuestPreload(emptyList(), emptyMap())
     val policy = POLICIES.getValue(libc)
-    val shims = policy.shimPaths.map { File(spaceDir, it) }.filter { it.isFile }
+    val shimPaths = policy.shimPaths
+    val shims = shimPaths.mapNotNull { gnuPayloadFile(spaceDir, it) }
     return GuestPreload(
       prootArgs = shims.map { "--bind=${it.path}:$GUEST_SHIM_DIR/${it.name}" },
       env = policy.env + preloadVarOf(shims),

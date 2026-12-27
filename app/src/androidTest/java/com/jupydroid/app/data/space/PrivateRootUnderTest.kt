@@ -23,7 +23,7 @@ class PrivateRootUnderTest(private val context: Context, name: String) {
   val nativeDir: String = context.applicationInfo.nativeLibraryDir
 
   /** How every process in [dir] is launched: the shipped command line, not a copy of it. */
-  val proot = ProotCommand(File(nativeDir), dir)
+  val proot = ProotCommand(File(nativeDir), dir, sharedGnu = SpaceGnuStore.beside(dir))
 
   /** Fresh for every caller that asks, so nothing reads what an earlier run installed. */
   fun extract() {

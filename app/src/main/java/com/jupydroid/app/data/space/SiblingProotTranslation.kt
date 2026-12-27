@@ -49,9 +49,26 @@ object SiblingProotTranslation {
       rootfsPath = hostRootfs.path,
       prootArgs = scan.prootArgs + guestShims.prootArgs + "--kill-on-exit",
       command = command,
-      env = request.env + guestShims.env,
+      env = launchEnvironment(request.env, guestShims, spaceDir),
       ptySlavePath = ptySlavePath,
     )
+  }
+
+  /**
+   * The guest's environment plus what the sibling proot itself needs: the shared gnu store is
+   * read-only for this proot too, because its shims bind files out of the same store.
+   */
+  private fun launchEnvironment(
+    requested: Map<String, String>,
+    guestShims: GuestPreload,
+    spaceDir: File,
+  ): Map<String, String> {
+    val withoutReadOnly = requested - SpaceGnuStore.READ_ONLY_PATHS_VARIABLE
+    val store = SpaceGnuStore.beside(spaceDir)
+    val readOnly = store.readOnlyPaths()
+    val guestEnvironment = withoutReadOnly + guestShims.env
+    if (readOnly == null) return guestEnvironment
+    return guestEnvironment + (SpaceGnuStore.READ_ONLY_PATHS_VARIABLE to readOnly)
   }
 
   /** What a refusal names: with no rootfs the request is about that, and otherwise about its command. */

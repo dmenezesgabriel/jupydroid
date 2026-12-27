@@ -2,6 +2,7 @@ package com.jupydroid.app.data.space
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
@@ -60,5 +61,46 @@ class SpaceRuntimeCommandTest : SpaceRuntimeFixture() {
     val env = runtime.processBuilder(listOf("-c", "pass")).environment()
 
     assertEquals(File(nativeDir, ProotCommand.PROOT_LOADER).path, env["PROOT_LOADER"])
+  }
+
+  /**
+   * When a shared gnu store sits beside the Spaces, every Space process binds it and names the
+   * store read-only for proot, so no Space can write into the layer another Space reads.
+   */
+  @Test
+  fun processBuilder_bindsTheSharedGnuStoreAndNamesItReadOnly() {
+    val spaces = tempFolder.newFolder("spaces")
+    val spaceDir = File(spaces, "space-1").apply { mkdirs() }
+    val store = seedSharedGnuStore(spaces)
+    seedSpacePipConf(spaceDir)
+    val builder = SpaceRuntime(spaceDir = spaceDir, nativeLibraryDir = nativeDir)
+      .processBuilder(listOf("-c", "pass"))
+
+    val command = builder.command()
+    val storeOpt = store.file("opt/gnu")
+    val storeDirectory = store.directory
+    assertTrue(command.toString(), "${storeOpt.path}:/opt/gnu" in command)
+    assertEquals(storeDirectory.canonicalPath, builder.environment()["PROOT_RO_PATHS"])
+  }
+
+  private fun seedSharedGnuStore(spaces: File): SpaceGnuStore {
+    val store = SpaceGnuStore.inSpaces(spaces)
+    File(store.directory, "opt/gnu/python/bin/python3.12").apply {
+      parentFile?.mkdirs()
+      writeText("elf")
+    }
+    File(store.directory, "usr/lib/aarch64-linux-gnu").mkdirs()
+    File(store.directory, "lib/ld-linux-aarch64.so.1").apply {
+      parentFile?.mkdirs()
+      writeText("ld")
+    }
+    return store
+  }
+
+  private fun seedSpacePipConf(spaceDir: File) {
+    File(spaceDir, GnuPipConfig.PIP_CONF_PATH).apply {
+      parentFile?.mkdirs()
+      writeText("[install]\nuser = true\n")
+    }
   }
 }

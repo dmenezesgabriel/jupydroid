@@ -59,7 +59,12 @@ class SpaceRuntime(
   private val dirs = SpaceDirs(spaceDir)
 
   /** Every process starts in the workspace, which a terminal inherits when it is given no cwd. */
-  private val proot = ProotCommand(nativeLibraryDir, spaceDir, dirs.inRoot(dirs.workspace))
+  private val proot = ProotCommand(
+    nativeLibraryDir = nativeLibraryDir,
+    root = spaceDir,
+    inRootWorkingDir = dirs.inRoot(dirs.workspace),
+    sharedGnu = SpaceGnuStore.beside(spaceDir),
+  )
 
   /**
    * The terminal's PATH: pkgs/bin first, so a user's console script shadows the shipped one - the

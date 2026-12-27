@@ -8,7 +8,7 @@
 # six Alpine patches under tools/proot/patches/ are vendored and match that
 # APKBUILD's sha512s; seccomp-sigsys-enosys.patch, link2symlink-symlinkat.patch,
 # exitkill.patch, link2symlink-l2s-dir.patch and
-# affinity-pin-syscall-heavy-tracees.patch are this project's. The
+# affinity-pin-syscall-heavy-tracees.patch and readonly-host-roots.patch are this project's. The
 # image is pinned by digest like tools/rootfs/Dockerfile, and arm64 under qemu
 # needs the binfmt handler that file's header documents:
 #
