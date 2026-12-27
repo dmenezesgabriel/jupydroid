@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.text.SpanStyle
 import com.jupydroid.app.syntax.SyntaxHighlighter
 import com.jupydroid.app.syntax.SyntaxKind
+import com.jupydroid.app.syntax.SyntaxSpan
 import com.jupydroid.app.syntax.bracketPairAround
 
 /**
@@ -36,25 +37,42 @@ internal class HighlightTransformation(
   private val search: State<CellSearchHighlight> = mutableStateOf(CellSearchHighlight.NONE),
   private val searchStyles: SearchMatchStyles = NO_SEARCH_STYLES,
 ) : OutputTransformation {
+  // A caret move or a selection change re-runs transformOutput on the same text; keep the last
+  // lex rather than lexing again for a bracket match or a link tap in a large cell.
+  private var cachedSource: String? = null
+  private var cachedSpans: List<SyntaxSpan> = emptyList()
+
   override fun TextFieldBuffer.transformOutput() {
     val source = asCharSequence().toString()
-    val spans = highlighter.spansOf(source)
-    spans.forEach { span ->
-      styles[span.kind]?.let { addStyle(it, span.start, span.end) }
-    }
+    val spans = spansFor(source)
+    addSyntaxSpans(spans)
     // An unfocused cell still carries a cursor - at the end of its text, on the very first
     // composition - so without this every notebook would open with brackets lit up in cells
     // nobody had touched.
     val wanted = matched != null && focused.value && selection.collapsed
-    val pair = when (wanted) {
-      true -> bracketPairAround(source, selection.start, spans)
-      false -> null
-    }
-    if (pair != null && matched != null) {
-      addStyle(matched, pair.open, pair.open + 1)
-      addStyle(matched, pair.close, pair.close + 1)
-    }
+    if (wanted) addBracketPair(source, spans)
     addSearchSpans()
+  }
+
+  private fun spansFor(source: String): List<SyntaxSpan> {
+    if (source == cachedSource) return cachedSpans
+    val spans = highlighter.spansOf(source)
+    cachedSource = source
+    cachedSpans = spans
+    return spans
+  }
+
+  private fun TextFieldBuffer.addSyntaxSpans(spans: List<SyntaxSpan>) {
+    spans.forEach { span ->
+      styles[span.kind]?.let { addStyle(it, span.start, span.end) }
+    }
+  }
+
+  private fun TextFieldBuffer.addBracketPair(source: String, spans: List<SyntaxSpan>) {
+    val style = matched ?: return
+    val pair = bracketPairAround(source, selection.start, spans) ?: return
+    addStyle(style, pair.open, pair.open + 1)
+    addStyle(style, pair.close, pair.close + 1)
   }
 
   /**
