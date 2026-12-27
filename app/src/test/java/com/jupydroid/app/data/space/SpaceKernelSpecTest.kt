@@ -102,6 +102,38 @@ class SpaceKernelSpecTest {
     assertTrue(argv, argv.contains("{connection_file}"))
   }
 
+  /** The default kernelspec names the zygote provisioner the Space's site-packages carries. */
+  @Test
+  fun install_namesTheZygoteProvisioner() = runTest {
+    val baseDir = tempFolder.newFolder("base")
+
+    SpaceKernelSpec.install(baseDir)
+
+    val metadata = Json.parseToJsonElement(kernelJson(baseDir).readText()).jsonObject
+      .getValue("metadata").jsonObject
+    val debugger = metadata.getValue("debugger")
+    val debuggerPrimitive = debugger.jsonPrimitive
+    assertEquals("true", debuggerPrimitive.content)
+    val provisionerValue = metadata.getValue("kernel_provisioner")
+    val provisioner = provisionerValue.jsonObject
+    val provisionerName = provisioner.getValue("provisioner_name")
+    val provisionerNamePrimitive = provisionerName.jsonPrimitive
+    assertEquals("jupydroid-zygote", provisionerNamePrimitive.content)
+  }
+
+  /** A registered environment's spec stays on the stock provisioner: its `-c` launch cannot fork. */
+  @Test
+  fun installEnvironment_keepsTheStockProvisioner() = runTest {
+    val spaceDir = tempFolder.newFolder("space-1")
+
+    installStatsEnv(spaceDir, isGnu = true)
+
+    val spec = environmentSpecJson(spaceDir, "stats")
+    val metadataValue = spec.getValue("metadata")
+    val metadata = metadataValue.jsonObject
+    assertEquals(setOf("debugger"), metadata.keys)
+  }
+
   /** `<sys.prefix>/share/jupyter`, the kernels directory the image's own Jupyter searches. */
   @Test
   fun install_writesWhereJupyterActuallySearches() = runTest {

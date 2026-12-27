@@ -247,6 +247,7 @@ class PerSpaceRuntimeDeviceTest {
       runBlocking {
         gnuSpaceImageInstaller(context).ensureInstalled(spaceOneDir)
         SpaceKernelSpec.install(spaceOneDir)
+        JupydroidKernelProvisioner.install(spaceOneDir, openAsset = context.assets::open)
       }
       true
     }
