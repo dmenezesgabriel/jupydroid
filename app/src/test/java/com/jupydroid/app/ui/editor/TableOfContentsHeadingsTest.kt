@@ -161,4 +161,81 @@ class TableOfContentsHeadingsTest {
 
     assertEquals(emptyList<TocHeading>(), printed.tableOfContentsHeadings())
   }
+
+  // --- the two remembered halves ------------------------------------------------------
+
+  @Test
+  fun theMarkdownHalfReadsOnlyMarkdownCells() {
+    val mixed = EditorUiState(
+      cells = listOf(md("h1", "# Chapter"), code("out"), Cell("r", CellKind.RAW, "# raw")),
+      outputs = mapOf("out" to listOf(htmlOutput("<h2>Printed</h2>"))),
+      loaded = true,
+    )
+
+    assertEquals(mapOf("h1" to TocHeading("h1", 1, "Chapter")), mixed.markdownTocHeadings())
+  }
+
+  @Test
+  fun theOutputHalfReadsOnlyCodeCellsPrintedDocuments() {
+    val mixed = EditorUiState(
+      cells = listOf(md("h1", "# Chapter"), code("out"), Cell("r", CellKind.RAW, "x")),
+      outputs = mapOf(
+        "out" to listOf(
+          htmlOutput("<h2>Printed</h2>"),
+          CellOutput.DisplayData(mimeBundle = mapOf("text/markdown" to JsonPrimitive("## Also printed"))),
+          CellOutput.Stream(StreamName.STDOUT, "# not a heading"),
+        ),
+      ),
+    )
+    val expected = mapOf(
+      "out" to listOf(
+        TocHeading("out", 2, "Printed", key = "out#0.0"),
+        TocHeading("out", 2, "Also printed", key = "out#1.0"),
+      ),
+    )
+
+    assertEquals(expected, mixed.outputTocHeadings())
+  }
+
+  @Test
+  fun mergedHalvesRebuildTheWholeTableOfContentsInCellOrder() {
+    val mixed = EditorUiState(
+      cells = listOf(md("h1", "# First"), code("out"), md("h2", "## Second"), code("empty")),
+      outputs = mapOf(
+        "out" to listOf(
+          CellOutput.ExecuteResult(
+            mimeBundle = mapOf("text/html" to JsonPrimitive("<h3>Result heading</h3>")),
+            executionCount = 1,
+          ),
+          CellOutput.DisplayData(mimeBundle = mapOf("image/png" to JsonPrimitive("not-base64"))),
+        ),
+      ),
+      loaded = true,
+    )
+
+    assertEquals(
+      mixed.tableOfContentsHeadings(),
+      mergeTocHeadings(mixed.cells, mixed.markdownTocHeadings(), mixed.outputTocHeadings()),
+    )
+  }
+
+  @Test
+  fun anOutputWithoutADocumentMimeAddsNoOutputHeading() {
+    val imageOnly = EditorUiState(
+      cells = listOf(code("img")),
+      outputs = mapOf(
+        "img" to listOf(
+          CellOutput.DisplayData(
+            mimeBundle = mapOf(
+              "image/png" to JsonPrimitive("not-base64"),
+              "text/plain" to JsonPrimitive("# printed as text, not markdown"),
+            ),
+          ),
+        ),
+      ),
+      loaded = true,
+    )
+
+    assertEquals(emptyMap<String, List<TocHeading>>(), imageOnly.outputTocHeadings())
+  }
 }

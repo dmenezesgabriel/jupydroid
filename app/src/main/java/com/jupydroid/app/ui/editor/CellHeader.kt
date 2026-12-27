@@ -5,13 +5,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -26,7 +24,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.unit.dp
 import com.jupydroid.app.domain.model.Cell
 import com.jupydroid.app.domain.model.CellKind
 import com.jupydroid.app.theme.Spacing
@@ -182,10 +179,7 @@ private fun RunControl(status: ExecutionStatus, onRun: () -> Unit, onStop: () ->
   }
   // Spinner *and* Stop: the spinner says the kernel is working, the button is the only way to
   // take it back, since the cell has no handle on the kernel's work.
-  CircularProgressIndicator(
-    modifier = Modifier.padding(start = Spacing.sm).size(SPINNER_SIZE).semantics { contentDescription = "Running" },
-    strokeWidth = SPINNER_STROKE,
-  )
+  RunningSpinner()
   FocusRingIconButton(onClick = onStop) {
     // The real glyph now that material-icons-extended is a dependency. It was a drawn Box
     // only because importing the whole icon set for one square was the worse trade; that reason
@@ -197,15 +191,6 @@ private fun RunControl(status: ExecutionStatus, onRun: () -> Unit, onStop: () ->
     )
   }
 }
-
-/**
- * The spinner beside a running cell. Deliberately smaller than the 24dp icons around it: it is a
- * status, not a control, and one that reads as a button invites a press that does nothing.
- */
-private val SPINNER_SIZE = 16.dp
-
-/** `CircularProgressIndicator`'s own default is 4dp, which at [SPINNER_SIZE] is a disc. */
-private val SPINNER_STROKE = 2.dp
 
 /** The tick a run is marked with, leading the header; see [CellMark]. */
 @Composable

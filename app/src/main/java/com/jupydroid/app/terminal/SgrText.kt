@@ -26,15 +26,23 @@ data class SgrText(val text: String, val runs: List<SgrRun>) {
   /** The text without its trailing whitespace, every run clipped to what is left of it. */
   fun trimEnd(): SgrText {
     val kept = text.trimEnd()
+    if (kept.length == text.length) return this
     val clipped = runs.mapNotNull { run -> run.copy(end = minOf(run.end, kept.length)).takeIf { it.start < it.end } }
     return SgrText(kept, clipped)
   }
 
   companion object {
     /** [raw] split into its text and the runs its escapes describe. */
-    fun parse(raw: String): SgrText = SgrReader(raw).read()
+    fun parse(raw: String): SgrText {
+      // A plain stream is most outputs: no escape means no walk and no copy of a multi-megabyte
+      // runaway print, which the char-by-char reader used to do once per streamed chunk.
+      if (raw.indexOf(ESC_CHAR) < 0) return SgrText(raw, emptyList())
+      return SgrReader(raw).read()
+    }
   }
 }
+
+private const val ESC_CHAR = '\u001b'
 
 /** One pass over the raw text; the style and where its stretch began are the walk's state. */
 private class SgrReader(private val raw: String) {

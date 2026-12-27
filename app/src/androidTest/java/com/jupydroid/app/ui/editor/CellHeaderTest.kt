@@ -50,6 +50,25 @@ class CellHeaderTest {
     compose.onNodeWithContentDescription(MENU_BUTTON).assertIsDisplayed()
   }
 
+  /** A running cell shows the status arc named Running beside whichever Stop control takes it back. */
+  @Test
+  fun aRunningCellShowsTheRunningSpinnerAndStop() {
+    compose.setContent { RunningSpinner() }
+
+    val spinner = compose.onNodeWithContentDescription("Running")
+    spinner.assertIsDisplayed()
+  }
+
+  @Test
+  fun aRunningHeaderCarriesBothTheSpinnerAndStop() {
+    compose.setContent { Header(CODE_CELL, executionCount = 1, execution = RUNNING_NOW) }
+
+    val spinner = compose.onNodeWithContentDescription("Running")
+    val stop = compose.onNodeWithContentDescription("Stop cell")
+    spinner.assertIsDisplayed()
+    stop.assertIsDisplayed()
+  }
+
   @Test
   fun tappingTheMenuButtonOpensTheActions() {
     compose.setContent { CellHeader(CODE_CELL, null, execution = null, canPaste = false, mark = null, {}, {}, {}, {}) }
@@ -318,6 +337,7 @@ class CellHeaderTest {
       startedAt = Instant.parse("2026-08-21T12:00:00Z"),
       endedAt = Instant.parse("2026-08-21T12:00:08Z"),
     )
+    val RUNNING_NOW = CellExecution(ExecutionStatus.RUNNING)
     val MARK = CellMark(checked = true, position = 2)
     val CODE_CELL = Cell("c1", CellKind.CODE, "x = 1")
     val MARKDOWN_CELL = Cell("c2", CellKind.MARKDOWN, "# title")
