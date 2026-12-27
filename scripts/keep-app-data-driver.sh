@@ -85,8 +85,8 @@ kept="$("${DEVICE_ADB[@]}" shell pm list packages -u "$APP" | tr -d '\r')"
 } | tr -d '\r' >"$EVIDENCE/reinstall.txt"
 grep -qx "package:$APP" <<<"$kept" || fail "the uninstall kept no data: pm list packages -u does not list $APP"
 {
-  echo "\$ adb install app-debug.apk"
-  "${DEVICE_ADB[@]}" install "$APK"
+  echo "\$ adb install --no-incremental app-debug.apk"
+  "${DEVICE_ADB[@]}" install --no-incremental "$APK"
 } 2>&1 | tr -d '\r' | tee -a "$EVIDENCE/reinstall.txt"
 
 record_state "$EVIDENCE/state-after.txt"

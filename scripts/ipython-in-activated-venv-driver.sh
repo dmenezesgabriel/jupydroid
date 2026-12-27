@@ -92,7 +92,7 @@ mkdir -p "$EVIDENCE"
 : >"$EVIDENCE/captures.txt"
 : >"$ASSERTIONS"
 
-"${DEVICE_ADB[@]}" install -r "$APK" 2>&1 | tr -d '\r' >"$EVIDENCE/install.txt"
+"${DEVICE_ADB[@]}" install --no-incremental -r "$APK" 2>&1 | tr -d '\r' >"$EVIDENCE/install.txt"
 reset_notebooks
 seed_file "$ROOT/.maestro/fixtures/ipython-sigsys-probe.py" "ipython-sigsys-probe.py"
 capture "device" "${DEVICE_ADB[@]}" shell getprop ro.product.model

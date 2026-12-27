@@ -70,7 +70,7 @@ capture() { # capture <file> <label> <command...>
 # The installed APK's bytes against the one just built, so the device is proven to run this build.
 install_build() {
   [ -f "$APK" ] || fail "no APK at $APK: build it with ./gradlew :app:assembleDebug"
-  "${DEVICE[@]}" install -r "$APK" 2>&1 | tr -d '\r' >"$EVIDENCE/install.txt"
+  "${DEVICE[@]}" install --no-incremental -r "$APK" 2>&1 | tr -d '\r' >"$EVIDENCE/install.txt"
   local remote
   remote="$("${DEVICE[@]}" shell pm path "$APP" | tr -d '\r' | sed 's/^package://' | sed -n 1p)"
   "${DEVICE[@]}" pull "$remote" "$EVIDENCE/installed.apk" >/dev/null 2>&1

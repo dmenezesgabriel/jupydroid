@@ -65,7 +65,7 @@ dev36_prepare_display() {
 
 dev36_install_debug_apk() { # dev36_install_debug_apk <install-log>
   "$ADB" -s "$DEV36_SERIAL" uninstall com.jupydroid.app >/dev/null 2>&1 || true
-  "$ADB" -s "$DEV36_SERIAL" install -r "$APK" 2>&1 | tee "$1"
+  "$ADB" -s "$DEV36_SERIAL" install --no-incremental -r "$APK" 2>&1 | tee "$1"
 }
 
 # shellcheck disable=SC2329 # called from the caller's EXIT trap

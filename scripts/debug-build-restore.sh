@@ -18,15 +18,15 @@ restore_debug_build() { # restore_debug_build <apk> <log>
   local apk="$1" log="$2" status=0
   {
     echo
-    echo "\$ adb install -r $apk     # the tree's own build, back again"
-    "${adb[@]}" install -r "$apk"
+    echo "\$ adb install --no-incremental -r $apk     # the tree's own build, back again"
+    "${adb[@]}" install --no-incremental -r "$apk"
   } >>"$log" 2>&1 || status=1
   if [ "$status" -ne 0 ]; then
-    echo "could not put the debug build back: 'adb install -r $apk' failed, so the tablet is left on the release build (expected $APP installed and debuggable)" >&2
+    echo "could not put the debug build back: 'adb install --no-incremental -r $apk' failed, so the tablet is left on the release build (expected $APP installed and debuggable)" >&2
     return 1
   fi
   if ! "${adb[@]}" shell dumpsys package "$APP" | grep -q ' DEBUGGABLE'; then
-    echo "$APP reports no DEBUGGABLE flag after 'adb install -r $apk'; expected the tree's own debug build, which does (the tablet is left on whatever was installed)" >&2
+    echo "$APP reports no DEBUGGABLE flag after 'adb install --no-incremental -r $apk'; expected the tree's own debug build, which does (the tablet is left on whatever was installed)" >&2
     return 1
   fi
   return 0

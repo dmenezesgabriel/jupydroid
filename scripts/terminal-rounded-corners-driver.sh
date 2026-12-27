@@ -34,7 +34,7 @@ case "$MODEL" in
   *) echo "this flow draws in the kernel's terminal: SM-X216B, not $MODEL" >&2; exit 1 ;;
 esac
 
-"$ADB" ${ANDROID_SERIAL:+-s "$ANDROID_SERIAL"} install -r "$APK" >/dev/null
+"$ADB" ${ANDROID_SERIAL:+-s "$ANDROID_SERIAL"} install --no-incremental -r "$APK" >/dev/null
 reset_notebooks
 seed_file "$ROOT/.maestro/fixtures/rounded-box.txt" rounded-box.txt
 run_flow "$ROOT/.maestro/terminal-rounded-corners.yaml" "$EVIDENCE"

@@ -69,7 +69,7 @@ install_fresh() {
     # Restore off, so no backup of an earlier install comes back into the fresh one.
     "${DEVICE_ADB[@]}" shell bmgr autorestore false
     echo "\$ adb install $(basename "$APK")"
-    "${DEVICE_ADB[@]}" install "$APK"
+    "${DEVICE_ADB[@]}" install --no-incremental "$APK"
     "${DEVICE_ADB[@]}" shell bmgr autorestore true
   } 2>&1 | tr -d '\r' >"$EVIDENCE/install.txt"
 }

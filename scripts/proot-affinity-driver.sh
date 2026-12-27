@@ -90,7 +90,7 @@ cpuset_reading() {
 read_back() { in_app "cat \"$NOTEBOOK_DIR/00-affinity.txt\"" >"$EVIDENCE/00-affinity.txt" 2>&1 || true; }
 
 "${DEVICE_ADB[@]}" shell am force-stop "$APP"
-"${DEVICE_ADB[@]}" install -r "$APK" >"$EVIDENCE/install.txt" 2>&1 || fail "the install failed"
+"${DEVICE_ADB[@]}" install --no-incremental -r "$APK" >"$EVIDENCE/install.txt" 2>&1 || fail "the install failed"
 "${DEVICE_ADB[@]}" shell "sha256sum $(dirname "$( "${DEVICE_ADB[@]}" shell pm path "$APP" | tr -d '\r' | sed 's/package://' | head -1)")/lib/arm64/libproot.so" \
   | tr -d '\r' >"$EVIDENCE/installed-proot.txt"
 run_flow "$OPEN" "$EVIDENCE/open" || fail "the app never reached a terminal"

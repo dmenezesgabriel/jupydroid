@@ -80,8 +80,10 @@ class DebugBuildRestoreTest(unittest.TestCase):
         device = FakeAdbDevice(self.root)
         result = device.run()
         self.assertEqual(0, result.returncode, result.stderr)
-        self.assertEqual(["install -r " + str(device.apk), "shell dumpsys package " + APP], device.install_calls())
-        self.assertIn("$ adb install -r " + str(device.apk), device.install_log.read_text())
+        self.assertEqual(
+            ["install --no-incremental -r " + str(device.apk), "shell dumpsys package " + APP], device.install_calls()
+        )
+        self.assertIn("$ adb install --no-incremental -r " + str(device.apk), device.install_log.read_text())
 
     def test_an_install_that_fails_is_an_error_naming_the_apk(self) -> None:
         device = FakeAdbDevice(self.root, install_status=1)

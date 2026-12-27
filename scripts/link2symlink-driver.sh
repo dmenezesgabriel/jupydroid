@@ -51,7 +51,7 @@ run_command() { # run_command <name> <command>
 }
 
 "${DEVICE_ADB[@]}" shell am force-stop "$APP"
-"${DEVICE_ADB[@]}" install -r "$APK" >"$EVIDENCE/install.txt" 2>&1 || fail "the install failed"
+"${DEVICE_ADB[@]}" install --no-incremental -r "$APK" >"$EVIDENCE/install.txt" 2>&1 || fail "the install failed"
 reset_notebooks
 run_flow "$OPEN" "$EVIDENCE/open" || fail "the app never reached a terminal"
 

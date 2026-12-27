@@ -56,7 +56,7 @@ esac
 
 mkdir -p "$EVIDENCE"
 "${DEVICE_ADB[@]}" shell am force-stop "$APP"
-"${DEVICE_ADB[@]}" install -r "$APK" >"$EVIDENCE/install.txt" 2>&1 || fail "the install failed"
+"${DEVICE_ADB[@]}" install --no-incremental -r "$APK" >"$EVIDENCE/install.txt" 2>&1 || fail "the install failed"
 
 run_flow "$ROOT/.maestro/link2symlink-open.yaml" "$EVIDENCE/open" || fail "base never reached a terminal"
 frame 00-terminal
