@@ -21,7 +21,7 @@ class GnuPipConfigTest {
 
     GnuPipConfig.ensure(spaceDir)
 
-    assertEquals("[install]\nuser = true\n", File(spaceDir, "opt/gnu/python/pip.conf").readText())
+    assertEquals("[install]\nuser = true\ncompile = false\n", File(spaceDir, "opt/gnu/python/pip.conf").readText())
   }
 
   /** The file is the Space's own once written (ADR-0073): a start never overwrites a person's edit. */
@@ -36,5 +36,31 @@ class GnuPipConfigTest {
     GnuPipConfig.ensure(spaceDir)
 
     assertEquals("[global]\nindex-url = https://mirror.example/simple\n", edited.readText())
+  }
+
+  /** A Space made before `compile = false` gets today's template on its next start (ADR-0011). */
+  @Test
+  fun ensure_upgradesTheAppsEarlierDefault() {
+    val spaceDir = tempFolder.newFolder("space")
+    val legacy = File(spaceDir, "opt/gnu/python/pip.conf")
+    File(spaceDir, "opt/gnu/python").mkdirs()
+    legacy.writeText("[install]\nuser = true\n")
+
+    GnuPipConfig.ensure(spaceDir)
+
+    assertEquals("[install]\nuser = true\ncompile = false\n", legacy.readText())
+  }
+
+  /** An edit to the earlier template is still the person's file, not the app's to replace. */
+  @Test
+  fun ensure_leavesAnEditedEarlierDefaultUntouched() {
+    val spaceDir = tempFolder.newFolder("space")
+    val edited = File(spaceDir, "opt/gnu/python/pip.conf")
+    File(spaceDir, "opt/gnu/python").mkdirs()
+    edited.writeText("[install]\nuser = true\nno-cache-dir = true\n")
+
+    GnuPipConfig.ensure(spaceDir)
+
+    assertEquals("[install]\nuser = true\nno-cache-dir = true\n", edited.readText())
   }
 }

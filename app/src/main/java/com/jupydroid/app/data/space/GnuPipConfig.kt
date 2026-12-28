@@ -13,7 +13,8 @@ import java.io.File
  * image's `usr/pip.conf` is never read here - a different prefix - and a venv's pip reads its
  * own prefix's, so the two user bases cannot contaminate each other (ADR-0166).
  *
- * Written only when missing: once there it is the Space's own file to edit (ADR-0073).
+ * Written only when missing or still the app's earlier template: once the person edits it, it is
+ * the Space's own file (ADR-0073).
  *
  * ```
  * GnuPipConfig.ensure(spaceDirIn(spacesDir, space.id))
@@ -22,11 +23,11 @@ import java.io.File
 object GnuPipConfig {
   private const val PIP_CONF_PATH = "opt/gnu/python/pip.conf"
 
-  /** Writes `opt/gnu/python/pip.conf` under [spaceDir] unless a file is already there. */
+  /**
+   * Writes `opt/gnu/python/pip.conf` under [spaceDir] from the app's template, upgrading the
+   * earlier default that lacked `compile = false`, and leaving any edited file alone.
+   */
   fun ensure(spaceDir: File) {
-    val pipConf = File(spaceDir, PIP_CONF_PATH)
-    if (pipConf.exists()) return
-    pipConf.parentFile?.mkdirs()
-    pipConf.writeText("[install]\nuser = true\n")
+    PipConfigFile.ensure(spaceDir, PIP_CONF_PATH)
   }
 }
