@@ -1,6 +1,7 @@
 package com.jupydroid.app.terminal
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Test
 
 /**
@@ -19,6 +20,24 @@ class SgrTextTest {
   @Test
   fun parse_leavesTextWithNoEscapesAsOneUnstyledString() {
     assertEquals(SgrText("plain\ntext", emptyList()), SgrText.parse("plain\ntext"))
+  }
+
+  /**
+   * Most outputs carry no escape at all, including a runaway print. Kept as the same string rather
+   * than copied character by character through the SGR reader on every streamed chunk.
+   */
+  @Test
+  fun parse_keepsPlainTextWithoutWalkingOrCopyingIt() {
+    val raw = "plain\ntext"
+
+    assertSame(raw, SgrText.parse(raw).text)
+  }
+
+  @Test
+  fun trimEnd_returnsTheSameValueWhenNothingIsTrimmed() {
+    val text = SgrText("plain\ntext", emptyList())
+
+    assertSame(text, text.trimEnd())
   }
 
   @Test
