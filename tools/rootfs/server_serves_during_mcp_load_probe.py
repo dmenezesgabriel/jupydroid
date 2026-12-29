@@ -31,6 +31,10 @@ TOKEN = "server-serves-during-mcp-load-probe-token"
 STARTUP_SECONDS = 180
 POLL_SECONDS = 0.02
 ATTEMPT_TIMEOUT_SECONDS = 0.5
+# The start request must answer, but how fast is the host's business: under qemu on a loaded x86_64
+# host the first POST took longer than ATTEMPT_TIMEOUT_SECONDS and failed the image build. Whether the
+# server kept serving during the load is asserted from the log's order, not from this wait.
+START_REQUEST_TIMEOUT_SECONDS = 60
 ON_DEMAND = "MCP server starts on demand"
 STARTED = "Starting MCP server"
 ON_PORT = " on port "
@@ -92,7 +96,7 @@ def request_mcp_start(server_port: int, token: str | None) -> int:
         headers=headers,
     )
     try:
-        with urllib.request.urlopen(request, timeout=ATTEMPT_TIMEOUT_SECONDS) as response:
+        with urllib.request.urlopen(request, timeout=START_REQUEST_TIMEOUT_SECONDS) as response:
             return int(response.status)
     except urllib.error.HTTPError as refused:
         return refused.code
@@ -213,7 +217,11 @@ with tempfile.NamedTemporaryFile("w+", suffix=".log") as server_log:
             assert port_accepts(mcp_port), f"MCP port {mcp_port} did not accept after {BOUND!r}"
     finally:
         server.terminate()
-        server.wait(timeout=30)
+        try:
+            server.wait(timeout=30)
+        except subprocess.TimeoutExpired:
+            server.kill()
+            server.wait()
         server_log.seek(0)
         output = server_log.read()
 assert_answered_while_loading(output.splitlines())
