@@ -50,21 +50,41 @@ internal fun installOnStartOf(context: Context, id: String, restoreScope: Corout
   }
 }
 
-/** The apk restore of a rootfs bump, off the start's path, through the same bounded shell as pip. */
+/**
+ * The apk restore of a rootfs bump, off the start's path, through the same bounded shell as pip.
+ * Its proot and guest scratch live in their own directory, not the Space's `tmp`: the server start
+ * this runs beside clears `tmp` and must not meet a `proot-<pid>-*` directory this restore is
+ * still using.
+ */
 private fun restoreRecordedPackages(context: Context, id: String, spaceDir: File, restoreScope: CoroutineScope?) {
   if (restoreScope == null) return
   ApkWorldRestore().restorePendingInBackground(
     scope = restoreScope,
     spaceDir = spaceDir,
     run = { script ->
-      boundedShellOutcome(
-        spaceRuntime(context, spaceWithId(id)),
-        "apk-restore",
-        script,
-        STARTUP_SCRIPT_TIMEOUT,
+      val request = BoundedShellRequest(
+        arg0 = "apk-restore",
+        script = script,
+        timeout = STARTUP_SCRIPT_TIMEOUT,
+        extraEnv = apkRestoreEnvironment(spaceDir),
       )
+      boundedShellOutcome(spaceRuntime(context, spaceWithId(id)), request)
     },
     log = LogcatSpaceLifecycleLog,
+  )
+}
+
+internal const val APK_RESTORE_SCRATCH_DIR = ".jupydroid/apk-restore-tmp"
+
+internal fun apkRestoreEnvironment(spaceDir: File): Map<String, String> {
+  val scratch = File(spaceDir, APK_RESTORE_SCRATCH_DIR)
+  check(scratch.isDirectory || scratch.mkdirs()) {
+    "could not create '$scratch': expected a directory for the apk restore scratch"
+  }
+  return mapOf(
+    "PROOT_TMP_DIR" to scratch.path,
+    "TMPDIR" to "/$APK_RESTORE_SCRATCH_DIR",
+    "JUPYDROID_SIGSYS_LOG" to "/$APK_RESTORE_SCRATCH_DIR/sigsys.log",
   )
 }
 
@@ -85,12 +105,8 @@ private suspend fun ensureProotDistro(context: Context, id: String, spaceDir: Fi
   ProotDistroInstall.ensureInstalled(
     spaceDir,
     run = {
-      boundedShellOutcome(
-        spaceRuntime(context, spaceWithId(id)),
-        "proot-distro-install",
-        it,
-        STARTUP_SCRIPT_TIMEOUT,
-      )
+      val request = BoundedShellRequest("proot-distro-install", it, STARTUP_SCRIPT_TIMEOUT)
+      boundedShellOutcome(spaceRuntime(context, spaceWithId(id)), request)
     },
     log = LogcatSpaceLifecycleLog,
   )

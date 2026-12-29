@@ -44,6 +44,19 @@ class SpaceRuntimeTest : SpaceRuntimeFixture() {
     assertEquals("/run", env["JUPYTER_RUNTIME_DIR"])
   }
 
+  /** A caller's extra environment (an isolated restore scratch) wins over the derived defaults. */
+  @Test
+  fun processBuilderLetsExtraEnvironmentOverrideDerivedAndProotDefaults() {
+    val builder = userSpaceRuntime.execProcessBuilder(
+      listOf(SPACE_SHELL, "-c", "pass"),
+      extraEnv = mapOf("TMPDIR" to "/restore-tmp", "PROOT_TMP_DIR" to "/host/restore-tmp"),
+    )
+    val env = builder.environment()
+
+    assertEquals("/restore-tmp", env["TMPDIR"])
+    assertEquals("/host/restore-tmp", env["PROOT_TMP_DIR"])
+  }
+
   /** A Space's own variables reach both kinds of process, beside the derived set. */
   @Test
   fun bothProcessBuildersGiveTheChildTheSpacesOwnVariables() {
