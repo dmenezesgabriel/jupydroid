@@ -176,10 +176,12 @@ COPY acp_lazy_import_patch.py /tmp/acp_lazy_import_patch.py
 RUN python3 /tmp/acp_lazy_import_patch.py \
  && rm -f /tmp/acp_lazy_import_patch.py
 
-# The same cut for the MCP server: see mcp_lazy_import_patch.py, and mcp_lazy_import_probe.py below.
-COPY mcp_lazy_import_patch.py /tmp/mcp_lazy_import_patch.py
-RUN python3 /tmp/mcp_lazy_import_patch.py \
- && rm -f /tmp/mcp_lazy_import_patch.py
+# The MCP extension's stack stays unloaded at server start and loads on first demand (ADR-0242):
+# see mcp_on_demand_patch.py, jupydroid_mcp_on_demand.py, and the MCP probes below.
+COPY jupydroid_mcp_on_demand.py /usr/lib/python3.12/site-packages/jupydroid_mcp_on_demand.py
+COPY mcp_on_demand_patch.py /tmp/mcp_on_demand_patch.py
+RUN python3 /tmp/mcp_on_demand_patch.py \
+ && rm -f /tmp/mcp_on_demand_patch.py
 
 # And for the persona manager, whose package import is the largest left on the path a Run waits on:
 # see persona_manager_deferred_load_patch.py, and server_serves_during_persona_load_probe.py below.
@@ -428,8 +430,9 @@ RUN python3 /tmp/acp_mcp_ready_probe.py \
 # (app/src/main/java/com/jupydroid/app/data/space/ServingProbe.kt), and the server runs every
 # extension's start hook on the loop that answers it
 # (usr/lib/python3.12/site-packages/jupyter_server/serverapp.py `start_ioloop`, `_post_start`).
-# server_serves_during_mcp_load_probe.py proves the MCP extension's load is off that loop: a request
-# is answered between the hook's start and the tool registration that ends its preparation.
+# server_serves_during_mcp_load_probe.py proves the MCP stack stays unloaded at server start, a
+# tokenless trigger is refused, and the token's first-demand start loads off the loop: a request is
+# answered between the load's start and the tool registration that ends its preparation.
 # server_serves_during_persona_load_probe.py proves the same for the persona manager: an answer on an
 # earlier line of the server's log than the registration it writes at the end of its settings.
 COPY mcp_lazy_import_probe.py mcp_bearer_probe.py server_serves_during_mcp_load_probe.py \

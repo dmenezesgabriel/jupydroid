@@ -136,6 +136,7 @@ launch_and_probe() {
   "${DEVICE_ADB[@]}" shell "run-as $APP sh -c 'rm -f $SPACE_RUN_DIR/jpserver-mcp-*.json'"
   run_flow "$FLOW" "$out" || return 1
   open_forward || return 1
+  start_mcp || return 1
   wait_for_mcp_port 60 || return 1
   MCP_FORWARDED_PORT="$("${DEVICE_ADB[@]}" forward tcp:0 "tcp:$MCP_PORT" | tr -d '\r')"
   echo "MCP on device port $MCP_PORT, forwarded to 127.0.0.1:$MCP_FORWARDED_PORT"

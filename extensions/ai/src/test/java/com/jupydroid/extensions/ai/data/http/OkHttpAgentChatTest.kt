@@ -68,11 +68,45 @@ class OkHttpAgentChatTest : AgentChatContract() {
 
     withTimeout(TIMEOUT_MILLIS) { chatUnderTest().transcript().first() }
 
-    // The event bus is subscribed first (OkHttpAgentChatModelsTest.theEventBusIsSubscribedBeforeTheChatIsOpened).
-    serverRule.server.takeRequest(TIMEOUT_MILLIS, TimeUnit.MILLISECONDS)!!
+    // The MCP start is requested first, then the event bus (OkHttpAgentChatModelsTest).
+    val start = serverRule.server.takeRequest(TIMEOUT_MILLIS, TimeUnit.MILLISECONDS)!!
+    val bus = serverRule.server.takeRequest(TIMEOUT_MILLIS, TimeUnit.MILLISECONDS)!!
     val request = serverRule.server.takeRequest(TIMEOUT_MILLIS, TimeUnit.MILLISECONDS)!!
+    assertEquals("/api/mcp/start", start.target)
+    assertEquals("/api/events/subscribe", bus.target)
     assertEquals("/api/chat/ws/untitled.chat", request.target)
     assertEquals("token secret-token", request.headers["Authorization"])
+  }
+
+  /**
+   * MCP loads on first demand (ADR-0242), so opening a chat asks the server to start it before
+   * the socket opens and the person types.
+   */
+  @Test
+  fun transcript_postsMcpStartWithTheTokenBeforeTheSocketOpens() = runBlocking {
+    val server = ChatLikeTheTabletsServer()
+    serverRule.server.dispatcher = server
+
+    withTimeout(TIMEOUT_MILLIS) { chatUnderTest().transcript().first() }
+
+    val starts = server.starts
+    val start = starts.single()
+    assertEquals("POST", start.method)
+    assertEquals("token secret-token", start.headers["Authorization"])
+    val request = serverRule.server.takeRequest(TIMEOUT_MILLIS, TimeUnit.MILLISECONDS)!!
+    assertEquals("/api/mcp/start", request.target)
+  }
+
+  /** A server that refuses the start request still opens the chat; the ACP session triggers it. */
+  @Test
+  fun transcript_opensTheChatWhenMcpStartIsRefused() = runBlocking {
+    serverRule.server.dispatcher = ChatLikeTheTabletsServer(startStatus = SERVICE_UNAVAILABLE)
+    val log = RecordingChatSocketLog()
+    val transcript = chatUnderTest(log).transcript()
+
+    withTimeout(TIMEOUT_MILLIS) { transcript.first() }
+
+    assertEquals(mapOf("http" to "503", "chat" to "untitled.chat"), log.fieldsOf("chat.mcp.start.failed"))
   }
 
   /**

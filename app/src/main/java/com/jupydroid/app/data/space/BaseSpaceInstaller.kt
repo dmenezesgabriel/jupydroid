@@ -56,16 +56,28 @@ class BaseSpaceInstaller internal constructor(
       SpacePipConfig.ensure(baseDir)
       SpaceOpencodeConfig.ensure(baseDir)
     }
-    if (!alreadyInstalled) stampVersion()
+    if (!alreadyInstalled) finishReplacement()
     return InstalledSpace(baseDir, bundledVersion, !alreadyInstalled, written)
   }
 
   /**
    * Whether the bundled image is in place. The stamp is written last, so a half extract reads false -
    * and the directory alone would not do: it exists before the image, holding the notebook
-   * migration's own stamp.
+   * migration's own stamp. The replacement marker covers the one case the stamp cannot: a
+   * replacement killed after the clear left the old stamp in place, and the next launch may carry
+   * that same version again (a rollback or an interrupted downgrade). Then the stamp alone would
+   * call the partial tree installed; the marker is written before the clear and removed only after
+   * the new image and stamp are complete, so the next start retries instead.
    */
-  suspend fun isInstalled(): Boolean = installedVersion() == bundledVersion
+  suspend fun isInstalled(): Boolean = withContext(ioDispatcher) {
+    val stamp = stampFile()
+    if (!stamp.isFile) return@withContext false
+    val text = stamp.readText()
+    val trimmed = text.trim()
+    val version = trimmed.toIntOrNull()
+    val marker = File(baseDir, REPLACEMENT_MARKER_PATH)
+    version == bundledVersion && !marker.exists()
+  }
 
   /**
    * The console-script links an install from before proot left: `usr/local/bin` held one link
@@ -106,7 +118,10 @@ class BaseSpaceInstaller internal constructor(
    * through apk before the old world goes, then narrows them against the new image's world.
    */
   private suspend fun replaceImage(): Int = apkWorldRecord.aroundImageReplace(baseDir) {
-    withContext(ioDispatcher) { clearImage() }
+    withContext(ioDispatcher) {
+      writeReplacementMarker()
+      clearImage()
+    }
     extractor.extract(archive, baseDir)
   }
 
@@ -142,18 +157,27 @@ class BaseSpaceInstaller internal constructor(
     return replaceImage()
   }
 
-  private suspend fun installedVersion(): Int? = withContext(ioDispatcher) {
-    stampFile().takeIf { it.isFile }?.readText()?.trim()?.toIntOrNull()
+  private suspend fun writeReplacementMarker() = withContext(ioDispatcher) {
+    val marker = File(baseDir, REPLACEMENT_MARKER_PATH)
+    val parent = marker.parentFile
+    parent?.mkdirs()
+    marker.writeText("")
   }
 
-  private suspend fun stampVersion() = withContext(ioDispatcher) {
-    stampFile().apply { parentFile?.mkdirs() }.writeText(bundledVersion.toString())
+  /** Writes the stamp, then removes the marker last: a crash before this retries next start. */
+  private suspend fun finishReplacement() = withContext(ioDispatcher) {
+    val stamp = stampFile()
+    val parent = stamp.parentFile
+    parent?.mkdirs()
+    stamp.writeText(bundledVersion.toString())
+    File(baseDir, REPLACEMENT_MARKER_PATH).delete()
   }
 
   private fun stampFile(): File = File(baseDir, STAMP_PATH)
 
   private companion object {
     const val STAMP_PATH = ".jupydroid/rootfs-version"
+    const val REPLACEMENT_MARKER_PATH = ".jupydroid/image-replacing"
 
     /**
      * Base's own top-level entries, which no image carries: workspace, the two interpreters' user
@@ -187,6 +211,6 @@ class BaseSpaceInstaller internal constructor(
     const val CONSOLE_SCRIPT_DIR = "usr/local/bin"
 
     /** Bump when the bundled rootfs changes so installed Spaces are re-extracted. */
-    const val BUNDLED_ROOTFS_VERSION = 31
+    const val BUNDLED_ROOTFS_VERSION = 32
   }
 }

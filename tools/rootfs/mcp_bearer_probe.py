@@ -52,7 +52,7 @@ def free_loopback_port() -> int:
         return int(probe.getsockname()[1])
 
 
-def start_server(mcp_port: int, log: TextIO) -> subprocess.Popen[bytes]:
+def start_server(server_port: int, mcp_port: int, log: TextIO) -> subprocess.Popen[bytes]:
     return subprocess.Popen(
         [
             "python3",
@@ -60,14 +60,37 @@ def start_server(mcp_port: int, log: TextIO) -> subprocess.Popen[bytes]:
             "jupyter_server",
             "--allow-root",
             "--ServerApp.ip=127.0.0.1",
-            "--ServerApp.port=0",
+            f"--ServerApp.port={server_port}",
+            "--ServerApp.port_retries=0",
             "--ServerApp.root_dir=/tmp",
             f"--IdentityProvider.token={TOKEN}",
             f"--MCPExtensionApp.mcp_port={mcp_port}",
+            "--MCPServer.host=127.0.0.1",
         ],
         stdout=log,
         stderr=subprocess.STDOUT,
     )
+
+
+def trigger_mcp_start(server: subprocess.Popen[bytes], server_port: int) -> None:
+    """Wait for the server to answer and ask it to load the MCP server on demand (ADR-0242)."""
+    deadline = time.monotonic() + STARTUP_SECONDS
+    while time.monotonic() < deadline:
+        assert server.poll() is None, f"jupyter_server exited with {server.returncode} before MCP listened"
+        request = urllib.request.Request(
+            f"http://127.0.0.1:{server_port}/api/mcp/start",
+            data=b"",
+            method="POST",
+            headers={"Authorization": f"token {TOKEN}"},
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=5) as response:
+                if response.status == 202:
+                    return
+        except (urllib.error.URLError, TimeoutError):
+            pass
+        time.sleep(0.2)
+    raise AssertionError(f"POST /api/mcp/start did not answer 202 within {STARTUP_SECONDS} s")
 
 
 def wait_until_listening(server: subprocess.Popen[bytes], port: int) -> None:
@@ -164,10 +187,12 @@ async def prove(url: str) -> None:
     prove_http_layer(url)
 
 
+server_port = free_loopback_port()
 mcp_port = free_loopback_port()
 with tempfile.TemporaryFile("w+") as server_log:
-    server = start_server(mcp_port, server_log)
+    server = start_server(server_port, mcp_port, server_log)
     try:
+        trigger_mcp_start(server, server_port)
         wait_until_listening(server, mcp_port)
         asyncio.run(prove(f"http://127.0.0.1:{mcp_port}/mcp"))
     finally:
