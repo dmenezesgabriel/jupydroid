@@ -2,9 +2,9 @@ appId: com.jupydroid.app
 ---
 # Brings base's `jupyter_server` up so the driver can call its MCP port, with and without the token.
 #
-# The flow's whole job is the side effect: entering a Space runs its server, and the server starts
-# jupyter-server-mcp beside it. Nothing on screen changes in this step, since nothing in the app calls
-# the port yet.
+# The flow's whole job is the side effect: entering a Space runs its server, and the driver then asks
+# it to load jupyter-server-mcp on demand (`POST /api/mcp/start`, scripts/space-server.sh). Nothing
+# on screen changes in this step, since nothing in the app calls the port itself.
 #
 # TABLET ONLY: on the x86_64 emulator no Space runs and no server is started.
 #

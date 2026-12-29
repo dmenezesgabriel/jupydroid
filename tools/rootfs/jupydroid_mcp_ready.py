@@ -11,19 +11,24 @@ keeps no client for one that refused (`sst/opencode@v1.19.3`
 `create` and `tools`), so the session that asked first silently lost `insert_cell` for its life.
 
 A loopback server is one this device runs, and the port accepts only after `jupyter_server_mcp` has
-imported, constructed and registered its tools (`usr/lib/python3.12/site-packages/
-jupyter_server_mcp/extension.py`, `_prepare_mcp_server` then `start_server`), so an accepted
-connection is the signal the agent needs. A remote server is not ours to wait for and is passed
-over. A loopback server that never binds costs one bounded wait and is handed over anyway, so a
-broken tool does not hold the chat forever.
+loaded its stack, constructed the server and registered its tools (`usr/lib/python3.12/
+site-packages/jupyter_server_mcp/extension.py`, `_prepare_mcp_server` then `start_server`), so an
+accepted connection is the signal the agent needs. The extension now loads on first demand
+(ADR-0242), so when the loopback endpoint is this server's own MCP port, the wait requests that
+start before polling. A remote server is not ours to wait for and is passed over. A loopback server
+that never binds costs one bounded wait and is handed over anyway, so a broken tool does not hold
+the chat forever.
 
     await await_mcp_servers(mcp_servers, timeout=20.0)
 """
 
 import asyncio
 import logging
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
+from typing import cast
 from urllib.parse import urlsplit
+
+import jupydroid_mcp_on_demand as on_demand
 
 log = logging.getLogger(__name__)
 
@@ -75,6 +80,36 @@ async def await_endpoint(host: str, port: int, timeout: float, poll: float) -> b
         await asyncio.sleep(min(poll, remaining))
 
 
+def running_server_settings() -> Mapping[str, object]:
+    """The running jupyter_server's web-app settings, or an empty mapping outside one.
+
+    Example:
+        >>> isinstance(running_server_settings(), Mapping)
+        True
+    """
+    try:
+        from jupyter_server.serverapp import ServerApp
+    except ImportError:
+        return {}
+    app = ServerApp.instance()
+    web_app = getattr(app, "web_app", None)
+    settings = getattr(web_app, "settings", None)
+    if not isinstance(settings, Mapping):
+        return {}
+    return cast(Mapping[str, object], settings)
+
+
+async def trigger_on_demand(host: str, port: int) -> None:
+    """Request this server's MCP extension to start when [port] is its configured MCP port."""
+    pending = on_demand.request_start_for_port(running_server_settings(), port)
+    if pending is None:
+        return
+    try:
+        await pending
+    except Exception as failure:  # noqa: BLE001 - the bounded wait below still decides the outcome
+        log.warning("on-demand MCP start on %s:%d failed: %r", host, port, failure)
+
+
 async def await_mcp_servers(
     servers: Iterable[object],
     timeout: float = DEFAULT_TIMEOUT_SECONDS,
@@ -89,6 +124,7 @@ async def await_mcp_servers(
         endpoint = loopback_endpoint(server)
         if endpoint is None:
             continue
+        await trigger_on_demand(*endpoint)
         if await await_endpoint(*endpoint, timeout, poll):
             continue
         log.warning(
