@@ -12,11 +12,11 @@ import java.io.File
  * which is how a restore leaves it ([SpaceImageInstaller.extractIfAbsent]) - and then the gnu
  * interpreter payload ([SpaceGnuImageInstaller.ensureInstalled]), which every Space gains
  * additively: an existing one keeps its image and gets the second interpreter over it
- * (ADR-0166). The kernelspec, the gnu pip.conf, the `jupydroid-env` helper and the gnu
- * console-script bridge are rewritten on every start, not only at extract: a Space whose image
- * predates the glibc kernel still gets today's spec, and one whose APK update carried a newer
- * helper script gets it too. The `jupydroid-proot` shim and the `docker` front ride the same
- * rewrite, and proot-distro itself arrives by pip - fs-guarded, so a Space that has it pays
+ * (ADR-0166). The kernelspec, the kernel provisioner, the gnu pip.conf, the `jupydroid-env` helper
+ * and the gnu console-script bridge are rewritten on every start, not only at extract: a Space
+ * whose image predates the glibc kernel still gets today's spec, and one whose APK update carried
+ * a newer helper script gets it too. The `jupydroid-proot` shim and the `docker` front ride the
+ * same rewrite, and proot-distro itself arrives by pip - fs-guarded, so a Space that has it pays
  * nothing, and log-not-fail so an offline start still opens the Space
  * ([ProotDistroInstall.ensureInstalled]). A non-base Space's writable dirs are provisioned
  * here too: nothing else has run them yet, and the pip install's proot binds fail without
@@ -38,6 +38,7 @@ internal fun installOnStartOf(context: Context, id: String, restoreScope: Corout
     gnuSpaceImageInstaller(context).ensureInstalled(spaceDir)
     GnuPipConfig.ensure(spaceDir)
     SpaceKernelSpec.install(spaceDir)
+    JupydroidKernelProvisioner.install(spaceDir, openAsset = context.assets::open)
     JupydroidEnvHelper.install(spaceDir, openAsset = { context.assets.open(it) })
     JupydroidProjectEnv.install(spaceDir, openAsset = { context.assets.open(it) })
     JupydroidProotShim.install(spaceDir, openAsset = { context.assets.open(it) })

@@ -1,0 +1,2 @@
+[jupyter_client.kernel_provisioners]
+jupydroid-zygote = jupydroid_kernel_provisioner:JupydroidZygoteProvisioner
