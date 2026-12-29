@@ -2,20 +2,26 @@
 """Refuses a shipped rootfs blob that still carries material a Space never loads, or a member the
 extractor would refuse.
 
-The four material classes are the ones `strip_rootfs_payload.py` removes (ADR-0201): Windows debug
+The material classes are the ones `strip_rootfs_payload.py` removes (ADR-0201): Windows debug
 symbols (`*.pdb`), source maps (`*.map`), the generated C a compiled extension was built from
-(`*.c`, `*.cpp`), and the `.debug_*` sections and symbol tables a shared object still carries. The
-suffix rule is imported from the filter rather than restated, so a class cannot be dropped by one
-and refused by the other.
+(`*.c`, `*.cpp`), the `.debug_*` sections and symbol tables a shared object still carries, and the
+gnu payload's unused CPython shared library (`opt/gnu/python/lib/libpython*.so*`). The rule is
+imported from the filter rather than restated, so a class cannot be dropped by one and refused by
+the other.
 
-The fifth is containment: a member whose name, parent chain or relative link target leaves the
+The sixth is containment: a member whose name, parent chain or relative link target leaves the
 Space it is extracted into is refused by the extractor itself (`ArchiveContainment`, ADR-0207), and
 a payload carrying one would fail the install. The blobs are read in the order a Space installs
 them, as one tree, so a link in the image is what the overlay's members are read against.
 
-The sixth is a member of `usr/local` that is not a directory. That hierarchy is the Space's: it
+The seventh is a member of `usr/local` that is not a directory. That hierarchy is the Space's: it
 survives an image replacement, so an image file there would replace what the user installed
 (ADR-0231). The four empty directories `docker export` writes are accepted.
+
+The libpython class, via the same `drop_reason` rule as the filter, is any `libpython*` artifact
+in the gnu payload's `opt/gnu/python/lib/` directory: its interpreter statically embeds CPython,
+no ELF in that payload lists `libpython` in `DT_NEEDED`, and the musl image's own
+`usr/lib/libpython3.12.so.1.0` is linked by its interpreter and stays.
 
 **A gate, not a measurement**: it exits 1 naming each member and its class, and 0 when the blob
 carries none of them. Its subject is the *shipped* `.tzst`, the one `tools/rootfs/build.sh` and
@@ -57,7 +63,9 @@ MAX_LINK_HOPS = 40
 LOCAL_HIERARCHY = "usr/local"
 
 #: What a clean report says, one line, so a passing run reads the same every time.
-NOTHING_REFUSED = "ok: no debug symbols, source maps, vendored sources, unstripped ELF or file in usr/local"
+NOTHING_REFUSED = (
+    "ok: no debug symbols, source maps, vendored sources, unused libpython, unstripped ELF or file in usr/local"
+)
 
 
 @dataclasses.dataclass(frozen=True)
@@ -189,12 +197,12 @@ def read_payload(path: pathlib.Path) -> PayloadReading:
             if local is not None:
                 problems.append(local)
                 continue
-            if not member.isfile():
-                continue
             name = member_path(member.name)
             reason = drop_reason(name)
             if reason:
                 problems.append(_suffix_problem(path, name, reason))
+                continue
+            if not member.isfile():
                 continue
             payload = archive.extractfile(member)
             if payload is None:
