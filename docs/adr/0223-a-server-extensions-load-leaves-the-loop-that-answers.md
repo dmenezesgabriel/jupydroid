@@ -1,6 +1,6 @@
 # ADR-0223 — A server extension's load leaves the loop that answers
 
-Status: accepted
+Status: superseded by [ADR-0242](0242-the-mcp-server-loads-on-first-demand-not-at-server-start.md)
 Date: 2026-12-11
 
 ## Context
@@ -90,4 +90,6 @@ premise was wrong, and the probe now asserts the order inside the hook instead.
 
 **This forbids** blocking work in an extension's start hook where the app waits on an answer, raising
 a client timeout as the repair for a blocked loop, and any second deferral or shim for the same load:
-one substitution, documented here, gated by the probe.
+one substitution, documented here, gated by the probe. Superseded by [ADR-0242](0242-the-mcp-server-loads-on-first-demand-not-at-server-start.md):
+the MCP preparation now leaves the server start altogether and runs on first demand, with its own
+measurement and probes.

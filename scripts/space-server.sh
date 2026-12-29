@@ -40,11 +40,27 @@ close_forward() {
 }
 trap close_forward EXIT
 
+# Asks the running server's extension to load jupyter_server_mcp on demand (POST /api/mcp/start),
+# through the forwarded port open_forward set. The MCP server no longer starts with the server
+# (ADR-0242), so a driver that tests the port directly triggers it first; a second request is a no-op.
+start_mcp() {
+  local status
+  status="$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' -X POST \
+    -H "Authorization: token $TOKEN" "http://127.0.0.1:$FORWARDED_PORT/api/mcp/start")" || return 1
+  case "$status" in
+    200 | 202) return 0 ;;
+    *)
+      echo "POST /api/mcp/start answered HTTP $status, expected 200 or 202" >&2
+      return 1
+      ;;
+  esac
+}
+
 # The port jupyter-server-mcp bound, from the runtime file it writes once it listens
 # (`jpserver-mcp-<pid>.json`, usr/lib/python3.12/site-packages/jupyter_server_mcp/runtime.py in the
-# shipped rootfs). The launcher picks that port per launch, and the MCP server starts about 6 s after
-# the server reports running, so this waits. A file left by an earlier run would answer at once with
-# a dead port: the caller deletes them before the server starts.
+# shipped rootfs). The launcher picks that port per launch, and the MCP server loads on first demand
+# (start_mcp, or a chat opening), so this waits for its runfile. A file left by an earlier run would
+# answer at once with a dead port: the caller deletes them before the server starts.
 MCP_PORT=""
 wait_for_mcp_port() { # wait_for_mcp_port <seconds>
   local deadline=$((SECONDS + $1)) info

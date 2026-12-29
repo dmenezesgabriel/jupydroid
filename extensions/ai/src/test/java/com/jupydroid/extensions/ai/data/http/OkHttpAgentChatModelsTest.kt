@@ -35,8 +35,10 @@ class OkHttpAgentChatModelsTest {
     val chat = chatUnderTest()
     withOpenChat(chat) { transcripts -> transcripts.selectedOpencode(chat) }
 
+    val start = serverRule.server.takeRequest(TIMEOUT_MILLIS, TimeUnit.MILLISECONDS)!!
     val first = serverRule.server.takeRequest(TIMEOUT_MILLIS, TimeUnit.MILLISECONDS)!!
     val second = serverRule.server.takeRequest(TIMEOUT_MILLIS, TimeUnit.MILLISECONDS)!!
+    assertEquals("/api/mcp/start", start.target)
     assertEquals("/api/events/subscribe", first.target)
     assertEquals("token secret-token", first.headers["Authorization"])
     assertEquals("/api/chat/ws/untitled.chat", second.target)
