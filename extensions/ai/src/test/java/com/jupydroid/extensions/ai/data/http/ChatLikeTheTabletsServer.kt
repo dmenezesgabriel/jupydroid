@@ -36,6 +36,7 @@ const val CHAT_ID = "02ef3329e61d445dbfb24985d749ba04"
  * @param dropOn a question the server drops the socket for instead of echoing it, as an exiting server
  *   would; asked only once the chat is open, so the drop never races the `connection` frame.
  * @param meStatus what `GET /api/me` answers; every one is kept in [touches].
+ * @param startStatus what `POST /api/mcp/start` answers; every one is kept in [starts].
  * @param writing whether the persona is writing a reply as the chat opens: a `writing` frame follows
  *   `connection`, as `set_status` broadcasts one (jupyter_ai_persona_manager `base_persona.py`).
  * @param personasReady whether the chat has its persona manager, without which `POST
@@ -57,6 +58,7 @@ internal class ChatLikeTheTabletsServer(
   private val ending: (WebSocket) -> Unit = {},
   private val dropOn: String? = null,
   private val meStatus: Int = 200,
+  private val startStatus: Int = 202,
   private val writing: Boolean = false,
   private val personasReady: Boolean = true,
   private val events: PersonaEventsLikeTheTablets? = PersonaEventsLikeTheTablets(AgentModels()),
@@ -71,16 +73,25 @@ internal class ChatLikeTheTabletsServer(
   /** Every `POST /api/ai/personas/cancel`, in the order they came. */
   val cancels: MutableList<RecordedRequest> = CopyOnWriteArrayList()
 
+  /** Every `POST /api/mcp/start`, in the order they came. */
+  val starts: MutableList<RecordedRequest> = CopyOnWriteArrayList()
+
   private val held = history.toMutableList()
 
   @Volatile private var open: WebSocket? = null
 
   private val routes: Map<String, (RecordedRequest) -> MockResponse> = mapOf(
     "/api/me" to ::me,
+    "/api/mcp/start" to ::start,
     "/ai/acp/permissions" to ::decide,
     "/api/events/subscribe" to { events?.subscribe() ?: notFound() },
     "/api/events" to { request -> events?.emit(request) ?: notFound() },
   )
+
+  private fun start(request: RecordedRequest): MockResponse {
+    starts += request
+    return MockResponse.Builder().code(startStatus).body("""{"status": "starting"}""").build()
+  }
 
   override fun dispatch(request: RecordedRequest): MockResponse {
     val route = routes[request.target] ?: return fallback(request)
