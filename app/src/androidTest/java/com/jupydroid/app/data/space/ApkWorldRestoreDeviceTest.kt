@@ -69,7 +69,10 @@ class ApkWorldRestoreDeviceTest {
   private fun restorePendingPackages() = runBlocking {
     ApkWorldRestore().restorePending(
       privateRoot.dir,
-      run = { script -> boundedShellOutcome(runtime, "apk-restore", script, RESTORE_TIMEOUT) },
+      run = { script ->
+        val request = BoundedShellRequest("apk-restore", script, RESTORE_TIMEOUT)
+        boundedShellOutcome(runtime, request)
+      },
       log = LogcatSpaceLifecycleLog,
     )
   }
