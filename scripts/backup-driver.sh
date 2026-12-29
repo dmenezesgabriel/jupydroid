@@ -32,7 +32,7 @@ mapfile -t DEVICE_ADB < <(device_adb)
 
 [ -f "$APK" ] || fail "no APK at $APK: build it with ./gradlew :app:assembleDebug"
 mkdir -p "$EVIDENCE"
-"${DEVICE_ADB[@]}" install -r "$APK" >/dev/null
+"${DEVICE_ADB[@]}" install --no-incremental -r "$APK" >/dev/null
 reset_notebooks
 "${DEVICE_ADB[@]}" shell run-as "$APP" sh -c "'cd files/spaces && for d in *; do [ \"\$d\" = base ] || rm -rf \"\$d\"; done'"
 seed_file "$ROOT/.maestro/fixtures/survives.ipynb" "survives.ipynb"

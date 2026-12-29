@@ -64,8 +64,8 @@ rotate_to 1
   "${DEVICE_ADB[@]}" uninstall "$APP" || true
   echo "\$ bmgr autorestore false"
   "${DEVICE_ADB[@]}" shell bmgr autorestore false
-  echo "\$ adb install app-debug.apk"
-  "${DEVICE_ADB[@]}" install "$APK"
+  echo "\$ adb install --no-incremental app-debug.apk"
+  "${DEVICE_ADB[@]}" install --no-incremental "$APK"
   echo "\$ bmgr autorestore true"
   "${DEVICE_ADB[@]}" shell bmgr autorestore true
 } 2>&1 | tr -d '\r' >"$EVIDENCE/fresh-install.txt"

@@ -117,7 +117,7 @@ if [ -n "${ROTATION:-}" ]; then
   rotate_to "$ROTATION"
 fi
 : >"$ASSERTIONS"
-"${DEVICE_ADB[@]}" install -r "$APK" 2>&1 | tr -d '\r' >"$EVIDENCE/install.txt"
+"${DEVICE_ADB[@]}" install --no-incremental -r "$APK" 2>&1 | tr -d '\r' >"$EVIDENCE/install.txt"
 
 reset_notebooks
 

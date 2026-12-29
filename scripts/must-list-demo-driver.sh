@@ -61,8 +61,8 @@ echo "--- assemble ---"
 "$ROOT/gradlew" :app:assembleDebug :app:assembleDebugAndroidTest
 
 echo "--- install ---"
-"${DEVICE_ADB[@]}" install -r "$APP_APK" 2>&1 | tee "$EVIDENCE/install-app.txt"
-"${DEVICE_ADB[@]}" install -r "$TEST_APK" 2>&1 | tee "$EVIDENCE/install-test.txt"
+"${DEVICE_ADB[@]}" install --no-incremental -r "$APP_APK" 2>&1 | tee "$EVIDENCE/install-app.txt"
+"${DEVICE_ADB[@]}" install --no-incremental -r "$TEST_APK" 2>&1 | tee "$EVIDENCE/install-test.txt"
 
 # Which tests to run: every @Test method when no method is named, else the named ones.
 # am instrument's class argument is a comma-separated list of Class#method selectors.

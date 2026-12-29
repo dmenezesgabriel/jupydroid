@@ -63,7 +63,7 @@ reinstall_wiping_data() { # reinstall_wiping_data <evidence dir>
   {
     echo "\$ adb uninstall $APP"
     "${DEVICE_ADB[@]}" uninstall "$APP"
-    echo "\$ adb install app-debug.apk"
-    "${DEVICE_ADB[@]}" install "$APK"
+    echo "\$ adb install --no-incremental app-debug.apk"
+    "${DEVICE_ADB[@]}" install --no-incremental "$APK"
   } 2>&1 | tr -d '\r' | tee "$1/reinstall.txt"
 }

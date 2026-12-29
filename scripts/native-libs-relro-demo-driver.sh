@@ -73,7 +73,7 @@ awk 'NR == 1 { next } { rows++; if ($2 != "full") bad = 1 } END { exit (rows == 
   fail "a .so in the APK under test reads below full RELRO: $EVIDENCE/native-libs.tsv"
 
 "${DEVICE_ADB[@]}" shell am force-stop "$APP"
-"${DEVICE_ADB[@]}" install -r "$APK" 2>&1 | tr -d '\r' >"$EVIDENCE/install.txt"
+"${DEVICE_ADB[@]}" install --no-incremental -r "$APK" 2>&1 | tr -d '\r' >"$EVIDENCE/install.txt"
 # A Space left by an earlier run - this driver's or `manage-spaces-driver.sh`'s - makes the create
 # land as space-2, which the flows do not wait on.
 in_app "rm -rf files/spaces/space-*"

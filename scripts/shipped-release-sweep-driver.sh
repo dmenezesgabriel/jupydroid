@@ -127,7 +127,7 @@ before_version="$(version_of)"
   PATH="${JAVA_HOME:+$JAVA_HOME/bin:}$PATH" "$BUILD_TOOLS/apksigner" verify --print-certs "$SIGNED" | sed -n '1,4p'
   echo
   echo "debug install before the update: versionName=$before_version signature=$before_signature"
-  "${adb[@]}" install -r "$SIGNED"
+  "${adb[@]}" install --no-incremental -r "$SIGNED"
 } >"$OUT/install.txt" 2>&1
 
 after_signature="$(signature_of)"

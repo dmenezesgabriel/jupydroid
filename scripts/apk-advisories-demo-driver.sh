@@ -67,7 +67,7 @@ mkdir -p "$EVIDENCE"
 capture "the lockfile's two fixed versions" grep -E '^(org\.jsoup:jsoup|org\.apache\.commons:commons-lang3):.*releaseRuntimeClasspath' "$LOCKFILE"
 
 "${DEVICE_ADB[@]}" shell am force-stop "$APP"
-"${DEVICE_ADB[@]}" install -r "$APK" 2>&1 | tr -d '\r' >"$EVIDENCE/install.txt"
+"${DEVICE_ADB[@]}" install --no-incremental -r "$APK" 2>&1 | tr -d '\r' >"$EVIDENCE/install.txt"
 # A Space left by an earlier run - this driver's or another demo's - makes the create land as
 # space-2, which the flows do not wait on.
 in_app "rm -rf files/spaces/space-*"

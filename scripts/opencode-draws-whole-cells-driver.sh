@@ -57,7 +57,7 @@ mapfile -t DEVICE_ADB < <(device_adb)
 require_installed_app
 require_unlocked_device
 mkdir -p "$EVIDENCE"
-"${DEVICE_ADB[@]}" install -r "$APK" 2>&1 | tr -d '\r' >"$EVIDENCE/install.txt"
+"${DEVICE_ADB[@]}" install --no-incremental -r "$APK" 2>&1 | tr -d '\r' >"$EVIDENCE/install.txt"
 
 reset_notebooks
 seed_file "$ROOT/.maestro/fixtures/opencode-install.sh" opencode-install.sh

@@ -94,7 +94,7 @@ pull_answers() {
 
 install_build() { # install_build <apk> <label>
   [ -f "$1" ] || fail "no APK at $1: $2"
-  "${DEVICE_ADB[@]}" install -r "$1" 2>&1 | tr -d '\r' >>"$EVIDENCE/install.txt"
+  "${DEVICE_ADB[@]}" install --no-incremental -r "$1" 2>&1 | tr -d '\r' >>"$EVIDENCE/install.txt"
 }
 
 SPACE="files/spaces/base"

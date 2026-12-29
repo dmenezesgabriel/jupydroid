@@ -80,8 +80,8 @@ require_tablet() {
 
 install_capture_build() {
   {
-    echo "\$ adb install -r $(basename "$APK")"
-    "${ADB_DEVICE[@]}" install -r "$APK"
+    echo "\$ adb install --no-incremental -r $(basename "$APK")"
+    "${ADB_DEVICE[@]}" install --no-incremental -r "$APK"
   } 2>&1 | tr -d '\r' | tee "$OUT/install.txt"
   adb_shell dumpsys package "$APP" | tr -d '\r' >"$OUT/dumpsys-package.txt"
   local flags
