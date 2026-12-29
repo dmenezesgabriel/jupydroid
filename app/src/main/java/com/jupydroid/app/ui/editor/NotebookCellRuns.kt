@@ -247,7 +247,7 @@ internal class NotebookCellRuns(
     }
     uiState.update { it.startingRun(cell.id, at = clock.instant()) }
     try {
-      eventsFor(cell).collect(::applyEvent)
+      collectBatched(eventsFor(cell), cell.id, ::applyEvent)
     } catch (_: KernelPickRequiredException) {
       uiState.update { it.withoutExecution(cell.id).copy(kernelPickRequired = it.kernelPickRequired + 1) }
       return false
