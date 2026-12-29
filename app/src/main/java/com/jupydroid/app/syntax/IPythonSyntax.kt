@@ -62,7 +62,10 @@ class IPythonSyntax : SyntaxHighlighter {
     val python = PythonSyntax().spansOf(source)
     // The scanner is line-based where ipython_pygments_lexers is stateful, so a `%` on a line
     // inside a triple-quoted string or a comment would false-light without the mask.
-    val masked = python.filter { it.kind == SyntaxKind.STRING || it.kind == SyntaxKind.COMMENT }
+    val maskedSpans = python.filter { span ->
+      span.kind == SyntaxKind.STRING || span.kind == SyntaxKind.COMMENT
+    }
+    val masked = maskedSpans.sortedBy { it.start }
     val scan = LineMagicScan(source, masked).also { it.run() }
     if (scan.spans.isEmpty()) return python
     val kept = python.filter { span -> scan.suppressed.none { (from, until) -> span.start in from until until } }
@@ -103,6 +106,7 @@ class IPythonSyntax : SyntaxHighlighter {
     val spans = mutableListOf<SyntaxSpan>()
     val suppressed = mutableListOf<Pair<Int, Int>>()
     private var depth = 0
+    private val maskedStarts = IntArray(masked.size) { masked[it].start }
 
     fun run() {
       var lineStart = 0
@@ -162,7 +166,24 @@ class IPythonSyntax : SyntaxHighlighter {
     private fun firstNonWhitespace(from: Int, until: Int): Int? =
       (from until until).firstOrNull { !source[it].isWhitespace() }
 
-    private fun maskedCovers(at: Int): Boolean = masked.any { at >= it.start && at < it.end }
+    /**
+     * Whether [at] lies inside a STRING or COMMENT span. Binary search over the sorted spans:
+     * the previous `masked.any` walked every span for every character, quadratic on a cell with
+     * many strings or comments (300 lines took ~150 ms more per keystroke than plain code).
+     */
+    private fun maskedCovers(at: Int): Boolean {
+      var low = 0
+      var high = masked.size - 1
+      while (low <= high) {
+        val middle = (low + high) ushr 1
+        if (maskedStarts[middle] > at) {
+          high = middle - 1
+          continue
+        }
+        low = middle + 1
+      }
+      return high >= 0 && at < masked[high].end
+    }
 
     /** Paren depth carries across lines: a `%` inside `x = (\n%ls\n)` is an error, not a magic. */
     private fun updateDepth(from: Int, until: Int) {
