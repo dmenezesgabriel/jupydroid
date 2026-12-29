@@ -3,9 +3,10 @@
 Run by the gnu interpreter in the kernel environment once per server (started lazily by
 jupydroid_kernel_provisioner on the first default-kernel launch). It imports jupydroid_kernel,
 then serves newline-delimited JSON fork requests on a loopback socket with a per-process token.
-A request carries the resolved kernel argv, cwd and launch env; the child starts a new session,
-applies them, reseeds Python's random module and runs JupydroidKernelApp.launch_instance(). A
-parent-death pipe on stdin makes the zygote exit when the server process goes away.
+A request carries the resolved kernel argv, cwd, launch env and server pid; the child starts a new
+session, applies them, reseeds Python's random module, watches the original server pid so it exits
+with the server, and runs JupydroidKernelApp.launch_instance(). A parent-death pipe on stdin makes
+the zygote exit when the server process goes away.
 """
 
 from __future__ import annotations
@@ -19,6 +20,7 @@ import select
 import socket
 import sys
 import threading
+import time
 import traceback
 from typing import Any, TypedDict, cast
 
@@ -36,6 +38,7 @@ class ForkRequest(TypedDict):
     argv: list[str]
     cwd: str
     env: dict[str, str]
+    server_pid: int
 
 
 def _log(message: str) -> None:
@@ -76,12 +79,32 @@ def _parse_request(raw: dict[str, object]) -> ForkRequest:
         isinstance(key, str) and isinstance(value, str) for key, value in raw_env.items()
     ):
         raise ValueError("env must be an object of strings")
+    server_pid = raw.get("server_pid")
+    if isinstance(server_pid, bool) or not isinstance(server_pid, int) or server_pid <= 0:
+        raise ValueError(f"server_pid must be a positive integer, got {server_pid!r}")
     return {
         "token": token,
         "argv": cast(list[str], raw_argv),
         "cwd": cwd,
         "env": cast(dict[str, str], raw_env),
+        "server_pid": server_pid,
     }
+
+
+def _pid_alive(pid: int) -> bool:
+    try:
+        with open(f"/proc/{pid}/stat", encoding="ascii") as stat_file:
+            state = stat_file.read().rsplit(")", 1)[1].split()[0]
+    except (OSError, IndexError):
+        return False
+    return state not in {"Z", "X", "x"}
+
+
+def _watch_server(server_pid: int) -> None:
+    while _pid_alive(server_pid):
+        time.sleep(0.2)
+    _log(f"server {server_pid} gone; exiting")
+    os._exit(143)
 
 
 def _read_request(conn: socket.socket) -> bytes | None:
@@ -113,6 +136,12 @@ def _serve_child(conn: socket.socket, request: ForkRequest) -> None:
             sys.path = [cwd if entry == _START_CWD else entry for entry in sys.path]
         sys.argv = list(request["argv"])
         random.seed()
+        threading.Thread(
+            target=_watch_server,
+            args=(request["server_pid"],),
+            name="jupydroid-server-watch",
+            daemon=True,
+        ).start()
         try:
             jupydroid_kernel.JupydroidKernelApp.launch_instance()
         except SystemExit as stop:

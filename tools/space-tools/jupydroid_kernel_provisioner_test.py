@@ -37,6 +37,55 @@ def read_json(path: str) -> dict[str, Any]:
         return dict(json.load(handle))
 
 
+def pid_alive(pid: int) -> bool:
+    try:
+        with open(f"/proc/{pid}/stat", encoding="ascii") as handle:
+            state = handle.read().rsplit(")", 1)[1].split()[0]
+    except OSError, IndexError:
+        return False
+    return state not in {"Z", "X", "x"}
+
+
+def wait_until(predicate: Any, timeout: float = 5.0) -> None:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if predicate():
+            return
+        time.sleep(0.05)
+    raise AssertionError("condition did not become true within the timeout")
+
+
+_SERVER_HELPER = r"""
+import asyncio, json, os, subprocess, sys
+from zygote_support import DEFAULT_ARGV, load_provisioner_module, sandbox_env
+
+async def main():
+    module = load_provisioner_module()
+    provisioner = module.JupydroidZygoteProvisioner()
+    env = sandbox_env(os.environ["ZYGOTE_TEST_MODULES"], os.environ["ZYGOTE_TEST_REPORTS"], "server-death")
+    env["ZYGOTE_TEST_SLEEP"] = "30"
+    cmd = list(DEFAULT_ARGV)
+    cmd[0] = sys.executable
+    await provisioner.launch_kernel(
+        cmd, env=env, cwd=os.environ["ZYGOTE_TEST_CWD"],
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    )
+    handle = module._ZYGOTES[next(iter(module._ZYGOTES))]
+    status = {"server_pid": os.getpid(), "child_pid": provisioner.pid, "zygote_pid": handle.process.pid}
+    path = os.environ["ZYGOTE_TEST_STATUS"]
+    with open(path + ".tmp", "w", encoding="utf-8") as sink:
+        json.dump(status, sink)
+    os.replace(path + ".tmp", path)
+    try:
+        while True:
+            await asyncio.sleep(1)
+    finally:
+        handle.stop()
+
+asyncio.run(main())
+"""
+
+
 class ProvisionerTestCase(unittest.IsolatedAsyncioTestCase):
     def setUp(self) -> None:
         self.root, self.modules, self.reports = make_sandbox()
@@ -328,6 +377,54 @@ class ProvisionerTestCase(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(0, handle.process.wait(timeout=5.0))
         self.assertFalse(handle.alive())
+
+    async def test_kernelExitsWhenTheServerProcessDies(self) -> None:
+        # A real server process owns the zygote stdin pipe; killing the server must take down both
+        # the zygote and a forked kernel that is no longer its child after setsid.
+        status_path = os.path.join(self.reports, "server-status.json")
+        helper_env = os.environ.copy()
+        helper_env.update(
+            {
+                "PYTHONPATH": os.pathsep.join(
+                    [os.path.dirname(os.path.abspath(__file__)), helper_env.get("PYTHONPATH", "")]
+                ),
+                "PYTHONDONTWRITEBYTECODE": "1",
+                "ZYGOTE_TEST_MODULES": self.modules,
+                "ZYGOTE_TEST_REPORTS": self.reports,
+                "ZYGOTE_TEST_CWD": self.root.name,
+                "ZYGOTE_TEST_STATUS": status_path,
+            }
+        )
+        helper = subprocess.Popen([sys.executable, "-c", _SERVER_HELPER], env=helper_env, cwd=self.root.name)
+
+        def stop_helper() -> None:
+            if helper.poll() is None:
+                helper.kill()
+            helper.wait(timeout=5.0)
+
+        self.addCleanup(stop_helper)
+
+        wait_for_file(status_path, timeout=30.0)
+        status = read_json(status_path)
+        self.addCleanup(self._kill_pid, status["child_pid"])
+        self.addCleanup(self._kill_pid, status["zygote_pid"])
+        wait_for_file(os.path.join(self.reports, "server-death.ready"), timeout=20.0)
+        self.assertTrue(pid_alive(status["child_pid"]))
+        self.assertTrue(pid_alive(status["zygote_pid"]))
+
+        helper.kill()
+        helper.wait(timeout=5.0)
+
+        wait_until(lambda: not pid_alive(status["child_pid"]), timeout=10.0)
+        wait_until(lambda: not pid_alive(status["zygote_pid"]), timeout=10.0)
+        self.assertFalse(pid_alive(status["child_pid"]))
+        self.assertFalse(pid_alive(status["zygote_pid"]))
+
+    def _kill_pid(self, pid: int) -> None:
+        try:
+            os.kill(pid, signal.SIGKILL)
+        except OSError:
+            pass
 
 
 if __name__ == "__main__":

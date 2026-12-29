@@ -32,8 +32,9 @@ already lays app-shipped files over an existing Space without touching the rootf
   binds a loopback control socket with a per-process token, and forks a child per request. The child
   starts a new session, takes the request's cwd/env/argv, replaces the `-m` `sys.path[0]` entry with
   its own cwd, reseeds `random`, closes the zygote listener, and runs `JupydroidKernelApp.launch_instance()`.
-- The zygote's stdin is a pipe held by the server; server exit closes it and the zygote exits, while
-  its children are independent sessions. Restart/shutdown/interrupt stay on jupyter_client's own
+- The zygote's stdin is a pipe held by the server; server exit closes it and the zygote exits. Each
+  forked child also watches the original server pid and exits when it disappears, so a server crash
+  does not leave orphan kernels. Restart/shutdown/interrupt stay on jupyter_client's own
   provisioner protocol (`poll`, `wait`, `send_signal`, `kill`, `terminate`, `cleanup`), with
   `ZygoteChildProcess` reading `/proc/<pid>/stat` because kernels are not children of the server.
 - Fallback covers zygote start failure, fork failure, more than one thread before fork, and a

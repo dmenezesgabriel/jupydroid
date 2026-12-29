@@ -112,6 +112,8 @@ select = ["E", "F", "I", "B", "UP", "S"]
 "tools/space-tools/jupydroid_proot_test.py" = ["S603", "S607"]
 # S311: a probe value proving two forked kernels got distinct random streams, not a secret.
 "tools/space-tools/zygote_fake_kernel.py" = ["S311"]
+# S603: argv is this interpreter and a literal inline helper module, never a shell or outside input.
+"tools/space-tools/jupydroid_kernel_provisioner_test.py" = ["S603"]
 
 # B018: `mod.py` is one line on purpose. The text-output flows tap `~/mod.py:1` in IPython's traceback and
 # read that row's height, so a formatter that moved the failing `1 / 0` to line 2 would break them.

@@ -137,7 +137,7 @@ class ZygoteHandle:
         raise TimeoutError(f"zygote {self.process.pid} did not listen on port {self.port} within {timeout}s")
 
     async def fork(self, argv: list[str], cwd: str, env: dict[str, str]) -> int:
-        request = {"token": self.token, "argv": argv, "cwd": cwd, "env": env}
+        request = {"token": self.token, "argv": argv, "cwd": cwd, "env": env, "server_pid": os.getpid()}
         reader, writer = await asyncio.wait_for(
             asyncio.open_connection("127.0.0.1", self.port), timeout=_CONNECT_TIMEOUT
         )
