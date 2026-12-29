@@ -3,9 +3,9 @@ appId: com.jupydroid.app
 # The first of the two flows scripts/agent-insert-cell-no-web-client-driver.sh runs: landscape, in
 # base with opencode installed and signed in by a person, with no `.jupyter/mcp_settings.json`.
 #
-# Entering base starts its server, and the server starts jupyter-server-mcp on the port the launcher
-# picked. The MCP server listens a few seconds after the server, and a chat's session is handed its
-# MCP servers only when it opens, so the driver waits for the MCP port before part 2 opens one.
+# Entering base starts its server; the driver then asks it to load jupyter-server-mcp on demand
+# (`POST /api/mcp/start`) and waits for the port the launcher picked before part 2 opens a chat. The
+# extension no longer loads at server start (ADR-0242).
 #
 # TABLET ONLY: on the x86_64 emulator no Space runs and no server is started.
 - launchApp

@@ -53,7 +53,8 @@ class DockerFrontDeviceTest {
       ProotDistroInstall.ensureInstalled(
         spaceDir,
         run = {
-          boundedShellOutcome(spaceRuntime(context, BASE_SPACE), "proot-distro-install", it, STARTUP_SCRIPT_TIMEOUT)
+          val request = BoundedShellRequest("proot-distro-install", it, STARTUP_SCRIPT_TIMEOUT)
+          boundedShellOutcome(spaceRuntime(context, BASE_SPACE), request)
         },
       )
     }

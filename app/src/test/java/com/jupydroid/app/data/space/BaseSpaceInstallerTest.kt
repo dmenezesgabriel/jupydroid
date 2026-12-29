@@ -13,6 +13,7 @@ import org.junit.rules.TemporaryFolder
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.nio.file.Files
+import java.nio.file.attribute.PosixFilePermissions
 
 class BaseSpaceInstallerTest {
   @get:Rule val tempFolder = TemporaryFolder()
@@ -273,6 +274,69 @@ class BaseSpaceInstallerTest {
 
     assertTrue(failed.isFailure)
     assertEquals(setOf("tree"), pendingPackages(baseDir))
+  }
+
+  /**
+   * A replacement interrupted after clearing the old image leaves a partial tree, but the old
+   * stamp survives in `.jupydroid`. If the next start launches a build whose bundled version
+   * equals that stale stamp (a rollback, or installing the previous update again), the stamp alone
+   * would call the partial tree installed; the in-progress marker must make it re-extract.
+   */
+  @Test
+  fun install_retriesAfterAnExtractFailsPartwayEvenWhenTheStaleStampMatchesTheNextStart() = runTest {
+    val baseDir = tempFolder.newFolder("base")
+    installer(version = 2, baseDir = baseDir).installIfNeeded()
+    File(baseDir, "usr/bin/python3.11").writeText("stale")
+    val corrupt = BaseSpaceInstaller(
+      archive = ArchiveSource { "not a zstd archive".byteInputStream() },
+      baseDir = baseDir,
+      bundledVersion = 1,
+    )
+
+    val failed = runCatching { corrupt.installIfNeeded() }
+
+    assertTrue(failed.isFailure)
+    assertFalse(
+      "a half-replaced image must not read as installed",
+      installer(version = 2, baseDir = baseDir).isInstalled(),
+    )
+    val recovered = installer(version = 2, baseDir = baseDir).installIfNeeded()
+    assertTrue(recovered.freshlyInstalled)
+    assertEquals("print(1)\n", File(baseDir, "usr/bin/python3.11").readText())
+  }
+
+  /**
+   * A clear that dies partway (here a directory that refuses deletion) leaves the old stamp and a
+   * partial tree; the marker written before the clear makes the next start finish the replacement
+   * even when the old stamp equals its bundled version, and no user has to touch a stamp by hand.
+   */
+  @Test
+  fun install_retriesAfterClearingTheOldImageFailsPartwayEvenWhenTheStaleStampMatches() = runTest {
+    val baseDir = tempFolder.newFolder("base")
+    installer(version = 2, baseDir = baseDir).installIfNeeded()
+    File(baseDir, "usr/bin/python3.11").writeText("stale")
+    val locked = lockEntry(baseDir)
+    val failed = runCatching { installer(version = 1, baseDir = baseDir).installIfNeeded() }
+    Files.setPosixFilePermissions(locked.toPath(), PosixFilePermissions.fromString("rwxr-xr-x"))
+
+    assertTrue(failed.isFailure)
+    assertFalse(
+      "a half-cleared image must not read as installed",
+      installer(version = 2, baseDir = baseDir).isInstalled(),
+    )
+    val recovered = installer(version = 2, baseDir = baseDir).installIfNeeded()
+    assertTrue(recovered.freshlyInstalled)
+    assertEquals("print(1)\n", File(baseDir, "usr/bin/python3.11").readText())
+    assertFalse("the partial entry must be cleared", locked.exists())
+  }
+
+  /** A directory whose child cannot be deleted until the returned directory is unlocked. */
+  private fun lockEntry(baseDir: File): File {
+    val locked = File(baseDir, "locked")
+    locked.mkdirs()
+    File(locked, "stuck").writeText("cannot delete me")
+    Files.setPosixFilePermissions(locked.toPath(), PosixFilePermissions.fromString("r-xr-xr-x"))
+    return locked
   }
 
   /** What the Space's own record says apk must re-add, read through the module's own question. */
