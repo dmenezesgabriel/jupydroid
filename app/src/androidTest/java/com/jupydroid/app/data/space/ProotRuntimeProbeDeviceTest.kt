@@ -140,6 +140,7 @@ class ProotRuntimeProbeDeviceTest {
       runBlocking {
         gnuSpaceImageInstaller(context).ensureInstalled(root.dir)
         SpaceKernelSpec.install(root.dir)
+        JupydroidKernelProvisioner.install(root.dir, openAsset = context.assets::open)
       }
       val begin = TimeSource.Monotonic.markNow()
       val proot = ProotCommand(patchedProotLibraryDir(), root.dir)
