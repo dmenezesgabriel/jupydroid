@@ -210,7 +210,7 @@ capture "the second build's bundled stamp" echo "$AFTER_VERSION"
 # harnesses through Space Settings, one package the image does not ship through the terminal.
 "${DEVICE_ADB[@]}" uninstall "$APP" >/dev/null 2>&1 || true
 "${DEVICE_ADB[@]}" shell bmgr autorestore false >/dev/null 2>&1 || true
-"${DEVICE_ADB[@]}" install "$BEFORE_APK" | tr -d '\r' >"$EVIDENCE/install-before.txt" ||
+"${DEVICE_ADB[@]}" install --no-incremental "$BEFORE_APK" | tr -d '\r' >"$EVIDENCE/install-before.txt" ||
   fail "the before build did not install: $EVIDENCE/install-before.txt"
 "${DEVICE_ADB[@]}" shell bmgr autorestore true >/dev/null 2>&1 || true
 
@@ -235,7 +235,7 @@ in_app "mkdir -p $SPACE/usr/lib && echo replaced > $REPLACED_SENTINEL"
 
 # Part 2: the update, the start it makes an extract, and the restore it owes afterwards.
 "${DEVICE_ADB[@]}" logcat -c
-"${DEVICE_ADB[@]}" install -r "$AFTER_APK" | tr -d '\r' >"$EVIDENCE/install-after.txt" ||
+"${DEVICE_ADB[@]}" install --no-incremental -r "$AFTER_APK" | tr -d '\r' >"$EVIDENCE/install-after.txt" ||
   fail "the after build did not install over the first: $EVIDENCE/install-after.txt"
 run_flow "$FLOWS-part3-start-after-update.yaml" "$EVIDENCE/after-start" ||
   fail "the Space did not start after the update"

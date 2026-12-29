@@ -118,7 +118,7 @@ require_alias ".BlackOrbitIcon" "black-after-relaunch"
 
 APK="$ROOT/app/build/outputs/apk/debug/app-debug.apk"
 [ -f "$APK" ] || { echo "no APK at $APK: build it with ./gradlew :app:assembleDebug" >&2; exit 1; }
-"${DEVICE_ADB[@]}" install -r "$APK" >/dev/null
+"${DEVICE_ADB[@]}" install --no-incremental -r "$APK" >/dev/null
 require_alias ".BlackOrbitIcon" "black-after-update"
 
 # --- Blue restored, and the surfaces answer again --------------------------

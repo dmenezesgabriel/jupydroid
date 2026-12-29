@@ -56,7 +56,7 @@ mkdir -p "$OUT"
 # with nothing left of the last one.
 install_staged() { # install_staged <apk> <side>
   local apk="$1" side="$2"
-  "${ADB_DEVICE[@]}" install -r "$apk" >"$OUT/install-$side.txt" 2>&1 ||
+  "${ADB_DEVICE[@]}" install --no-incremental -r "$apk" >"$OUT/install-$side.txt" 2>&1 ||
     { echo "could not install '$apk'" >&2; exit 1; }
   adb_shell pm art clear-app-profiles "$APP" >"$OUT/stage-$side.txt" 2>&1 || true
   adb_shell am broadcast -a "$INSTALL_PROFILE_ACTION" -n "$PROFILE_RECEIVER" >>"$OUT/stage-$side.txt" 2>&1 || true

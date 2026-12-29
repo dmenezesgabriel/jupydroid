@@ -42,7 +42,7 @@ require_installed_app
 mkdir -p "$EVIDENCE"
 
 "$ADB" shell am force-stop "$APP"
-"$ADB" install -r "$APK" 2>&1 | tr -d '\r' >"$EVIDENCE/install.txt"
+"$ADB" install --no-incremental -r "$APK" 2>&1 | tr -d '\r' >"$EVIDENCE/install.txt"
 # The demo starts from a workspace it seeded: leftover notebooks from earlier runs would otherwise
 # decide which rows the browser shows, and the environment this notebook needs is made by the flow
 # below rather than found on the device.

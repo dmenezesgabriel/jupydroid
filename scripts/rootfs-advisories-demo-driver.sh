@@ -74,7 +74,7 @@ capture "base's rootfs stamp before the upgrade" echo "$BEFORE"
 [ "$BEFORE" != "$BUNDLED" ] || fail "base's stamp already reads $BUNDLED: install an older build first"
 
 "${DEVICE_ADB[@]}" shell am force-stop "$APP"
-"${DEVICE_ADB[@]}" install -r "$APK" 2>&1 | tr -d '\r' >"$EVIDENCE/install.txt"
+"${DEVICE_ADB[@]}" install --no-incremental -r "$APK" 2>&1 | tr -d '\r' >"$EVIDENCE/install.txt"
 # A tabulate left by an earlier run turns pip's answer into "Requirement already satisfied".
 in_app "rm -rf $SITE_PACKAGES/tabulate $SITE_PACKAGES/tabulate-*.dist-info"
 in_app "rm -rf $SITE_PACKAGES_GNU/tabulate $SITE_PACKAGES_GNU/tabulate-*.dist-info"
