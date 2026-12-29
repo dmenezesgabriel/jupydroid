@@ -38,10 +38,13 @@ appId: com.jupydroid.app
 # text one, the same limit BreakpointGutterTapTest works around - measured on this tablet's own
 # 1920x1200 layout: the second line's row, inside the reserved number column, short of the code.
 # 45% is the number column (the code field starts at its right edge, 46%), and a tap left of it
-# lands on the execution-count column, which arms nothing and let the cell run through. 30% is the
-# second line's row; higher arms the first, which pauses before `x = 41` and stops one line early.
+# lands on the execution-count column, which arms nothing and let the cell run through. 28% is the
+# second line's row in both layouts the tablet has drawn: rows at 308/340 px (2026-12-12) and
+# 306/334 px (2026-12-29) of 1200, the code box ending at about 29.8% in the second. 30% fell below
+# that box on 2026-12-29 and armed nothing; higher than about 26.5% arms the first line, which
+# pauses before `x = 41` and stops one line early.
 - tapOn:
-    point: "45%,30%"
+    point: "45%,28%"
 - takeScreenshot: 02-breakpoint-armed-unverified
 - tapOn:
     text: "Run cell"
