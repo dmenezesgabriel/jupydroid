@@ -267,6 +267,7 @@ class TwoSpacesAtOnceDeviceTest {
       runBlocking {
         gnuSpaceImageInstaller(context).ensureInstalled(probeRoot.dir)
         SpaceKernelSpec.install(probeRoot.dir)
+        JupydroidKernelProvisioner.install(probeRoot.dir, openAsset = context.assets::open)
       }
       true
     }

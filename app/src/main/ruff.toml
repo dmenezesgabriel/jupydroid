@@ -9,3 +9,6 @@ cache-dir = "../../../.ruff_cache"
 # S603: the pip retry's argv is the literal pinned spec; `sys.executable` is not PATH-resolved.
 [lint.per-file-ignores]
 "assets/space-tools/docker_pd.py" = ["S603"]
+# S105: an environment variable's name, not a credential; the token itself is minted per zygote.
+# S603: argv is a list of the kernelspec's interpreter and our own module, never a shell.
+"assets/space-tools/jupydroid_kernel_provisioner.py" = ["S105", "S603"]
