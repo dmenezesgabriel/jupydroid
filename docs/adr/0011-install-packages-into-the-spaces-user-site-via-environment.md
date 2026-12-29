@@ -91,3 +91,20 @@ derived set (`DERIVED_VARIABLE_NAMES`), so a person may set it.
 Measured on SM-X216B by `PipInstallDeviceTest`. Base's unflagged `pip3 install tabulate` lands in
 `/pkgs`. A venv's plain `pip install tabulate` lands in the venv, and the venv's `tabulate` console
 script exits 0.
+
+## Amendment — 2026-12-27
+
+**Both Space pip configs also set `compile = false`.**
+
+`usr/pip.conf` and `opt/gnu/python/pip.conf` now carry `[install]\nuser = true\ncompile = false\n`.
+pip otherwise compiles every module a wheel ships, sequentially under proot, which is most of a
+large install's wait; `compile = false` leaves bytecode to CPython's first import, which writes the
+same `__pycache__` beside the module for later processes to load. Measured on SM-X216B,
+`pip install pandas==3.1.2` fell from 20,169 ms cold / 18,350 ms warm to 6,439 ms / 4,260 ms
+(3.13x / 4.31x), and install plus first import from 19,455 ms to 6,708 ms (2.90x); CPU fell
+18.3 s to 4.8 s and RSS 89 MB to 69 MB. Hashes, the user base, console scripts, `--compile` and a
+venv's own pip keep their behaviour.
+
+The file is still the person's once edited. A Space made before this change holds the app's exact
+earlier template (`[install]\nuser = true\n`), and because every start already calls `ensure`, that
+exact text is upgraded to today's template; any other content is left alone.

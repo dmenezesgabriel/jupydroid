@@ -12,7 +12,8 @@ import java.io.File
  * `usr/pip.conf` is read by `/usr/bin/python3`'s pip only, and a venv's pip reads its own prefix's.
  * The global files (`/etc/pip.conf`) would reach the venv too.
  *
- * Written only when missing: once there it is the Space's own file to edit (ADR-0073).
+ * Written only when missing or still the app's earlier template: once the person edits it, it is
+ * the Space's own file (ADR-0073).
  *
  * ```
  * SpacePipConfig.ensure(spaceDirIn(spacesDir, space.id))
@@ -21,11 +22,11 @@ import java.io.File
 object SpacePipConfig {
   private const val PIP_CONF_PATH = "usr/pip.conf"
 
-  /** Writes `usr/pip.conf` under [spaceDir] unless a file is already there. */
+  /**
+   * Writes `usr/pip.conf` under [spaceDir] from the app's template, upgrading the earlier default
+   * that lacked `compile = false`, and leaving any edited file alone.
+   */
   fun ensure(spaceDir: File) {
-    val pipConf = File(spaceDir, PIP_CONF_PATH)
-    if (pipConf.exists()) return
-    pipConf.parentFile?.mkdirs()
-    pipConf.writeText("[install]\nuser = true\n")
+    PipConfigFile.ensure(spaceDir, PIP_CONF_PATH)
   }
 }
