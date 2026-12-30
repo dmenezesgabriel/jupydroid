@@ -47,20 +47,3 @@ reason = "glob 7.2.3 is commitizen's commit-message writer only and predates the
 id = "GHSA-rr9w-vmjp-9cg9"
 ignoreUntil = 2027-01-20
 reason = "Pillow 13.0.0 (no patched release exists) is the host tooling's screenshot reader; the advisory needs ImageMath divide/modulo on a mode-I image, and nothing here calls ImageMath or opens a mode-I image."
-
-# bleach 6.4.0 is the Space image's (`tools/rootfs/requirements.lock`, `# via nbconvert`, its only
-# dependent). The advisory (GHSA-g75f-g53v-794x, CWE-1333) is a regex CPU exhaustion in
-# `bleach.linkify(..., parse_email=True)` (`bleach/linkifier.py`, `LinkifyFilter.handle_email_addresses`)
-# on attacker-sized text. PyPI has no patched release (6.4.0 is the latest, checked 2026-12-30).
-# Unreachable here: nbconvert 7.17.2 calls only `bleach.clean` (`nbconvert/filters/strings.py`,
-# `nbconvert/preprocessors/sanitize.py`) and never `linkify`, and no file under app/src/, tools/ or
-# scripts/ names `linkify` or `parse_email` (grep). The text a Space converts is its own user's
-# notebooks, so even a reachable path would only slow the device of the person who wrote the input.
-#
-# Re-check 2027-01-20 (bleach's advisory page lists the patched release once there is one): when a
-# fixed bleach exists, re-run `tools/rootfs/requirements.lock`'s header command with
-# `--upgrade-package bleach`, re-run the scanner, and delete this entry.
-[[IgnoredVulns]]
-id = "GHSA-g75f-g53v-794x"
-ignoreUntil = 2027-01-20
-reason = "bleach 6.4.0 (no patched release exists) is nbconvert's HTML sanitizer in the Space image; the advisory needs linkify(parse_email=True), and nbconvert calls only bleach.clean and nothing here calls linkify."
