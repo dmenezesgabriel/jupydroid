@@ -16,10 +16,12 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.jupydroid.app.ui.console.ConsoleScreen
+import com.jupydroid.app.ui.console.ConsoleScreenSetup
 import com.jupydroid.app.ui.console.ConsoleViewModel
 import com.jupydroid.app.ui.editor.EditorScreen
 import com.jupydroid.app.ui.editor.EditorScreenAsks
 import com.jupydroid.app.ui.editor.EditorScreenSetup
+import com.jupydroid.app.ui.editor.WorkspaceLinkAsks
 import com.jupydroid.app.ui.fileeditor.FileEditorScreen
 import com.jupydroid.app.ui.fileeditor.FileEditorScreenAsks
 import com.jupydroid.app.ui.fileeditor.FileEditorScreenSetup
@@ -360,11 +362,8 @@ private fun ConsoleDestination(
     val session = retainedConsole.session ?: return@tabbedPane
     ConsoleScreen(
       viewModel = viewModel { ConsoleViewModel(ports.kernelGateway, session, ports.kernelSessions) },
-      editorSettingsRepository = container.editorSettings,
-      sessionPath = console.sessionPath,
-      workspaceRepository = ports.workspaceRepository,
-      openDocument = openDocument,
-      onGoToFolder = chrome.goToFolder,
+      setup = ConsoleScreenSetup(container.editorSettings, console.sessionPath, ports.workspaceRepository),
+      asks = WorkspaceLinkAsks(openDocument, chrome.goToFolder),
     )
   }
 }

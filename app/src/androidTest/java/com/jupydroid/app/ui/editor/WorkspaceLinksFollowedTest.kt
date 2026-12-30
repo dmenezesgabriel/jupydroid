@@ -57,7 +57,8 @@ class WorkspaceLinksFollowedTest {
   @Composable
   private fun LinkedCell(source: String, snackbar: SnackbarHostState) {
     CompositionLocalProvider(LocalUriHandler provides outer) {
-      WorkspaceLinksFollowed("a/nb.ipynb", workspace, { opened += it }, {}, ::jumpToHeadingAnchor, snackbar) {
+      val asks = WorkspaceLinkAsks({ opened += it }, {}, ::jumpToHeadingAnchor)
+      WorkspaceLinksFollowed("a/nb.ipynb", workspace, asks, snackbar) {
         CellContent(source, snackbar)
       }
     }

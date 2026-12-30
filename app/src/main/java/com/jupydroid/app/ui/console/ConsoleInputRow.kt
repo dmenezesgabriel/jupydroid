@@ -22,7 +22,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import com.jupydroid.app.domain.model.EditorSettings
-import com.jupydroid.app.domain.model.IndentUnit
 import com.jupydroid.app.theme.Spacing
 import com.jupydroid.app.ui.editor.CellFieldAsks
 import com.jupydroid.app.ui.editor.CodeCellField
@@ -77,47 +76,36 @@ internal const val CONSOLE_INPUT_NAME = "Console input"
  * ```kotlin
  * ConsoleInputRow(
  *   state = viewModel.input,
- *   running = lastEntryIsRunning,
- *   onSubmit = viewModel::submit,
- *   onSourceEdited = viewModel::inputEdited,
- *   onRecallPreviousEntry = viewModel::recallPreviousEntry,
- *   onRecallNextEntry = viewModel::recallNextEntry,
+ *   reading = ConsoleInputReading(running = lastEntryIsRunning),
+ *   asks = ConsoleInputAsks(onSubmit = viewModel::submit, onSourceEdited = viewModel::inputEdited),
  * )
  * ```
  */
 @Composable
 fun ConsoleInputRow(
   state: TextFieldState,
-  running: Boolean,
-  onSubmit: () -> Unit,
-  onSourceEdited: (String) -> Unit = {},
-  onRecallPreviousEntry: () -> Unit = {},
-  onRecallNextEntry: () -> Unit = {},
-  /** `fileeditor:toggle-…-universal` covers the Console - the notebook's own pair, passed down. */
-  autoClosingBrackets: Boolean = true,
-  indentUnit: IndentUnit = IndentUnit.SPACES_4,
-  /** `EditorSettings.symbolRowShown`, the same preference the notebook's cells read. */
-  symbolRowShown: Boolean = true,
+  reading: ConsoleInputReading,
+  asks: ConsoleInputAsks,
   modifier: Modifier = Modifier,
 ) {
   // What the symbol row types into; its pair is set straight, as `EditorScreen.kt` sets the notebook's.
   val input = remember { FocusedCellInput() }
-  input.autoClosingBrackets = autoClosingBrackets
-  input.indentUnit = indentUnit
+  input.autoClosingBrackets = reading.autoClosingBrackets
+  input.indentUnit = reading.indentUnit
   Column(modifier = modifier) {
     Row(modifier = Modifier.padding(vertical = Spacing.xs), verticalAlignment = Alignment.Bottom) {
-      ConsoleRecallKeys(onPrevious = onRecallPreviousEntry, onNext = onRecallNextEntry)
+      ConsoleRecallKeys(onPrevious = asks.onRecallPreviousEntry, onNext = asks.onRecallNextEntry)
       ConsolePromptField(
         state = state,
-        onSourceEdited = onSourceEdited,
+        onSourceEdited = asks.onSourceEdited,
         input = input,
         // The weighted node `Row` actually reads parent data from - see this row's own doc
         // comment for why `CodeCellField`'s modifier could not carry `weight` itself.
         modifier = Modifier.weight(1f),
       )
-      ConsoleRunKey(running = running, onSubmit = onSubmit)
+      ConsoleRunKey(running = reading.running, onSubmit = asks.onSubmit)
     }
-    SymbolRowWhileTyping(input, symbolRowShown)
+    SymbolRowWhileTyping(input, reading.symbolRowShown)
   }
 }
 

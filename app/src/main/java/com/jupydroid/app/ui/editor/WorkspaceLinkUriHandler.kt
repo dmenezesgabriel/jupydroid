@@ -88,29 +88,26 @@ internal fun missingLinkMessage(path: String): String = "No file at $path"
  * where the document lives now, what its headings are, and has somewhere to say a miss.
  *
  * ```
- * WorkspaceLinksFollowed(state.notebookId, workspace, openDocument, onGoToFolder, jumpToAnchor, snackbar) { ... }
+ * val asks = WorkspaceLinkAsks(openDocument, onGoToFolder, jumpToAnchor)
+ * WorkspaceLinksFollowed(state.notebookId, workspace, asks, snackbar) { ... }
  * ```
  */
 @Composable
 internal fun WorkspaceLinksFollowed(
   documentPath: String,
   workspaceRepository: WorkspaceRepository,
-  openDocument: (String) -> Unit,
-  onGoToFolder: (String) -> Unit,
-  jumpToHeadingAnchor: (fragment: String) -> Boolean,
+  asks: WorkspaceLinkAsks,
   snackbar: SnackbarHostState,
   content: @Composable () -> Unit,
 ) {
   val outer = LocalUriHandler.current
   val scope = rememberCoroutineScope()
-  val currentOpenDocument by rememberUpdatedState(openDocument)
-  val currentGoToFolder by rememberUpdatedState(onGoToFolder)
-  val currentJumpToHeadingAnchor by rememberUpdatedState(jumpToHeadingAnchor)
+  val currentAsks by rememberUpdatedState(asks)
 
   // A workspace link opens its document; one that names nothing says which path was missing.
   fun followInWorkspace(path: String) {
     scope.launch {
-      workspaceRepository.followWorkspaceLink(path, currentOpenDocument, currentGoToFolder) { missing ->
+      workspaceRepository.followWorkspaceLink(path, currentAsks.openDocument, currentAsks.onGoToFolder) { missing ->
         snackbar.showSnackbar(missingLinkMessage(missing))
       }
     }
@@ -118,7 +115,7 @@ internal fun WorkspaceLinksFollowed(
 
   // A heading link lands on its heading, or says which fragment was missing.
   fun followHeading(fragment: String) {
-    if (!currentJumpToHeadingAnchor(fragment)) {
+    if (!currentAsks.jumpToHeadingAnchor(fragment)) {
       scope.launch { snackbar.showSnackbar(missingHeadingMessage(fragment)) }
     }
   }

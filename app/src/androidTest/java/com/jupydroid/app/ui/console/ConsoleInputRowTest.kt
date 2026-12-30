@@ -41,7 +41,11 @@ class ConsoleInputRowTest {
   fun typingAndTappingRunInvokesOnSubmit() {
     var submitted = false
     compose.setThemedContent {
-      ConsoleInputRow(state = TextFieldState(), running = false, onSubmit = { submitted = true })
+      ConsoleInputRow(
+        state = TextFieldState(),
+        reading = ConsoleInputReading(),
+        asks = ConsoleInputAsks(onSubmit = { submitted = true }),
+      )
     }
 
     compose.onNodeWithTag(CONSOLE_INPUT_FIELD_TAG).performTextInput("1 + 1")
@@ -59,7 +63,11 @@ class ConsoleInputRowTest {
   fun typingANewlineDoesNotInvokeOnSubmit() {
     var submitted = false
     compose.setThemedContent {
-      ConsoleInputRow(state = TextFieldState(), running = false, onSubmit = { submitted = true })
+      ConsoleInputRow(
+        state = TextFieldState(),
+        reading = ConsoleInputReading(),
+        asks = ConsoleInputAsks(onSubmit = { submitted = true }),
+      )
     }
 
     compose.onNodeWithTag(CONSOLE_INPUT_FIELD_TAG).performTextInput("if True:\n")
@@ -70,7 +78,9 @@ class ConsoleInputRowTest {
   /** A screen reader calls the field by what it is for; a bare edit box says nothing about the Console. */
   @Test
   fun theFieldIsNamedForTheConsole() {
-    compose.setThemedContent { ConsoleInputRow(state = TextFieldState(), running = false, onSubmit = {}) }
+    compose.setThemedContent {
+      ConsoleInputRow(state = TextFieldState(), reading = ConsoleInputReading(), asks = ConsoleInputAsks(onSubmit = {}))
+    }
 
     compose.onNodeWithContentDescription(CONSOLE_INPUT_NAME).assertIsDisplayed()
   }
@@ -82,9 +92,8 @@ class ConsoleInputRowTest {
     compose.setThemedContent {
       ConsoleInputRow(
         state = TextFieldState(),
-        running = false,
-        onSubmit = {},
-        onRecallPreviousEntry = { recalled = true },
+        reading = ConsoleInputReading(),
+        asks = ConsoleInputAsks(onSubmit = {}, onRecallPreviousEntry = { recalled = true }),
       )
     }
 
@@ -99,9 +108,8 @@ class ConsoleInputRowTest {
     compose.setThemedContent {
       ConsoleInputRow(
         state = TextFieldState(),
-        running = false,
-        onSubmit = {},
-        onRecallNextEntry = { recalled = true },
+        reading = ConsoleInputReading(),
+        asks = ConsoleInputAsks(onSubmit = {}, onRecallNextEntry = { recalled = true }),
       )
     }
 
@@ -115,7 +123,11 @@ class ConsoleInputRowTest {
   fun typingReportsTheEditedSourceOnADebounce() {
     var reported: String? = null
     compose.setThemedContent {
-      ConsoleInputRow(state = TextFieldState(), running = false, onSubmit = {}, onSourceEdited = { reported = it })
+      ConsoleInputRow(
+        state = TextFieldState(),
+        reading = ConsoleInputReading(),
+        asks = ConsoleInputAsks(onSubmit = {}, onSourceEdited = { reported = it }),
+      )
     }
 
     compose.onNodeWithTag(CONSOLE_INPUT_FIELD_TAG).performTextInput("1 + 1")
@@ -131,7 +143,9 @@ class ConsoleInputRowTest {
    */
   @Test
   fun theInputFieldFillsMostOfTheRowRatherThanItsOwnIntrinsicWidth() {
-    compose.setThemedContent { ConsoleInputRow(state = TextFieldState(), running = false, onSubmit = {}) }
+    compose.setThemedContent {
+      ConsoleInputRow(state = TextFieldState(), reading = ConsoleInputReading(), asks = ConsoleInputAsks(onSubmit = {}))
+    }
 
     val field = compose.onNodeWithTag(CONSOLE_INPUT_FIELD_TAG).getUnclippedBoundsInRoot().width
     val row = compose.onRoot().getUnclippedBoundsInRoot().width
@@ -143,14 +157,22 @@ class ConsoleInputRowTest {
 
   @Test
   fun runIsDisabledWhileAnEntryIsRunning() {
-    compose.setThemedContent { ConsoleInputRow(state = TextFieldState(), running = true, onSubmit = {}) }
+    compose.setThemedContent {
+      ConsoleInputRow(
+        state = TextFieldState(),
+        reading = ConsoleInputReading(running = true),
+        asks = ConsoleInputAsks(onSubmit = {}),
+      )
+    }
 
     compose.onNodeWithContentDescription("Run").assertIsNotEnabled()
   }
 
   @Test
   fun runIsEnabledWhileNothingIsRunning() {
-    compose.setThemedContent { ConsoleInputRow(state = TextFieldState(), running = false, onSubmit = {}) }
+    compose.setThemedContent {
+      ConsoleInputRow(state = TextFieldState(), reading = ConsoleInputReading(), asks = ConsoleInputAsks(onSubmit = {}))
+    }
 
     compose.onNodeWithContentDescription("Run").assertIsEnabled()
   }
@@ -161,7 +183,9 @@ class ConsoleInputRowTest {
    */
   @Test
   fun theSymbolRowIsAbsentUntilThePromptHasTheCaret() {
-    compose.setThemedContent { ConsoleInputRow(state = TextFieldState(), running = false, onSubmit = {}) }
+    compose.setThemedContent {
+      ConsoleInputRow(state = TextFieldState(), reading = ConsoleInputReading(), asks = ConsoleInputAsks(onSubmit = {}))
+    }
 
     compose.onNodeWithTag(SYMBOL_ROW_TAG).assertDoesNotExist()
   }
@@ -169,7 +193,9 @@ class ConsoleInputRowTest {
   @Test
   fun aKeyFromTheSymbolRowTypesIntoThePrompt() {
     val state = TextFieldState()
-    compose.setThemedContent { ConsoleInputRow(state = state, running = false, onSubmit = {}) }
+    compose.setThemedContent {
+      ConsoleInputRow(state = state, reading = ConsoleInputReading(), asks = ConsoleInputAsks(onSubmit = {}))
+    }
 
     compose.onNodeWithTag(CONSOLE_INPUT_FIELD_TAG).performClick()
     compose.onNodeWithText(":").performScrollTo().performClick()
@@ -180,7 +206,9 @@ class ConsoleInputRowTest {
   /** The prompt keeps its own history pair beside the field, so the row carries none. */
   @Test
   fun theSymbolRowCarriesNoSecondHistoryPair() {
-    compose.setThemedContent { ConsoleInputRow(state = TextFieldState(), running = false, onSubmit = {}) }
+    compose.setThemedContent {
+      ConsoleInputRow(state = TextFieldState(), reading = ConsoleInputReading(), asks = ConsoleInputAsks(onSubmit = {}))
+    }
 
     compose.onNodeWithTag(CONSOLE_INPUT_FIELD_TAG).performClick()
 
@@ -190,7 +218,11 @@ class ConsoleInputRowTest {
   @Test
   fun theSettingOffKeepsTheSymbolRowAway() {
     compose.setThemedContent {
-      ConsoleInputRow(state = TextFieldState(), running = false, onSubmit = {}, symbolRowShown = false)
+      ConsoleInputRow(
+        state = TextFieldState(),
+        reading = ConsoleInputReading(symbolRowShown = false),
+        asks = ConsoleInputAsks(onSubmit = {}),
+      )
     }
 
     compose.onNodeWithTag(CONSOLE_INPUT_FIELD_TAG).performClick()
@@ -201,7 +233,13 @@ class ConsoleInputRowTest {
   /** Real on-device evidence: a PNG of the row, pulled off the device - see `ConsoleTranscriptViewTest`. */
   @Test
   fun capturesAnInputRowScreenshotForEvidence() {
-    compose.setThemedContent { ConsoleInputRow(state = TextFieldState("1 + 1"), running = false, onSubmit = {}) }
+    compose.setThemedContent {
+      ConsoleInputRow(
+        state = TextFieldState("1 + 1"),
+        reading = ConsoleInputReading(),
+        asks = ConsoleInputAsks(onSubmit = {}),
+      )
+    }
     compose.onNodeWithTag(CONSOLE_INPUT_FIELD_TAG).assertIsDisplayed()
 
     compose.captureEvidencePng(EVIDENCE_FILE_NAME)
@@ -213,7 +251,13 @@ class ConsoleInputRowTest {
    */
   @Test
   fun capturesTheHistoryButtonsScreenshotForEvidence() {
-    compose.setThemedContent { ConsoleInputRow(state = TextFieldState("1 + 1"), running = false, onSubmit = {}) }
+    compose.setThemedContent {
+      ConsoleInputRow(
+        state = TextFieldState("1 + 1"),
+        reading = ConsoleInputReading(),
+        asks = ConsoleInputAsks(onSubmit = {}),
+      )
+    }
     compose.onNodeWithContentDescription(RECALL_PREVIOUS_ENTRY).assertIsDisplayed()
 
     compose.captureEvidencePng(HISTORY_EVIDENCE_FILE_NAME)

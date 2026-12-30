@@ -294,9 +294,7 @@ fun EditorScreen(
     WorkspaceLinksFollowed(
       state.notebookId,
       workspaceRepository,
-      openDocument,
-      onGoToFolder,
-      jumpToHeadingAnchor,
+      WorkspaceLinkAsks(openDocument, onGoToFolder, jumpToHeadingAnchor),
       exportReports,
     ) {
       Scaffold(
