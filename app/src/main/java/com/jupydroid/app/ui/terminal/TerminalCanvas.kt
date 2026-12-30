@@ -332,17 +332,23 @@ private fun DrawScope.drawRun(
   val topLeft = Offset(run.startColumn * renderer.cell.width, rowIndex * renderer.cell.height)
   val (foreColor, backColor) = resolvedRunColors(runStyle, renderer.colors)
   if (backColor != renderer.colors.at(CellStyle.COLOR_INDEX_BACKGROUND)) {
-    val runWidth = (run.endColumn - run.startColumn) * renderer.cell.width
-    drawRect(Color(backColor), topLeft = topLeft, size = Size(runWidth, renderer.cell.height))
+    drawRunBackground(run, rowIndex, backColor, renderer.cell)
   }
   if (runStyle.effect and CellStyle.INVISIBLE != 0) return
   if (CellGlyphs.drawsItself(Character.codePointAt(chars, run.startIndex))) {
-    drawInkRun(chars, run, topLeft.y, Color(foreColor), renderer)
+    drawInkRun(chars, run, rowIndex, Color(foreColor), renderer)
     return
   }
   val text = String(chars, run.startIndex, run.endIndex - run.startIndex)
   val drawnStyle = styleFor(renderer.textStyle, runStyle, foreColor)
   with(renderer) { drawIntoColumns(text, run.endColumn - run.startColumn, run.measuredWidth, topLeft, drawnStyle) }
+}
+
+/** A run's non-default background, on the same whole-pixel cell grid as its ink. */
+private fun DrawScope.drawRunBackground(run: Run, rowIndex: Int, backColor: Int, cell: Size) {
+  val pixels = CellPixels.covering(run.startColumn, run.endColumn - run.startColumn, rowIndex, cell)
+  val rect = pixels.box
+  drawRect(Color(backColor), topLeft = Offset(rect.left, rect.top), size = Size(rect.width, rect.height))
 }
 
 /**
@@ -364,12 +370,18 @@ private fun DrawScope.drawCursor(grid: TerminalGrid, row: Int, column: Int, rend
   val glyph = glyphAt(terminalRow.text, index, terminalRow.spaceUsed)
   val topLeft = Offset(glyphColumn * renderer.cell.width, row * renderer.cell.height)
   val size = Size(glyph.cells * renderer.cell.width, renderer.cell.height)
-  drawRect(Color(renderer.colors.at(CellStyle.COLOR_INDEX_CURSOR)), topLeft = topLeft, size = size)
-  paintCursoredGlyph(grid, row, column, CursorBox(glyph, index, topLeft, size), renderer)
+  val pixels = CellPixels.covering(glyphColumn, glyph.cells, row, renderer.cell)
+  val rect = pixels.box
+  drawRect(
+    Color(renderer.colors.at(CellStyle.COLOR_INDEX_CURSOR)),
+    topLeft = Offset(rect.left, rect.top),
+    size = Size(rect.width, rect.height),
+  )
+  paintCursoredGlyph(grid, row, column, CursorBox(glyph, index, topLeft, size, pixels), renderer)
 }
 
-/** The glyph a cursor sits on, its first index in the row, and the box that glyph's cell(s) occupy. */
-private class CursorBox(val glyph: Glyph, val index: Int, val topLeft: Offset, val size: Size)
+/** The glyph a cursor sits on, its first index, its cell box's fractional origin and its pixel box. */
+private class CursorBox(val glyph: Glyph, val index: Int, val topLeft: Offset, val size: Size, val pixels: CellPixels)
 
 /**
  * The glyph under the cursor, painted in the run's back colour - as the block's own shapes when the
@@ -387,7 +399,7 @@ private fun DrawScope.paintCursoredGlyph(
   val glyph = box.glyph
   val ink = resolvedRunColors(style, renderer.colors).second
   if (CellGlyphs.drawsItself(glyph.codePoint)) {
-    drawInkGlyph(glyph, box.topLeft, box.size, Color(ink))
+    drawInkGlyph(glyph, box.pixels, Color(ink))
     return
   }
   val terminalRow = grid.rowAt(row)

@@ -1,6 +1,7 @@
 package com.jupydroid.app.ui.terminal
 
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -61,6 +62,43 @@ class CellPixelsTest {
   fun twoStackedCellsShareTheirBoundaryScanline() {
     val rows = (0..4).map { row -> CellPixels(0f, row * CELL_HEIGHT, CELL_WIDTH, CELL_HEIGHT) }
     for ((upper, lower) in rows.zipWithNext()) assertEquals(upper.bottom, lower.top)
+  }
+
+  /**
+   * A block's every edge is a whole pixel: a fractional edge against a differently shaped
+   * neighbour composites two half-covered pixels into a dim column - the seam a `█` beside a `▀`
+   * left on the device.
+   */
+  @Test
+  fun aBlockShapesEdgesFallOnWholePixels() {
+    val pixels = tabletCell()
+    for (codePoint in 0x2580..0x259F) {
+      val shapes = requireNotNull(CellGlyphs.inkOf(codePoint)) { "U+${codePoint.toString(16)} has no ink" }
+      val rects = pixels.inkRects(shapes)
+      val edges = rects.flatMap { listOf(it.left, it.top, it.right, it.bottom) }
+      for (edge in edges) {
+        val whole = edge.toInt()
+        assertEquals("U+${codePoint.toString(16)} has an edge off the pixel grid: $edge", whole.toFloat(), edge)
+      }
+    }
+  }
+
+  /** Adjacent cells' boxes share one whole pixel boundary column, whichever shape each holds. */
+  @Test
+  fun adjacentCellsShareOneBoundaryColumn() {
+    val cells = (0..12).map { column ->
+      CellPixels.covering(startColumn = column, cellCount = 1, row = 0, cell = PHONE_CELL)
+    }
+    for ((left, right) in cells.zipWithNext()) {
+      assertEquals(left.right, right.left)
+    }
+    val fullBlock = requireNotNull(CellGlyphs.inkOf(0x2588))
+    val upperHalf = requireNotNull(CellGlyphs.inkOf(0x2580))
+    val fullRects = cells[0].inkRects(fullBlock)
+    val upperRects = cells[1].inkRects(upperHalf)
+    val full = fullRects.single()
+    val upper = upperRects.single()
+    assertEquals(full.right, upper.left)
   }
 
   /** A double line is two light strokes with one light stroke's gap between them, as `═` is drawn. */
@@ -194,6 +232,9 @@ class CellPixelsTest {
     /** `SM-X216B`'s own cell: 14.81 px wide, 30.77 px tall, so no edge falls on a whole pixel. */
     const val CELL_WIDTH = 14.81f
     const val CELL_HEIGHT = 30.77f
+
+    /** A phone's cell box: the fractional width that made the seam visible. */
+    val PHONE_CELL = Size(width = 23.26f, height = 47.25f)
 
     const val FIRST_BOX = 0x2500
     const val LAST_BOX = 0x257F

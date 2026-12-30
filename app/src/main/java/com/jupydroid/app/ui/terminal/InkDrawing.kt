@@ -13,17 +13,19 @@ import androidx.compose.ui.graphics.drawscope.Stroke
  * occupies, one rectangle per span of like shapes.
  *
  * **The span, not the glyph, is what is drawn.** A cell's edge falls on a fractional pixel column -
- * 18 x 14.81 px is 266.64 - so two rectangles that abut there cover part of the column each, and
- * between them repaint the same dim line this rule exists to remove. One rectangle over a span of
- * like shapes has no interior edge at all, and a span of one glyph - every box-drawing stroke - is
- * drawn exactly as before (ADR-0228). The merge holds only for shapes that span the cell's width:
- * two `▌` are two rectangles, because one over the span would paint the halves they leave blank.
+ * a phone's 23.26 px cell or the tablet's 14.81 px one - so one rectangle per glyph, or two
+ * differently shaped neighbours each covering half of the shared column, leaves an antialiased seam
+ * at every join. One rectangle over a span of like shapes has no interior edge, and every rectangle
+ * is laid on the whole-pixel cell grid ([CellPixels.covering]) so a `█` beside a `▀` meets on one
+ * column as two strokes of a box do (ADR-0229). The merge holds only for shapes that span the
+ * cell's width: two `▌` are two rectangles, because one over the span would paint the halves they
+ * leave blank.
  *
  * ```
- * with(renderer) { drawInkRun(chars, run, rowTop, Color(foreColor)) }
+ * with(renderer) { drawInkRun(chars, run, row, Color(foreColor)) }
  * ```
  */
-internal fun DrawScope.drawInkRun(chars: CharArray, run: Run, rowTop: Float, ink: Color, renderer: GlyphRenderer) {
+internal fun DrawScope.drawInkRun(chars: CharArray, run: Run, row: Int, ink: Color, renderer: GlyphRenderer) {
   val cell = renderer.cell
   var column = run.startColumn
   var index = run.startIndex
@@ -31,13 +33,13 @@ internal fun DrawScope.drawInkRun(chars: CharArray, run: Run, rowTop: Float, ink
     val glyph = glyphAt(chars, index, chars.size)
     val shapes = CellGlyphs.inkOf(glyph.codePoint)
     if (shapes == null) {
-      drawBoxGlyph(glyph, Offset(column * cell.width, rowTop), cell, ink)
+      drawBoxGlyph(glyph, CellPixels.covering(column, glyph.cells, row, cell), ink)
       column += glyph.cells
       index = glyph.endIndex
       continue
     }
     val span = inkSpan(chars, index, run.endIndex, shapes)
-    drawShapes(shapes, Offset(column * cell.width, rowTop), Size(span.cells * cell.width, cell.height), ink)
+    drawShapes(shapes, CellPixels.covering(column, span.cells, row, cell), ink)
     column += span.cells
     index = span.endIndex
   }
@@ -70,31 +72,33 @@ private fun repeatsAcrossCells(shapes: List<GlyphInk>): Boolean = shapes.all { s
 private class InkSpan(val cells: Int, val endIndex: Int)
 
 /**
- * One ink glyph in [size] at [topLeft]: its block shapes, or its box-drawing arms or corner.
+ * One ink glyph in [pixels]: its block shapes, or its box-drawing arms or corner.
  *
  * The cursor's inverted repaint takes this same entry point, so a `vi` cursor on a box corner shows
  * that corner reversed rather than a hole.
  */
-internal fun DrawScope.drawInkGlyph(glyph: Glyph, topLeft: Offset, size: Size, ink: Color) {
+internal fun DrawScope.drawInkGlyph(glyph: Glyph, pixels: CellPixels, ink: Color) {
   val shapes = CellGlyphs.inkOf(glyph.codePoint)
   if (shapes != null) {
-    drawShapes(shapes, topLeft, size, ink)
+    drawShapes(shapes, pixels, ink)
     return
   }
-  drawBoxGlyph(glyph, topLeft, size, ink)
+  drawBoxGlyph(glyph, pixels, ink)
 }
 
 /**
- * [shapes] from [CellGlyphs], in [ink], inside [size] at [topLeft] - a full block is that rectangle
- * exactly, which is what closes the seam between two stacked rows.
+ * [shapes] from [CellGlyphs], in [ink], inside [pixels] - one whole-pixel rectangle per shape, so
+ * adjoining blocks and background panels meet on one column instead of leaving an antialiased seam.
  */
-internal fun DrawScope.drawShapes(shapes: List<GlyphInk>, topLeft: Offset, size: Size, ink: Color) {
-  for (shape in shapes) {
-    val filled = shape as GlyphInk.Filled
+internal fun DrawScope.drawShapes(shapes: List<GlyphInk>, pixels: CellPixels, ink: Color) {
+  val rects = pixels.inkRects(shapes)
+  for (index in shapes.indices) {
+    val filled = shapes[index] as GlyphInk.Filled
+    val rect = rects[index]
     drawRect(
       color = ink.copy(alpha = ink.alpha * filled.alpha),
-      topLeft = Offset(topLeft.x + filled.left * size.width, topLeft.y + filled.top * size.height),
-      size = Size((filled.right - filled.left) * size.width, (filled.bottom - filled.top) * size.height),
+      topLeft = Offset(rect.left, rect.top),
+      size = Size(rect.width, rect.height),
     )
   }
 }
@@ -104,8 +108,7 @@ internal fun DrawScope.drawShapes(shapes: List<GlyphInk>, topLeft: Offset, size:
  * corner as a quarter arc. Every arm reaches the cell's own pixel edge, which is what makes two
  * neighbouring cells' lines one line (ADR-0229).
  */
-private fun DrawScope.drawBoxGlyph(glyph: Glyph, topLeft: Offset, cell: Size, ink: Color) {
-  val pixels = CellPixels(left = topLeft.x, top = topLeft.y, width = cell.width, height = cell.height)
+private fun DrawScope.drawBoxGlyph(glyph: Glyph, pixels: CellPixels, ink: Color) {
   val arms = CellGlyphs.armsOf(glyph.codePoint)
   if (arms != null) {
     drawArms(pixels.rectsOf(arms), ink)
