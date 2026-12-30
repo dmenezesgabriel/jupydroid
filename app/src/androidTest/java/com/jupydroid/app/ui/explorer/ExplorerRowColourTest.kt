@@ -78,14 +78,16 @@ class ExplorerRowColourTest {
     compose.setThemedContent(darkTheme = true) {
       ChromeCapture { chrome = it }
       ExplorerScreen(
-        workspaceRepository = DiskWorkspaceRepository(temp.root),
-        workspaceFiles = DiskWorkspaceFiles(temp.root),
-        notebookRepository = DiskNotebookRepository(temp.root),
-        kernelSpecs = FakeKernelSpecs(),
-        space = BASE_SPACE,
-        recentDocuments = FakeRecentDocumentsRepository(emptyList()),
-        explorerSettings = FakeExplorerSettingsRepository(),
-        onOpenFile = {},
+        setup = ExplorerScreenSetup(
+          workspaceRepository = DiskWorkspaceRepository(temp.root),
+          workspaceFiles = DiskWorkspaceFiles(temp.root),
+          notebookRepository = DiskNotebookRepository(temp.root),
+          kernelSpecs = FakeKernelSpecs(),
+          space = BASE_SPACE,
+          recentDocuments = FakeRecentDocumentsRepository(emptyList()),
+          explorerSettings = FakeExplorerSettingsRepository(),
+        ),
+        asks = ExplorerScreenAsks(onOpenFile = {}),
         openDocumentPath = openDocumentPath,
       )
     }

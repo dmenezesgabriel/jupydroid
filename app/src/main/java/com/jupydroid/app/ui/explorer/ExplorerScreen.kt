@@ -29,17 +29,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jupydroid.app.domain.model.RecentDocument
-import com.jupydroid.app.domain.model.Space
 import com.jupydroid.app.domain.model.WorkspaceEntry
 import com.jupydroid.app.domain.model.WorkspaceEntryKind
 import com.jupydroid.app.domain.model.parentDirectory
 import com.jupydroid.app.domain.model.shownWhileBrowsing
-import com.jupydroid.app.domain.port.ExplorerSettingsRepository
-import com.jupydroid.app.domain.port.KernelSpecs
-import com.jupydroid.app.domain.port.NotebookRepository
-import com.jupydroid.app.domain.port.RecentDocumentsRepository
-import com.jupydroid.app.domain.port.WorkspaceFiles
-import com.jupydroid.app.domain.port.WorkspaceRepository
 import com.jupydroid.app.theme.Spacing
 import com.jupydroid.app.theme.chromePalette
 import com.jupydroid.app.ui.Breadcrumb
@@ -59,31 +52,18 @@ import kotlin.time.Duration.Companion.seconds
  * narrow sidebar: indentation would spend the width the names need.
  *
  * ```
- * ExplorerScreen(workspaceRepository, workspaceFiles, onOpenFile = { backStack.openNotebook(it.path) })
+ * ExplorerScreen(
+ *   setup = ExplorerScreenSetup(
+ *     workspaceRepository, workspaceFiles, notebookRepository, kernelSpecs, space, recents, settings,
+ *   ),
+ *   asks = ExplorerScreenAsks(onOpenFile = { backStack.openNotebook(it.path) }),
+ * )
  * ```
-
- * @param onBack how to leave, or null when there is nowhere to leave to. Recents pushes the
- *   explorer today and the explorer becomes the root once Recents is a section of it; the arrow
- *   follows that rather than being drawn unconditionally.
  */
 @Composable
 fun ExplorerScreen(
-  workspaceRepository: WorkspaceRepository,
-  workspaceFiles: WorkspaceFiles,
-  notebookRepository: NotebookRepository,
-  /** The entered Space's kernelspec catalogue, asked for the default a new notebook records. */
-  kernelSpecs: KernelSpecs,
-  /** The entered Space. */
-  space: Space,
-  recentDocuments: RecentDocumentsRepository,
-  /**
-   * Where the Recents section's collapse lives between launches - the reference stores a view's
-   * `collapsed` on every change (`viewContainerModel.ts:456-461`), so this is parity rather than a
-   * convenience.
-   */
-  explorerSettings: ExplorerSettingsRepository,
-  onOpenFile: (WorkspaceEntry) -> Unit,
-  onOpenRecent: (String) -> Unit = {},
+  setup: ExplorerScreenSetup,
+  asks: ExplorerScreenAsks,
   /**
    * The document open in the pane beside this one, so its row can say so - or null when the
    * browser has the window to itself.
@@ -102,25 +82,12 @@ fun ExplorerScreen(
    * navigation above both, which is the same route `docmanager:open` takes in reverse.
    */
   browseRequest: String? = null,
-  /** The request has been acted on, so it is not replayed on the next recomposition. */
-  onBrowseRequestHandled: () -> Unit = {},
-  /**
-   * Reports the directory this screen is showing, every time it changes - the launcher's `cwd`,
-   * which the reference keeps live (`ILauncher.cwd` is bound to the filebrowser's path), held by
-   * the navigation above both entries since neither can reach the other's ViewModel.
-   */
-  onBrowsedDirectory: (String) -> Unit = {},
-  onBack: (() -> Unit)? = null,
   modifier: Modifier = Modifier,
-  viewModel: ExplorerViewModel =
-    viewModel { ExplorerViewModel(workspaceRepository, workspaceFiles, notebookRepository, kernelSpecs, space) },
-  /**
-   * The Recents section's own state holder - a record of what was opened, which is `docmanager`'s
-   * in the reference and never `filebrowser`'s. Two here because they are two things, not because
-   * a screen may only have one.
-   */
-  recentsViewModel: RecentsViewModel = viewModel { RecentsViewModel(recentDocuments, explorerSettings) },
 ) {
+  // The Recents section's state is a record of what was opened, which is `docmanager`'s in the
+  // reference and never `filebrowser`'s - two view models because they are two things.
+  val viewModel: ExplorerViewModel = viewModel { setup.explorerViewModel() }
+  val recentsViewModel: RecentsViewModel = viewModel { setup.recentsViewModel() }
   val state by viewModel.uiState.collectAsStateWithLifecycle()
   val recentsState by recentsViewModel.uiState.collectAsStateWithLifecycle()
   // How much of the history this directory shows, decided where the directory is known: a recents
@@ -134,6 +101,15 @@ fun ExplorerScreen(
   // Read once per listing rather than per row, so every row on screen is aged against the same
   // instant - otherwise two files written together can read as different ages.
   val now = remember(state.path, state.entries) { Instant.now() }
+  // Built once per view model and open-file act, so every row the list draws compares equal across
+  // the recompositions that change nothing they read (ADR-0246).
+  val rowAsks = remember(viewModel, asks.onOpenFile) {
+    EntryRowAsks(
+      onOpen = { entry -> viewModel.open(entry, asks.onOpenFile) },
+      onRename = { renaming = it },
+      onDelete = { deleting = it },
+    )
+  }
   val listing = rememberLazyListState()
 
   // Both, because both go stale for the same reason and at the same moment: the workspace is
@@ -154,14 +130,14 @@ fun ExplorerScreen(
 
   // The launcher's cwd - reported rather than pulled, since the launcher's own entry cannot reach
   // this one's ViewModel (`browseRequest`'s doc comment is the same wiring in reverse).
-  LaunchedEffect(state.path) { onBrowsedDirectory(state.path) }
+  LaunchedEffect(state.path) { asks.onBrowsedDirectory(state.path) }
 
   // Consumed rather than merely read: without clearing it, a request satisfied once would re-fire
   // every time this screen recomposed and pin the browser to that folder.
   LaunchedEffect(browseRequest) {
     browseRequest?.let {
       viewModel.goTo(it)
-      onBrowseRequestHandled()
+      asks.onBrowseRequestHandled()
     }
   }
 
@@ -187,7 +163,7 @@ fun ExplorerScreen(
     containerColor = chromePalette.sideBarBackground,
     topBar = {
       FilesBar(
-        onBack = onBack,
+        onBack = asks.onBack,
         onCreate = viewModel::create,
       )
     },
@@ -210,7 +186,7 @@ fun ExplorerScreen(
          * rather than each other's.
          */
         val openRecent: (RecentDocument) -> Unit = { document ->
-          recentsViewModel.open(document, onFolder = viewModel::goTo, onDocument = onOpenRecent)
+          recentsViewModel.open(document, onFolder = viewModel::goTo, onDocument = asks.onOpenRecent)
         }
         fun LazyListScope.workspaceListing() {
           recentsSection(
@@ -228,9 +204,7 @@ fun ExplorerScreen(
               entry = entry,
               now = now,
               isOpen = entry.path == openDocumentPath,
-              onOpen = { viewModel.open(entry, onOpenFile) },
-              onRename = { renaming = entry },
-              onDelete = { deleting = entry },
+              asks = rowAsks,
             )
           }
         }

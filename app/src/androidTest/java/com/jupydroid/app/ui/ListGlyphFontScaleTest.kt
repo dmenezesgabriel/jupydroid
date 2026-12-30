@@ -42,6 +42,8 @@ import com.jupydroid.app.domain.model.RecentDocument
 import com.jupydroid.app.domain.model.WorkspaceEntryKind
 import com.jupydroid.app.ui.explorer.ENTRY_ROW_ICON_TAG
 import com.jupydroid.app.ui.explorer.ExplorerScreen
+import com.jupydroid.app.ui.explorer.ExplorerScreenAsks
+import com.jupydroid.app.ui.explorer.ExplorerScreenSetup
 import com.jupydroid.app.ui.explorer.RECENTS_TWISTIE_TAG
 import com.jupydroid.app.ui.explorer.RECENT_ROW_ICON_TAG
 import com.jupydroid.app.ui.shell.SEARCH_TWISTIE_TAG
@@ -119,16 +121,18 @@ class ListGlyphFontScaleTest {
     AtFontScale(fontScale) {
       scaled = LocalDensity.current
       ExplorerScreen(
-        workspaceRepository = DiskWorkspaceRepository(temp.root),
-        workspaceFiles = DiskWorkspaceFiles(temp.root),
-        notebookRepository = DiskNotebookRepository(temp.root),
-        kernelSpecs = FakeKernelSpecs(),
-        space = BASE_SPACE,
-        recentDocuments = FakeRecentDocumentsRepository(
-          listOf(RecentDocument(RECENT_PATH, WorkspaceEntryKind.FILE)),
+        setup = ExplorerScreenSetup(
+          workspaceRepository = DiskWorkspaceRepository(temp.root),
+          workspaceFiles = DiskWorkspaceFiles(temp.root),
+          notebookRepository = DiskNotebookRepository(temp.root),
+          kernelSpecs = FakeKernelSpecs(),
+          space = BASE_SPACE,
+          recentDocuments = FakeRecentDocumentsRepository(
+            listOf(RecentDocument(RECENT_PATH, WorkspaceEntryKind.FILE)),
+          ),
+          explorerSettings = FakeExplorerSettingsRepository(ExplorerSettings(recentsCollapsed = false)),
         ),
-        explorerSettings = FakeExplorerSettingsRepository(ExplorerSettings(recentsCollapsed = false)),
-        onOpenFile = {},
+        asks = ExplorerScreenAsks(onOpenFile = {}),
       )
     }
   }

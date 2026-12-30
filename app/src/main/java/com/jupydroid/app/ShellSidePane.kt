@@ -19,6 +19,8 @@ import com.jupydroid.app.theme.chromePalette
 import com.jupydroid.app.ui.environments.EnvironmentsSidePanel
 import com.jupydroid.app.ui.environments.EnvironmentsSidePanelSetup
 import com.jupydroid.app.ui.explorer.ExplorerScreen
+import com.jupydroid.app.ui.explorer.ExplorerScreenAsks
+import com.jupydroid.app.ui.explorer.ExplorerScreenSetup
 import com.jupydroid.app.ui.shell.ContributedSidePanel
 import com.jupydroid.app.ui.shell.DebuggerSidePanel
 import com.jupydroid.app.ui.shell.RunningSidePanel
@@ -328,25 +330,29 @@ private fun FilesPanel(sources: PanelSources) {
   val container = sources.appContainer
   val openDocument = sources.openDocument
   ExplorerScreen(
-    workspaceRepository = ports.workspaceRepository,
-    workspaceFiles = ports.workspaceFiles,
-    notebookRepository = ports.notebookRepository,
-    kernelSpecs = ports.kernelSpecs,
-    space = ports.space,
-    recentDocuments = ports.recentDocuments,
-    explorerSettings = container.explorerSettings,
-    // The entry's path *is* the notebook's id - `Contents.IModel.path`, suffix included -
-    // so there is nothing to translate. It briefly was not, and the suffix went on twice:
-    // `Nested.ipynb.ipynb` opened nothing.
-    onOpenFile = { file -> openDocument(file.path) },
-    onOpenRecent = openDocument,
+    setup = ExplorerScreenSetup(
+      workspaceRepository = ports.workspaceRepository,
+      workspaceFiles = ports.workspaceFiles,
+      notebookRepository = ports.notebookRepository,
+      kernelSpecs = ports.kernelSpecs,
+      space = ports.space,
+      recentDocuments = ports.recentDocuments,
+      explorerSettings = container.explorerSettings,
+    ),
+    asks = ExplorerScreenAsks(
+      // The entry's path *is* the notebook's id - `Contents.IModel.path`, suffix included -
+      // so there is nothing to translate. It briefly was not, and the suffix went on twice:
+      // `Nested.ipynb.ipynb` opened nothing.
+      onOpenFile = { file -> openDocument(file.path) },
+      onOpenRecent = openDocument,
+      onBrowseRequestHandled = sources.onBrowseRequestHandled,
+      onBrowsedDirectory = sources.onBrowsedDirectory,
+      // No arrow at all: this is the first screen now, so there is nowhere to go back *to*.
+      // Back still climbs the workspace while there is a parent - `filebrowser:go-up` - and
+      // at the root it leaves the app, which is what nothing swallowing it means.
+      onBack = null,
+    ),
     openDocumentPath = sources.openDocumentPath,
     browseRequest = sources.browseRequest,
-    onBrowseRequestHandled = sources.onBrowseRequestHandled,
-    onBrowsedDirectory = sources.onBrowsedDirectory,
-    // No arrow at all: this is the first screen now, so there is nowhere to go back *to*.
-    // Back still climbs the workspace while there is a parent - `filebrowser:go-up` - and
-    // at the root it leaves the app, which is what nothing swallowing it means.
-    onBack = null,
   )
 }

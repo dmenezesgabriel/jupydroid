@@ -365,8 +365,11 @@ is written; a file split is a move, proven by the suite that already covers it.
     acts staying parameters; the row's four acts as `TerminalExtraKeysAsks`; the screen's collaborators as
     `TerminalPaneScreenSetup`, whose `terminalPaneViewModel` is the one place the view model is built.
     `drawRun` takes its style from the `Run` it draws, so it lost its parameter rather than gaining a holder.
-  - [ ] T10i — the browser: `EntryRow` (6), `ExplorerScreen` (17). 34 → 32. Both were re-keyed by
-    T2's split of `ExplorerScreen.kt`; they are the shell's own screen and the row it draws.
+  - [x] T10i — the browser: `EntryRow` (6), `ExplorerScreen` (17). 34 → 32. Both were re-keyed by
+    T2's split of `ExplorerScreen.kt`; they are the shell's own screen and the row it draws. The screen
+    takes `ExplorerScreenSetup` (its seven collaborators, and the two view models it builds),
+    `ExplorerScreenAsks` (the acts the shell's panel binds), and the two live values
+    `openDocumentPath` and `browseRequest`; the row takes `EntryRowAsks`, whose acts take the entry.
   - [ ] T10j — the shell and navigation: `ShellSidePane` (28), `SaveBeforeCloseGate` (6),
     `MainNavigation` (9). 32 → 29.
 - [ ] T11 — the non-composable constructors leave: `AppContainer`, `EditorViewModel`,

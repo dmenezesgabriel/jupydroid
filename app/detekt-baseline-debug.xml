@@ -15,8 +15,6 @@
     <ID>LongParameterList:AppContainer.kt:AppContainer</ID>
     <ID>LongParameterList:EditorViewModel.kt:EditorViewModel</ID>
     <ID>LongParameterList:EnteredSpacePorts.kt:EnteredSpacePorts</ID>
-    <ID>LongParameterList:ExplorerScreen.kt:@Composable fun ExplorerScreen</ID>
-    <ID>LongParameterList:EntryRow.kt:@Composable internal fun EntryRow</ID>
     <ID>LongParameterList:FileEditorViewModel.kt:FileEditorViewModel</ID>
     <ID>LongParameterList:FileSaveConflict.kt:FileSaveConflict</ID>
     <ID>LongParameterList:GridSelection.kt:GridSelection$fun textIn: String</ID>
