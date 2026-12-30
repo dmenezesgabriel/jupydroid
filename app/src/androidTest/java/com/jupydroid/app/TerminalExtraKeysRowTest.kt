@@ -37,6 +37,7 @@ import com.jupydroid.app.ui.shell.WindowKeyRowHosted
 import com.jupydroid.app.ui.terminal.TERMINAL_EXTRA_KEYS_TAG
 import com.jupydroid.app.ui.terminal.TERMINAL_INPUT_TAG
 import com.jupydroid.app.ui.terminal.TerminalPaneScreen
+import com.jupydroid.app.ui.terminal.TerminalPaneScreenSetup
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -230,9 +231,7 @@ class TerminalExtraKeysRowTest {
     compose.setThemedContent {
       AtFontScale(scale) {
         TerminalPaneScreen(
-          session = TerminalSession("1"),
-          terminalGateway = gateway,
-          applicationScope = testApplicationScope,
+          setup = TerminalPaneScreenSetup(TerminalSession("1"), gateway, testApplicationScope),
         )
       }
     }
@@ -245,9 +244,7 @@ class TerminalExtraKeysRowTest {
     val gateway = RecordingTerminalGateway()
     compose.setThemedContent {
       TerminalPaneScreen(
-        session = TerminalSession("1"),
-        terminalGateway = gateway,
-        applicationScope = testApplicationScope,
+        setup = TerminalPaneScreenSetup(TerminalSession("1"), gateway, testApplicationScope),
       )
     }
     compose.waitUntil(TIMEOUT_MILLIS) { gateway.attached }
@@ -268,9 +265,7 @@ class TerminalExtraKeysRowTest {
       Box(modifier = Modifier.width(200.dp))
       Box(modifier = Modifier.weight(1f)) {
         TerminalPaneScreen(
-          session = TerminalSession("1"),
-          terminalGateway = gateway,
-          applicationScope = testApplicationScope,
+          setup = TerminalPaneScreenSetup(TerminalSession("1"), gateway, testApplicationScope),
         )
       }
     }

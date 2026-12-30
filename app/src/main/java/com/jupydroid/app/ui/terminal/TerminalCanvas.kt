@@ -104,14 +104,8 @@ import kotlin.math.abs
  *   font-size setting is what `TerminalPaneScreen` resolves and passes
  *   here instead, one style shared by both [terminalCellMetrics]'s measurement and the glyphs
  *   themselves so the two can never drift apart.
- * @param topRow the external row this draws at its own top edge - `0` is the live screen
- *   (every existing caller's default), negative is scrollback. The
- *   cursor is drawn only at `topRow == 0`: its own row is always among the *live* screen's
- *   external rows, so scrolling away from `0` moves it out of the window this draws, the same
- *   side effect Termux's own `TerminalRenderer.render` gets for free from iterating
- *   `[topRow, topRow + rows)` - made an explicit condition here since this file's loop bounds
- *   are a parameter now rather than always `0`.
- * @param selection what a long press selected, drawn reversed, or `null` for nothing.
+ * @param reading the external row drawn at the top edge and the selection drawn reversed, see
+ *   [TerminalCanvasReading] for why the cursor is drawn only at the live screen.
  * @param advances how wide this screen's font draws each code point, and the style it measures and
  *   draws with - one object because a table measured at another style would scale every run by the
  *   wrong factor. `TerminalPaneBody` holds one for the screen so the table outlives a redraw; a
@@ -120,12 +114,12 @@ import kotlin.math.abs
 @Composable
 fun TerminalCanvas(
   emulator: TerminalEmulator,
+  reading: TerminalCanvasReading = TerminalCanvasReading(),
   onGridSizeChanged: (grid: IntSize, cellPixels: Size) -> Unit = { _, _ -> },
   modifier: Modifier = Modifier,
   advances: TerminalGlyphAdvances = rememberTerminalGlyphAdvances(codeTextStyle()),
-  topRow: Int = 0,
-  selection: TerminalTextSelection? = null,
 ) {
+  val (topRow, selection) = reading
   val cell = terminalCellMetrics(advances.style)
   val renderer = GlyphRenderer(cell, advances, emulator.screen.colors, selection)
   val screen = emulator.screen
@@ -216,8 +210,8 @@ internal class Glyph(val codePoint: Int, val cells: Int, val endIndex: Int)
 
 /**
  * One run of equal-styled columns whose glyphs were measured alike: where it starts and ends in both
- * columns and chars, and how wide the font draws it - the width [drawRun] scales into its columns,
- * `TerminalRenderer.drawTextRun`'s `mes`.
+ * columns and chars, how wide the font draws it - the width [drawRun] scales into its columns,
+ * `TerminalRenderer.drawTextRun`'s `mes` - and the [style] every column of it shares.
  */
 internal class Run(
   val startColumn: Int,
@@ -225,6 +219,7 @@ internal class Run(
   val startIndex: Int,
   val endIndex: Int,
   val measuredWidth: Float,
+  val style: CellStyle,
 )
 
 /**
@@ -265,7 +260,7 @@ private class RowRuns(
       endColumn += next.cells
       endIndex = next.endIndex
     }
-    return Run(column, endColumn, index, endIndex, measured)
+    return Run(column, endColumn, index, endIndex, measured, runStyle)
   }
 
   /** The three conditions a run ends on: its style, a width disagreement, or a glyph the terminal inks. */
@@ -296,7 +291,7 @@ private fun DrawScope.drawRow(grid: TerminalGrid, rowIndex: Int, topRow: Int, co
   while (column < columns) {
     val runStyle = runs.styleAt(column)
     val run = runs.runAt(column, index, runStyle)
-    drawRun(runs.chars, rowIndex - topRow, run, runStyle, renderer)
+    drawRun(runs.chars, rowIndex - topRow, run, renderer)
     column = run.endColumn
     index = run.endIndex
   }
@@ -322,13 +317,8 @@ private fun shownStyleAt(grid: TerminalGrid, row: Int, column: Int, selection: T
  * it occupies rather than as text: that is what makes a block reach its cell's own edges, so two
  * stacked rows meet and two adjacent blocks do not leave the fallback font's seam (ADR-0228).
  */
-private fun DrawScope.drawRun(
-  chars: CharArray,
-  rowIndex: Int,
-  run: Run,
-  runStyle: CellStyle,
-  renderer: GlyphRenderer,
-) {
+private fun DrawScope.drawRun(chars: CharArray, rowIndex: Int, run: Run, renderer: GlyphRenderer) {
+  val runStyle = run.style
   val topLeft = Offset(run.startColumn * renderer.cell.width, rowIndex * renderer.cell.height)
   val (foreColor, backColor) = resolvedRunColors(runStyle, renderer.colors)
   if (backColor != renderer.colors.at(CellStyle.COLOR_INDEX_BACKGROUND)) {

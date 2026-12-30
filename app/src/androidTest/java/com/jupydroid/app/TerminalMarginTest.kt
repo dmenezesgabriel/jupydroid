@@ -14,6 +14,7 @@ import com.jupydroid.app.data.fake.FakeTerminalGateway
 import com.jupydroid.app.theme.JupydroidTheme
 import com.jupydroid.app.ui.terminal.TERMINAL_INPUT_TAG
 import com.jupydroid.app.ui.terminal.TerminalPaneScreen
+import com.jupydroid.app.ui.terminal.TerminalPaneScreenSetup
 import com.jupydroid.app.ui.terminal.TerminalPaneViewModel
 import com.jupydroid.app.ui.terminal.terminalCellMetrics
 import com.jupydroid.app.ui.terminal.terminalMargin
@@ -48,9 +49,7 @@ class TerminalMarginTest {
       JupydroidTheme {
         cell = terminalCellMetrics()
         TerminalPaneScreen(
-          session = session,
-          terminalGateway = gateway,
-          applicationScope = testApplicationScope,
+          setup = TerminalPaneScreenSetup(session, gateway, testApplicationScope),
           viewModel = viewModel,
         )
       }

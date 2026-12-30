@@ -359,8 +359,12 @@ is written; a file split is a move, proven by the suite that already covers it.
     `WorkspaceLinkAsks`, whose heading act defaults to a miss for a Console; the screen's collaborators
     as `ConsoleScreenSetup`, built by the destination; the row's reading as `ConsoleInputReading` and its
     four acts as `ConsoleInputAsks`.
-  - [ ] T10h — the terminal: `drawRun` (6), `TerminalCanvas` (6), `TerminalSelectionHandles` (7),
-    `TerminalExtraKeysRow` (7), `TerminalPaneScreen` (8). 39 → 34.
+  - [x] T10h — the terminal: `drawRun` (6), `TerminalCanvas` (6), `TerminalSelectionHandles` (7),
+    `TerminalExtraKeysRow` (7), `TerminalPaneScreen` (8). 39 → 34. The canvas's top row and selection
+    travel as `TerminalCanvasReading`; the handles' five values as `SelectionHandlesReading`, their two
+    acts staying parameters; the row's four acts as `TerminalExtraKeysAsks`; the screen's collaborators as
+    `TerminalPaneScreenSetup`, whose `terminalPaneViewModel` is the one place the view model is built.
+    `drawRun` takes its style from the `Run` it draws, so it lost its parameter rather than gaining a holder.
   - [ ] T10i — the browser: `EntryRow` (6), `ExplorerScreen` (17). 34 → 32. Both were re-keyed by
     T2's split of `ExplorerScreen.kt`; they are the shell's own screen and the row it draws.
   - [ ] T10j — the shell and navigation: `ShellSidePane` (28), `SaveBeforeCloseGate` (6),

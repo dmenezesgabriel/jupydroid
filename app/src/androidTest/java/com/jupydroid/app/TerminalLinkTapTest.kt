@@ -16,6 +16,7 @@ import com.jupydroid.app.data.fake.FakeExternalLinkOpener
 import com.jupydroid.app.data.fake.FakeTerminalGateway
 import com.jupydroid.app.ui.setThemedContent
 import com.jupydroid.app.ui.terminal.TerminalPaneScreen
+import com.jupydroid.app.ui.terminal.TerminalPaneScreenSetup
 import com.jupydroid.app.ui.terminal.TerminalPaneViewModel
 import com.jupydroid.app.ui.terminal.terminalCellMetrics
 import kotlinx.coroutines.runBlocking
@@ -117,9 +118,7 @@ class TerminalLinkTapTest {
       cell = terminalCellMetrics()
       RenderedLinksFollowed(opener) {
         TerminalPaneScreen(
-          session = session,
-          terminalGateway = gateway,
-          applicationScope = testApplicationScope,
+          setup = TerminalPaneScreenSetup(session, gateway, testApplicationScope),
           viewModel = viewModel,
         )
       }

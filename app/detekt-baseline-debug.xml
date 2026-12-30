@@ -41,16 +41,11 @@
     <ID>LongParameterList:ShellSidePane.kt:@Composable fun ShellSidePane</ID>
     <ID>LongParameterList:SpaceKernelSpec.kt:SpaceKernelSpec$suspend fun installEnvironment</ID>
     <ID>LongParameterList:SpaceServer.kt:SpaceServer</ID>
-    <ID>LongParameterList:TerminalCanvas.kt:@Composable fun TerminalCanvas</ID>
-    <ID>LongParameterList:TerminalCanvas.kt:private fun DrawScope.drawRun</ID>
     <ID>LongParameterList:TerminalEmulator.kt:TerminalEmulator</ID>
-    <ID>LongParameterList:TerminalExtraKeysRow.kt:@Composable internal fun TerminalExtraKeysRow</ID>
     <ID>LongParameterList:TerminalGrid.kt:TerminalGrid$fun blockCopy</ID>
     <ID>LongParameterList:TerminalGrid.kt:TerminalGrid$fun blockSet</ID>
     <ID>LongParameterList:TerminalGrid.kt:TerminalGrid$fun resize: GridCursor</ID>
     <ID>LongParameterList:TerminalGrid.kt:TerminalGrid$fun selectedText: String</ID>
-    <ID>LongParameterList:TerminalPaneScreen.kt:@Composable fun TerminalPaneScreen</ID>
-    <ID>LongParameterList:TerminalSelectionHandles.kt:@Composable fun TerminalSelectionHandles</ID>
     <ID>NoAbbreviatedNames:BaseSpaceInstaller.kt:BaseSpaceInstaller.Companion$SHEBANG_EXEC_PATH</ID>
     <ID>NoAbbreviatedNames:BoundedSpaceShell.kt:boundedShellArgs</ID>
     <ID>NoAbbreviatedNames:CellCodeId.kt:CellCodeId$str</ID>
