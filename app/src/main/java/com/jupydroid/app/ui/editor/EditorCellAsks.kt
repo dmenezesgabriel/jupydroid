@@ -10,8 +10,8 @@ import com.jupydroid.app.domain.port.LanguageSignatureHelp
  * What one notebook cell is asked to do: the fifteen acts on it, as one value.
  *
  * [EditorCell] was told forty-two things, fifteen of them acts, and a holder that carried those
- * acts built at each call site would compare unequal every time (ADR-0239). This one is admissible
- * because the caller passes acts it already holds (ADR-0240): the value is built by the screen's
+ * acts built at each call site would compare unequal every time (ADR-0245). This one is admissible
+ * because the caller passes acts it already holds (ADR-0246): the value is built by the screen's
  * own wiring, from the view model's parts, so a cell whose reading has not changed is still
  * skipped.
  *

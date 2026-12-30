@@ -8,7 +8,7 @@ import com.jupydroid.app.domain.model.KernelPickGroup
  * a kernel is bound and the kernel's display name, as one value.
  *
  * [KernelPickerDialog] took six parameters - these four readings and its two acts - and the
- * readings travel as this value while the acts stay parameters (ADR-0239).
+ * readings travel as this value while the acts stay parameters (ADR-0245).
  *
  * ```
  * KernelPickerDialog(reading = KernelPickerReading(groups = groups, notebookTitle = state.title), …)

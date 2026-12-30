@@ -7,8 +7,8 @@ import com.jupydroid.app.ShownPanel
  * What the modal More rail asks of the shell: its four acts, as one value.
  *
  * [MoreRail] took four acts beside its readings. They travel as this value, separate from
- * [MoreRailReading] because a row is a value while a pick is a call on the shell (ADR-0239,
- * ADR-0240). The bar's launcher act is not in it: the rail never opens the launcher, so a fifth
+ * [MoreRailReading] because a row is a value while a pick is a call on the shell (ADR-0245,
+ * ADR-0246). The bar's launcher act is not in it: the rail never opens the launcher, so a fifth
  * act would be a dependency this client has no use for.
  *
  * ```

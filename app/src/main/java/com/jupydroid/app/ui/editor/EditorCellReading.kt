@@ -9,7 +9,7 @@ import com.jupydroid.app.domain.model.EditorSettings
  * its fields and its chrome are told, as one value.
  *
  * [EditorCell] was told forty-two things - twenty-six values, fifteen acts and its frame's
- * modifier - and the values are one thing: one cell, read once (ADR-0239). Two of them already had
+ * modifier - and the values are one thing: one cell, read once (ADR-0245). Two of them already had
  * a holder of their own, [CellHeaderState] and [CellOutputsState], and they ride inside this one
  * whole: a cell's header and its output area are what the cell *is*, not two more things beside
  * it.

@@ -13,7 +13,7 @@ import java.time.Instant
  * What one Space's settings dialog draws is one value when the same state is read twice.
  *
  * [SpaceSettingsDialog] took thirteen parameters - these eight readings and its five acts - and the
- * readings travel as [SpaceSettingsDialogReading] while the acts stay parameters (ADR-0239).
+ * readings travel as [SpaceSettingsDialogReading] while the acts stay parameters (ADR-0245).
  *
  * ```
  * SpaceSettingsDialog(reading = SpaceSettingsDialogReading(space = space, …), asks = …)

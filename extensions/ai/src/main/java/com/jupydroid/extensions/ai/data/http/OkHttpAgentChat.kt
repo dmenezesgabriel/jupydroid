@@ -106,6 +106,7 @@ class OkHttpAgentChat(
   /** The chat's socket and persona-event bus, opened against [server.address]. */
   private suspend fun ProducerScope<ChatTranscript>.opening(): OpenedChat {
     val address = server.address()
+    requestMcpStart(server, client, ioDispatcher, log, chatPath)
     val fold = TranscriptFold(this)
 
     // A lab command the server pushes is answered while this flow's socket stays open.

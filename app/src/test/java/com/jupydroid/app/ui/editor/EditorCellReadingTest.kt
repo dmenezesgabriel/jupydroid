@@ -12,7 +12,7 @@ import org.junit.Test
  *
  * [EditorCell] was told forty-two things - the two state holders it built (`CellHeaderState`,
  * `CellOutputsState`), the values the cell draws by and the fifteen acts - and the values are now
- * one reading (ADR-0239). Compose decides whether to skip the cell by comparing it, so two
+ * one reading (ADR-0245). Compose decides whether to skip the cell by comparing it, so two
  * readings built from one cell have to compare equal or every cell of the list is reached
  * whenever the one above it recomposes.
  *

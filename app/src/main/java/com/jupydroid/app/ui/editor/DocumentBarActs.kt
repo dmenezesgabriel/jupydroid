@@ -8,7 +8,7 @@ import com.jupydroid.app.domain.model.CellKind
  *
  * The acts are the half of [EditorTopBar]'s twenty-two parameters that a reading cannot carry, and
  * they travel together because a caller that has to enumerate them knows the bar's whole wiring
- * (ADR-0240). [EditorTopBars] builds it once, in a `remember` keyed on the `viewModel` that owns
+ * (ADR-0246). [EditorTopBars] builds it once, in a `remember` keyed on the `viewModel` that owns
  * eight of them and on the three the screen hands down stable, so the bar is still skipped when the
  * notebook's state changes for another reason.
  *

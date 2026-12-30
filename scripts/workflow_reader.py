@@ -55,7 +55,12 @@ def steps_of(workflow: Workflow, job: str) -> list[Step]:
 
 
 def used_actions(workflow: Workflow) -> list[str]:
-    """Returns every `uses:` reference of every job, comments already dropped by the parser."""
-    return [
-        str(step["uses"]).split(" ")[0] for job in workflow["jobs"].values() for step in job["steps"] if "uses" in step
-    ]
+    """Returns every job- and step-level `uses:` reference, comments already dropped by the parser."""
+    refs: list[str] = []
+    for job in workflow["jobs"].values():
+        if "uses" in job:
+            refs.append(str(job["uses"]).split(" ")[0])
+        for step in job.get("steps", []):
+            if "uses" in step:
+                refs.append(str(step["uses"]).split(" ")[0])
+    return refs

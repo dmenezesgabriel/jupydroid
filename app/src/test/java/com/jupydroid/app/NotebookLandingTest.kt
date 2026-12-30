@@ -18,8 +18,8 @@ import org.junit.Test
  *
  * [ImportedNotebookEffect] was told six things: what was shared, the container that lands it, the
  * stack it lands on, the two acts that finish it and the snackbar a refusal is reported through.
- * They travel as [NotebookLanding] - one holder of values **and** acts, which ADR-0239 refuses for
- * a composable Compose may skip and ADR-0240 allows where the builder already holds the acts: an
+ * They travel as [NotebookLanding] - one holder of values **and** acts, which ADR-0245 refuses for
+ * a composable Compose may skip and ADR-0246 allows where the builder already holds the acts: an
  * effect emits nothing and its only observable is the key of its `LaunchedEffect`, so a fresh value
  * per recomposition costs nothing (ADR-0241).
  *
@@ -84,7 +84,7 @@ class NotebookLandingTest {
 
   /**
    * The landing one recomposition of the shell builds: every field a reference the shell already
-   * holds, which is the rule a holder that has to compare equal follows (ADR-0240).
+   * holds, which is the rule a holder that has to compare equal follows (ADR-0246).
    */
   private fun landing(
     shared: SharedNotebook? = SHARED,

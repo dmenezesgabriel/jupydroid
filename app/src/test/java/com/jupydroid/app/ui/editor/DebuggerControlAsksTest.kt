@@ -9,7 +9,7 @@ import org.junit.Test
  *
  * [DebuggerControlBar] took eight parameters - one reading, six acts and its modifier - and its
  * acts travel as [DebuggerControlAsks] while `stepping` stays a parameter because it is the one
- * reading the bar decides on (ADR-0239, ADR-0240).
+ * reading the bar decides on (ADR-0245, ADR-0246).
  *
  * ```
  * DebuggerControlBar(stepping = state.stepping, asks = DebuggerControlAsks(onContinue = { … }, …))
@@ -43,7 +43,7 @@ class DebuggerControlAsksTest {
   }
 
   /**
-   * The failure mode ADR-0239 predicted, pinned: an act built on the spot is a fresh instance at
+   * The failure mode ADR-0245 predicted, pinned: an act built on the spot is a fresh instance at
    * every call, so a holder around one never compares equal.
    */
   @Test

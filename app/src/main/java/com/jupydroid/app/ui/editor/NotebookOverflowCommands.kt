@@ -8,8 +8,8 @@ import com.jupydroid.app.domain.model.CellKind
  * acts on a document's View and File commands, in one value.
  *
  * The menu held these as twelve parameters, which is a signature nobody reads and a caller that has
- * to know each row. One value by the parameter rule ([CellHeaderState]'s doc, ADR-0239) - and by
- * ADR-0240's narrowing, which is what lets the acts travel in it: every act here is one the bar was
+ * to know each row. One value by the parameter rule ([CellHeaderState]'s doc, ADR-0245) - and by
+ * ADR-0246's narrowing, which is what lets the acts travel in it: every act here is one the bar was
  * already handed as its own parameter, so a value built from them compares equal at every
  * recomposition and Compose still skips the menu. A caller that has to wrap one builds this inside
  * `remember`; no caller in `main` does.

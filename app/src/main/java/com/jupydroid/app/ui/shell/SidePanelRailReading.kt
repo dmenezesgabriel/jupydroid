@@ -8,7 +8,7 @@ import com.jupydroid.extension.api.SidePanelContribution
  * What the two-pane activity rail draws: the three readings [SidePanelRail] is told, as one value.
  *
  * [SidePanelRail] took seven parameters - these three and its four acts - and the readings are one
- * value so two reads of the same rail compare equal and Compose skips it (ADR-0239). The acts
+ * value so two reads of the same rail compare equal and Compose skips it (ADR-0245). The acts
  * travel as [SidePanelRailAsks] because a new contributed panel arrives as a value while its act
  * does not.
  *

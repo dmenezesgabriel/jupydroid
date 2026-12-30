@@ -7,7 +7,7 @@ import androidx.compose.runtime.Immutable
  *
  * [FileEditorScreen] took these beside its dependency set. They are a value of their own rather than
  * part of [FileEditorScreenSetup] because the two change for different reasons - a port the file is
- * read through is not an act the tab strip above it answers (ADR-0239, ADR-0240, ADR-0241).
+ * read through is not an act the tab strip above it answers (ADR-0245, ADR-0246, ADR-0241).
  *
  * **Values only, and every act a caller already holds**, so two wirings of one entry compare equal.
  * The three with a default are the ones a caller may leave unwired, and the default is one value,

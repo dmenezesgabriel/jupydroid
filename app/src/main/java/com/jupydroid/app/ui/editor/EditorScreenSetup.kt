@@ -37,7 +37,7 @@ import kotlinx.coroutines.CoroutineScope
  * made of, and the four values the screen draws or publishes with - as one value.
  *
  * [EditorScreen] was told twenty-seven of these beside nine acts, a modifier and its view model.
- * This is not a reading of one subject the way a cell's is ([CellHeaderState]'s rule, ADR-0239): it
+ * This is not a reading of one subject the way a cell's is ([CellHeaderState]'s rule, ADR-0245): it
  * is a *dependency set*, and it travels as one value because the same list of thirty-eight
  * parameters is what a destination would otherwise enumerate and keep in step with the screen
  * (ADR-0241).
@@ -52,7 +52,7 @@ import kotlinx.coroutines.CoroutineScope
  * **Values only, and two screens built from the same entry compare equal.** Every field a caller
  * supplies the same reference for compares structurally, and the destination supplies all
  * twenty-seven; a field left at its default is a fresh instance at each construction, which is the
- * rule ADR-0240 states for a holder built from references - a caller that needs the value to compare
+ * rule ADR-0246 states for a holder built from references - a caller that needs the value to compare
  * equal passes every one. The three holders defaulted below exist for a test that drives this screen
  * alone, and the view model they are handed to is built once per entry.
  *

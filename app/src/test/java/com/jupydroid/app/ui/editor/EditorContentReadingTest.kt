@@ -11,7 +11,7 @@ import org.junit.Test
  * What the notebook's list draws by is one value while the same document is read twice.
  *
  * [EditorContent] was told twenty-six things - seven values, eighteen acts and its modifier - and
- * the seven values are now one reading (ADR-0239). Compose decides whether to skip a composable by
+ * the seven values are now one reading (ADR-0245). Compose decides whether to skip a composable by
  * comparing its arguments, so two readings built from one document have to compare equal, or the
  * list's every cell is reached whenever the screen above it is.
  *

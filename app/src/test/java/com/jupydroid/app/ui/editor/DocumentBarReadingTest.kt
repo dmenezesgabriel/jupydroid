@@ -11,7 +11,7 @@ import org.junit.Test
  * [EditorTopBar] was told twenty-two things - nine of them readings, twelve acts and the kernel
  * indicator's slot - and the nine readings are now one value ([DocumentBarActs] is the other half
  * of the pair). Values only, so two readings built from one document compare equal and a bar whose
- * notebook has not changed is skipped (ADR-0239).
+ * notebook has not changed is skipped (ADR-0245).
  *
  * ```
  * EditorTopBar(reading = DocumentBarReading(canUndo = true, activeCellKind = CellKind.CODE), acts = …)

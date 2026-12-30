@@ -7,7 +7,7 @@ import androidx.compose.runtime.Immutable
  * key names, as one value.
  *
  * [SettingsStepperRow] took nine parameters - these seven readings and its two acts - and the
- * readings travel as this value while the acts stay parameters (ADR-0239).
+ * readings travel as this value while the acts stay parameters (ADR-0245).
  *
  * ```
  * SettingsStepperRow(reading = SettingsStepperReading(label = CODE_FONT_SIZE, …), onIncrease = …)

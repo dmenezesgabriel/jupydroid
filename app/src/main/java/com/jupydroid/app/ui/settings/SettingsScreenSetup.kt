@@ -12,7 +12,7 @@ import kotlinx.coroutines.CoroutineScope
  *
  * [SettingsScreen] took seven parameters - these four collaborators, the one act, the diagnostics
  * view model and its frame's modifier - and the dependency set travels as this setup while the act,
- * the view model and the modifier stay parameters (ADR-0239, ADR-0241).
+ * the view model and the modifier stay parameters (ADR-0245, ADR-0241).
  *
  * ```
  * SettingsScreen(setup = SettingsScreenSetup(editorSettingsRepository = …, …), onOpenLicences = …)

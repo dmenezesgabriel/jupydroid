@@ -28,7 +28,7 @@ import com.jupydroid.app.theme.editorPalette
  * **Forty-two parameters became three**: the twenty-six values travel as the [EditorCellReading] the
  * list builds once per cell - carrying the [CellHeaderState] and [CellOutputsState] this composable
  * used to build - and the fifteen acts as [EditorCellAsks], the pair the fields already take
- * (ADR-0239, ADR-0240). The acts take the cell id as an argument, so one value serves the whole
+ * (ADR-0245, ADR-0246). The acts take the cell id as an argument, so one value serves the whole
  * list and this composable binds its own id where it already binds its language asks.
  *
  * ```
@@ -91,7 +91,7 @@ internal fun EditorCell(
     onCellAction = onCellAction,
   )
   // The three kinds' one edit door, bound once: a markdown, raw and code field all report through
-  // it. Remembered for `codeAsks`'s reason - ADR-0240's rule that a caller which has to bind an
+  // it. Remembered for `codeAsks`'s reason - ADR-0246's rule that a caller which has to bind an
   // act on the spot owns it, or the fields' holders carry a fresh lambda at every recomposition.
   val onSourceEdited = remember(asks, cell.id) { { source: String -> asks.onEditCell(cell.id, source) } }
   // The one rule both the stripe and the editor's border hang off - see [cellIsBeingEdited].
@@ -111,7 +111,7 @@ internal fun EditorCell(
   // The acts a code field takes, in the one value it takes them as. Built inside `remember`
   // because the three language asks are bound to this cell here, and a holder rebuilt on every
   // recomposition would carry fresh lambdas, compare unequal against the last one, and stop the
-  // field being skipped - ADR-0240's rule that a caller passes acts it owns, met by owning them
+  // field being skipped - ADR-0246's rule that a caller passes acts it owns, met by owning them
   // here instead.
   val codeAsks = remember(asks, cell.id) {
     CellFieldAsks(

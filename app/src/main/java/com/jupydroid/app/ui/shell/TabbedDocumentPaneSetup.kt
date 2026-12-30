@@ -14,7 +14,7 @@ import com.jupydroid.extension.api.DocumentContribution
  *
  * [TabbedDocumentPane] took fifteen parameters - these ten readings, four acts and its content
  * slot - and the readings are one value so two reads of the same pane compare equal and Compose
- * skips it (ADR-0239, ADR-0241). The acts travel as [TabbedDocumentPaneAsks].
+ * skips it (ADR-0245, ADR-0241). The acts travel as [TabbedDocumentPaneAsks].
  *
  * ```
  * TabbedDocumentPane(setup = TabbedDocumentPaneSetup(tabs = tabs, twoPane = twoPane, …), …)

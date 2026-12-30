@@ -12,7 +12,7 @@ import org.junit.Test
  *
  * [SpaceSettingsDialog] took five acts beside its reading. They travel as
  * [SpaceSettingsDialogAsks], separate from [SpaceSettingsDialogReading] because a new reading does
- * not arrive with a new act (ADR-0239, ADR-0240).
+ * not arrive with a new act (ADR-0245, ADR-0246).
  *
  * ```
  * SpaceSettingsDialog(reading = …, asks = SpaceSettingsDialogAsks(onSave = { … }, onDismiss = { … }))
@@ -45,7 +45,7 @@ class SpaceSettingsDialogAsksTest {
   }
 
   /**
-   * The failure mode ADR-0239 predicted, pinned: an act built on the spot is a fresh instance at
+   * The failure mode ADR-0245 predicted, pinned: an act built on the spot is a fresh instance at
    * every call, so a holder around one never compares equal.
    */
   @Test

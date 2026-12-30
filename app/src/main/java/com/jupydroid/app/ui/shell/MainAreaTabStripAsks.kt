@@ -10,7 +10,7 @@ import com.jupydroid.app.ShownPanel
  *
  * [MainAreaTabStrip] took nine acts beside its readings. They travel as this value, separate from
  * [MainAreaTabStripReading] because a strip is a value while a close, a rename or a move is a call
- * on the shell (ADR-0239, ADR-0240).
+ * on the shell (ADR-0245, ADR-0246).
  *
  * ```
  * MainAreaTabStrip(reading = …, asks = MainAreaTabStripAsks(onCloseTab = { … }, …))

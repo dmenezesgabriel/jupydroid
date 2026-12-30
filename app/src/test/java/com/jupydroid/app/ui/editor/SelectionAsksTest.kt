@@ -9,7 +9,7 @@ import org.junit.Test
  *
  * [SelectionTopBar] was told eight things - the count, the head cell and whether a paste is
  * possible, then the five acts - and its three readings already fit beside one value, so only the
- * acts are grouped (ADR-0240). `EditorTopBars` builds it once from the `viewModel` it holds, and
+ * acts are grouped (ADR-0246). `EditorTopBars` builds it once from the `viewModel` it holds, and
  * Compose compares it to decide the skip.
  *
  * ```

@@ -1,4 +1,4 @@
-# ADR-0238 — The file-length rule measures physical lines
+# ADR-0244 — The file-length rule measures physical lines
 
 Status: accepted
 Date: 2026-12-13

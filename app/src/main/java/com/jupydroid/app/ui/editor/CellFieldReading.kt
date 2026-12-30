@@ -14,7 +14,7 @@ import com.jupydroid.app.domain.model.EditorSettings
  * what it needs.
  *
  * **Values only**, so two readings built from one cell compare equal and a field whose cell has not
- * changed is skipped - the promise [CellHeaderState]'s own doc records (ADR-0239). The text is not
+ * changed is skipped - the promise [CellHeaderState]'s own doc records (ADR-0245). The text is not
  * here: a cell owns one `TextFieldState` however it is being shown, and that state is the caller's
  * argument rather than a reading, for the reason [CodeCellField]'s doc gives.
  *

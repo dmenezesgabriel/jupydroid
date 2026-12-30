@@ -8,12 +8,12 @@ import androidx.compose.runtime.Immutable
  * [EditorTopBars] decides which of three bars is up, and everything that decision needs beyond the
  * notebook's own state is here - the outline it lists, the two side panels its commands activate, a
  * heading jump, a folder browse and how far the document has been read. Seven parameters was over
- * the count, and they are one thing: what the shell offers this document's chrome (ADR-0239).
+ * the count, and they are one thing: what the shell offers this document's chrome (ADR-0245).
  *
  * Its acts are the screen's own parameters, so the value compares equal across a recomposition of
  * anything else - **except [onHeadingSelected]**, which [EditorScreen] rebuilds on every
  * recomposition because it closes over the list it scrolls. That one is read through
- * `rememberUpdatedState` rather than keyed, so the bar it reaches is still skipped (ADR-0240).
+ * `rememberUpdatedState` rather than keyed, so the bar it reaches is still skipped (ADR-0246).
  *
  * ```
  * EditorTopBars(state, viewModel, DocumentBarSurroundings(tableOfContentsHeadings = headings))

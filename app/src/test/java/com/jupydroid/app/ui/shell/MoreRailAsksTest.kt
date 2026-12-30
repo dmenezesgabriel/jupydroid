@@ -9,7 +9,7 @@ import org.junit.Test
  * What the modal More rail asks of the shell is one value.
  *
  * [MoreRail] took seven parameters - three readings and four acts - and the acts travel as
- * [MoreRailAsks] while the readings travel as [MoreRailReading] (ADR-0239, ADR-0240). The bar's
+ * [MoreRailAsks] while the readings travel as [MoreRailReading] (ADR-0245, ADR-0246). The bar's
  * launcher act is not in it: the rail never opens the launcher, so a fifth act would be a
  * dependency this client has no use for.
  *
@@ -37,7 +37,7 @@ class MoreRailAsksTest {
   }
 
   /**
-   * The failure mode ADR-0239 predicted, pinned: an act built on the spot is a fresh instance at
+   * The failure mode ADR-0245 predicted, pinned: an act built on the spot is a fresh instance at
    * every call, so a holder around one never compares equal.
    */
   @Test

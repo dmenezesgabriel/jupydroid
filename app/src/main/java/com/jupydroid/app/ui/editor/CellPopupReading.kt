@@ -10,7 +10,7 @@ import com.jupydroid.app.domain.port.LanguageHover
  * What a cell's field shows over its own text: the four cards, and the field's own layout they
  * anchor on.
  *
- * One value rather than nine parameters, on `CellHeaderState`'s rule (ADR-0239): the field is the
+ * One value rather than nine parameters, on `CellHeaderState`'s rule (ADR-0245): the field is the
  * only caller, and it was enumerating the same list for every card - where the text sits, where the
  * gutter ends, what was tapped, what the kernel offered, what was already answered - so the cards
  * now take one reading and decide among themselves which of it they need.

@@ -31,8 +31,8 @@ mapfile -t DEVICE_ADB < <(device_adb)
 [ -f "$TEST_APK" ] || { echo "no test APK at $TEST_APK: build it with ./gradlew :app:assembleDebugAndroidTest" >&2; exit 1; }
 
 echo "--- install ---"
-"${DEVICE_ADB[@]}" install -r "$APP_APK" 2>&1 | tee "$OUT/install-app.txt"
-"${DEVICE_ADB[@]}" install -r "$TEST_APK" 2>&1 | tee "$OUT/install-test.txt"
+"${DEVICE_ADB[@]}" install --no-incremental -r "$APP_APK" 2>&1 | tee "$OUT/install-app.txt"
+"${DEVICE_ADB[@]}" install --no-incremental -r "$TEST_APK" 2>&1 | tee "$OUT/install-test.txt"
 
 instrument_args=(-w)
 if [ "$#" -gt 0 ]; then

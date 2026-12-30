@@ -6,7 +6,10 @@ because a wheel or a container image carries them: Windows debug symbols (`*.pdb
 a browser fetches only in devtools (`*.map`), and the generated C a compiled extension was built
 from (`*.c`, `*.cpp`). The fourth is inside the binaries themselves: `strip --strip-unneeded`
 removes the `.debug_*` sections and `.symtab` that a wheel's shared object still carries
-(ADR-0201).
+(ADR-0201). The fifth is the gnu payload's unused Python shared library under
+`opt/gnu/python/lib/libpython*`: its interpreter statically embeds CPython, no ELF in the payload
+names `libpython` in `DT_NEEDED`, and no compiler ships. The musl image's own
+`usr/lib/libpython3.12.so.1.0` is linked by its interpreter and stays.
 
 What it may not remove is the material a build needs: every `*.h`, the `*.pyi` stubs a type checker
 reads, the `*.a` archives a link step uses, `scipy`'s `*.pxd`, and the bytecode a wheel ships. The
@@ -54,6 +57,13 @@ DROPPED_SUFFIXES: dict[str, str] = {
     ".cpp": "vendored sources",
 }
 
+#: The gnu payload's unused CPython shared library: the interpreter embeds CPython and no ELF
+#: links it, so its `libpython*` files under this directory are shed. Never applied to the musl
+#: image, whose interpreter does link libpython.
+GNU_LIBPYTHON_DIRECTORY = "opt/gnu/python/lib/"
+GNU_LIBPYTHON_PREFIX = "libpython"
+GNU_LIBPYTHON_REASON = "unused libpython"
+
 #: The members handed to `strip` per invocation: argv has a length limit, and one command per file
 #: turns a cross-host wrapper into one container start per file.
 STRIP_BATCH = 64
@@ -65,9 +75,9 @@ ZSTD_COMPRESS = ("zstd", "-19", "-T0", "-c", "-q")
 
 @dataclasses.dataclass(frozen=True)
 class RemovedClass:
-    """One suffix the filter removed, and what it cost."""
+    """One class the filter removed (a suffix or a named library), and what it cost."""
 
-    suffix: str
+    label: str
     reason: str
     files: int
     bytes: int
@@ -100,9 +110,21 @@ def drop_reason(name: str) -> str | None:
 
     ```
     drop_reason("usr/lib/python3.12/site-packages/x/attach_x86.pdb")  # -> "debug symbols"
+    drop_reason("opt/gnu/python/lib/libpython3.12.so.1.0")            # -> "unused libpython"
     ```
     """
-    return DROPPED_SUFFIXES.get(pathlib.PurePosixPath(name).suffix.lower())
+    path = pathlib.PurePosixPath(name)
+    if name.startswith(GNU_LIBPYTHON_DIRECTORY) and path.name.startswith(GNU_LIBPYTHON_PREFIX):
+        if path.name.endswith(".so") or ".so." in path.name:
+            return GNU_LIBPYTHON_REASON
+    return DROPPED_SUFFIXES.get(path.suffix.lower())
+
+
+def _class_label(name: str) -> str:
+    """The report row a dropped [name] belongs to: its suffix, or `libpython`."""
+    if drop_reason(name) == GNU_LIBPYTHON_REASON:
+        return "libpython"
+    return pathlib.PurePosixPath(name).suffix.lower()
 
 
 def _scan(source: pathlib.Path, work_dir: pathlib.Path) -> _Scan:
@@ -116,7 +138,7 @@ def _scan(source: pathlib.Path, work_dir: pathlib.Path) -> _Scan:
                 continue
             reason = drop_reason(name)
             if reason:
-                totals = counted.setdefault(pathlib.PurePosixPath(name).suffix.lower(), [0, 0])
+                totals = counted.setdefault(_class_label(name), [0, 0])
                 totals[0] += 1
                 totals[1] += member.size
                 continue
@@ -139,10 +161,15 @@ def _extract_elf(archive: tarfile.TarFile, member: tarfile.TarInfo, path: pathli
 
 
 def _removed_classes(counted: dict[str, list[int]]) -> tuple[RemovedClass, ...]:
-    """The report's rows, one per suffix the filter dropped, in suffix order."""
+    """The report's rows, one per class the filter dropped, in label order."""
     return tuple(
-        RemovedClass(suffix, DROPPED_SUFFIXES[suffix], totals[0], totals[1])
-        for suffix, totals in sorted(counted.items())
+        RemovedClass(
+            label,
+            GNU_LIBPYTHON_REASON if label == "libpython" else DROPPED_SUFFIXES[label],
+            totals[0],
+            totals[1],
+        )
+        for label, totals in sorted(counted.items())
     )
 
 
@@ -263,11 +290,11 @@ def report_text(report: StripReport) -> str:
         "dropped:",
     ]
     rows.extend(
-        f"  {removed.suffix:<5}{removed.files:>6} files{removed.bytes:>14,} B  {removed.reason}"
+        f"  {removed.label:<10}{removed.files:>6} files{removed.bytes:>14,} B  {removed.reason}"
         for removed in report.removed
     )
     if not report.removed:
-        rows.append("  nothing: the blob already carries no debug symbols, source maps or vendored sources")
+        rows.append("  nothing: the blob carries no debug symbols, source maps, vendored sources or unused libpython")
     rows.append(
         f"stripped: {report.stripped_members} aarch64 ELF members, {report.stripped_bytes_saved:,} B of "
         "debug sections and symbol tables",

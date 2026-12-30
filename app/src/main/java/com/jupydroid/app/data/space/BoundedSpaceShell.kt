@@ -27,21 +27,30 @@ internal fun boundedShellArgs(arg0: String, script: String, timeout: Duration): 
   script,
 )
 
+/** One bounded shell run: its command, bound and optional environment overrides. */
+internal data class BoundedShellRequest(
+  val arg0: String,
+  val script: String,
+  val timeout: Duration,
+  val extraEnv: Map<String, String> = emptyMap(),
+)
+
 /**
- * [script] bounded like [boundedShellArgs], run to completion with its merged output collected:
- * the `ProcessOutcome` shape of `PythonRunner` for a job a stream would over-serve - the
- * Space-start installs, which want the exit status and the tail, not live lines.
+ * [request]'s script bounded like [boundedShellArgs], run to completion with its merged output
+ * collected: the `ProcessOutcome` shape of `PythonRunner` for a job a stream would over-serve -
+ * the Space-start installs, which want the exit status and the tail, not live lines.
  */
 internal suspend fun boundedShellOutcome(
   runtime: SpaceRuntime,
-  arg0: String,
-  script: String,
-  timeout: Duration,
+  request: BoundedShellRequest,
   ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ): ProcessOutcome = withContext(ioDispatcher) {
-  val process = runtime.execProcessBuilder(boundedShellArgs(arg0, script, timeout), killOnExit = true)
-    .redirectErrorStream(true)
-    .start()
-  val output = process.inputStream.bufferedReader().use { it.readText() }
+  val arguments = boundedShellArgs(request.arg0, request.script, request.timeout)
+  val builder = runtime.execProcessBuilder(arguments, request.extraEnv, killOnExit = true)
+  val redirected = builder.redirectErrorStream(true)
+  val process = redirected.start()
+  val stream = process.inputStream
+  val reader = stream.bufferedReader()
+  val output = reader.use { it.readText() }
   ProcessOutcome(process.waitFor(), output.trim())
 }

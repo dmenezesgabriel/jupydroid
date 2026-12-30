@@ -95,7 +95,7 @@ private fun documentBarReading(
  * Remembered on it, and on the three acts the screen hands down stable, because a value rebuilt at
  * every recomposition would carry fresh bound references, compare unequal against the last one and
  * be reached every time the notebook's state changes - the cost [SearchAsks]' doc records
- * (ADR-0240). The two panel acts are keys as well: their *presence* decides whether the table of
+ * (ADR-0246). The two panel acts are keys as well: their *presence* decides whether the table of
  * contents button and the debugger's row exist, and a remembered value cannot see that flip.
  *
  * **[DocumentBarSurroundings.onHeadingSelected] is read instead of keyed.** [EditorScreen] rebuilds
@@ -170,7 +170,7 @@ private fun documentBarKernelIndicator(state: EditorUiState, viewModel: EditorVi
  *
  * Remembered on it, because a value rebuilt at every recomposition would carry fresh bound
  * references, compare unequal against the last one and be reached every time the notebook's state
- * changes - the cost [SearchAsks]' doc records (ADR-0240).
+ * changes - the cost [SearchAsks]' doc records (ADR-0246).
  */
 @Composable
 private fun searchAsks(viewModel: EditorViewModel): SearchAsks = remember(viewModel) {

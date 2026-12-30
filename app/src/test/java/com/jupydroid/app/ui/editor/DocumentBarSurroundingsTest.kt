@@ -11,7 +11,7 @@ import org.junit.Test
  * [EditorTopBars] decides which of three bars is up; what this notebook's shell offers that
  * decision - the outline it lists, the two side panels it can activate, a heading jump, a folder
  * browse and how far the document has been read - is one value rather than seven parameters
- * (ADR-0239), built where [EditorScreen] already holds every piece.
+ * (ADR-0245), built where [EditorScreen] already holds every piece.
  *
  * ```
  * EditorTopBars(state, viewModel, DocumentBarSurroundings(tableOfContentsHeadings = headings))
@@ -45,7 +45,7 @@ class DocumentBarSurroundingsTest {
   /**
    * And the jump the screen rebuilds on every recomposition is *not* one value - which is why
    * `EditorTopBars` reads it through `rememberUpdatedState` rather than keying its `remember` on
-   * this value. Pinned here so the reason stays checkable (ADR-0240).
+   * this value. Pinned here so the reason stays checkable (ADR-0246).
    */
   @Test
   fun aJumpTheScreenRebuildsIsNotTheSameValue() {

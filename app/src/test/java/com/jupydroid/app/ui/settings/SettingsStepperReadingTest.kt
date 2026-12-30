@@ -8,7 +8,7 @@ import org.junit.Test
  * One settings stepper's readings are one value when the same row is read twice.
  *
  * [SettingsStepperRow] took nine parameters - these seven readings and its two acts - and the
- * readings travel as [SettingsStepperReading] while the acts stay parameters (ADR-0239).
+ * readings travel as [SettingsStepperReading] while the acts stay parameters (ADR-0245).
  *
  * ```
  * SettingsStepperRow(reading = SettingsStepperReading(label = CODE_FONT_SIZE, …), onIncrease = …)

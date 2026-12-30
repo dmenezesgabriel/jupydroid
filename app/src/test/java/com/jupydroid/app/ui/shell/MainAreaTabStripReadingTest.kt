@@ -16,8 +16,8 @@ import org.junit.Test
  * What one tab strip draws is one value when the same strip is read twice.
  *
  * [MainAreaTabStrip] took sixteen parameters - seven readings and nine acts - and the readings
- * travel as [MainAreaTabStripReading] while the acts travel as [MainAreaTabStripAsks] (ADR-0239,
- * ADR-0240).
+ * travel as [MainAreaTabStripReading] while the acts travel as [MainAreaTabStripAsks] (ADR-0245,
+ * ADR-0246).
  *
  * ```
  * MainAreaTabStrip(reading = MainAreaTabStripReading(tabs = …, …), asks = …)

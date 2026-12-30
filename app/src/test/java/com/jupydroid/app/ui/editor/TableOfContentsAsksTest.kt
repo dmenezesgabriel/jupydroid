@@ -9,7 +9,7 @@ import org.junit.Test
  *
  * [TableOfContentsPanel] took two acts beside its readings. They travel as [TableOfContentsAsks],
  * separate from [TableOfContentsReading] because a heading is a value while an act is a call on
- * the caller (ADR-0239, ADR-0240).
+ * the caller (ADR-0245, ADR-0246).
  *
  * ```
  * TableOfContentsPanel(reading = …, asks = TableOfContentsAsks(onHeadingSelected = { … }, onDismiss = { … }))
@@ -33,7 +33,7 @@ class TableOfContentsAsksTest {
   }
 
   /**
-   * The failure mode ADR-0239 predicted, pinned: an act built on the spot is a fresh instance at
+   * The failure mode ADR-0245 predicted, pinned: an act built on the spot is a fresh instance at
    * every call, so a holder around one never compares equal.
    */
   @Test

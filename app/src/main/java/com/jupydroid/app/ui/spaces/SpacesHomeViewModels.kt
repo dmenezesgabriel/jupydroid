@@ -4,7 +4,7 @@ package com.jupydroid.app.ui.spaces
  * The four view models the Spaces home screen is handed, as one value.
  *
  * [SpacesHomeScreen] keeps them injectable for a test that drives one itself, while collecting
- * them into one parameter beside the setup, the act and the modifier (ADR-0239, ADR-0241). They
+ * them into one parameter beside the setup, the act and the modifier (ADR-0245, ADR-0241). They
  * are ViewModels, mutable objects the compiler treats as dynamic, so this holder carries no
  * `@Immutable` promise.
  *

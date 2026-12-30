@@ -55,7 +55,7 @@ mkdir -p "$EVIDENCE"
 : >"$CAPTURES"
 
 "${DEVICE_ADB[@]}" shell am force-stop "$APP"
-"${DEVICE_ADB[@]}" install -r "$APK" 2>&1 | tr -d '\r' >"$EVIDENCE/install.txt"
+"${DEVICE_ADB[@]}" install --no-incremental -r "$APK" 2>&1 | tr -d '\r' >"$EVIDENCE/install.txt"
 # The workspace starts empty: the project the in-project case needs is made here, in a terminal,
 # the way a person makes one.
 reset_notebooks

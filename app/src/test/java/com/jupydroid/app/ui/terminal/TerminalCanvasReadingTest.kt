@@ -8,7 +8,7 @@ import org.junit.Test
 /**
  * What [TerminalCanvas] reads from its caller is one value: the external row at its top edge and the
  * selection drawn reversed. A caller that passes neither gets the live screen with nothing selected
- * (ADR-0239).
+ * (ADR-0245).
  *
  * ```
  * TerminalCanvas(emulator, TerminalCanvasReading(topRow = -20))

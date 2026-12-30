@@ -20,7 +20,7 @@ import com.jupydroid.extension.api.KeyRowPublished
  * It takes the [viewModel] rather than twenty callbacks, exactly as [EditorTopBars] does and for
  * the reason stated there: this is the screen's own wiring lifted out whole, and a callback per
  * control would be a second copy of [EditorScreen]'s parameter list to keep in step. What the bar
- * is *told* travels as one [EditorBottomReading] and the two acts stay parameters (ADR-0239).
+ * is *told* travels as one [EditorBottomReading] and the two acts stay parameters (ADR-0245).
  */
 @Composable
 internal fun EditorBottomBars(

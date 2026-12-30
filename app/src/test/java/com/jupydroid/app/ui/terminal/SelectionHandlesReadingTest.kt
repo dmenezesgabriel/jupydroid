@@ -10,7 +10,7 @@ import org.junit.Test
 /**
  * What [TerminalSelectionHandles] draws its two handles from is one value: the selection, the cell
  * and grid it is laid over, the row scrolled to, and where column 0 sits. The two acts it reports
- * through stay parameters, because no reading can hold a gesture's callbacks (ADR-0239).
+ * through stay parameters, because no reading can hold a gesture's callbacks (ADR-0245).
  *
  * ```
  * TerminalSelectionHandles(SelectionHandlesReading(span, cell, grid, topRow, origin), onMoveEnd, onHeld)

@@ -10,7 +10,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import kotlinx.serialization.json.putJsonObject
 import java.io.File
 
 /**
@@ -39,6 +38,14 @@ object SpaceKernelSpec {
    * `tools/rootfs/jupydroid_kernel.py` for the full reasoning.
    */
   private const val KERNEL_MODULE = "jupydroid_kernel"
+
+  /**
+   * The `jupyter_client.kernel_provisioners` entry point the Space carries
+   * (`JupydroidKernelProvisioner`): the default kernel is forked from a pre-imported zygote so a
+   * second kernel or a restart does not pay the kernel import again. Registered environments keep
+   * the stock local provisioner - their `-c` launch cannot be forked.
+   */
+  private const val KERNEL_PROVISIONER = "jupydroid-zygote"
 
   /**
    * Makes the kernel say which shell messages it dispatched, which is the one thing that
@@ -101,8 +108,7 @@ object SpaceKernelSpec {
    * (tools/rootfs/gnu/shm_sem_shim.c).
    */
   internal fun gnuKernelEnv(spaceDir: File): Map<String, String> {
-    val shim = File(spaceDir, GNU_SHM_SEM_SHIM)
-    val preload = "/$GNU_SHM_SEM_SHIM".takeIf { shim.isFile }
+    val preload = "/$GNU_SHM_SEM_SHIM".takeIf { gnuPayloadFile(spaceDir, GNU_SHM_SEM_SHIM) != null }
     return DEFAULT_KERNEL_ENV + ("LD_PRELOAD" to preload.orEmpty())
   }
 
@@ -114,7 +120,12 @@ object SpaceKernelSpec {
     val kernelJson = File(baseDir, KERNEL_PATH)
     kernelJson.parentFile?.mkdirs()
     kernelJson.writeTextAtomically(
-      kernelSpecJson(listOf(GNU_INTERPRETER, "-m", KERNEL_MODULE), DEFAULT_KERNEL_DISPLAY_NAME, gnuKernelEnv(baseDir)),
+      kernelSpecJson(
+        listOf(GNU_INTERPRETER, "-m", KERNEL_MODULE),
+        DEFAULT_KERNEL_DISPLAY_NAME,
+        gnuKernelEnv(baseDir),
+        KERNEL_PROVISIONER,
+      ),
     )
   }
 
@@ -147,6 +158,7 @@ object SpaceKernelSpec {
         listOf(interpreter, "-c", RUN_KERNEL_MODULE_BY_PATH),
         displayName,
         environmentFor(isGnu, spaceDir),
+        provisionerName = null,
       ),
     )
   }
@@ -157,12 +169,26 @@ object SpaceKernelSpec {
     return gnuKernelEnv(spaceDir)
   }
 
-  private fun kernelSpecJson(launch: List<String>, displayName: String, env: Map<String, String>): String =
-    buildJsonObject {
-      put("argv", JsonArray((launch + listOf("-f", "{connection_file}", KERNEL_LOG_LEVEL)).map { JsonPrimitive(it) }))
-      put("display_name", displayName)
-      put("language", "python")
-      put("env", JsonObject(env.mapValues { JsonPrimitive(it.value) }))
-      putJsonObject("metadata") { put("debugger", true) }
-    }.toString()
+  private fun kernelSpecJson(
+    launch: List<String>,
+    displayName: String,
+    env: Map<String, String>,
+    provisionerName: String?,
+  ): String = buildJsonObject {
+    put("argv", JsonArray((launch + listOf("-f", "{connection_file}", KERNEL_LOG_LEVEL)).map { JsonPrimitive(it) }))
+    put("display_name", displayName)
+    put("language", "python")
+    put("env", JsonObject(env.mapValues { JsonPrimitive(it.value) }))
+    put("metadata", metadataJson(provisionerName))
+  }.toString()
+
+  private fun metadataJson(provisionerName: String?): JsonObject {
+    val metadata = buildJsonObject { put("debugger", true) }
+    if (provisionerName == null) return metadata
+    val provisioner = buildJsonObject { put("provisioner_name", provisionerName) }
+    return buildJsonObject {
+      put("debugger", true)
+      put("kernel_provisioner", provisioner)
+    }
+  }
 }

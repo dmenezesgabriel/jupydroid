@@ -10,7 +10,7 @@ import org.junit.Test
  *
  * [FindTopBar] was told fourteen things - the three it draws with and the eleven acts on a
  * notebook's search - and now takes one value built from the acts its caller already holds
- * (ADR-0240's rule; [SearchOptionAsks] is projected from it for the menu that reads five of them).
+ * (ADR-0246's rule; [SearchOptionAsks] is projected from it for the menu that reads five of them).
  * Compose decides whether to skip the bar by comparing that value, so it has to compare equal
  * across a recomposition or the bar is reached every time the notebook's state is.
  *

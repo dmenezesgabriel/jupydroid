@@ -1,0 +1,31 @@
+appId: com.jupydroid.app
+---
+# Removes the driver's own scratch Space, so the tablet is left as it was found.
+#
+# TABLET ONLY (SM-X216B): the same device the scratch Space was created on.
+- launchApp
+- extendedWaitUntil:
+    visible: "Open Base \\(base\\)"
+    timeout: 180000
+- runFlow:
+    when:
+      visible: "Stop TUI Narrow \\(space-[0-9]+\\)"
+    commands:
+      - tapOn: "Stop TUI Narrow \\(space-[0-9]+\\)"
+- extendedWaitUntil:
+    visible: "Run TUI Narrow \\(space-[0-9]+\\)"
+    timeout: 60000
+- runFlow:
+    when:
+      visible: "Delete TUI Narrow \\(space-[0-9]+\\)"
+    commands:
+      - tapOn: "Delete TUI Narrow \\(space-[0-9]+\\)"
+      - extendedWaitUntil:
+          visible: "Are you sure.*"
+          timeout: 5000
+      - tapOn:
+          text: "Delete"
+          below: "Are you sure.*"
+      - extendedWaitUntil:
+          notVisible: "Run TUI Narrow \\(space-[0-9]+\\)|Stop TUI Narrow \\(space-[0-9]+\\)|Open TUI Narrow \\(space-[0-9]+\\)|Delete TUI Narrow \\(space-[0-9]+\\)"
+          timeout: 10000

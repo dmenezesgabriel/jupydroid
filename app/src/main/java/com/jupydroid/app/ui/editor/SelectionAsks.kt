@@ -7,7 +7,7 @@ import androidx.compose.runtime.Immutable
  *
  * [SelectionTopBar] took eight parameters - the count, the head cell and whether a paste is
  * possible, then these five - and the three readings already fit beside one value, so only the acts
- * are grouped (ADR-0240; four readings and one value is five, which is the threshold). Values
+ * are grouped (ADR-0246; four readings and one value is five, which is the threshold). Values
  * only, and built by the caller from acts it already holds: `EditorTopBars` builds it once in a
  * `remember` keyed on the `viewModel`. `SelectionAsksTest` pins the equality that skip depends on.
  *

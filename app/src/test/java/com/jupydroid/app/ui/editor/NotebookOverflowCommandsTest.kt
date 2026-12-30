@@ -10,7 +10,7 @@ import org.junit.Test
  *
  * [NotebookActionsMenu] was told twelve things - the four it draws with and the eight acts on a
  * notebook's View and File commands - and now takes one value built from the acts its caller
- * already holds (ADR-0240's rule; [NotebookKernelCommands] is built the same way for the bottom
+ * already holds (ADR-0246's rule; [NotebookKernelCommands] is built the same way for the bottom
  * bar). Compose decides whether to skip the menu by comparing that value, so the value has to
  * compare equal across a recomposition or the menu is reached every time its bar is.
  *

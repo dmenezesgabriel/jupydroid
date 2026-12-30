@@ -10,7 +10,7 @@ import org.junit.Test
  *
  * [EditorBottomBars] took seven parameters - the notebook's state, the editor settings it draws
  * with, the focused cell's input, whether a side panel is already up, and the two acts on it - and
- * the four values are now one reading (ADR-0239). Compose decides whether to skip the bar by
+ * the four values are now one reading (ADR-0245). Compose decides whether to skip the bar by
  * comparing it, so two readings built from one screen have to compare equal or the bar is reached
  * at every recomposition of the screen above it.
  *

@@ -88,7 +88,7 @@ fun EditorTopBar(
   val crumbs = reading.crumbs
   // **The overflow's whole reading, built here from the acts this bar was handed** rather than
   // inside the menu: an act the menu built itself would be a new lambda at every recomposition, and
-  // the one value would then compare unequal and pull the menu in with its parent (ADR-0240).
+  // the one value would then compare unequal and pull the menu in with its parent (ADR-0246).
   val overflow = NotebookOverflowCommands(
     exportState = reading.exportState,
     tableOfContentsHeadings = reading.tableOfContentsHeadings,

@@ -12,7 +12,7 @@ import org.junit.Test
  *
  * [RunningSidePanel] took five acts beside its dependency set. They travel as
  * [RunningSidePanelAsks], separate from [RunningSidePanelSetup] because a new port does not arrive
- * with a new act and because the shell owns every act it passes (ADR-0239, ADR-0240).
+ * with a new act and because the shell owns every act it passes (ADR-0245, ADR-0246).
  *
  * ```
  * RunningSidePanel(asks = RunningSidePanelAsks(onActivateTab = { … }, …), setup = …)
@@ -39,7 +39,7 @@ class RunningSidePanelAsksTest {
   }
 
   /**
-   * The failure mode ADR-0239 predicted, pinned: an act built on the spot is a fresh instance at
+   * The failure mode ADR-0245 predicted, pinned: an act built on the spot is a fresh instance at
    * every call, so a holder around one never compares equal.
    */
   @Test

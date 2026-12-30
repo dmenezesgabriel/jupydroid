@@ -42,14 +42,9 @@ jobs:
           persist-credentials: false
 
       # The binary is pinned twice, by version and by the sha256 astral publishes beside it.
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: dmenezesgabriel/reusable-actions/actions/setup-uv@bf6118f25ae70ed93ab9719a26fbd9018d9b6767 # v0.2.0
         with:
-          version: "0.11.8"
-          checksum: "56dd1b66701ecb62fe896abb919444e4b83c5e8645cca953e6ddd496ff8a0feb"
-          enable-cache: true
-
-      - name: Install the locked tooling
-        run: uv sync --locked
+          enable-cache: "true"
 
       # The Gradle gate hook runs in gradle-gate's job. A hook renamed in .pre-commit-config.yaml is no
       # longer skipped by this list and starts running here, where there is no Gradle setup.
@@ -70,14 +65,9 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: dmenezesgabriel/reusable-actions/actions/setup-uv@bf6118f25ae70ed93ab9719a26fbd9018d9b6767 # v0.2.0
         with:
-          version: "0.11.8"
-          checksum: "56dd1b66701ecb62fe896abb919444e4b83c5e8645cca953e6ddd496ff8a0feb"
-          enable-cache: true
-
-      - name: Install the locked tooling
-        run: uv sync --locked
+          enable-cache: "true"
 
       # Gradle's own JVM. The Kotlin toolchain is 17 and is resolved by Gradle, not by this step.
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0

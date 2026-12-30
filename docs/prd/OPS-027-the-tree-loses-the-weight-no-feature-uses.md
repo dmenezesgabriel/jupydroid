@@ -197,7 +197,7 @@ is written; a file split is a move, proven by the suite that already covers it.
 - [x] T8 — the cell composables' entries leave the baseline, in **four** batches: thirteen declarations over
   twelve files and sixty-seven test call sites in thirty instrumented classes is three times what T2–T5 moved,
   and each family needs its own answer from
-  [ADR-0239](../adr/0239-a-composables-parameter-holder-holds-values-and-its-acts-stay-parameters.md).
+  [ADR-0245](../adr/0245-a-composables-parameter-holder-holds-values-and-its-acts-stay-parameters.md).
   `CellHeader` and `CellOutputs` are already gone (the pilot), so T8 starts at **86** entries and ends at
   **73**: 86 → 84 → 81 → 75 → 73. Every batch deletes baseline lines and adds none, and every commit is
   `refactor(ui)`. The order follows the callers: T9 drains `EditorCell`, `EditorTopBar` and
@@ -212,7 +212,7 @@ is written; a file split is a move, proven by the suite that already covers it.
     gutter draws, read by all three. 84 → 81.
   - [x] T8c — the field family and its popups: `MarkdownCell`, `MarkdownCellBody`, `MarkdownCellField`,
     `RawCellField`, `CodeCellField`, `CellPopups`. The six settings scalars collapse to the `EditorSettings`
-    the caller already holds, and what remains is the split ADR-0239 names; it depends on T8b's holder.
+    the caller already holds, and what remains is the split ADR-0245 names; it depends on T8b's holder.
     81 → 75, in two batches: `CodeCellField` alone carries twenty-nine parameters, ten of them acts, and
     about twenty test call sites — three times what T8a and T8b each moved.
     - [x] T8c-i — the markdown field family: `MarkdownCell`, `MarkdownCellBody` and `MarkdownCellField`.
@@ -224,7 +224,7 @@ is written; a file split is a move, proven by the suite that already covers it.
       shortening it. 81 → 78.
     - [x] T8c-ii — the raw and code fields and the popups: `RawCellField`, `CodeCellField`, `CellPopups`.
       The settings arrive as the `EditorSettings` the caller holds, the code field's marks and caret asks
-      become one reading, and the ten acts a values-only holder cannot fold are settled against ADR-0239's
+      become one reading, and the ten acts a values-only holder cannot fold are settled against ADR-0245's
       own refusal by a measurement. 78 → 75, in three batches: `CodeCellField` alone carries twenty-nine
       parameters, nine of them acts, and twenty-one test call sites, and neither the acts question nor the
       settings a non-notebook caller means is answered by the same change as the popups'.
@@ -241,7 +241,7 @@ is written; a file split is a move, proven by the suite that already covers it.
         list. That guard keeps its behaviour and its own task waits for a way to observe it.
       - [x] T8c-ii-b — the raw field and the acts: `RawCellField` and the `CellFieldAsks` a values-only
         holder cannot be. Its nine parameters collapse to a reading plus the two acts on it, and the
-        markdown field takes the same pair so the family has one shape; ADR-0239's refusal of a holder of
+        markdown field takes the same pair so the family has one shape; ADR-0245's refusal of a holder of
         acts is settled by a test that counts whether the field is skipped when its parent recomposes.
         77 → 76, one ADR. **The count is not writable from outside the field**: an argument that can
         count differs between the two compositions, which is what stops the skip, and
@@ -249,7 +249,7 @@ is written; a file split is a move, proven by the suite that already covers it.
         one is never re-materialized. What decides the skip is the holder's equality, which
         `CellFieldAsksTest` pins (two of its three assertions fail against a `class`), and the compose
         compiler prints both fields `restartable skippable` with `stable asks: CellFieldAsks` -
-        [ADR-0240](../adr/0240-a-fields-acts-travel-as-one-holder-the-caller-already-owns.md) records
+        [ADR-0246](../adr/0246-a-fields-acts-travel-as-one-holder-the-caller-already-owns.md) records
         both, and leaves the frame measurement to T8c-ii-c. 77 → 76.
       - [x] T8c-ii-c — the code field: `CodeCellField`. Twenty-nine parameters - twenty values and nine
         acts - over four call sites in `main` and nineteen in `androidTest` plus one in a KDoc: the values
@@ -259,7 +259,7 @@ is written; a file split is a move, proven by the suite that already covers it.
         and the field sits at `(state, asks, modifier, fieldModifier, reading)`. 76 → 75, no entry added and
         none re-keyed, and the compose compiler prints it `restartable skippable` with `stable asks` and
         `stable reading`. The acts' frame cost is
-        [ADR-0240](../adr/0240-a-fields-acts-travel-as-one-holder-the-caller-already-owns.md)'s amendment:
+        [ADR-0246](../adr/0246-a-fields-acts-travel-as-one-holder-the-caller-already-owns.md)'s amendment:
         seven cycles a side on `SM-X216B` put every delta inside the spread, so nine acts cost no frame.
         `EditorCell` is the first caller in `main` whose asks are bound per cell, so it remembers the holder;
         `FileEditorScreen` remembers its layout act for the same reason; the spaces dialog's empty
@@ -292,7 +292,7 @@ is written; a file split is a move, proven by the suite that already covers it.
     and whose two acts stay parameters. 66 → 65.
   - [x] T9d — the cell: `EditorCell` (42), one reading of one cell (carrying the `CellHeaderState`
     and `CellOutputsState` it builds today) plus one `EditorCellAsks`, and the acts it already
-    binds per cell stay bound where they are. **This is the measurement ADR-0239 asks for**: a
+    binds per cell stay bound where they are. **This is the measurement ADR-0245 asks for**: a
     holder whose parent recomposes per keystroke, before and after, seven cycles a side on
     `SM-X216B`. 65 → 64. The reading nests the two states whole beside the seventeen values of its
     own, and the asks take the cell id as an argument, so one value serves the whole list and each
@@ -300,11 +300,11 @@ is written; a file split is a move, proven by the suite that already covers it.
     it builds on the spot - the gutter's long-press, which writes its own dialog state - so the
     value compares equal across its recompositions. The seven-cycle pair's medians leave every
     delta inside the side's own spread, so the holders cost no frame and buy none
-    ([ADR-0240](../adr/0240-a-fields-acts-travel-as-one-holder-the-caller-already-owns.md)).
+    ([ADR-0246](../adr/0246-a-fields-acts-travel-as-one-holder-the-caller-already-owns.md)).
   - [x] T9e — the list: `EditorContent` (26), a reading of what the list draws plus the
     `EditorCellAsks` it hands each cell. 64 → 63. The seven values are `EditorContentReading` and
     eighteen acts are `EditorContentAsks`, the cell asks **inside** it rather than beside it: the
-    five are one surface's asks, and a fourth argument for one question is the trade ADR-0239
+    five are one surface's asks, and a fourth argument for one question is the trade ADR-0245
     refuses. One cell act no screen can wire - the gutter's long-press opens the dialog the list
     holds the state of - so it defaults to one value and the list replaces it inside a `remember`
     keyed on the holder it came from. The wiring is `editorContentAsks`, beside the holder, because
@@ -345,7 +345,7 @@ is written; a file split is a move, proven by the suite that already covers it.
     54 → 51. The rail takes a `SidePanelRailReading` and `SidePanelRailAsks`, the bar a
     `SidePanelBarReading` and `SidePanelBarAsks`, and the modal rail a `MoreRailReading` and
     `MoreRailAsks` with the bar's launcher act left out - the rail never opens the launcher, and a
-    child handed five of four is the trade ADR-0239 refuses. The `WideNavigationRailState` stays a
+    child handed five of four is the trade ADR-0245 refuses. The `WideNavigationRailState` stays a
     parameter because it is a state object the caller mutates in place, which a holder of values
     must not promise. The bar builds the rail's pair from its own two holders, so the values
     compare equal across the bar's recompositions.

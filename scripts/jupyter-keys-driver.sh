@@ -159,7 +159,7 @@ install_uk() {
   [ -f "$UK_APK" ] || curl -sSL -o "$UK_APK" "$UK_APK_URL"
   echo "$UK_APK_SHA256  $UK_APK" | sha256sum -c - ||
     { echo "sha256 mismatch on $UK_APK - not installing" >&2; exit 1; }
-  "${adb[@]}" install "$UK_APK" >/dev/null
+  "${adb[@]}" install --no-incremental "$UK_APK" >/dev/null
   echo "$UK_PKG installed from $UK_APK_URL"
 }
 

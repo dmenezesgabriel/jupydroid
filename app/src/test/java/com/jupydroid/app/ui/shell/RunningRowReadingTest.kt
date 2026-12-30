@@ -11,7 +11,7 @@ import org.junit.Test
  *
  * [RunningRow] was told seven things - five readings and two acts - and the readings now travel as
  * [RunningRowReading] while the acts stay parameters, so two reads of the same row compare equal
- * and Compose still skips the row (ADR-0239).
+ * and Compose still skips the row (ADR-0245).
  *
  * ```
  * RunningRow(reading = RunningRowReading(label = "notes.ipynb", …), onOpen = …, onShutdown = …)

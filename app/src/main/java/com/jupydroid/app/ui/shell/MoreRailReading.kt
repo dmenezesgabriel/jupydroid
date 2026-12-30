@@ -8,7 +8,7 @@ import com.jupydroid.extension.api.SidePanelContribution
  * What the modal More rail draws: the two readings [MoreRail] is told, as one value.
  *
  * [MoreRail] took seven parameters - three readings, four acts and the rail's state - and these two
- * travel as one value so two reads of the same rail compare equal and Compose skips it (ADR-0239).
+ * travel as one value so two reads of the same rail compare equal and Compose skips it (ADR-0245).
  * The [androidx.compose.material3.WideNavigationRailState] stays a parameter because it is a state
  * object the caller mutates in place, which a holder of values must not promise.
  *

@@ -11,8 +11,8 @@ import org.junit.Test
  * What one tab strip asks of the shell is one value.
  *
  * [MainAreaTabStrip] took sixteen parameters - seven readings and nine acts - and the acts travel
- * as [MainAreaTabStripAsks] while the readings travel as [MainAreaTabStripReading] (ADR-0239,
- * ADR-0240).
+ * as [MainAreaTabStripAsks] while the readings travel as [MainAreaTabStripReading] (ADR-0245,
+ * ADR-0246).
  *
  * ```
  * MainAreaTabStrip(reading = …, asks = MainAreaTabStripAsks(onCloseTab = { … }, …))
@@ -43,7 +43,7 @@ class MainAreaTabStripAsksTest {
   }
 
   /**
-   * The failure mode ADR-0239 predicted, pinned: an act built on the spot is a fresh instance at
+   * The failure mode ADR-0245 predicted, pinned: an act built on the spot is a fresh instance at
    * every call, so a holder around one never compares equal.
    */
   @Test

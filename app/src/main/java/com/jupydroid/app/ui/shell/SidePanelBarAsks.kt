@@ -8,7 +8,7 @@ import com.jupydroid.app.ShownPanel
  *
  * [SidePanelBar] took five acts beside its readings. They travel as this value, separate from
  * [SidePanelBarReading] because a panel is a value while a pick is a call on the shell
- * (ADR-0239, ADR-0240).
+ * (ADR-0245, ADR-0246).
  *
  * ```
  * SidePanelBar(reading = …, asks = SidePanelBarAsks(onChoose = { … }, …))

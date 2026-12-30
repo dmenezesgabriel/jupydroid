@@ -92,7 +92,7 @@ fun FindTopBar(
   }
   // The overflow reads five of this bar's eleven acts, so it is handed its own value - projected
   // here, where the eleven are already the bar's own parameters, rather than inside the menu, where
-  // a lambda it built itself would compare unequal and pull it into every recomposition (ADR-0240).
+  // a lambda it built itself would compare unequal and pull it into every recomposition (ADR-0246).
   val optionAsks = SearchOptionAsks(
     onQueryChanged = asks.onQueryChanged,
     onToggleReplaceShown = asks.onToggleReplaceShown,

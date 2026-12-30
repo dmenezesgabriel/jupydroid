@@ -13,7 +13,7 @@ import org.junit.Test
  * What the two-pane activity rail draws is one value when the same rail is read twice.
  *
  * [SidePanelRail] took seven parameters - three readings and four acts - and the readings travel
- * as [SidePanelRailReading] while the acts travel as [SidePanelRailAsks] (ADR-0239, ADR-0240).
+ * as [SidePanelRailReading] while the acts travel as [SidePanelRailAsks] (ADR-0245, ADR-0246).
  *
  * ```
  * SidePanelRail(reading = SidePanelRailReading(selected = panel, contributions = …), asks = …)

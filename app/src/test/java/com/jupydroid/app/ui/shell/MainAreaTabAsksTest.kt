@@ -8,8 +8,8 @@ import org.junit.Test
  * What one main-area tab asks of the shell is one value.
  *
  * [MainAreaTab] took twenty parameters - nine readings, ten acts and its modifier - and the acts
- * travel as [MainAreaTabAsks] while the readings travel as [MainAreaTabReading] (ADR-0239,
- * ADR-0240). The move-to-side-panel act is nullable: only a contributed tab gives one.
+ * travel as [MainAreaTabAsks] while the readings travel as [MainAreaTabReading] (ADR-0245,
+ * ADR-0246). The move-to-side-panel act is nullable: only a contributed tab gives one.
  *
  * ```
  * MainAreaTab(reading = …, asks = MainAreaTabAsks(onActivate = { … }, …))
@@ -51,7 +51,7 @@ class MainAreaTabAsksTest {
   }
 
   /**
-   * The failure mode ADR-0239 predicted, pinned: an act built on the spot is a fresh instance at
+   * The failure mode ADR-0245 predicted, pinned: an act built on the spot is a fresh instance at
    * every call, so a holder around one never compares equal.
    */
   @Test

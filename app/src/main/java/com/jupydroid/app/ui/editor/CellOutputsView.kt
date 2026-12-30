@@ -37,7 +37,6 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.jupydroid.app.richtext.plainTextLinks
 import com.jupydroid.app.theme.LocalAnsiPalette
 import com.jupydroid.app.theme.Spacing
 
@@ -196,17 +195,20 @@ private fun OutputText(
   // An `AnnotatedString` rather than a second transformation: an output is drawn, never typed
   // into, so there is no `TextFieldBuffer` here and nothing to keep in step with a caret.
   // Found once per text rather than per frame: a streaming output recomposes on every chunk.
-  // Paths only in a traceback or on stderr, where the kernel names its frames' files: JupyterLab
-  // links them in errors alone, and Python's own `File "...", line N` and a warning's `path:N:`
-  // reach stderr, never an error output. What a cell prints on purpose keeps its paths as text.
-  val links = remember(output.text, output.isError) { output.text.plainTextLinks(withPaths = output.isError) }
-  val text = output.coloured(LocalAnsiPalette.current)
-    .withPlainTextLinks(links, richInlineStyles().link)
-    .withSearchMatches(search, searchMatchStyles())
   // Per output and saveable, as JupyterLab's "Show more outputs" is per output area and lasts the
   // widget's life: a re-run empties the outputs first, which drops this, so the next run is cut again.
   var showAll by rememberSaveable { mutableStateOf(false) }
   val window = lineCut(output.text).takeIf { !showAll }
+  // Paths only in a traceback or on stderr, where the kernel names its frames' files: JupyterLab
+  // links them in errors alone, and Python's own `File "...", line N` and a warning's `path:N:`
+  // reach stderr, never an error output. What a cell prints on purpose keeps its paths as text.
+  // Scanned only over the drawn window, not the whole growing output.
+  val links = remember(output.text, output.isError, window) {
+    linksInWindow(output.text, withPaths = output.isError, window = window)
+  }
+  val text = output.coloured(LocalAnsiPalette.current)
+    .withPlainTextLinks(links, richInlineStyles().link)
+    .withSearchMatches(search, searchMatchStyles())
   // The line cut gives way to a stepped-onto hit as the count cut does - see `RenderedOutputs`.
   // Only `current`: typing a query counts its hits and draws none, as `startQuery` scrolls to none.
   val current = search.current?.takeIf { search.currentStepped }

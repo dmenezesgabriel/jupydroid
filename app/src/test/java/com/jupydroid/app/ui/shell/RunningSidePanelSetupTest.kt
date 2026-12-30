@@ -21,7 +21,7 @@ import org.junit.Test
  *
  * [RunningSidePanel] was told twelve things - five readings, five acts, its modifier and its view
  * model - and its readings travel as [RunningSidePanelSetup] while its acts travel as
- * [RunningSidePanelAsks] (ADR-0239, ADR-0241). The setup also hides which two of its members build
+ * [RunningSidePanelAsks] (ADR-0245, ADR-0241). The setup also hides which two of its members build
  * [RunningPanelViewModel], so the call site names each port once.
  *
  * ```

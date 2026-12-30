@@ -7,7 +7,7 @@ import com.jupydroid.app.domain.model.Cell
  * What a cell's actions are read from: the cell the rows act on, what they may offer, and what one
  * row would act on.
  *
- * One value rather than five parameters, on [CellHeaderState]'s rule (ADR-0239). The menu, the sheet
+ * One value rather than five parameters, on [CellHeaderState]'s rule (ADR-0245). The menu, the sheet
  * and the accessibility context menu are built from one list ([cellActionItems], and
  * [contextActionItems] over it), and each used to be told the same five values separately - so the
  * set travelled through three signatures plus the builder's own. **Values only**: every surface

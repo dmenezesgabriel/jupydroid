@@ -19,7 +19,7 @@ import org.junit.Test
  * opens, the eight ports its `FileEditorViewModel` is made of, and the search result it was opened
  * to land on. They travel as [FileEditorScreenSetup], and the screen's acts as
  * [FileEditorScreenAsks], because the two change for different reasons - a new port does not arrive
- * with a new act (ADR-0239, ADR-0241).
+ * with a new act (ADR-0245, ADR-0241).
  *
  * ```
  * FileEditorScreen(setup = FileEditorScreenSetup(path = "notes.py", …), asks = FileEditorScreenAsks(…))

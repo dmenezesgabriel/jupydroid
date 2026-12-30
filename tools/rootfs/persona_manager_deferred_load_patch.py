@@ -11,7 +11,7 @@ its handlers and its `PersonaManager` trait before the bind as well.
 
 This patch makes the package import cheap and moves the rest into that post-bind hook, on a worker
 thread through `asyncio.to_thread`, so the loop answers `api/status` while the imports run: the shape
-`mcp_lazy_import_patch.py` already gave the MCP extension (ADR-0223).
+`mcp_on_demand_patch.py` already gave the MCP extension (ADR-0242).
 
 - `__init__.py` keeps `__version__` and the extension-points function; its public names are resolved
   on first use through PEP 562 `__getattr__`, which is what a persona's `from jupyter_ai_persona_manager

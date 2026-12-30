@@ -13,7 +13,7 @@ import org.junit.Test
  * What the modal More rail draws is one value when the same rail is read twice.
  *
  * [MoreRail] took seven parameters - three readings and four acts - and the readings travel as
- * [MoreRailReading] while the acts travel as [MoreRailAsks] (ADR-0239, ADR-0240). The rail's
+ * [MoreRailReading] while the acts travel as [MoreRailAsks] (ADR-0245, ADR-0246). The rail's
  * `WideNavigationRailState` stays a parameter because it is a state object mutated in place.
  *
  * ```

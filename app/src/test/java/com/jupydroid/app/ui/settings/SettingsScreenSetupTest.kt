@@ -17,7 +17,7 @@ import org.junit.Test
  *
  * [SettingsScreen] took seven parameters - four collaborators, one act, the diagnostics view model
  * and its frame's modifier - and the collaborators travel as [SettingsScreenSetup] while the act,
- * the view model and the modifier stay parameters (ADR-0239, ADR-0241).
+ * the view model and the modifier stay parameters (ADR-0245, ADR-0241).
  *
  * ```
  * SettingsScreen(setup = SettingsScreenSetup(editorSettingsRepository = …, …), …)

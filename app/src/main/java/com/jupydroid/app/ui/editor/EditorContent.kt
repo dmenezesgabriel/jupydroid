@@ -30,7 +30,7 @@ import com.jupydroid.app.domain.model.Cell
  *
  * It is told two things: what it draws, as one [EditorContentReading], and what it is asked, as one
  * [EditorContentAsks] - which carries the acts on each cell, so the value the list hands every cell
- * is the one the screen built rather than a second copy of the wiring (ADR-0239, ADR-0240).
+ * is the one the screen built rather than a second copy of the wiring (ADR-0245, ADR-0246).
  *
  * ```
  * EditorContent(reading = reading, asks = editorContentAsks(viewModel, onNotebookChord, onAddCell))
@@ -145,7 +145,7 @@ internal fun EditorContent(reading: EditorContentReading, asks: EditorContentAsk
   // long-press is the one member this list replaces, because it writes the dialog state above.
   // The replacement is remembered against the value it came from: a bound reference compares
   // structurally, so the screen's holder reaches this list equal at every recomposition and the
-  // copy is rebuilt only when the wiring itself changes, which is what ADR-0240 asks of an act a
+  // copy is rebuilt only when the wiring itself changes, which is what ADR-0246 asks of an act a
   // caller has to make while composing.
   val openCondition = remember { { cellId: String, line: Int -> conditionPrompt = cellId to line } }
   val cells = asks.cells

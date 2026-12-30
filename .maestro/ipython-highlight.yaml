@@ -1,0 +1,49 @@
+appId: com.jupydroid.app
+---
+# Seeded by scripts/ipython-highlight-driver.sh; clearState would delete the fixture.
+#
+# Runs no cell, so nothing waits on a kernel and the emulator is as valid as the tablet. The
+# short cell is dense in strings, comments, f-strings, triple quotes, unicode and magics, and
+# the large cell is the 300-line shape whose per-keystroke scan was quadratic: the screenshots
+# show the roles the highlighter paints, before and after a keystroke changes the text.
+- launchApp
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow: open-base-space.yaml
+- scrollUntilVisible:
+    element:
+      text: "IPython Highlight.ipynb"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "IPython Highlight.ipynb"
+- extendedWaitUntil:
+    visible: "(?s).*# comment with \"quotes\".*"
+    timeout: 30000
+- takeScreenshot: 01-tricky-cell-colours
+# The field is one node, so tapping its centre puts the caret inside the cell; typing there makes
+# the highlighter run over a changed source and must keep the surrounding roles.
+- tapOn: "(?s).*# comment with \"quotes\".*"
+- inputText: " + 3"
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible: "(?s).*\\+ 3.*"
+- takeScreenshot: 02-tricky-cell-after-typing
+# Swipe down the frame's left edge: a drag inside a focused field is a selection, not a scroll.
+- hideKeyboard
+- repeat:
+    times: 6
+    commands:
+      - swipe:
+          start: 4%, 80%
+          end: 4%, 25%
+          duration: 300
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 03-large-cell-colours
+- tapOn:
+    point: "25%, 50%"
+- inputText: "q"
+- waitForAnimationToEnd:
+    timeout: 3000
+- hideKeyboard
+- takeScreenshot: 04-large-cell-after-typing

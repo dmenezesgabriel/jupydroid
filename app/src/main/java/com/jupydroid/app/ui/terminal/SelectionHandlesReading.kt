@@ -8,7 +8,7 @@ import androidx.compose.ui.unit.IntSize
 /**
  * What [TerminalSelectionHandles] draws its two handles from: the selection, the cell and grid it lies
  * over, the row scrolled to, and where column 0 of that view sits in the parent. Its acts stay
- * parameters of the composable, because a reading holds values only (ADR-0239).
+ * parameters of the composable, because a reading holds values only (ADR-0245).
  *
  * ```
  * SelectionHandlesReading(span, cellPx, IntSize(screen.columns, screen.rows), state.topRow, origin)

@@ -8,7 +8,7 @@ import com.jupydroid.app.domain.model.IndentUnit
  * prompt takes its brackets, indent and symbol row from.
  *
  * The defaults are the row's own before it took readings, so an unset row draws as it always did
- * (ADR-0239). Flat scalars rather than an `EditorSettings`, so the row reads no settings object.
+ * (ADR-0245). Flat scalars rather than an `EditorSettings`, so the row reads no settings object.
  *
  * ```
  * ConsoleInputReading(running = false, autoClosingBrackets = true)

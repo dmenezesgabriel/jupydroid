@@ -9,7 +9,7 @@ import com.jupydroid.app.ShownPanel
  *
  * [TabbedDocumentPane] took four acts beside its readings and its content slot. They travel as
  * this value, separate from [TabbedDocumentPaneSetup] because a pane is a value while a close, a
- * leave or an open is a call on the shell (ADR-0239, ADR-0241).
+ * leave or an open is a call on the shell (ADR-0245, ADR-0241).
  *
  * ```
  * TabbedDocumentPane(setup = …, asks = TabbedDocumentPaneAsks(onCloseTab = { … }, …), content = { … })

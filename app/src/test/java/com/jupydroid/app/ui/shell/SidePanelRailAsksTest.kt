@@ -9,7 +9,7 @@ import org.junit.Test
  * What the two-pane activity rail asks of the shell is one value.
  *
  * [SidePanelRail] took seven parameters - three readings and four acts - and the acts travel as
- * [SidePanelRailAsks] while the readings travel as [SidePanelRailReading] (ADR-0239, ADR-0240).
+ * [SidePanelRailAsks] while the readings travel as [SidePanelRailReading] (ADR-0245, ADR-0246).
  *
  * ```
  * SidePanelRail(reading = …, asks = SidePanelRailAsks(onChoose = { … }, …))
@@ -35,7 +35,7 @@ class SidePanelRailAsksTest {
   }
 
   /**
-   * The failure mode ADR-0239 predicted, pinned: an act built on the spot is a fresh instance at
+   * The failure mode ADR-0245 predicted, pinned: an act built on the spot is a fresh instance at
    * every call, so a holder around one never compares equal.
    */
   @Test

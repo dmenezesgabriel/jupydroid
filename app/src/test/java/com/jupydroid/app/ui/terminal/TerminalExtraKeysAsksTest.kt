@@ -6,7 +6,7 @@ import org.junit.Test
 
 /**
  * What the extra-keys row asks its caller is one value, and each act it carries reaches the caller's
- * own function (ADR-0240). [TerminalPaneScreen] builds it once per view model, so the row's own
+ * own function (ADR-0246). [TerminalPaneScreen] builds it once per view model, so the row's own
  * recomposition skips while nothing it reads has changed.
  *
  * ```

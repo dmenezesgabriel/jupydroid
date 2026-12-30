@@ -10,7 +10,7 @@ import com.jupydroid.app.domain.port.TerminalSession
  *
  * [RunningSidePanel] took five acts beside its readings. They travel as this value, separate from
  * [RunningSidePanelSetup] because a new port does not arrive with a new act and because the shell
- * owns every act it passes (ADR-0239, ADR-0240).
+ * owns every act it passes (ADR-0245, ADR-0246).
  *
  * ```
  * RunningSidePanel(asks = RunningSidePanelAsks(onActivateTab = { … }, …), setup = …)

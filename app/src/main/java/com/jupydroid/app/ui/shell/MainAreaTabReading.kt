@@ -11,7 +11,7 @@ import com.jupydroid.app.OpenDocument
  *
  * [MainAreaTab] took twenty parameters - these nine, its ten acts and its modifier - and the
  * readings are one value so two reads of the same tab compare equal and Compose skips it
- * (ADR-0239). The acts travel as [MainAreaTabAsks].
+ * (ADR-0245). The acts travel as [MainAreaTabAsks].
  *
  * ```
  * MainAreaTab(reading = MainAreaTabReading(icon = glyph, title = "notes.ipynb", …), asks = …)

@@ -2714,9 +2714,9 @@ Eight flows run back to back against the installed release on `SM-X216B` read th
 `adb logcat -s JupydroidSpace` at **8.395, 8.477, 8.801, 8.806, 8.886, 8.886, 8.940 and 9.029
 seconds**, where ADR-0081 measured the same pair at 2.37-3.56 s before the extension set grew. The
 server's own log names where the time goes: `jupyter_ai_persona_manager` imports in **0.9294 s**, and
-`jupyter_server_mcp`'s `start_extension` - where `tools/rootfs/mcp_lazy_import_patch.py` moved the
-`MCPServer` import - spends **4.792 s** between its own "extension was successfully started" and
-"Starting MCP server", printing FastMCP's banner and an `Update available: 4.2.6` check on the way;
+`jupyter_server_mcp`'s `start_extension` spends **4.792 s** between its own "extension was
+successfully started" and "Starting MCP server", printing FastMCP's banner and an `Update available:
+4.2.6` check on the way;
 the first request after it is answered in **2026.88 ms**. ADR-0193 made a start wait for a serving
 server, and Jupyter Server awaits the extension start hooks before it serves (`_post_start` →
 `extension_manager.start_all_extensions`), so that import is on the boot. The release also runs
@@ -2728,10 +2728,10 @@ the Space's `run/` `jupyter_server.log` that carries the import, the banner and 
 `jupyter_server` binds the socket, writes its runtime file and starts its loop, then awaits every
 extension's `start_extension` on that same loop - so the MCP extension's import of `MCPServer`
 (fastmcp, uvicorn, starlette), its construction, middleware and tools held the first answer for the
-3.473 s of the shipped log. The hook's whole preparation now runs on a worker thread through
-`asyncio.to_thread`, upstream's log line left before the hop so the order stays in the server's own
-record ([ADR-0223](adr/0223-a-server-extensions-load-leaves-the-loop-that-answers.md),
-`8a326a538`). The `Update available: 4.2.6` PyPI request is no longer made on the boot
+3.473 s of the shipped log. The hook's whole preparation now runs on first demand off the loop
+([ADR-0242](adr/0242-the-mcp-server-loads-on-first-demand-not-at-server-start.md), superseding
+[ADR-0223](adr/0223-a-server-extensions-load-leaves-the-loop-that-answers.md); `8a326a538` was the
+first off-loop cut). The `Update available: 4.2.6` PyPI request is no longer made on the boot
 (`a1ba6c55a`), a shipped server logs at `INFO` rather than `DEBUG` (`12f64e4ea`), and the image's
 bytecode caches are validated by the mtime the extract restores instead of recompiled (`08e57c819`,
 [ADR-0226](adr/0226-a-shipped-bytecode-cache-validates-by-mtime.md)). Measured on `SM-X216B` with

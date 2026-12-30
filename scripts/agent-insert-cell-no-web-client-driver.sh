@@ -57,12 +57,13 @@ reset_notebooks
 rotate_to 1
 
 run_flow "$FLOWS-part1-enter.yaml" "$EVIDENCE/enter" || fail "part 1 failed"
+open_forward || fail "base's server wrote no connection file"
+start_mcp || fail "base's server refused the on-demand MCP start"
 wait_for_mcp_port 60 || fail "base's MCP server never listened"
 echo "MCP server on device port $MCP_PORT"
 
 run_flow "$FLOWS-part2-ask.yaml" "$EVIDENCE/ask" || fail "part 2 failed"
 
-open_forward || fail "base's server wrote no connection file"
 pull_server_log "$EVIDENCE/jupyter_server.log"
 grep -qF "MCP server started on port $MCP_PORT" "$EVIDENCE/jupyter_server.log" ||
   fail "the log does not say the MCP server started on $MCP_PORT"

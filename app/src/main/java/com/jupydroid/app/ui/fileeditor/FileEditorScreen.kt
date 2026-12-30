@@ -215,7 +215,7 @@ private fun FileEditorText(
   LandOnReveal(reveal.match, state.text, layout, onLanded, reveal.onHandled)
   // The acts travel as one holder, remembered because `{ layout = it }` is a lambda this screen
   // builds while composing: rebuilt on every recomposition it would compare unequal against the
-  // last one, and the field would be reached each time (ADR-0240).
+  // last one, and the field would be reached each time (ADR-0246).
   val fieldAsks = remember(viewModel) {
     CellFieldAsks(onSourceEdited = viewModel::edit, onLayoutMeasured = { layout = it })
   }

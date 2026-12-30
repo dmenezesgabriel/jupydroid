@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.IntRect
  * instead, and the card's top sat one padding inside the line it described - `PopupAnchorAsserts`
  * reads the same bounds on screen.
  *
- * [reading] is one value rather than nine parameters (ADR-0239); the three things a card can be
+ * [reading] is one value rather than nine parameters (ADR-0245); the three things a card can be
  * told to do stay parameters, because a holder carrying them would compare unequal and defeat the
  * skipping the reading keeps.
  */

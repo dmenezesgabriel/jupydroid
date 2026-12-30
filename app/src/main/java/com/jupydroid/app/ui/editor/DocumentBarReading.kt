@@ -9,7 +9,7 @@ import com.jupydroid.app.domain.model.CellKind
  * [EditorTopBar] was told twenty-two things - these nine, the twelve acts in [DocumentBarActs] and
  * the kernel indicator's slot - and the nine are one thing: one document's own state. Values only,
  * so two readings built from one document compare equal and a bar whose notebook has not changed is
- * skipped ([CellHeaderState]'s rule, ADR-0239). [EditorTopBars] builds it from the state it holds,
+ * skipped ([CellHeaderState]'s rule, ADR-0245). [EditorTopBars] builds it from the state it holds,
  * beside the acts it remembers.
  *
  * ```

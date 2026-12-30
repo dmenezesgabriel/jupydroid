@@ -56,7 +56,7 @@ import com.jupydroid.extension.api.FocusRingIconButton
  * asking to be understood.
  *
  * **Twelve parameters became one value**, [NotebookOverflowCommands], built by the bar from the
- * acts it was handed - which is what keeps the menu skippable (ADR-0240). Every row below reads
+ * acts it was handed - which is what keeps the menu skippable (ADR-0246). Every row below reads
  * that one value, so no row's act is a parameter of this function any more.
  */
 @Composable
@@ -85,7 +85,7 @@ internal fun NotebookActionsMenu(
   // One link per expression, and null where the shell has no side area.
   val showDebugger = commands.onShowDebuggerPanel
   // Built once per row set and remembered, so the overlay compares equal across recompositions
-  // that did not change what it is asked (ADR-0239, ADR-0240).
+  // that did not change what it is asked (ADR-0245, ADR-0246).
   val tocAsks = remember(commands) {
     TableOfContentsAsks(
       onHeadingSelected = commands.onTableOfContentsHeadingSelected,

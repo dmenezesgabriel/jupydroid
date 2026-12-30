@@ -9,8 +9,8 @@ import org.junit.Test
  * What the one-pane activity bar asks of the shell is one value.
  *
  * [SidePanelBar] took eight parameters - two readings, five acts and its modifier - and the acts
- * travel as [SidePanelBarAsks] while the readings travel as [SidePanelBarReading] (ADR-0239,
- * ADR-0240).
+ * travel as [SidePanelBarAsks] while the readings travel as [SidePanelBarReading] (ADR-0245,
+ * ADR-0246).
  *
  * ```
  * SidePanelBar(reading = …, asks = SidePanelBarAsks(onChoose = { … }, …))
@@ -37,7 +37,7 @@ class SidePanelBarAsksTest {
   }
 
   /**
-   * The failure mode ADR-0239 predicted, pinned: an act built on the spot is a fresh instance at
+   * The failure mode ADR-0245 predicted, pinned: an act built on the spot is a fresh instance at
    * every call, so a holder around one never compares equal.
    */
   @Test

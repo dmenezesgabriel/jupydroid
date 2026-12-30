@@ -8,8 +8,8 @@ import com.jupydroid.app.domain.model.SearchQuery
  *
  * [FindTopBar] took fourteen parameters - the `SearchState` it reads, how many cells a marked run
  * holds, the counter's text, and these eleven acts - and the eleven were the majority. Values only,
- * on [CellHeaderState]'s rule (ADR-0239), and built by the caller from acts it already holds
- * (ADR-0240): `EditorTopBars` builds it once in a `remember` keyed on the `viewModel`, which is
+ * on [CellHeaderState]'s rule (ADR-0245), and built by the caller from acts it already holds
+ * (ADR-0246): `EditorTopBars` builds it once in a `remember` keyed on the `viewModel`, which is
  * what keeps the bar skipped when the notebook's state changes for another reason. A value rebuilt
  * around a lambda the caller creates while composing compares unequal every time, and
  * `SearchAsksTest` pins that failure mode.

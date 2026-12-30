@@ -8,7 +8,7 @@ import org.junit.Test
  * What one running section draws is one value when the same section is read twice.
  *
  * [RunningSection] was told eight things - four readings, two acts and two composable slots - and
- * the readings now travel as [RunningSectionReading] while the rest stay parameters (ADR-0239).
+ * the readings now travel as [RunningSectionReading] while the rest stay parameters (ADR-0245).
  *
  * ```
  * RunningSection(reading = RunningSectionReading(title = "Open Tabs", …), onToggle = …, onBulk = …)

@@ -14,7 +14,7 @@ import org.junit.Test
  *
  * [SidePanelBar] took eight parameters - two readings, five acts and its modifier - and the
  * readings travel as [SidePanelBarReading] while the acts travel as [SidePanelBarAsks]
- * (ADR-0239, ADR-0240).
+ * (ADR-0245, ADR-0246).
  *
  * ```
  * SidePanelBar(reading = SidePanelBarReading(selected = panel, contributions = …), asks = …)

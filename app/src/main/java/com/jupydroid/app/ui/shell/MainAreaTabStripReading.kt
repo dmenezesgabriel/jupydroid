@@ -10,7 +10,7 @@ import com.jupydroid.extension.api.DocumentContribution
  *
  * [MainAreaTabStrip] took sixteen parameters - these seven readings and nine acts - and the
  * readings are one value so two reads of the same strip compare equal and Compose skips it
- * (ADR-0239). The acts travel as [MainAreaTabStripAsks].
+ * (ADR-0245). The acts travel as [MainAreaTabStripAsks].
  *
  * ```
  * MainAreaTabStrip(reading = MainAreaTabStripReading(tabs = tabs, twoPane = twoPane, …), asks = …)

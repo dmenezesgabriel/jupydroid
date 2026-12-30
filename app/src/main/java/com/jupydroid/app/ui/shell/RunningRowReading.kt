@@ -7,7 +7,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
  * What one running row draws: the five readings [RunningRow] is told, as one value.
  *
  * [RunningRow] was told seven things - these five and its two acts - and the readings are one
- * value so two reads of the same row compare equal and Compose skips the row (ADR-0239). The acts
+ * value so two reads of the same row compare equal and Compose skips the row (ADR-0245). The acts
  * stay parameters because they are calls on the row rather than readings of it.
  *
  * ```

@@ -11,12 +11,12 @@ import org.junit.Test
 /**
  * What a field is asked to do is one value when a caller asks the same thing twice.
  *
- * The parameter rule ([CellHeaderState]'s doc, ADR-0239) puts a field's acts into one holder, and
+ * The parameter rule ([CellHeaderState]'s doc, ADR-0245) puts a field's acts into one holder, and
  * Compose decides whether to skip the field by comparing that holder. `RawCellField` and
  * `MarkdownCellField` only keep skipping while a caller hands them acts it already owns: a holder
  * built from the caller's own parameters compares equal at every recomposition, one built around a
  * lambda the caller creates on the spot does not, and the field then recomposes whenever its parent
- * does - the cost ADR-0239 refused a holder of acts for, and the one ADR-0240 narrows.
+ * does - the cost ADR-0245 refused a holder of acts for, and the one ADR-0246 narrows.
  *
  * ```
  * val asks = CellFieldAsks(onSourceEdited = onSourceEdited, onCaretTaken = onCaretTaken)

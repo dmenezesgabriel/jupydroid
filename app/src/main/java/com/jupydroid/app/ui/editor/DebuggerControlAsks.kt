@@ -7,7 +7,7 @@ import androidx.compose.runtime.Immutable
  *
  * [DebuggerControlBar] took eight parameters - `stepping`, these six acts and its modifier - and
  * the acts travel as this value while `stepping` stays a parameter because it is the one reading
- * the bar decides on: a step in flight disables every command but Terminate (ADR-0239, ADR-0240).
+ * the bar decides on: a step in flight disables every command but Terminate (ADR-0245, ADR-0246).
  *
  * ```
  * DebuggerControlBar(stepping = state.stepping, asks = DebuggerControlAsks(onContinue = { … }, …))

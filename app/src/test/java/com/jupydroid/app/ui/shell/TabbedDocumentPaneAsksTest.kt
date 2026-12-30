@@ -11,7 +11,7 @@ import org.junit.Test
  *
  * [TabbedDocumentPane] took fifteen parameters - ten readings, four acts and its content slot -
  * and the acts travel as [TabbedDocumentPaneAsks] while the readings travel as
- * [TabbedDocumentPaneSetup] (ADR-0239, ADR-0241). The leave and side-panel acts default to
+ * [TabbedDocumentPaneSetup] (ADR-0245, ADR-0241). The leave and side-panel acts default to
  * single no-op values because a pane without a workspace gate still draws.
  *
  * ```
@@ -48,7 +48,7 @@ class TabbedDocumentPaneAsksTest {
   }
 
   /**
-   * The failure mode ADR-0239 predicted, pinned: an act built on the spot is a fresh instance at
+   * The failure mode ADR-0245 predicted, pinned: an act built on the spot is a fresh instance at
    * every call, so a holder around one never compares equal.
    */
   @Test

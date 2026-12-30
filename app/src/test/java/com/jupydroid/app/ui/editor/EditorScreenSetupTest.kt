@@ -33,7 +33,7 @@ import org.junit.Test
  *
  * [EditorScreen] was told thirty-eight things, and twenty-seven of them are its dependency set:
  * the notebook it opens, the ports its `EditorViewModel` is made of, and the four values the screen
- * draws or publishes with. They travel as [EditorScreenSetup] (ADR-0239, ADR-0241), and the
+ * draws or publishes with. They travel as [EditorScreenSetup] (ADR-0245, ADR-0241), and the
  * screen's acts as [EditorScreenAsks], because the two change for different reasons - a new port
  * does not arrive with a new act.
  *

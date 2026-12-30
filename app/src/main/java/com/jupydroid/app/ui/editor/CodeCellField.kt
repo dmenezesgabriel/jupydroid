@@ -60,7 +60,7 @@ import kotlinx.coroutines.flow.drop
  *
  * **Twenty-nine parameters became five**: its twenty values travel as the [CodeFieldReading] the
  * caller builds once, and its nine acts as [CellFieldAsks], the pair the markdown and raw fields
- * already take (ADR-0239, ADR-0240). The two modifiers keep a slot of their own, because a
+ * already take (ADR-0245, ADR-0246). The two modifiers keep a slot of their own, because a
  * `testTag` and a focus observer belong to the field's node rather than to the area it is framed
  * in.
  */

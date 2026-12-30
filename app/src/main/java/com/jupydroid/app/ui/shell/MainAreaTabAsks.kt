@@ -7,7 +7,7 @@ import androidx.compose.runtime.Immutable
  *
  * [MainAreaTab] took ten acts beside its readings and its modifier. They travel as this value,
  * separate from [MainAreaTabReading] because a tab is a value while a tap or a close is a call on
- * the shell (ADR-0239, ADR-0240). [onMoveToSidePanel] is nullable: only a contributed tab gives a
+ * the shell (ADR-0245, ADR-0246). [onMoveToSidePanel] is nullable: only a contributed tab gives a
  * side panel to move to.
  *
  * ```

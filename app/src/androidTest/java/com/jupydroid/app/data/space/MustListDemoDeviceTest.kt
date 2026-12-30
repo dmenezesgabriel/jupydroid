@@ -217,10 +217,11 @@ class MustListDemoDeviceTest {
         gnuSpaceImageInstaller(context).ensureInstalled(root.dir)
         GnuPipConfig.ensure(root.dir)
         SpaceKernelSpec.install(root.dir)
+        JupydroidKernelProvisioner.install(root.dir, openAsset = context.assets::open)
         // pip's wheel cache would hold every download a second time beside its install - on a
         // tablet whose 48 GB is mostly the person's data, torch's CUDA stack alone fills it.
         // The probe root's pip keeps no cache; the installs themselves are unchanged.
-        File(root.dir, "opt/gnu/python/pip.conf").appendText("[global]\nno-cache-dir = true\n")
+        File(root.dir, GnuPipConfig.PIP_CONF_PATH).appendText("[global]\nno-cache-dir = true\n")
       }
       true
     }

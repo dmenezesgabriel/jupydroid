@@ -8,7 +8,7 @@ import org.junit.Test
  * What the shell's replace row is asked to do is one value when its panel reads it twice.
  *
  * [SearchReplaceRow] was told eight things - the four it draws with and the four acts - and only the
- * acts are grouped, because four readings and one value is five (ADR-0240's rule, and the count's
+ * acts are grouped, because four readings and one value is five (ADR-0246's rule, and the count's
  * threshold). The panel's lazy item builds it once from the `viewModel` it holds, so Compose
  * compares a value rather than four lambdas.
  *

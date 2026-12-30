@@ -142,7 +142,7 @@ private fun ConsolePromptField(
     CodeCellField(
       state = state,
       // `onSourceEdited` is the screen's own parameter, so the holder is one value across
-      // recompositions and the field is still skipped - ADR-0240.
+      // recompositions and the field is still skipped - ADR-0246.
       asks = CellFieldAsks(onSourceEdited = onSourceEdited),
       reading = CodeFieldReading(
         // A prompt has no line numbers, and its brackets and indent are the input's, set on the

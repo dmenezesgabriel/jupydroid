@@ -11,7 +11,7 @@ import com.jupydroid.app.domain.model.TerminalShell
  * refusal, both install catalogs and what an image replacement still has to re-add, as one value.
  *
  * [SpaceSettingsDialog] took thirteen parameters - these eight readings and its five acts - and
- * the readings travel as this value while the acts stay parameters (ADR-0239).
+ * the readings travel as this value while the acts stay parameters (ADR-0245).
  *
  * ```
  * SpaceSettingsDialog(reading = SpaceSettingsDialogReading(space = space, …), asks = …)

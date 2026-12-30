@@ -8,7 +8,7 @@ import org.junit.Test
  * What one table-of-contents surface draws is one value when the same surface is read twice.
  *
  * [TableOfContentsPanel] took six parameters - four readings and two acts - and the readings travel
- * as [TableOfContentsReading] while the acts travel as [TableOfContentsAsks] (ADR-0239, ADR-0240).
+ * as [TableOfContentsReading] while the acts travel as [TableOfContentsAsks] (ADR-0245, ADR-0246).
  *
  * ```
  * TableOfContentsPanel(reading = TableOfContentsReading(expanded = true, headings = listOf(…)), asks = …)

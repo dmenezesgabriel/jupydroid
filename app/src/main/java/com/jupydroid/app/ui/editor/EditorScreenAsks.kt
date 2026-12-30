@@ -9,8 +9,8 @@ import androidx.compose.runtime.Immutable
  * part of [EditorScreenSetup] because the two change for different reasons - a port the screen
  * reads a document through is not an act the tab strip above it answers - and because five of the
  * nine are bound where the destination holds the stack, the console and the strip, so one holder of
- * both would make the twenty-seven values unequal every time one of the five is rebuilt (ADR-0239,
- * ADR-0240, ADR-0241).
+ * both would make the twenty-seven values unequal every time one of the five is rebuilt (ADR-0245,
+ * ADR-0246, ADR-0241).
  *
  * **Values only, and every act a caller already holds**, so two wirings of one entry compare equal.
  * The five with a default are the ones a caller may leave unwired, and the default is one value, as

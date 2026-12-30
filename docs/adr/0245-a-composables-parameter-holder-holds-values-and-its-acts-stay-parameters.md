@@ -1,4 +1,4 @@
-# ADR-0239 — A composable's parameter holder holds values, and its acts stay parameters
+# ADR-0245 — A composable's parameter holder holds values, and its acts stay parameters
 
 Status: accepted
 Date: 2026-12-13
@@ -142,7 +142,7 @@ stored into an object the caller builds.
 
 ## Amendment — 2026-12-13
 
-Amended by [ADR-0240](0240-a-fields-acts-travel-as-one-holder-the-caller-already-owns.md), on one
+Amended by [ADR-0246](0246-a-fields-acts-travel-as-one-holder-the-caller-already-owns.md), on one
 point: a field's acts may travel as one `@Immutable` holder where the caller builds it out of acts
 it already holds, because such a holder compares equal at every recomposition and the child is still
 skipped. The refusal of a holder built inline stands, and is what `CellFieldAsksTest` pins.

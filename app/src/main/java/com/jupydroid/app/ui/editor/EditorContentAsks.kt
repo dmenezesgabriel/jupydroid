@@ -11,7 +11,7 @@ import com.jupydroid.app.domain.model.CellKind
  * value the list gives every cell; the four here are the list's own - the frame's focus report, the
  * condition a long-press on an armed line asks for, a hardware chord, and an appended cell - and
  * they ride together because a caller would otherwise hand over five arguments for what is one
- * question of one surface (ADR-0239, ADR-0240).
+ * question of one surface (ADR-0245, ADR-0246).
  *
  * **Values only, and built from acts the caller already holds**, which is what lets the list be
  * skipped: [editorContentAsks] wires it to the [EditorViewModel] the screen owns, and every act in

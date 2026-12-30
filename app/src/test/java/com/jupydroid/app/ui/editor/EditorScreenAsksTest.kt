@@ -10,7 +10,7 @@ import org.junit.Test
  *
  * [EditorScreen] took nine acts beside its dependency set. They travel as `EditorScreenAsks`,
  * separate from `EditorScreenSetup` because the two change for different reasons - a new port does
- * not arrive with a new act (ADR-0239, ADR-0240). The value is built where the destination holds
+ * not arrive with a new act (ADR-0245, ADR-0246). The value is built where the destination holds
  * every act, so two wirings of one entry compare equal.
  *
  * ```
@@ -48,7 +48,7 @@ class EditorScreenAsksTest {
   }
 
   /**
-   * The failure mode ADR-0239 predicted, pinned: an act built on the spot is a fresh instance at
+   * The failure mode ADR-0245 predicted, pinned: an act built on the spot is a fresh instance at
    * every call, so a holder around one never compares equal.
    */
   @Test

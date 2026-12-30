@@ -9,7 +9,7 @@ import org.junit.Test
  * value too.
  *
  * [ConsoleInputRow] took four acts beside its state and its reading. They travel as
- * [ConsoleInputAsks], because the caller already holds the view model they act on (ADR-0240).
+ * [ConsoleInputAsks], because the caller already holds the view model they act on (ADR-0246).
  *
  * ```
  * ConsoleInputAsks(onSubmit = viewModel::submit)
@@ -48,7 +48,7 @@ class ConsoleInputAsksTest {
   }
 
   /**
-   * The failure mode ADR-0239 predicted, pinned: an act built on the spot is a fresh instance at
+   * The failure mode ADR-0245 predicted, pinned: an act built on the spot is a fresh instance at
    * every call, so a holder around one never compares equal.
    */
   @Test

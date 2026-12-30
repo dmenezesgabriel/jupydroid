@@ -7,7 +7,7 @@ import androidx.compose.runtime.Immutable
  * history steps.
  *
  * [ConsoleInputRow] took these four acts beside its state and its reading. They travel as one value
- * because the Console's own view model already holds them (ADR-0240). The three acts a caller may
+ * because the Console's own view model already holds them (ADR-0246). The three acts a caller may
  * leave unwired each default to one no-op value.
  *
  * ```

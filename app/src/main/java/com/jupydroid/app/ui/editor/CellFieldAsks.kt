@@ -21,7 +21,7 @@ import com.jupydroid.app.domain.port.LanguageSignatureHelp
  * holder has to compare equal at every recomposition of its caller: an act that arrives as the
  * caller's own parameter does, one the caller builds around a capture on the spot does not, and the
  * field is then reached on every parent recomposition. [CellFieldAsksTest] pins both halves, and
- * ADR-0240 records why the act holder is admissible where ADR-0239 refused one built inline. A
+ * ADR-0246 records why the act holder is admissible where ADR-0245 refused one built inline. A
  * caller whose acts are only known once it has bound a cell id - `EditorCell`'s language asks - or
  * which writes a state it owns - a file editor's layout - builds the holder inside `remember`.
  *

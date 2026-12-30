@@ -92,8 +92,8 @@ class EveryJobTest(unittest.TestCase):
             for step in steps_of(release(), name):
                 if str(step.get("uses", "")).startswith("gradle/actions/setup-gradle@"):
                     self.assertIs(step["with"]["cache-disabled"], True)
-                if str(step.get("uses", "")).startswith("astral-sh/setup-uv@"):
-                    self.assertIs(step["with"]["enable-cache"], False)
+                if str(step.get("uses", "")).startswith("dmenezesgabriel/reusable-actions/actions/setup-uv@"):
+                    self.assertEqual(step["with"]["enable-cache"], "false")
 
 
 class JobOrderAndScopesTest(unittest.TestCase):

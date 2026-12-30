@@ -11,7 +11,7 @@ import org.junit.Test
  *
  * The acts take the cell id as their first argument, so one holder serves the whole list: it is
  * built by the screen's own wiring (`editorContentAsks`) and handed to each cell, which binds its
- * own id where it already binds its language asks (ADR-0240). Compose skips a cell by comparing
+ * own id where it already binds its language asks (ADR-0246). Compose skips a cell by comparing
  * this value, so a holder built from acts the caller holds compares equal at every recomposition,
  * and one built around a lambda the caller creates on the spot does not.
  *

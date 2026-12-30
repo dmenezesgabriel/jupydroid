@@ -19,7 +19,7 @@ import org.junit.Test
  * The four view models the Spaces home screen is handed travel as one value.
  *
  * [SpacesHomeScreen]'s view models stay injectable for a test that drives one itself, and the
- * holder keeps them in a single argument beside the setup, the act and the modifier (ADR-0239,
+ * holder keeps them in a single argument beside the setup, the act and the modifier (ADR-0245,
  * ADR-0241).
  *
  * ```

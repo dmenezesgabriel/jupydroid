@@ -15,10 +15,10 @@ import com.jupydroid.app.syntax.SyntaxHighlighter
  * cells, the console's prompt, the file editor and the spaces dialog's startup script each repeated
  * the same list with their own answer. Read as one value, a caller says what it is drawing once and
  * the field decides what it needs - the six settings scalars travel inside the [EditorSettings] the
- * caller already holds rather than as six arguments (ADR-0239).
+ * caller already holds rather than as six arguments (ADR-0245).
  *
  * **Values only**, so two readings built from one field compare equal and a field whose cell has not
- * changed is skipped - the promise [CellHeaderState]'s own doc records (ADR-0239). The two members
+ * changed is skipped - the promise [CellHeaderState]'s own doc records (ADR-0245). The two members
  * that are not plain data are nullable on purpose: [highlighter] and [typing] default to null and
  * the field resolves null to its own `remember`ed instance, because a holder built at the call site
  * cannot carry a remembered default and a fresh one would make every reading unequal.

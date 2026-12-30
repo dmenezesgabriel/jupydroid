@@ -8,7 +8,7 @@ import org.junit.Test
 /**
  * What one code field shows is one value when it is read twice from the same cell.
  *
- * The parameter rule ([CellHeaderState]'s doc, ADR-0239) puts a field's values into one holder, and
+ * The parameter rule ([CellHeaderState]'s doc, ADR-0245) puts a field's values into one holder, and
  * Compose decides whether to skip the field by comparing that holder: two readings built at
  * different recompositions have to compare equal, or the field is reached every time its caller
  * recomposes.

@@ -13,8 +13,8 @@ import kotlinx.coroutines.CoroutineScope
  * lands it, the stack it lands on, the two acts that finish it and the snackbar a refusal is
  * reported through. They travel as this value, which is also the act: [land].
  *
- * **One holder of values and acts, where the notebook and plain-file screens take two.** ADR-0239
- * refuses a holder of acts because one makes equal values unequal; ADR-0240 allows it where the
+ * **One holder of values and acts, where the notebook and plain-file screens take two.** ADR-0245
+ * refuses a holder of acts because one makes equal values unequal; ADR-0246 allows it where the
  * builder already holds every act, and `MainNavigation` does. A screen could compare unequal and
  * lose a skip for it, and an effect emits nothing to skip: its only observable is the key of its
  * `LaunchedEffect`, which is [sharedNotebook], so a value rebuilt at every recomposition costs

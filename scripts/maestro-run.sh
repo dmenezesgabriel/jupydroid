@@ -362,8 +362,8 @@ fresh_install() {
     echo "\$ adb uninstall $APP"
     "${adb[@]}" uninstall "$APP" || true
     "${adb[@]}" shell bmgr autorestore false
-    echo "\$ adb install app-debug.apk"
-    "${adb[@]}" install "$apk"
+    echo "\$ adb install --no-incremental app-debug.apk"
+    "${adb[@]}" install --no-incremental "$apk"
     "${adb[@]}" shell bmgr autorestore true
   } 2>&1 | tr -d '\r' >"$out/fresh-install.txt"
 }

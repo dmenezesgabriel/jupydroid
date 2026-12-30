@@ -16,8 +16,8 @@ import org.junit.Test
  * One main-area tab's readings are one value when the same tab is read twice.
  *
  * [MainAreaTab] took twenty parameters - nine readings, ten acts and its modifier - and the
- * readings travel as [MainAreaTabReading] while the acts travel as [MainAreaTabAsks] (ADR-0239,
- * ADR-0240).
+ * readings travel as [MainAreaTabReading] while the acts travel as [MainAreaTabAsks] (ADR-0245,
+ * ADR-0246).
  *
  * ```
  * MainAreaTab(reading = MainAreaTabReading(icon = …, title = …), asks = …)

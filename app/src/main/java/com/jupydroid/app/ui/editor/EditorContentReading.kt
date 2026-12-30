@@ -10,7 +10,7 @@ import com.jupydroid.app.domain.model.EditorSettings
  * draw with, and the two handles the screen hoists for it.
  *
  * [EditorContent] was told twenty-six things - seven values, eighteen acts ([EditorContentAsks])
- * and its frame's modifier - and the seven are one reading (ADR-0239). They are what the list
+ * and its frame's modifier - and the seven are one reading (ADR-0245). They are what the list
  * reads, not what it is asked: the document every cell is cut from, the outline whose numbers ride
  * on each heading, and the two objects a caller has to hold because it aims them from outside.
  *

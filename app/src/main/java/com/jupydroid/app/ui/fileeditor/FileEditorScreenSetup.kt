@@ -28,7 +28,7 @@ import kotlinx.coroutines.CoroutineScope
  * supplies the same reference for compares structurally, and `FileEditorDestination` supplies all
  * nine. A field left at its default is a fresh instance at each construction - which is harmless for
  * the three below, since only the first one is ever read: they feed the `viewModel { }` that
- * composition remembers, exactly as `EditorScreenSetup`'s do (ADR-0240).
+ * composition remembers, exactly as `EditorScreenSetup`'s do (ADR-0246).
  *
  * ```
  * FileEditorScreen(setup = FileEditorScreenSetup(path = "reports/data.csv", …), asks = …)

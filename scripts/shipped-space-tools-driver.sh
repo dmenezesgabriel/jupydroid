@@ -3,7 +3,7 @@
 # the ruff config moved out of `assets/` - the APK carries no test material
 # (`app/src/test/java/com/jupydroid/app/data/space/ShippedSpaceToolsTest.kt`) - a real Space's
 # terminal answers with the docker front's help page and the env helper's pip, and the installed
-# base APK lists exactly the seven runtime scripts.
+# base APK lists exactly the eleven runtime scripts.
 #
 #   ANDROID_SERIAL=<tablet> scripts/shipped-space-tools-driver.sh <label>
 #
@@ -62,8 +62,8 @@ APK_PATH="$("${adb[@]}" shell pm path "$APP" | sed -n 's/^package://p' | head -n
 python3 "$ROOT/scripts/read_apk_payload.py" "$OUT/installed-base.apk" --prefix assets/space-tools/ \
   | tee "$OUT/apk-space-tools.txt"
 
-grep -qx "entries: 7" "$OUT/apk-space-tools.txt" ||
-  { echo "the installed APK does not carry the seven runtime scripts" >&2; exit 1; }
+grep -qx "entries: 11" "$OUT/apk-space-tools.txt" ||
+  { echo "the installed APK does not carry the eleven runtime scripts" >&2; exit 1; }
 if grep -qE "(_test\.py|\.toml)$" "$OUT/apk-space-tools.txt"; then
   echo "the installed APK carries test or config material under assets/space-tools" >&2
   exit 1

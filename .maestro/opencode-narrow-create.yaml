@@ -1,0 +1,25 @@
+appId: com.jupydroid.app
+---
+# Creates the scratch Space `scripts/opencode-narrow-screens-driver.sh` installs opencode into, when
+# the device has none of that name yet. One Space of its own, so base's /usr/local is never
+# touched.
+#
+# TABLET ONLY (SM-X216B): only arm64 ships a rootfs (ADR-0003), and opencode's musl build is arm64.
+- launchApp
+- extendedWaitUntil:
+    visible: "Open Base \\(base\\)"
+    timeout: 180000
+- runFlow:
+    when:
+      notVisible: "Run TUI Narrow \\(space-[0-9]+\\)|Stop TUI Narrow \\(space-[0-9]+\\)|Open TUI Narrow \\(space-[0-9]+\\)"
+    commands:
+      - tapOn: "New Space"
+      - extendedWaitUntil:
+          visible: "Create"
+          timeout: 5000
+      - inputText: "TUI Narrow"
+      - tapOn: "Create"
+- extendedWaitUntil:
+    visible: "Run TUI Narrow \\(space-[0-9]+\\)|Stop TUI Narrow \\(space-[0-9]+\\)|Open TUI Narrow \\(space-[0-9]+\\)"
+    timeout: 300000
+- takeScreenshot: 00-space-listed

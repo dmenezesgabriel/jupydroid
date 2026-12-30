@@ -5,7 +5,7 @@ A line is a physical line, and the count the gate reports is the one `wc -l` ans
 file this tree can hold - `.editorconfig` sets `insert_final_newline = true`, so a file's last
 line is terminated. The count this replaces skipped blank lines with `awk 'NF'`, so the six files
 the rule named read 529, 513, 512, 511, 503 and 502 physical lines against 477, 496, 476, 488, 500
-and 483 non-blank and every one of them passed (ADR-0238).
+and 483 non-blank and every one of them passed (ADR-0244).
 
 **A gate, not a measurement.** The hook runs it over the staged Kotlin files the commit touches,
 and the working agreement's whole-tree proof is the same number asked of a shell:

@@ -14,7 +14,7 @@ import org.junit.Test
  * [EditorCellAsks], and the four it answers itself - the frame's focus report, the condition a
  * breakpoint's long-press asks for, a hardware chord, and an appended cell. Both halves are built
  * from acts the screen already holds, so the value compares equal at every recomposition
- * (ADR-0240), and the cell acts ride inside the list's own value because the list is what hands
+ * (ADR-0246), and the cell acts ride inside the list's own value because the list is what hands
  * them to every cell.
  *
  * ```

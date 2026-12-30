@@ -7,7 +7,7 @@ import androidx.compose.runtime.Immutable
  * typed into the field the symbol keys edit.
  *
  * [TerminalExtraKeysRow] took these four acts beside its latches. They travel as one value because the
- * screen that owns the view model and the field already holds them (ADR-0240).
+ * screen that owns the view model and the field already holds them (ADR-0246).
  *
  * ```
  * TerminalExtraKeysAsks(

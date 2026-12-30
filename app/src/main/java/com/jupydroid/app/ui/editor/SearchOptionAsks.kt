@@ -10,7 +10,7 @@ import com.jupydroid.app.domain.model.SearchQuery
  * the bar's whole value - a child handed eleven would depend on six acts it never calls, which is
  * the interface-segregation rule the working agreement states. [FindTopBar] projects it from the
  * acts it already holds, so the value is built out of the bar's own parameters and compares equal
- * across a recomposition (ADR-0240's condition).
+ * across a recomposition (ADR-0246's condition).
  *
  * ```
  * SearchOptionsMenu(search = search, markedCells = marked, asks = SearchOptionAsks(…))

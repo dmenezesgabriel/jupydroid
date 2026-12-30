@@ -13,7 +13,7 @@ import androidx.compose.ui.Modifier
  *
  * **The frame is here rather than as an argument**, and the reason is the parameter budget: this
  * cell is drawn with its text state, its reading, the symbol row's input and two acts, and a sixth
- * argument would put the declaration back over the five detekt allows (ADR-0239). A `Modifier` is
+ * argument would put the declaration back over the five detekt allows (ADR-0245). A `Modifier` is
  * immutable, so the holder's promise to carry only values holds - two readings over one cell
  * compare equal and the cell is skipped.
  *

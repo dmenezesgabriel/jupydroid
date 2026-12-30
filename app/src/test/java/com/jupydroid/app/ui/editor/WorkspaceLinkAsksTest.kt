@@ -10,7 +10,7 @@ import org.junit.Test
  * does not wire is one value too.
  *
  * [WorkspaceLinksFollowed] took three acts beside its snackbar and its content. They travel as
- * [WorkspaceLinkAsks], because the caller already holds the lambdas they act with (ADR-0240).
+ * [WorkspaceLinkAsks], because the caller already holds the lambdas they act with (ADR-0246).
  *
  * ```
  * WorkspaceLinkAsks(openDocument = { … }, onGoToFolder = { … })
@@ -52,7 +52,7 @@ class WorkspaceLinkAsksTest {
   }
 
   /**
-   * The failure mode ADR-0239 predicted, pinned: an act built on the spot is a fresh instance at
+   * The failure mode ADR-0245 predicted, pinned: an act built on the spot is a fresh instance at
    * every call, so a holder around one never compares equal.
    */
   @Test

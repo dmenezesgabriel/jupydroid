@@ -27,3 +27,23 @@
 id = "GHSA-c6wh-w8c3-cv3g"
 ignoreUntil = 2026-12-26
 reason = "glob 7.2.3 is commitizen's commit-message writer only and predates the `ignore`/`root` code the advisory names; a patched glob breaks commitizen 4.3.2's loader, and the commitizen that runs on one needs Node >=24.22.3, which this tree's 24.18.0 pin refuses."
+
+# Pillow 13.0.0 is the host group's (`pyproject.toml`: `Pillow>=13,<14`), imported by the `read_*` image
+# measures under scripts/ and by nothing that ships. The advisory (GHSA-rr9w-vmjp-9cg9, CWE-190) is a
+# SIGFPE in `ImageMath`'s integer divide and modulo (`src/_imagingmath.c`, `DIV_I`/`MOD_I`) when an
+# `INT32_MIN` pixel of a mode-`I` image meets a `-1` operand. Every Pillow release through 13.0.0 is
+# affected and PyPI has no patched release to move to (13.0.0 is the latest, checked 2026-12-23).
+# Unreachable here, three ways: no file in this tree names `ImageMath`, `lambda_eval` or `unsafe_eval`
+# (grep, scripts/ and tools/ included), so the vulnerable operator is never called; the readers
+# `.convert("RGB")` a capture before measuring it (`crop_system_bars.py` only crops and saves) and
+# every image the scripts build is mode `RGB` or `L`, so no mode-`I` image carries `INT32_MIN`; and the
+# inputs are the screenshots these scripts' own emulator and device runs write, never a file from
+# outside the repository.
+#
+# Re-check 2026-12-30 (Pillow's advisory page lists the patched release once there is one): when a
+# fixed Pillow exists, widen the `Pillow` bound only if 13.x is excluded, run
+# `uv lock --upgrade-package pillow`, re-run the scanner, and delete this entry.
+[[IgnoredVulns]]
+id = "GHSA-rr9w-vmjp-9cg9"
+ignoreUntil = 2027-01-20
+reason = "Pillow 13.0.0 (no patched release exists) is the host tooling's screenshot reader; the advisory needs ImageMath divide/modulo on a mode-I image, and nothing here calls ImageMath or opens a mode-I image."

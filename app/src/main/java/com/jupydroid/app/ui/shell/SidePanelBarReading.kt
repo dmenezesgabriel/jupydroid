@@ -9,7 +9,7 @@ import com.jupydroid.extension.api.SidePanelContribution
  *
  * [SidePanelBar] took eight parameters - these two, its five acts and its modifier - and the
  * readings are one value so two reads of the same bar compare equal and Compose skips it
- * (ADR-0239). The acts travel as [SidePanelBarAsks].
+ * (ADR-0245). The acts travel as [SidePanelBarAsks].
  *
  * ```
  * SidePanelBar(reading = SidePanelBarReading(selected = panel, contributions = …), asks = …)

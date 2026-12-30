@@ -16,7 +16,13 @@ import java.io.File
  *   .apply { environment().putAll(proot.environment()) }
  * ```
  */
-data class ProotCommand(val nativeLibraryDir: File, val root: File, val inRootWorkingDir: String = "/") {
+data class ProotCommand(
+  val nativeLibraryDir: File,
+  val root: File,
+  val inRootWorkingDir: String = "/",
+  /** The device-shared gnu payload bound into this Space, when one is installed beside it. */
+  val sharedGnu: SpaceGnuStore? = null,
+) {
   /**
    * [command], named by its in-root path, run with [root] as `/` from [inRootWorkingDir], and `/dev`
    * and `/proc` bound through.
@@ -42,6 +48,7 @@ data class ProotCommand(val nativeLibraryDir: File, val root: File, val inRootWo
     "${File(root, SPACE_DEV_SHM_DIR).path}:/dev/shm",
     "-b",
     "/proc",
+  ) + sharedGnuBindArguments() + listOf(
     // Android's sepolicy refuses link()/linkat() in app-private storage outright (measured:
     // `ln` answers EACCES on a fresh file in the Space root), and guest packages ship
     // hardlinks — apk's zsh ships bin/zsh-5.9 as one to bin/zsh, and its extract died
@@ -51,6 +58,23 @@ data class ProotCommand(val nativeLibraryDir: File, val root: File, val inRootWo
     // enables by default for the same reason (proot_distro/commands/login/proot_cmd.py).
     "--link2symlink",
   ) + command
+
+  /**
+   * The shared gnu payload's binds plus this Space's pip.conf over the payload's copy: the
+   * Space's file stays editable while every other payload path is the read-only shared store.
+   */
+  private fun sharedGnuBindArguments(): List<String> {
+    val store = sharedGnu?.takeIf { it.hasPayload() } ?: return emptyList()
+    val pipBind = pipConfBindArguments()
+    return store.bindArguments() + pipBind
+  }
+
+  /** The Space's own pip.conf bound over the shared payload's copy, when the Space carries one. */
+  private fun pipConfBindArguments(): List<String> {
+    val pipConf = File(root, GnuPipConfig.PIP_CONF_PATH)
+    if (!pipConf.isFile) return emptyList()
+    return listOf("-b", "${pipConf.path}:${GnuPipConfig.GUEST_PIP_CONF_PATH}")
+  }
 
   /**
    * What proot itself reads, as opposed to what the process it runs reads.
@@ -64,7 +88,17 @@ data class ProotCommand(val nativeLibraryDir: File, val root: File, val inRootWo
     "PROOT_LOADER" to File(nativeLibraryDir, PROOT_LOADER).path,
     "PROOT_TMP_DIR" to File(root, "tmp").path,
     "PROOT_L2S_DIR" to File(root, LINK2SYMLINK_DIR).path,
-  )
+  ) + sharedGnuReadOnlyEnvironment()
+
+  /**
+   * The store path the patched tracer keeps read-only for the guest (`tools/proot/patches/`):
+   * a write, delete or chmod through the binds fails with `EROFS`, so no Space can change what
+   * another reads (ADR-0073).
+   */
+  private fun sharedGnuReadOnlyEnvironment(): Map<String, String> {
+    val readOnly = sharedGnu?.readOnlyPaths() ?: return emptyMap()
+    return mapOf(SpaceGnuStore.READ_ONLY_PATHS_VARIABLE to readOnly)
+  }
 
   companion object {
     /** Both staged into arm64 `jniLibs` by `scripts/stage_proot.py`. */

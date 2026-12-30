@@ -2,6 +2,95 @@
 
 <!-- version list -->
 
+## v0.14.2 (2026-12-30)
+
+### Bug Fixes
+
+- **kernel**: Load the zygote module from a per-Space directory
+  ([`02287c2`](https://github.com/dmenezesgabriel/jupydroid/commit/02287c236bea8684fc47d7bc36ff24c4ecfa8635))
+
+- **osv**: The bleach ignore sits beside the Space image's lock it applies to
+  ([`906d637`](https://github.com/dmenezesgabriel/jupydroid/commit/906d63760cf3b0872ac7deaa1c4ad9f264b8b59e))
+
+- **rootfs**: Move the busybox apk pin to r34 and scan through the shared workflow
+  ([#191](https://github.com/dmenezesgabriel/jupydroid/pull/191),
+  [`115f274`](https://github.com/dmenezesgabriel/jupydroid/commit/115f274d73eb03d910b659b2f32e70d04ab0caa8))
+
+- **space**: Retry an interrupted rootfs replacement and isolate apk restore scratch
+  ([`84fb7d4`](https://github.com/dmenezesgabriel/jupydroid/commit/84fb7d439ec4cbebb3739645aab5bd91dba9024f))
+
+- **terminal**: Draw block shapes on whole-pixel cell boxes
+  ([`3b56c31`](https://github.com/dmenezesgabriel/jupydroid/commit/3b56c312e4a0f163d3388ac8ba437615f9ccc418))
+
+### Performance Improvements
+
+- **editor**: Batch streamed output into per-frame updates
+  ([`b9a636e`](https://github.com/dmenezesgabriel/jupydroid/commit/b9a636eda6eaf6a8fe78aa137705860938bcbfed))
+
+- **editor**: Highlight large IPython cells without rescanning every span
+  ([`d41bd80`](https://github.com/dmenezesgabriel/jupydroid/commit/d41bd80e2b3f224768a6d96d6b59179f15c9189d))
+
+- **editor**: Remember the table of contents halves
+  ([`a0dc780`](https://github.com/dmenezesgabriel/jupydroid/commit/a0dc780681f6db3c0c4bad4fd809d96fb1d02301))
+
+- **editor**: Scan output links only in the drawn window
+  ([`a13a162`](https://github.com/dmenezesgabriel/jupydroid/commit/a13a1628818d4a89b5ef749ab3c56aa860b137a7))
+
+- **kernel**: Fork kernels and restarts from a pre-imported zygote
+  ([`fff056c`](https://github.com/dmenezesgabriel/jupydroid/commit/fff056c8afbce4e5451d23e6e7191a2764a11429))
+
+- **space**: Drop the unused libpython from the gnu payload
+  ([`9b4ebe5`](https://github.com/dmenezesgabriel/jupydroid/commit/9b4ebe516925e13b049b07eb17f3140292b332dd))
+
+- **space**: Load the MCP server on first demand instead of every server start
+  ([`b5db175`](https://github.com/dmenezesgabriel/jupydroid/commit/b5db175f517adaa31a1e0300069e66ea6f070ee7))
+
+- **space**: Share one read-only gnu payload across spaces
+  ([`161699c`](https://github.com/dmenezesgabriel/jupydroid/commit/161699cbe53c6998ecb1b8bef9fdf9e16148d67a))
+
+- **space**: Skip bytecode compilation in Space pip installs
+  ([`04cf930`](https://github.com/dmenezesgabriel/jupydroid/commit/04cf930ea8780141517c2fff30030d62e0ed2ee3))
+
+- **terminal**: Skip the SGR reader for plain text
+  ([`9d7767f`](https://github.com/dmenezesgabriel/jupydroid/commit/9d7767f151c760bff705e6f32daec5bd99cf201f))
+
+
+## v0.14.1 (2026-12-13)
+
+### Performance Improvements
+
+- **launch**: A launch's first frame reads no file on the thread that draws it, so scrolling and
+  running a cell drop fewer frames
+  ([`62c7ea5`](https://github.com/dmenezesgabriel/jupydroid/commit/62c7ea541b224c7b204633e2f068404d104f1b94))
+
+- **launch**: The release ships the profile of the journeys it is judged on
+  ([`7461e67`](https://github.com/dmenezesgabriel/jupydroid/commit/7461e6702fc87a3319cc94fa890a50d39df40484))
+
+- **space**: A rootfs is unpacked by four writers over disjoint paths, so a new Space unpacks in
+  about half the time (on a Galaxy Tab A9+: the image 36.6 s to 17.7 s, the add-on layer 21.8 s
+  to 11.1 s)
+  ([`7bccbf0`](https://github.com/dmenezesgabriel/jupydroid/commit/7bccbf00d87efb71f3e8bc747734838aaa8d4167))
+
+
+## v0.14.0 (2026-12-12)
+
+### Bug Fixes
+
+- **space**: An image replacement keeps the hard-link store and the gnu user base
+  ([`fdfba00`](https://github.com/dmenezesgabriel/jupydroid/commit/fdfba00811f41f33b1dd6f425e0482080753b4e9))
+
+- **terminal**: A rounded corner's arc meets both of its arms
+  ([`d41f5b8`](https://github.com/dmenezesgabriel/jupydroid/commit/d41f5b8cf7fa2406ff19449ef12944836841b1b6))
+
+### Performance Improvements
+
+- **settings**: The five settings files are read off the launch's frame path
+  ([`bdaf350`](https://github.com/dmenezesgabriel/jupydroid/commit/bdaf350a69a32eb86bb8afa51678b114d1848397))
+
+- **space**: The persona manager loads after the socket answers
+  ([`28af356`](https://github.com/dmenezesgabriel/jupydroid/commit/28af356615bb60cdd6cc2b8a712fcdeca53351c1))
+
+
 ## v0.13.0 (2026-12-12)
 
 ### Bug Fixes

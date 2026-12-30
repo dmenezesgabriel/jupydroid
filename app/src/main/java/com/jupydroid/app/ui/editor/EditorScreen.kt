@@ -154,7 +154,7 @@ fun EditorScreen(
   val appendCell: (CellKind) -> Unit = { kind -> scope.launch { viewModel.edits.appendCellInView(kind, listState) } }
   // One list for every surface that reads it - the panel, the numbers on the notebook's own
   // headings, and the jump - so a heading cannot be numbered one way here and another there.
-  val tocHeadings = state.tableOfContentsHeadings(editorSettings.tocIncludeOutput)
+  val tocHeadings = rememberTocHeadings(state, editorSettings.tocIncludeOutput)
   // One answer to how the outline numbers itself, for the same reason: the table of contents and
   // the notebook's own menu are two surfaces of one list.
   val tocNumbering = editorSettings.tocNumbering()

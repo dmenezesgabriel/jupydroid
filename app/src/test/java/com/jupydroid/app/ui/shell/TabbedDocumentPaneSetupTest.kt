@@ -21,7 +21,7 @@ import org.junit.Test
  *
  * [TabbedDocumentPane] took fifteen parameters - ten readings, four acts and its content slot -
  * and the readings travel as [TabbedDocumentPaneSetup] while the acts travel as
- * [TabbedDocumentPaneAsks] (ADR-0239, ADR-0241).
+ * [TabbedDocumentPaneAsks] (ADR-0245, ADR-0241).
  *
  * ```
  * TabbedDocumentPane(setup = TabbedDocumentPaneSetup(tabs = …, …), asks = …, content = { … })

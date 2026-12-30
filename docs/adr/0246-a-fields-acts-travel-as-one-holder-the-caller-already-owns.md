@@ -1,11 +1,11 @@
-# ADR-0240 — A field's acts travel as one holder when the caller already owns them
+# ADR-0246 — A field's acts travel as one holder when the caller already owns them
 
 Status: accepted
 Date: 2026-12-13
 
 ## Context
 
-[ADR-0239](0239-a-composables-parameter-holder-holds-values-and-its-acts-stay-parameters.md) set the
+[ADR-0245](0245-a-composables-parameter-holder-holds-values-and-its-acts-stay-parameters.md) set the
 shape for a composable over detekt's five-parameter threshold: one `@Immutable` holder of the values
 it reads, and its acts as parameters. It refused a holder of acts outright, and gave the reason a
 measurement: a lambda built at the call site is a fresh instance at every recomposition, so a holder
@@ -18,7 +18,7 @@ where the two acts alone decide whether it fits. Folding the four values into `C
 holder the markdown field already takes) brings it to seven, so the acts have to travel as something
 too, or the field cannot leave `app/detekt-baseline-debug.xml` at all.
 
-The reason ADR-0239 refused the holder is not the act, it is **where the lambda comes from**. A cell
+The reason ADR-0245 refused the holder is not the act, it is **where the lambda comes from**. A cell
 field's acts are the cell's, handed down through `EditorCell` and `MarkdownCell`: the composable that
 builds the holder already received each act as a parameter, and Compose memoizes a lambda passed to a
 composable, so the same instance arrives at every recomposition. Such a holder does compare equal.
@@ -27,7 +27,7 @@ composable, so the same instance arrives at every recomposition. Such a holder d
 
 - The five-parameter rule holds without a suppression, a raised threshold or an `ignoreAnnotated`
   entry, and the field family has one shape rather than two.
-- The cost ADR-0239 measured — a field reached on every parent recomposition — must not arrive with
+- The cost ADR-0245 measured — a field reached on every parent recomposition — must not arrive with
   the holder that removes the count.
 - The rule has to be checkable, in a tree that runs its UI tests on a device and its unit tests on a
   JVM.
@@ -38,7 +38,7 @@ composable, so the same instance arrives at every recomposition. Such a holder d
 |---|---|---|
 | Leave `RawCellField` at nine parameters | no churn | the rule stays unmet for the family the baseline is mostly made of |
 | Split the field instead of holding its acts | no new type | a field has two acts, not two concerns; the split would move the same two lambdas down a level and make the caller know as much |
-| Holder of acts, built inline at the call site | one argument | the case ADR-0239 refused: unequal at every recomposition, so the field recomposes with its parent |
+| Holder of acts, built inline at the call site | one argument | the case ADR-0245 refused: unequal at every recomposition, so the field recomposes with its parent |
 | Holder of acts, built from the acts the caller owns | one argument and still skipped | the caller has to pass its acts through rather than build them — a rule, not a free lunch |
 
 ## Decision
@@ -58,14 +58,14 @@ internal data class CellFieldAsks(
 parameters, one shape for the family. The caret act defaults to nothing because a markdown field is
 never asked for the caret; the default is one value, so a markdown cell compares equal too.
 
-This **narrows** ADR-0239 rather than reversing it. What it refused stands: a holder built inline
+This **narrows** ADR-0245 rather than reversing it. What it refused stands: a holder built inline
 around a fresh lambda still costs the skip. What it did not consider is that in this family the acts
 are already stable, because they are parameters of the composable that builds the holder.
 
 ### What the compiler says
 
 Printed by `:app:compileDebugKotlin` with `composeCompiler { reportsDestination = … }` — the same
-route ADR-0239 took, and reverted after the run, since the report is evidence and not a build
+route ADR-0245 took, and reverted after the run, since the report is evidence and not a build
 setting:
 
 ```
@@ -109,7 +109,7 @@ What decides the skip is therefore asserted directly, in `CellFieldAsksTest`, on
 - `theSameActsTwiceAreOneValue` — the same two act references compare equal, hashCode included;
 - `aCaretAskNoCallerGaveIsTheSameValueEveryTime` — the default caret act is one value, which the
   markdown field depends on;
-- `anActBuiltAroundItsOwnCaptureIsNotTheSameValue` — the failure mode ADR-0239 predicted, pinned.
+- `anActBuiltAroundItsOwnCaptureIsNotTheSameValue` — the failure mode ADR-0245 predicted, pinned.
 
 Its teeth were shown in the currency this repository uses: with `CellFieldAsks` declared `class`
 instead of `data class`, two of the three fail (`expected:<…CellFieldAsks@…> but was:<…>`), and
@@ -134,7 +134,7 @@ restoring the `data class` turns them green.
 
 - A measurement showing a `CellFieldAsks` built from stable acts costing frames on a per-keystroke
   path. `scripts/footprint-edits-ab.sh` over the markdown and raw edit states is that measurement,
-  and it is the one ADR-0239 left open for a holder whose parent recomposes per keystroke.
+  and it is the one ADR-0245 left open for a holder whose parent recomposes per keystroke.
 - A Compose API that reports a child's compositions from outside it, which would let the test this
   ADR explains away be written as it was first described.
 
@@ -226,7 +226,7 @@ not yet say.
 
 `EditorTopBar` was told twenty-two things: nine readings, twelve acts, and the kernel indicator's
 slot. They are now `(reading, acts, kernelIndicator)` — the nine values as `DocumentBarReading`,
-which is ADR-0239's shape unchanged, and the twelve acts as `DocumentBarActs`. `DocumentTopBar`, the
+which is ADR-0245's shape unchanged, and the twelve acts as `DocumentBarActs`. `DocumentTopBar`, the
 private ten-parameter function whose own doc said it existed only to keep the branch above it
 readable, is **deleted**: that branch carries what it built, through two private helpers
 (`documentBarReading`, `documentBarActs`) in `app/src/main/java/com/jupydroid/app/ui/editor/EditorTopBars.kt`.
@@ -243,7 +243,7 @@ values plus four acts as separate parameters is seven against a threshold of fiv
 closes over the coroutine scope and the `LazyListState` it scrolls — the screen's own comment beside
 the outline's `rememberUpdatedState` records it. Keying the twelve-act holder on that act would
 rebuild the holder every time the screen recomposes, so the bar would never be skipped: exactly the
-failure ADR-0239 refused. The holder is therefore keyed on the `viewModel` that owns eight of the
+failure ADR-0245 refused. The holder is therefore keyed on the `viewModel` that owns eight of the
 acts, on the head cell's id the one bound act reads, and on `onShowTableOfContents`, `onShowDebugger`
 and `onGoToFolder`, which are the screen's own parameters and arrive stable. The jump is read through
 `rememberUpdatedState` instead:
@@ -352,7 +352,7 @@ Every delta is inside the spread the same side shows cycle to cycle: `03-edit-im
 janky frames ran 21.74–28.57 % over the seven cycles on the first side and 13.04–30.43 % on the
 second, and `04-edit-text`'s 13.64–36.36 % against 18.18–31.82 %. The CPU medians are the same to
 10 ms on both edit states. **The reading and the asks cost nothing measurable on the state this
-change could plausibly move**, which is the case ADR-0239 left open — a holder whose parent
+change could plausibly move**, which is the case ADR-0245 left open — a holder whose parent
 recomposes while the cell is being typed into.
 
 ### Consequences
@@ -371,7 +371,7 @@ The rule is not a field's, a bar's or a cell's either. `EditorContent` took twen
 seven values, eighteen acts and its frame's modifier - and takes three: one `EditorContentReading`,
 one `EditorContentAsks`, and the modifier.
 
-The seven values are ADR-0239's shape unchanged, because they are one reading of one thing - the
+The seven values are ADR-0245's shape unchanged, because they are one reading of one thing - the
 document the list windows. Four are values: the state, the outline's headings, the numbering they
 carry and the editor settings every cell draws with. The other three are objects the screen owns and
 the list aims - the focused cell's `FocusedCellInput`, the `LazyListState` the table of contents and

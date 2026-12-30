@@ -10,7 +10,7 @@ import com.jupydroid.app.domain.model.EditorSettings
  * focused cell's input and whether a side panel is already up - and they are one thing: what one
  * screen hands the bar along its bottom edge. Values only, so two readings built from one screen
  * compare equal and a bar whose notebook has not changed is skipped ([CellHeaderState]'s rule,
- * ADR-0239). [EditorScreen] builds it beside the acts that stay parameters.
+ * ADR-0245). [EditorScreen] builds it beside the acts that stay parameters.
  *
  * The input is the one member that is not plain data: it is the screen's own `remember`ed
  * [FocusedCellInput], and its own state is read where the row reads it. Carried as the instance the

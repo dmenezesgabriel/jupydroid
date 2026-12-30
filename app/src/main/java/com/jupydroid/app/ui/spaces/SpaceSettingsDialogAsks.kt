@@ -10,7 +10,7 @@ import com.jupydroid.app.domain.model.SpaceSettings
  *
  * [SpaceSettingsDialog] took these five acts beside its reading. They are a value of their own
  * because a new reading does not arrive with a new act, and because the caller already holds the
- * view models and state they act on (ADR-0239, ADR-0240).
+ * view models and state they act on (ADR-0245, ADR-0246).
  *
  * **Values only, and every act a caller already holds**, so two wirings of one dialog compare
  * equal. The three acts with a default are the ones a caller may leave unwired, and each default

@@ -11,7 +11,7 @@ import com.jupydroid.extension.api.DocumentContribution
  *
  * [RunningSidePanel] was told twelve things - these five, five acts, its modifier and its view
  * model - and its readings travel as this setup while its acts travel as [RunningSidePanelAsks]
- * (ADR-0239, ADR-0241). Two of the five members are exactly [RunningPanelViewModel]'s constructor,
+ * (ADR-0245, ADR-0241). Two of the five members are exactly [RunningPanelViewModel]'s constructor,
  * which [runningPanelViewModel] hides so the call site names each port once.
  *
  * ```

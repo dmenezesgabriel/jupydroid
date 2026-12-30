@@ -11,7 +11,7 @@ import com.jupydroid.app.domain.model.Breakpoint
  * the width the numbers are measured in, the breakpoints the debugger set, the diagnostics the
  * language server published, and the line the kernel is paused on.
  *
- * One value rather than seven parameters, on [CellHeaderState]'s rule (ADR-0239). A gutter reaches
+ * One value rather than seven parameters, on [CellHeaderState]'s rule (ADR-0245). A gutter reaches
  * the screen two ways - folded into the field's own modifier chain ([Modifier.lineNumbers]) and as
  * the sibling box that stays put while the code scrolls ([GutterOverlay]) - and each door was told
  * the same seven values separately, so the two could describe different gutters. That is not

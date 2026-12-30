@@ -74,7 +74,7 @@ mkdir -p "$EVIDENCE"
 : >"$CAPTURES"
 
 "${DEVICE_ADB[@]}" shell am force-stop "$APP"
-"${DEVICE_ADB[@]}" install -r "$APK" 2>&1 | tr -d '\r' >"$EVIDENCE/install.txt"
+"${DEVICE_ADB[@]}" install --no-incremental -r "$APK" 2>&1 | tr -d '\r' >"$EVIDENCE/install.txt"
 reset_notebooks
 # The project folder is the notebook's own parent, so `jupydroid-env create hello` finds it.
 seed_file "$ROOT/.maestro/fixtures/project-environment-imports.ipynb" "hello/imports.ipynb"

@@ -7,7 +7,7 @@ import androidx.compose.runtime.Immutable
  * one value.
  *
  * [TableOfContentsPanel] took six parameters - these four and its two acts - and the readings are
- * one value so two reads of the same surface compare equal and Compose skips it (ADR-0239). The
+ * one value so two reads of the same surface compare equal and Compose skips it (ADR-0245). The
  * acts travel as [TableOfContentsAsks].
  *
  * ```

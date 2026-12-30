@@ -10,7 +10,7 @@ import org.junit.Test
  * twice.
  *
  * [EditorTopBar] took the twelve acts as twelve parameters beside its nine readings; they now
- * travel as one value built from acts `EditorTopBars` already holds (ADR-0240), and Compose
+ * travel as one value built from acts `EditorTopBars` already holds (ADR-0246), and Compose
  * compares it to decide the skip - so it has to compare equal across a recomposition.
  *
  * ```

@@ -23,7 +23,7 @@ import org.junit.Test
  *
  * [SpacesHomeScreen] took fourteen parameters - these eight collaborators, its one act, its view
  * models and its frame's modifier - and the collaborators travel as [SpacesHomeScreenSetup] while
- * the act, the view models and the modifier stay parameters (ADR-0239, ADR-0241). The setup also
+ * the act, the view models and the modifier stay parameters (ADR-0245, ADR-0241). The setup also
  * hides which members build each of the four view models, so the call site names each port once.
  *
  * ```
