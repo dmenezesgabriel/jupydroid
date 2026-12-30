@@ -354,8 +354,11 @@ is written; a file split is a move, proven by the suite that already covers it.
   - [x] T10e — settings and the kernel picker: `SettingsStepperRow` (9), `SettingsScreen` (7),
     `KernelPickerDialog` (6). 48 → 45.
   - [x] T10f — spaces: `SpaceSettingsDialog` (13), `SpacesHomeScreen` (14). 45 → 43.
-  - [ ] T10g — the console and its links: `WorkspaceLinksFollowed` (7), `ConsoleInputRow` (10),
-    `ConsoleScaffold` (6), `ConsoleScreen` (7). 43 → 39.
+  - [x] T10g — the console and its links: `WorkspaceLinksFollowed` (7), `ConsoleInputRow` (10),
+    `ConsoleScaffold` (6), `ConsoleScreen` (7). 43 → 39. The link's three acts travel as
+    `WorkspaceLinkAsks`, whose heading act defaults to a miss for a Console; the screen's collaborators
+    as `ConsoleScreenSetup`, built by the destination; the row's reading as `ConsoleInputReading` and its
+    four acts as `ConsoleInputAsks`.
   - [ ] T10h — the terminal: `drawRun` (6), `TerminalCanvas` (6), `TerminalSelectionHandles` (7),
     `TerminalExtraKeysRow` (7), `TerminalPaneScreen` (8). 39 → 34.
   - [ ] T10i — the browser: `EntryRow` (6), `ExplorerScreen` (17). 34 → 32. Both were re-keyed by
