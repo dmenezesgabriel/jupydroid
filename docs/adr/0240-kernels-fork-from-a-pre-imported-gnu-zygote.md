@@ -1,4 +1,4 @@
-# ADR-0238 — Kernels fork from a pre-imported gnu zygote
+# ADR-0240 — Kernels fork from a pre-imported gnu zygote
 
 Status: accepted
 Date: 2026-12-27
