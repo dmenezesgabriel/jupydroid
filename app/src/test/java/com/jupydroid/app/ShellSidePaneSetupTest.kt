@@ -3,6 +3,7 @@ package com.jupydroid.app
 import com.jupydroid.app.data.fake.FakeNotebookRepository
 import com.jupydroid.app.di.AppContainer
 import com.jupydroid.app.di.EnteredSpacePorts
+import com.jupydroid.app.di.EnteredWorkspacePorts
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Test
@@ -15,7 +16,11 @@ import org.junit.Test
  */
 class ShellSidePaneSetupTest {
   private val container = AppContainer()
-  private val ports = EnteredSpacePorts(FakeNotebookRepository())
+  private val ports = EnteredSpacePorts(
+    workspace = EnteredWorkspacePorts(
+      notebookRepository = FakeNotebookRepository(),
+    ),
+  )
   private val outline = OpenDocumentOutline()
   private val debugStack = OpenDebugStack()
   private val notebookCells = OpenNotebookCells()

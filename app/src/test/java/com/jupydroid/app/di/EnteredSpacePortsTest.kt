@@ -1,6 +1,7 @@
 package com.jupydroid.app.di
 
 import com.jupydroid.app.data.fake.FakeNotebookRepository
+import com.jupydroid.app.di.EnteredWorkspacePorts
 import com.jupydroid.app.domain.model.BASE_SPACE
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -13,7 +14,11 @@ class EnteredSpacePortsTest {
    */
   @Test
   fun theDefaultFakesListTheSessionsTheirOwnGatewayOpened() = runTest {
-    val ports = EnteredSpacePorts(FakeNotebookRepository())
+    val ports = EnteredSpacePorts(
+      workspace = EnteredWorkspacePorts(
+        notebookRepository = FakeNotebookRepository(),
+      ),
+    )
 
     val session = ports.kernelGateway.connect(BASE_SPACE, "Analysis.ipynb")
 

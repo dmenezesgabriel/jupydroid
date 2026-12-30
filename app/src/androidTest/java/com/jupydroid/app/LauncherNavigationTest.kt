@@ -18,7 +18,11 @@ import com.jupydroid.app.data.disk.DiskWorkspaceRepository
 import com.jupydroid.app.data.fake.FakeLauncherSettingsRepository
 import com.jupydroid.app.data.fake.FakeTerminalGateway
 import com.jupydroid.app.di.AppContainer
+import com.jupydroid.app.di.AppProcessWiring
+import com.jupydroid.app.di.AppSettingsPorts
+import com.jupydroid.app.di.EnteredExecutionPorts
 import com.jupydroid.app.di.EnteredSpacePorts
+import com.jupydroid.app.di.EnteredWorkspacePorts
 import com.jupydroid.app.domain.model.DEFAULT_KERNEL_ID
 import com.jupydroid.app.domain.model.LauncherSettings
 import com.jupydroid.app.ui.launcher.LAUNCHER_CARD_TAG
@@ -102,16 +106,24 @@ class LauncherNavigationTest {
     compose.startAppAt {
       MainNavigation(
         appContainer = AppContainer(
-          launcherSettings = FakeLauncherSettingsRepository(LauncherSettings(launcherSeen = true)),
-          enteredSpacePorts = { _, activeTerminals ->
-            EnteredSpacePorts(
-              notebookRepository = repository,
-              workspaceRepository = DiskWorkspaceRepository(tempFolder.root),
-              workspaceFiles = DiskWorkspaceFiles(tempFolder.root),
-              terminalGateway = terminals,
-              activeTerminals = activeTerminals,
-            )
-          },
+          settings = AppSettingsPorts(
+            launcherSettings = FakeLauncherSettingsRepository(LauncherSettings(launcherSeen = true)),
+          ),
+          wiring = AppProcessWiring(
+            enteredSpacePorts = { _, activeTerminals ->
+              EnteredSpacePorts(
+                workspace = EnteredWorkspacePorts(
+                  notebookRepository = repository,
+                  workspaceRepository = DiskWorkspaceRepository(tempFolder.root),
+                  workspaceFiles = DiskWorkspaceFiles(tempFolder.root),
+                ),
+                execution = EnteredExecutionPorts(
+                  terminalGateway = terminals,
+                  activeTerminals = activeTerminals,
+                ),
+              )
+            },
+          ),
         ),
         twoPane = false,
       )

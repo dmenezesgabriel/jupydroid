@@ -17,7 +17,10 @@ import com.jupydroid.app.data.disk.DiskWorkspaceRepository
 import com.jupydroid.app.data.fake.FakeLauncherSettingsRepository
 import com.jupydroid.app.data.fake.FakeWorkspaceRepository
 import com.jupydroid.app.di.AppContainer
+import com.jupydroid.app.di.AppProcessWiring
+import com.jupydroid.app.di.AppSettingsPorts
 import com.jupydroid.app.di.EnteredSpacePorts
+import com.jupydroid.app.di.EnteredWorkspacePorts
 import com.jupydroid.app.domain.model.Cell
 import com.jupydroid.app.domain.model.CellKind
 import com.jupydroid.app.domain.model.LauncherSettings
@@ -193,14 +196,20 @@ class TwoPaneLayoutTest {
     compose.startAppAt(windowFor(twoPane)) {
       MainNavigation(
         appContainer = AppContainer(
-          launcherSettings = FakeLauncherSettingsRepository(LauncherSettings(launcherSeen = true)),
-          enteredSpacePorts = { _, _ ->
-            EnteredSpacePorts(
-              notebookRepository = repository,
-              workspaceRepository = DiskWorkspaceRepository(tempFolder.root),
-              workspaceFiles = DiskWorkspaceFiles(tempFolder.root),
-            )
-          },
+          settings = AppSettingsPorts(
+            launcherSettings = FakeLauncherSettingsRepository(LauncherSettings(launcherSeen = true)),
+          ),
+          wiring = AppProcessWiring(
+            enteredSpacePorts = { _, _ ->
+              EnteredSpacePorts(
+                workspace = EnteredWorkspacePorts(
+                  notebookRepository = repository,
+                  workspaceRepository = DiskWorkspaceRepository(tempFolder.root),
+                  workspaceFiles = DiskWorkspaceFiles(tempFolder.root),
+                ),
+              )
+            },
+          ),
           // The list pane is the explorer, and it lists the *workspace* - a fake
           // one would leave both panes' rows empty and every assertion here vacuous.
         ),
@@ -220,13 +229,19 @@ class TwoPaneLayoutTest {
     compose.startAppAt(windowFor(twoPane)) {
       MainNavigation(
         appContainer = AppContainer(
-          launcherSettings = FakeLauncherSettingsRepository(LauncherSettings(launcherSeen = true)),
-          enteredSpacePorts = { _, _ ->
-            EnteredSpacePorts(
-              notebookRepository = DiskNotebookRepository(tempFolder.root),
-              workspaceRepository = workspace,
-            )
-          },
+          settings = AppSettingsPorts(
+            launcherSettings = FakeLauncherSettingsRepository(LauncherSettings(launcherSeen = true)),
+          ),
+          wiring = AppProcessWiring(
+            enteredSpacePorts = { _, _ ->
+              EnteredSpacePorts(
+                workspace = EnteredWorkspacePorts(
+                  notebookRepository = DiskNotebookRepository(tempFolder.root),
+                  workspaceRepository = workspace,
+                ),
+              )
+            },
+          ),
         ),
         twoPane = twoPane,
       )

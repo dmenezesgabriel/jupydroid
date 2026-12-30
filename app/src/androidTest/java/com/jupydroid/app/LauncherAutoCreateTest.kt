@@ -16,7 +16,10 @@ import com.jupydroid.app.data.disk.DiskWorkspaceFiles
 import com.jupydroid.app.data.disk.DiskWorkspaceRepository
 import com.jupydroid.app.data.fake.FakeLauncherSettingsRepository
 import com.jupydroid.app.di.AppContainer
+import com.jupydroid.app.di.AppProcessWiring
+import com.jupydroid.app.di.AppSettingsPorts
 import com.jupydroid.app.di.EnteredSpacePorts
+import com.jupydroid.app.di.EnteredWorkspacePorts
 import com.jupydroid.app.domain.model.LauncherSettings
 import com.jupydroid.app.ui.launcher.LAUNCHER_CARD_TAG
 import com.jupydroid.app.ui.launcher.LauncherCommand
@@ -123,14 +126,20 @@ class LauncherAutoCreateTest {
     compose.startAppAt(windowFor(twoPane)) {
       MainNavigation(
         appContainer = AppContainer(
-          enteredSpacePorts = { _, _ ->
-            EnteredSpacePorts(
-              notebookRepository = repository,
-              workspaceRepository = DiskWorkspaceRepository(tempFolder.root),
-              workspaceFiles = DiskWorkspaceFiles(tempFolder.root),
-            )
-          },
-          launcherSettings = settings,
+          settings = AppSettingsPorts(
+            launcherSettings = settings,
+          ),
+          wiring = AppProcessWiring(
+            enteredSpacePorts = { _, _ ->
+              EnteredSpacePorts(
+                workspace = EnteredWorkspacePorts(
+                  notebookRepository = repository,
+                  workspaceRepository = DiskWorkspaceRepository(tempFolder.root),
+                  workspaceFiles = DiskWorkspaceFiles(tempFolder.root),
+                ),
+              )
+            },
+          ),
         ),
         twoPane = twoPane,
       )

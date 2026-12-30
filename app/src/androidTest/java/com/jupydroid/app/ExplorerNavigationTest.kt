@@ -16,7 +16,10 @@ import com.jupydroid.app.data.disk.DiskWorkspaceFiles
 import com.jupydroid.app.data.disk.DiskWorkspaceRepository
 import com.jupydroid.app.data.fake.FakeLauncherSettingsRepository
 import com.jupydroid.app.di.AppContainer
+import com.jupydroid.app.di.AppProcessWiring
+import com.jupydroid.app.di.AppSettingsPorts
 import com.jupydroid.app.di.EnteredSpacePorts
+import com.jupydroid.app.di.EnteredWorkspacePorts
 import com.jupydroid.app.domain.model.BASE_SPACE
 import com.jupydroid.app.domain.model.Cell
 import com.jupydroid.app.domain.model.CellKind
@@ -176,15 +179,21 @@ class ExplorerNavigationTest {
     compose.startAppAt(DpSize(1280.dp, 800.dp).takeIf { twoPane }) {
       MainNavigation(
         appContainer = AppContainer(
-          launcherSettings = FakeLauncherSettingsRepository(LauncherSettings(launcherSeen = true)),
-          enteredSpacePorts = { _, _ ->
-            EnteredSpacePorts(
-              notebookRepository = repository,
-              workspaceRepository = DiskWorkspaceRepository(temp.root),
-              workspaceFiles = DiskWorkspaceFiles(temp.root),
-              recentDocuments = recentDocuments,
-            )
-          },
+          settings = AppSettingsPorts(
+            launcherSettings = FakeLauncherSettingsRepository(LauncherSettings(launcherSeen = true)),
+          ),
+          wiring = AppProcessWiring(
+            enteredSpacePorts = { _, _ ->
+              EnteredSpacePorts(
+                workspace = EnteredWorkspacePorts(
+                  notebookRepository = repository,
+                  workspaceRepository = DiskWorkspaceRepository(temp.root),
+                  workspaceFiles = DiskWorkspaceFiles(temp.root),
+                  recentDocuments = recentDocuments,
+                ),
+              )
+            },
+          ),
         ),
         // Single pane by default, or the explorer and the editor would share the window and
         // "reached it" would be true before anything was tapped.

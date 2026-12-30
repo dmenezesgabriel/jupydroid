@@ -12,13 +12,10 @@
     <ID>InjectDispatcher:JupydroidApplication.kt:JupydroidApplication$IO</ID>
     <ID>InjectDispatcher:ProotSiblingLauncher.kt:ProotSiblingProcess$IO</ID>
     <ID>InjectDispatcher:SocketProotLauncherService.kt:SocketProotLauncherService$IO</ID>
-    <ID>LongParameterList:AppContainer.kt:AppContainer</ID>
     <ID>LongParameterList:EditorViewModel.kt:EditorViewModel</ID>
-    <ID>LongParameterList:EnteredSpacePorts.kt:EnteredSpacePorts</ID>
     <ID>LongParameterList:FileEditorViewModel.kt:FileEditorViewModel</ID>
     <ID>LongParameterList:FileSaveConflict.kt:FileSaveConflict</ID>
     <ID>LongParameterList:GridSelection.kt:GridSelection$fun textIn: String</ID>
-    <ID>LongParameterList:JupydroidApplication.kt:JupydroidApplication$@Suppress("LongMethod") private fun containerFor</ID>
     <ID>LongParameterList:JupyterMessage.kt:JupyterMessage$private fun request</ID>
     <ID>LongParameterList:LauncherViewModel.kt:LauncherViewModel</ID>
     <ID>LongParameterList:NotebookAsks.kt:NotebookAsks</ID>

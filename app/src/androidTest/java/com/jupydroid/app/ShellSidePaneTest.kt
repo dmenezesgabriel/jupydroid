@@ -9,6 +9,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jupydroid.app.data.fake.FakeNotebookRepository
 import com.jupydroid.app.di.AppContainer
 import com.jupydroid.app.di.EnteredSpacePorts
+import com.jupydroid.app.di.EnteredWorkspacePorts
 import com.jupydroid.app.theme.DarkChromePalette
 import com.jupydroid.app.ui.setThemedContent
 import org.junit.Assert.assertEquals
@@ -68,7 +69,11 @@ class ShellSidePaneTest {
           onePanePanel = ShownPanel.Shell(SidePanel.TABLE_OF_CONTENTS),
           twoPane = twoPane,
           appContainer = AppContainer(),
-          spacePorts = EnteredSpacePorts(FakeNotebookRepository()),
+          spacePorts = EnteredSpacePorts(
+            workspace = EnteredWorkspacePorts(
+              notebookRepository = FakeNotebookRepository(),
+            ),
+          ),
           outline = OpenDocumentOutline(),
           debugStack = OpenDebugStack(),
           notebookCells = OpenNotebookCells(),

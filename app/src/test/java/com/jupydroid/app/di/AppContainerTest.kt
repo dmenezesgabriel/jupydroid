@@ -9,6 +9,11 @@ import com.jupydroid.app.data.fake.FakeNotebookRepository
 import com.jupydroid.app.data.fake.FakePlatformNightMode
 import com.jupydroid.app.data.fake.FakeProcessExits
 import com.jupydroid.app.data.fake.FakeThemeSettingsRepository
+import com.jupydroid.app.di.AppPlatformPorts
+import com.jupydroid.app.di.AppProcessWiring
+import com.jupydroid.app.di.AppRuntimePorts
+import com.jupydroid.app.di.AppSettingsPorts
+import com.jupydroid.app.di.EnteredWorkspacePorts
 import com.jupydroid.app.domain.model.BASE_SPACE
 import com.jupydroid.app.domain.model.ErrorLogEntry
 import com.jupydroid.app.domain.model.ErrorLogKind
@@ -24,6 +29,7 @@ import com.jupydroid.app.domain.port.ErrorLog
 import com.jupydroid.app.domain.port.KernelEvent
 import com.jupydroid.app.domain.port.KernelSession
 import com.jupydroid.app.ui.editor.AnnouncingWorkspaceFiles
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
@@ -85,14 +91,7 @@ class AppContainerTest {
   @Test
   fun deletingAFileInASpaceEndsThatSpacesSessionAtItsPath() = runTest {
     val workspaces = mutableMapOf<String, AnnouncingWorkspaceFiles>()
-    val container = AppContainer(
-      enteredSpacePorts = { spaceId, _ ->
-        val workspace = AnnouncingWorkspaceFiles()
-        workspaces[spaceId] = workspace
-        EnteredSpacePorts(FakeNotebookRepository(), workspaceFiles = workspace)
-      },
-      applicationScope = backgroundScope,
-    )
+    val container = containerTrackingWorkspaces(backgroundScope, workspaces)
     container.portsOf("base").kernelGateway.connect(space, "Analysis.ipynb")
     container.portsOf("space-1").kernelGateway.connect(space, "Analysis.ipynb")
     runCurrent()
@@ -104,13 +103,34 @@ class AppContainerTest {
     assertEquals(listOf("Analysis.ipynb"), container.portsOf("space-1").kernelSessions.running().map { it.path })
   }
 
+  private fun containerTrackingWorkspaces(
+    applicationScope: CoroutineScope,
+    workspaces: MutableMap<String, AnnouncingWorkspaceFiles>,
+  ) = AppContainer(
+    wiring = AppProcessWiring(
+      enteredSpacePorts = { spaceId, _ ->
+        val workspace = AnnouncingWorkspaceFiles()
+        workspaces[spaceId] = workspace
+        EnteredSpacePorts(
+          workspace = EnteredWorkspacePorts(
+            notebookRepository = FakeNotebookRepository(),
+            workspaceFiles = workspace,
+          ),
+        )
+      },
+    ),
+    applicationScope = applicationScope,
+  )
+
   /**
    * Leaving the app idle stops every Space the home ran, not base alone - a second Space's server
    * left behind holds ~124 MB until the app dies (`TwoSpacesAtOnceDeviceTest`).
    */
   @Test
   fun leavingTheAppIdle_stopsEverySpacesServer() = runTest {
-    val container = AppContainer(applicationScope = backgroundScope)
+    val container = AppContainer(
+      applicationScope = backgroundScope,
+    )
     container.spaceServers.run("base")
     container.spaceServers.run("space-1")
 
@@ -126,7 +146,12 @@ class AppContainerTest {
   fun buildingTheContainer_startsTheServerImportPreReads() = runTest {
     var preReads = 0
 
-    AppContainer(preReadServerImports = { preReads += 1 }, applicationScope = backgroundScope)
+    AppContainer(
+      wiring = AppProcessWiring(
+        preReadServerImports = { preReads += 1 },
+      ),
+      applicationScope = backgroundScope,
+    )
     runCurrent()
 
     assertEquals(1, preReads)
@@ -137,7 +162,12 @@ class AppContainerTest {
   fun buildingTheContainer_prunesTheErrorLogOnce() = runTest {
     val errorLog = PruneCountingErrorLog()
 
-    AppContainer(errorLog = errorLog, applicationScope = backgroundScope)
+    AppContainer(
+      platform = AppPlatformPorts(
+        errorLog = errorLog,
+      ),
+      applicationScope = backgroundScope,
+    )
     runCurrent()
 
     assertEquals(1, errorLog.prunes)
@@ -149,8 +179,20 @@ class AppContainerTest {
     val errorLog = FakeErrorLog()
     val processExits = FakeProcessExits(listOf(ProcessExit(1_000L, pid = 7, ProcessExitReason.ANR, description = "")))
 
-    AppContainer(errorLog = errorLog, processExits = processExits, applicationScope = backgroundScope)
-    AppContainer(errorLog = errorLog, processExits = processExits, applicationScope = backgroundScope)
+    AppContainer(
+      platform = AppPlatformPorts(
+        errorLog = errorLog,
+        processExits = processExits,
+      ),
+      applicationScope = backgroundScope,
+    )
+    AppContainer(
+      platform = AppPlatformPorts(
+        errorLog = errorLog,
+        processExits = processExits,
+      ),
+      applicationScope = backgroundScope,
+    )
     runCurrent()
 
     assertEquals(listOf(ErrorLogKind.ANR), errorLog.entries.map { it.kind })
@@ -162,8 +204,10 @@ class AppContainerTest {
     val platformNightMode = FakePlatformNightMode()
 
     AppContainer(
-      themeSettings = FakeThemeSettingsRepository(ThemeSettings(ThemeOverride.DARK)),
-      platformNightMode = platformNightMode,
+      settings = AppSettingsPorts(
+        themeSettings = FakeThemeSettingsRepository(ThemeSettings(ThemeOverride.DARK)),
+        platformNightMode = platformNightMode,
+      ),
       applicationScope = backgroundScope,
     )
     runCurrent()
@@ -177,8 +221,10 @@ class AppContainerTest {
     val themeSettings = FakeThemeSettingsRepository()
     val platformNightMode = FakePlatformNightMode()
     AppContainer(
-      themeSettings = themeSettings,
-      platformNightMode = platformNightMode,
+      settings = AppSettingsPorts(
+        themeSettings = themeSettings,
+        platformNightMode = platformNightMode,
+      ),
       applicationScope = backgroundScope,
     )
     runCurrent()
@@ -198,7 +244,12 @@ class AppContainerTest {
   @Test
   fun leavingTheAppIdle_stopsEverySpacesLanguageServer() = runTest {
     val languageServer = FakeLanguageServerPort()
-    val container = AppContainer(languageServer = languageServer, applicationScope = backgroundScope)
+    val container = AppContainer(
+      runtime = AppRuntimePorts(
+        languageServer = languageServer,
+      ),
+      applicationScope = backgroundScope,
+    )
 
     container.idleServerStopper.onAppStopped()
     advanceTimeBy(31.seconds)
@@ -236,10 +287,16 @@ class AppContainerTest {
   fun portsOf_buildsEachSpacesSetOnceAndKeepsThemApart() {
     val built = mutableListOf<String>()
     val container = AppContainer(
-      enteredSpacePorts = { spaceId, _ ->
-        built += spaceId
-        EnteredSpacePorts(FakeNotebookRepository())
-      },
+      wiring = AppProcessWiring(
+        enteredSpacePorts = { spaceId, _ ->
+          built += spaceId
+          EnteredSpacePorts(
+            workspace = EnteredWorkspacePorts(
+              notebookRepository = FakeNotebookRepository(),
+            ),
+          )
+        },
+      ),
     )
 
     val thesis = container.portsOf("space-1")

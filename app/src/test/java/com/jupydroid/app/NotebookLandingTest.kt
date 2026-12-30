@@ -4,6 +4,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.navigation3.runtime.NavKey
 import com.jupydroid.app.data.fake.FakeSharedDocumentReader
 import com.jupydroid.app.di.AppContainer
+import com.jupydroid.app.di.AppPlatformPorts
 import com.jupydroid.app.domain.model.BASE_SPACE
 import com.jupydroid.app.import.SharedNotebook
 import kotlinx.coroutines.CoroutineScope
@@ -53,7 +54,11 @@ class NotebookLandingTest {
   @Test
   fun aSharedNotebookIsOpenedAndItsRequestConsumed() = runTest {
     val backStack = mutableListOf<NavKey>(SpacesHome)
-    val container = AppContainer(sharedDocumentReader = FakeSharedDocumentReader(mapOf(SHARED.uri to BYTES)))
+    val container = AppContainer(
+      platform = AppPlatformPorts(
+        sharedDocumentReader = FakeSharedDocumentReader(mapOf(SHARED.uri to BYTES)),
+      ),
+    )
 
     val ports = container.portsOf(BASE_SPACE.id)
     val workspace = ports.workspaceRepository

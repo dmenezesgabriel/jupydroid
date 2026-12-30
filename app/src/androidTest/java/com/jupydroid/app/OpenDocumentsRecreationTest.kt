@@ -16,7 +16,10 @@ import com.jupydroid.app.data.disk.DiskWorkspaceRepository
 import com.jupydroid.app.data.fake.FakeEditorSettingsRepository
 import com.jupydroid.app.data.fake.FakeLauncherSettingsRepository
 import com.jupydroid.app.di.AppContainer
+import com.jupydroid.app.di.AppProcessWiring
+import com.jupydroid.app.di.AppSettingsPorts
 import com.jupydroid.app.di.EnteredSpacePorts
+import com.jupydroid.app.di.EnteredWorkspacePorts
 import com.jupydroid.app.domain.model.EditorSettings
 import com.jupydroid.app.domain.model.LauncherSettings
 import org.junit.Rule
@@ -46,15 +49,21 @@ class OpenDocumentsRecreationTest {
   /** One per process, as `JupydroidApplication` builds it - a relaunch gets the same one. */
   private val appContainer by lazy {
     AppContainer(
-      launcherSettings = FakeLauncherSettingsRepository(LauncherSettings(launcherSeen = true)),
-      editorSettings = FakeEditorSettingsRepository(EditorSettings(autosaveEnabled = false)),
-      enteredSpacePorts = { _, _ ->
-        EnteredSpacePorts(
-          notebookRepository = DiskNotebookRepository(temp.root),
-          workspaceRepository = DiskWorkspaceRepository(temp.root),
-          workspaceFiles = DiskWorkspaceFiles(temp.root),
-        )
-      },
+      settings = AppSettingsPorts(
+        launcherSettings = FakeLauncherSettingsRepository(LauncherSettings(launcherSeen = true)),
+        editorSettings = FakeEditorSettingsRepository(EditorSettings(autosaveEnabled = false)),
+      ),
+      wiring = AppProcessWiring(
+        enteredSpacePorts = { _, _ ->
+          EnteredSpacePorts(
+            workspace = EnteredWorkspacePorts(
+              notebookRepository = DiskNotebookRepository(temp.root),
+              workspaceRepository = DiskWorkspaceRepository(temp.root),
+              workspaceFiles = DiskWorkspaceFiles(temp.root),
+            ),
+          )
+        },
+      ),
     )
   }
 

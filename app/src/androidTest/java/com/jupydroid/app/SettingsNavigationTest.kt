@@ -18,7 +18,10 @@ import com.jupydroid.app.data.disk.DiskWorkspaceFiles
 import com.jupydroid.app.data.disk.DiskWorkspaceRepository
 import com.jupydroid.app.data.fake.FakeLauncherSettingsRepository
 import com.jupydroid.app.di.AppContainer
+import com.jupydroid.app.di.AppProcessWiring
+import com.jupydroid.app.di.AppSettingsPorts
 import com.jupydroid.app.di.EnteredSpacePorts
+import com.jupydroid.app.di.EnteredWorkspacePorts
 import com.jupydroid.app.domain.model.BASE_SPACE
 import com.jupydroid.app.domain.model.LauncherSettings
 import com.jupydroid.app.ui.settings.LICENCES
@@ -108,19 +111,25 @@ class SettingsNavigationTest {
     compose.startAppAt {
       MainNavigation(
         appContainer = AppContainer(
-          launcherSettings = FakeLauncherSettingsRepository(LauncherSettings(launcherSeen = true)),
-          enteredSpacePorts = { _, _ ->
-            EnteredSpacePorts(
-              notebookRepository = DiskNotebookRepository(temp.root),
-              workspaceRepository = DiskWorkspaceRepository(temp.root),
-              workspaceFiles = DiskWorkspaceFiles(temp.root),
-              recentDocuments = DiskRecentDocumentsRepository(
-                DiskRecentDocumentsFile(state.root),
-                BASE_SPACE.id,
-                temp.root,
-              ),
-            )
-          },
+          settings = AppSettingsPorts(
+            launcherSettings = FakeLauncherSettingsRepository(LauncherSettings(launcherSeen = true)),
+          ),
+          wiring = AppProcessWiring(
+            enteredSpacePorts = { _, _ ->
+              EnteredSpacePorts(
+                workspace = EnteredWorkspacePorts(
+                  notebookRepository = DiskNotebookRepository(temp.root),
+                  workspaceRepository = DiskWorkspaceRepository(temp.root),
+                  workspaceFiles = DiskWorkspaceFiles(temp.root),
+                  recentDocuments = DiskRecentDocumentsRepository(
+                    DiskRecentDocumentsFile(state.root),
+                    BASE_SPACE.id,
+                    temp.root,
+                  ),
+                ),
+              )
+            },
+          ),
         ),
         // Single pane by default: the explorer and Settings share the window otherwise, and
         // "opened" would already be true before the tap.

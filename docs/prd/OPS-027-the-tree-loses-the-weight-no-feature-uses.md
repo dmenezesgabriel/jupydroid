@@ -383,7 +383,7 @@ is written; a file split is a move, proven by the suite that already covers it.
     `JupyterServerLaunch` value both process and command line read; the launcher's sources,
     timeouts and log retention become their own values; `SessionSocket` takes a `SessionConnection`
     owning readiness and end; `TerminalEmulator` takes `TerminalDimensions`.
-  - [ ] T11b — the composition root: `AppContainer`, `containerFor`, `EnteredSpacePorts`, grouped by
+  - [x] T11b — the composition root: `AppContainer`, `containerFor`, `EnteredSpacePorts`, grouped by
     lifecycle without changing who builds what.
   - [ ] T11c — the ViewModels: `EditorViewModel`, `FileEditorViewModel`, `LauncherViewModel`, taking
     the owner values `AppContainer` already holds.
