@@ -2,6 +2,7 @@ package com.jupydroid.app.ui.terminal
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -108,6 +109,27 @@ internal class CellPixels(left: Float, top: Float, width: Float, height: Float) 
   }
 
   /**
+   * The rectangles [shapes] fill inside this box, in whole pixels.
+   *
+   * A block is a share of its cell, so its edges are fractions of the cell's pixel box; rounding
+   * each edge to the pixel grid is what makes a block meet a differently shaped neighbour on one
+   * column as two strokes already do (ADR-0229): fractional edges leaving a 1 px antialiased seam
+   * at every `█` beside a `▀`.
+   */
+  fun inkRects(shapes: List<GlyphInk>): List<Rect> = shapes.map { shape ->
+    val filled = shape as GlyphInk.Filled
+    Rect(
+      left = edge(left, right, filled.left).toFloat(),
+      top = edge(top, bottom, filled.top).toFloat(),
+      right = edge(left, right, filled.right).toFloat(),
+      bottom = edge(top, bottom, filled.bottom).toFloat(),
+    )
+  }
+
+  /** One shape edge on the pixel grid: [fraction] of the way from the box's integer edge [from]. */
+  private fun edge(from: Int, to: Int, fraction: Float): Int = (from + fraction * (to - from)).roundToInt()
+
+  /**
    * Where the corner [arc] inks: the cell edge its first arm leaves, the quarter circle it turns on,
    * and the edge its second arm leaves. The two edges are the ones its Unicode name states - `╭` is
    * LIGHT ARC DOWN AND RIGHT - so the curve continues the lines either side of it.
@@ -126,8 +148,21 @@ internal class CellPixels(left: Float, top: Float, width: Float, height: Float) 
     radius = arcRadius,
   )
 
-  private companion object {
-    const val EIGHTH_OF_THE_CELL = 8f
+  companion object {
+    /**
+     * The pixel box a run of [cellCount] cells from [startColumn] in [row] covers, its edges
+     * rounded from the cell grid itself. Two runs meeting at a column or row name the same whole
+     * pixel edge because both compute it from that integer index.
+     */
+    fun covering(startColumn: Int, cellCount: Int, row: Int, cell: Size): CellPixels {
+      val left = (startColumn * cell.width).roundToInt()
+      val right = ((startColumn + cellCount) * cell.width).roundToInt()
+      val top = (row * cell.height).roundToInt()
+      val bottom = ((row + 1) * cell.height).roundToInt()
+      return CellPixels(left.toFloat(), top.toFloat(), (right - left).toFloat(), (bottom - top).toFloat())
+    }
+
+    private const val EIGHTH_OF_THE_CELL = 8f
 
     /** The four edges as a Compose box, for the comparisons a caller makes against the cell. */
     fun pixelBox(left: Int, top: Int, right: Int, bottom: Int): Rect =
