@@ -99,9 +99,7 @@ class OpenDocumentsNavigationTest {
             )
           },
         ),
-        sharedNotebook = null,
-        onImportConsumed = {},
-        openDocuments = open,
+        seams = rememberDocumentSeams(openDocuments = open),
         // Pinned for `NotebookNavigationTest`'s reason: a physical tablet's own rotation puts
         // this on either side of the two-pane threshold, where the strip's "Back to files"
         // arrow disappears instead (`MainAreaTabStrip`).

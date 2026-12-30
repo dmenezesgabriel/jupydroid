@@ -25,7 +25,7 @@ import com.jupydroid.app.theme.JupydroidTheme
  *
  * ```
  * compose.startAppAt(windowFor(twoPane = true)) {
- *   MainNavigation(appContainer = container, sharedNotebook = null, onImportConsumed = {}, twoPane = true)
+ *   MainNavigation(appContainer = container, twoPane = true)
  * }
  * ```
  */

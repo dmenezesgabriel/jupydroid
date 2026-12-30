@@ -150,9 +150,7 @@ internal suspend fun MutableList<NavKey>.openNewTerminal(terminalGateway: Termin
  * list pane the document pairs with, rather than a bare home underneath it.
  *
  * ```
- * ImportedNotebookEffect(
- *   NotebookLanding(sharedNotebook, appContainer, backStack, openDocument, onImportConsumed, reports),
- * )
+ * ImportedNotebookEffect(NotebookLanding(importRequest, appContainer, backStack, openDocument))
  * ```
  */
 @Composable

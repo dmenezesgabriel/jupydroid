@@ -135,48 +135,52 @@ private fun ExplorerDestination(
   val newTerminal = chrome.newTerminal
   val browsedDirectory = chrome.browsedDirectory
   ShellSidePane(
-    showingPanel = showingPanel,
-    onePanePanel = onePanePanel,
-    // The one width fact, passed once. It used to arrive twice - as `showingPanel` and as a
-    // `barSelection` that was `if (twoPane) null else onePanePanel` - and the side bar's
-    // own border needed a third reading of it. Two parameters that have to agree
-    // is a defect waiting to be written; the pane decides from the fact itself.
-    twoPane = twoPane,
-    onChoosePanel = { panel -> chrome.onChoosePanel(panel) },
-    appContainer = container,
-    spacePorts = ports,
-    outline = handles.outline,
-    debugStack = handles.debugPanel,
-    notebookCells = handles.notebookCells,
-    openDocuments = openDocuments,
-    openDocument = openDocument,
-    openDocumentPath = chrome.openDocumentPath(),
-    openTabs = strip.runningTabs,
-    onActivateTab = backStack::activateMainAreaTab,
-    // The same gate the strip's ✕ runs through - a panel row's close is the identical act.
-    onCloseTab = closeTab,
-    saveAllEnabled = anyOpenDocumentDirty(openDocuments),
-    // On the application's scope, so closing the panel mid-sweep cannot cut a write short;
-    // on Main, because a refused save's reveal moves the back stack.
-    onSaveAllTabs = {
-      applicationScope.launch(Dispatchers.Main) {
-        saveAllOpenDocuments(orderedTabs, openDocuments, backStack::activateMainAreaTab)
-      }
-    },
-    onOpenSession = { session -> backStack.openRunningSession(session, orderedTabs, openDocument) },
-    // `terminal:open` - the stack's open-or-reveal reattaches to the named shell's socket.
-    onOpenTerminal = { session -> backStack.openTerminal(session.name) },
-    browseRequest = chrome.browseRequest(),
-    onBrowseRequestHandled = chrome.onBrowseRequestHandled,
-    onRevealMatch = chrome.onRevealMatch,
-    // The bar's terminal item roots at the directory the explorer is showing - the same
-    // cwd the launcher's Terminal card gets, hoisted so both reads answer the same path.
-    onNewTerminal = { newTerminal(browsedDirectory) },
-    onOpenSettings = chrome.openSettings,
-    onLeaveWorkspace = leave,
-    onOpenLauncher = chrome.openLauncher,
-    onBrowsedDirectory = chrome.onBrowsedDirectory,
-    browsedDirectory = browsedDirectory,
+    setup = ShellSidePaneSetup(
+      showingPanel = showingPanel,
+      onePanePanel = onePanePanel,
+      // The one width fact, passed once. It used to arrive twice - as `showingPanel` and as a
+      // `barSelection` that was `if (twoPane) null else onePanePanel` - and the side bar's
+      // own border needed a third reading of it. Two parameters that have to agree
+      // is a defect waiting to be written; the pane decides from the fact itself.
+      twoPane = twoPane,
+      appContainer = container,
+      spacePorts = ports,
+      outline = handles.outline,
+      debugStack = handles.debugPanel,
+      notebookCells = handles.notebookCells,
+      openDocuments = openDocuments,
+      openDocumentPath = chrome.openDocumentPath(),
+      openTabs = strip.runningTabs,
+      saveAllEnabled = anyOpenDocumentDirty(openDocuments),
+      browseRequest = chrome.browseRequest(),
+      browsedDirectory = browsedDirectory,
+    ),
+    asks = ShellSidePaneAsks(
+      onChoosePanel = { panel -> chrome.onChoosePanel(panel) },
+      openDocument = openDocument,
+      onActivateTab = backStack::activateMainAreaTab,
+      // The same gate the strip's ✕ runs through - a panel row's close is the identical act.
+      onCloseTab = closeTab,
+      // On the application's scope, so closing the panel mid-sweep cannot cut a write short;
+      // on Main, because a refused save's reveal moves the back stack.
+      onSaveAllTabs = {
+        applicationScope.launch(Dispatchers.Main) {
+          saveAllOpenDocuments(orderedTabs, openDocuments, backStack::activateMainAreaTab)
+        }
+      },
+      onOpenSession = { session -> backStack.openRunningSession(session, orderedTabs, openDocument) },
+      // `terminal:open` - the stack's open-or-reveal reattaches to the named shell's socket.
+      onOpenTerminal = { session -> backStack.openTerminal(session.name) },
+      onBrowseRequestHandled = chrome.onBrowseRequestHandled,
+      onRevealMatch = chrome.onRevealMatch,
+      // The bar's terminal item roots at the directory the explorer is showing - the same
+      // cwd the launcher's Terminal card gets, hoisted so both reads answer the same path.
+      onNewTerminal = { newTerminal(browsedDirectory) },
+      onOpenSettings = chrome.openSettings,
+      onLeaveWorkspace = leave,
+      onOpenLauncher = chrome.openLauncher,
+      onBrowsedDirectory = chrome.onBrowsedDirectory,
+    ),
   )
 }
 

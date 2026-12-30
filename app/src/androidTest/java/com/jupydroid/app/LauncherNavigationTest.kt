@@ -113,8 +113,6 @@ class LauncherNavigationTest {
             )
           },
         ),
-        sharedNotebook = null,
-        onImportConsumed = {},
         twoPane = false,
       )
     }

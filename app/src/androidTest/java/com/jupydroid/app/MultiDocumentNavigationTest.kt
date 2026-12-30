@@ -149,9 +149,7 @@ class MultiDocumentNavigationTest {
             )
           },
         ),
-        sharedNotebook = null,
-        onImportConsumed = {},
-        openDocuments = open,
+        seams = rememberDocumentSeams(openDocuments = open),
         // Two panes on purpose: the list has to stay beside the editor for the second tap to
         // stack a document instead of leaving the first behind on Back.
         twoPane = true,

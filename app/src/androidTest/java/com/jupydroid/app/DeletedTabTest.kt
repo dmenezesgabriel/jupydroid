@@ -82,8 +82,6 @@ class DeletedTabTest {
             )
           },
         ),
-        sharedNotebook = null,
-        onImportConsumed = {},
         twoPane = true,
       )
     }

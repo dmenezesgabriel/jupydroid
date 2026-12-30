@@ -114,8 +114,6 @@ class OpenDocumentMarkingTest {
             )
           },
         ),
-        sharedNotebook = null,
-        onImportConsumed = {},
         // Two panes, because `openDocumentPath` is the list-pane marking and there is no list
         // pane beside the document at one.
         twoPane = true,

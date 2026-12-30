@@ -84,9 +84,7 @@ class DocumentOutlineNavigationTest {
             )
           },
         ),
-        sharedNotebook = null,
-        onImportConsumed = {},
-        outline = outline,
+        seams = rememberDocumentSeams(outline = outline),
         // Pinned narrow, the same pin OpenDocumentsNavigationTest carries: the strip's arrow
         // reads "Back to files" only at one pane - an unpinned test on the tablet's wide
         // window would hunt for it beside a browser that never draws it.

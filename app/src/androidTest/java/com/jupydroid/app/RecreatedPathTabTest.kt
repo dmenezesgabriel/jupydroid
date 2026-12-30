@@ -69,8 +69,6 @@ class RecreatedPathTabTest {
             )
           },
         ),
-        sharedNotebook = null,
-        onImportConsumed = {},
         // Two panes, so the explorer's row stays hittable beside the open document.
         twoPane = true,
       )

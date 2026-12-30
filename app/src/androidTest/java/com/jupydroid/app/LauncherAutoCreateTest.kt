@@ -132,8 +132,6 @@ class LauncherAutoCreateTest {
           },
           launcherSettings = settings,
         ),
-        sharedNotebook = null,
-        onImportConsumed = {},
         twoPane = twoPane,
       )
     }

@@ -67,8 +67,6 @@ class RenamedTabBeneathTest {
             )
           },
         ),
-        sharedNotebook = null,
-        onImportConsumed = {},
         // Two panes, so the launcher's Terminal card is the reach and the strip is beside the list.
         twoPane = true,
       )

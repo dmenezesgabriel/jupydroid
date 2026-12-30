@@ -389,8 +389,6 @@ class SidePaneNavigationTest {
             )
           },
         ),
-        sharedNotebook = null,
-        onImportConsumed = {},
         twoPane = twoPane.value,
       )
     }

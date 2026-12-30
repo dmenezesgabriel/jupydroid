@@ -82,8 +82,6 @@ class SaveFailureBannerTest {
             )
           },
         ),
-        sharedNotebook = null,
-        onImportConsumed = {},
       )
     }
     compose.enterBaseSpace()

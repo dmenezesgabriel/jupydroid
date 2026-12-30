@@ -326,7 +326,7 @@ is written; a file split is a move, proven by the suite that already covers it.
     observable is the `LaunchedEffect` key. Both `main` call sites and seven instrumented ones moved,
     two baseline lines deleted and none added, no entry re-keyed
     ([ADR-0241](../adr/0241-a-screens-dependency-set-travels-as-one-value-its-destination-builds.md)).
-- [ ] T10 — the panels leave, in **ten** batches: thirty-one declarations over 60 → 29. Leaves
+- [x] T10 — the panels leave, in **ten** batches: thirty-one declarations over 60 → 29. Leaves
   first, so no file's signature is reshaped twice: the running panel and its rows, the side-panel
   contents and chrome, the main-area tabs, the settings and dialogs, spaces, the console and its
   links, the terminal, the explorer, and finally the shell that composes them and the navigation
@@ -370,8 +370,12 @@ is written; a file split is a move, proven by the suite that already covers it.
     takes `ExplorerScreenSetup` (its seven collaborators, and the two view models it builds),
     `ExplorerScreenAsks` (the acts the shell's panel binds), and the two live values
     `openDocumentPath` and `browseRequest`; the row takes `EntryRowAsks`, whose acts take the entry.
-  - [ ] T10j — the shell and navigation: `ShellSidePane` (28), `SaveBeforeCloseGate` (6),
-    `MainNavigation` (9). 32 → 29.
+  - [x] T10j — the shell and navigation: `ShellSidePane` (28), `SaveBeforeCloseGate` (6),
+    `MainNavigation` (9). 32 → 29. `ShellSidePane` takes `ShellSidePaneSetup` (its fourteen readings)
+    and `ShellSidePaneAsks` (its fourteen acts), and `PanelSources` is deleted rather than kept beside
+    them. `SaveBeforeCloseGate` takes `SaveBeforeCloseReading` (the three values it reads). `MainNavigation`
+    takes an `ImportRequest` (the VIEW intent, its ack and its snackbar, which `NotebookLanding` now
+    reads as one value) and a `DocumentSeams` (the four remembered document holders).
 - [ ] T11 — the non-composable constructors leave: `AppContainer`, `EditorViewModel`,
   `FileEditorViewModel`, `LauncherViewModel`, `EnteredSpacePorts`, `JupyterServerLauncher`,
   `jupyterServerArgs`, `jupyterServerProcess`, `containerFor`, `SessionSocket`, `TerminalEmulator`.

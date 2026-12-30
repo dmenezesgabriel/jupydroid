@@ -91,12 +91,10 @@ class NotebookLandingTest {
     container: AppContainer = this.container,
     backStack: MutableList<NavKey> = stack,
   ) = NotebookLanding(
-    sharedNotebook = shared,
+    request = ImportRequest(shared = shared, onConsumed = onConsumed, reports = reports),
     appContainer = container,
     backStack = backStack,
     openDocument = opened::add,
-    onImportConsumed = onConsumed,
-    importReports = reports,
   )
 
   /**

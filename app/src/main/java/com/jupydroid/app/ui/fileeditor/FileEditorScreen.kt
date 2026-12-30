@@ -35,6 +35,7 @@ import com.jupydroid.app.ui.Breadcrumb
 import com.jupydroid.app.ui.FileChangedDialog
 import com.jupydroid.app.ui.ROOT_LABEL
 import com.jupydroid.app.ui.SaveBeforeCloseGate
+import com.jupydroid.app.ui.SaveBeforeCloseReading
 import com.jupydroid.app.ui.ancestorCrumbsFor
 import com.jupydroid.app.ui.editor.CellFieldAsks
 import com.jupydroid.app.ui.editor.CodeCellField
@@ -108,9 +109,7 @@ fun FileEditorScreen(
   // call stays for the handler. The `gone` path stays outside the gate: a deleted file has
   // nothing a save could put back.
   SaveBeforeCloseGate(
-    dirty = state.dirty,
-    backAsks = state.dirty,
-    title = state.name,
+    reading = SaveBeforeCloseReading(dirty = state.dirty, backAsks = state.dirty, title = state.name),
     saveNow = viewModel::saveNow,
     discardChanges = viewModel::discardChanges,
     onClose = onBack,

@@ -2,7 +2,6 @@ package com.jupydroid.app
 
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -16,7 +15,6 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberNavBackStack
 import com.jupydroid.app.di.AppContainer
 import com.jupydroid.app.domain.model.MatchedLine
-import com.jupydroid.app.import.SharedNotebook
 import com.jupydroid.app.ui.shell.TabbedDocumentPane
 import com.jupydroid.app.ui.shell.TabbedDocumentPaneAsks
 import com.jupydroid.app.ui.shell.TabbedDocumentPaneSetup
@@ -26,35 +24,21 @@ import com.jupydroid.app.ui.shell.rememberMainAreaCloseGate
 @Composable
 fun MainNavigation(
   appContainer: AppContainer,
-  sharedNotebook: SharedNotebook?,
-  onImportConsumed: () -> Unit,
-  importReports: SnackbarHostState = remember { SnackbarHostState() },
+  /** The VIEW intent to land, and the act that settles it - see [ImportRequest]. */
+  importRequest: ImportRequest = remember { ImportRequest.nothingShared() },
   // Passed in rather than read at the point of use, for the reason `CellActionsTest` records:
   // a test states the branch it means, and a `ForcedSize` cannot isolate it anyway - the override
   // sizes layout and measure together (adaptive 1.3.0 reads the container through
   // `LocalDensity.current`, https://issuetracker.google.com/issues/358626778), so "wide window,
   // told one pane" is `forcedToOnePane`'s to draw.
   twoPane: Boolean = isWindowWideEnoughForTwoPanes(),
-  /**
-   * Where the open document publishes its structure for the shell's side panel to draw.
-   *
-   * Remembered here rather than owned by [AppContainer], and the lifetime is the argument: a
-   * process-scoped holder would survive a rotation still carrying a jump closed over a disposed
-   * composition's `LazyListState`. Passed in so a test can read what a real editor entry published.
-   */
-  outline: OpenDocumentOutline = remember { OpenDocumentOutline() },
-  /** [OpenDocumentOutline]'s own seam, crossed for the debugger's side panel - see [OpenDebugStack]. */
-  debugPanel: OpenDebugStack = remember { OpenDebugStack() },
-  /** [OpenDocumentOutline]'s own seam, crossed for a contributed panel - see [OpenNotebookCells]. */
-  notebookCells: OpenNotebookCells = remember { OpenNotebookCells() },
-  /**
-   * Where every open document is reached by path, for something that is not its own screen -
-   * today, the search panel's replace.
-   *
-   * Retained by the activity, as the documents it holds are - see [RetainedOpenDocuments].
-   */
-  openDocuments: OpenDocuments = rememberRetainedOpenDocuments(),
+  /** The shell's document holders - see [DocumentSeams]. Passed in so a test can read what an entry published. */
+  seams: DocumentSeams = rememberDocumentSeams(),
 ) {
+  val outline = seams.outline
+  val debugPanel = seams.debugPanel
+  val notebookCells = seams.notebookCells
+  val openDocuments = seams.openDocuments
   // The Spaces home is what the app opens on: a Space is chosen and managed before it is entered,
   // never from a panel inside one - see [SpacesHome]. Entering one pushes the explorer, the
   // workspace's own root, which has no separate recents screen beside it, as JupyterLab has none.
@@ -195,9 +179,7 @@ fun MainNavigation(
     !twoPane && onePanePanel != ShownPanel.Shell(SidePanel.FILES) && backStack.lastOrNull() is Explorer
 
   // The VIEW intent - opened in the Space entered, or in base from the home; see the effect's own KDoc.
-  ImportedNotebookEffect(
-    NotebookLanding(sharedNotebook, appContainer, backStack, openDocument, onImportConsumed, importReports),
-  )
+  ImportedNotebookEffect(NotebookLanding(importRequest, appContainer, backStack, openDocument))
 
   // `maybeCreate` and the fill's provenance - extracted with the rest of the launcher lifecycle,
   // for the same reason `openLaunched` below is: a lambda's branches count toward this function's

@@ -1,5 +1,6 @@
 package com.jupydroid.app
 
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
@@ -237,8 +238,7 @@ class SpacesHomeNavigationTest {
     compose.startAppAt(windowFor(twoPane)) {
       MainNavigation(
         appContainer = container,
-        sharedNotebook = sharedNotebook,
-        onImportConsumed = {},
+        importRequest = ImportRequest(shared = sharedNotebook, onConsumed = {}, reports = SnackbarHostState()),
         twoPane = twoPane,
       )
     }

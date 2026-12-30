@@ -186,8 +186,6 @@ class ExplorerNavigationTest {
             )
           },
         ),
-        sharedNotebook = null,
-        onImportConsumed = {},
         // Single pane by default, or the explorer and the editor would share the window and
         // "reached it" would be true before anything was tapped.
         twoPane = twoPane,

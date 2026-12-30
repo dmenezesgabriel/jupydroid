@@ -4,7 +4,7 @@
   <CurrentIssues>
     <ID>HasPlatformType:JupydroidDockerFront.kt:JupydroidDockerFront$suspend fun install</ID>
     <ID>HasPlatformType:JupydroidEnvHelper.kt:JupydroidEnvHelper$suspend fun install</ID>
-    <ID>IgnoredReturnValue:FileEditorScreen.kt:SaveBeforeCloseGate( dirty = state.dirty, backAsks = state.dirty, title = state.name, saveNow = viewModel::saveNow, discardChanges = viewModel::discardChanges, onClose = onBack, )</ID>
+    <ID>IgnoredReturnValue:FileEditorScreen.kt:SaveBeforeCloseGate( reading = SaveBeforeCloseReading(dirty = state.dirty, backAsks = state.dirty, title = state.name), saveNow = viewModel::saveNow, discardChanges = viewModel::discardChanges, onClose = onBack, )</ID>
     <ID>ImplicitDefaultLocale:ColorCommands.kt:ColorCommands.Companion$"%04x".format(SIXTEEN_BIT_MAX * (channel and CHANNEL_MASK) / EIGHT_BIT_MAX)</ID>
     <ID>ImplicitDefaultLocale:DeviceControlString.kt:DeviceControlString$"%02X".format(it.code)</ID>
     <ID>ImplicitDefaultLocale:JupyterServerLauncher.kt:JupyterServerLauncher$"%02x".format(it)</ID>
@@ -25,7 +25,6 @@
     <ID>LongParameterList:JupyterServerLauncher.kt:internal fun jupyterServerProcess: ProcessBuilder</ID>
     <ID>LongParameterList:KernelSockets.kt:SessionSocket</ID>
     <ID>LongParameterList:LauncherViewModel.kt:LauncherViewModel</ID>
-    <ID>LongParameterList:Navigation.kt:@OptIn(ExperimentalMaterial3AdaptiveApi::class) @Composable fun MainNavigation</ID>
     <ID>LongParameterList:NotebookAsks.kt:NotebookAsks</ID>
     <ID>LongParameterList:NotebookCellRuns.kt:NotebookCellRuns</ID>
     <ID>LongParameterList:NotebookDocument.kt:NotebookDocument</ID>
@@ -35,8 +34,6 @@
     <ID>LongParameterList:NotebookKernelPicker.kt:NotebookKernelPicker</ID>
     <ID>LongParameterList:NotebookKernelSession.kt:NotebookKernelSession</ID>
     <ID>LongParameterList:NotebookSaveConflict.kt:NotebookSaveConflict</ID>
-    <ID>LongParameterList:SaveBeforeCloseGate.kt:@Composable fun SaveBeforeCloseGate: () -&gt; Unit</ID>
-    <ID>LongParameterList:ShellSidePane.kt:@Composable fun ShellSidePane</ID>
     <ID>LongParameterList:SpaceKernelSpec.kt:SpaceKernelSpec$suspend fun installEnvironment</ID>
     <ID>LongParameterList:SpaceServer.kt:SpaceServer</ID>
     <ID>LongParameterList:TerminalEmulator.kt:TerminalEmulator</ID>

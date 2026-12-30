@@ -32,6 +32,7 @@ import com.jupydroid.app.theme.editorPalette
 import com.jupydroid.app.ui.FileChangedDialog
 import com.jupydroid.app.ui.ROOT_LABEL
 import com.jupydroid.app.ui.SaveBeforeCloseGate
+import com.jupydroid.app.ui.SaveBeforeCloseReading
 import com.jupydroid.app.ui.ancestorCrumbsFor
 import kotlinx.coroutines.launch
 
@@ -88,9 +89,7 @@ fun EditorScreen(
   // states the gate's own Back handler stands down for. The `gone` path stays outside the gate:
   // a deleted file has nothing a save could put back.
   val closeOrAsk = SaveBeforeCloseGate(
-    dirty = state.dirty,
-    backAsks = state.backAsksToClose(),
-    title = state.title,
+    reading = SaveBeforeCloseReading(dirty = state.dirty, backAsks = state.backAsksToClose(), title = state.title),
     saveNow = viewModel::saveNow,
     discardChanges = viewModel::discardChanges,
     onClose = onBack,

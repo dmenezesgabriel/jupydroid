@@ -149,8 +149,6 @@ class TabStripRecreationTest {
     compose.startAppAt(windowFor(twoPane = true)) {
       MainNavigation(
         appContainer = appContainer,
-        sharedNotebook = null,
-        onImportConsumed = {},
         twoPane = true,
       )
     }

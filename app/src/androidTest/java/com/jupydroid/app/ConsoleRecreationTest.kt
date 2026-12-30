@@ -114,8 +114,6 @@ class ConsoleRecreationTest {
     compose.startAppAt {
       MainNavigation(
         appContainer = appContainer,
-        sharedNotebook = null,
-        onImportConsumed = {},
         twoPane = true,
       )
     }

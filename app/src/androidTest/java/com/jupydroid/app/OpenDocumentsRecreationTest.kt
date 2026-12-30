@@ -100,8 +100,6 @@ class OpenDocumentsRecreationTest {
     compose.startAppAt {
       MainNavigation(
         appContainer = appContainer,
-        sharedNotebook = null,
-        onImportConsumed = {},
         // Pinned for `NotebookNavigationTest`'s reason: the tablet's own rotation decides
         // which side of the two-pane threshold this is on, and the close has a different name there.
         twoPane = false,

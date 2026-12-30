@@ -156,8 +156,6 @@ class ContributedDocumentTabTest {
             )
           },
         ),
-        sharedNotebook = null,
-        onImportConsumed = {},
         twoPane = twoPane,
       )
     }

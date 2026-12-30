@@ -157,8 +157,6 @@ private fun testContainer(workspaceRoot: File) = AppContainer(
 @Composable
 private fun TheApp(appContainer: AppContainer) = MainNavigation(
   appContainer = appContainer,
-  sharedNotebook = null,
-  onImportConsumed = {},
   twoPane = false,
 )
 

@@ -1,6 +1,5 @@
 package com.jupydroid.app
 
-import androidx.compose.material3.SnackbarHostState
 import androidx.navigation3.runtime.NavKey
 import com.jupydroid.app.di.AppContainer
 import com.jupydroid.app.import.SharedNotebook
@@ -9,9 +8,9 @@ import kotlinx.coroutines.CoroutineScope
 /**
  * A VIEW intent that has arrived, and everything landing it needs - as one value.
  *
- * `ImportedNotebookEffect` was told six things: the notebook that was shared, the container that
- * lands it, the stack it lands on, the two acts that finish it and the snackbar a refusal is
- * reported through. They travel as this value, which is also the act: [land].
+ * `ImportedNotebookEffect` was told four things about the landing: the request itself ([ImportRequest]),
+ * the container that lands it, the stack it lands on and the shell's own opener. They travel as this
+ * value, which is also the act: [land].
  *
  * **One holder of values and acts, where the notebook and plain-file screens take two.** ADR-0245
  * refuses a holder of acts because one makes equal values unequal; ADR-0246 allows it where the
@@ -21,35 +20,26 @@ import kotlinx.coroutines.CoroutineScope
  * nothing and buys no claim (ADR-0241).
  *
  * ```
- * ImportedNotebookEffect(
- *   NotebookLanding(sharedNotebook, appContainer, backStack, openDocument, onImportConsumed, reports),
- * )
+ * ImportedNotebookEffect(NotebookLanding(importRequest, appContainer, backStack, openDocument))
  * ```
  */
 data class NotebookLanding(
-  /**
-   * The notebook to land, or null when nothing has been shared - the effect launches on this, so a
-   * settled request is a value of its own and a second import in the same process is not swallowed.
-   */
-  val sharedNotebook: SharedNotebook?,
+  val request: ImportRequest,
   val appContainer: AppContainer,
   val backStack: MutableList<NavKey>,
   /** Opens what landed - the shell's own opener, which this value does not know the shape of. */
   val openDocument: (String) -> Unit,
-  /**
-   * Settles the request - called whether the import landed or was refused, so the intent is not
-   * replayed on the next composition.
-   */
-  val onImportConsumed: () -> Unit,
-  /**
-   * Where a refusal is reported. The effect shows each message on [reportScope] rather than holding
-   * the landing open for a snackbar's lifetime, because a snackbar suspends until it is dismissed.
-   */
-  val importReports: SnackbarHostState,
 ) {
   /**
+   * The key the effect launches on: the notebook to land, or null when nothing has been shared. A
+   * settled request is a value of its own and a second import in the same process is not swallowed.
+   */
+  val sharedNotebook: SharedNotebook?
+    get() = request.shared
+
+  /**
    * Lands [sharedNotebook]: imports it into the Space it belongs to, opens what it landed as, and
-   * settles the request - reporting a refusal on [importReports] through [reportScope].
+   * settles the request - reporting a refusal on the request's reports through [reportScope].
    *
    * ```
    * LaunchedEffect(landing.sharedNotebook) { landing.land(reportScope) }
@@ -57,12 +47,13 @@ data class NotebookLanding(
    */
   suspend fun land(reportScope: CoroutineScope) {
     val shared = sharedNotebook ?: return
+    val reports = request.reports
     backStack.importSharedNotebook(
       shared,
       appContainer,
       openDocument,
-      onImportConsumed,
-      importReports.showLater(reportScope),
+      request.onConsumed,
+      reports.showLater(reportScope),
     )
   }
 }
