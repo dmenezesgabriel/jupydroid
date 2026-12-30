@@ -16,9 +16,12 @@ import java.nio.file.attribute.PosixFilePermission
  *
  * The default kernelspec names `jupydroid-zygote` (`SpaceKernelSpec.install`). The server's
  * site-packages gets the provisioner module and its dist-info so jupyter_client discovers the
- * entry point, and both interpreters' site-packages get the zygote module so the configured
- * interpreter can import it. Rewritten on every Space start beside [SpaceKernelSpec.install], so
- * an APK update reaches Spaces extracted by an older build (ADR-0089) with no rootfs bump.
+ * entry point, and the `jupydroid_zygote` directory beside them gets the zygote module the
+ * provisioner puts on the zygote's `PYTHONPATH`. That directory is per-Space and writable: the
+ * gnu interpreter's own site-packages lives under `/opt/gnu`, which is a read-only shared store
+ * bound over a placeholder since ADR-0238. Rewritten on every Space start beside
+ * [SpaceKernelSpec.install], so an APK update reaches Spaces extracted by an older build
+ * (ADR-0089) with no rootfs bump.
  *
  * ```
  * JupydroidKernelProvisioner.install(spaceDirIn(spacesDir, space.id), openAsset = context.assets::open)
@@ -26,7 +29,7 @@ import java.nio.file.attribute.PosixFilePermission
  */
 object JupydroidKernelProvisioner {
   private const val SERVER_SITE_PACKAGES = "usr/lib/python3.12/site-packages"
-  private const val GNU_SITE_PACKAGES = "opt/gnu/python/lib/python3.12/site-packages"
+  private const val ZYGOTE_MODULE_DIR = "$SERVER_SITE_PACKAGES/jupydroid_zygote"
   private const val DIST_INFO = "jupydroid_kernel_provisioner-0.1.0.dist-info"
 
   /** Target path inside the Space to the APK asset it is written from. */
@@ -37,8 +40,7 @@ object JupydroidKernelProvisioner {
       "space-tools/jupydroid_kernel_provisioner.METADATA.txt",
     "$SERVER_SITE_PACKAGES/$DIST_INFO/entry_points.txt" to
       "space-tools/jupydroid_kernel_provisioner.entry_points.txt",
-    "$SERVER_SITE_PACKAGES/jupydroid_kernel_zygote.py" to "space-tools/jupydroid_kernel_zygote.py",
-    "$GNU_SITE_PACKAGES/jupydroid_kernel_zygote.py" to "space-tools/jupydroid_kernel_zygote.py",
+    "$ZYGOTE_MODULE_DIR/jupydroid_kernel_zygote.py" to "space-tools/jupydroid_kernel_zygote.py",
   )
 
   /** POSIX 0644: Python modules are imported, never exec'd. */

@@ -14,32 +14,46 @@ import java.nio.file.attribute.PosixFilePermission
 
 /**
  * The kernel provisioner's install: the server's site-packages gets the provisioner module and its
- * `jupyter_client.kernel_provisioners` dist-info, both interpreters' site-packages get the zygote
- * module, every Space start rewrites them whole, and a missing asset fails loudly.
+ * `jupyter_client.kernel_provisioners` dist-info, a per-Space directory beside it gets the zygote
+ * module the provisioner puts on the zygote's `PYTHONPATH`, every Space start rewrites them whole,
+ * and a missing asset fails loudly.
  */
 class JupydroidKernelProvisionerTest {
   @get:Rule
   val tempFolder = TemporaryFolder()
 
   @Test
-  fun install_writesTheProvisionerAndZygoteWhereBothInterpretersFindThem() = runTest {
+  fun install_writesTheProvisionerAndZygoteOutsideTheSharedGnuPayload() = runTest {
     val spaceDir = tempFolder.newFolder("space-1")
+    val gnuPlaceholder = File(spaceDir, "opt/gnu").apply { mkdirs() }
 
     JupydroidKernelProvisioner.install(spaceDir, openAsset = ::asset)
 
+    assertProvisionerFiles(spaceDir)
+    assertTrue(
+      "the shared gnu placeholder must stay untouched: '${gnuPlaceholder.path}'",
+      isEmptyDirectory(gnuPlaceholder),
+    )
+  }
+
+  private fun assertProvisionerFiles(spaceDir: File) {
     val serverSite = File(spaceDir, "usr/lib/python3.12/site-packages")
-    val gnuSite = File(spaceDir, "opt/gnu/python/lib/python3.12/site-packages")
+    val zygoteSite = File(serverSite, "jupydroid_zygote")
     val targets = mapOf(
       File(serverSite, "jupydroid_kernel_provisioner.py") to PROVISIONER,
       File(serverSite, "jupydroid_kernel_provisioner-0.1.0.dist-info/METADATA") to METADATA,
       File(serverSite, "jupydroid_kernel_provisioner-0.1.0.dist-info/entry_points.txt") to ENTRY_POINTS,
-      File(serverSite, "jupydroid_kernel_zygote.py") to ZYGOTE,
-      File(gnuSite, "jupydroid_kernel_zygote.py") to ZYGOTE,
+      File(zygoteSite, "jupydroid_kernel_zygote.py") to ZYGOTE,
     )
     targets.forEach { (file, expected) ->
       assertEquals(expected, file.readText())
       assertEquals(READABLE_MODE, Files.getPosixFilePermissions(file.toPath()))
     }
+  }
+
+  private fun isEmptyDirectory(directory: File): Boolean {
+    val entries = directory.listFiles() ?: return false
+    return entries.isEmpty()
   }
 
   @Test
