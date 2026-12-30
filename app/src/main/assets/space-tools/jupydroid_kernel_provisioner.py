@@ -31,6 +31,7 @@ _LAUNCH_LOCK = asyncio.Lock()
 _TOKEN_ENV = "JUPYDROID_ZYGOTE_TOKEN"
 _PORT_ENV = "JUPYDROID_ZYGOTE_PORT"
 _ZYGOTE_MODULE = "jupydroid_kernel_zygote"
+_ZYGOTE_MODULE_DIRNAME = "jupydroid_zygote"
 _ENV_KEY_VARS = (
     "PYTHONUSERBASE",
     "PYTHONPATH",
@@ -90,6 +91,20 @@ class ZygoteChildProcess:
         self.send_signal(signal.SIGTERM)
 
 
+def _zygote_launch_env(env: dict[str, str]) -> dict[str, str]:
+    """The launch env with the per-Space zygote module directory on PYTHONPATH.
+
+    The provisioner and its dist-info live in the Space's server site-packages; the zygote module
+    sits in a `jupydroid_zygote` directory beside them because the gnu interpreter's own
+    site-packages is inside the read-only shared payload (ADR-0238).
+    """
+    module_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), _ZYGOTE_MODULE_DIRNAME)
+    existing = [entry for entry in env.get("PYTHONPATH", "").split(os.pathsep) if entry]
+    if module_dir not in existing:
+        existing.insert(0, module_dir)
+    return {**env, "PYTHONPATH": os.pathsep.join(existing)}
+
+
 class ZygoteHandle:
     """One running zygote process and its loopback control socket."""
 
@@ -104,7 +119,7 @@ class ZygoteHandle:
         self.interpreter = interpreter
         self.port = _free_port()
         self.token = secrets.token_hex(16)
-        child_env = dict(env)
+        child_env = _zygote_launch_env(env)
         child_env[_PORT_ENV] = str(self.port)
         child_env[_TOKEN_ENV] = self.token
         self.process: subprocess.Popen[bytes] = subprocess.Popen(

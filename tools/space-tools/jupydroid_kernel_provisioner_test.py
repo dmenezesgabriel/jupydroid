@@ -6,6 +6,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import shutil
 import signal
 import subprocess
 import sys
@@ -15,6 +16,8 @@ from typing import Any
 
 from zygote_support import (
     DEFAULT_ARGV,
+    PROVISIONER_PATH,
+    ZYGOTE_PATH,
     load_provisioner_module,
     make_sandbox,
     sandbox_env,
@@ -155,6 +158,35 @@ class ProvisionerTestCase(unittest.IsolatedAsyncioTestCase):
         self.assertEqual("k1", record["env_label"])
         self.assertEqual([], record["has_zygote_env"])
         self.assertEqual("mutated-by-k1", record["global_after"])
+
+    async def test_zygoteModuleComesFromThePerSpaceDirectoryBesideTheProvisioner(self) -> None:
+        # The gnu site-packages is a read-only shared store now, so the zygote module lives in a
+        # per-Space directory beside the server's provisioner and the provisioner adds it to the
+        # zygote's PYTHONPATH. The gnu interpreter's env carries no shipped tools path here.
+        site_packages = os.path.join(self.root.name, "usr", "lib", "python3.12", "site-packages")
+        zygote_dir = os.path.join(site_packages, "jupydroid_zygote")
+        os.makedirs(zygote_dir)
+        provisioner_path = os.path.join(site_packages, "jupydroid_kernel_provisioner.py")
+        shutil.copyfile(PROVISIONER_PATH, provisioner_path)
+        shutil.copyfile(ZYGOTE_PATH, os.path.join(zygote_dir, "jupydroid_kernel_zygote.py"))
+        module = load_provisioner_module(provisioner_path)
+        self.addCleanup(stop_all, module)
+        provisioner = module.JupydroidZygoteProvisioner()
+        env = sandbox_env(self.modules, self.reports, "per-space")
+        env["PYTHONPATH"] = self.modules
+
+        await provisioner.launch_kernel(
+            self.cmd_for("per-space"),
+            env=env,
+            cwd=self.root.name,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        self.made_provisioner.append(int(provisioner.pid))
+        record = read_json(os.path.join(self.reports, "per-space.json"))
+
+        self.assertEqual([], provisioner.fallback_calls)
+        self.assertEqual(int(provisioner.pid), record["pid"])
 
     async def test_twoKernelsAreFullyIndependent(self) -> None:
         first = self.new_provisioner()

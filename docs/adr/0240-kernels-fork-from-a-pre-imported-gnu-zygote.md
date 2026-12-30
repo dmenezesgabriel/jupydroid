@@ -1,4 +1,4 @@
-# ADR-0238 — Kernels fork from a pre-imported gnu zygote
+# ADR-0240 — Kernels fork from a pre-imported gnu zygote
 
 Status: accepted
 Date: 2026-12-27
@@ -23,8 +23,11 @@ already lays app-shipped files over an existing Space without touching the rootf
 
 - `JupydroidKernelProvisioner.install` writes, on every Space start beside `SpaceKernelSpec.install`,
   the provisioner module and a `jupydroid_kernel_provisioner-0.1.0.dist-info` (`entry_points.txt`,
-  `METADATA`) into the server's site-packages, and `jupydroid_kernel_zygote.py` into both
-  interpreters' site-packages. No rootfs or gnu payload version changes.
+  `METADATA`) into the server's site-packages, and `jupydroid_kernel_zygote.py` into a per-Space
+  `jupydroid_zygote` directory beside them which the provisioner prepends to the zygote's
+  `PYTHONPATH`; the gnu interpreter's own site-packages lives under the shared read-only `/opt/gnu`
+  payload store (ADR-0238), so a per-Space writable directory is the one both can read. No rootfs or
+  gnu payload version changes.
 - The default kernelspec names `kernel_provisioner.provisioner_name = "jupydroid-zygote"`; registered
   environment specs keep the stock local provisioner, and any other spec or a Space whose user base
   carries its own `ipykernel` takes `LocalProvisioner` in `JupydroidZygoteProvisioner.launch_kernel`.

@@ -61,7 +61,7 @@ def sandbox_env(modules: str, reports: str, label: str, extra: str = "") -> dict
     return env
 
 
-def load_provisioner_module() -> types.ModuleType:
+def load_provisioner_module(provisioner_path: str = PROVISIONER_PATH) -> types.ModuleType:
     """Load the shipped provisioner against a fake jupyter_client LocalProvisioner."""
 
     class FakeLocalProvisioner:
@@ -138,9 +138,9 @@ def load_provisioner_module() -> types.ModuleType:
     sys.modules["jupyter_client"] = jupyter_client
     sys.modules["jupyter_client.provisioning"] = provisioning
 
-    spec = importlib.util.spec_from_file_location("jupydroid_kernel_provisioner_under_test", PROVISIONER_PATH)
+    spec = importlib.util.spec_from_file_location("jupydroid_kernel_provisioner_under_test", provisioner_path)
     if spec is None or spec.loader is None:
-        raise RuntimeError(f"could not load {PROVISIONER_PATH}")
+        raise RuntimeError(f"could not load {provisioner_path}")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
