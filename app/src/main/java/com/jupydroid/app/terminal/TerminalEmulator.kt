@@ -1,6 +1,22 @@
 package com.jupydroid.app.terminal
 
 /**
+ * The screen's geometry: its columns and rows, and the pixel size `CSI 14 t` and `CSI 16 t` report
+ * a cell as. The cell pixels default to the reference's 13 by 15 until `ui/terminal/` measures a
+ * real cell.
+ *
+ * ```
+ * TerminalDimensions(columns = 80, rows = 24)
+ * ```
+ */
+data class TerminalDimensions(
+  val columns: Int,
+  val rows: Int,
+  val cellWidthPixels: Int = TerminalEmulator.DEFAULT_CELL_WIDTH_PIXELS,
+  val cellHeightPixels: Int = TerminalEmulator.DEFAULT_CELL_HEIGHT_PIXELS,
+)
+
+/**
  * A shell's bytes become a screen: UTF-8 decoding, the C0 control characters, and the printable
  * code points in between.
  *
@@ -12,26 +28,38 @@ package com.jupydroid.app.terminal
  * [EscapeParser].
  *
  * ```
- * val emulator = TerminalEmulator(columns = 80, rows = 24, notices = Silent, replies = Ignored)
+ * val emulator = TerminalEmulator(
+ *   TerminalDimensions(columns = 80, rows = 24),
+ *   notices = Silent,
+ *   replies = Ignored,
+ * )
  * "ls\r\n".toByteArray().let { emulator.append(it, it.size) }
  * ```
  */
 class TerminalEmulator(
-  columns: Int,
-  rows: Int,
+  dimensions: TerminalDimensions,
   private val notices: TerminalNotices,
   replies: TerminalReplies,
   palette: TerminalPalette = TerminalPalette.REFERENCE,
   transcriptRows: Int = DEFAULT_TRANSCRIPT_ROWS,
-  cellWidthPixels: Int = DEFAULT_CELL_WIDTH_PIXELS,
-  cellHeightPixels: Int = DEFAULT_CELL_HEIGHT_PIXELS,
 ) {
-  val screen = TerminalScreen(columns, rows, totalRowsFor(transcriptRows), TerminalColors(palette, notices))
+  val screen = TerminalScreen(
+    dimensions.columns,
+    dimensions.rows,
+    totalRowsFor(transcriptRows),
+    TerminalColors(palette, notices),
+  )
 
   /** What the shell has called this terminal, which `ui/terminal/` draws and `CSI 22/23 t` stacks. */
   val title = WindowTitle(notices)
   private val decoder = Utf8Decoder()
-  private val reporting = TerminalReporting(screen, replies, title, cellWidthPixels, cellHeightPixels)
+  private val reporting = TerminalReporting(
+    screen,
+    replies,
+    title,
+    dimensions.cellWidthPixels,
+    dimensions.cellHeightPixels,
+  )
   private val pasteCommand = PasteCommand(screen.modes, replies)
   private val parser = EscapeParser(
     screen,

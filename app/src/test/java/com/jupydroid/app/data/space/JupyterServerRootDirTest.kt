@@ -25,13 +25,14 @@ class JupyterServerRootDirTest {
 
   @Test
   fun theServerIsRootedAtTheWorkspace() {
-    val args =
-      jupyterServerArgs(
+    val args = jupyterServerArguments(
+      JupyterServerLaunch(
         rootDir = "/home/jupydroid",
         token = "t",
         idleShutdownMinutes = DEFAULT_IDLE_SHUTDOWN_MINUTES,
-        debuggable = true,
-      )
+      ),
+      debuggable = true,
+    )
 
     assertTrue("expected a root_dir argument, got $args", args.contains("--ServerApp.root_dir=/home/jupydroid"))
   }
@@ -47,13 +48,14 @@ class JupyterServerRootDirTest {
 
   @Test
   fun theOtherArgumentsAreStillThere() {
-    val args =
-      jupyterServerArgs(
+    val args = jupyterServerArguments(
+      JupyterServerLaunch(
         rootDir = "/home/jupydroid",
         token = "secret",
         idleShutdownMinutes = DEFAULT_IDLE_SHUTDOWN_MINUTES,
-        debuggable = true,
-      )
+      ),
+      debuggable = true,
+    )
 
     assertTrue(args.contains("--IdentityProvider.token=secret"))
     assertTrue(args.contains("--KernelManager.transport=ipc"))
@@ -66,10 +68,12 @@ class JupyterServerRootDirTest {
   @Test
   fun theServerIsAllowedToRunAsTheRootProotReports() {
     assertTrue(
-      jupyterServerArgs(
-        rootDir = "/home/jupydroid",
-        token = "t",
-        idleShutdownMinutes = DEFAULT_IDLE_SHUTDOWN_MINUTES,
+      jupyterServerArguments(
+        JupyterServerLaunch(
+          rootDir = "/home/jupydroid",
+          token = "t",
+          idleShutdownMinutes = DEFAULT_IDLE_SHUTDOWN_MINUTES,
+        ),
         debuggable = true,
       ).contains("--allow-root"),
     )

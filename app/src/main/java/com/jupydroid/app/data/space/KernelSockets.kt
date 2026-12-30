@@ -57,24 +57,21 @@ class KernelSockets(
     // channel is serial - one execution in flight at a time - so this is generous, and with
     // no replay the flow discards frames arriving between executions rather than growing.
     val events = MutableSharedFlow<JupyterSocketEvent>(extraBufferCapacity = FRAME_BUFFER)
-    val connected = CompletableDeferred<Unit>()
     // Written by the opener's own thread on `Ended`, read under [socketsLock] - see [socketFor].
-    val endedFlag = AtomicBoolean()
+    val connection = SessionConnection()
     log.reached(KernelLog.SOCKET_OPENED, mapOf("kernelId" to session.kernelId, "sessionId" to session.id))
     val socket = opener.open(session.kernelId, session.id) { event ->
-      if (event is JupyterSocketEvent.Ended) endedFlag.set(true)
       // Not via the SessionSocket being constructed: an opener may report `Opened` synchronously
       // from inside `open()`, before there is anything to hold it in - which is exactly what the
       // scripted opener does, and a fake that mimics reality is the point of having one.
-      settle(connected, event)
+      connection.record(event)
       report(log, event, subscribers = events.subscriptionCount.value, accepted = events.tryEmit(event))
     }
     return SessionSocket(
       socket,
       events,
       session.id,
-      connected,
-      endedFlag,
+      connection,
       restartKernel = { lifecycle.restart(session.kernelId) },
       log,
     )
@@ -83,6 +80,42 @@ class KernelSockets(
   private companion object {
     const val FRAME_BUFFER = 256
   }
+}
+
+/**
+ * One session socket's connection state: whether it has opened, and whether it has ended.
+ *
+ * The opener callback owns the writes; the socket and [KernelSockets.socketFor] read them from
+ * other threads. `ended` is written by the opener's own thread and read under the sockets lock.
+ *
+ * Completing exceptionally matters as much as completing: waiting for a handshake that never lands
+ * would turn a lost frame into a hang, which is worse than the defect being fixed.
+ *
+ * ```
+ * val connection = SessionConnection()
+ * connection.record(JupyterSocketEvent.Opened)
+ * connection.awaitOpen()
+ * ```
+ */
+class SessionConnection {
+  private val connected = CompletableDeferred<Unit>()
+  private val endedFlag = AtomicBoolean()
+
+  /** Terminal means it can never answer again - [KernelSockets.socketFor] drops it on sight. */
+  val ended: Boolean get() = endedFlag.get()
+
+  /** Records an event from the opener, releasing [awaitOpen] on the first open or end. */
+  fun record(event: JupyterSocketEvent) {
+    if (event is JupyterSocketEvent.Ended) endedFlag.set(true)
+    when (event) {
+      is JupyterSocketEvent.Opened -> connected.complete(Unit)
+      is JupyterSocketEvent.Ended -> connected.completeExceptionally(KernelChannelException(event.reason))
+      is JupyterSocketEvent.Received -> Unit
+    }
+  }
+
+  /** Waits until the handshake completes, or throws the channel exception that ended it. */
+  suspend fun awaitOpen() = connected.await()
 }
 
 /**
@@ -98,14 +131,13 @@ class SessionSocket(
   val socket: JupyterSocket,
   val events: MutableSharedFlow<JupyterSocketEvent>,
   private val sessionId: String,
-  private val connected: CompletableDeferred<Unit>,
-  private val endedFlag: AtomicBoolean,
+  private val connection: SessionConnection,
   /** Replaces the process behind this socket; see [recoverOnce] for when that is the answer. */
   private val restartKernel: suspend () -> Unit,
   private val log: SpaceLifecycleLog,
 ) {
   /** Terminal means it can never answer again - [KernelSockets.socketFor] drops it on sight. */
-  internal val ended: Boolean get() = endedFlag.get()
+  internal val ended: Boolean get() = connection.ended
   private val handshake = Mutex()
   private var greeted = false
 
@@ -126,7 +158,7 @@ class SessionSocket(
    * and restarting would discard the variables of a kernel the user had merely opened onto.
    */
   suspend fun awaitReady(mayRestartTheKernel: Boolean) {
-    connected.await()
+    connection.awaitOpen()
     handshake.withLock {
       if (greeted) return
       greeted = greetOrRecover(mayRestartTheKernel)
@@ -295,18 +327,4 @@ private fun report(log: SpaceLifecycleLog, event: JupyterSocketEvent, subscriber
     }
   }
   if (!accepted) log.reached(KernelLog.FRAME_DROPPED, fields)
-}
-
-/**
- * Releases whoever is waiting to send, or fails them when the socket dies first.
- *
- * Completing exceptionally matters as much as completing: waiting for a handshake that never lands
- * would turn a lost frame into a hang, which is worse than the defect being fixed.
- */
-private fun settle(connected: CompletableDeferred<Unit>, event: JupyterSocketEvent) {
-  when (event) {
-    is JupyterSocketEvent.Opened -> connected.complete(Unit)
-    is JupyterSocketEvent.Ended -> connected.completeExceptionally(KernelChannelException(event.reason))
-    is JupyterSocketEvent.Received -> Unit
-  }
 }

@@ -20,10 +20,6 @@
     <ID>LongParameterList:GridSelection.kt:GridSelection$fun textIn: String</ID>
     <ID>LongParameterList:JupydroidApplication.kt:JupydroidApplication$@Suppress("LongMethod") private fun containerFor</ID>
     <ID>LongParameterList:JupyterMessage.kt:JupyterMessage$private fun request</ID>
-    <ID>LongParameterList:JupyterServerLauncher.kt:JupyterServerLauncher</ID>
-    <ID>LongParameterList:JupyterServerLauncher.kt:internal fun jupyterServerArgs: List&lt;String&gt;</ID>
-    <ID>LongParameterList:JupyterServerLauncher.kt:internal fun jupyterServerProcess: ProcessBuilder</ID>
-    <ID>LongParameterList:KernelSockets.kt:SessionSocket</ID>
     <ID>LongParameterList:LauncherViewModel.kt:LauncherViewModel</ID>
     <ID>LongParameterList:NotebookAsks.kt:NotebookAsks</ID>
     <ID>LongParameterList:NotebookCellRuns.kt:NotebookCellRuns</ID>
@@ -36,7 +32,6 @@
     <ID>LongParameterList:NotebookSaveConflict.kt:NotebookSaveConflict</ID>
     <ID>LongParameterList:SpaceKernelSpec.kt:SpaceKernelSpec$suspend fun installEnvironment</ID>
     <ID>LongParameterList:SpaceServer.kt:SpaceServer</ID>
-    <ID>LongParameterList:TerminalEmulator.kt:TerminalEmulator</ID>
     <ID>LongParameterList:TerminalGrid.kt:TerminalGrid$fun blockCopy</ID>
     <ID>LongParameterList:TerminalGrid.kt:TerminalGrid$fun blockSet</ID>
     <ID>LongParameterList:TerminalGrid.kt:TerminalGrid$fun resize: GridCursor</ID>
@@ -64,7 +59,6 @@
     <ID>NoAbbreviatedNames:JupyterMessage.kt:JupyterMessage$msgId</ID>
     <ID>NoAbbreviatedNames:JupyterMessage.kt:JupyterMessage$msgType</ID>
     <ID>NoAbbreviatedNames:JupyterMessage.kt:JupyterMessage$seq</ID>
-    <ID>NoAbbreviatedNames:JupyterServerLauncher.kt:jupyterServerArgs</ID>
     <ID>NoAbbreviatedNames:JupyterServerLauncher.kt:mcpServerArgs</ID>
     <ID>NoAbbreviatedNames:KernelCompletions.kt:KernelCompletions$requestMsgId</ID>
     <ID>NoAbbreviatedNames:KernelDebugReplies.kt:DebugInfoHashParams$DebugInfoHashParams</ID>

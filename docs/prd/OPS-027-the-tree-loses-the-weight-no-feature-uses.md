@@ -376,10 +376,17 @@ is written; a file split is a move, proven by the suite that already covers it.
     them. `SaveBeforeCloseGate` takes `SaveBeforeCloseReading` (the three values it reads). `MainNavigation`
     takes an `ImportRequest` (the VIEW intent, its ack and its snackbar, which `NotebookLanding` now
     reads as one value) and a `DocumentSeams` (the four remembered document holders).
-- [ ] T11 — the non-composable constructors leave: `AppContainer`, `EditorViewModel`,
-  `FileEditorViewModel`, `LauncherViewModel`, `EnteredSpacePorts`, `JupyterServerLauncher`,
-  `jupyterServerArgs`, `jupyterServerProcess`, `containerFor`, `SessionSocket`, `TerminalEmulator`.
-  Commit `refactor(domain)`.
+- [ ] T11 — the non-composable constructors leave, in **three** batches: eleven declarations over
+  3 layers. Each batch removes its own baseline entries. Commit `refactor(domain)`.
+  - [x] T11a — the data and terminal constructors: `JupyterServerLauncher`, `jupyterServerArgs`,
+    `jupyterServerProcess`, `SessionSocket`, `TerminalEmulator`. The launch arguments become the
+    `JupyterServerLaunch` value both process and command line read; the launcher's sources,
+    timeouts and log retention become their own values; `SessionSocket` takes a `SessionConnection`
+    owning readiness and end; `TerminalEmulator` takes `TerminalDimensions`.
+  - [ ] T11b — the composition root: `AppContainer`, `containerFor`, `EnteredSpacePorts`, grouped by
+    lifecycle without changing who builds what.
+  - [ ] T11c — the ViewModels: `EditorViewModel`, `FileEditorViewModel`, `LauncherViewModel`, taking
+    the owner values `AppContainer` already holds.
 - [ ] T12 — the value and data classes leave: `NotebookDocument`, `NotebookExecution`,
   `NotebookKernel`, `NotebookKernelSession`, `NotebookKernelPicker`, `NotebookAsks`,
   `NotebookCellRuns`, `NotebookExecutions.retain`, `SpaceServer`, `SpaceKernelSpec.installEnvironment`,

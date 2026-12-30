@@ -6,7 +6,7 @@ import org.junit.Test
 import java.io.File
 
 /**
- * The level [jupyterServerArgs] decides reaches the process the launcher actually starts, rather than
+ * The level [jupyterServerArguments] decides reaches the process the launcher actually starts, rather than
  * being a value only the argument builder knows: `JupyterServerLauncher.start` runs
  * [jupyterServerProcess], so its command line is the one a release build's server logs under.
  *
@@ -29,10 +29,13 @@ class JupyterServerProcessLogLevelTest {
   private fun process(debuggable: Boolean) = jupyterServerProcess(
     runtime = SpaceRuntime(baseDir, File("/data/app/abc==/lib/arm64")),
     dirs = dirs,
-    token = "t",
-    settings = SpaceSettings(),
-    defaultKernel = "python3",
-    mcpPort = 41234,
+    launch = JupyterServerLaunch(
+      rootDir = dirs.inRoot(dirs.workspace),
+      token = "t",
+      idleShutdownMinutes = SpaceSettings().idleShutdownMinutes,
+      defaultKernel = "python3",
+      mcpPort = 41234,
+    ),
     debuggable = debuggable,
   )
 }

@@ -44,10 +44,13 @@ class JupyterServerFastMcpUpdateCheckTest {
   private fun process(runtime: SpaceRuntime = SpaceRuntime(baseDir, nativeDir)) = jupyterServerProcess(
     runtime = runtime,
     dirs = SpaceDirs(baseDir),
-    token = "t",
-    settings = SpaceSettings(),
-    defaultKernel = "python3",
-    mcpPort = 41234,
+    launch = JupyterServerLaunch(
+      rootDir = "/home/jupydroid",
+      token = "t",
+      idleShutdownMinutes = SpaceSettings().idleShutdownMinutes,
+      defaultKernel = "python3",
+      mcpPort = 41234,
+    ),
     debuggable = false,
   )
 }

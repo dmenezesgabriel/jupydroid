@@ -59,11 +59,13 @@ class JupyterSpaceServersExitTest {
   }
 
   private fun launcher() = JupyterServerLauncher(
-    runtimeFor = { _, _ -> SpaceRuntime(root, nativeDir) },
-    dirsFor = { SpaceDirs(root) },
-    settingsFor = { SpaceSettings() },
-    debuggable = true,
-    startTimeout = EXIT_TIMEOUT,
+    sources = JupyterServerSpaceSources(
+      runtimeFor = { _, _ -> SpaceRuntime(root, nativeDir) },
+      dirsFor = { SpaceDirs(root) },
+      settingsFor = { SpaceSettings() },
+      debuggable = true,
+    ),
+    timeouts = JupyterServerTimeouts(startTimeout = EXIT_TIMEOUT),
   )
 
   private fun serverPid(): Long = File(root, "run/pid").readText().trim().toLong()

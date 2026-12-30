@@ -161,8 +161,10 @@ class ProotRuntimeProbeDeviceTest {
     /**
      * The shipped command line, read inside the root, with the cull shortened so a test can watch it.
      */
-    fun serverArgs(): List<String> =
-      jupyterServerArgs(IN_ROOT_HOME, TOKEN, DEFAULT_IDLE_SHUTDOWN_MINUTES, debuggable = true).map(::withCullShortened)
+    fun serverArgs(): List<String> = jupyterServerArguments(
+      JupyterServerLaunch(IN_ROOT_HOME, TOKEN, DEFAULT_IDLE_SHUTDOWN_MINUTES),
+      debuggable = true,
+    ).map(::withCullShortened)
 
     // traitlets refuses a flag given twice, so the shipped value is replaced rather than overridden.
     private fun withCullShortened(argument: String): String =

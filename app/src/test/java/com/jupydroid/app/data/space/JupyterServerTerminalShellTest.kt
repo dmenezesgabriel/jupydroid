@@ -20,10 +20,12 @@ import org.junit.Test
  * gate's to prove.
  */
 class JupyterServerTerminalShellTest {
-  private val args = jupyterServerArgs(
-    rootDir = "/home/jupydroid",
-    token = "t",
-    idleShutdownMinutes = DEFAULT_IDLE_SHUTDOWN_MINUTES,
+  private val args = jupyterServerArguments(
+    JupyterServerLaunch(
+      rootDir = "/home/jupydroid",
+      token = "t",
+      idleShutdownMinutes = DEFAULT_IDLE_SHUTDOWN_MINUTES,
+    ),
     debuggable = true,
   )
 
@@ -39,11 +41,13 @@ class JupyterServerTerminalShellTest {
   @Test
   fun thePickedShellLandsInShellCommand() {
     val zsh = TERMINAL_SHELL_CATALOG.first { it.id == "zsh" }
-    val picked = jupyterServerArgs(
-      rootDir = "/home/jupydroid",
-      token = "t",
-      idleShutdownMinutes = DEFAULT_IDLE_SHUTDOWN_MINUTES,
-      terminalShell = zsh,
+    val picked = jupyterServerArguments(
+      JupyterServerLaunch(
+        rootDir = "/home/jupydroid",
+        token = "t",
+        idleShutdownMinutes = DEFAULT_IDLE_SHUTDOWN_MINUTES,
+        terminalShell = zsh,
+      ),
       debuggable = true,
     )
 

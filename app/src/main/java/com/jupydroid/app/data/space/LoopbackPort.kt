@@ -13,7 +13,7 @@ import java.net.ServerSocket
  * server's token keeps one Space's agent out of a server that is not its own.
  *
  * ```
- * jupyterServerArgs(rootDir, token, idleShutdownMinutes, mcpPort = freeLoopbackPort())
+ * JupyterServerLaunch(rootDir, token, idleShutdownMinutes, mcpPort = freeLoopbackPort())
  * ```
  */
 fun freeLoopbackPort(): Int = ServerSocket(0, 0, InetAddress.getByName(LOOPBACK_HOST)).use { it.localPort }

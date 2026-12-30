@@ -15,10 +15,12 @@ import org.junit.Test
 class JupyterServerDeleteArgsTest {
   @Test
   fun theServerDeletesAFileRatherThanSendItToTheTrash() {
-    val args = jupyterServerArgs(
-      rootDir = "/home/jupydroid",
-      token = "t",
-      idleShutdownMinutes = DEFAULT_IDLE_SHUTDOWN_MINUTES,
+    val args = jupyterServerArguments(
+      JupyterServerLaunch(
+        rootDir = "/home/jupydroid",
+        token = "t",
+        idleShutdownMinutes = DEFAULT_IDLE_SHUTDOWN_MINUTES,
+      ),
       debuggable = true,
     )
 

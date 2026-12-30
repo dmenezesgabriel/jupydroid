@@ -42,14 +42,16 @@ fun spaceServerLauncher(
   // where every launcher this app builds is built, so no start can be handed the other answer.
   val info = context.applicationInfo
   return JupyterServerLauncher(
-    runtimeFor = { space, settings ->
-      spaceRuntime(context, space, settings, nativeLibraryDir)
-    },
-    dirsFor = { space -> spaceDirs(context, space) },
-    settingsFor = settingsFor,
-    defaultKernelFor = defaultKernelFor,
-    debuggable = (info.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0,
-    log = LogcatSpaceLifecycleLog,
+    sources = JupyterServerSpaceSources(
+      runtimeFor = { space, settings ->
+        spaceRuntime(context, space, settings, nativeLibraryDir)
+      },
+      dirsFor = { space -> spaceDirs(context, space) },
+      settingsFor = settingsFor,
+      defaultKernelFor = defaultKernelFor,
+      debuggable = (info.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0,
+    ),
+    logging = JupyterServerLogging(lifecycle = LogcatSpaceLifecycleLog),
   )
 }
 

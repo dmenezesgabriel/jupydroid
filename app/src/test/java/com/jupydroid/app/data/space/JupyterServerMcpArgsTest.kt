@@ -14,11 +14,13 @@ import org.junit.Test
  * server is a tablet gate.
  */
 class JupyterServerMcpArgsTest {
-  private val args = jupyterServerArgs(
-    rootDir = "/home/jupydroid",
-    token = "s3cret",
-    idleShutdownMinutes = DEFAULT_IDLE_SHUTDOWN_MINUTES,
-    mcpPort = 41234,
+  private val args = jupyterServerArguments(
+    JupyterServerLaunch(
+      rootDir = "/home/jupydroid",
+      token = "s3cret",
+      idleShutdownMinutes = DEFAULT_IDLE_SHUTDOWN_MINUTES,
+      mcpPort = 41234,
+    ),
     debuggable = true,
   )
 

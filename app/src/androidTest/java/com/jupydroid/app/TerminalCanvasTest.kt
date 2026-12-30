@@ -24,6 +24,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jupydroid.app.terminal.CellStyle
+import com.jupydroid.app.terminal.TerminalDimensions
 import com.jupydroid.app.terminal.TerminalEmulator
 import com.jupydroid.app.terminal.TerminalNotices
 import com.jupydroid.app.terminal.TerminalPalette
@@ -414,8 +415,7 @@ class TerminalCanvasTest {
   }
 
   private fun silentEmulator(palette: TerminalPalette) = TerminalEmulator(
-    columns = 5,
-    rows = 3,
+    TerminalDimensions(columns = 5, rows = 3),
     notices = object : TerminalNotices {
       override fun onBell() = Unit
       override fun onTitleChanged(oldTitle: String?, newTitle: String?) = Unit

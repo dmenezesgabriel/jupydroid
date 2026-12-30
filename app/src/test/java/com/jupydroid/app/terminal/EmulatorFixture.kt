@@ -66,7 +66,7 @@ internal class RecordingReplies : TerminalReplies {
 internal class EmulatorFixture(private val columns: Int, private val rows: Int) {
   val notices = RecordingNotices()
   val replies = RecordingReplies()
-  val emulator = TerminalEmulator(columns, rows, notices, replies)
+  val emulator = TerminalEmulator(TerminalDimensions(columns, rows), notices, replies)
   private val screen get() = emulator.screen
 
   fun enterString(text: String): EmulatorFixture = append(text.toByteArray(Charsets.UTF_8))
