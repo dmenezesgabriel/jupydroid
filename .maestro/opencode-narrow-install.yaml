@@ -1,0 +1,34 @@
+appId: com.jupydroid.app
+---
+# Runs the seeded `opencode-install.sh` inside the scratch Space's own terminal, so opencode lands
+# in that Space's /usr/local and nowhere else.
+#
+# TABLET ONLY (SM-X216B): only arm64 ships a rootfs (ADR-0003), and opencode's musl build is arm64.
+- launchApp
+- extendedWaitUntil:
+    visible: "Open Base \\(base\\)"
+    timeout: 180000
+- runFlow:
+    when:
+      visible: "Run TUI Narrow \\(space-[0-9]+\\)"
+    commands:
+      - tapOn: "Run TUI Narrow \\(space-[0-9]+\\)"
+- extendedWaitUntil:
+    visible: "Stop TUI Narrow \\(space-[0-9]+\\)"
+    timeout: 300000
+- tapOn: "Open TUI Narrow \\(space-[0-9]+\\)"
+- extendedWaitUntil:
+    visible: "Files"
+    timeout: 10000
+- runFlow: open-new-terminal.yaml
+- extendedWaitUntil:
+    visible: "Tab: Terminal .*"
+    timeout: 120000
+- waitForAnimationToEnd:
+    timeout: 15000
+- tapOn:
+    id: "terminal-input"
+- inputText: "sh opencode-install.sh > install.txt 2>&1"
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 5000
