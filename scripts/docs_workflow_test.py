@@ -77,11 +77,8 @@ class ConcurrencyTest(unittest.TestCase):
         self.assertEqual(concurrency["cancel-in-progress"], "${{ github.event_name == 'pull_request' }}")
         self.assertNotIn("github.ref", str(concurrency["group"]))
 
-    def test_pages_deployments_serialize_and_are_never_cancelled(self) -> None:
-        concurrency = job("deploy").get("concurrency")
-        self.assertIsInstance(concurrency, dict, "deploy has no concurrency group of its own")
-        self.assertEqual(concurrency["group"], "${{ github.workflow }}-pages")
-        self.assertIs(concurrency["cancel-in-progress"], False)
+    def test_pages_deployments_serialize_in_the_reusable_workflow(self) -> None:
+        self.assertNotIn("concurrency", job("deploy"))
 
 
 class EveryJobTest(unittest.TestCase):

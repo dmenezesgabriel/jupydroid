@@ -48,7 +48,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: dmenezesgabriel/reusable-actions/actions/setup-uv@bf6118f25ae70ed93ab9719a26fbd9018d9b6767 # v0.2.0
+      - uses: dmenezesgabriel/reusable-actions/actions/setup-uv@118ddf90db1f678a17760a272999e3d93cadea61 # v0.3.0
         with:
           # Every push this workflow serves publishes the site - main and release tags alike - so
           # it is a release workflow end to end and never reads the shared cache: an entry a
@@ -92,12 +92,9 @@ jobs:
     # Pages needs a public repository; the guard mirrors codeql/scorecard (ADR-0138) so the job
     # activates the moment visibility allows it rather than failing on every push before then.
     if: github.event_name == 'push' && github.event.repository.visibility == 'public'
-    # Pages has one deployment environment per repository: two in-progress deployments collide
-    # with HTTP 400 ("in progress deployment", run 52498860649). Serialize and never cancel.
-    concurrency:
-      group: ${{ github.workflow }}-pages
-      cancel-in-progress: false
+    # Deployment serialization lives in the reusable pages-deploy workflow's deploy job; the
+    # workflow-level group above keeps only pull requests cancelling each other.
     permissions:
       pages: write # deploy to Pages
       id-token: write # OIDC proof for deploy-pages
-    uses: dmenezesgabriel/reusable-actions/.github/workflows/pages-deploy.yml@bf6118f25ae70ed93ab9719a26fbd9018d9b6767 # v0.2.0
+    uses: dmenezesgabriel/reusable-actions/.github/workflows/pages-deploy.yml@118ddf90db1f678a17760a272999e3d93cadea61 # v0.3.0
