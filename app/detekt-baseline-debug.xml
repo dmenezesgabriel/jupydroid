@@ -13,7 +13,6 @@
     <ID>InjectDispatcher:ProotSiblingLauncher.kt:ProotSiblingProcess$IO</ID>
     <ID>InjectDispatcher:SocketProotLauncherService.kt:SocketProotLauncherService$IO</ID>
     <ID>LongParameterList:FileSaveConflict.kt:FileSaveConflict</ID>
-    <ID>LongParameterList:JupyterMessage.kt:JupyterMessage$private fun request</ID>
     <ID>LongParameterList:NotebookAsks.kt:NotebookAsks</ID>
     <ID>LongParameterList:NotebookCellRuns.kt:NotebookCellRuns</ID>
     <ID>LongParameterList:NotebookDocument.kt:NotebookDocument</ID>
@@ -23,8 +22,6 @@
     <ID>LongParameterList:NotebookKernelPicker.kt:NotebookKernelPicker</ID>
     <ID>LongParameterList:NotebookKernelSession.kt:NotebookKernelSession</ID>
     <ID>LongParameterList:NotebookSaveConflict.kt:NotebookSaveConflict</ID>
-    <ID>LongParameterList:SpaceKernelSpec.kt:SpaceKernelSpec$suspend fun installEnvironment</ID>
-    <ID>LongParameterList:SpaceServer.kt:SpaceServer</ID>
     <ID>NoAbbreviatedNames:BaseSpaceInstaller.kt:BaseSpaceInstaller.Companion$SHEBANG_EXEC_PATH</ID>
     <ID>NoAbbreviatedNames:BoundedSpaceShell.kt:boundedShellArgs</ID>
     <ID>NoAbbreviatedNames:CellCodeId.kt:CellCodeId$str</ID>

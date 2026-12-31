@@ -101,10 +101,12 @@ class EnvironmentCreateDeviceTest {
     val referenceDir = File(dirs.tmp, REFERENCE_DIR).apply { mkdirs() }
     SpaceKernelSpec.installEnvironment(
       referenceDir,
-      KERNEL_NAME,
-      "/home/jupydroid/$PROJECT/.venv/bin/python",
-      "Python ($PROJECT/.venv)",
-      isGnu = true,
+      EnvironmentKernelSpec(
+        name = KERNEL_NAME,
+        interpreter = "/home/jupydroid/$PROJECT/.venv/bin/python",
+        displayName = "Python ($PROJECT/.venv)",
+        isGnu = true,
+      ),
     )
     val written = File(spaceDir, "${SpaceKernelSpec.ENVIRONMENT_KERNELS_PATH}/$KERNEL_NAME/kernel.json")
     val expected = File(referenceDir, "${SpaceKernelSpec.ENVIRONMENT_KERNELS_PATH}/$KERNEL_NAME/kernel.json")

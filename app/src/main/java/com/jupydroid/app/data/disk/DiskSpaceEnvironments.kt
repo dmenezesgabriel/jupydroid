@@ -1,5 +1,6 @@
 package com.jupydroid.app.data.disk
 
+import com.jupydroid.app.data.space.EnvironmentKernelSpec
 import com.jupydroid.app.data.space.SpaceDirs
 import com.jupydroid.app.data.space.SpaceKernelSpec
 import com.jupydroid.app.data.space.spaceDirIn
@@ -52,10 +53,12 @@ class DiskSpaceEnvironments(
     val name = environment.kernelName
     SpaceKernelSpec.installEnvironment(
       dirs.spaceDir,
-      name,
-      interpreterOf(dirs, path),
-      environment.kernelDisplayName,
-      isGnu = environment.isGnu,
+      EnvironmentKernelSpec(
+        name = name,
+        interpreter = interpreterOf(dirs, path),
+        displayName = environment.kernelDisplayName,
+        isGnu = environment.isGnu,
+      ),
     )
     name
   }

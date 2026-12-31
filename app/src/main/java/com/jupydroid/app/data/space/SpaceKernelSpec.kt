@@ -139,25 +139,24 @@ object SpaceKernelSpec {
    * inherits the server's own.
    *
    * ```
-   * SpaceKernelSpec.installEnvironment(spaceDir, "stats", "/home/jupydroid/envs/stats/bin/python",
-   *   "Python (stats)", isGnu = false)
+   * SpaceKernelSpec.installEnvironment(
+   *   spaceDir,
+   *   EnvironmentKernelSpec("stats", "/home/jupydroid/envs/stats/bin/python", "Python (stats)", isGnu = false),
+   * )
    * ```
    */
   suspend fun installEnvironment(
     spaceDir: File,
-    name: String,
-    interpreter: String,
-    displayName: String,
-    isGnu: Boolean,
+    kernel: EnvironmentKernelSpec,
     ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
   ) = withContext(ioDispatcher) {
-    val kernelJson = File(spaceDir, "$ENVIRONMENT_KERNELS_PATH/$name/kernel.json")
+    val kernelJson = File(spaceDir, "$ENVIRONMENT_KERNELS_PATH/${kernel.name}/kernel.json")
     kernelJson.parentFile?.mkdirs()
     kernelJson.writeTextAtomically(
       kernelSpecJson(
-        listOf(interpreter, "-c", RUN_KERNEL_MODULE_BY_PATH),
-        displayName,
-        environmentFor(isGnu, spaceDir),
+        listOf(kernel.interpreter, "-c", RUN_KERNEL_MODULE_BY_PATH),
+        kernel.displayName,
+        environmentFor(kernel.isGnu, spaceDir),
         provisionerName = null,
       ),
     )

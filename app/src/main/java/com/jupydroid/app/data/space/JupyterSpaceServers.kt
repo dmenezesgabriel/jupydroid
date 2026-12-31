@@ -18,7 +18,9 @@ import kotlinx.coroutines.flow.update
  * that call is the only writer of [running].
  *
  * ```
- * val servers = JupyterSpaceServers { id, reportRunning -> SpaceServer(spaceWithId(id), …, reportRunning) }
+ * val servers = JupyterSpaceServers { id, reportRunning ->
+ *   SpaceServer(SpaceServerSetup(spaceWithId(id), …, reportRunning))
+ * }
  * servers.server("base")   // the entry base's kernel gateway, exporter and terminals hold
  * ```
  */

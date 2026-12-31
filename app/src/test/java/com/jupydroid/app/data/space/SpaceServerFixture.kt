@@ -29,25 +29,32 @@ open class SpaceServerFixture {
     prestart: (suspend (ServerConnection) -> BareKernel)? = null,
     retire: (suspend (ServerConnection, BareKernel) -> Unit)? = null,
   ) = SpaceServer(
-    space = SPACE,
-    installSpace = { installedThenStarted += "install" },
-    launcher = launcher,
-    watchScope = backgroundScope,
-    reportRunning = { reported += it },
+    SpaceServerSetup(
+      space = SPACE,
+      installSpace = { installedThenStarted += "install" },
+      launcher = launcher,
+      watchScope = backgroundScope,
+      reportRunning = { reported += it },
+    ),
     log = recordingLog,
-    spareKernel = prestart?.let { start ->
-      SpareKernelLifecycle(
-        start = { connection ->
-          prestarts++
-          start(connection)
-        },
-        shutdown = { connection, kernel ->
-          retiredSpares += kernel
-          retire?.invoke(connection, kernel)
-        },
-      )
-    },
+    spareKernel = spareKernelOf(prestart, retire),
   )
+
+  private fun spareKernelOf(
+    prestart: (suspend (ServerConnection) -> BareKernel)?,
+    retire: (suspend (ServerConnection, BareKernel) -> Unit)?,
+  ): SpareKernelLifecycle? = prestart?.let { start ->
+    SpareKernelLifecycle(
+      start = { connection ->
+        prestarts++
+        start(connection)
+      },
+      shutdown = { connection, kernel ->
+        retiredSpares += kernel
+        retire?.invoke(connection, kernel)
+      },
+    )
+  }
 
   internal inner class RecordingServerLauncher(
     private val failWith: Exception? = null,

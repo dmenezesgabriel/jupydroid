@@ -82,16 +82,13 @@ fun spaceServers(
   if (runCatching { deviceAbi() }.isFailure) return null
   return JupyterSpaceServers { id, reportRunning ->
     SpaceServer(
-      space = spaceWithId(id),
-      installSpace = installOnStartOf(context, id, watchScope),
-      launcher = spaceServerLauncher(
-        context,
-        settingsFor = { space -> spaceRepository.storedSettingsOf(space) },
-        defaultKernelFor = { space -> kernelSpecsOnDisk.specs(space).default },
-        nativeLibraryDir = nativeLibraryDir,
+      SpaceServerSetup(
+        space = spaceWithId(id),
+        installSpace = installOnStartOf(context, id, watchScope),
+        launcher = spaceServerLauncherFor(context, spaceRepository, kernelSpecsOnDisk, nativeLibraryDir),
+        watchScope = watchScope,
+        reportRunning = reportRunning,
       ),
-      watchScope = watchScope,
-      reportRunning = reportRunning,
       log = LogcatSpaceLifecycleLog,
       spareKernel = baseSpaceSpareKernel(),
     )

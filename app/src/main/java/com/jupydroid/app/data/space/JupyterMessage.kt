@@ -74,8 +74,10 @@ object JupyterMessage {
    * starting at 0 (`packages/debugger/src/session.ts:302`), and this builder only frames one
    * request, so it takes what the caller is already counting rather than counting its own.
    */
-  fun debugRequest(command: String, args: JsonObject, seq: Int, sessionId: String, msgId: String): String =
-    request("control", "debug_request", sessionId, msgId, debugContent(command, args, seq))
+  fun debugRequest(command: String, args: JsonObject, seq: Int, sessionId: String, msgId: String): String = request(
+    JupyterRequestRoute("control", "debug_request", sessionId, msgId),
+    debugContent(command, args, seq),
+  )
 
   /**
    * The answer to an `input_request`, on the `stdin` channel. Its `parent_header` is the request's
@@ -84,40 +86,41 @@ object JupyterMessage {
    * `content.value`.
    */
   fun inputReply(value: String, requestHeader: String, sessionId: String, msgId: String): String = request(
-    "stdin",
-    "input_reply",
-    sessionId,
-    msgId,
+    JupyterRequestRoute("stdin", "input_reply", sessionId, msgId),
     buildJsonObject { put("value", value) },
     parentHeader = Json.parseToJsonElement(requestHeader).jsonObject,
   )
 
   private fun shellRequest(msgType: String, sessionId: String, msgId: String, content: JsonObject) =
-    request("shell", msgType, sessionId, msgId, content)
+    request(JupyterRequestRoute("shell", msgType, sessionId, msgId), content)
 
   private fun request(
-    channel: String,
-    msgType: String,
-    sessionId: String,
-    msgId: String,
+    route: JupyterRequestRoute,
     content: JsonObject,
     parentHeader: JsonObject = buildJsonObject { },
   ) = buildJsonObject {
-    put("channel", channel)
-    put("header", header(msgType, msgId, sessionId))
+    put("channel", route.channel)
+    put("header", header(route))
     put("parent_header", parentHeader)
     put("metadata", buildJsonObject { })
     put("content", content)
     put("buffers", buildJsonArray { })
   }.toString()
 
-  private fun header(msgType: String, msgId: String, sessionId: String) = buildJsonObject {
-    put("msg_id", msgId)
-    put("session", sessionId)
+  private fun header(route: JupyterRequestRoute) = buildJsonObject {
+    put("msg_id", route.messageId)
+    put("session", route.sessionId)
     put("username", "jupydroid")
-    put("msg_type", msgType)
+    put("msg_type", route.messageType)
     put("version", PROTOCOL_VERSION)
   }
+
+  private data class JupyterRequestRoute(
+    val channel: String,
+    val messageType: String,
+    val sessionId: String,
+    val messageId: String,
+  )
 
   private fun executeContent(code: String) = buildJsonObject {
     put("code", code)

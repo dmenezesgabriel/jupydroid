@@ -28,7 +28,7 @@ import java.io.File
  * command that prepare is about to run.
  *
  * ```
- * SpaceServer(space, installSpace = installOnStartOf(context, space.id, applicationScope), …)
+ * SpaceServer(SpaceServerSetup(space, installOnStartOf(context, space.id, applicationScope), …))
  * ```
  */
 internal fun installOnStartOf(context: Context, id: String, restoreScope: CoroutineScope? = null): suspend () -> Unit {
