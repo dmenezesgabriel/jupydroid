@@ -91,6 +91,12 @@ internal class EmulatorFixture(private val columns: Int, private val rows: Int) 
   /** `TerminalTestCase.getStyleAt`, for testing only - what a cell is packed with. */
   fun getStyleAt(row: Int, column: Int): CellStyle = screen.grid.styleAt(row, column)
 
+  /** The selected text under [span], through the fixture's own screen. */
+  fun selectedText(span: GridTextSpan): String {
+    val grid = screen.grid
+    return grid.selectedText(span)
+  }
+
   /** `TerminalTestCase.assertLineWraps`: whether each row, in order from the top, wraps into the next. */
   fun assertLineWraps(vararg lines: Boolean): EmulatorFixture {
     lines.forEachIndexed { row, expected -> assertEquals("line $row", expected, screen.grid.rowAt(row).lineWrap) }

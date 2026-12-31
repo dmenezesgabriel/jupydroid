@@ -74,7 +74,15 @@ class ScreenBuffers(columns: Int, rows: Int, totalRows: Int) {
    */
   fun resizeLiveGrid(columns: Int, rows: Int, cursorRow: Int, cursorColumn: Int, style: CellStyle): GridCursor {
     val newTotalRows = rows.takeIf { isAlternateLive } ?: live.totalRows
-    return live.resize(columns, rows, newTotalRows, cursorRow, cursorColumn, style)
+    return live.resize(
+      GridResize(
+        columns = columns,
+        screenRows = rows,
+        totalRows = newTotalRows,
+        cursor = GridCursor(row = cursorRow, column = cursorColumn),
+        style = style,
+      ),
+    )
   }
 
   /**

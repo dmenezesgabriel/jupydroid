@@ -200,7 +200,13 @@ class PlainTextInputTest {
     x2: Int,
     y2: Int,
     joinFullLines: Boolean = false,
-  ): String = fixture.emulator.screen.grid.selectedText(x1, y1, x2, y2, joinFullLines = joinFullLines)
+  ): String = fixture.selectedText(
+    GridTextSpan(
+      start = GridCursor(row = y1, column = x1),
+      end = GridCursor(row = y2, column = x2),
+      joinFullLines = joinFullLines,
+    ),
+  )
 
   /**
    * **HT leaves a pending wrap standing**, where an addressed move clears it: the reference assigns

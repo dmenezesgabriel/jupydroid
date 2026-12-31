@@ -82,7 +82,11 @@ class EscapeDispatch(
    */
   fun applyPound(codePoint: Int): EscapeState {
     if (codePoint != ALIGNMENT_TEST) return EscapeState.Ground
-    grid.blockSet(0, 0, screen.columns, screen.rows, ALIGNMENT_FILL, screen.currentStyle)
+    grid.blockSet(
+      GridRectangle(left = 0, top = 0, width = screen.columns, height = screen.rows),
+      ALIGNMENT_FILL,
+      screen.currentStyle,
+    )
     return EscapeState.Ground
   }
 
@@ -135,7 +139,10 @@ class EscapeDispatch(
     }
     val width = cursor.rightMargin - cursor.leftMargin
     val height = cursor.bottomMargin - (cursor.topMargin + 1)
-    grid.blockCopy(cursor.leftMargin, cursor.topMargin, width, height, cursor.leftMargin, cursor.topMargin + 1)
+    grid.blockCopy(
+      GridRectangle(left = cursor.leftMargin, top = cursor.topMargin, width = width, height = height),
+      GridCursor(row = cursor.topMargin + 1, column = cursor.leftMargin),
+    )
     screen.blockClear(cursor.leftMargin, cursor.topMargin, width)
   }
 
@@ -158,8 +165,15 @@ class EscapeDispatch(
     }
     val height = cursor.bottomMargin - cursor.topMargin
     val width = cursor.rightMargin - cursor.leftMargin - 1
-    grid.blockCopy(cursor.leftMargin, cursor.topMargin, width, height, cursor.leftMargin + 1, cursor.topMargin)
-    grid.blockSet(cursor.leftMargin, cursor.topMargin, 1, height, ' '.code, blankStyle)
+    grid.blockCopy(
+      GridRectangle(left = cursor.leftMargin, top = cursor.topMargin, width = width, height = height),
+      GridCursor(row = cursor.topMargin, column = cursor.leftMargin + 1),
+    )
+    grid.blockSet(
+      GridRectangle(left = cursor.leftMargin, top = cursor.topMargin, width = 1, height = height),
+      ' '.code,
+      blankStyle,
+    )
   }
 
   /** DECFI. Right one column; at the right margin the region shifts left and the first is lost. */
@@ -170,8 +184,15 @@ class EscapeDispatch(
     }
     val height = cursor.bottomMargin - cursor.topMargin
     val width = cursor.rightMargin - cursor.leftMargin - 1
-    grid.blockCopy(cursor.leftMargin + 1, cursor.topMargin, width, height, cursor.leftMargin, cursor.topMargin)
-    grid.blockSet(cursor.rightMargin - 1, cursor.topMargin, 1, height, ' '.code, blankStyle)
+    grid.blockCopy(
+      GridRectangle(left = cursor.leftMargin + 1, top = cursor.topMargin, width = width, height = height),
+      GridCursor(row = cursor.topMargin, column = cursor.leftMargin),
+    )
+    grid.blockSet(
+      GridRectangle(left = cursor.rightMargin - 1, top = cursor.topMargin, width = 1, height = height),
+      ' '.code,
+      blankStyle,
+    )
   }
 
   private companion object {
