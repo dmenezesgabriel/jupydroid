@@ -27,6 +27,7 @@ import java.util.concurrent.Executors
 @RunWith(AndroidJUnit4::class)
 class SpaceKeyringServiceDeviceTest {
   private val context = InstrumentationRegistry.getInstrumentation().targetContext
+
   // Two threads, not one: the accept loop parks in accept() while each served socket runs in its
   // own launched coroutine, the pairing production's Dispatchers.IO applicationScope gives.
   private val io = Executors.newFixedThreadPool(2).asCoroutineDispatcher()
