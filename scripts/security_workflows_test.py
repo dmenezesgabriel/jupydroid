@@ -9,9 +9,12 @@ reads the workflows and holds them to that split, the pins, and default-deny per
 from __future__ import annotations
 
 import unittest
+from pathlib import Path
 from typing import Any
 
 from workflow_reader import FULL_SHA, load_workflow, triggers_of, used_actions
+
+REPO = Path(__file__).resolve().parent.parent
 
 GRYPE_PATHS = [
     "tools/rootfs/**",
@@ -96,6 +99,18 @@ class SplitScanWorkflowTest(unittest.TestCase):
         )
         self.assertEqual(job["with"]["context"], "tools/rootfs")
         self.assertEqual(job["with"]["dockerfile"], "tools/rootfs/Dockerfile")
+        self.assertIs(job["with"]["db_cache"], False)
+
+    def test_the_required_security_job_keeps_opengrep_non_blocking(self) -> None:
+        job = workflow("security.yml")["jobs"]["security"]
+        self.assertIs(job["with"]["opengrep_error"], False)
+
+    def test_both_osv_configs_use_effective_until(self) -> None:
+        for relative in ("osv-scanner.toml", "tools/rootfs/osv-scanner.toml"):
+            text = (REPO / relative).read_text(encoding="utf-8")
+            with self.subTest(file=relative):
+                self.assertIn("effectiveUntil =", text)
+                self.assertNotIn("ignoreUntil", text)
 
     def test_mobsf_runs_only_for_apk_inputs_on_main_and_on_schedule_or_dispatch(self) -> None:
         job = self.assert_split_workflow("security-apk.yml", "mobsf", MOBSF_PATHS)

@@ -32,11 +32,14 @@ jobs:
   security:
     permissions:
       contents: read
-    uses: dmenezesgabriel/reusable-actions/.github/workflows/security-repo.yml@bf6118f25ae70ed93ab9719a26fbd9018d9b6767 # v0.2.0
+    uses: dmenezesgabriel/reusable-actions/.github/workflows/security-repo.yml@118ddf90db1f678a17760a272999e3d93cadea61 # v0.3.0
     with:
       osv_lockfiles: "uv.lock package-lock.json requirements.txt:tools/rootfs/requirements.lock requirements.txt:tools/rootfs/jupyter-ai-tools.lock buildscript-gradle.lockfile app/gradle.lockfile extension-api/gradle.lockfile extensions/ai/gradle.lockfile extensions/git/gradle.lockfile"
       opengrep_configs: "kotlin python bash"
       opengrep_paths: "app/src extension-api/src extensions/ai/src extensions/git/src scripts tools"
+      # opengrep 2.2.0 reports 281 findings on this tree (mostly unquoted shell variables) and
+      # opengrep_error now defaults to true; keep today's non-blocking check until that follow-up.
+      opengrep_error: false
 
   codeql:
     name: codeql (${{ matrix.language }})

@@ -20,5 +20,5 @@
 # `uv lock --upgrade-package pillow`, re-run the scanner, and delete this entry.
 [[IgnoredVulns]]
 id = "GHSA-rr9w-vmjp-9cg9"
-ignoreUntil = 2027-02-10
+effectiveUntil = 2027-02-10
 reason = "Pillow 13.0.0 (no patched release exists, checked 2026-12-31) is the host tooling's screenshot reader; the advisory needs ImageMath divide/modulo on a mode-I image, and nothing here calls ImageMath or opens a mode-I image."

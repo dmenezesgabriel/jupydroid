@@ -67,7 +67,7 @@ jobs:
 
       # The driver is stdlib-only but written for the Python that `pyproject.toml` pins (3.14), which
       # the runner's own interpreter is not.
-      - uses: dmenezesgabriel/reusable-actions/actions/setup-uv@bf6118f25ae70ed93ab9719a26fbd9018d9b6767 # v0.2.0
+      - uses: dmenezesgabriel/reusable-actions/actions/setup-uv@118ddf90db1f678a17760a272999e3d93cadea61 # v0.3.0
         with:
           enable-cache: "true"
           sync: "false"
