@@ -50,7 +50,11 @@ import com.jupydroid.app.data.intent.IntentDocumentSharer
 import com.jupydroid.app.data.intent.IntentErrorLogSharer
 import com.jupydroid.app.data.intent.IntentExternalLinkOpener
 import com.jupydroid.app.data.packagemanager.PackageManagerAppIconRepository
+import com.jupydroid.app.data.space.BaseSpaceKernelSessions
+import com.jupydroid.app.data.space.BaseSpaceKernelSpecs
+import com.jupydroid.app.data.space.BaseSpaceNotebookExporter
 import com.jupydroid.app.data.space.JupyterSpaceServers
+import com.jupydroid.app.data.space.OkHttpNotebookExporter
 import com.jupydroid.app.data.space.RunningSpaceServerEndpoint
 import com.jupydroid.app.data.space.SpaceServer
 import com.jupydroid.app.data.space.SpaceShellEnvironmentCreation
@@ -58,11 +62,8 @@ import com.jupydroid.app.data.space.SpaceShellKernelRegistration
 import com.jupydroid.app.data.space.baseSpaceDir
 import com.jupydroid.app.data.space.baseSpaceKernelDebugger
 import com.jupydroid.app.data.space.baseSpaceKernelGateway
-import com.jupydroid.app.data.space.baseSpaceKernelSessions
 import com.jupydroid.app.data.space.baseSpaceKernelSockets
-import com.jupydroid.app.data.space.baseSpaceKernelSpecs
 import com.jupydroid.app.data.space.baseSpaceLanguageServerPort
-import com.jupydroid.app.data.space.baseSpaceNotebookExporter
 import com.jupydroid.app.data.space.baseSpaceTerminalGateway
 import com.jupydroid.app.data.space.notebookWorkspace
 import com.jupydroid.app.data.space.notebookWorkspaceIn
@@ -419,15 +420,17 @@ class JupydroidApplication : Application() {
 
     /** `GET`/`DELETE api/sessions`, over the same sockets and registry the gateway uses. */
     val sessions: KernelSessions =
-      kernelSockets?.let { baseSpaceKernelSessions(it, sessionRegistry) } ?: FakeKernelSessions(sessionRegistry)
+      kernelSockets?.let { BaseSpaceKernelSessions(it, sessionRegistry) } ?: FakeKernelSessions(sessionRegistry)
 
     /** `GET api/kernelspecs` while a server is up, the kernelspecs on the Space's disk while it is not. */
     val specs: KernelSpecs =
-      kernelSockets?.let { baseSpaceKernelSpecs(it, kernelSpecsOnDisk) } ?: FakeKernelSpecs()
+      kernelSockets?.let { BaseSpaceKernelSpecs(it, kernelSpecsOnDisk) } ?: FakeKernelSpecs()
 
     val debugger: KernelDebugger = kernelSockets?.let(::baseSpaceKernelDebugger) ?: FakeKernelDebugger()
 
-    val exporter: NotebookExporter = server?.let(::baseSpaceNotebookExporter) ?: FakeNotebookExporter()
+    val exporter: NotebookExporter =
+      server?.let { BaseSpaceNotebookExporter(it) { connection -> OkHttpNotebookExporter(connection) } }
+        ?: FakeNotebookExporter()
 
     /** The same server, as an extension's panel asks it (ADR-0104). */
     val extensionServer: SpaceServerEndpoint? = server?.let(::RunningSpaceServerEndpoint)

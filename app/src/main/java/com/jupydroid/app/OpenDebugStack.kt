@@ -63,7 +63,11 @@ class OpenDebugStack {
     evaluateInDebugger = evaluate
   }
 
-  /** [expandVariable], named for what the panel actually asks of it rather than what it stores. */
+  /**
+   * [expandVariable], named for what the panel actually asks of it rather than what it stores.
+   * A function rather than a callable property because Kotlin does not resolve `panel.expand(x)`
+   * to `invoke` on a member property.
+   */
   suspend fun expand(variablesReference: Int): List<DebugVariable> = expandVariable(variablesReference)
 
   /** [selectFrameInDebugger], [expand]'s own shape. */

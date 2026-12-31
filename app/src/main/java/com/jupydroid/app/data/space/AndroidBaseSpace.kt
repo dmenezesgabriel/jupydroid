@@ -9,7 +9,6 @@ import com.jupydroid.app.domain.model.SpaceSettings
 import com.jupydroid.app.domain.model.spaceWithId
 import com.jupydroid.app.domain.port.KernelSpecs
 import com.jupydroid.app.domain.port.LanguageServerPort
-import com.jupydroid.app.domain.port.NotebookExporter
 import com.jupydroid.app.domain.port.SpaceRepository
 import com.jupydroid.app.domain.port.TerminalGateway
 import kotlinx.coroutines.CoroutineScope
@@ -156,10 +155,6 @@ fun baseSpaceLanguageServerPort(context: Context, spaceRepository: SpaceReposito
 /** [space]'s settings as its `config.json` holds them now - what the home's Settings last saved. */
 internal suspend fun SpaceRepository.storedSettingsOf(space: Space): SpaceSettings =
   spaces().spaceWithId(space.id).settings
-
-/** The exporter backed by the nbconvert endpoints of [server]'s `jupyter_server`. */
-fun baseSpaceNotebookExporter(server: SpaceServer): NotebookExporter =
-  BaseSpaceNotebookExporter(server) { OkHttpNotebookExporter(it) }
 
 /** The terminals of [server]'s `jupyter_server`, over one socket per attached shell. */
 fun baseSpaceTerminalGateway(server: SpaceServer): TerminalGateway = BaseSpaceTerminalGateway(

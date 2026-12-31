@@ -87,7 +87,6 @@
     <ID>NoAbbreviatedNames:SpaceRuntime.kt:SpaceRuntime$args</ID>
     <ID>NoAbbreviatedNames:SpaceRuntime.kt:SpaceRuntime$execProcessBuilder</ID>
     <ID>NoAbbreviatedNames:SpaceStartupScript.kt:startupScriptArgs</ID>
-    <ID>NoAbbreviatedNames:StdioLanguageServer.kt:StdioLanguageServer.PositionRequests$params</ID>
     
     
     
@@ -716,7 +715,6 @@
     <ID>OneDotPerExpression:JupydroidProotShim.kt:JupydroidProotShim$idFile.parentFile?.mkdirs()</ID>
     <ID>OneDotPerExpression:JupydroidProotShim.kt:JupydroidProotShim$it.readBytes().toString(Charsets.UTF_8)</ID>
     <ID>OneDotPerExpression:JupydroidProotShim.kt:JupydroidProotShim$shim.parentFile?.mkdirs()</ID>
-    <ID>OneDotPerExpression:JupyterFrame.kt:JupyterFrame$decode(frame)?.get("parent_header")?.jsonObject?.get("msg_id")?.jsonPrimitive?.content</ID>
     <ID>OneDotPerExpression:JupyterFrame.kt:JupyterFrame$get("header")?.jsonObject?.get("msg_type")?.jsonPrimitive?.content</ID>
     <ID>OneDotPerExpression:JupyterFrame.kt:JupyterFrame$it["parent_header"]?.jsonObject?.get("msg_id")?.jsonPrimitive?.content</ID>
     <ID>OneDotPerExpression:JupyterFrame.kt:JupyterFrame$json.parseToJsonElement(frame).jsonObject</ID>
@@ -1178,7 +1176,6 @@
     <ID>OneDotPerExpression:PackageReleases.kt:shipped.flatMap(::platformTagsOf) .filter { it.endsWith("_${target.architecture}") } .distinct() .sorted()</ID>
     <ID>OneDotPerExpression:PackageReleases.kt:wheelNamesByVersion.values.all { it.isEmpty() }</ID>
     <ID>OneDotPerExpression:PackageReleases.kt:wheelNamesByVersion.values.any { names -&gt; names.any { wheelFitsTarget(it, target) } }</ID>
-    <ID>OneDotPerExpression:PasteCommand.kt:PasteCommand$text.replace(STRIP_PATTERN, "").replace(NEWLINE_PATTERN, "\r")</ID>
     <ID>OneDotPerExpression:PathCrumbs.kt:path.split("/").filter { it.isNotEmpty() }</ID>
     <ID>OneDotPerExpression:PathCrumbs.kt:segments.take(at + 1).joinToString("/")</ID>
     <ID>OneDotPerExpression:PathGlob.kt:source.append('[').append(body).append(']')</ID>
@@ -1459,14 +1456,6 @@
     <ID>OneDotPerExpression:StdioLanguageServer.kt:StdioLanguageServer$server.documentLock.withLock { server.open(uri, languageId, text) }</ID>
     <ID>OneDotPerExpression:StdioLanguageServer.kt:StdioLanguageServer$server.documentLock.withLock { val synced = server.documents[uri] if (synced == null) { // `_sendChange`'s rule: a sync can never be the first frame a document hears. // pylsp speaks Python only, which is the language id an auto-open carries. server.open(uri, "python", text) return@withLock } // Every ask syncs first, so this is the hot path: the text the diagnostics watch already // sent goes out again unchanged, and pylsp re-analyzes the document it already has. if (synced.text == text) return@withLock // The whole-text change at a version that only counts up - `sendFullTextChange`'s shape. val version = synced.version + 1 server.documents[uri] = SyncedDocument(version, text) server.channel.notify("textDocument/didChange", LspWire.didChangeParams(uri, version, text)) }</ID>
     <ID>OneDotPerExpression:StdioLanguageServer.kt:StdioLanguageServer$server.documents.remove(uri)</ID>
-    <ID>OneDotPerExpression:StdioLanguageServer.kt:StdioLanguageServer.PositionRequests$edit.changes.keys.joinToString()</ID>
-    <ID>OneDotPerExpression:StdioLanguageServer.kt:StdioLanguageServer.PositionRequests$edit.changes.values.sumOf { it.size }</ID>
-    <ID>OneDotPerExpression:StdioLanguageServer.kt:StdioLanguageServer.PositionRequests$server.capabilities.definitionProvider</ID>
-    <ID>OneDotPerExpression:StdioLanguageServer.kt:StdioLanguageServer.PositionRequests$server.capabilities.documentRangeFormattingProvider</ID>
-    <ID>OneDotPerExpression:StdioLanguageServer.kt:StdioLanguageServer.PositionRequests$server.capabilities.hoverProvider</ID>
-    <ID>OneDotPerExpression:StdioLanguageServer.kt:StdioLanguageServer.PositionRequests$server.capabilities.renameProvider</ID>
-    <ID>OneDotPerExpression:StdioLanguageServer.kt:StdioLanguageServer.PositionRequests$server.capabilities.signatureHelpProvider</ID>
-    <ID>OneDotPerExpression:StdioLanguageServer.kt:StdioLanguageServer.PositionRequests$server.channel.request(method, params, requestTimeout)</ID>
     <ID>OneDotPerExpression:StdioLanguageServer.kt:StdioLanguageServer.RunningServer$channel.notifications.collect { frame -&gt; LspNotifications.publishDiagnosticsFrom(frame)?.let { _diagnostics.emit(it) } }</ID>
     <ID>OneDotPerExpression:StdioLanguageServer.kt:StdioLanguageServer.ServerPool$it.channel.close()</ID>
     <ID>OneDotPerExpression:StdioLanguageServer.kt:StdioLanguageServer.ServerPool$it.diagnosticsPump.cancel()</ID>

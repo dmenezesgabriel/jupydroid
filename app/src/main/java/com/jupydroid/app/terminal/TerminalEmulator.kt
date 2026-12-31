@@ -39,7 +39,7 @@ data class TerminalDimensions(
 class TerminalEmulator(
   dimensions: TerminalDimensions,
   private val notices: TerminalNotices,
-  replies: TerminalReplies,
+  private val replies: TerminalReplies,
   palette: TerminalPalette = TerminalPalette.REFERENCE,
   transcriptRows: Int = DEFAULT_TRANSCRIPT_ROWS,
 ) {
@@ -60,7 +60,6 @@ class TerminalEmulator(
     dimensions.cellWidthPixels,
     dimensions.cellHeightPixels,
   )
-  private val pasteCommand = PasteCommand(screen.modes, replies)
   private val parser = EscapeParser(
     screen,
     reporting,
@@ -81,8 +80,22 @@ class TerminalEmulator(
     for (index in 0 until length) processByte(buffer[index])
   }
 
-  /** Text pasted into the terminal as though typed - see [PasteCommand]. */
-  fun paste(text: String) = pasteCommand.paste(text)
+  /**
+   * Text pasted into the terminal as though typed. Transcribed from `TerminalEmulator.paste`
+   * (termux-app `3df69d1da197dd9bd71a3bafd902dffd720576b4`, Apache 2.0 - see [TerminalGrid]):
+   * `ESC` and the C1 control range are stripped outright - a pasted escape sequence is not
+   * something a shell should see reinterpreted - and CRLF/LF become CR, matching a key press;
+   * bracketed paste wraps the sanitized text under DECSET 2004.
+   */
+  fun paste(text: String) {
+    val withoutEscapes = text.replace(STRIP_PATTERN, "")
+    val sanitized = withoutEscapes.replace(NEWLINE_PATTERN, "\r")
+    val modes = screen.modes
+    val bracketed = modes.isSet(DecMode.BRACKETED_PASTE)
+    if (bracketed) replies.reply(START_PASTE)
+    replies.reply(sanitized)
+    if (bracketed) replies.reply(END_PASTE)
+  }
 
   /**
    * The public entry point. [cellWidthPixels]/[cellHeightPixels] default to "unchanged" - a plain
@@ -248,6 +261,12 @@ class TerminalEmulator(
 
     /** What CAN and SUB leave behind when they abandon a sequence. */
     private const val DELETE = 127
+
+    /** `ESC` and the C1 control range `0x80..0x9F`, removed outright before anything else. */
+    private val STRIP_PATTERN = Regex("[\u001B\u0080-\u009F]")
+    private val NEWLINE_PATTERN = Regex("\r?\n")
+    private const val START_PASTE = "\u001B[200~"
+    private const val END_PASTE = "\u001B[201~"
 
     /** Space. Everything below it is a control character. */
     private const val FIRST_PRINTABLE = 32

@@ -410,7 +410,7 @@ is written; a file split is a move, proven by the suite that already covers it.
   shape the rest copy: it takes the reading plus the one `SearchAsks` value instead of the eleven
   acts, so the helper stops being a second copy of the wiring it stands in for. Commit
   `refactor(test)`.
-- [ ] T13 — the pass-through table lands: `by` delegation where the target is a field implementing
+- [x] T13 — the pass-through table lands: `by` delegation where the target is a field implementing
   the port, inlining where it is a value, a doc line on each surviving router, and the census's
   remaining rows all classified. Commit `refactor(app)`.
 - [ ] T14 — the duplication census: `scripts/read_script_duplication.py` + `_test.py`, naming
