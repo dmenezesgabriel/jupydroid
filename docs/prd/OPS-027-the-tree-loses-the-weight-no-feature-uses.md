@@ -442,6 +442,15 @@ is written; a file split is a move, proven by the suite that already covers it.
   names them. Commit `chore(scripts)`.
 - [ ] T19 — the drivers and flows T18 names are retired in batches, each batch's commit body naming
   the surviving flow that covers the same screen. Commit `chore(scripts)`.
+  - [ ] T19a — terminal and console: the drivers named `terminal-*`, `console-*`,
+    `standalone-console` and `shell-escapes`, and the orphan flows they own. A candidate survives
+    when no other flow asserts the same screen and device class.
+  - [ ] T19b — editor, notebook, language and search: the candidates for cells, headings, find,
+    search, symbols, diagnostics, completion, formatting, tabs, text files and virtual documents.
+  - [ ] T19c — spaces, explorer, settings, launcher and kernel: the candidates for Space lifecycle,
+    configuration, environment panels, explorer, settings, recents, launcher and kernel pickers.
+  - [ ] T19d — debugger, developer demos and remaining infrastructure: the debugger candidates and
+    the demo, device, proot, Docker and GNU bridge drivers left after T19a–T19c.
 - [ ] T20 — the censuses re-run, `GAP-243` gains its "Repaired" paragraph with these numbers,
   `scripts/run-all-flows.sh` green on the tablet, the backlog row flipped to `shipped`, this PRD
   deleted. Commit `docs` then `chore(backlog)`.
