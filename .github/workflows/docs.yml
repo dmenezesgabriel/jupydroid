@@ -22,11 +22,12 @@ on:
 # Default-deny: a job inherits {} unless it re-declares scopes.
 permissions: {}
 
-# Sha-keyed like ci.yml - consecutive main pushes must both deploy; a ref-keyed group would drop a
-# deploy between pushes.
+# Pull requests key on their number so a fresh push cancels a stale run; pushes and tags key on the
+# commit so consecutive main pushes never cancel each other. No run on main or a tag is cancelled: a
+# deployment cancelled midway can leave Pages half-published.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event.pull_request.number || github.sha }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   # Every uv invocation must verify the lockfile, never silently relock.
@@ -91,6 +92,11 @@ jobs:
     # Pages needs a public repository; the guard mirrors codeql/scorecard (ADR-0138) so the job
     # activates the moment visibility allows it rather than failing on every push before then.
     if: github.event_name == 'push' && github.event.repository.visibility == 'public'
+    # Pages has one deployment environment per repository: two in-progress deployments collide
+    # with HTTP 400 ("in progress deployment", run 52498860649). Serialize and never cancel.
+    concurrency:
+      group: ${{ github.workflow }}-pages
+      cancel-in-progress: false
     permissions:
       pages: write # deploy to Pages
       id-token: write # OIDC proof for deploy-pages
