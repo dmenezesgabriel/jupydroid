@@ -22,6 +22,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -44,12 +46,6 @@ NOTEBOOK="Untitled.ipynb"
 GNU_SITE="pkgs-gnu/lib/python3.12/site-packages"
 mkdir -p "$EVIDENCE"
 
-capture() { # capture <label> <command...>
-  local label="$1"
-  shift
-  # A capture records what was there, absence included, so a non-zero status is written, not fatal.
-  { echo "# $label"; "$@" || echo "(exit $?)"; echo; } >>"$CAPTURES"
-}
 
 in_base() { # in_base <command>
   "$ADB" shell "run-as $APP sh -c 'cd $BASE && $1'" | tr -d '\r'
@@ -132,26 +128,26 @@ reset_notebooks
 
 # The control, and the two packages the gap named: each installs from PyPI and imports.
 run_part part1-pandas
-capture "the image base was extracted from" in_base 'cat .jupydroid/rootfs-version'
-capture "pandas: base's saved notebook" saved_outputs "$BASE_HOME"
+capture "$CAPTURES" "the image base was extracted from" in_base 'cat .jupydroid/rootfs-version'
+capture "$CAPTURES" "pandas: base's saved notebook" saved_outputs "$BASE_HOME"
 require_saved "Successfully installed.*pandas" "the control's install"
 require_saved "PANDAS [0-9]" "the control's import marker"
 require_saved_absent "ships no" "a refusal note for a package that installs"
 
 run_part part2-duckdb
-capture "duckdb: base's saved notebook" saved_outputs "$BASE_HOME"
+capture "$CAPTURES" "duckdb: base's saved notebook" saved_outputs "$BASE_HOME"
 require_saved "Successfully installed duckdb" "duckdb's install"
 require_saved "\[\(42,\)\]" "duckdb's quickstart answer"
 
 run_part part3-scikit-learn
-capture "scikit-learn: base's saved notebook" saved_outputs "$BASE_HOME"
+capture "$CAPTURES" "scikit-learn: base's saved notebook" saved_outputs "$BASE_HOME"
 require_saved "Successfully installed.*scikit-learn" "scikit-learn's install"
 require_saved "SKLEARN [0-9]" "scikit-learn's import marker"
 
 # The other half of the outcome: pip finds no distribution and the cell says why, as its own
 # output, only because PyPI's release files confirm no release wheels for the kernel's platform.
 run_part part4-pywin32
-capture "pywin32: base's saved notebook" saved_outputs "$BASE_HOME"
+capture "$CAPTURES" "pywin32: base's saved notebook" saved_outputs "$BASE_HOME"
 require_refusal pywin32
 
 # A name that exists nowhere earns pip's own text and no platform claim. The note a confirmed
@@ -159,7 +155,7 @@ require_refusal pywin32
 # spent - a Maestro wait would return at once here.
 run_part part5-a-typo
 sleep 10
-capture "duckdbzz: base's saved notebook" saved_outputs "$BASE_HOME"
+capture "$CAPTURES" "duckdbzz: base's saved notebook" saved_outputs "$BASE_HOME"
 require_saved "No matching distribution found for duckdbzz" "the typo's pip error"
 require_saved_absent "ships no|manylinux aarch64 wheel" "a platform claim for a name that exists nowhere"
 
@@ -167,14 +163,14 @@ require_saved_absent "ships no|manylinux aarch64 wheel" "a platform claim for a 
 # them with no second install.
 "$ADB" shell am force-stop "$APP"
 run_part part6-after-relaunch
-capture "after the relaunch: base's saved notebook" saved_outputs "$BASE_HOME"
+capture "$CAPTURES" "after the relaunch: base's saved notebook" saved_outputs "$BASE_HOME"
 require_saved "already satisfied" "pip seeing pandas installed"
 require_saved "VERSIONS [0-9]" "all three packages importing after the relaunch"
 
 # The inner commands quote with double quotes only: `in_base` already wraps them in `sh -c '…'`,
 # so a single quote or a bare `(` inside one ends the device shell's parsing early.
-capture "the gnu user site after the installs" in_base "ls $GNU_SITE 2>/dev/null | grep -E \"^(pandas|duckdb|sklearn|scipy|numpy|joblib|threadpoolctl)\" | head -20"
-capture "the musl user site" in_base "ls pkgs/lib/python3.12/site-packages 2>/dev/null || echo \"(absent)\""
+capture "$CAPTURES" "the gnu user site after the installs" in_base "ls $GNU_SITE 2>/dev/null | grep -E \"^(pandas|duckdb|sklearn|scipy|numpy|joblib|threadpoolctl)\" | head -20"
+capture "$CAPTURES" "the musl user site" in_base "ls pkgs/lib/python3.12/site-packages 2>/dev/null || echo \"(absent)\""
 
 echo "pandas, duckdb and scikit-learn installed from PyPI's manylinux wheels and import, pywin32's"
 echo "cell says why in its own output, a typo gets pip's text alone, and after a relaunch the same"

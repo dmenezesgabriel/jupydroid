@@ -58,12 +58,12 @@ NOTEBOOK_DIR="$THESIS_HOME" wait_for_workspace_text envs.txt deep-rc= 600
   { echo "envs/stats was not made with ipykernel" >&2; exit 1; }
 
 run_part "$FLOWS/python-environments-in-a-space-register.yaml" part3-register
-record registered "$STATS_SPEC_DIR/kernel.json"
-record before-rename "$CONFIG"
+record_store registered "$STATS_SPEC_DIR/kernel.json"
+record_store before-rename "$CONFIG"
 run_part "$FLOWS/manage-spaces-rename.yaml" part4-rename
-record after-rename "$CONFIG"
-record before-relaunch "$BASE_SPEC_DIR/kernel.json"
+record_store after-rename "$CONFIG"
+record_store before-relaunch "$BASE_SPEC_DIR/kernel.json"
 run_part "$FLOWS/state-write-space-relaunch-and-run.yaml" part5-relaunch-and-run
-record after-relaunch "$BASE_SPEC_DIR/kernel.json"
+record_store after-relaunch "$BASE_SPEC_DIR/kernel.json"
 for dir in "$THESIS" "$STATS_SPEC_DIR" "$BASE_SPEC_DIR"; do list_beside "$dir"; done
 ! grep -q '\.~' "$EVIDENCE/listing-after.txt"

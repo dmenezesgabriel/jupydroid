@@ -15,6 +15,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 ADB="${ADB:-$(command -v adb 2> /dev/null || true)}"
 [ -n "$ADB" ] || ADB="$HOME/Android/Sdk/platform-tools/adb"
 APP="com.jupydroid.app"
@@ -25,7 +27,6 @@ LABEL="${1:-}"
 ADB_DEVICE=("$ADB")
 [ -z "${ANDROID_SERIAL:-}" ] || ADB_DEVICE+=(-s "$ANDROID_SERIAL")
 adb_shell() { "${ADB_DEVICE[@]}" shell "$@"; }
-fail() { echo "$*" >&2; exit 1; }
 
 DEBUG_APK="$ROOT/app/build/outputs/apk/debug/app-debug.apk"
 RELEASE_APK="$ROOT/app/build/outputs/apk/release/app-release-unsigned.apk"

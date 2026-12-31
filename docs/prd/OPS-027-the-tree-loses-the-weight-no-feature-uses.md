@@ -419,7 +419,7 @@ is written; a file split is a move, proven by the suite that already covers it.
 - [ ] T15 — the device and reporting helpers move into one shared file each, every driver sourcing
   it, proven by running the drivers that used the copies. Split into three pieces because the
   helpers cover three unrelated jobs:
-  - [ ] T15a — the reporting helpers move into `scripts/reporting-helpers.sh`: `fail`, `record`, and
+  - [x] T15a — the reporting helpers move into `scripts/reporting-helpers.sh`: `fail`, `record`, and
     the command-output form of `capture`, every matching copy removed and its driver sourcing the
     shared file. The screenshot and state-snapshot forms of `capture` stay for T15c. Commit
     `refactor(scripts)`.

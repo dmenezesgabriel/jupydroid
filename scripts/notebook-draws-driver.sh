@@ -16,6 +16,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 ADB="${ADB:-$(command -v adb 2>/dev/null || true)}"
 [ -n "$ADB" ] || ADB="$HOME/Android/Sdk/platform-tools/adb"
 APP="com.jupydroid.app"
@@ -32,7 +34,6 @@ mkdir -p "$OUT" "$WORK"
 ADB_DEVICE=("$ADB")
 [ -z "${ANDROID_SERIAL:-}" ] || ADB_DEVICE+=(-s "$ANDROID_SERIAL")
 adb_shell() { "${ADB_DEVICE[@]}" shell "$@"; }
-fail() { echo "$*" >&2; exit 1; }
 
 # The window's current logical frame, which the file-list swipe rides; `wm size` prints the natural
 # orientation and the tablet runs landscape.

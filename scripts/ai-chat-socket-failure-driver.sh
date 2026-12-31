@@ -13,6 +13,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -30,7 +32,6 @@ mapfile -t DEVICE_ADB < <(device_adb)
 
 trap 'restore_rotation; close_forward' EXIT
 
-fail() { echo "$1" >&2; exit 1; }
 
 # Polls base's server log, which a new server starts afresh, until the panel's socket is upgraded.
 wait_for_chat_socket() {

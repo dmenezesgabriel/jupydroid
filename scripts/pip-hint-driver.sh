@@ -13,6 +13,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -25,15 +27,9 @@ CAPTURES="$EVIDENCE/captures.txt"
 
 mapfile -t DEVICE_ADB < <(device_adb)
 
-fail() { echo "$1" >&2; exit 1; }
 
 in_app() { "${DEVICE_ADB[@]}" shell "run-as $APP sh -c '$1'" | tr -d '\r'; }
 
-capture() { # capture <label> <command...>
-  local label="$1"
-  shift
-  { echo "# $label"; "$@" || echo "(exit $?)"; echo; } >>"$CAPTURES"
-}
 
 capture_hierarchy() { # capture_hierarchy <evidence directory>
   local out="$1"
@@ -86,7 +82,7 @@ run_command f 'cd ..; export JUPYDROID_PIP_HINT=0; pip install --force-reinstall
 # shellcheck disable=SC2016 # the Space's shell, not this driver, expands these
 run_command g 'unset JUPYDROID_PIP_HINT; python3 -m pip install --force-reinstall --no-deps tabulate; n=g; echo done > "$HOME/00-$n-done.txt"'
 
-capture "the redirected install's own output" in_app "cat \"$NOTEBOOK_DIR/pip-redirected.txt\""
+capture "$CAPTURES" "the redirected install's own output" in_app "cat \"$NOTEBOOK_DIR/pip-redirected.txt\""
 if in_app "grep -q \"Run:\" \"$NOTEBOOK_DIR/pip-redirected.txt\""; then
   fail "a redirected stdout still printed the notice"
 fi

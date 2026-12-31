@@ -16,6 +16,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -28,7 +30,6 @@ FLOWS=(1-open 2-tap 3-long-press 4-menu-dismissed 5-close)
 # The menu is a window over the strip, so its hierarchy is kept but holds no tab to read.
 MENU_FLOW=3-long-press
 
-fail() { echo "$1" >&2; exit 1; }
 
 # A `wm size` override outlives the session that set it and the next run reads the window it is handed.
 restore_window() { "${adb[@]}" shell wm size reset > /dev/null; }

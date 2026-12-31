@@ -77,13 +77,13 @@ change_theme_and_recent() {
   seed_stores
   theme_before="$(inode_and_mode "$THEME_SETTINGS_STORE")"
   recents_before="$(inode_and_mode "$RECENTS_STORE")"
-  record before "$THEME_SETTINGS_STORE"
-  record before "$RECENTS_STORE"
+  record_store before "$THEME_SETTINGS_STORE"
+  record_store before "$RECENTS_STORE"
   run_part "$FLOWS/state-write-settings-change.yaml" part1-theme-and-recent
   wait_for_store "$THEME_SETTINGS_STORE" DARK
   wait_for_store "$RECENTS_STORE" "$NOTEBOOK"
-  record after "$THEME_SETTINGS_STORE"
-  record after "$RECENTS_STORE"
+  record_store after "$THEME_SETTINGS_STORE"
+  record_store after "$RECENTS_STORE"
   report_replaced "$THEME_SETTINGS_STORE" "$theme_before"
   report_replaced "$RECENTS_STORE" "$recents_before"
 }
@@ -98,16 +98,16 @@ register_a_kernel() {
   "$ADB" shell "run-as $APP cat $THESIS_HOME/envs.txt" | tr -d '\r' | grep -qxF "stats-rc=0" ||
     { echo "envs/stats was not made with ipykernel" >&2; exit 1; }
   run_part "$FLOWS/python-environments-in-a-space-register.yaml" part4-register
-  record registered "$STATS_SPEC"
+  record_store registered "$STATS_SPEC"
 }
 
 # Thesis renamed to Dissertation from the home.
 rename_the_space() {
   local before
   before="$(inode_and_mode "$CONFIG")"
-  record before-rename "$CONFIG"
+  record_store before-rename "$CONFIG"
   run_part "$FLOWS/manage-spaces-rename.yaml" part5-rename
-  record after-rename "$CONFIG"
+  record_store after-rename "$CONFIG"
   report_replaced "$CONFIG" "$before"
 }
 
@@ -116,10 +116,10 @@ rename_the_space() {
 relaunch() {
   local before
   before="$(inode_and_mode "$BASE_SPEC")"
-  record before-relaunch "$BASE_SPEC"
+  record_store before-relaunch "$BASE_SPEC"
   run_part "$FLOWS/state-write-space-relaunch-and-run.yaml" part6-relaunch-and-run
   run_part "$FLOWS/state-write-settings-relaunch.yaml" part7-relaunch-theme-and-recent
-  record after-relaunch "$BASE_SPEC"
+  record_store after-relaunch "$BASE_SPEC"
   report_replaced "$BASE_SPEC" "$before"
   report_kept "$THEME_SETTINGS_STORE" DARK
   report_kept "$RECENTS_STORE" "$NOTEBOOK"

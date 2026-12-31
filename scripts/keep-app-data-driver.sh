@@ -15,6 +15,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -27,7 +29,6 @@ OPENCODE="files/spaces/base/usr/local/bin/opencode"
 
 mapfile -t DEVICE_ADB < <(device_adb)
 
-fail() { echo "$1" >&2; exit 1; }
 
 # What survives is read off the filesystem as well as the screen: a listing of the workspace, the
 # theme store and opencode's binary, the same commands before and after.

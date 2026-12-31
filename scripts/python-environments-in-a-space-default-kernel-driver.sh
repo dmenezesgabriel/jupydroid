@@ -11,6 +11,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -30,12 +32,6 @@ THESIS="files/spaces/space-1"
 THESIS_HOME="$THESIS/home/jupydroid"
 mkdir -p "$EVIDENCE"
 
-capture() { # capture <label> <command...>
-  local label="$1"
-  shift
-  # A capture records what was there, absence included, so a non-zero status is written, not fatal.
-  { echo "# $label"; "$@" || echo "(exit $?)"; echo; } >>"$CAPTURES"
-}
 
 thesis_config() { "$ADB" shell "run-as $APP cat $THESIS/config.json" | tr -d '\r'; echo; }
 
@@ -63,16 +59,16 @@ run_part "$FLOWS-make-envs.yaml" part2-make-envs
 NOTEBOOK_DIR="$THESIS_HOME" wait_for_workspace_text envs.txt deep-rc= 600
 expect_line envs.txt stats-rc=0
 run_part "$FLOWS-register.yaml" part3-register
-capture "Thesis's config before a default is picked (expected no defaultKernel)" thesis_config
+capture "$CAPTURES" "Thesis's config before a default is picked (expected no defaultKernel)" thesis_config
 
 run_part "$FLOWS-pick-default.yaml" part4-pick-default
 "$ADB" shell am force-stop "$APP"
-capture "Thesis's config after Save, read with the app killed" thesis_config
+capture "$CAPTURES" "Thesis's config after Save, read with the app killed" thesis_config
 thesis_config | grep -qF '"defaultKernel":"stats"' || { echo "config.json holds no stats default" >&2; exit 1; }
 
 run_part "$FLOWS-default-survives-relaunch.yaml" part5-default-survives-relaunch
 run_part "$FLOWS-new-notebook-runs-in-stats.yaml" part6-new-notebook-runs-in-stats
-capture "the new notebook's kernel, and its cell's output as saved" saved_run
+capture "$CAPTURES" "the new notebook's kernel, and its cell's output as saved" saved_run
 saved_run | grep -qxF "kernelspec: stats" || { echo "the new notebook did not record stats" >&2; exit 1; }
 saved_run | grep -qF "/home/jupydroid/envs/stats" || { echo "the saved output is not the venv's prefix" >&2; exit 1; }
 

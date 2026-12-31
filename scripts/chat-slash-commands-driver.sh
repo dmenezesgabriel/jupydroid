@@ -15,6 +15,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -31,7 +33,6 @@ mapfile -t DEVICE_ADB < <(device_adb)
 
 trap 'restore_rotation; close_forward' EXIT
 
-fail() { echo "$1" >&2; exit 1; }
 
 dump_hierarchy() { # dump_hierarchy <dest>
   "${DEVICE_ADB[@]}" shell uiautomator dump /sdcard/chat-slash-commands.xml >/dev/null

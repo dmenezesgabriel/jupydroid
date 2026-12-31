@@ -29,8 +29,8 @@ export MAESTRO_FILE="$NOTEBOOK.ipynb"
 
 # Both stores, appended to the record.
 record_stores() {
-  record "$1" "$THEME_SETTINGS_STORE"
-  record "$1" "$RECENTS_STORE"
+  record_store "$1" "$THEME_SETTINGS_STORE"
+  record_store "$1" "$RECENTS_STORE"
 }
 
 mkdir -p "$EVIDENCE"

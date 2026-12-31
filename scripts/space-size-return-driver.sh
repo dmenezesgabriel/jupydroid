@@ -19,6 +19,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -38,7 +40,6 @@ START_CLEANUP_BOUND=1048576
 EVIDENCE="$ROOT/evidence/space-size-return/$LABEL"
 mkdir -p "$EVIDENCE"
 
-fail() { echo "$*" >&2; exit 1; }
 
 # The adb binary with this device's `-s`, for the host-side subcommands and the shell.
 adb_host() {

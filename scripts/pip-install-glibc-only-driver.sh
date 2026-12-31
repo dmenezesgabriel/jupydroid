@@ -17,6 +17,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -28,7 +30,6 @@ FLOWS="$ROOT/.maestro"
 
 mapfile -t DEVICE_ADB < <(device_adb)
 
-fail() { echo "$1" >&2; exit 1; }
 in_app() { "${DEVICE_ADB[@]}" shell "run-as $APP sh -c '$1'" | tr -d '\r'; }
 
 # The frames are looked at by a person, so each one is saved beside the dump of the same moment:

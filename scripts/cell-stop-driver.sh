@@ -25,6 +25,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -67,10 +69,6 @@ await_no_server() { # await_no_server <space-id> <timeout-s>
   return 1
 }
 
-capture() { # capture <label>
-  local label="$1"
-  { echo "# $label"; servers; echo; } >>"$CAPTURES"
-}
 
 # A UI dump beside each part's screenshots: the tree says what the frame shows.
 dump_hierarchy() { # dump_hierarchy <part-dir>
@@ -153,12 +151,12 @@ reset_notebooks
 seed_notebook "$ROOT/.maestro/fixtures/cell-stop.ipynb" "Cell Stop"
 seed_notebook "$ROOT/.maestro/fixtures/cell-stop-cold.ipynb" "Cell Stop Cold"
 : >"$CAPTURES"
-capture "cold"
+capture "$CAPTURES" "cold" servers
 
 # Leg 1: the regression half. The kernel is already executing when Stop lands, so the interrupt
 # travels the channel that always worked.
 run_part cell-stop-part1-warm-stop part1-warm-stop
-capture "mid-run, notebook open"
+capture "$CAPTURES" "mid-run, notebook open" servers
 # The checkpoint write lands after the run's end; poll for it rather than racing the save.
 wait_for_workspace_text "$NOTEBOOK" "KeyboardInterrupt" 60 || exit 1
 pull_notebook "$NOTEBOOK" "$EVIDENCE/part1-warm-stop/$NOTEBOOK"
@@ -168,9 +166,9 @@ require_interrupted_mid_run "$EVIDENCE/part1-warm-stop/$NOTEBOOK"
 # the idle backstop has stopped the Space's server - the only way a document stays open while
 # its Space is cold, since leaving for the Spaces home drops every workspace entry.
 run_part cell-stop-part2-open-cold-and-home part2-open-cold-and-home
-capture "after Home, waiting out the idle grace"
+capture "$CAPTURES" "after Home, waiting out the idle grace" servers
 await_no_server base 90
-capture "server stopped under base"
+capture "$CAPTURES" "server stopped under base" servers
 
 # Leg 2: the item's proof. A clean logcat window so the greps below read this leg alone.
 "${adb[@]}" logcat -c
@@ -201,7 +199,7 @@ echo "connect stop: session opened, no execute on the wire, checkpoint pristine"
 # Leg 3: Run All's own stop. The first notebook's session died with the server leg 2 restarted,
 # so cell 1's run pays a reconnect inside its own connect - the 120 s marker wait covers it.
 run_part cell-stop-part4-run-all-stop part4-run-all-stop
-capture "after Run All's stop"
+capture "$CAPTURES" "after Run All's stop" servers
 # The file already carries leg 1's KeyboardInterrupt, so there is no needle to poll for; the
 # checkpoint write lands right after the run's end, and a short settle keeps the pull honest.
 sleep 10

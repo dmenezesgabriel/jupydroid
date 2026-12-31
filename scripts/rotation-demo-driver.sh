@@ -16,6 +16,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -35,8 +37,6 @@ export MAESTRO_OLD_WORD="kept" MAESTRO_NEW_WORD="held" MAESTRO_RENAMED_STEM="ren
 trap restore_rotation EXIT
 
 run_part() { run_flow "$FLOWS-${1#part*-}.yaml" "$EVIDENCE/$1" || exit 1; }
-record() { echo "$1" | tee -a "$EVIDENCE/disk.txt"; }
-fail() { echo "$1" >&2; exit 1; }
 on_disk() { "${adb[@]}" shell "run-as $APP cat '$NOTEBOOK_DIR/$1'" | tr -d '\r'; }
 
 # To portrait and back; the frame in the middle is the one-pane window the turn passed through.
@@ -50,7 +50,7 @@ turn() { # turn <evidence directory for the portrait frame>
 record_pid() { # record_pid <when>
   local now
   now="$(app_pid)"
-  record "app pid $1: $now"
+  record "$EVIDENCE/disk.txt" "app pid $1: $now"
   [ "$now" = "$started_pid" ] || fail "the process was restarted; the turn measured nothing"
 }
 
@@ -72,13 +72,13 @@ order_and_dirt_survive() {
   local before after
   run_part part1-open
   started_pid="$(app_pid)"
-  record "app pid before the first turn: $started_pid"
+  record "$EVIDENCE/disk.txt" "app pid before the first turn: $started_pid"
   before="$(tab_order)"
   turn turn1-portrait
   run_part part2-close-asks
   after="$(tab_order)"
-  record "tabs before the first turn, left to right: $before"
-  record "tabs after the first turn, left to right:  $after"
+  record "$EVIDENCE/disk.txt" "tabs before the first turn, left to right: $before"
+  record "$EVIDENCE/disk.txt" "tabs after the first turn, left to right:  $after"
   [ "$before" = "$after" ] || fail "the strip came back in another order"
   record_pid "after the first turn"
 }
@@ -89,7 +89,7 @@ replace_reaches_the_open_editor() {
   local held
   run_part part3-replace
   held="$(on_disk "$FIRST")"
-  record "$FIRST on disk after the replace: $held"
+  record "$EVIDENCE/disk.txt" "$FIRST on disk after the replace: $held"
   [ "$held" = 'first = "kept open"' ] || fail "the replace wrote the file behind the open editor"
 }
 
@@ -109,7 +109,7 @@ close_with_save() {
   record_pid "after the third turn"
   wait_for_workspace_text "$SECOND" "# unsaved"
   held="$(on_disk "$SECOND")"
-  record "$SECOND on disk after Save: $held"
+  record "$EVIDENCE/disk.txt" "$SECOND on disk after Save: $held"
 }
 
 mkdir -p "$EVIDENCE"

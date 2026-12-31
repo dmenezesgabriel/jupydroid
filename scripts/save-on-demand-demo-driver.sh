@@ -17,6 +17,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -38,8 +40,6 @@ export MAESTRO_TYPED="$TYPED" MAESTRO_TYPED_AGAIN="$TYPED_AGAIN"
 trap restore_rotation EXIT
 
 run_part() { run_flow "$FLOWS-${1/-part[0-9]/}.yaml" "$EVIDENCE/$1" || exit 1; }
-record() { echo "$1" | tee -a "$EVIDENCE/disk.txt"; }
-fail() { echo "$1" >&2; exit 1; }
 holds() { "${adb[@]}" shell "run-as $APP grep -qF '$2' '$NOTEBOOK_DIR/$1'"; }
 on_disk() { "${adb[@]}" shell "run-as $APP cat '$NOTEBOOK_DIR/$1'" | tr -d '\r' | tr '\n' ' '; }
 
@@ -47,7 +47,7 @@ on_disk() { "${adb[@]}" shell "run-as $APP cat '$NOTEBOOK_DIR/$1'" | tr -d '\r' 
 require_same_pid() { # require_same_pid <when>
   local now
   now="$(app_pid)"
-  record "app pid $1: $now"
+  record "$EVIDENCE/disk.txt" "app pid $1: $now"
   [ "$now" = "$started_pid" ] || fail "the process was restarted; the save measured nothing"
 }
 
@@ -76,10 +76,10 @@ file_saved_on_demand() {
   run_part demo-part1-typed
   started_pid="$(app_pid)"
   if holds "$FILE" "$TYPED"; then fail "the typed line was on disk before the save was asked for"; fi
-  record "$FILE before the tap: $(on_disk "$FILE")"
+  record "$EVIDENCE/disk.txt" "$FILE before the tap: $(on_disk "$FILE")"
   run_flow "$FLOWS-saved.yaml" "$EVIDENCE/part2-saved" || exit 1
   holds "$FILE" "$TYPED" || fail "the save icon did not write the typed line"
-  record "$FILE after the tap: $(on_disk "$FILE")"
+  record "$EVIDENCE/disk.txt" "$FILE after the tap: $(on_disk "$FILE")"
   require_same_pid "after the file's save"
 }
 
@@ -87,21 +87,21 @@ file_saved_on_demand() {
 notebook_saved_on_demand() {
   run_flow "$FLOWS-notebook.yaml" "$EVIDENCE/part3-notebook" || exit 1
   holds "$NOTEBOOK.ipynb" "tab_marker_first = 10" || fail "the save icon did not write the notebook's cell"
-  record "$NOTEBOOK.ipynb after the tap: holds tab_marker_first = 10"
+  record "$EVIDENCE/disk.txt" "$NOTEBOOK.ipynb after the tap: holds tab_marker_first = 10"
 }
 
 # A second line, a rewrite beneath it, and the tap asks rather than writing over the disk.
 save_asks_then_overwrites() {
   run_part demo-part4-typed-again
   rewrite_beneath "$ROOT/.maestro/fixtures/rewritten.py" "$FILE"
-  record "$FILE rewritten beneath the editor: $(on_disk "$FILE")"
+  record "$EVIDENCE/disk.txt" "$FILE rewritten beneath the editor: $(on_disk "$FILE")"
   run_part demo-part5-asks
   holds "$FILE" "$REWRITTEN" || fail "the save wrote over the disk's version before it was answered"
-  record "$FILE while the question is up: $(on_disk "$FILE")"
+  record "$EVIDENCE/disk.txt" "$FILE while the question is up: $(on_disk "$FILE")"
   run_part demo-part6-overwrite
   holds "$FILE" "$TYPED_AGAIN" || fail "Overwrite did not write the editor's version"
   if holds "$FILE" "$REWRITTEN"; then fail "Overwrite left the rewrite on disk"; fi
-  record "$FILE after Overwrite: $(on_disk "$FILE")"
+  record "$EVIDENCE/disk.txt" "$FILE after Overwrite: $(on_disk "$FILE")"
   require_same_pid "after Overwrite"
 }
 
@@ -109,7 +109,7 @@ save_asks_then_overwrites() {
 relaunched() {
   "${adb[@]}" shell am force-stop "$APP"
   run_part demo-part7-relaunched
-  record "app pid after the kill: $(app_pid)"
+  record "$EVIDENCE/disk.txt" "app pid after the kill: $(app_pid)"
 }
 
 mkdir -p "$EVIDENCE"

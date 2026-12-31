@@ -11,6 +11,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -43,11 +45,6 @@ expect_servers() { # expect_servers <space-id> <count>
   [ "$seen" = "$2" ] || { echo "expected $2 server(s) under $1, saw $seen" >&2; exit 1; }
 }
 
-capture() { # capture <label> <command...>
-  local label="$1"
-  shift
-  { echo "# $label"; "$@"; echo; } >>"$CAPTURES"
-}
 
 run_part() { run_flow "$FLOWS-${1#part*-}.yaml" "$EVIDENCE/$1" || exit 1; }
 
@@ -59,12 +56,12 @@ seed_notebook "$ROOT/.maestro/fixtures/real-kernel.ipynb" "Real Kernel"
 : >"$CAPTURES"
 
 run_part part1-open-gate
-capture "after Run Thesis and Open, back on the home" servers
+capture "$CAPTURES" "after Run Thesis and Open, back on the home" servers
 expect_servers space-1 1
 expect_servers base 0
 
 run_part part2-cold-open-base
-capture "after a cold open of base and its cell" servers
+capture "$CAPTURES" "after a cold open of base and its cell" servers
 expect_servers base 1
 
 echo "Open followed each row's Running, Open entered Thesis, and a cold open ran base before entering it"

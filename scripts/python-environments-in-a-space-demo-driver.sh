@@ -16,6 +16,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -37,12 +39,6 @@ BASE_HOME="files/spaces/base/home/jupydroid"
 STATS_SPEC="$THESIS/usr/local/share/jupyter/kernels/stats"
 mkdir -p "$EVIDENCE"
 
-capture() { # capture <label> <command...>
-  local label="$1"
-  shift
-  # A capture records what was there, absence included, so a non-zero status is written, not fatal.
-  { echo "# $label"; "$@" || echo "(exit $?)"; echo; } >>"$CAPTURES"
-}
 
 on_device() { "$ADB" shell "run-as $APP $1" | tr -d '\r'; echo; }
 
@@ -93,23 +89,23 @@ NOTEBOOK_DIR="$THESIS_HOME" wait_for_workspace_text venv-pip.txt version-rc= 600
 expect_line venv-pip.txt install-rc=0
 expect_line venv-pip.txt version-rc=0
 expect_line venv-pip.txt "from /home/jupydroid/envs/stats/lib/python3.12/site-packages/pip"
-capture "venv-pip.txt, as the terminal wrote it" on_device "cat $THESIS_HOME/venv-pip.txt"
+capture "$CAPTURES" "venv-pip.txt, as the terminal wrote it" on_device "cat $THESIS_HOME/venv-pip.txt"
 
 run_part part3-uv-env
 NOTEBOOK_DIR="$THESIS_HOME" wait_for_workspace_text uv-env.txt uv-rc= 600
 expect_line uv-env.txt uv-rc=0
-capture "uv-env.txt, as the terminal wrote it" on_device "cat $THESIS_HOME/uv-env.txt"
+capture "$CAPTURES" "uv-env.txt, as the terminal wrote it" on_device "cat $THESIS_HOME/uv-env.txt"
 
 run_flow "$FLOWS-uv-env-missing-package.yaml" "$EVIDENCE/part4-missing-package" || exit 1
 NOTEBOOK_DIR="$THESIS_HOME" wait_for_workspace_text missing.txt missing-rc= 60
 expect_line missing.txt missing-rc=1
 expect_line missing.txt no-such-package
-capture "missing.txt, as the terminal wrote it" on_device "cat $THESIS_HOME/missing.txt"
+capture "$CAPTURES" "missing.txt, as the terminal wrote it" on_device "cat $THESIS_HOME/missing.txt"
 
 run_part part5-settings-register-default
 "$ADB" shell am force-stop "$APP"
-capture "the spec Register wrote" on_device "cat $STATS_SPEC/kernel.json"
-capture "Thesis's config with stats picked, read with the app killed" on_device "cat $THESIS/config.json"
+capture "$CAPTURES" "the spec Register wrote" on_device "cat $STATS_SPEC/kernel.json"
+capture "$CAPTURES" "Thesis's config with stats picked, read with the app killed" on_device "cat $THESIS/config.json"
 on_device "cat $THESIS/config.json" | grep -qF '"defaultKernel":"stats"' ||
   { echo "config.json holds no stats default" >&2; exit 1; }
 
@@ -124,22 +120,22 @@ while [ -n "$(thesis_server)" ]; do
   [ "$(($(date +%s) - started))" -lt 150 ] || { echo "Thesis's server is still up after 150 s" >&2; exit 1; }
   sleep 5
 done
-capture "seconds from Home to Thesis's server leaving ps (5 s polls)" echo "$(($(date +%s) - started))"
-capture "Thesis's server before the stopped picker (expected none)" thesis_server
+capture "$CAPTURES" "seconds from Home to Thesis's server leaving ps (5 s polls)" echo "$(($(date +%s) - started))"
+capture "$CAPTURES" "Thesis's server before the stopped picker (expected none)" thesis_server
 
 run_flow "$FLOWS-stopped-picker-after-idle.yaml" "$EVIDENCE/part8-stopped-picker" || exit 1
-capture "Thesis's server after the stopped picker (expected none: listing never starts one)" thesis_server
+capture "$CAPTURES" "Thesis's server after the stopped picker (expected none: listing never starts one)" thesis_server
 [ -z "$(thesis_server)" ] || { echo "the stopped picker started Thesis's server" >&2; exit 1; }
 
 run_part part9-new-notebook-in-stats
-capture "the new notebook's kernel, and its cell's output as saved" saved_run "$THESIS_HOME"
+capture "$CAPTURES" "the new notebook's kernel, and its cell's output as saved" saved_run "$THESIS_HOME"
 saved_run "$THESIS_HOME" | grep -qxF "kernelspec: stats" ||
   { echo "the new notebook did not record stats" >&2; exit 1; }
 saved_run "$THESIS_HOME" | grep -qF "5" ||
   { echo "the saved output is not the venv prefix's depth" >&2; exit 1; }
 
 run_part part10-base-fails-tabulate
-capture "base's notebook's kernel, and its cell's output as saved" saved_run "$BASE_HOME"
+capture "$CAPTURES" "base's notebook's kernel, and its cell's output as saved" saved_run "$BASE_HOME"
 saved_run "$BASE_HOME" | grep -qxF "kernelspec: python3" ||
   { echo "base's notebook did not record python3" >&2; exit 1; }
 saved_run "$BASE_HOME" | grep -qF "ModuleNotFoundError" ||

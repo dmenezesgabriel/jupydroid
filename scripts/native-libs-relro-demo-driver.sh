@@ -23,6 +23,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -37,16 +39,9 @@ CAPTURES="$EVIDENCE/captures.txt"
 
 mapfile -t DEVICE_ADB < <(device_adb)
 
-fail() { echo "$1" >&2; exit 1; }
 
 in_app() { "${DEVICE_ADB[@]}" shell "run-as $APP sh -c '$1'" | tr -d '\r'; }
 
-capture() { # capture <label> <command...>
-  # A capture records what was there, absence included, so a non-zero status is written, not fatal.
-  local label="$1"
-  shift
-  { echo "# $label"; "$@" || echo "(exit $?)"; echo; } >>"$CAPTURES"
-}
 
 MODEL="$("${DEVICE_ADB[@]}" shell getprop ro.product.model | tr -d '\r')"
 case "$MODEL" in
@@ -63,7 +58,7 @@ grep -q '^com\.github\.luben:zstd-jni:1\.5\.7-24=.*releaseRuntimeClasspath' "$LO
 require_installed_app
 mkdir -p "$EVIDENCE"
 : >"$CAPTURES"
-capture "the lockfile's zstd-jni" \
+capture "$CAPTURES" "the lockfile's zstd-jni" \
   grep -E '^com\.github\.luben:zstd-jni:.*releaseRuntimeClasspath' "$LOCKFILE"
 
 # The item's claim is the measure's output, kept beside the flows that exercise the .so.
@@ -77,17 +72,17 @@ awk 'NR == 1 { next } { rows++; if ($2 != "full") bad = 1 } END { exit (rows == 
 # A Space left by an earlier run - this driver's or `manage-spaces-driver.sh`'s - makes the create
 # land as space-2, which the flows do not wait on.
 in_app "rm -rf files/spaces/space-*"
-capture "files/spaces before the create" in_app "ls files/spaces"
+capture "$CAPTURES" "files/spaces before the create" in_app "ls files/spaces"
 
 run_flow "$FLOWS-create.yaml" "$EVIDENCE/created" || fail "part 1 failed"
-capture "files/spaces after the create" in_app "ls files/spaces"
-capture "space-1's config" in_app "cat files/spaces/space-1/config.json"
-capture "the image landed" in_app "ls files/spaces/space-1/usr/bin/python3"
-capture "no half-extract marker remains" \
+capture "$CAPTURES" "files/spaces after the create" in_app "ls files/spaces"
+capture "$CAPTURES" "space-1's config" in_app "cat files/spaces/space-1/config.json"
+capture "$CAPTURES" "the image landed" in_app "ls files/spaces/space-1/usr/bin/python3"
+capture "$CAPTURES" "no half-extract marker remains" \
   in_app "ls files/spaces/space-1/.jupydroid/image-extracting"
 
 "${DEVICE_ADB[@]}" shell am force-stop "$APP"
 run_flow "$FLOWS-relaunched.yaml" "$EVIDENCE/relaunched" || fail "part 2 failed"
-capture "files/spaces after the relaunch" in_app "ls files/spaces"
+capture "$CAPTURES" "files/spaces after the relaunch" in_app "ls files/spaces"
 
 echo "space-1 extracted through libzstd-jni-1.5.7-24 - every APK .so at full RELRO - and persisted a relaunch"

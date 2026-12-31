@@ -12,6 +12,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -30,11 +32,6 @@ CAPTURES="$EVIDENCE/captures.txt"
 THESIS="files/spaces/space-1"
 mkdir -p "$EVIDENCE"
 
-capture() { # capture <label> <command...>
-  local label="$1"
-  shift
-  { echo "# $label"; "$@"; echo; } >>"$CAPTURES"
-}
 
 thesis_file() { "$ADB" shell run-as "$APP" cat "$THESIS/$1"; }
 
@@ -47,15 +44,15 @@ reset_notebooks
 : >"$CAPTURES"
 
 run_part part1-startup-script-runs
-capture "Thesis's config.json after the save" thesis_file config.json
-capture "what the script wrote: home/jupydroid/startup.txt" thesis_file home/jupydroid/startup.txt
+capture "$CAPTURES" "Thesis's config.json after the save" thesis_file config.json
+capture "$CAPTURES" "what the script wrote: home/jupydroid/startup.txt" thesis_file home/jupydroid/startup.txt
 thesis_file home/jupydroid/startup.txt | tr -d '\r' | grep -qx started ||
   { echo "Thesis's startup.txt does not read 'started'" >&2; exit 1; }
 
 run_part part2-failing-script
-capture "Thesis's config.json after the second save" thesis_file config.json
-capture "the failed script's run/startup.log" thesis_file run/startup.log
-capture "Thesis's run/ after the refused start (no jpserver-*.json expected)" \
+capture "$CAPTURES" "Thesis's config.json after the second save" thesis_file config.json
+capture "$CAPTURES" "the failed script's run/startup.log" thesis_file run/startup.log
+capture "$CAPTURES" "Thesis's run/ after the refused start (no jpserver-*.json expected)" \
   "$ADB" shell run-as "$APP" ls "$THESIS/run"
 thesis_file run/startup.log | tr -d '\r' | grep -qx nope || { echo "startup.log lacks 'nope'" >&2; exit 1; }
 

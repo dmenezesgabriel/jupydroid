@@ -10,6 +10,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -41,11 +43,6 @@ expect_timers() { # expect_timers <space-id> <seconds>
   [ "$seen" = "$expected" ] || { echo "expected $1's timers at $2 s, saw: $seen" >&2; exit 1; }
 }
 
-capture() { # capture <label> <command...>
-  local label="$1"
-  shift
-  { echo "# $label"; "$@"; echo; } >>"$CAPTURES"
-}
 
 run_part() { run_flow "$FLOWS-${1#part*-}.yaml" "$EVIDENCE/$1" || exit 1; }
 
@@ -58,20 +55,20 @@ run_part part1-settings-follow-stopped
 run_part part2-set-idle
 
 "$ADB" shell am force-stop "$APP"
-capture "Thesis's config.json after the save and a kill" "$ADB" shell run-as "$APP" cat files/spaces/space-1/config.json
+capture "$CAPTURES" "Thesis's config.json after the save and a kill" "$ADB" shell run-as "$APP" cat files/spaces/space-1/config.json
 
 run_part part3-relaunch-and-run
-capture "Thesis's server timers" timers_of space-1
-capture "base's server timers" timers_of base
+capture "$CAPTURES" "Thesis's server timers" timers_of space-1
+capture "$CAPTURES" "base's server timers" timers_of base
 expect_timers space-1 120
 expect_timers base 300
 
 started=$(date +%s)
 run_flow "$FLOWS-idle-shutdown-stops-thesis.yaml" "$EVIDENCE/part4-thesis-idles-out" || exit 1
-capture "seconds from both running to Thesis read Stopped (upper bound, includes maestro start-up)" \
+capture "$CAPTURES" "seconds from both running to Thesis read Stopped (upper bound, includes maestro start-up)" \
   echo $(($(date +%s) - started))
-capture "Thesis's server timers after it read Stopped (expected none)" timers_of space-1
-capture "base's server timers then" timers_of base
+capture "$CAPTURES" "Thesis's server timers after it read Stopped (expected none)" timers_of space-1
+capture "$CAPTURES" "base's server timers then" timers_of base
 [ -z "$(timers_of space-1)" ] || { echo "Thesis's server is still up" >&2; exit 1; }
 expect_timers base 300
 

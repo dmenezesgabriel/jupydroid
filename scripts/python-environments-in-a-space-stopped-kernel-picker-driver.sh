@@ -11,6 +11,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -30,12 +32,6 @@ THESIS="files/spaces/space-1"
 THESIS_HOME="$THESIS/home/jupydroid"
 mkdir -p "$EVIDENCE"
 
-capture() { # capture <label> <command...>
-  local label="$1"
-  shift
-  # A capture records what was there, absence included, so a non-zero status is written, not fatal.
-  { echo "# $label"; "$@" || echo "(exit $?)"; echo; } >>"$CAPTURES"
-}
 
 in_thesis() { "$ADB" shell "run-as $APP sh -c 'cd $THESIS && $1'" | tr -d '\r'; }
 
@@ -72,18 +68,18 @@ run_part "$FLOWS-set-idle.yaml" part2-set-idle
 NOTEBOOK_DIR="$THESIS_HOME" seed_notebook "$ROOT/.maestro/fixtures/python-environments-in-a-space-kernelspecs.ipynb" "Kernelspecs"
 
 run_part "$FLOWS-live-picker.yaml" part3-live-picker
-capture "Thesis's server while its picker listed the live specs" thesis_server
-capture "the cell's output as saved: the server's own jupyter_path(\"kernels\")" saved_outputs
-capture "the planted kernel.json files on Thesis's disk" \
+capture "$CAPTURES" "Thesis's server while its picker listed the live specs" thesis_server
+capture "$CAPTURES" "the cell's output as saved: the server's own jupyter_path(\"kernels\")" saved_outputs
+capture "$CAPTURES" "the planted kernel.json files on Thesis's disk" \
   in_thesis 'ls home/jupydroid/.local/share/jupyter/kernels/*/kernel.json usr/local/share/jupyter/kernels/*/kernel.json usr/share/jupyter/kernels/*/kernel.json'
 
 started=$(date +%s)
 await_thesis_stopped 300
-capture "seconds from the session's end to Thesis's server leaving ps (10 s polls)" echo $(($(date +%s) - started))
-capture "Thesis's server before the stopped picker (expected none)" thesis_server
+capture "$CAPTURES" "seconds from the session's end to Thesis's server leaving ps (10 s polls)" echo $(($(date +%s) - started))
+capture "$CAPTURES" "Thesis's server before the stopped picker (expected none)" thesis_server
 
 run_part "$FLOWS-stopped-picker-lists-specs.yaml" part4-stopped-picker
-capture "Thesis's server after the stopped picker (expected none: listing never starts one)" thesis_server
+capture "$CAPTURES" "Thesis's server after the stopped picker (expected none: listing never starts one)" thesis_server
 [ -z "$(thesis_server)" ] || { echo "the stopped picker started Thesis's server" >&2; exit 1; }
 
 echo "the stopped picker listed Thesis's planted specs, as its running server had; captures in $CAPTURES"

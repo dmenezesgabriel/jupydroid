@@ -14,6 +14,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -26,8 +28,6 @@ EVIDENCE="$ROOT/evidence/tab-menu-demo"
 
 trap restore_rotation EXIT
 
-record() { echo "$1" | tee -a "$EVIDENCE/disk.txt"; }
-fail() { echo "$1" >&2; exit 1; }
 
 workspace_bytes() { # workspace_bytes <file in the workspace>
   "${adb[@]}" exec-out run-as "$APP" cat "$NOTEBOOK_DIR/$1"
@@ -47,8 +47,8 @@ EVIDENCE="$EVIDENCE/duplicate" "$ROOT/scripts/tab-duplicate-driver.sh"
 rotate_to 1
 run_flow "$ROOT/.maestro/tab-menu-demo-relaunch.yaml" "$EVIDENCE/part3-relaunch"
 on_disk other-Copy2.py && fail "expected other-Copy2.py gone from the workspace"
-record "after the kill and relaunch, other-Copy2.py is not on disk"
+record "$EVIDENCE/disk.txt" "after the kill and relaunch, other-Copy2.py is not on disk"
 for copy in other-Copy1.py other-Copy3.py; do
   cmp -s <(workspace_bytes "$copy") <(workspace_bytes other.py) || fail "expected $copy to hold what other.py does"
-  record "after the kill and relaunch, $copy holds what other.py does"
+  record "$EVIDENCE/disk.txt" "after the kill and relaunch, $copy holds what other.py does"
 done

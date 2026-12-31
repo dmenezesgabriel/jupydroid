@@ -11,6 +11,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -43,11 +45,6 @@ expect_servers() { # expect_servers <space-id> <count>
   [ "$seen" = "$2" ] || { echo "expected $2 server(s) under $1, saw $seen" >&2; exit 1; }
 }
 
-capture() { # capture <label> <command...>
-  local label="$1"
-  shift
-  { echo "# $label"; "$@"; echo; } >>"$CAPTURES"
-}
 
 # The grace is 30 s (AppContainer's IDLE_STOP_GRACE); run-and-stop-spaces-driver.sh measured 45 s as enough.
 LEFT_IDLE_WAIT=45
@@ -72,16 +69,16 @@ NOTEBOOK_DIR="files/spaces/space-1/home/jupydroid" seed_file \
   { echo "base's home holds the marker; the cell would prove nothing" >&2; exit 1; }
 
 run_part part2-run-in-thesis
-capture "after the cell ran in Thesis" servers
+capture "$CAPTURES" "after the cell ran in Thesis" servers
 expect_servers space-1 1
 expect_servers base 0
 
 sleep "$LEFT_IDLE_WAIT"
-capture "${LEFT_IDLE_WAIT} s after leaving the app idle" servers
+capture "$CAPTURES" "${LEFT_IDLE_WAIT} s after leaving the app idle" servers
 expect_servers space-1 0
 
 run_part part3-back-after-idle
-capture "after the cell ran again in Thesis" servers
+capture "$CAPTURES" "after the cell ran again in Thesis" servers
 expect_servers space-1 1
 expect_servers base 0
 

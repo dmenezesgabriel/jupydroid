@@ -15,6 +15,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -29,7 +31,6 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 APP="com.jupydroid.app"
 ACTIVITY="$APP/.MainActivity"
-fail() { echo "$*" >&2; exit 1; }
 FIXTURE="$ROOT/.maestro/fixtures/footprint-notebook.ipynb"
 ROW="Footprint Notebook.ipynb"
 OPEN_TIMEOUT_SECONDS="${OPEN_TIMEOUT_SECONDS:-300}"

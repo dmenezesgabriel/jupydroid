@@ -15,6 +15,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -28,10 +30,6 @@ FLOWS="$ROOT/.maestro"
 APK="$ROOT/app/build/outputs/apk/debug/app-debug.apk"
 ASSERTIONS="$EVIDENCE/assertions.txt"
 
-fail() {
-  echo "$1" >&2
-  exit 1
-}
 
 capture_hierarchy() { # capture_hierarchy <label>
   local label="$1"

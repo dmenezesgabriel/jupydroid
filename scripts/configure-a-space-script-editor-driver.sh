@@ -11,6 +11,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -22,11 +24,6 @@ FLOWS="$ROOT/.maestro/configure-a-space"
 CAPTURES="$EVIDENCE/captures.txt"
 mkdir -p "$EVIDENCE"
 
-capture() { # capture <label> <command...>
-  local label="$1"
-  shift
-  { echo "# $label"; "$@"; echo; } >>"$CAPTURES"
-}
 
 base_config() { "$ADB" shell run-as "$APP" cat files/spaces/base/config.json; }
 
@@ -39,7 +36,7 @@ reset_notebooks
 : >"$CAPTURES"
 
 run_part part1-script-editor
-capture "base's config.json after the save" base_config
+capture "$CAPTURES" "base's config.json after the save" base_config
 # shellcheck disable=SC2016 # the single quotes hold Python source, not shell
 base_config | python3 -c '
 import json, sys

@@ -23,6 +23,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -37,16 +39,9 @@ CAPTURES="$EVIDENCE/captures.txt"
 
 mapfile -t DEVICE_ADB < <(device_adb)
 
-fail() { echo "$1" >&2; exit 1; }
 
 in_app() { "${DEVICE_ADB[@]}" shell "run-as $APP sh -c '$1'" | tr -d '\r'; }
 
-capture() { # capture <label> <command...>
-  # A capture records what was there, absence included, so a non-zero status is written, not fatal.
-  local label="$1"
-  shift
-  { echo "# $label"; "$@" || echo "(exit $?)"; echo; } >>"$CAPTURES"
-}
 
 MODEL="$("${DEVICE_ADB[@]}" shell getprop ro.product.model | tr -d '\r')"
 case "$MODEL" in
@@ -64,7 +59,7 @@ grep -q '^org\.apache\.commons:commons-lang3:3\.18\.0=.*releaseRuntimeClasspath'
 require_installed_app
 mkdir -p "$EVIDENCE"
 : >"$CAPTURES"
-capture "the lockfile's two fixed versions" grep -E '^(org\.jsoup:jsoup|org\.apache\.commons:commons-lang3):.*releaseRuntimeClasspath' "$LOCKFILE"
+capture "$CAPTURES" "the lockfile's two fixed versions" grep -E '^(org\.jsoup:jsoup|org\.apache\.commons:commons-lang3):.*releaseRuntimeClasspath' "$LOCKFILE"
 
 "${DEVICE_ADB[@]}" shell am force-stop "$APP"
 "${DEVICE_ADB[@]}" install --no-incremental -r "$APK" 2>&1 | tr -d '\r' >"$EVIDENCE/install.txt"
@@ -73,20 +68,20 @@ capture "the lockfile's two fixed versions" grep -E '^(org\.jsoup:jsoup|org\.apa
 in_app "rm -rf files/spaces/space-*"
 reset_notebooks
 seed_notebook "$ROOT/.maestro/fixtures/apk-advisories.ipynb" "Apk Advisories"
-capture "files/spaces before the create" in_app "ls files/spaces"
+capture "$CAPTURES" "files/spaces before the create" in_app "ls files/spaces"
 
 run_flow "$FLOWS-create-and-html.yaml" "$EVIDENCE/created-and-html" || fail "part 1 failed"
-capture "files/spaces after the create" in_app "ls files/spaces"
-capture "space-1's config" in_app "cat files/spaces/space-1/config.json"
-capture "the image landed: the interpreter is entry 466 of 22,609" \
+capture "$CAPTURES" "files/spaces after the create" in_app "ls files/spaces"
+capture "$CAPTURES" "space-1's config" in_app "cat files/spaces/space-1/config.json"
+capture "$CAPTURES" "the image landed: the interpreter is entry 466 of 22,609" \
   in_app "ls files/spaces/space-1/usr/bin/python3"
-capture "no half-extract marker remains" \
+capture "$CAPTURES" "no half-extract marker remains" \
   in_app "ls files/spaces/space-1/.jupydroid/image-extracting"
 
 # Re-seeded so the relaunch starts with no output saved by the first part.
 "${DEVICE_ADB[@]}" shell am force-stop "$APP"
 seed_notebook "$ROOT/.maestro/fixtures/apk-advisories.ipynb" "Apk Advisories"
 run_flow "$FLOWS-relaunched.yaml" "$EVIDENCE/relaunched" || fail "part 2 failed"
-capture "files/spaces after the relaunch" in_app "ls files/spaces"
+capture "$CAPTURES" "files/spaces after the relaunch" in_app "ls files/spaces"
 
 echo "space-1 was extracted through commons-compress, text/html rendered through jsoup, and both survived a relaunch"

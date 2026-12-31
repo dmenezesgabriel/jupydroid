@@ -13,6 +13,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -27,7 +29,6 @@ STALE=(jpserver-1-open.html jpserver-mcp-1.json kernel-stale.json)
 
 mapfile -t DEVICE_ADB < <(device_adb)
 
-fail() { echo "$1" >&2; exit 1; }
 
 MODEL="$("${DEVICE_ADB[@]}" shell getprop ro.product.model | tr -d '\r')"
 case "$MODEL" in

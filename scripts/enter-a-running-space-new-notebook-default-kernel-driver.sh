@@ -12,6 +12,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -34,11 +36,6 @@ IMPORT_REMOTE="/sdcard/Download/Intro to NumPy.ipynb"
 CREATED=("Untitled.ipynb" "Untitled1.ipynb" "Intro to NumPy.ipynb")
 mkdir -p "$EVIDENCE"
 
-capture() { # capture <label> <command...>
-  local label="$1"
-  shift
-  { echo "# $label"; "$@"; echo; } >>"$CAPTURES"
-}
 
 # The `metadata` object alone: the notebook's kernelspec is the claim, and cells are not.
 metadata_of() { # metadata_of <path under files/>
@@ -82,10 +79,10 @@ run_flow "$FLOWS-import-into-thesis.yaml" "$EVIDENCE/part3-import-into-thesis" |
 
 for name in "${CREATED[@]}"; do
   expect_kernelspec "$THESIS_HOME/$name"
-  capture "metadata of $THESIS_HOME/$name" metadata_of "$THESIS_HOME/$name"
+  capture "$CAPTURES" "metadata of $THESIS_HOME/$name" metadata_of "$THESIS_HOME/$name"
   ! "$ADB" shell run-as "$APP" test -e "\"$BASE_HOME/$name\"" ||
     { echo "$name landed in base's home too" >&2; exit 1; }
 done
-capture "base's home holds none of them" "$ADB" shell "run-as $APP ls -1 $BASE_HOME"
+capture "$CAPTURES" "base's home holds none of them" "$ADB" shell "run-as $APP ls -1 $BASE_HOME"
 
 echo "Thesis's three new notebooks record Thesis's default kernel with its display name, and base holds none"

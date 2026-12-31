@@ -25,6 +25,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -77,10 +79,6 @@ expect_servers() { # expect_servers <space-id> <count>
   [ "$seen" = "$2" ] || { echo "expected $2 server(s) under $1, saw $seen" >&2; exit 1; }
 }
 
-capture() { # capture <label>
-  local label="$1"
-  { echo "# $label"; servers; echo; } >>"$CAPTURES"
-}
 
 # A UI dump beside each part's screenshots: the tree says what the frame shows, and the row's
 # own text is the claim the demo makes.
@@ -100,12 +98,12 @@ fresh_install "$EVIDENCE/00-cold-install"
 reset_notebooks
 seed_notebook "$ROOT/.maestro/fixtures/run-survives.ipynb" "Stop Stays Stopped"
 : >"$CAPTURES"
-capture "cold"
+capture "$CAPTURES" "cold" servers
 expect_servers base 0
 
 rotate_to 0
 run_part space-stop-stays-stopped-part1-run-and-stop part1-run-and-stop
-capture "after Stop Base mid-run"
+capture "$CAPTURES" "after Stop Base mid-run" servers
 expect_servers base 0
 
 # The defect's whole window. `logcat -c` here - not before the part - makes the check read the
@@ -114,7 +112,7 @@ expect_servers base 0
 # rotate a line that young out, so the count is exact where a whole-run dump's would not be.
 "${adb[@]}" logcat -c
 sleep 5
-capture "5 s after the stop, still on the Spaces home"
+capture "$CAPTURES" "5 s after the stop, still on the Spaces home" servers
 expect_servers base 0
 "${adb[@]}" logcat -d >"$EVIDENCE/logcat-after-stop.txt"
 if grep -q "starting jupyter_server for Space base" "$EVIDENCE/logcat-after-stop.txt"; then
@@ -125,7 +123,7 @@ fi
 echo "no server under base and no 'starting jupyter_server' in the 5 s after the stop"
 
 run_part space-stop-stays-stopped-part2-run-again part2-run-again
-capture "after Run Base again and a cell on it"
+capture "$CAPTURES" "after Run Base again and a cell on it" servers
 
 echo "a Space stopped mid-run stayed stopped: the row kept Run, no server and no 'starting"
 echo "jupyter_server for Space base' followed, and Run brought the Space back with a cell"

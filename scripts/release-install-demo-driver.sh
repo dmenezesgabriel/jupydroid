@@ -20,6 +20,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # apksigner is a Java program whose wrapper execs a bare `java` from PATH and never reads JAVA_HOME,
 # so JAVA_HOME is resolved here and its bin/ is put on PATH for that one call (download_and_verify).
@@ -38,7 +40,6 @@ BUILD_TOOLS="$(find "$HOME/Android/Sdk/build-tools" -mindepth 1 -maxdepth 1 -typ
 
 mapfile -t DEVICE_ADB < <(device_adb)
 
-fail() { echo "$1" >&2; exit 1; }
 
 require_tablet_and_tag() {
   [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "expected a release tag such as 'v1.2.3', got '$TAG'"

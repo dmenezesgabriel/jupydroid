@@ -10,6 +10,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -22,7 +24,6 @@ EVIDENCE="${EVIDENCE:-$ROOT/evidence/tab-close-siblings-dirty}"
 
 trap restore_rotation EXIT
 
-fail() { echo "$1" >&2; exit 1; }
 
 mkdir -p "$EVIDENCE"
 rm -f "$EVIDENCE/disk.txt"

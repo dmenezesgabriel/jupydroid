@@ -14,6 +14,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -35,11 +37,6 @@ rotate_to() { # rotate_to <0=portrait|1=landscape>
 restore_rotation() { "$ADB" shell settings put system accelerometer_rotation 1; }
 trap restore_rotation EXIT
 
-# Appends one labelled capture to disk.txt, so the evidence holds what each claim was checked on.
-capture() { # capture <label> <remote command>
-  { echo "# $1"; "$ADB" shell run-as "$APP" sh -c "'$2'"; echo; } >>"$DISK"
-}
-
 on_disk() { "$ADB" shell run-as "$APP" test -e "files/spaces/$1"; }
 
 present() { on_disk "$1" || { echo "never appeared on disk: files/spaces/$1" >&2; exit 1; }; }
@@ -58,30 +55,30 @@ rotate_to 1 # landscape: two panes
 "$ADB" shell am force-stop "$APP"
 "$ADB" shell "run-as $APP sh -c 'rm -rf files/spaces/space-*'"
 : >"$DISK"
-capture "before: only base" "ls -la files/spaces"
+capture "$DISK" "before: only base" "$ADB" shell run-as "$APP" sh -c "'ls -la files/spaces'"
 
 run_part part1-create
 present space-1/config.json
 named space-1 Thesis
-capture "after create Thesis" "ls -la files/spaces; cat files/spaces/space-1/config.json"
+capture "$DISK" "after create Thesis" "$ADB" shell run-as "$APP" sh -c "'ls -la files/spaces; cat files/spaces/space-1/config.json'"
 
 run_part part2-rename
 named space-1 Dissertation
-capture "after rename to Dissertation" "ls -la files/spaces; cat files/spaces/space-1/config.json"
+capture "$DISK" "after rename to Dissertation" "$ADB" shell run-as "$APP" sh -c "'ls -la files/spaces; cat files/spaces/space-1/config.json'"
 
 run_part part3-delete-cancel
 present space-1
-capture "after cancelling the delete" "ls -la files/spaces"
+capture "$DISK" "after cancelling the delete" "$ADB" shell run-as "$APP" sh -c "'ls -la files/spaces'"
 
 run_part part4-delete-confirm
 gone space-1
-capture "after confirming the delete" "ls -la files/spaces"
+capture "$DISK" "after confirming the delete" "$ADB" shell run-as "$APP" sh -c "'ls -la files/spaces'"
 
 run_part part5-create-again
 named space-1 Scratch
-capture "after create Scratch" "ls -la files/spaces; cat files/spaces/space-1/config.json"
+capture "$DISK" "after create Scratch" "$ADB" shell run-as "$APP" sh -c "'ls -la files/spaces; cat files/spaces/space-1/config.json'"
 
 "$ADB" shell am force-stop "$APP"
 run_part part6-relaunch-open
-capture "after relaunch, open base and back" "ls -la files/spaces"
+capture "$DISK" "after relaunch, open base and back" "$ADB" shell run-as "$APP" sh -c "'ls -la files/spaces'"
 echo "every act on the Spaces home matched files/spaces/ on disk"

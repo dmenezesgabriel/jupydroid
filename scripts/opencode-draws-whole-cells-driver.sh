@@ -15,6 +15,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -33,10 +35,6 @@ MARKER="$NOTEBOOK_DIR/capture-done.txt"
 FRAMES=45
 FRAME_SECONDS=4
 
-fail() {
-  echo "$1" >&2
-  exit 1
-}
 
 workspace_has() {
   "${DEVICE_ADB[@]}" shell "run-as $APP test -e \"$1\"" >/dev/null 2>&1

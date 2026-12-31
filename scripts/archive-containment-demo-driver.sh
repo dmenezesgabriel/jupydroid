@@ -15,6 +15,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -29,7 +31,6 @@ GNU_INTERPRETER="opt/gnu/python/bin/python3.12"
 mkdir -p "$EVIDENCE"
 mapfile -t DEVICE < <(device_adb)
 
-fail() { echo "$1" >&2; exit 1; }
 
 model="$("${DEVICE[@]}" shell getprop ro.product.model | tr -d '\r')"
 case "$model" in
@@ -60,12 +61,6 @@ dump_hierarchy() {
 
 # A command's own output into [file], under [label]. A failing command is recorded and does not end
 # the run: the reading is evidence first, and the assertions below say what it has to show.
-capture() { # capture <file> <label> <command...>
-  local file="$1" label="$2" status=0
-  shift 2
-  { echo "# $label"; "$@" 2>&1 | tr -d '\r'; } >>"$file" || status=$?
-  echo "(exit $status)" >>"$file"
-}
 
 # The installed APK's bytes against the one just built, so the device is proven to run this build.
 install_build() {

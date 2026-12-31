@@ -49,6 +49,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"   # maestro is a JVM tool and needs JAVA_HOME too
@@ -63,15 +65,9 @@ APK="$ROOT/app/build/outputs/apk/debug/app-debug.apk"
 ANSWERS="$EVIDENCE/answers"
 ASSERTIONS="$EVIDENCE/assertions.txt"
 
-fail() { echo "$1" >&2; exit 1; }
 
 in_app() { "${DEVICE_ADB[@]}" shell "run-as $APP sh -c '$1'" | tr -d '\r'; }
 
-capture() { # capture <label> <command...>
-  local label="$1"
-  shift
-  { echo "# $label"; "$@" || echo "(exit $?)"; echo; } >>"$EVIDENCE/captures.txt"
-}
 
 capture_hierarchy() { # capture_hierarchy <label>
   local label="$1"
@@ -198,9 +194,9 @@ run_flow "$FLOWS/environment-repairs-after-update-part1-old.yaml" "$EVIDENCE"
 capture_hierarchy 01-old-environment
 wait_for_workspace_text "00-old-done.txt" "done" 900 || fail "the old environment was never made"
 pull_answers 10-create.txt 11-pip.txt 11b-which-pip.txt 12-rewritten.txt 13-times.txt
-capture "create" cat "$ANSWERS/10-create.txt"
-capture "pip install ipython" cat "$ANSWERS/11-pip.txt"
-capture "which pip" cat "$ANSWERS/11b-which-pip.txt"
+capture "$EVIDENCE/captures.txt" "create" cat "$ANSWERS/10-create.txt"
+capture "$EVIDENCE/captures.txt" "pip install ipython" cat "$ANSWERS/11-pip.txt"
+capture "$EVIDENCE/captures.txt" "which pip" cat "$ANSWERS/11b-which-pip.txt"
 expect 10-create.txt "the environment was created" '^create-rc=0$'
 expect 11-pip.txt "ipython installed into the environment" '^pip-rc=0$'
 expect 11-pip.txt "the install resolved the environment's own ipython" 'ipython'
@@ -218,10 +214,10 @@ run_flow "$FLOWS/environment-repairs-after-update-part2-red.yaml" "$EVIDENCE"
 capture_hierarchy 02-red
 wait_for_workspace_text "00-red-done.txt" "done" 300 || fail "the red run never finished"
 pull_answers 20-rewritten-after-cd.txt 21-prompt.txt 22-which.txt 23-ipython.txt
-capture "red: activation" cat "$ANSWERS/20-rewritten-after-cd.txt"
-capture "red: prompt" cat "$ANSWERS/21-prompt.txt"
-capture "red: which ipython" cat "$ANSWERS/22-which.txt"
-capture "red: ipython" cat "$ANSWERS/23-ipython.txt"
+capture "$EVIDENCE/captures.txt" "red: activation" cat "$ANSWERS/20-rewritten-after-cd.txt"
+capture "$EVIDENCE/captures.txt" "red: prompt" cat "$ANSWERS/21-prompt.txt"
+capture "$EVIDENCE/captures.txt" "red: which ipython" cat "$ANSWERS/22-which.txt"
+capture "$EVIDENCE/captures.txt" "red: ipython" cat "$ANSWERS/23-ipython.txt"
 expect 20-rewritten-after-cd.txt "the cd repaired nothing before the fix" '^0$'
 expect 21-prompt.txt "the prompt names the environment twice before the fix" '^\(\(\.venv\) \)'
 expect 22-which.txt "ipython is the raw console script before the fix" '^/home/jupydroid/test-123/\.venv/bin/ipython$'
@@ -234,14 +230,14 @@ refuse 23-ipython.txt "the raw interpreter never evaluates the expression" '^42$
 echo "=== 3. the same environment entered by this tree with the fix (green, no sync) ==="
 install_build "$APK" "this tree with the fix"
 install_helper_probe
-capture "helper probe" in_app "cat $SPACE/pkgs/bin/jupydroid-env"
+capture "$EVIDENCE/captures.txt" "helper probe" in_app "cat $SPACE/pkgs/bin/jupydroid-env"
 run_flow "$FLOWS/environment-repairs-after-update-part3a-cd.yaml" "$EVIDENCE"
 capture_hierarchy 03a-cd
 wait_for_workspace_text "00-cd-done.txt" "done" 300 || fail "the cd step never finished"
 pull_answers 30-rewritten-after-cd.txt
 pull_answer .jupydroid-env-calls 34-helper-calls.txt
-capture "green: activation after the cd" cat "$ANSWERS/30-rewritten-after-cd.txt"
-capture "green: helper calls at the cd" cat "$ANSWERS/34-helper-calls.txt"
+capture "$EVIDENCE/captures.txt" "green: activation after the cd" cat "$ANSWERS/30-rewritten-after-cd.txt"
+capture "$EVIDENCE/captures.txt" "green: helper calls at the cd" cat "$ANSWERS/34-helper-calls.txt"
 expect 30-rewritten-after-cd.txt "the first cd rewrote the activation, with no sync typed" '^1$'
 expect 34-helper-calls.txt "the first cd asked the helper whether anything is stale" '^needs-sync /home/jupydroid/test-123/\.venv$'
 expect 34-helper-calls.txt "the first cd synced the stale environment" '^sync /home/jupydroid/test-123/\.venv$'
@@ -251,9 +247,9 @@ run_flow "$FLOWS/environment-repairs-after-update-part3b-activate.yaml" "$EVIDEN
 capture_hierarchy 03b-green
 wait_for_workspace_text "00-green-done.txt" "done" 300 || fail "the green run never finished"
 pull_answers 31-prompt.txt 32-which.txt 33-ipython.txt
-capture "green: prompt" cat "$ANSWERS/31-prompt.txt"
-capture "green: which ipython" cat "$ANSWERS/32-which.txt"
-capture "green: ipython" cat "$ANSWERS/33-ipython.txt"
+capture "$EVIDENCE/captures.txt" "green: prompt" cat "$ANSWERS/31-prompt.txt"
+capture "$EVIDENCE/captures.txt" "green: which ipython" cat "$ANSWERS/32-which.txt"
+capture "$EVIDENCE/captures.txt" "green: ipython" cat "$ANSWERS/33-ipython.txt"
 expect 31-prompt.txt "the prompt names the environment once, and the project once" '^\(\.venv\) \(test-123\) '
 refuse 31-prompt.txt "the prompt wraps no name twice" '\(\(\.venv\)\)'
 expect 32-which.txt "ipython resolves through the wrapper mirror" '^/home/jupydroid/test-123/\.venv/\.jupydroid/bin/ipython$'
@@ -269,10 +265,10 @@ capture_hierarchy 04-relaunch
 wait_for_workspace_text "00-relaunch-done.txt" "done" 300 || fail "the relaunch run never finished"
 pull_answers 41-prompt.txt 42-which.txt 43-ipython.txt
 pull_answer .jupydroid-env-calls 44-helper-calls.txt
-capture "relaunch: prompt" cat "$ANSWERS/41-prompt.txt"
-capture "relaunch: which ipython" cat "$ANSWERS/42-which.txt"
-capture "relaunch: ipython" cat "$ANSWERS/43-ipython.txt"
-capture "relaunch: helper calls at the cd" cat "$ANSWERS/44-helper-calls.txt"
+capture "$EVIDENCE/captures.txt" "relaunch: prompt" cat "$ANSWERS/41-prompt.txt"
+capture "$EVIDENCE/captures.txt" "relaunch: which ipython" cat "$ANSWERS/42-which.txt"
+capture "$EVIDENCE/captures.txt" "relaunch: ipython" cat "$ANSWERS/43-ipython.txt"
+capture "$EVIDENCE/captures.txt" "relaunch: helper calls at the cd" cat "$ANSWERS/44-helper-calls.txt"
 expect 43-ipython.txt "the expression still evaluates after a relaunch" '^42$'
 expect 43-ipython.txt "the interpreter still exits cleanly" '^rc=0$'
 expect 41-prompt.txt "the prompt still names both once" '^\(\.venv\) \(test-123\) '

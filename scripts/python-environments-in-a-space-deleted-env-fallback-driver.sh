@@ -13,6 +13,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -33,12 +35,6 @@ THESIS_HOME="$THESIS/home/jupydroid"
 STATS_SPEC="$THESIS/usr/local/share/jupyter/kernels/stats"
 mkdir -p "$EVIDENCE"
 
-capture() { # capture <label> <command...>
-  local label="$1"
-  shift
-  # A capture records what was there, absence included, so a non-zero status is written, not fatal.
-  { echo "# $label"; "$@" || echo "(exit $?)"; echo; } >>"$CAPTURES"
-}
 
 on_device() { "$ADB" shell "run-as $APP $1" | tr -d '\r'; echo; }
 
@@ -68,20 +64,20 @@ expect_line envs.txt stats-rc=0
 run_part "$FLOWS-register.yaml" part3-register
 run_part "$FLOWS-pick-default.yaml" part4-pick-default
 "$ADB" shell am force-stop "$APP"
-capture "Thesis's config with stats picked" on_device "cat $THESIS/config.json"
+capture "$CAPTURES" "Thesis's config with stats picked" on_device "cat $THESIS/config.json"
 
 run_part "$FLOWS-delete-env.yaml" part5-delete-env
 NOTEBOOK_DIR="$THESIS_HOME" wait_for_workspace_text gone.txt which-rc= 60
 expect_line gone.txt rm-rc=0
 expect_line gone.txt which-rc=0
 "$ADB" shell am force-stop "$APP"
-capture "what the terminal recorded: rm's status, and where the Space's jupyter is" on_device "cat $THESIS_HOME/gone.txt"
-capture "envs/ after the rm (expected bare alone)" on_device "ls $THESIS_HOME/envs"
-capture "stats's spec, left behind and naming the deleted interpreter" on_device "cat $STATS_SPEC/kernel.json"
+capture "$CAPTURES" "what the terminal recorded: rm's status, and where the Space's jupyter is" on_device "cat $THESIS_HOME/gone.txt"
+capture "$CAPTURES" "envs/ after the rm (expected bare alone)" on_device "ls $THESIS_HOME/envs"
+capture "$CAPTURES" "stats's spec, left behind and naming the deleted interpreter" on_device "cat $STATS_SPEC/kernel.json"
 
 run_part "$FLOWS-home-says-why.yaml" part6-home-says-why
 run_part "$FLOWS-new-notebook-runs-python3.yaml" part7-new-notebook-runs-python3
-capture "the new notebook's kernel, and its cell's output as saved" saved_run
+capture "$CAPTURES" "the new notebook's kernel, and its cell's output as saved" saved_run
 saved_run | grep -qxF "kernelspec: python3" || { echo "the new notebook did not record python3" >&2; exit 1; }
 saved_run | grep -qF "'/usr'" || { echo "the saved output is not the image's prefix" >&2; exit 1; }
 "$ADB" shell am force-stop "$APP"
@@ -90,8 +86,8 @@ run_part "$FLOWS-remove-kernel.yaml" part8-remove-kernel
 NOTEBOOK_DIR="$THESIS_HOME" wait_for_workspace_text removed.txt remove-rc= 60
 expect_line removed.txt remove-rc=0
 "$ADB" shell am force-stop "$APP"
-capture "jupyter kernelspec remove's own output" on_device "cat $THESIS_HOME/removed.txt"
-capture "stats's spec directory after the remove (expected absent)" on_device "ls $STATS_SPEC"
+capture "$CAPTURES" "jupyter kernelspec remove's own output" on_device "cat $THESIS_HOME/removed.txt"
+capture "$CAPTURES" "stats's spec directory after the remove (expected absent)" on_device "ls $STATS_SPEC"
 
 run_part "$FLOWS-removed-says-so.yaml" part9-removed-says-so
 

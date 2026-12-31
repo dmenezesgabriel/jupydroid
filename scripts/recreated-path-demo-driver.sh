@@ -15,6 +15,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -31,8 +33,6 @@ export MAESTRO_TYPED="$TYPED"
 trap restore_rotation EXIT
 
 run_part() { run_flow "$FLOWS-${1#part*-}.yaml" "$EVIDENCE/$1" || exit 1; }
-record() { echo "$1" | tee -a "$EVIDENCE/strip.txt"; }
-fail() { echo "$1" >&2; exit 1; }
 listing() { "${adb[@]}" shell "run-as $APP ls '$NOTEBOOK_DIR'" | tr -d '\r' | tr '\n' ' '; }
 holds() { "${adb[@]}" shell "run-as $APP grep -qF '$2' '$NOTEBOOK_DIR/$1'"; }
 
@@ -41,8 +41,8 @@ require_both_open() { # require_both_open <recreated name> <renamed name> <when>
   local tabs disk
   tabs="$(tab_order)"
   disk="$(listing)"
-  record "tabs $3, left to right: $tabs"
-  record "workspace on disk $3: $disk"
+  record "$EVIDENCE/strip.txt" "tabs $3, left to right: $tabs"
+  record "$EVIDENCE/strip.txt" "workspace on disk $3: $disk"
   [[ "$tabs" == *"$1"* && "$tabs" == *"$2"* ]] || fail "'$1' and '$2' do not have a tab each: $tabs"
   [[ " $disk " == *" $1 "* && " $disk " == *" $2 "* ]] || fail "the workspace lacks '$1' or '$2': $disk"
   if holds "$2" "$TYPED"; then fail "the typed line reached $2, so its dot measured nothing"; fi
@@ -74,7 +74,7 @@ require_same_pid
 before_reveal="$(tab_order)"
 run_part part3-reveal
 after_reveal="$(tab_order)"
-record "tabs after b.ipynb's row was tapped, left to right: $after_reveal"
+record "$EVIDENCE/strip.txt" "tabs after b.ipynb's row was tapped, left to right: $after_reveal"
 [ "$after_reveal" = "$before_reveal" ] || fail "the reveal changed the strip: $before_reveal -> $after_reveal"
 require_same_pid
-record "app pid throughout: $started_pid"
+record "$EVIDENCE/strip.txt" "app pid throughout: $started_pid"

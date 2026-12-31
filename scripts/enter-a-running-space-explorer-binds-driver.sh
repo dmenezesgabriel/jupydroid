@@ -11,6 +11,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -28,11 +30,6 @@ FLOWS="$ROOT/.maestro/enter-a-running-space"
 CAPTURES="$EVIDENCE/run-as.txt"
 mkdir -p "$EVIDENCE"
 
-capture() { # capture <label> <command...>
-  local label="$1"
-  shift
-  { echo "# $label"; "$@"; echo; } >>"$CAPTURES"
-}
 
 listing() { "$ADB" shell "run-as $APP ls -1 files/spaces/$1/home/jupydroid" | tr -d '\r'; }
 
@@ -54,9 +51,9 @@ seed_notebook "$ROOT/.maestro/fixtures/real-kernel.ipynb" "Real Kernel"
 : >"$CAPTURES"
 
 run_part part1-files-bind
-capture "space-1's home/jupydroid" listing space-1
-capture "base's home/jupydroid" listing base
-capture "files/recent-documents.json" recents
+capture "$CAPTURES" "space-1's home/jupydroid" listing space-1
+capture "$CAPTURES" "base's home/jupydroid" listing base
+capture "$CAPTURES" "files/recent-documents.json" recents
 expect_listed space-1 Untitled.ipynb yes
 expect_listed base Untitled.ipynb no
 expect_listed base "Real Kernel.ipynb" yes

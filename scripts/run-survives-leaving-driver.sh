@@ -28,6 +28,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -82,10 +84,6 @@ expect_servers() { # expect_servers <space-id> <count>
   [ "$seen" = "$2" ] || { echo "expected $2 server(s) under $1, saw $seen" >&2; exit 1; }
 }
 
-capture() { # capture <label>
-  local label="$1"
-  { echo "# $label"; servers; echo; } >>"$CAPTURES"
-}
 
 # A UI dump beside each part's screenshots: the tree says what the frame shows, and the PRD asks
 # for both. Taken after the flow, while its final screen is still up.
@@ -134,29 +132,29 @@ reset_notebooks
 seed_notebook "$ROOT/.maestro/fixtures/run-survives.ipynb" "Run Survives"
 seed_file "$ROOT/.maestro/fixtures/file-editor.py" "file_editor.py"
 : >"$CAPTURES"
-capture "cold"
+capture "$CAPTURES" "cold" servers
 
 run_part part1-open-and-run part1-open-and-run
-capture "mid-run, notebook open"
+capture "$CAPTURES" "mid-run, notebook open" servers
 
 run_part part2-one-pane-back-to-files part2-one-pane-back-to-files
-capture "mid-run, after the one-pane round trip"
+capture "$CAPTURES" "mid-run, after the one-pane round trip" servers
 
 # Landscape for the rest; the rotation recreates the activity while a run is in flight, which
 # the activity-retained holder is built to survive.
 rotate_to 1
 run_part part3-spaces-home-and-back part3-spaces-home-and-back
-capture "mid-run, after the Spaces-home round trip"
+capture "$CAPTURES" "mid-run, after the Spaces-home round trip" servers
 expect_servers base 1
 
 run_part part4-other-tab-and-settings part4-other-tab-and-settings
 run_part part5-close-tab-and-reopen part5-close-tab-and-reopen
-capture "mid-run, after tab close and reopen"
+capture "$CAPTURES" "mid-run, after tab close and reopen" servers
 
 run_part part6-run-completes part6-run-completes
 await_persisted_run
 require_all_ticks_on_disk
-capture "after the run completed"
+capture "$CAPTURES" "after the run completed" servers
 
 run_part part7-stop-cell-ends-run part7-stop-cell-ends-run
 # Whatever the cancelled run's checkpoint wrote is evidence too: report it, don't gate on a
@@ -167,14 +165,14 @@ run_part part7-stop-cell-ends-run part7-stop-cell-ends-run
 } >>"$CAPTURES"
 
 run_part part8-space-stop-ends-run part8-space-stop-ends-run
-capture "after Stop Base mid-run"
+capture "$CAPTURES" "after Stop Base mid-run" servers
 # No server-count gate here: the run's end is what this item owes, and part 9 proves nothing is
 # running after the reopen. What `ps` shows is kept in ps-and-ls.txt either way - a stopped
 # Space's server was observed restarting on the next kernel-gateway use, which is its own
 # backlog item, not this one's claim.
 
 run_part part9-reopen-after-space-stop part9-reopen-after-space-stop
-capture "after reopening on a fresh server"
+capture "$CAPTURES" "after reopening on a fresh server" servers
 
 echo "a run survived the files, the Spaces home, another tab, Settings and its own tab's"
 echo "close; the cell's Stop ended one CANCELLED, and stopping the Space ended the next."

@@ -19,13 +19,13 @@
 set -u
 
 B=/data/local/tmp/pb
+# shellcheck source=scripts/reporting-helpers.sh
+. "$B/reporting-helpers.sh"
 V="$B/v/$1"
 ROOT="$B/rootfs"
 TMP="$B/tmp"
 LOG="$TMP/link-probe.log"
 WORK="$ROOT/tmp/link-probe"
-
-fail() { echo "FAIL $1" >&2; exit 1; }
 
 # One reading the guest printed, by name; a variant that never reached it fails here.
 reading() { # reading <key>

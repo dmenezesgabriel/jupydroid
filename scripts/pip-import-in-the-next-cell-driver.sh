@@ -14,6 +14,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -37,12 +39,6 @@ NOTEBOOK="Untitled.ipynb"
 USER_SITE="pkgs/lib/python3.12/site-packages"
 mkdir -p "$EVIDENCE"
 
-capture() { # capture <label> <command...>
-  local label="$1"
-  shift
-  # A capture records what was there, absence included, so a non-zero status is written, not fatal.
-  { echo "# $label"; "$@" || echo "(exit $?)"; echo; } >>"$CAPTURES"
-}
 
 in_space() { # in_space <space dir> <command>
   "$ADB" shell "run-as $APP sh -c 'cd $1 && $2'" | tr -d '\r'
@@ -112,35 +108,35 @@ reset_notebooks
 run_part part1-create
 # The repair is in the image, and a build from before it would make every frame below green
 # against nothing: the hook is what creates the user site an install lands in (ADR-0164).
-capture "the image base was extracted from" in_base 'cat .jupydroid/rootfs-version'
-capture "the hook that image ships" in_base "ls -l usr/lib/python3.12/site-packages/jupydroid_usersite.pth"
+capture "$CAPTURES" "the image base was extracted from" in_base 'cat .jupydroid/rootfs-version'
+capture "$CAPTURES" "the hook that image ships" in_base "ls -l usr/lib/python3.12/site-packages/jupydroid_usersite.pth"
 [ "$(in_base 'cat .jupydroid/rootfs-version')" = "22" ] ||
   { echo "base was extracted from an image other than 22: the hook below is not the repair" >&2; exit 1; }
 [ -n "$(in_base 'ls usr/lib/python3.12/site-packages/jupydroid_usersite.pth 2>/dev/null')" ] ||
   { echo "the image base carries has no jupydroid_usersite.pth" >&2; exit 1; }
-capture "base's user base before anything is installed" in_base 'ls -R pkgs'
+capture "$CAPTURES" "base's user base before anything is installed" in_base 'ls -R pkgs'
 
 run_part part2-import-fails
 expect_cell "$BASE_HOME" 0 "ModuleNotFoundError: No module named 'tabulate'"
-capture "base's saved notebook after the failed import" saved_outputs "$BASE_HOME"
-capture "base's user base after the failed import" in_base 'ls -R pkgs'
+capture "$CAPTURES" "base's saved notebook after the failed import" saved_outputs "$BASE_HOME"
+capture "$CAPTURES" "base's user base after the failed import" in_base 'ls -R pkgs'
 
 run_part part3-install
-capture "where pip put tabulate" in_base "ls -d $USER_SITE/tabulate usr/lib/python3.12/site-packages/tabulate 2>&1"
+capture "$CAPTURES" "where pip put tabulate" in_base "ls -d $USER_SITE/tabulate usr/lib/python3.12/site-packages/tabulate 2>&1"
 require_user_site "$BASE" tabulate
 expect_cell "$BASE_HOME" 1 "Successfully installed tabulate"
 
 run_part part4-import-resolves
 expect_cell "$BASE_HOME" 2 "/pkgs/lib/python3.12/site-packages/tabulate/__init__.py"
-capture "base's saved notebook after the cell below the install" saved_outputs "$BASE_HOME"
+capture "$CAPTURES" "base's saved notebook after the cell below the install" saved_outputs "$BASE_HOME"
 
 run_part part5-fresh-space-install
 expect_cell "$THESIS_HOME" 0 "Successfully installed pandas"
 
 run_part part6-fresh-space-import
 expect_cell "$THESIS_HOME" 1 "/pkgs/lib/python3.12/site-packages/pandas/__init__.py"
-capture "Thesis's saved notebook" saved_outputs "$THESIS_HOME"
-capture "where pip put pandas in Thesis" in_thesis "ls -d $USER_SITE/pandas 2>&1"
+capture "$CAPTURES" "Thesis's saved notebook" saved_outputs "$THESIS_HOME"
+capture "$CAPTURES" "where pip put pandas in Thesis" in_thesis "ls -d $USER_SITE/pandas 2>&1"
 require_user_site "$THESIS" pandas
 
 # The last step: nothing of the app survives, so the next launch reads only what is on the Space's
@@ -148,7 +144,7 @@ require_user_site "$THESIS" pandas
 "$ADB" shell am force-stop "$APP"
 run_part part7-after-relaunch
 expect_cell "$BASE_HOME" 0 "/pkgs/lib/python3.12/site-packages/tabulate/__init__.py"
-capture "base's saved notebook after the relaunch" saved_outputs "$BASE_HOME"
+capture "$CAPTURES" "base's saved notebook after the relaunch" saved_outputs "$BASE_HOME"
 
 echo "The cell that raised before the install imports tabulate out of the Space's user base in the"
 echo "kernel below it and again after a relaunch, and a Space made afterwards installs and imports"

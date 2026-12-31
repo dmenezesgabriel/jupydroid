@@ -12,6 +12,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -44,11 +46,6 @@ expect_language_servers() { # expect_language_servers <space-id> <count>
   [ "$seen" = "$2" ] || { echo "expected $2 pylsp under $1, saw $seen" >&2; exit 1; }
 }
 
-capture() { # capture <label> <command...>
-  local label="$1"
-  shift
-  { echo "# $label"; "$@"; echo; } >>"$CAPTURES"
-}
 
 # The grace is 30 s (AppContainer's IDLE_STOP_GRACE); run-and-stop-spaces-driver.sh measured 45 s as enough.
 LEFT_IDLE_WAIT=45
@@ -75,16 +72,16 @@ NOTEBOOK_DIR="$THESIS_HOME" seed_file "$ROOT/.maestro/fixtures/thesis-only.txt" 
 run_flow "$FLOWS-shell-and-lsp-in-thesis.yaml" "$EVIDENCE/part2-shell-and-lsp-in-thesis" || exit 1
 
 NOTEBOOK_DIR="$THESIS_HOME" wait_for_workspace_text terminal-saw thesis-only.txt
-capture "what the shell opened in Thesis listed in ~" "$ADB" shell "run-as $APP cat $THESIS_HOME/terminal-saw"
+capture "$CAPTURES" "what the shell opened in Thesis listed in ~" "$ADB" shell "run-as $APP cat $THESIS_HOME/terminal-saw"
 ! "$ADB" shell run-as "$APP" test -e "$BASE_HOME/terminal-saw" ||
   { echo "the shell opened in Thesis wrote into base's home" >&2; exit 1; }
 
-capture "after the diagnostics in Thesis" language_servers
+capture "$CAPTURES" "after the diagnostics in Thesis" language_servers
 expect_language_servers space-1 1
 expect_language_servers base 0
 
 sleep "$LEFT_IDLE_WAIT"
-capture "${LEFT_IDLE_WAIT} s after leaving the app idle" language_servers
+capture "$CAPTURES" "${LEFT_IDLE_WAIT} s after leaving the app idle" language_servers
 expect_language_servers space-1 0
 expect_language_servers base 0
 

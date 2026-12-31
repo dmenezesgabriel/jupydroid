@@ -14,6 +14,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -26,7 +28,6 @@ OPEN="$ROOT/.maestro/link2symlink-open.yaml"
 COMMAND_FLOW="$ROOT/.maestro/terminal-command.yaml"
 EXPECT_CPUS=8
 
-fail() { echo "$1" >&2; exit 1; }
 
 while [ $# -gt 0 ]; do
   case "$1" in

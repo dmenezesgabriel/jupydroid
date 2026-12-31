@@ -13,6 +13,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -32,12 +34,6 @@ THESIS_HOME="$THESIS/home/jupydroid"
 SPEC="$THESIS/usr/local/share/jupyter/kernels/usr-bin-python3/kernel.json"
 mkdir -p "$EVIDENCE"
 
-capture() { # capture <label> <command...>
-  local label="$1"
-  shift
-  # A capture records what was there, absence included, so a non-zero status is written, not fatal.
-  { echo "# $label"; "$@" || echo "(exit $?)"; echo; } >>"$CAPTURES"
-}
 
 in_thesis() { "$ADB" shell "run-as $APP sh -c 'cd $THESIS && $1'" | tr -d '\r'; }
 
@@ -60,15 +56,15 @@ run_part "$ROOT/.maestro/python-environments-in-a-space-create-thesis.yaml" part
 # Seeded before part 2 because seeding force-stops the app, which would take Thesis's server with it.
 NOTEBOOK_DIR="$THESIS_HOME" \
   seed_notebook "$ROOT/.maestro/fixtures/python-environments-in-a-space-interpreter-prefix.ipynb" "Registered"
-capture "Thesis's local kernels before Register (expected none)" in_thesis 'ls usr/local/share/jupyter/kernels'
+capture "$CAPTURES" "Thesis's local kernels before Register (expected none)" in_thesis 'ls usr/local/share/jupyter/kernels'
 
 run_part "$ROOT/.maestro/python-environments-in-a-space-register-interpreter-panel.yaml" part2-register-panel
-capture "the spec Register wrote for /usr/bin/python3" "$ADB" shell "run-as $APP cat $SPEC"
-capture "Thesis's local kernels after Register (expected usr-bin-python3)" \
+capture "$CAPTURES" "the spec Register wrote for /usr/bin/python3" "$ADB" shell "run-as $APP cat $SPEC"
+capture "$CAPTURES" "Thesis's local kernels after Register (expected usr-bin-python3)" \
   in_thesis 'ls usr/local/share/jupyter/kernels'
 
 run_part "$ROOT/.maestro/python-environments-in-a-space-interpreter-kernel.yaml" part3-pick-and-run
-capture "the cell's output as saved, and the notebook's kernel" saved_run
+capture "$CAPTURES" "the cell's output as saved, and the notebook's kernel" saved_run
 saved_run | grep -qxF "prefix=/usr" ||
   { echo "the saved output is not the musl interpreter's prefix" >&2; exit 1; }
 

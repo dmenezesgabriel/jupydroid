@@ -17,12 +17,12 @@
 set -u
 
 B=/data/local/tmp/pb
+# shellcheck source=scripts/reporting-helpers.sh
+. "$B/reporting-helpers.sh"
 V="$B/v/$1"
 ROOT="$B/rootfs"
 TMP="$B/tmp"
 GUEST_DIR="$ROOT/tmp"
-
-fail() { echo "FAIL $1" >&2; exit 1; }
 
 # Every process below <pid>, breadth first, from one snapshot of the process table.
 tracees_of() { # tracees_of <pid>

@@ -11,6 +11,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -30,19 +32,13 @@ THESIS="files/spaces/space-1"
 THESIS_HOME="$THESIS/home/jupydroid"
 mkdir -p "$EVIDENCE"
 
-capture() { # capture <label> <command...>
-  local label="$1"
-  shift
-  # A capture records what was there, absence included, so a non-zero status is written, not fatal.
-  { echo "# $label"; "$@" || echo "(exit $?)"; echo; } >>"$CAPTURES"
-}
 
 in_thesis() { "$ADB" shell "run-as $APP sh -c 'cd $THESIS && $1'" | tr -d '\r'; }
 
 # The answer a terminal command wrote, once its last marker is there.
 answer() { # answer <file> <last-marker>
   NOTEBOOK_DIR="$THESIS_HOME" wait_for_workspace_text "$1" "$2" 600
-  capture "$1, as the terminal wrote it" "$ADB" shell "run-as $APP cat $THESIS_HOME/$1"
+  capture "$CAPTURES" "$1, as the terminal wrote it" "$ADB" shell "run-as $APP cat $THESIS_HOME/$1"
 }
 
 expect_line() { # expect_line <file> <fixed text>
@@ -62,8 +58,8 @@ run_part part1-create-thesis
 NOTEBOOK_DIR="$THESIS_HOME" seed_notebook "$ROOT/.maestro/fixtures/python-environments-in-a-space-pip.ipynb" "Pip"
 
 run_part part2-base-pip-cell
-capture "Thesis's usr/pip.conf, written at its start" in_thesis 'cat usr/pip.conf'
-capture "where %pip put tabulate: the user base, not the system site-packages" \
+capture "$CAPTURES" "Thesis's usr/pip.conf, written at its start" in_thesis 'cat usr/pip.conf'
+capture "$CAPTURES" "where %pip put tabulate: the user base, not the system site-packages" \
   in_thesis 'ls -d pkgs/lib/python3.12/site-packages/tabulate usr/lib/python3.12/site-packages/tabulate 2>&1'
 [ -n "$(in_thesis 'ls -d pkgs/lib/python3.12/site-packages/tabulate 2>/dev/null')" ] ||
   { echo "%pip did not land tabulate in Thesis's pkgs/" >&2; exit 1; }
@@ -73,7 +69,7 @@ answer venv-pip.txt version-rc=
 expect_line venv-pip.txt install-rc=0
 expect_line venv-pip.txt version-rc=0
 expect_line venv-pip.txt "from /home/jupydroid/envs/stats/lib/python3.12/site-packages/pip"
-capture "six is in the venv alone" \
+capture "$CAPTURES" "six is in the venv alone" \
   in_thesis 'ls -d home/jupydroid/envs/stats/lib/python3.12/site-packages/six.py pkgs/lib/python3.12/site-packages/six.py usr/lib/python3.12/site-packages/six.py 2>&1'
 
 run_flow "$FLOWS-venv-pip-missing-package.yaml" "$EVIDENCE/part4-missing-package" || exit 1

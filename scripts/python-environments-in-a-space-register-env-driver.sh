@@ -11,6 +11,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -31,12 +33,6 @@ THESIS_HOME="$THESIS/home/jupydroid"
 SPEC="$THESIS/usr/local/share/jupyter/kernels/stats/kernel.json"
 mkdir -p "$EVIDENCE"
 
-capture() { # capture <label> <command...>
-  local label="$1"
-  shift
-  # A capture records what was there, absence included, so a non-zero status is written, not fatal.
-  { echo "# $label"; "$@" || echo "(exit $?)"; echo; } >>"$CAPTURES"
-}
 
 in_thesis() { "$ADB" shell "run-as $APP sh -c 'cd $THESIS && $1'" | tr -d '\r'; }
 
@@ -67,15 +63,15 @@ run_part "$ROOT/.maestro/python-environments-in-a-space-make-envs.yaml" part2-ma
 NOTEBOOK_DIR="$THESIS_HOME" wait_for_workspace_text envs.txt deep-rc= 600
 expect_line envs.txt stats-rc=0
 expect_line envs.txt bare-rc=0
-capture "Thesis's local kernels before Register (expected none)" in_thesis 'ls usr/local/share/jupyter/kernels'
+capture "$CAPTURES" "Thesis's local kernels before Register (expected none)" in_thesis 'ls usr/local/share/jupyter/kernels'
 
 run_part "$FLOWS-register.yaml" part3-register
-capture "the spec Register wrote" "$ADB" shell "run-as $APP cat $SPEC"
-capture "Thesis's local kernels after Register (expected stats only: bare offered nothing)" \
+capture "$CAPTURES" "the spec Register wrote" "$ADB" shell "run-as $APP cat $SPEC"
+capture "$CAPTURES" "Thesis's local kernels after Register (expected stats only: bare offered nothing)" \
   in_thesis 'ls usr/local/share/jupyter/kernels'
 
 run_part "$FLOWS-run-in-the-env.yaml" part4-run-in-the-env
-capture "the cell's output as saved, and the notebook's kernel" saved_run
+capture "$CAPTURES" "the cell's output as saved, and the notebook's kernel" saved_run
 saved_run | grep -qxF "prefix=/home/jupydroid/envs/stats" ||
   { echo "the saved output is not the venv's prefix" >&2; exit 1; }
 

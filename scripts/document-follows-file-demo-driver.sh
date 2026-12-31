@@ -15,6 +15,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -27,8 +29,6 @@ EVIDENCE="$ROOT/evidence/document-follows-file-demo"
 
 trap restore_rotation EXIT
 
-record() { echo "$1" | tee -a "$EVIDENCE/disk.txt"; }
-fail() { echo "$1" >&2; exit 1; }
 
 mkdir -p "$EVIDENCE"
 rm -f "$EVIDENCE/disk.txt"
@@ -44,13 +44,13 @@ rotate_to 1
 run_flow "$ROOT/.maestro/document-follows-file-demo.yaml" "$EVIDENCE/follow" || exit 1
 
 notes="$("${adb[@]}" shell "run-as $APP cat '$NOTEBOOK_DIR/notes.py'" | tr -d '\r')"
-record "notes.py on disk: $notes"
+record "$EVIDENCE/disk.txt" "notes.py on disk: $notes"
 [[ "$notes" == $'notes = "after_42_2"\n # ab' ]] ||
   fail "expected the cell's last write with the autosaved edit, found: $notes"
 "${adb[@]}" shell "run-as $APP grep -qF reloaded_42_2 '$NOTEBOOK_DIR/target.ipynb'" ||
   fail "target.ipynb no longer holds the cell the kernel last wrote"
-record "target.ipynb on disk: holds reloaded_42_2"
+record "$EVIDENCE/disk.txt" "target.ipynb on disk: holds reloaded_42_2"
 settings="$("${adb[@]}" shell "run-as $APP cat '$EDITOR_SETTINGS_STORE'" | tr -d '\r')"
-record "editor settings on disk: $settings"
+record "$EVIDENCE/disk.txt" "editor settings on disk: $settings"
 # On is the default, which kotlinx does not encode: the store says off by the key, and on by its absence.
 [[ "$settings" != *'"autosaveEnabled":false'* ]] || fail "expected autosave on, found: $settings"

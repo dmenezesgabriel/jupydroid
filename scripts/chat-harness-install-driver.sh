@@ -17,6 +17,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -34,7 +36,6 @@ esac
 EVIDENCE="$ROOT/evidence/chat-harness-install/${1:-run}"
 FLOWS="$ROOT/.maestro/chat-harness-install"
 
-fail() { echo "$1" >&2; exit 1; }
 
 trap restore_rotation EXIT
 

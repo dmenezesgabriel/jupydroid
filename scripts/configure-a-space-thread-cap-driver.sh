@@ -13,6 +13,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -48,11 +50,6 @@ kernel_caps() { kernel_env "$1" | grep '_NUM_THREADS=' || echo none; }
 
 kernel_threads() { "$ADB" shell "run-as $APP cat /proc/$1/status" | tr -d '\r' | grep '^Threads:'; }
 
-capture() { # capture <label> <command...>
-  local label="$1"
-  shift
-  { echo "# $label"; "$@"; echo; } >>"$CAPTURES"
-}
 
 run_part() { run_flow "$FLOWS-${1#part*-}.yaml" "$EVIDENCE/$1" || exit 1; }
 
@@ -61,10 +58,10 @@ require_installed_app
 "$ADB" shell "run-as $APP sh -c 'rm -rf files/spaces/space-* files/spaces/base/config.json'"
 reset_notebooks
 : >"$CAPTURES"
-capture "the device's cores" "$ADB" shell nproc
+capture "$CAPTURES" "the device's cores" "$ADB" shell nproc
 
 run_part part1-thread-cap-in-settings
-capture "Thesis's config.json after the save" "$ADB" shell run-as "$APP" cat files/spaces/space-1/config.json
+capture "$CAPTURES" "Thesis's config.json after the save" "$ADB" shell run-as "$APP" cat files/spaces/space-1/config.json
 
 # Into both homes - seeding force-stops the app, which is why part 2 rather than part 1 runs Thesis.
 NOTEBOOK_DIR="$THESIS_HOME" seed_notebook "$ROOT/.maestro/fixtures/configure-a-space-threads.ipynb" "Threads"
@@ -72,15 +69,15 @@ seed_notebook "$ROOT/.maestro/fixtures/configure-a-space-threads.ipynb" "Threads
 
 run_part part2-thesis-capped
 PID=$(kernel_pid)
-capture "Thesis's kernel: the cap's names" kernel_caps "$PID"
-capture "Thesis's kernel: threads after import numpy" kernel_threads "$PID"
+capture "$CAPTURES" "Thesis's kernel: the cap's names" kernel_caps "$PID"
+capture "$CAPTURES" "Thesis's kernel: threads after import numpy" kernel_threads "$PID"
 kernel_env "$PID" | grep -qx 'OPENBLAS_NUM_THREADS=1' || { echo "Thesis's kernel lacks OPENBLAS_NUM_THREADS=1" >&2; exit 1; }
 kernel_env "$PID" | grep -qx 'OMP_NUM_THREADS=1' || { echo "Thesis's kernel lacks OMP_NUM_THREADS=1" >&2; exit 1; }
 
 run_part part3-base-uncapped
 PID=$(kernel_pid)
-capture "base's kernel: the cap's names (none expected)" kernel_caps "$PID"
-capture "base's kernel: threads after import numpy" kernel_threads "$PID"
+capture "$CAPTURES" "base's kernel: the cap's names (none expected)" kernel_caps "$PID"
+capture "$CAPTURES" "base's kernel: threads after import numpy" kernel_threads "$PID"
 if kernel_env "$PID" | grep -q '_NUM_THREADS='; then echo "base's kernel carries a cap it was never given" >&2; exit 1; fi
 
 echo "Thesis's Settings stored a thread cap of 1, OMP_NUM_THREADS was refused as the cap's, Thesis's kernel carries both names and numpy started no workers in it; base, uncapped, started its own"

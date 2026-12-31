@@ -17,6 +17,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -33,7 +35,6 @@ SCRATCH="files/spaces/$SPACE_ROW_SPACE/tmp"
 EVIDENCE="$ROOT/evidence/space-size/$LABEL"
 mkdir -p "$EVIDENCE"
 
-fail() { echo "$*" >&2; exit 1; }
 
 # The adb binary with this device's `-s`, for the host-side subcommands (`get-serialno` is not a
 # shell command on the device).
