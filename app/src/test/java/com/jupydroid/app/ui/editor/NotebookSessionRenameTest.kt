@@ -8,6 +8,7 @@ import com.jupydroid.app.data.fake.FakeKernelSessions
 import com.jupydroid.app.domain.model.KernelSessionRegistry
 import com.jupydroid.app.domain.port.KernelSessions
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -28,12 +29,7 @@ class NotebookSessionRenameTest {
     val registry = KernelSessionRegistry()
     val kernelSessions = FakeKernelSessions(registry)
     val workspace = AnnouncingWorkspaceFiles()
-    val viewModel = loadedEditor(
-      gateway = FakeKernelGateway(registry),
-      kernelSessions = kernelSessions,
-      files = workspace,
-      notebookId = "a.ipynb",
-    )
+    val viewModel = sessionView(workspace, kernelSessions, registry, "a.ipynb")
     viewModel.kernel.runCell(codeCell)
     advanceUntilIdle()
     val before = kernelSessions.running().single()
@@ -53,12 +49,7 @@ class NotebookSessionRenameTest {
     val registry = KernelSessionRegistry()
     val kernelSessions = FakeKernelSessions(registry)
     val workspace = AnnouncingWorkspaceFiles()
-    val viewModel = loadedEditor(
-      gateway = FakeKernelGateway(registry),
-      kernelSessions = kernelSessions,
-      files = workspace,
-      notebookId = "f/a.ipynb",
-    )
+    val viewModel = sessionView(workspace, kernelSessions, registry, "f/a.ipynb")
     viewModel.kernel.runCell(codeCell)
     advanceUntilIdle()
 
@@ -76,12 +67,8 @@ class NotebookSessionRenameTest {
   fun aRefusedSessionMoveStillLetsTheNotebookTakeItsNewName() = runTest {
     val registry = KernelSessionRegistry()
     val workspace = AnnouncingWorkspaceFiles()
-    val viewModel = loadedEditor(
-      gateway = FakeKernelGateway(registry),
-      kernelSessions = RefusingToMoveKernelSessions(FakeKernelSessions(registry)),
-      files = workspace,
-      notebookId = "a.ipynb",
-    )
+    val kernelSessions = RefusingToMoveKernelSessions(FakeKernelSessions(registry))
+    val viewModel = sessionView(workspace, kernelSessions, registry, "a.ipynb")
     viewModel.kernel.runCell(codeCell)
     advanceUntilIdle()
 
@@ -96,4 +83,18 @@ class NotebookSessionRenameTest {
     override suspend fun setPath(serverSessionId: String, documentPath: String) =
       throw IOException("PATCH api/sessions/$serverSessionId failed: HTTP 404")
   }
+
+  private fun TestScope.sessionView(
+    workspace: AnnouncingWorkspaceFiles,
+    kernelSessions: KernelSessions,
+    registry: KernelSessionRegistry,
+    notebookId: String,
+  ): EditorViewModel = loadedEditor(
+    EditorSetup(
+      gateway = FakeKernelGateway(registry),
+      kernelSessions = kernelSessions,
+      files = workspace,
+      notebookId = notebookId,
+    ),
+  )
 }

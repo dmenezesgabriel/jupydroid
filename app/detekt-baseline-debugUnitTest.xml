@@ -20,12 +20,6 @@
     <ID>InjectDispatcher:OkHttpRemoteImageReaderTest.kt:OkHttpRemoteImageReaderTest$IO</ID>
     <ID>InjectDispatcher:PyPiWheelIndexTest.kt:PyPiWheelIndexTest$IO</ID>
     <ID>InjectDispatcher:StdioLanguageServerTest.kt:StdioLanguageServerTest$IO</ID>
-    <ID>LongParameterList:EditorTestFixtures.kt:internal fun TestScope.loadedEditor: EditorViewModel</ID>
-    <ID>LongParameterList:GradleLibraryLicencesTest.kt:private fun pom: String</ID>
-    <ID>LongParameterList:LauncherViewModelTest.kt:LauncherViewModelTest$private fun TestScope.viewModel: LauncherViewModel</ID>
-    <ID>LongParameterList:NotebookExecutionAdoptionTest.kt:NotebookExecutionAdoptionTest$private fun TestScope.reopenedEditor: EditorViewModel</ID>
-    <ID>LongParameterList:PlainTextInputTest.kt:PlainTextInputTest$private fun selection: String</ID>
-    <ID>LongParameterList:ScriptedLanguageServer.kt:ScriptedLanguageServer</ID>
     <ID>MapGetWithNotNullAssertionOperator:GuestPreloadPolicyTest.kt:GuestPreloadPolicyTest$preload.env["LD_PRELOAD"]!!</ID>
     <ID>NoAbbreviatedNames:ActiveTerminalsTest.kt:ActiveTerminalsTest$endingANameNeverMintedIsANoOp</ID>
     <ID>NoAbbreviatedNames:BaseSpaceInstallerTest.kt:BaseSpaceInstallerTest$install_isANoOpWhenTheStampedVersionMatches</ID>

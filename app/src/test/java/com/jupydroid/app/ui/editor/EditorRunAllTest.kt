@@ -22,7 +22,8 @@ class EditorRunAllTest {
   @Test
   fun runAll_runsEveryCodeCellAndSkipsMarkdown() = runTest {
     val gateway = RecordingKernelGateway()
-    val viewModel = loadedEditor(gateway = gateway, cells = listOf(codeCell, markdownCell, secondCodeCell))
+    val viewModel =
+      loadedEditor(EditorSetup(gateway = gateway, cells = listOf(codeCell, markdownCell, secondCodeCell)))
 
     viewModel.kernel.run(RunRange.ALL)
     advanceUntilIdle()
@@ -45,7 +46,8 @@ class EditorRunAllTest {
   @Test
   fun runAll_rendersTheMarkdownCellsItPassesAndExecutesOnlyTheCode() = runTest {
     val gateway = RecordingKernelGateway()
-    val viewModel = loadedEditor(gateway = gateway, cells = listOf(codeCell, markdownCell, secondCodeCell))
+    val viewModel =
+      loadedEditor(EditorSetup(gateway = gateway, cells = listOf(codeCell, markdownCell, secondCodeCell)))
     viewModel.markdownEditRequested(markdownCell.id)
 
     viewModel.kernel.run(RunRange.ALL)
@@ -64,7 +66,8 @@ class EditorRunAllTest {
   @Test
   fun runAll_passesOverARawCellWithoutQueueingOrFailingIt() = runTest {
     val gateway = RecordingKernelGateway()
-    val viewModel = loadedEditor(gateway = gateway, cells = listOf(codeCell, rawCell, secondCodeCell))
+    val viewModel =
+      loadedEditor(EditorSetup(gateway = gateway, cells = listOf(codeCell, rawCell, secondCodeCell)))
 
     viewModel.kernel.run(RunRange.ALL)
     advanceUntilIdle()
@@ -76,7 +79,7 @@ class EditorRunAllTest {
   @Test
   fun runAll_stopsAtTheFirstCellThatRaises() = runTest {
     val gateway = RecordingKernelGateway(raiseOn = "c1")
-    val viewModel = loadedEditor(gateway = gateway, cells = listOf(codeCell, secondCodeCell))
+    val viewModel = loadedEditor(EditorSetup(gateway = gateway, cells = listOf(codeCell, secondCodeCell)))
 
     viewModel.kernel.run(RunRange.ALL)
     advanceUntilIdle()

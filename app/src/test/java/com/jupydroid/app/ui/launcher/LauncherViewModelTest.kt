@@ -46,37 +46,46 @@ class LauncherViewModelTest {
 
   @get:Rule val workspace = TemporaryFolder()
 
-  private fun TestScope.viewModel(
-    notebookRepository: NotebookRepository =
-      DiskNotebookRepository(workspace.root, ioDispatcher = UnconfinedTestDispatcher(testScheduler)),
-    workspaceFiles: WorkspaceFiles =
-      DiskWorkspaceFiles(workspace.root, UnconfinedTestDispatcher(testScheduler)),
-    terminalGateway: FakeTerminalGateway = FakeTerminalGateway(),
-    kernelGateway: RecordingKernelGateway = RecordingKernelGateway(),
-    kernelSpecs: KernelSpecs = FakeKernelSpecs(),
-    space: Space = BASE_SPACE,
+  private data class LauncherFixture(
+    val notebookRepository: NotebookRepository? = null,
+    val workspaceFiles: WorkspaceFiles? = null,
+    val terminalGateway: FakeTerminalGateway = FakeTerminalGateway(),
+    val kernelGateway: RecordingKernelGateway = RecordingKernelGateway(),
+    val kernelSpecs: KernelSpecs = FakeKernelSpecs(),
+    val space: Space = BASE_SPACE,
     // `Private.count`'s process-global counter, per-test here - the numbering assertions want a
     // sequence no other test in this JVM has advanced.
-    consoleOrdinal: () -> Int = run {
-      var next = 0
-      { ++next }
-    },
-  ): LauncherViewModel = LauncherViewModel(
+    val consoleOrdinal: (() -> Int)? = null,
+  )
+
+  private fun TestScope.viewModel(fixture: LauncherFixture = LauncherFixture()): LauncherViewModel = LauncherViewModel(
     EnteredSpacePorts(
-      workspace = EnteredWorkspacePorts(
-        notebookRepository = notebookRepository,
-        workspaceFiles = workspaceFiles,
+      workspace =
+      EnteredWorkspacePorts(
+        notebookRepository = fixture.notebooks(this),
+        workspaceFiles = fixture.workspaceFiles(this),
       ),
-      execution = EnteredExecutionPorts(
-        space = space,
-        kernelGateway = kernelGateway,
-        kernelSpecs = kernelSpecs,
-        terminalGateway = terminalGateway,
+      execution =
+      EnteredExecutionPorts(
+        space = fixture.space,
+        kernelGateway = fixture.kernelGateway,
+        kernelSpecs = fixture.kernelSpecs,
+        terminalGateway = fixture.terminalGateway,
       ),
     ),
-    consoleOrdinal,
-    // The catalogue loads in init; settling here is what lets `card` read `items` synchronously.
+    fixture.consoleOrdinal ?: countingOrdinal(),
   ).also { advanceUntilIdle() }
+
+  private fun LauncherFixture.notebooks(scope: TestScope): NotebookRepository = notebookRepository
+    ?: DiskNotebookRepository(workspace.root, ioDispatcher = UnconfinedTestDispatcher(scope.testScheduler))
+
+  private fun LauncherFixture.workspaceFiles(scope: TestScope): WorkspaceFiles =
+    workspaceFiles ?: DiskWorkspaceFiles(workspace.root, UnconfinedTestDispatcher(scope.testScheduler))
+
+  private fun countingOrdinal(): () -> Int {
+    var next = 0
+    return { ++next }
+  }
 
   /**
    * The card a tap would land on - read off the ViewModel's own `items`, the list the screen
@@ -117,7 +126,7 @@ class LauncherViewModelTest {
   fun launchingANotebookRecordsTheEnteredSpacesDefaultKernel() = runTest {
     val notebooks = DiskNotebookRepository(workspace.root, ioDispatcher = UnconfinedTestDispatcher(testScheduler))
     val thesis = Space("space-1", "Thesis", listOf(KernelSpec("xpython", "Python 3.13 (XPython)", "python")))
-    val viewModel = viewModel(notebookRepository = notebooks, space = thesis)
+    val viewModel = viewModel(LauncherFixture(notebookRepository = notebooks, space = thesis))
 
     viewModel.launch(card(viewModel, LauncherCommand.NEW_NOTEBOOK), "") {}
     advanceUntilIdle()
@@ -162,7 +171,7 @@ class LauncherViewModelTest {
   @Test
   fun launchingTheTerminalCardOpensAShellAtTheBrowsedDirectory() = runTest {
     val terminalGateway = FakeTerminalGateway()
-    val viewModel = viewModel(terminalGateway = terminalGateway)
+    val viewModel = viewModel(LauncherFixture(terminalGateway = terminalGateway))
     var launched: LaunchedDocument? = null
 
     viewModel.launch(card(viewModel, LauncherCommand.NEW_TERMINAL), "reports") { launched = it }
@@ -176,7 +185,7 @@ class LauncherViewModelTest {
   @Test
   fun launchingTheTerminalCardAtTheRootOpensAShellWithoutACwd() = runTest {
     val terminalGateway = FakeTerminalGateway()
-    val viewModel = viewModel(terminalGateway = terminalGateway)
+    val viewModel = viewModel(LauncherFixture(terminalGateway = terminalGateway))
 
     viewModel.launch(card(viewModel, LauncherCommand.NEW_TERMINAL), "") {}
     advanceUntilIdle()
@@ -193,7 +202,7 @@ class LauncherViewModelTest {
   @Test
   fun launchingTheConsoleCardMintsAndOpensItsOwnSession() = runTest {
     val kernelGateway = RecordingKernelGateway()
-    val viewModel = viewModel(kernelGateway = kernelGateway)
+    val viewModel = viewModel(LauncherFixture(kernelGateway = kernelGateway))
     var launched: LaunchedDocument? = null
 
     viewModel.launch(card(viewModel, LauncherCommand.NEW_CONSOLE), "reports") { launched = it }
@@ -217,7 +226,7 @@ class LauncherViewModelTest {
   @Test
   fun launchingTheConsoleCardDeclaresItsSessionAConsole() = runTest {
     val kernelGateway = RecordingKernelGateway()
-    val viewModel = viewModel(kernelGateway = kernelGateway)
+    val viewModel = viewModel(LauncherFixture(kernelGateway = kernelGateway))
 
     viewModel.launch(card(viewModel, LauncherCommand.NEW_CONSOLE), "") {}
     advanceUntilIdle()
@@ -228,7 +237,8 @@ class LauncherViewModelTest {
   /** A console minted inside an entered Space runs on that Space's kernel, not base's. */
   @Test
   fun theConsoleCardMintsOnTheEnteredSpace() = runTest {
-    val viewModel = viewModel(space = Space(id = "space-1", name = "Thesis", kernels = BASE_SPACE.kernels))
+    val viewModel =
+      viewModel(LauncherFixture(space = Space(id = "space-1", name = "Thesis", kernels = BASE_SPACE.kernels)))
     var launched: LaunchedDocument? = null
 
     viewModel.launch(card(viewModel, LauncherCommand.NEW_CONSOLE), "") { launched = it }
@@ -267,7 +277,7 @@ class LauncherViewModelTest {
       gate,
     )
     val countingFiles = CountingWorkspaceFiles()
-    val viewModel = viewModel(notebookRepository = blocked, workspaceFiles = countingFiles)
+    val viewModel = viewModel(LauncherFixture(notebookRepository = blocked, workspaceFiles = countingFiles))
     val launched = mutableListOf<LaunchedDocument>()
 
     viewModel.launch(card(viewModel, LauncherCommand.NEW_NOTEBOOK), "") { launched += it }
@@ -287,7 +297,7 @@ class LauncherViewModelTest {
   /** A failed create surfaces - the reference's `showErrorMessage` - rather than vanishing. */
   @Test
   fun aFailedLaunchSurfacesTheError() = runTest {
-    val viewModel = viewModel(workspaceFiles = FakeWorkspaceFiles())
+    val viewModel = viewModel(LauncherFixture(workspaceFiles = FakeWorkspaceFiles()))
 
     viewModel.launch(card(viewModel, LauncherCommand.NEW_TEXT_FILE), "") {}
     advanceUntilIdle()
@@ -298,7 +308,7 @@ class LauncherViewModelTest {
 
   @Test
   fun dismissingAnErrorClearsIt() = runTest {
-    val viewModel = viewModel(workspaceFiles = FakeWorkspaceFiles())
+    val viewModel = viewModel(LauncherFixture(workspaceFiles = FakeWorkspaceFiles()))
 
     viewModel.launch(card(viewModel, LauncherCommand.NEW_TEXT_FILE), "") {}
     advanceUntilIdle()
@@ -325,8 +335,10 @@ class LauncherViewModelTest {
   fun aKernelsNotebookCardRecordsThatKernel() = runTest {
     val notebooks = DiskNotebookRepository(workspace.root, ioDispatcher = UnconfinedTestDispatcher(testScheduler))
     val viewModel = viewModel(
-      notebookRepository = notebooks,
-      kernelSpecs = FakeKernelSpecs(twoKernelCatalogue()),
+      LauncherFixture(
+        notebookRepository = notebooks,
+        kernelSpecs = FakeKernelSpecs(twoKernelCatalogue()),
+      ),
     )
 
     viewModel.launch(card(viewModel, LauncherCommand.NEW_NOTEBOOK, "proj-a-.venv"), "") {}
@@ -344,8 +356,10 @@ class LauncherViewModelTest {
   fun aKernelsConsoleCardConnectsOnThatKernel() = runTest {
     val kernelGateway = RecordingKernelGateway()
     val viewModel = viewModel(
-      kernelGateway = kernelGateway,
-      kernelSpecs = FakeKernelSpecs(twoKernelCatalogue()),
+      LauncherFixture(
+        kernelGateway = kernelGateway,
+        kernelSpecs = FakeKernelSpecs(twoKernelCatalogue()),
+      ),
     )
     var launched: LaunchedDocument? = null
 
@@ -360,7 +374,7 @@ class LauncherViewModelTest {
   /** What the screen draws: a card per spec per kernel section, then the utility cards. */
   @Test
   fun itemsListsACardPerKernelThenTheUtilityCards() = runTest {
-    val viewModel = viewModel(kernelSpecs = FakeKernelSpecs(twoKernelCatalogue()))
+    val viewModel = viewModel(LauncherFixture(kernelSpecs = FakeKernelSpecs(twoKernelCatalogue())))
 
     assertEquals(
       listOf(
@@ -384,7 +398,7 @@ class LauncherViewModelTest {
    */
   @Test
   fun anUnreadableCatalogueFallsBackToTheSpacesDeclaredKernels() = runTest {
-    val viewModel = viewModel(kernelSpecs = RefusingKernelSpecs())
+    val viewModel = viewModel(LauncherFixture(kernelSpecs = RefusingKernelSpecs()))
 
     assertEquals(
       listOf(

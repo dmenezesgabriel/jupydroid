@@ -21,7 +21,8 @@ class EditorSaveAsTest {
   @Test
   fun aCopyHoldsTheUnsavedEditAndTheOriginalKeepsWhatWasSaved() = runTest {
     val repository = FakeNotebookRepository()
-    val viewModel = loadedEditor(repository = repository, notebookId = "a.ipynb", editorSettings = autosaveOff())
+    val viewModel =
+      loadedEditor(EditorSetup(repository = repository, notebookId = "a.ipynb", editorSettings = autosaveOff()))
 
     viewModel.editCell("c1", "print(99)")
     viewModel.document.writeCopyTo("b.ipynb")
@@ -35,7 +36,7 @@ class EditorSaveAsTest {
   /** The copy is not this notebook's save: it still owes its own file the edit, and still lives where it did. */
   @Test
   fun theNotebookStillOwesItsOwnFileTheEdit() = runTest {
-    val viewModel = loadedEditor(notebookId = "a.ipynb", editorSettings = autosaveOff())
+    val viewModel = loadedEditor(EditorSetup(notebookId = "a.ipynb", editorSettings = autosaveOff()))
 
     viewModel.editCell("c1", "print(99)")
     viewModel.document.writeCopyTo("b.ipynb")

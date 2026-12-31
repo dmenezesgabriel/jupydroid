@@ -274,15 +274,16 @@ class NotebookExecutionDetachedEdgesTest {
     gateway: KernelGateway,
     repository: NotebookRepository,
   ): EditorViewModel = loadedEditor(
-    notebookId = notebookId,
-    gateway = gateway,
-    repository = repository,
-    kernelSessions = stage.kernelSessions,
-    files = stage.files,
-    editorSettings = stage.settings,
-    activeCellRuns = stage.runs,
-    applicationScope = this,
-    notebookExecutions = stage.executions,
+    EditorSetup(
+      notebookId = notebookId,
+      gateway = gateway,
+      repository = repository,
+      kernelSessions = stage.kernelSessions,
+      files = stage.files,
+      editorSettings = stage.settings,
+      activeCellRuns = stage.runs,
+      notebookExecutions = stage.executions,
+    ),
   )
 
   /** Opens [notebookId], runs its cell and lets go of the screen - the detached run. */

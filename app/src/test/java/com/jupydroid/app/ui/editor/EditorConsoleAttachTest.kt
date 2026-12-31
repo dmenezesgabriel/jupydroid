@@ -26,7 +26,7 @@ class EditorConsoleAttachTest {
   @Test
   fun kernel_attachConsoleSharesTheOpenSessionWithoutReconnecting() = runTest {
     val gateway = RecordingKernelGateway()
-    val viewModel = loadedEditor(gateway = gateway)
+    val viewModel = loadedEditor(EditorSetup(gateway = gateway))
     viewModel.kernel.runCell(codeCell)
     advanceUntilIdle()
     assertEquals(1, gateway.connectCount)
@@ -46,7 +46,7 @@ class EditorConsoleAttachTest {
   @Test
   fun kernel_attachConsoleDeclaresAConsoleSessionWhenItConnects() = runTest {
     val gateway = RecordingKernelGateway()
-    val viewModel = loadedEditor(gateway = gateway)
+    val viewModel = loadedEditor(EditorSetup(gateway = gateway))
 
     viewModel.kernel.attachConsole().open()
     advanceUntilIdle()

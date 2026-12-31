@@ -26,7 +26,7 @@ class NotebookKernelStatusTest {
 
   @Test
   fun aFreshlyOpenedNotebookHasNoKernel() = runTest {
-    val viewModel = loadedEditor(applicationScope = this)
+    val viewModel = loadedEditor()
 
     assertEquals(KernelStatus.NO_KERNEL, viewModel.uiState.value.kernelStatus)
   }
@@ -38,7 +38,7 @@ class NotebookKernelStatusTest {
   @Test
   fun aRunWaitingOnASlowKernelIsStarting() = runTest {
     val gateway = SlowToConnectKernelGateway()
-    val viewModel = loadedEditor(gateway = gateway, applicationScope = this)
+    val viewModel = loadedEditor(EditorSetup(gateway = gateway))
 
     viewModel.kernel.runCell(codeCell)
     advanceUntilIdle()
@@ -58,7 +58,7 @@ class NotebookKernelStatusTest {
   @Test
   fun aStartingKernelIsNamedForWhatIsComingUp() = runTest {
     val gateway = SlowToConnectKernelGateway()
-    val viewModel = loadedEditor(gateway = gateway, applicationScope = this)
+    val viewModel = loadedEditor(EditorSetup(gateway = gateway))
 
     viewModel.kernel.runCell(codeCell)
     advanceUntilIdle()
@@ -68,7 +68,7 @@ class NotebookKernelStatusTest {
 
   @Test
   fun aFinishedRunLeavesTheKernelIdle() = runTest {
-    val viewModel = loadedEditor(applicationScope = this)
+    val viewModel = loadedEditor()
 
     viewModel.kernel.runCell(codeCell)
     advanceUntilIdle()
@@ -82,7 +82,7 @@ class NotebookKernelStatusTest {
    */
   @Test
   fun shuttingTheKernelDownReturnsToNoKernel() = runTest {
-    val viewModel = loadedEditor(applicationScope = this)
+    val viewModel = loadedEditor()
     viewModel.kernel.runCell(codeCell)
     advanceUntilIdle()
 
@@ -100,7 +100,7 @@ class NotebookKernelStatusTest {
   @Test
   fun aRestartEndsIdleRatherThanBusy() = runTest {
     val gateway = RecordingKernelGateway()
-    val viewModel = loadedEditor(gateway = gateway, applicationScope = this)
+    val viewModel = loadedEditor(EditorSetup(gateway = gateway))
     viewModel.kernel.runCell(codeCell)
     advanceUntilIdle()
 
@@ -119,7 +119,7 @@ class NotebookKernelStatusTest {
   @Test
   fun aSessionRefusedByAStoppedServerIsReplacedAndStillReadsIdle() = runTest {
     val gateway = StaleSessionKernelGateway(refusals = 1)
-    val viewModel = loadedEditor(gateway = gateway, applicationScope = this)
+    val viewModel = loadedEditor(EditorSetup(gateway = gateway))
 
     viewModel.kernel.runCell(codeCell)
     advanceUntilIdle()
@@ -138,11 +138,7 @@ class NotebookKernelStatusTest {
   fun aSessionEndedFromTheRunningPanelLandsOnNoKernel() = runTest {
     val registry = KernelSessionRegistry()
     val kernelSessions = FakeKernelSessions(registry)
-    val viewModel = loadedEditor(
-      gateway = FakeKernelGateway(registry),
-      kernelSessions = kernelSessions,
-      applicationScope = this,
-    )
+    val viewModel = loadedEditor(EditorSetup(gateway = FakeKernelGateway(registry), kernelSessions = kernelSessions))
     viewModel.kernel.runCell(codeCell)
     advanceUntilIdle()
 

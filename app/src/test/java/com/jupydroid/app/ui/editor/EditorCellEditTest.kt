@@ -35,7 +35,7 @@ class EditorCellEditTest {
   @Test
   fun editCell_savesOnceAfterTypingStops() = runTest {
     val repository = RecordingNotebookRepository()
-    val viewModel = loadedEditor(repository = repository)
+    val viewModel = loadedEditor(EditorSetup(repository = repository))
     // loadedEditor seeds the notebook through this same repository, so count from here.
     val writesBefore = repository.saveCount
 

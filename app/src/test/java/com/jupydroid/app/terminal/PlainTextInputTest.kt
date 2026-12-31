@@ -171,12 +171,12 @@ class PlainTextInputTest {
   @Test
   fun aSelectionSpanningRowsJoinsAWrappedRowAndBreaksARealOne() {
     val wrapped = terminal(5, 3).enterString("ABCDEFGHIJ").assertLinesAre("ABCDE", "FGHIJ", "     ")
-    assertEquals("AB", selection(wrapped, 0, 0, 1, 0))
-    assertEquals("CDE", selection(wrapped, 2, 0, 4, 0))
-    assertEquals("ABCDEFG", selection(wrapped, 0, 0, 1, 1))
+    assertEquals("AB", wrapped.selection(GridCursor(row = 0, column = 0), GridCursor(row = 0, column = 1)))
+    assertEquals("CDE", wrapped.selection(GridCursor(row = 0, column = 2), GridCursor(row = 0, column = 4)))
+    assertEquals("ABCDEFG", wrapped.selection(GridCursor(row = 0, column = 0), GridCursor(row = 1, column = 1)))
 
     val broken = terminal(5, 3).enterString("ABCDE\r\nFGHIJ").assertLinesAre("ABCDE", "FGHIJ", "     ")
-    assertEquals("ABCDE\nFG", selection(broken, 0, 0, 1, 1))
+    assertEquals("ABCDE\nFG", broken.selection(GridCursor(row = 0, column = 0), GridCursor(row = 1, column = 1)))
   }
 
   /**
@@ -187,26 +187,20 @@ class PlainTextInputTest {
   @Test
   fun joiningFullLinesTakesARowThatFilledItsWidthAsContinuing() {
     val full = terminal(5, 3).enterString("ABCDE\r\nFG")
-    assertEquals("ABCDEFG", selection(full, 0, 0, 1, 1, joinFullLines = true))
+    assertEquals(
+      "ABCDEFG",
+      full.selection(GridCursor(row = 0, column = 0), GridCursor(row = 1, column = 1), joinFullLines = true),
+    )
 
     val short = terminal(5, 3).enterString("ABC\r\nFG")
-    assertEquals("ABC\nFG", selection(short, 0, 0, 1, 1, joinFullLines = true))
+    assertEquals(
+      "ABC\nFG",
+      short.selection(GridCursor(row = 0, column = 0), GridCursor(row = 1, column = 1), joinFullLines = true),
+    )
   }
 
-  private fun selection(
-    fixture: EmulatorFixture,
-    x1: Int,
-    y1: Int,
-    x2: Int,
-    y2: Int,
-    joinFullLines: Boolean = false,
-  ): String = fixture.selectedText(
-    GridTextSpan(
-      start = GridCursor(row = y1, column = x1),
-      end = GridCursor(row = y2, column = x2),
-      joinFullLines = joinFullLines,
-    ),
-  )
+  private fun EmulatorFixture.selection(start: GridCursor, end: GridCursor, joinFullLines: Boolean = false): String =
+    selectedText(GridTextSpan(start = start, end = end, joinFullLines = joinFullLines))
 
   /**
    * **HT leaves a pending wrap standing**, where an addressed move clears it: the reference assigns

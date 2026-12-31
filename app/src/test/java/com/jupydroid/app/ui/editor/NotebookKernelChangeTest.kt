@@ -38,7 +38,7 @@ class NotebookKernelChangeTest {
   @Test
   fun changingTheKernelRebindsTheSessionItAlreadyHad() = runTest {
     val gateway = FakeKernelGateway()
-    val viewModel = loadedEditor(gateway = gateway, applicationScope = this)
+    val viewModel = loadedEditor(EditorSetup(gateway = gateway))
     viewModel.kernel.runCell(codeCell)
     advanceUntilIdle()
     val before = viewModel.kernel.attachConsole().opened
@@ -57,7 +57,7 @@ class NotebookKernelChangeTest {
   @Test
   fun changingTheKernelOnANotebookThatNeverRanStartsTheChosenOne() = runTest {
     val gateway = FakeKernelGateway()
-    val viewModel = loadedEditor(gateway = gateway, applicationScope = this)
+    val viewModel = loadedEditor(EditorSetup(gateway = gateway))
 
     viewModel.kernel.picker.pick(KernelChoice.Spec("julia"))
     advanceUntilIdle()
@@ -77,11 +77,7 @@ class NotebookKernelChangeTest {
   fun aKernelChangeFromElsewhereIsTakenUpHere() = runTest {
     val registry = KernelSessionRegistry()
     val gateway = FakeKernelGateway(registry)
-    val viewModel = loadedEditor(
-      gateway = gateway,
-      kernelSessions = FakeKernelSessions(registry),
-      applicationScope = this,
-    )
+    val viewModel = loadedEditor(EditorSetup(gateway = gateway, kernelSessions = FakeKernelSessions(registry)))
     viewModel.kernel.runCell(codeCell)
     advanceUntilIdle()
     val open = viewModel.kernel.attachConsole().opened!!
@@ -97,11 +93,7 @@ class NotebookKernelChangeTest {
   fun aReboundForSomebodyElsesSessionLeavesThisOneAlone() = runTest {
     val registry = KernelSessionRegistry()
     val gateway = FakeKernelGateway(registry)
-    val viewModel = loadedEditor(
-      gateway = gateway,
-      kernelSessions = FakeKernelSessions(registry),
-      applicationScope = this,
-    )
+    val viewModel = loadedEditor(EditorSetup(gateway = gateway, kernelSessions = FakeKernelSessions(registry)))
     viewModel.kernel.runCell(codeCell)
     advanceUntilIdle()
     val open = viewModel.kernel.attachConsole().opened!!
@@ -122,10 +114,11 @@ class NotebookKernelChangeTest {
   fun theKernelAFileWasSavedWithIsWhatAFirstRunAsksFor() = runTest {
     val gateway = FakeKernelGateway()
     val viewModel = loadedEditor(
-      gateway = gateway,
-      notebook = savedWithKernel("julia"),
-      kernelSpecs = FakeKernelSpecs(CATALOGUE),
-      applicationScope = this,
+      EditorSetup(
+        gateway = gateway,
+        notebook = savedWithKernel("julia"),
+        kernelSpecs = FakeKernelSpecs(CATALOGUE),
+      ),
     )
 
     viewModel.kernel.runCell(codeCell)
@@ -145,10 +138,11 @@ class NotebookKernelChangeTest {
   fun aPersistedSpecTheSpaceDoesNotHaveOwesAPickAndNeverReachesTheServer() = runTest {
     val gateway = FakeKernelGateway()
     val viewModel = loadedEditor(
-      gateway = gateway,
-      notebook = savedWithKernel("xeus-python"),
-      kernelSpecs = FakeKernelSpecs(CATALOGUE),
-      applicationScope = this,
+      EditorSetup(
+        gateway = gateway,
+        notebook = savedWithKernel("xeus-python"),
+        kernelSpecs = FakeKernelSpecs(CATALOGUE),
+      ),
     )
 
     assertEquals("the pick is owed at load, before anything runs", 1, viewModel.uiState.value.kernelPickRequired)
@@ -170,10 +164,11 @@ class NotebookKernelChangeTest {
   fun aSpecThatIsGoneResolvesThroughTheSavedLanguage() = runTest {
     val gateway = FakeKernelGateway()
     val viewModel = loadedEditor(
-      gateway = gateway,
-      notebook = savedWithKernel("xeus-python", language = "python"),
-      kernelSpecs = FakeKernelSpecs(CATALOGUE),
-      applicationScope = this,
+      EditorSetup(
+        gateway = gateway,
+        notebook = savedWithKernel("xeus-python", language = "python"),
+        kernelSpecs = FakeKernelSpecs(CATALOGUE),
+      ),
     )
     viewModel.kernel.runCell(codeCell)
     advanceUntilIdle()
@@ -190,11 +185,7 @@ class NotebookKernelChangeTest {
   @Test
   fun aBoundKernelWritesItsSpecBackToTheNotebook() = runTest {
     val repository = FakeNotebookRepository()
-    val viewModel = loadedEditor(
-      repository = repository,
-      kernelSpecs = FakeKernelSpecs(CATALOGUE),
-      applicationScope = this,
-    )
+    val viewModel = loadedEditor(EditorSetup(repository = repository, kernelSpecs = FakeKernelSpecs(CATALOGUE)))
 
     viewModel.kernel.picker.pick(KernelChoice.Spec("julia"))
     advanceUntilIdle()
@@ -209,17 +200,18 @@ class NotebookKernelChangeTest {
   @Test
   fun reopeningANotebookHonoursTheKernelItWasLastBoundTo() = runTest {
     val repository = FakeNotebookRepository()
-    val first = loadedEditor(repository = repository, kernelSpecs = FakeKernelSpecs(CATALOGUE), applicationScope = this)
+    val first = loadedEditor(EditorSetup(repository = repository, kernelSpecs = FakeKernelSpecs(CATALOGUE)))
     first.kernel.picker.pick(KernelChoice.Spec("julia"))
     advanceUntilIdle()
 
     val secondGateway = FakeKernelGateway()
     val second = loadedEditor(
-      gateway = secondGateway,
-      repository = repository,
-      notebook = repository.readNotebook("nb-1"),
-      kernelSpecs = FakeKernelSpecs(CATALOGUE),
-      applicationScope = this,
+      EditorSetup(
+        gateway = secondGateway,
+        repository = repository,
+        notebook = repository.readNotebook("nb-1"),
+        kernelSpecs = FakeKernelSpecs(CATALOGUE),
+      ),
     )
     second.kernel.runCell(codeCell)
     advanceUntilIdle()
@@ -236,11 +228,7 @@ class NotebookKernelChangeTest {
   @Test
   fun aKernelBeingChangedToIsNamedWhileThePatchIsOut() = runTest {
     val gateway = SlowToChangeKernelGateway()
-    val viewModel = loadedEditor(
-      gateway = gateway,
-      kernelSpecs = FakeKernelSpecs(CATALOGUE),
-      applicationScope = this,
-    )
+    val viewModel = loadedEditor(EditorSetup(gateway = gateway, kernelSpecs = FakeKernelSpecs(CATALOGUE)))
     viewModel.kernel.runCell(codeCell)
     advanceUntilIdle()
 
@@ -260,7 +248,7 @@ class NotebookKernelChangeTest {
    */
   @Test
   fun theNameShownFollowsTheBoundKernel() = runTest {
-    val viewModel = loadedEditor(kernelSpecs = FakeKernelSpecs(CATALOGUE), applicationScope = this)
+    val viewModel = loadedEditor(EditorSetup(kernelSpecs = FakeKernelSpecs(CATALOGUE)))
     assertEquals("No Kernel", viewModel.uiState.value.kernelDisplayName)
 
     viewModel.kernel.picker.pick(KernelChoice.Spec("julia"))
@@ -279,7 +267,7 @@ class NotebookKernelChangeTest {
    */
   @Test
   fun aKernelTheCatalogueDoesNotKnowShowsItsOwnName() = runTest {
-    val viewModel = loadedEditor(kernelSpecs = FakeKernelSpecs(CATALOGUE), applicationScope = this)
+    val viewModel = loadedEditor(EditorSetup(kernelSpecs = FakeKernelSpecs(CATALOGUE)))
 
     viewModel.kernel.picker.pick(KernelChoice.Running("kernel-live-9"))
     advanceUntilIdle()

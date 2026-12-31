@@ -8,15 +8,25 @@ import org.junit.Test
 private const val APACHE = "<license><name>Apache License, Version 2.0</name>" +
   "<url>https://www.apache.org/licenses/LICENSE-2.0.txt</url></license>"
 
+private data class PomParent(val group: String, val artifact: String, val version: String)
+
 /** A POM as Maven Central serves it; null arguments leave the element out, as real POMs do. */
-private fun pom(
-  artifact: String,
-  group: String? = "org.example",
-  version: String? = "1.0",
-  name: String? = null,
-  licences: String? = null,
-  parent: Triple<String, String, String>? = null,
-): String = buildString {
+private data class PomDeclaration(
+  val artifact: String,
+  val group: String? = "org.example",
+  val version: String? = "1.0",
+  val name: String? = null,
+  val licences: String? = null,
+  val parent: PomParent? = null,
+)
+
+private fun pom(declaration: PomDeclaration): String = buildString {
+  val artifact = declaration.artifact
+  val group = declaration.group
+  val version = declaration.version
+  val name = declaration.name
+  val licences = declaration.licences
+  val parent = declaration.parent
   append("""<project xmlns="http://maven.apache.org/POM/4.0.0"><modelVersion>4.0.0</modelVersion>""")
   parent?.let { (g, a, v) ->
     append("<parent><groupId>$g</groupId><artifactId>$a</artifactId><version>$v</version></parent>")
@@ -44,7 +54,7 @@ class GradleLibraryLicencesTest {
   @Test
   fun aLibraryShowsItsNameCoordinatesAndDeclaredLicence() {
     val text = render(
-      mapOf("$LIBRARIES/org.example_lib-a_1.0.pom" to pom("lib-a", name = "Lib A", licences = APACHE)),
+      mapOf("$LIBRARIES/org.example_lib-a_1.0.pom" to pom(PomDeclaration("lib-a", name = "Lib A", licences = APACHE))),
     )
 
     assertEquals(
@@ -56,16 +66,17 @@ class GradleLibraryLicencesTest {
 
   @Test
   fun aLibraryWithoutAnElementNameShowsItsArtifactId() {
-    val text = render(mapOf("$LIBRARIES/org.example_lib-a_1.0.pom" to pom("lib-a", licences = APACHE)))
+    val text = render(mapOf("$LIBRARIES/org.example_lib-a_1.0.pom" to pom(PomDeclaration("lib-a", licences = APACHE))))
 
     assertTrue(text, text.startsWith("lib-a\n  org.example:lib-a:1.0\n"))
   }
 
   @Test
   fun aLibraryInheritsLicenceGroupAndVersionFromItsParentChain() {
-    val child = pom("child", group = null, version = null, parent = Triple("org.example", "mid", "2.0"))
-    val mid = pom("mid", version = "2.0", parent = Triple("org.example", "top", "3.0"))
-    val top = pom("top", version = "3.0", licences = APACHE)
+    val child =
+      pom(PomDeclaration("child", group = null, version = null, parent = PomParent("org.example", "mid", "2.0")))
+    val mid = pom(PomDeclaration("mid", version = "2.0", parent = PomParent("org.example", "top", "3.0")))
+    val top = pom(PomDeclaration("top", version = "3.0", licences = APACHE))
 
     val text = render(
       mapOf(
@@ -83,12 +94,15 @@ class GradleLibraryLicencesTest {
   @Test
   fun aLicenceWithOnlyANameOrOnlyAUrlStillReads() {
     val named = render(
-      mapOf("$LIBRARIES/org.example_lib-a_1.0.pom" to pom("lib-a", licences = "<license><name>MIT</name></license>")),
+      mapOf(
+        "$LIBRARIES/org.example_lib-a_1.0.pom" to
+          pom(PomDeclaration("lib-a", licences = "<license><name>MIT</name></license>")),
+      ),
     )
     val linked = render(
       mapOf(
         "$LIBRARIES/org.example_lib-b_1.0.pom" to
-          pom("lib-b", licences = "<license><url>https://example.test/mit</url></license>"),
+          pom(PomDeclaration("lib-b", licences = "<license><url>https://example.test/mit</url></license>")),
       ),
     )
 
@@ -99,14 +113,18 @@ class GradleLibraryLicencesTest {
   /** A `<license/>` with neither field names nothing, so the library is as undeclared as one with none. */
   @Test
   fun aLicenceWithNeitherNameNorUrlCountsAsNotDeclared() {
-    val text = render(mapOf("$LIBRARIES/org.example_lib-a_1.0.pom" to pom("lib-a", licences = "<license/>")))
+    val text = render(
+      mapOf(
+        "$LIBRARIES/org.example_lib-a_1.0.pom" to pom(PomDeclaration("lib-a", licences = "<license/>")),
+      ),
+    )
 
     assertTrue(text, "licence not declared" in text)
   }
 
   @Test
   fun aLibraryWithNoLicenceAnywhereSaysSoRatherThanDisappearing() {
-    val text = render(mapOf("$LIBRARIES/org.example_lib-a_1.0.pom" to pom("lib-a")))
+    val text = render(mapOf("$LIBRARIES/org.example_lib-a_1.0.pom" to pom(PomDeclaration("lib-a"))))
 
     assertTrue(text, "licence not declared" in text)
   }
@@ -115,8 +133,8 @@ class GradleLibraryLicencesTest {
   fun librariesAreListedByCoordinates() {
     val text = render(
       mapOf(
-        "$LIBRARIES/org.example_zeta_1.0.pom" to pom("zeta", licences = APACHE),
-        "$LIBRARIES/org.example_alpha_1.0.pom" to pom("alpha", licences = APACHE),
+        "$LIBRARIES/org.example_zeta_1.0.pom" to pom(PomDeclaration("zeta", licences = APACHE)),
+        "$LIBRARIES/org.example_alpha_1.0.pom" to pom(PomDeclaration("alpha", licences = APACHE)),
       ),
     )
 
@@ -135,7 +153,7 @@ class GradleLibraryLicencesTest {
 
   @Test
   fun aParentTheBuildDidNotCopyFailsNamingItsPathAndTheTask() {
-    val child = pom("child", parent = Triple("org.example", "gone", "9.9"))
+    val child = pom(PomDeclaration("child", parent = PomParent("org.example", "gone", "9.9")))
 
     val failure = assertThrows(IllegalStateException::class.java) {
       render(mapOf("$LIBRARIES/org.example_child_1.0.pom" to child))

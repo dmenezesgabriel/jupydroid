@@ -35,7 +35,7 @@ class FindTopBarTest {
   @Test
   fun reportsWhatWasTyped() {
     var typed: SearchQuery? = null
-    compose.setContent { bar(onQueryChanged = { typed = it }) }
+    compose.setContent { bar(asks = DEFAULT_SEARCH_ASKS.copy(onQueryChanged = { typed = it })) }
 
     compose.onNodeWithContentDescription(FIND_BOX).performTextInput("cat")
 
@@ -61,14 +61,14 @@ class FindTopBarTest {
   /** `_parsingError` is shown, not swallowed - a regex is unparseable while it is being typed. */
   @Test
   fun showsWhyAPatternDidNotParse() {
-    compose.setContent { bar(parseError = "cannot search for /(/: Unclosed group") }
+    compose.setContent { bar(search = SearchState(parseError = "cannot search for /(/: Unclosed group")) }
 
     compose.onNodeWithText("cannot search for /(/: Unclosed group").assertIsDisplayed()
   }
 
   @Test
   fun aValidQueryLeavesNoErrorOnScreen() {
-    compose.setContent { bar(query = SearchQuery("cat")) }
+    compose.setContent { bar(search = SearchState(query = SearchQuery("cat"))) }
 
     compose.onNodeWithText("cat").assertIsDisplayed()
   }
@@ -77,7 +77,7 @@ class FindTopBarTest {
   @Test
   fun closesOnAsking() {
     var closed = false
-    compose.setContent { bar(onClose = { closed = true }) }
+    compose.setContent { bar(asks = DEFAULT_SEARCH_ASKS.copy(onClose = { closed = true })) }
 
     compose.onNodeWithContentDescription(CLOSE_SEARCH).performClick()
 
@@ -89,7 +89,9 @@ class FindTopBarTest {
   fun stepsForwardAndBackThroughWhatItFound() {
     var nexts = 0
     var previouses = 0
-    compose.setContent { bar(counter = "2/7", onNext = { nexts++ }, onPrevious = { previouses++ }) }
+    compose.setContent {
+      bar(counter = "2/7", asks = DEFAULT_SEARCH_ASKS.copy(onNext = { nexts++ }, onPrevious = { previouses++ }))
+    }
 
     compose.onNodeWithContentDescription(NEXT_MATCH).performClick()
     compose.onNodeWithContentDescription(PREVIOUS_MATCH).performClick()
@@ -138,7 +140,7 @@ class FindTopBarTest {
   @Test
   fun eachOptionReadsTheOtherWayRoundOnceItIsOn() {
     compose.setContent {
-      bar(query = SearchQuery("cat", caseSensitive = true, wholeWords = true, useRegex = true))
+      bar(search = SearchState(query = SearchQuery("cat", caseSensitive = true, wholeWords = true, useRegex = true)))
     }
 
     compose.onNodeWithContentDescription(SEARCH_OPTIONS).performClick()
@@ -151,7 +153,15 @@ class FindTopBarTest {
   @Test
   fun pickingAnOptionReportsTheQueryItAsksFor() {
     var asked: SearchQuery? = null
-    compose.setContent { bar(query = SearchQuery("cat"), onQueryChanged = { asked = it }) }
+    compose.setContent {
+      bar(
+        search = SearchState(query = SearchQuery("cat")),
+        asks = DEFAULT_SEARCH_ASKS.copy(onQueryChanged = {
+          asked =
+            it
+        }),
+      )
+    }
 
     compose.onNodeWithContentDescription(SEARCH_OPTIONS).performClick()
     compose.onNodeWithText(MATCH_CASE).performClick()
@@ -172,7 +182,7 @@ class FindTopBarTest {
 
   @Test
   fun theReplaceRowCarriesABoxAndBothButtons() {
-    compose.setContent { bar(replaceShown = true, counter = "1/3") }
+    compose.setContent { bar(search = SearchState(replaceShown = true), counter = "1/3") }
 
     compose.onNodeWithContentDescription(REPLACE_BOX).assertIsDisplayed()
     compose.onNodeWithText(REPLACE_ONE).assertIsEnabled()
@@ -182,7 +192,7 @@ class FindTopBarTest {
   /** Dead while nothing is found, for the arrows' reason - two states that would look identical. */
   @Test
   fun neitherReplaceButtonIsLiveWithNothingFound() {
-    compose.setContent { bar(replaceShown = true, counter = "-/-") }
+    compose.setContent { bar(search = SearchState(replaceShown = true), counter = "-/-") }
 
     compose.onNodeWithText(REPLACE_ONE).assertIsNotEnabled()
     compose.onNodeWithText(REPLACE_ALL).assertIsNotEnabled()
@@ -193,7 +203,13 @@ class FindTopBarTest {
     var replaced = 0
     var replacedAll = 0
     compose.setContent {
-      bar(replaceShown = true, counter = "1/3", onReplace = { replaced++ }, onReplaceAll = { replacedAll++ })
+      bar(
+        search = SearchState(replaceShown = true),
+        counter = "1/3",
+        asks = DEFAULT_SEARCH_ASKS.copy(onReplace = {
+          replaced++
+        }, onReplaceAll = { replacedAll++ }),
+      )
     }
 
     compose.onNodeWithText(REPLACE_ONE).performClick()
@@ -213,7 +229,7 @@ class FindTopBarTest {
 
   @Test
   fun preserveCaseAppearsOnceTheReplaceRowIs() {
-    compose.setContent { bar(replaceShown = true) }
+    compose.setContent { bar(search = SearchState(replaceShown = true)) }
 
     compose.onNodeWithContentDescription(SEARCH_OPTIONS).performClick()
 
@@ -231,7 +247,7 @@ class FindTopBarTest {
 
   @Test
   fun theOutputFilterIsNotOfferedBesideAReplacement() {
-    compose.setContent { bar(replaceShown = true) }
+    compose.setContent { bar(search = SearchState(replaceShown = true)) }
 
     compose.onNodeWithContentDescription(SEARCH_OPTIONS).performClick()
 
@@ -267,42 +283,11 @@ class FindTopBarTest {
 
   @androidx.compose.runtime.Composable
   private fun bar(
-    query: SearchQuery = SearchQuery(""),
+    search: SearchState = SearchState(),
     counter: String = "-/-",
-    parseError: String? = null,
-    replaceShown: Boolean = false,
-    replaceText: String = "",
-    preserveCase: Boolean = false,
     markedCells: Int = 0,
-    onQueryChanged: (SearchQuery) -> Unit = {},
-    onPrevious: () -> Unit = {},
-    onNext: () -> Unit = {},
-    onClose: () -> Unit = {},
-    onToggleReplaceShown: () -> Unit = {},
-    onReplaceTextChanged: (String) -> Unit = {},
-    onTogglePreserveCase: () -> Unit = {},
-    onReplace: () -> Unit = {},
-    onReplaceAll: () -> Unit = {},
-  ) = FindTopBar(
-    search = SearchState(
-      query = query,
-      parseError = parseError,
-      replaceShown = replaceShown,
-      replaceText = replaceText,
-      preserveCase = preserveCase,
-    ),
-    counter = counter,
-    markedCells = markedCells,
-    asks = SearchAsks(
-      onQueryChanged = onQueryChanged,
-      onPrevious = onPrevious,
-      onNext = onNext,
-      onClose = onClose,
-      onToggleReplaceShown = onToggleReplaceShown,
-      onReplaceTextChanged = onReplaceTextChanged,
-      onTogglePreserveCase = onTogglePreserveCase,
-      onReplace = onReplace,
-      onReplaceAll = onReplaceAll,
-    ),
-  )
+    asks: SearchAsks = DEFAULT_SEARCH_ASKS,
+  ) = FindTopBar(search = search, counter = counter, markedCells = markedCells, asks = asks)
 }
+
+private val DEFAULT_SEARCH_ASKS = SearchAsks(onQueryChanged = {}, onPrevious = {}, onNext = {}, onClose = {})

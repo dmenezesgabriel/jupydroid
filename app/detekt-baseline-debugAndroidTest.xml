@@ -94,9 +94,6 @@
     <ID>LongMethod:TerminalSpawnProbeDeviceTest.kt:TerminalSpawnProbeDeviceTest$@Test(timeout = 300_000) fun aSpawnedZshSurvivesUnderTheAppFilter</ID>
     <ID>LongMethod:TwoPaneLayoutTest.kt:TwoPaneLayoutTest$private fun startAppWithAFileToBrowse</ID>
     <ID>LongMethod:TwoPaneLayoutTest.kt:TwoPaneLayoutTest$private fun startAppWithTwoNotebooks</ID>
-    <ID>LongParameterList:DiagnosticMarkTapTest.kt:DiagnosticMarkTapTest$private fun setContent: TextFieldState</ID>
-    <ID>LongParameterList:FindTopBarTest.kt:FindTopBarTest$@androidx.compose.runtime.Composable private fun bar</ID>
-    <ID>LongParameterList:LspSurfaceProbeTest.kt:LspSurfaceProbeTest$private suspend fun request</ID>
     <ID>LoopWithTooManyJumpStatements:ExtractProbeDeviceTest.kt:ExtractProbeDeviceTest$while</ID>
     <ID>MaxLineLength:ChatAgentControlsTest.kt:ChatAgentControlsTest$/** opencode lists `effort` only for a model with variants (`buildEffortSelectOption`): a pick it dropped is not sent. */</ID>
     <ID>MaxLineLength:ChatHarnessInstallProbeDeviceTest.kt:ChatHarnessInstallProbeDeviceTest.Companion$/** Above the scripts' own worst case - `apk` 600 s + `npm` 1200 s - so a slow install reports its own exit, not 137. */</ID>

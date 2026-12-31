@@ -28,7 +28,7 @@ class EditorAutosaveTest {
   @Test
   fun autosaveOff_anEditIsKeptDirtyAndUnwritten() = runTest {
     val repository = RecordingNotebookRepository()
-    val viewModel = loadedEditor(repository = repository, editorSettings = autosaveOff())
+    val viewModel = loadedEditor(EditorSetup(repository = repository, editorSettings = autosaveOff()))
     val written = repository.saveCount
 
     viewModel.editCell("c1", "print(99)")
@@ -46,7 +46,7 @@ class EditorAutosaveTest {
   @Test
   fun autosaveOff_aFinishedRunMarksDirtyRatherThanWriting() = runTest {
     val repository = RecordingNotebookRepository()
-    val viewModel = loadedEditor(repository = repository, editorSettings = autosaveOff())
+    val viewModel = loadedEditor(EditorSetup(repository = repository, editorSettings = autosaveOff()))
     val written = repository.saveCount
 
     viewModel.kernel.runCell(codeCell)
@@ -64,7 +64,7 @@ class EditorAutosaveTest {
   @Test
   fun closingADirtyNotebookFlushesTheOwedWrite() = runTest {
     val repository = RecordingNotebookRepository()
-    val viewModel = loadedEditor(repository = repository, editorSettings = autosaveOff())
+    val viewModel = loadedEditor(EditorSetup(repository = repository, editorSettings = autosaveOff()))
 
     viewModel.editCell("c1", "print(99)")
     advanceUntilIdle()
@@ -79,7 +79,7 @@ class EditorAutosaveTest {
   @Test
   fun discardChangesClosesWithoutWriting() = runTest {
     val repository = RecordingNotebookRepository()
-    val viewModel = loadedEditor(repository = repository, editorSettings = autosaveOff())
+    val viewModel = loadedEditor(EditorSetup(repository = repository, editorSettings = autosaveOff()))
 
     viewModel.editCell("c1", "print(99)")
     advanceUntilIdle()
@@ -95,7 +95,7 @@ class EditorAutosaveTest {
   @Test
   fun saveNowWritesThenCallsBack() = runTest {
     val repository = RecordingNotebookRepository()
-    val viewModel = loadedEditor(repository = repository, editorSettings = autosaveOff())
+    val viewModel = loadedEditor(EditorSetup(repository = repository, editorSettings = autosaveOff()))
 
     viewModel.editCell("c1", "print(99)")
     var saved = false
@@ -114,7 +114,7 @@ class EditorAutosaveTest {
   /** The file editor's case, on a cell: a re-report of the saved source is no edit. */
   @Test
   fun anEditThatChangesNothingLeavesASavedNotebookClean() = runTest {
-    val viewModel = loadedEditor(editorSettings = autosaveOff())
+    val viewModel = loadedEditor(EditorSetup(editorSettings = autosaveOff()))
     viewModel.editCell("c1", "print(99)")
     viewModel.saveNow {}
     advanceUntilIdle()
@@ -141,7 +141,7 @@ class EditorAutosaveTest {
   @Test
   fun closingACleanNotebookWritesNothing() = runTest {
     val repository = RecordingNotebookRepository()
-    val viewModel = loadedEditor(repository = repository, editorSettings = autosaveOff())
+    val viewModel = loadedEditor(EditorSetup(repository = repository, editorSettings = autosaveOff()))
     val written = repository.saveCount
 
     viewModel.onCleared()

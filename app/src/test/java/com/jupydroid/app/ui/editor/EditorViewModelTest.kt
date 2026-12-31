@@ -51,7 +51,7 @@ class EditorViewModelTest {
    */
   @Test
   fun uiState_makesTheFirstCellActiveOnLoad() = runTest {
-    val viewModel = loadedEditor(cells = listOf(codeCell, secondCodeCell))
+    val viewModel = loadedEditor(EditorSetup(cells = listOf(codeCell, secondCodeCell)))
 
     assertEquals("c1", viewModel.uiState.value.selectedCellId)
     // Active, not *marked*: an anchor would put the selection bar up over a notebook nobody has
@@ -95,7 +95,7 @@ class EditorViewModelTest {
       outputs = listOf(CellOutput.Stream(StreamName.STDOUT, "from last time")),
       executionCount = 9,
     )
-    val viewModel = loadedEditor(cells = listOf(saved))
+    val viewModel = loadedEditor(EditorSetup(cells = listOf(saved)))
 
     assertEquals(saved.outputs, viewModel.uiState.value.outputs["c1"])
     assertEquals(9, viewModel.uiState.value.executionCounts["c1"])
@@ -108,7 +108,7 @@ class EditorViewModelTest {
    */
   @Test
   fun openingANotebookWithNoCellsGivesItOneToTypeIn() = runTest {
-    val viewModel = loadedEditor(cells = emptyList())
+    val viewModel = loadedEditor(EditorSetup(cells = emptyList()))
 
     val cell = viewModel.uiState.value.cells.single()
     assertEquals(CellKind.CODE, cell.kind)
@@ -120,7 +120,7 @@ class EditorViewModelTest {
   @Test
   fun openingANotebookWithNoCellsDoesNotWriteItBack() = runTest {
     val repository = FakeNotebookRepository()
-    loadedEditor(cells = emptyList(), repository = repository)
+    loadedEditor(EditorSetup(cells = emptyList(), repository = repository))
     advanceUntilIdle()
 
     assertTrue(repository.readNotebook("nb-1").cells.isEmpty())
@@ -128,7 +128,10 @@ class EditorViewModelTest {
 
   @Test
   fun openingANotebookWithNoCellsIsNotAnEdit() = runTest {
-    assertTrue("nothing was typed", !loadedEditor(cells = emptyList()).uiState.value.dirty)
+    val viewModel = loadedEditor(EditorSetup(cells = emptyList()))
+    val uiState = viewModel.uiState
+    val state = uiState.value
+    assertTrue("nothing was typed", !state.dirty)
   }
 
   // --- The cell-management half ---

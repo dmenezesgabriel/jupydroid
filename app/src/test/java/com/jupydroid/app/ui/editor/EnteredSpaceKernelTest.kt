@@ -24,12 +24,8 @@ class EnteredSpaceKernelTest {
 
   @Test
   fun aCellRunsOnTheEnteredSpacesKernel() = runTest {
-    val viewModel = loadedEditor(
-      gateway = FakeKernelGateway(),
-      notebook = SAVED_ON_THESIS,
-      space = THESIS,
-      applicationScope = this,
-    )
+    val viewModel =
+      loadedEditor(EditorSetup(gateway = FakeKernelGateway(), notebook = SAVED_ON_THESIS, space = THESIS))
 
     viewModel.kernel.runCell(codeCell)
     advanceUntilIdle()
@@ -39,7 +35,7 @@ class EnteredSpaceKernelTest {
 
   @Test
   fun thePickerListsTheEnteredSpacesKernels() = runTest {
-    val viewModel = loadedEditor(space = THESIS, applicationScope = this)
+    val viewModel = loadedEditor(EditorSetup(space = THESIS))
 
     viewModel.kernel.picker.open()
     advanceUntilIdle()
@@ -54,11 +50,7 @@ class EnteredSpaceKernelTest {
   /** The saved spec resolves against the entered Space's catalogue, so a Thesis notebook owes no pick there. */
   @Test
   fun aNotebookSavedOnTheEnteredSpacesKernelOwesNoPick() = runTest {
-    val viewModel = loadedEditor(
-      notebook = SAVED_ON_THESIS,
-      space = THESIS,
-      applicationScope = this,
-    )
+    val viewModel = loadedEditor(EditorSetup(notebook = SAVED_ON_THESIS, space = THESIS))
 
     assertEquals(0, viewModel.uiState.value.kernelPickRequired)
   }

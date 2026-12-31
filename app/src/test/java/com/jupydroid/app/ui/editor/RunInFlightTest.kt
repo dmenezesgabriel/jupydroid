@@ -29,7 +29,7 @@ class RunInFlightTest {
   fun aRunCountsWhileTheKernelIsStillStarting() = runTest {
     val runs = ActiveCellRuns()
     val gateway = SlowToConnectKernelGateway()
-    val editor = loadedEditor(gateway = gateway, activeCellRuns = runs)
+    val editor = loadedEditor(EditorSetup(gateway = gateway, activeCellRuns = runs))
 
     editor.kernel.runCell(codeCell)
     advanceUntilIdle()
@@ -45,11 +45,8 @@ class RunInFlightTest {
   fun runningEveryCellCountsUntilTheLastOneIsDone() = runTest {
     val runs = ActiveCellRuns()
     val gateway = SlowToConnectKernelGateway()
-    val editor = loadedEditor(
-      gateway = gateway,
-      cells = listOf(codeCell, secondCodeCell),
-      activeCellRuns = runs,
-    )
+    val editor =
+      loadedEditor(EditorSetup(gateway = gateway, cells = listOf(codeCell, secondCodeCell), activeCellRuns = runs))
 
     editor.kernel.run(RunRange.ALL)
     advanceUntilIdle()
@@ -64,7 +61,7 @@ class RunInFlightTest {
   fun anEditorThatRanNothingHasNothingInFlight() = runTest {
     val runs = ActiveCellRuns()
 
-    loadedEditor(activeCellRuns = runs)
+    loadedEditor(EditorSetup(activeCellRuns = runs))
     advanceUntilIdle()
 
     assertEquals(0, runs.inFlight.value)

@@ -400,7 +400,7 @@ is written; a file split is a move, proven by the suite that already covers it.
     `NotebookKernel`, `NotebookKernelSession`, `NotebookKernelPicker`, `NotebookAsks`,
     `NotebookCellRuns`. 8 → 0. If this batch is still too large, split it once more into
     document/retention and kernel/session/asks/runs before writing code.
-- [ ] T12b — the two **test** baselines' nine entries leave: `EditorTestFixtures.loadedEditor`,
+- [x] T12b — the two **test** baselines' nine entries leave: `EditorTestFixtures.loadedEditor`,
   `GradleLibraryLicencesTest.pom`, `LauncherViewModelTest.viewModel`,
   `NotebookExecutionAdoptionTest.reopenedEditor`, `PlainTextInputTest.selection` and
   `ScriptedLanguageServer` in the unit baseline; `DiagnosticMarkTapTest.setContent`,

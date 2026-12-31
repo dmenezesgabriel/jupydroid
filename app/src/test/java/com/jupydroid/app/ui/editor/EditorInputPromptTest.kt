@@ -22,7 +22,7 @@ class EditorInputPromptTest {
 
   @Test
   fun aCellAskingForInputHoldsThePromptWhileItRuns() = runTest {
-    val viewModel = loadedEditor(gateway = AskingUntilAnsweredKernelGateway())
+    val viewModel = loadedEditor(EditorSetup(gateway = AskingUntilAnsweredKernelGateway()))
 
     viewModel.kernel.runCell(codeCell)
     advanceUntilIdle()
@@ -35,7 +35,7 @@ class EditorInputPromptTest {
   @Test
   fun answeringRepliesToTheKernelWithTheRequestItAnswers() = runTest {
     val gateway = AskingUntilAnsweredKernelGateway()
-    val viewModel = loadedEditor(gateway = gateway)
+    val viewModel = loadedEditor(EditorSetup(gateway = gateway))
     viewModel.kernel.runCell(codeCell)
     advanceUntilIdle()
 
@@ -48,7 +48,7 @@ class EditorInputPromptTest {
   /** The echo lands before what the cell prints with the answer - the order the cell ran in. */
   @Test
   fun answeringEchoesTheAnswerAndTheCellCarriesOn() = runTest {
-    val viewModel = loadedEditor(gateway = AskingUntilAnsweredKernelGateway())
+    val viewModel = loadedEditor(EditorSetup(gateway = AskingUntilAnsweredKernelGateway()))
     viewModel.kernel.runCell(codeCell)
     advanceUntilIdle()
 
@@ -70,7 +70,7 @@ class EditorInputPromptTest {
   /** Stop leaves nothing to answer: ipykernel raises `KeyboardInterrupt` and the run ends. */
   @Test
   fun stoppingACellThatIsAskingClosesThePrompt() = runTest {
-    val viewModel = loadedEditor(gateway = AskingUntilAnsweredKernelGateway())
+    val viewModel = loadedEditor(EditorSetup(gateway = AskingUntilAnsweredKernelGateway()))
     viewModel.kernel.runCell(codeCell)
     advanceUntilIdle()
 

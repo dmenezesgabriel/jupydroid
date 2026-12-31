@@ -28,7 +28,7 @@ class NotebookSaveInFlightTest {
   @Test
   fun aCellDeletedWhileTheWriteIsInFlightStaysDeleted() = runTest {
     val repository = SlowToSaveNotebookRepository()
-    val viewModel = loadedEditor(cells = listOf(codeCell, secondCodeCell), repository = repository)
+    val viewModel = loadedEditor(EditorSetup(cells = listOf(codeCell, secondCodeCell), repository = repository))
     repository.holdSaves()
     viewModel.editCell(codeCell.id, "print(10)")
     advanceTimeBy(DEBOUNCE_ELAPSED_MILLIS)
@@ -48,7 +48,7 @@ class NotebookSaveInFlightTest {
   @Test
   fun theDiskKeepsTheNewerOfTwoOverlappingWrites() = runTest {
     val repository = SlowToSaveNotebookRepository()
-    val viewModel = loadedEditor(cells = listOf(codeCell, secondCodeCell), repository = repository)
+    val viewModel = loadedEditor(EditorSetup(cells = listOf(codeCell, secondCodeCell), repository = repository))
     repository.holdSaves()
     viewModel.editCell(codeCell.id, "print(10)")
     advanceTimeBy(DEBOUNCE_ELAPSED_MILLIS)
@@ -67,7 +67,7 @@ class NotebookSaveInFlightTest {
   @Test
   fun anEditMadeWhileTheWriteIsInFlightStaysDirtyUntilItsOwnWriteLands() = runTest {
     val repository = SlowToSaveNotebookRepository()
-    val viewModel = loadedEditor(repository = repository)
+    val viewModel = loadedEditor(EditorSetup(repository = repository))
     repository.holdSaves()
     viewModel.editCell(codeCell.id, "print(10)")
     advanceTimeBy(DEBOUNCE_ELAPSED_MILLIS)
@@ -93,7 +93,7 @@ class NotebookSaveInFlightTest {
   @Test
   fun aRunEndingWhileAWriteIsInFlightIsNotErasedWhenTheOlderWriteLands() = runTest {
     val repository = SlowToSaveNotebookRepository()
-    val viewModel = loadedEditor(repository = repository)
+    val viewModel = loadedEditor(EditorSetup(repository = repository))
     repository.holdSaves()
     viewModel.editCell(codeCell.id, "print(10)")
     advanceTimeBy(DEBOUNCE_ELAPSED_MILLIS)
@@ -114,7 +114,7 @@ class NotebookSaveInFlightTest {
   @Test
   fun aWriteSupersededMidFlightIsNotCancelledOrReportedAsFailed() = runTest {
     val repository = SlowToSaveNotebookRepository()
-    val viewModel = loadedEditor(repository = repository)
+    val viewModel = loadedEditor(EditorSetup(repository = repository))
     // `loadedEditor` seeds the file through this same repository - that write is the baseline.
     val seeded = repository.completedWrites.size
     repository.holdSaves()
