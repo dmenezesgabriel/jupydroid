@@ -24,6 +24,10 @@ import com.jupydroid.app.data.fake.FakeKernelGateway
 import com.jupydroid.app.data.fake.FakeNotebookExporter
 import com.jupydroid.app.data.fake.FakeNotebookRepository
 import com.jupydroid.app.data.fake.FakeWorkspaceRepository
+import com.jupydroid.app.di.AppSettingsPorts
+import com.jupydroid.app.di.EnteredExecutionPorts
+import com.jupydroid.app.di.EnteredSpacePorts
+import com.jupydroid.app.di.EnteredWorkspacePorts
 import com.jupydroid.app.domain.model.ActiveCellRuns
 import com.jupydroid.app.domain.model.Cell
 import com.jupydroid.app.domain.model.CellKind
@@ -113,16 +117,26 @@ open class NotebookKeyFixture {
     runBlocking { repository.saveNotebook(Notebook(NOTEBOOK_ID, "Data", "python3", cells.toList())) }
     return EditorViewModel(
       notebookId = NOTEBOOK_ID,
-      notebookRepository = repository,
-      workspaceRepository = FakeWorkspaceRepository(),
-      kernelGateway = FakeKernelGateway(),
-      notebookExporter = FakeNotebookExporter(),
-      applicationScope = scope,
-      activeCellRuns = ActiveCellRuns(),
+      ports = notebookPorts(),
+      app = EditorAppEnvironment(
+        applicationScope = scope,
+        settings = AppSettingsPorts(editorSettings = settingsRepository),
+        activeCellRuns = ActiveCellRuns(),
+      ),
       openDocuments = OpenDocuments(),
-      editorSettings = settingsRepository,
     )
   }
+
+  private fun notebookPorts(): EnteredSpacePorts = EnteredSpacePorts(
+    workspace = EnteredWorkspacePorts(
+      notebookRepository = repository,
+      workspaceRepository = FakeWorkspaceRepository(),
+    ),
+    execution = EnteredExecutionPorts(
+      kernelGateway = FakeKernelGateway(),
+      notebookExporter = FakeNotebookExporter(),
+    ),
+  )
 
   @Composable
   protected fun editorScreen(

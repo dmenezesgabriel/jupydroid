@@ -11,6 +11,12 @@ import com.jupydroid.app.data.fake.FakeLanguageServerPort
 import com.jupydroid.app.data.fake.FakeWheelIndex
 import com.jupydroid.app.data.fake.FakeWorkspaceFiles
 import com.jupydroid.app.data.fake.FakeWorkspaceWatcher
+import com.jupydroid.app.di.AppPlatformPorts
+import com.jupydroid.app.di.AppRuntimePorts
+import com.jupydroid.app.di.AppSettingsPorts
+import com.jupydroid.app.di.EnteredExecutionPorts
+import com.jupydroid.app.di.EnteredSpacePorts
+import com.jupydroid.app.di.EnteredWorkspacePorts
 import com.jupydroid.app.domain.model.ActiveCellRuns
 import com.jupydroid.app.domain.model.BASE_SPACE
 import com.jupydroid.app.domain.model.LanguageServerClients
@@ -152,23 +158,48 @@ data class EditorScreenSetup(
   val reveal: MatchedLine? = null,
 ) {
   /**
-   * The screen's view model, built from the twenty-one members that are its constructor.
+   * The screen's view model, built from the owner values it groups - the Space's ports and the
+   * app-lifetime collaborators `AppContainer` already holds.
    *
    * ```
    * val viewModel: EditorViewModel = viewModel { setup.editorViewModel() }
    * ```
    */
   internal fun editorViewModel(): EditorViewModel = EditorViewModel(
-    notebookId = notebookId, notebookRepository = notebookRepository,
-    workspaceRepository = workspaceRepository, workspaceWatcher = workspaceWatcher,
-    workspaceFiles = workspaceFiles, kernelGateway = kernelGateway,
-    kernelDebugger = kernelDebugger, languageServer = languageServer,
-    languageServerClients = languageServerClients, notebookExporter = notebookExporter,
-    applicationScope = applicationScope, activeCellRuns = activeCellRuns,
-    openDocuments = openDocuments, notebookBreakpoints = notebookBreakpoints,
-    kernelSessions = kernelSessions, kernelSpecs = kernelSpecs,
-    space = space, opening = opening,
-    wheelIndex = wheelIndex, notebookExecutions = notebookExecutions,
-    editorSettings = editorSettingsRepository,
+    notebookId = notebookId,
+    ports = editorPorts(),
+    app = editorApp(),
+    openDocuments = openDocuments,
+    notebookExecutions = notebookExecutions,
+    opening = opening,
+  )
+
+  private fun editorPorts(): EnteredSpacePorts = EnteredSpacePorts(
+    workspace = EnteredWorkspacePorts(
+      notebookRepository = notebookRepository,
+      workspaceRepository = workspaceRepository,
+      workspaceFiles = workspaceFiles,
+      workspaceWatcher = workspaceWatcher,
+    ),
+    execution = EnteredExecutionPorts(
+      space = space,
+      kernelGateway = kernelGateway,
+      kernelSessions = kernelSessions,
+      kernelSpecs = kernelSpecs,
+      kernelDebugger = kernelDebugger,
+      notebookExporter = notebookExporter,
+    ),
+  )
+
+  private fun editorApp(): EditorAppEnvironment = EditorAppEnvironment(
+    applicationScope = applicationScope,
+    runtime = AppRuntimePorts(
+      languageServer = languageServer,
+      languageServerClients = languageServerClients,
+    ),
+    settings = AppSettingsPorts(editorSettings = editorSettingsRepository),
+    platform = AppPlatformPorts(wheelIndex = wheelIndex),
+    activeCellRuns = activeCellRuns,
+    notebookBreakpoints = notebookBreakpoints,
   )
 }

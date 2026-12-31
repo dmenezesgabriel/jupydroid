@@ -334,12 +334,7 @@ private fun LauncherDestination(
       cwd = cwd,
       viewModel = viewModel {
         LauncherViewModel(
-          ports.notebookRepository,
-          ports.workspaceFiles,
-          ports.terminalGateway,
-          ports.kernelGateway,
-          ports.kernelSpecs,
-          ports.space,
+          ports = ports,
           consoleOrdinal = console::nextOrdinal,
         )
       },

@@ -23,6 +23,7 @@ import com.jupydroid.app.data.fake.FakeDocumentCheckpoints
 import com.jupydroid.app.data.fake.FakeEditorSettingsRepository
 import com.jupydroid.app.data.fake.FakeWorkspaceFiles
 import com.jupydroid.app.data.fake.FakeWorkspaceRepository
+import com.jupydroid.app.di.EnteredWorkspacePorts
 import com.jupydroid.app.domain.model.BASE_SPACE
 import com.jupydroid.app.domain.model.EditorSettings
 import com.jupydroid.app.domain.model.FileStamp
@@ -184,7 +185,7 @@ class FileEditorCloseGateTest {
     editor =
       FileEditorViewModel(
         "notes.py",
-        repository,
+        EnteredWorkspacePorts(workspaceRepository = repository),
         scope,
         open,
         editorSettings = FakeEditorSettingsRepository(EditorSettings(autosaveEnabled = false)),

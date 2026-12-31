@@ -5,6 +5,7 @@ package com.jupydroid.app.ui.fileeditor
 import com.jupydroid.app.MainDispatcherRule
 import com.jupydroid.app.data.fake.FakeEditorSettingsRepository
 import com.jupydroid.app.data.fake.FakeWorkspaceRepository
+import com.jupydroid.app.di.EnteredWorkspacePorts
 import com.jupydroid.app.domain.model.EditorSettings
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
@@ -62,7 +63,7 @@ class FileEditorSaveAsTest {
 
   private fun TestScope.editorFor(workspace: FakeWorkspaceRepository) = FileEditorViewModel(
     "notes.txt",
-    workspace,
+    EnteredWorkspacePorts(workspaceRepository = workspace),
     this,
     editorSettings = FakeEditorSettingsRepository(EditorSettings(autosaveEnabled = false)),
   ).also { advanceUntilIdle() }

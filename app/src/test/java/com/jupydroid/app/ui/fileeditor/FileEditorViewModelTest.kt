@@ -8,6 +8,7 @@ import com.jupydroid.app.SnapshotReadWatch
 import com.jupydroid.app.data.disk.DiskWorkspaceFiles
 import com.jupydroid.app.data.disk.DiskWorkspaceRepository
 import com.jupydroid.app.data.fake.FakeWorkspaceRepository
+import com.jupydroid.app.di.EnteredWorkspacePorts
 import com.jupydroid.app.domain.model.TextEdit
 import com.jupydroid.app.syntax.JsonSyntax
 import com.jupydroid.app.syntax.PythonSyntax
@@ -72,7 +73,11 @@ class FileEditorViewModelTest {
    */
   @Test
   fun aFileThatIsNotTextIsNotLoadedAndSaysWhy() = runTest {
-    val viewModel = FileEditorViewModel("plot.png", workspaceHoldingAnImage(), this)
+    val viewModel = FileEditorViewModel(
+      "plot.png",
+      EnteredWorkspacePorts(workspaceRepository = workspaceHoldingAnImage()),
+      this,
+    )
     advanceUntilIdle()
 
     val state = viewModel.uiState.value
@@ -85,7 +90,11 @@ class FileEditorViewModelTest {
   @Test
   fun nothingIsWrittenOverAFileThatIsNotText() = runTest {
     val workspace = workspaceHoldingAnImage()
-    val viewModel = FileEditorViewModel("plot.png", workspace, this)
+    val viewModel = FileEditorViewModel(
+      "plot.png",
+      EnteredWorkspacePorts(workspaceRepository = workspace),
+      this,
+    )
     advanceUntilIdle()
 
     viewModel.edit("typed over an image")
@@ -105,7 +114,7 @@ class FileEditorViewModelTest {
   @Test
   fun anEditIsWrittenBack() = runTest {
     val workspace = FakeWorkspaceRepository(textByPath = mapOf("notes.txt" to "before"))
-    val viewModel = FileEditorViewModel("notes.txt", workspace, this)
+    val viewModel = FileEditorViewModel("notes.txt", EnteredWorkspacePorts(workspaceRepository = workspace), this)
     advanceUntilIdle()
 
     viewModel.edit("after")
@@ -138,7 +147,11 @@ class FileEditorViewModelTest {
     val workspace = DiskWorkspaceRepository(temp.root, UnconfinedTestDispatcher(testScheduler))
     val files = DiskWorkspaceFiles(temp.root, UnconfinedTestDispatcher(testScheduler))
     File(temp.root, "notes.txt").writeText("before")
-    val viewModel = FileEditorViewModel("notes.txt", workspace, this, workspaceFiles = files)
+    val viewModel = FileEditorViewModel(
+      "notes.txt",
+      EnteredWorkspacePorts(workspaceRepository = workspace, workspaceFiles = files),
+      this,
+    )
     advanceUntilIdle()
 
     files.rename("notes.txt", "kept.txt")
@@ -160,7 +173,11 @@ class FileEditorViewModelTest {
     val files = DiskWorkspaceFiles(temp.root, UnconfinedTestDispatcher(testScheduler))
     File(temp.root, "reports").mkdirs()
     File(temp.root, "reports/data.csv").writeText("a,b")
-    val viewModel = FileEditorViewModel("reports/data.csv", workspace, this, workspaceFiles = files)
+    val viewModel = FileEditorViewModel(
+      "reports/data.csv",
+      EnteredWorkspacePorts(workspaceRepository = workspace, workspaceFiles = files),
+      this,
+    )
     advanceUntilIdle()
 
     files.rename("reports", "archive")
@@ -183,7 +200,11 @@ class FileEditorViewModelTest {
     val workspace = DiskWorkspaceRepository(temp.root, UnconfinedTestDispatcher(testScheduler))
     val files = DiskWorkspaceFiles(temp.root, UnconfinedTestDispatcher(testScheduler))
     File(temp.root, "notes.txt").writeText("before")
-    val viewModel = FileEditorViewModel("notes.txt", workspace, this, workspaceFiles = files)
+    val viewModel = FileEditorViewModel(
+      "notes.txt",
+      EnteredWorkspacePorts(workspaceRepository = workspace, workspaceFiles = files),
+      this,
+    )
     advanceUntilIdle()
     viewModel.edit("an edit that is still owed")
 
@@ -209,7 +230,11 @@ class FileEditorViewModelTest {
     val workspace = DiskWorkspaceRepository(temp.root, UnconfinedTestDispatcher(testScheduler))
     val files = DiskWorkspaceFiles(temp.root, UnconfinedTestDispatcher(testScheduler))
     File(temp.root, "notes.txt").writeText("before")
-    val viewModel = FileEditorViewModel("notes.txt", workspace, this, workspaceFiles = files)
+    val viewModel = FileEditorViewModel(
+      "notes.txt",
+      EnteredWorkspacePorts(workspaceRepository = workspace, workspaceFiles = files),
+      this,
+    )
     advanceUntilIdle()
 
     files.delete("notes.txt")
@@ -235,7 +260,11 @@ class FileEditorViewModelTest {
     val files = DiskWorkspaceFiles(temp.root, UnconfinedTestDispatcher(testScheduler))
     File(temp.root, "notes.txt").writeText("what the editor loaded")
     File(temp.root, "other.txt").writeText("the one that survives")
-    val viewModel = FileEditorViewModel("notes.txt", workspace, this, workspaceFiles = files)
+    val viewModel = FileEditorViewModel(
+      "notes.txt",
+      EnteredWorkspacePorts(workspaceRepository = workspace, workspaceFiles = files),
+      this,
+    )
     advanceUntilIdle()
     viewModel.edit("typed into the file being replaced")
 
@@ -300,7 +329,12 @@ class FileEditorViewModelTest {
     val workspace = DiskWorkspaceRepository(temp.root, UnconfinedTestDispatcher(testScheduler))
     File(temp.root, "notes.txt").writeText("cat")
     val open = OpenDocuments()
-    val viewModel = FileEditorViewModel("notes.txt", workspace, this, open)
+    val viewModel = FileEditorViewModel(
+      "notes.txt",
+      EnteredWorkspacePorts(workspaceRepository = workspace),
+      this,
+      open,
+    )
     advanceUntilIdle()
 
     viewModel.applyEdits(cell = null, edits = listOf(TextEdit(0..2, "dog")))
@@ -359,7 +393,12 @@ class FileEditorViewModelTest {
     val files = DiskWorkspaceFiles(temp.root, UnconfinedTestDispatcher(testScheduler))
     File(temp.root, "notes.txt").writeText("cat")
     val open = OpenDocuments()
-    val viewModel = FileEditorViewModel("notes.txt", workspace, this, open, workspaceFiles = files)
+    val viewModel = FileEditorViewModel(
+      "notes.txt",
+      EnteredWorkspacePorts(workspaceRepository = workspace, workspaceFiles = files),
+      this,
+      open,
+    )
     advanceUntilIdle()
 
     files.rename("notes.txt", "kept.txt")
@@ -380,7 +419,12 @@ class FileEditorViewModelTest {
     val workspace = DiskWorkspaceRepository(temp.root, UnconfinedTestDispatcher(testScheduler))
     val files = DiskWorkspaceFiles(temp.root, UnconfinedTestDispatcher(testScheduler))
     File(temp.root, "notes.txt").writeText("cat")
-    val viewModel = FileEditorViewModel("notes.txt", workspace, this, OpenDocuments(), workspaceFiles = files)
+    val viewModel = FileEditorViewModel(
+      "notes.txt",
+      EnteredWorkspacePorts(workspaceRepository = workspace, workspaceFiles = files),
+      this,
+      OpenDocuments(),
+    )
     advanceUntilIdle()
     val watch = SnapshotReadWatch { viewModel.path }
 
@@ -394,7 +438,12 @@ class FileEditorViewModelTest {
     file: Pair<String, String>,
     open: String = file.first,
     registeredIn: OpenDocuments = OpenDocuments(),
-  ) = FileEditorViewModel(open, FakeWorkspaceRepository(textByPath = mapOf(file)), this, registeredIn)
+  ) = FileEditorViewModel(
+    open,
+    EnteredWorkspacePorts(workspaceRepository = FakeWorkspaceRepository(textByPath = mapOf(file))),
+    this,
+    registeredIn,
+  )
 
   private suspend fun workspaceHoldingAnImage() = FakeWorkspaceRepository().apply { writeBytes("plot.png", PNG_HEADER) }
 

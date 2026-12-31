@@ -385,7 +385,7 @@ is written; a file split is a move, proven by the suite that already covers it.
     owning readiness and end; `TerminalEmulator` takes `TerminalDimensions`.
   - [x] T11b — the composition root: `AppContainer`, `containerFor`, `EnteredSpacePorts`, grouped by
     lifecycle without changing who builds what.
-  - [ ] T11c — the ViewModels: `EditorViewModel`, `FileEditorViewModel`, `LauncherViewModel`, taking
+  - [x] T11c — the ViewModels: `EditorViewModel`, `FileEditorViewModel`, `LauncherViewModel`, taking
     the owner values `AppContainer` already holds.
 - [ ] T12 — the value and data classes leave: `NotebookDocument`, `NotebookExecution`,
   `NotebookKernel`, `NotebookKernelSession`, `NotebookKernelPicker`, `NotebookAsks`,

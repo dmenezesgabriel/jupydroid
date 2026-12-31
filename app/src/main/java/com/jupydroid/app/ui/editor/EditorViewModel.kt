@@ -7,35 +7,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jupydroid.app.DocumentOpening
 import com.jupydroid.app.OpenDocuments
-import com.jupydroid.app.data.fake.FakeEditorSettingsRepository
-import com.jupydroid.app.data.fake.FakeKernelDebugger
-import com.jupydroid.app.data.fake.FakeKernelSessions
-import com.jupydroid.app.data.fake.FakeKernelSpecs
-import com.jupydroid.app.data.fake.FakeLanguageServerPort
-import com.jupydroid.app.data.fake.FakeWheelIndex
-import com.jupydroid.app.data.fake.FakeWorkspaceFiles
-import com.jupydroid.app.data.fake.FakeWorkspaceWatcher
-import com.jupydroid.app.domain.model.ActiveCellRuns
-import com.jupydroid.app.domain.model.BASE_SPACE
+import com.jupydroid.app.di.EnteredSpacePorts
 import com.jupydroid.app.domain.model.EditorSettings
-import com.jupydroid.app.domain.model.LanguageServerClients
 import com.jupydroid.app.domain.model.NotebookBreakpoints
-import com.jupydroid.app.domain.model.Space
 import com.jupydroid.app.domain.model.notebookLeafOf
-import com.jupydroid.app.domain.port.EditorSettingsRepository
-import com.jupydroid.app.domain.port.KernelDebugger
-import com.jupydroid.app.domain.port.KernelGateway
-import com.jupydroid.app.domain.port.KernelSessions
-import com.jupydroid.app.domain.port.KernelSpecs
-import com.jupydroid.app.domain.port.LanguageServerPort
-import com.jupydroid.app.domain.port.NotebookExporter
-import com.jupydroid.app.domain.port.NotebookRepository
-import com.jupydroid.app.domain.port.WheelIndex
-import com.jupydroid.app.domain.port.WorkspaceFiles
-import com.jupydroid.app.domain.port.WorkspaceRepository
-import com.jupydroid.app.domain.port.WorkspaceWatcher
 import com.jupydroid.app.domain.port.formattingOptions
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
@@ -60,7 +36,24 @@ import kotlinx.coroutines.launch
 class EditorViewModel(
   /** The notebook this editor opened - where it lives from then on is [liveNotebookId]. */
   notebookId: String,
-  private val notebookRepository: NotebookRepository,
+  /** The entered Space's workspace and execution ports, owned by `EnteredSpacePorts`. */
+  private val ports: EnteredSpacePorts,
+  /** The app-lifetime collaborators `AppContainer` holds, grouped in [EditorAppEnvironment]. */
+  private val app: EditorAppEnvironment,
+  /**
+   * Where this notebook says it is open, so a workspace replace edits its cells rather than
+   * rewriting the file underneath it (`bulkTextEdits.ts:227`).
+   *
+   * Defaulted for the same reason [com.jupydroid.app.ui.fileeditor.FileEditorViewModel]'s is: the
+   * cases that drive an editor alone are not made to care, and a registry nobody reads costs
+   * nothing.
+   */
+  private val openDocuments: OpenDocuments = OpenDocuments(),
+  /** Where a detached run is handed - see [NotebookExecutions]; the app passes the activity-retained one. */
+  private val notebookExecutions: NotebookExecutions = NotebookExecutions(),
+  /** Which of [notebookId]'s opens this editor is - its tab's key says; see [DocumentOpening]. */
+  opening: Int = 0,
+) : ViewModel() {
   /**
    * The tree the notebook sits in, for two things and neither of them this notebook's own bytes -
    * those go through [notebookRepository].
@@ -72,91 +65,75 @@ class EditorViewModel(
    * **And to put an export beside it**, which is a file the notebook is not - see
    * [NotebookExport].
    */
-  private val workspaceRepository: WorkspaceRepository,
-  kernelGateway: KernelGateway,
+  private val workspaceRepository get() = ports.workspaceRepository
+  private val notebookRepository get() = ports.notebookRepository
+  private val workspaceWatcher get() = ports.workspaceWatcher
+  private val workspaceFiles get() = ports.workspaceFiles
+  private val kernelGateway get() = ports.kernelGateway
+  private val notebookExporter get() = ports.notebookExporter
+
+  /** DAP over the notebook's kernel session - the handshake [debugger] sends; see [NotebookDebugger]. */
+  private val kernelDebugger get() = ports.kernelDebugger
+
   /**
-   * `notebook:export-to-format`. Not a kernel act: nbconvert reads the *file*, so a notebook with
-   * no kernel exports perfectly well - which is why it is a port of its own and not a call on
-   * [kernelGateway].
+   * Where "the session ended elsewhere" is heard - the Running panel's shutdown lands this
+   * notebook on No Kernel through it, the way `session.disposed` does in the reference.
    */
-  notebookExporter: NotebookExporter,
+  private val kernelSessions get() = ports.kernelSessions
+
+  /**
+   * The Space's kernelspec catalogue - what the saved `kernelspec.name` is resolved through
+   * before a kernel is asked for, the way `specsManager.specs` feeds `getDefaultKernel`
+   * (`sessioncontext.tsx:1927`).
+   */
+  private val kernelSpecs get() = ports.kernelSpecs
+
+  /**
+   * The entered Space - whose server runs [kernel] and whose catalogue the saved `kernelspec.name`
+   * resolves against.
+   */
+  private val space get() = ports.space
+
   /**
    * Outlives this ViewModel, because [onCleared] runs *after* `viewModelScope` has been
    * cancelled - `ViewModel.clear()` closes the closeables and only then calls `onCleared`
    * (`ViewModel.jvm.kt:66-68`). Work launched on `viewModelScope` there would never run.
    */
-  private val applicationScope: CoroutineScope,
-  /**
-   * Only written to, and only by [kernel]: it is the app's count of runs in flight, and what the
-   * idle backstop reads before it stops the server under a backgrounded computation.
-   */
-  private val activeCellRuns: ActiveCellRuns,
-  /**
-   * Where this notebook says it is open, so a workspace replace edits its cells rather than
-   * rewriting the file underneath it (`bulkTextEdits.ts:227`).
-   *
-   * Defaulted for the same reason [com.jupydroid.app.ui.fileeditor.FileEditorViewModel]'s is: the
-   * cases that drive an editor alone are not made to care, and a registry nobody reads costs
-   * nothing.
-   */
-  private val openDocuments: OpenDocuments = OpenDocuments(),
+  private val applicationScope get() = app.applicationScope
+
+  /** Only written to, and only by [kernel]: it is the app's count of runs in flight. */
+  private val activeCellRuns get() = app.activeCellRuns
+
   /**
    * Where a breakpoint outlives this ViewModel - see [NotebookBreakpoints]'s own doc for why
    * [debugger] cannot hold that state itself.
    */
-  notebookBreakpoints: NotebookBreakpoints = NotebookBreakpoints(),
-  /** DAP over the notebook's kernel session - the handshake [debugger] sends; see [NotebookDebugger]. */
-  kernelDebugger: KernelDebugger = FakeKernelDebugger(),
+  private val notebookBreakpoints get() = app.notebookBreakpoints
+
   /**
-   * The `autosave`/`autosaveInterval` pair the save machinery reads - defaulted the way
-   * [openDocuments] is, so a test driving the editor alone reads the shipped defaults.
+   * The `autosave`/`autosaveInterval` pair the save machinery reads.
    * `internal` rather than `private` so `notebookKey` can stay a file-level extension, for
    * `NotebookCellEdits.uiState`'s reason: a chord dispatch is still a document act, which
    * keeps this file its home - `viewmenu:line-numbering` writes through here.
    */
-  internal val editorSettings: EditorSettingsRepository = FakeEditorSettingsRepository(),
+  internal val editorSettings get() = app.editorSettings
+
   /**
-   * The Space's language server, asked for completions before the kernel - defaulted the
-   * way [kernelDebugger] is, so a test driving the editor alone spawns nothing.
+   * The Space's language server, asked for completions before the kernel.
    */
-  private val languageServer: LanguageServerPort = FakeLanguageServerPort(),
-  /**
-   * Where "the session ended elsewhere" is heard - the Running panel's shutdown lands this
-   * notebook on No Kernel through it, the way `session.disposed` does in the reference.
-   */
-  kernelSessions: KernelSessions = FakeKernelSessions(),
-  /**
-   * The Space's kernelspec catalogue - what the saved `kernelspec.name` is resolved through
-   * before a kernel is asked for, the way `specsManager.specs` feeds `getDefaultKernel`
-   * (`sessioncontext.tsx:1927`). Defaulted the way [kernelSessions] is.
-   */
-  private val kernelSpecs: KernelSpecs = FakeKernelSpecs(),
-  /**
-   * The entered Space - whose server runs [kernel] and whose catalogue the saved `kernelspec.name`
-   * resolves against. Defaulted to base for the tests that drive the editor alone.
-   */
-  private val space: Space = BASE_SPACE,
-  /** Which of [notebookId]'s opens this editor is - its tab's key says; see [DocumentOpening]. */
-  opening: Int = 0,
-  /** Hears the file written by anything else, so a clean notebook shows it; defaulted as [kernelSpecs] is. */
-  workspaceWatcher: WorkspaceWatcher = FakeWorkspaceWatcher(),
-  /** Announces a rename or delete made beside this notebook, so it follows; defaulted as [kernelSpecs] is. */
-  private val workspaceFiles: WorkspaceFiles = FakeWorkspaceFiles(),
+  private val languageServer get() = app.languageServer
+
   /**
    * What a PyPI package publishes, so a `%pip` miss pip cannot explain is explained from the
-   * source of truth - see [PipInstallExplanation]. Defaulted to the empty fake, which says nothing,
-   * the way a device with no network does.
+   * source of truth - see [PipInstallExplanation].
    */
-  wheelIndex: WheelIndex = FakeWheelIndex(),
-  /** Where a detached run is handed - see [NotebookExecutions]; the app passes the activity-retained one. */
-  private val notebookExecutions: NotebookExecutions = NotebookExecutions(),
+  private val wheelIndex get() = app.wheelIndex
+
   /**
    * How many notebooks on [space] have the language server open - the count that ends its process
-   * when the last one closes. The app passes the container's one; defaulted for a test that drives
-   * the editor alone.
+   * when the last one closes.
    */
-  private val languageServerClients: LanguageServerClients = LanguageServerClients(),
-) : ViewModel() {
+  private val languageServerClients get() = app.languageServerClients
   private val executionKey = NotebookExecutionKey(space.id, DocumentOpening(notebookId, opening))
   private val retainedExecution = notebookExecutions.adopt(executionKey)
   private val _uiState = retainedExecution?.uiState ?: MutableStateFlow(EditorUiState())

@@ -4,6 +4,7 @@ package com.jupydroid.app.ui.fileeditor
 
 import com.jupydroid.app.MainDispatcherRule
 import com.jupydroid.app.data.fake.FakeWorkspaceRepository
+import com.jupydroid.app.di.EnteredWorkspacePorts
 import com.jupydroid.app.domain.model.FileStamp
 import com.jupydroid.app.domain.port.WorkspaceRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -44,7 +45,11 @@ class FileEditorSaveFailureTest {
 
   @Test
   fun aSaveIntoAWorkspaceThatMovedIsReportedRatherThanFatal() = runTest {
-    val viewModel = FileEditorViewModel("reports/notes.txt", VanishedWorkspaceRepository(), this)
+    val viewModel = FileEditorViewModel(
+      "reports/notes.txt",
+      EnteredWorkspacePorts(workspaceRepository = VanishedWorkspaceRepository()),
+      this,
+    )
     advanceUntilIdle()
 
     viewModel.edit("dog")
@@ -57,7 +62,11 @@ class FileEditorSaveFailureTest {
   /** And what was typed is still there to try again with - a failed save loses no work. */
   @Test
   fun aFailedSaveKeepsTheTextItCouldNotWrite() = runTest {
-    val viewModel = FileEditorViewModel("reports/notes.txt", VanishedWorkspaceRepository(), this)
+    val viewModel = FileEditorViewModel(
+      "reports/notes.txt",
+      EnteredWorkspacePorts(workspaceRepository = VanishedWorkspaceRepository()),
+      this,
+    )
     advanceUntilIdle()
 
     viewModel.edit("dog")

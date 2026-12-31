@@ -15,6 +15,12 @@ import com.jupydroid.app.data.fake.FakeWheelIndex
 import com.jupydroid.app.data.fake.FakeWorkspaceFiles
 import com.jupydroid.app.data.fake.FakeWorkspaceRepository
 import com.jupydroid.app.data.fake.FakeWorkspaceWatcher
+import com.jupydroid.app.di.AppPlatformPorts
+import com.jupydroid.app.di.AppRuntimePorts
+import com.jupydroid.app.di.AppSettingsPorts
+import com.jupydroid.app.di.EnteredExecutionPorts
+import com.jupydroid.app.di.EnteredSpacePorts
+import com.jupydroid.app.di.EnteredWorkspacePorts
 import com.jupydroid.app.domain.model.ActiveCellRuns
 import com.jupydroid.app.domain.model.BASE_SPACE
 import com.jupydroid.app.domain.model.Cell
@@ -70,6 +76,8 @@ internal fun List<Cell>.withCellChanged(cellId: String, change: (Cell) -> Cell):
   }
 }
 
+// No collector: uiState is a StateFlow, so .value is current without one - and a collector that
+// is never cancelled leaves runTest waiting on it.
 internal fun TestScope.loadedEditor(
   gateway: KernelGateway = FakeKernelGateway(),
   cells: List<Cell> = listOf(codeCell),
@@ -117,19 +125,65 @@ internal fun TestScope.loadedEditor(
   // Only the cases about a run outliving its screen pass one; the rest retain into their own.
   notebookExecutions: NotebookExecutions = NotebookExecutions(),
 ): EditorViewModel {
+  seedNotebook(repository, notebookId, title, cells, notebook)
+  return EditorViewModel(
+    notebookId = notebookId,
+    ports = EnteredSpacePorts(
+      workspace = workspacePorts(repository, workspace, files, watcher),
+      execution = ExecutionFixture(space, gateway, kernelSessions, kernelSpecs, debugger, exporter).ports(),
+    ),
+    app = EditorAppEnvironment(
+      applicationScope = applicationScope,
+      runtime = AppRuntimePorts(languageServer, languageServerClients),
+      settings = AppSettingsPorts(editorSettings),
+      platform = AppPlatformPorts(wheelIndex = wheelIndex),
+      activeCellRuns = activeCellRuns,
+      notebookBreakpoints = notebookBreakpoints,
+    ),
+    openDocuments = openDocuments,
+    notebookExecutions = notebookExecutions,
+  ).also { advanceUntilIdle() }
+}
+
+private fun TestScope.seedNotebook(
+  repository: NotebookRepository,
+  notebookId: String,
+  title: String,
+  cells: List<Cell>,
+  notebook: Notebook?,
+) {
   launch { repository.saveNotebook(notebook ?: Notebook(notebookId, title, "python3", cells)) }
   advanceUntilIdle()
-  // No collector: uiState is a StateFlow, so .value is current without one - and a
-  // collector that is never cancelled leaves runTest waiting on it.
-  val viewModel =
-    EditorViewModel(
-      notebookId, repository, workspace, gateway, exporter, applicationScope, activeCellRuns,
-      openDocuments, notebookBreakpoints, debugger, editorSettings, languageServer, kernelSessions, kernelSpecs,
-      space, workspaceWatcher = watcher, workspaceFiles = files, wheelIndex = wheelIndex,
-      notebookExecutions = notebookExecutions, languageServerClients = languageServerClients,
-    )
-  advanceUntilIdle()
-  return viewModel
+}
+
+private fun workspacePorts(
+  repository: NotebookRepository,
+  workspace: WorkspaceRepository,
+  files: WorkspaceFiles,
+  watcher: WorkspaceWatcher,
+): EnteredWorkspacePorts = EnteredWorkspacePorts(
+  notebookRepository = repository,
+  workspaceRepository = workspace,
+  workspaceFiles = files,
+  workspaceWatcher = watcher,
+)
+
+private data class ExecutionFixture(
+  val space: Space,
+  val gateway: KernelGateway,
+  val kernelSessions: KernelSessions,
+  val kernelSpecs: KernelSpecs,
+  val debugger: KernelDebugger,
+  val exporter: NotebookExporter,
+) {
+  fun ports(): EnteredExecutionPorts = EnteredExecutionPorts(
+    space = space,
+    kernelGateway = gateway,
+    kernelSessions = kernelSessions,
+    kernelSpecs = kernelSpecs,
+    kernelDebugger = debugger,
+    notebookExporter = exporter,
+  )
 }
 
 /**
@@ -145,17 +199,26 @@ internal fun TestScope.editorWhoseWorkspaceWentAway(
   val readable = FakeNotebookRepository()
   launch { readable.saveNotebook(Notebook("nb-1", "Data", "python3", listOf(codeCell))) }
   advanceUntilIdle()
-  val viewModel =
-    EditorViewModel(
-      notebookId = "nb-1",
-      notebookRepository = VanishedNotebookRepository(readable),
-      workspaceRepository = FakeWorkspaceRepository(),
-      kernelGateway = FakeKernelGateway(),
-      notebookExporter = FakeNotebookExporter(),
+  val viewModel = EditorViewModel(
+    notebookId = "nb-1",
+    ports = vanishedPorts(readable),
+    app = EditorAppEnvironment(
       applicationScope = this,
+      settings = AppSettingsPorts(editorSettings = editorSettings),
       activeCellRuns = ActiveCellRuns(),
-      editorSettings = editorSettings,
-    )
+    ),
+  )
   advanceUntilIdle()
   return viewModel
 }
+
+private fun vanishedPorts(readable: NotebookRepository): EnteredSpacePorts = EnteredSpacePorts(
+  workspace = EnteredWorkspacePorts(
+    notebookRepository = VanishedNotebookRepository(readable),
+    workspaceRepository = FakeWorkspaceRepository(),
+  ),
+  execution = EnteredExecutionPorts(
+    kernelGateway = FakeKernelGateway(),
+    notebookExporter = FakeNotebookExporter(),
+  ),
+)

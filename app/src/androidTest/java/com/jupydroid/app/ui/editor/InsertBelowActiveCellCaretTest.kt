@@ -16,6 +16,9 @@ import com.jupydroid.app.data.fake.FakeKernelGateway
 import com.jupydroid.app.data.fake.FakeNotebookExporter
 import com.jupydroid.app.data.fake.FakeNotebookRepository
 import com.jupydroid.app.data.fake.FakeWorkspaceRepository
+import com.jupydroid.app.di.EnteredExecutionPorts
+import com.jupydroid.app.di.EnteredSpacePorts
+import com.jupydroid.app.di.EnteredWorkspacePorts
 import com.jupydroid.app.domain.model.ActiveCellRuns
 import com.jupydroid.app.domain.model.Cell
 import com.jupydroid.app.domain.model.CellKind
@@ -77,12 +80,20 @@ class InsertBelowActiveCellCaretTest {
     runBlocking { repository.saveNotebook(Notebook(NOTEBOOK_ID, "Data", "python3", listOf(CELL))) }
     viewModel = EditorViewModel(
       notebookId = NOTEBOOK_ID,
-      notebookRepository = repository,
-      workspaceRepository = FakeWorkspaceRepository(),
-      kernelGateway = FakeKernelGateway(),
-      notebookExporter = FakeNotebookExporter(),
-      applicationScope = scope,
-      activeCellRuns = ActiveCellRuns(),
+      ports = EnteredSpacePorts(
+        workspace = EnteredWorkspacePorts(
+          notebookRepository = repository,
+          workspaceRepository = FakeWorkspaceRepository(),
+        ),
+        execution = EnteredExecutionPorts(
+          kernelGateway = FakeKernelGateway(),
+          notebookExporter = FakeNotebookExporter(),
+        ),
+      ),
+      app = EditorAppEnvironment(
+        applicationScope = scope,
+        activeCellRuns = ActiveCellRuns(),
+      ),
       openDocuments = OpenDocuments(),
     )
     compose.setThemedContent {

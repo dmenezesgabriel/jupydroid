@@ -28,6 +28,10 @@ import com.jupydroid.app.data.fake.FakeNotebookExporter
 import com.jupydroid.app.data.fake.FakeNotebookRepository
 import com.jupydroid.app.data.fake.FakeWorkspaceFiles
 import com.jupydroid.app.data.fake.FakeWorkspaceRepository
+import com.jupydroid.app.di.AppSettingsPorts
+import com.jupydroid.app.di.EnteredExecutionPorts
+import com.jupydroid.app.di.EnteredSpacePorts
+import com.jupydroid.app.di.EnteredWorkspacePorts
 import com.jupydroid.app.domain.model.ActiveCellRuns
 import com.jupydroid.app.domain.model.BASE_SPACE
 import com.jupydroid.app.domain.model.Cell
@@ -164,22 +168,35 @@ class EditorCloseGateTest {
 
   private fun show() {
     runBlocking { repository.saveNotebook(Notebook(NOTEBOOK_ID, "Data", "python3", listOf(CELL))) }
-    viewModel =
-      EditorViewModel(
-        notebookId = NOTEBOOK_ID,
-        notebookRepository = repository,
-        workspaceRepository = FakeWorkspaceRepository(),
-        kernelGateway = FakeKernelGateway(),
-        notebookExporter = FakeNotebookExporter(),
-        kernelDebugger = FakeKernelDebugger(),
-        applicationScope = scope,
-        activeCellRuns = ActiveCellRuns(),
-        editorSettings = FakeEditorSettingsRepository(EditorSettings(autosaveEnabled = false)),
-        openDocuments = open,
-      )
+    viewModel = editorViewModel()
     compose.setContent { EditorScreenUnderTest(viewModel, onBack = { left += 1 }) }
     compose.waitUntil(LOAD_TIMEOUT_MILLIS) { viewModel.uiState.value.cells.isNotEmpty() }
   }
+
+  private fun editorViewModel(): EditorViewModel = EditorViewModel(
+    notebookId = NOTEBOOK_ID,
+    ports = editorPorts(),
+    app = EditorAppEnvironment(
+      applicationScope = scope,
+      settings = AppSettingsPorts(
+        editorSettings = FakeEditorSettingsRepository(EditorSettings(autosaveEnabled = false)),
+      ),
+      activeCellRuns = ActiveCellRuns(),
+    ),
+    openDocuments = open,
+  )
+
+  private fun editorPorts(): EnteredSpacePorts = EnteredSpacePorts(
+    workspace = EnteredWorkspacePorts(
+      notebookRepository = repository,
+      workspaceRepository = FakeWorkspaceRepository(),
+    ),
+    execution = EnteredExecutionPorts(
+      kernelGateway = FakeKernelGateway(),
+      kernelDebugger = FakeKernelDebugger(),
+      notebookExporter = FakeNotebookExporter(),
+    ),
+  )
 
   /**
    * [EditorScreen] under the real `TabbedDocumentPane` at one-pane width - the strip above it is

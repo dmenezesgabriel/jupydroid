@@ -2,17 +2,13 @@ package com.jupydroid.app.ui.launcher
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.jupydroid.app.di.EnteredSpacePorts
 import com.jupydroid.app.domain.model.KernelSpec
 import com.jupydroid.app.domain.model.Space
 import com.jupydroid.app.domain.model.untitledNotebookIn
-import com.jupydroid.app.domain.port.KernelGateway
 import com.jupydroid.app.domain.port.KernelPreference
 import com.jupydroid.app.domain.port.KernelSpecModels
-import com.jupydroid.app.domain.port.KernelSpecs
-import com.jupydroid.app.domain.port.NotebookRepository
 import com.jupydroid.app.domain.port.SessionType
-import com.jupydroid.app.domain.port.TerminalGateway
-import com.jupydroid.app.domain.port.WorkspaceFiles
 import com.jupydroid.app.ui.editor.NotebookKernelSession
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -47,17 +43,8 @@ sealed interface LaunchedDocument {
  * file is numbered or where `untitled.txt` comes from.
  */
 class LauncherViewModel(
-  private val notebookRepository: NotebookRepository,
-  private val workspaceFiles: WorkspaceFiles,
-  private val terminalGateway: TerminalGateway,
-  private val kernelGateway: KernelGateway,
-  /**
-   * The Space's kernelspec catalogue - what the cards are built from, and what a console card's
-   * `kernelPreference` resolves through, as `ExplorerViewModel.create`'s default does.
-   */
-  private val kernelSpecs: KernelSpecs,
-  /** The entered Space, whose server a standalone console's kernel runs on. */
-  private val space: Space,
+  /** The entered Space's ports, owned by `EnteredSpacePorts`. */
+  private val ports: EnteredSpacePorts,
   /**
    * `Private.count` (`packages/console/src/panel.ts:332`) - the console ordinal outlives a single
    * launcher entry: each push owns a fresh ViewModel, and a per-VM counter would renumber a
@@ -66,6 +53,19 @@ class LauncherViewModel(
    */
   private val consoleOrdinal: () -> Int,
 ) : ViewModel() {
+  private val notebookRepository get() = ports.notebookRepository
+  private val workspaceFiles get() = ports.workspaceFiles
+  private val terminalGateway get() = ports.terminalGateway
+  private val kernelGateway get() = ports.kernelGateway
+
+  /**
+   * The Space's kernelspec catalogue - what the cards are built from, and what a console card's
+   * `kernelPreference` resolves through, as `ExplorerViewModel.create`'s default does.
+   */
+  private val kernelSpecs get() = ports.kernelSpecs
+
+  /** The entered Space, whose server a standalone console's kernel runs on. */
+  private val space get() = ports.space
 
   /**
    * The reference's `_pending` flag (`widget.tsx:254-260`): while one card's command runs, further

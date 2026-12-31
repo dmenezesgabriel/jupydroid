@@ -6,6 +6,7 @@ import com.jupydroid.app.MainDispatcherRule
 import com.jupydroid.app.data.fake.FakeEditorSettingsRepository
 import com.jupydroid.app.data.fake.FakeWorkspaceRepository
 import com.jupydroid.app.data.fake.FakeWorkspaceWatcher
+import com.jupydroid.app.di.EnteredWorkspacePorts
 import com.jupydroid.app.domain.model.EditorSettings
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
@@ -84,10 +85,9 @@ class FileEditorFollowTest {
   private suspend fun TestScope.openedEditor(settings: EditorSettings = EditorSettings()): FileEditorViewModel {
     val viewModel = FileEditorViewModel(
       NOTES,
-      workspace,
+      EnteredWorkspacePorts(workspaceRepository = workspace, workspaceWatcher = watcher),
       this,
       editorSettings = FakeEditorSettingsRepository(settings),
-      workspaceWatcher = watcher,
     )
     advanceUntilIdle()
     return viewModel

@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import com.jupydroid.app.OpenDocuments
 import com.jupydroid.app.data.fake.FakeWorkspaceFiles
 import com.jupydroid.app.data.fake.FakeWorkspaceWatcher
+import com.jupydroid.app.di.EnteredWorkspacePorts
 import com.jupydroid.app.domain.model.MatchedLine
 import com.jupydroid.app.domain.port.EditorSettingsRepository
 import com.jupydroid.app.domain.port.WorkspaceFiles
@@ -74,12 +75,14 @@ data class FileEditorScreenSetup(
    */
   internal fun fileEditorViewModel(): FileEditorViewModel = FileEditorViewModel(
     filePath = path,
-    workspaceRepository = workspaceRepository,
+    workspace = EnteredWorkspacePorts(
+      workspaceRepository = workspaceRepository,
+      workspaceFiles = workspaceFiles,
+      workspaceWatcher = workspaceWatcher,
+    ),
     applicationScope = applicationScope,
     openDocuments = openDocuments,
     editorSettings = editorSettingsRepository,
     opening = opening,
-    workspaceWatcher = workspaceWatcher,
-    workspaceFiles = workspaceFiles,
   )
 }

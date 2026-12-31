@@ -6,6 +6,9 @@ import com.jupydroid.app.data.disk.DiskWorkspaceFiles
 import com.jupydroid.app.data.fake.FakeKernelSpecs
 import com.jupydroid.app.data.fake.FakeTerminalGateway
 import com.jupydroid.app.data.fake.FakeWorkspaceFiles
+import com.jupydroid.app.di.EnteredExecutionPorts
+import com.jupydroid.app.di.EnteredSpacePorts
+import com.jupydroid.app.di.EnteredWorkspacePorts
 import com.jupydroid.app.domain.model.BASE_SPACE
 import com.jupydroid.app.domain.model.KernelSpec
 import com.jupydroid.app.domain.model.Space
@@ -59,12 +62,18 @@ class LauncherViewModelTest {
       { ++next }
     },
   ): LauncherViewModel = LauncherViewModel(
-    notebookRepository,
-    workspaceFiles,
-    terminalGateway,
-    kernelGateway,
-    kernelSpecs,
-    space,
+    EnteredSpacePorts(
+      workspace = EnteredWorkspacePorts(
+        notebookRepository = notebookRepository,
+        workspaceFiles = workspaceFiles,
+      ),
+      execution = EnteredExecutionPorts(
+        space = space,
+        kernelGateway = kernelGateway,
+        kernelSpecs = kernelSpecs,
+        terminalGateway = terminalGateway,
+      ),
+    ),
     consoleOrdinal,
     // The catalogue loads in init; settling here is what lets `card` read `items` synchronously.
   ).also { advanceUntilIdle() }
