@@ -25,9 +25,9 @@ appId: com.jupydroid.app
     timeout: 15000
 - takeScreenshot: 01-a-shell
 
-# Same focus discipline as pylsp.yaml: `TerminalInputField` autofocuses, but a first
-# inputText's leading keystrokes can still race the IME connection - the tap settles it, and
-# the extendedWait first covers a first-launch rootfs extraction.
+# `TerminalInputField` autofocuses, but a first inputText's leading keystrokes can still race
+# the IME connection - the tap settles it, and the extendedWait first covers a first-launch
+# rootfs extraction.
 - extendedWaitUntil:
     visible:
       id: "terminal-input"

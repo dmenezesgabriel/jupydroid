@@ -448,7 +448,7 @@ is written; a file split is a move, proven by the suite that already covers it.
     halves covered by `terminal-extra-keys-tablet`), `terminal-reach` (its flow still runs at both
     widths in `settings-from-more`) and `terminal-screen` (`terminal-tablet` is its stronger
     tablet gate). Every other candidate covers a distinct terminal or console behaviour.
-  - [ ] T19b — editor, notebook, language and search: the candidates for cells, headings, find,
+  - [x] T19b — editor, notebook, language and search: the candidates for cells, headings, find,
     search, symbols, diagnostics, completion, formatting, tabs, text files and virtual documents.
   - [ ] T19c — spaces, explorer, settings, launcher and kernel: the candidates for Space lifecycle,
     configuration, environment panels, explorer, settings, recents, launcher and kernel pickers.
