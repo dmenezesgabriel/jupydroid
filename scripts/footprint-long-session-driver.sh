@@ -27,6 +27,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/device-reads.sh
+. "$ROOT/scripts/device-reads.sh"
 # shellcheck source=scripts/reporting-helpers.sh
 . "$ROOT/scripts/reporting-helpers.sh"
 ADB="${ADB:-$(command -v adb 2>/dev/null || true)}"
@@ -55,8 +57,6 @@ TRANSCRIPT_SETTLE_SECONDS="${TRANSCRIPT_SETTLE_SECONDS:-20}"
 
 ADB_DEVICE=("$ADB")
 [ -z "${ANDROID_SERIAL:-}" ] || ADB_DEVICE+=(-s "$ANDROID_SERIAL")
-
-adb_shell() { "${ADB_DEVICE[@]}" shell "$@"; }
 
 SERIAL="$("${ADB_DEVICE[@]}" get-serialno | tr -d '\r')"
 MODEL="$(adb_shell getprop ro.product.model | tr -d '\r')"
@@ -135,13 +135,6 @@ rotate_to() { # rotate_to <0=narrow/portrait|1=wide/landscape>
   sleep "$ROTATE_SECONDS"
 }
 
-app_pid() {
-  local pid
-  pid="$(adb_shell pidof "$APP" | tr -d '\r' | awk '{print $1}')"
-  [ -n "$pid" ] || fail "no pid for $APP; the process is gone"
-  printf '%s\n' "$pid"
-}
-
 keyboard_shown() { adb_shell dumpsys input_method | grep -q 'mInputShown=true'; }
 
 # A rotation's old activity is torn down a beat after the new one draws, and the keyboard's inset
@@ -212,7 +205,7 @@ close_active_tab() {
 
 capture() { # capture <state-dir>
   mkdir -p "$1"
-  app_pid >/dev/null
+  require_app_pid >/dev/null
   adb_shell dumpsys meminfo "$APP" >"$1/meminfo.txt"
   "${ADB_DEVICE[@]}" exec-out screencap -p >"$1/screen.png"
   if dump_ui "$1/ui.xml"; then

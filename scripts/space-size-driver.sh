@@ -17,6 +17,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/device-reads.sh
+. "$ROOT/scripts/device-reads.sh"
 # shellcheck source=scripts/reporting-helpers.sh
 . "$ROOT/scripts/reporting-helpers.sh"
 
@@ -35,19 +37,12 @@ SCRATCH="files/spaces/$SPACE_ROW_SPACE/tmp"
 EVIDENCE="$ROOT/evidence/space-size/$LABEL"
 mkdir -p "$EVIDENCE"
 
-
 # The adb binary with this device's `-s`, for the host-side subcommands (`get-serialno` is not a
 # shell command on the device).
 adb_host() {
   local adb
   mapfile -t adb < <(device_adb)
   "${adb[@]}" "$@"
-}
-
-adb_shell() {
-  local adb
-  mapfile -t adb < <(device_adb)
-  "${adb[@]}" shell "$@"
 }
 
 # What the Space's scratch holds, without a timestamp: a launch must re-create nothing, so the two

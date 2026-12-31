@@ -19,6 +19,8 @@ set -euo pipefail
 # NOT A SUITE FLOW: it rotates the device and waits out the idle grace, ~2 minutes of wall time.
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/device-reads.sh
+. "$ROOT/scripts/device-reads.sh"
 FIXTURE="$ROOT/.maestro/fixtures/one-container.ipynb"
 
 # shellcheck source=scripts/java-home.sh
@@ -34,8 +36,6 @@ server_pids() {
   "$ADB" shell "ps -A -o PID,CMDLINE | grep -- '-m jupyter_server' | grep -v grep" 2>/dev/null |
     awk '{print $1}' || true
 }
-
-app_pid() { "$ADB" shell pidof "$APP" 2>/dev/null | tr -d '\r'; }
 
 rotate_to() { # rotate_to <0=portrait|1=landscape>
   "$ADB" shell settings put system accelerometer_rotation 0

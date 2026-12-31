@@ -28,6 +28,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/device-reads.sh
+. "$ROOT/scripts/device-reads.sh"
 # shellcheck source=scripts/reporting-helpers.sh
 . "$ROOT/scripts/reporting-helpers.sh"
 ADB="${ADB:-$(command -v adb 2>/dev/null || true)}"
@@ -58,8 +60,6 @@ PROFILE_PID=0
 
 ADB_DEVICE=("$ADB")
 [ -z "${ANDROID_SERIAL:-}" ] || ADB_DEVICE+=(-s "$ANDROID_SERIAL")
-
-adb_shell() { "${ADB_DEVICE[@]}" shell "$@"; }
 
 SERIAL="$("${ADB_DEVICE[@]}" get-serialno | tr -d '\r')"
 MODEL="$(adb_shell getprop ro.product.model | tr -d '\r')"
@@ -194,13 +194,6 @@ focus_cell() { # focus_cell <source-label> [--probe]
 
 gfx_reset() { adb_shell dumpsys gfxinfo "$APP" reset >/dev/null 2>&1 || true; }
 
-app_pid() {
-  local pid
-  pid="$(adb_shell pidof "$APP" | tr -d '\r' | awk '{print $1}')"
-  [ -n "$pid" ] || fail "no pid for $APP; the process is gone"
-  printf '%s\n' "$pid"
-}
-
 # A new process's utime/stime start at zero, so the open reading is the process's whole CPU - the
 # launch, the server wait and the settle - rather than only the part after a second snapshot.
 zero_baseline() { # zero_baseline <state-dir>
@@ -209,13 +202,13 @@ zero_baseline() { # zero_baseline <state-dir>
 }
 
 cpu_before() { # cpu_before <state-dir>
-  adb_shell cat "/proc/$(app_pid)/stat" | tr -d '\r' >"$1/cpu-before.stat"
+  adb_shell cat "/proc/$(require_app_pid)/stat" | tr -d '\r' >"$1/cpu-before.stat"
   START="$(date +%s.%N)"
 }
 
 cpu_after() { # cpu_after <state-dir>
   END="$(date +%s.%N)"
-  adb_shell cat "/proc/$(app_pid)/stat" | tr -d '\r' >"$1/cpu-after.stat"
+  adb_shell cat "/proc/$(require_app_pid)/stat" | tr -d '\r' >"$1/cpu-after.stat"
   awk -v start="$START" -v end="$END" 'BEGIN { printf "%.3f\n", end - start }' >"$1/cpu-elapsed.txt"
   printf '%s\n' "$CLOCK_TICKS" >"$1/cpu-clock-ticks.txt"
 }

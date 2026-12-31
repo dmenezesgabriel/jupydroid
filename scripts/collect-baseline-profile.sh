@@ -34,6 +34,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/device-reads.sh
+. "$ROOT/scripts/device-reads.sh"
 # shellcheck source=scripts/reporting-helpers.sh
 . "$ROOT/scripts/reporting-helpers.sh"
 ADB="${ADB:-$(command -v adb 2>/dev/null || true)}"
@@ -52,8 +54,6 @@ DRAIN_SECONDS="${DRAIN_SECONDS:-5}"
 
 ADB_DEVICE=("$ADB")
 [ -z "${ANDROID_SERIAL:-}" ] || ADB_DEVICE+=(-s "$ANDROID_SERIAL")
-
-adb_shell() { "${ADB_DEVICE[@]}" shell "$@"; }
 
 SERIAL="$("${ADB_DEVICE[@]}" get-serialno | tr -d '\r')"
 OUT="${EVIDENCE_ROOT:-$ROOT/evidence}/jd-145/$LABEL"

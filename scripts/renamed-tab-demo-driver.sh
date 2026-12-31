@@ -15,6 +15,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/device-reads.sh
+. "$ROOT/scripts/device-reads.sh"
 # shellcheck source=scripts/reporting-helpers.sh
 . "$ROOT/scripts/reporting-helpers.sh"
 
@@ -39,7 +41,6 @@ trap restore_rotation EXIT
 
 run_part() { run_flow "$FLOWS-${1#part*-}.yaml" "$EVIDENCE/$1" || exit 1; }
 listing() { "${adb[@]}" shell "run-as $APP ls '$NOTEBOOK_DIR'" | tr -d '\r' | tr '\n' ' '; }
-on_disk() { "${adb[@]}" shell "run-as $APP cat '$NOTEBOOK_DIR/$1'" | tr -d '\r' | tr '\n' ' '; }
 
 # The strip as the window reports it, and the workspace as the disk holds it.
 record_reads() { # record_reads <when>
@@ -82,7 +83,7 @@ edit_saves_to_new_path() {
   run_part part3-edit
   wait_for_workspace_text "$RENAMED_FILE" "$TYPED" || fail "the edit never reached $RENAMED_FILE"
   require_workspace_absent "$FILE" || fail "the edit wrote $FILE back into existence"
-  record "$EVIDENCE/disk.txt" "$RENAMED_FILE after the edit: $(on_disk "$RENAMED_FILE")"
+  record "$EVIDENCE/disk.txt" "$RENAMED_FILE after the edit: $(read_on_disk "$RENAMED_FILE" | tr '\n' ' ')"
   record "$EVIDENCE/disk.txt" "workspace on disk after the edit: $(listing)"
   [ "$(app_pid)" = "$started_pid" ] || fail "the process was restarted; the renames measured nothing"
   record "$EVIDENCE/disk.txt" "app pid through the turn: $started_pid"

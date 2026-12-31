@@ -9,6 +9,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/device-reads.sh
+. "$ROOT/scripts/device-reads.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"   # maestro is a JVM tool and needs JAVA_HOME too
@@ -21,8 +23,6 @@ seed_file "$ROOT/.maestro/fixtures/file-editor.py" "keep.txt"
 # A folder with something in it, so the refusal has something to refuse - and something to empty.
 seed_file "$ROOT/.maestro/fixtures/explorer-data.csv" "reports/data.csv"
 run_flow "$ROOT/.maestro/explorer-delete.yaml" "$ROOT/evidence/explorer-delete"
-
-on_disk() { "$ADB" shell run-as "$APP" "test -e \"$NOTEBOOK_DIR/$1\""; }
 
 gone() {
   if on_disk "$1"; then

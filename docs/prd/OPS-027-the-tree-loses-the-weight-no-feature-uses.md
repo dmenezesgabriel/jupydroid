@@ -423,7 +423,7 @@ is written; a file split is a move, proven by the suite that already covers it.
     the command-output form of `capture`, every matching copy removed and its driver sourcing the
     shared file. The screenshot and state-snapshot forms of `capture` stay for T15c. Commit
     `refactor(scripts)`.
-  - [ ] T15b — the device-read helpers move into `scripts/device-reads.sh`: `adb_shell`, `app_pid`,
+  - [x] T15b — the device-read helpers move into `scripts/device-reads.sh`: `adb_shell`, `app_pid`,
     `in_app`, `on_disk`, `read_on_disk`, `read_ws`, every matching copy removed and its driver
     sourcing the shared file. Commit `refactor(scripts)`.
   - [ ] T15c — the screen-evidence helpers move into `scripts/device-evidence.sh`: `dump_hierarchy`,

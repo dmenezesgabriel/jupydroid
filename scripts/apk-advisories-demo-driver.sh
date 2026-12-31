@@ -23,6 +23,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/device-reads.sh
+. "$ROOT/scripts/device-reads.sh"
 # shellcheck source=scripts/reporting-helpers.sh
 . "$ROOT/scripts/reporting-helpers.sh"
 
@@ -38,10 +40,6 @@ LOCKFILE="$ROOT/app/gradle.lockfile"
 CAPTURES="$EVIDENCE/captures.txt"
 
 mapfile -t DEVICE_ADB < <(device_adb)
-
-
-in_app() { "${DEVICE_ADB[@]}" shell "run-as $APP sh -c '$1'" | tr -d '\r'; }
-
 
 MODEL="$("${DEVICE_ADB[@]}" shell getprop ro.product.model | tr -d '\r')"
 case "$MODEL" in

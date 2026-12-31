@@ -28,6 +28,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/device-reads.sh
+. "$ROOT/scripts/device-reads.sh"
 # shellcheck source=scripts/reporting-helpers.sh
 . "$ROOT/scripts/reporting-helpers.sh"
 ADB="${ADB:-$(command -v adb 2> /dev/null || true)}"
@@ -51,10 +53,9 @@ OPEN_TIMEOUT_SECONDS="${OPEN_TIMEOUT_SECONDS:-180}"
 
 ADB_DEVICE=("$ADB")
 [ -z "${ANDROID_SERIAL:-}" ] || ADB_DEVICE+=(-s "$ANDROID_SERIAL")
-adb_shell() { "${ADB_DEVICE[@]}" shell -n "$@"; }
 
 SERIAL="$("${ADB_DEVICE[@]}" get-serialno | tr -d '\r')"
-MODEL="$(adb_shell getprop ro.product.model | tr -d '\r')"
+MODEL="$(adb_shell -n getprop ro.product.model | tr -d '\r')"
 case "$MODEL" in
   SM_X216B|SM-X216B) ;;
   *) fail "refused: $MODEL has no arm64 Space rootfs; a Space's processes there are fakes (ADR-0003)" ;;
@@ -66,15 +67,15 @@ mkdir -p "$OUT" "$WORK"
 
 {
   echo "serial=$SERIAL"
-  adb_shell getprop ro.product.model
-  adb_shell getprop ro.product.cpu.abi
-  adb_shell getprop ro.build.version.sdk
-  adb_shell getprop ro.build.type
-  adb_shell dumpsys package "$APP" | grep -m1 versionName
+  adb_shell -n getprop ro.product.model
+  adb_shell -n getprop ro.product.cpu.abi
+  adb_shell -n getprop ro.build.version.sdk
+  adb_shell -n getprop ro.build.type
+  adb_shell -n dumpsys package "$APP" | grep -m1 versionName
   echo "commit=$(git -C "$ROOT" rev-parse HEAD)"
 } | tr -d '\r' >"$OUT/device.txt"
-adb_shell wm size | tr -d '\r' >"$OUT/wm-size.txt"
-adb_shell wm density | tr -d '\r' >"$OUT/wm-density.txt"
+adb_shell -n wm size | tr -d '\r' >"$OUT/wm-size.txt"
+adb_shell -n wm density | tr -d '\r' >"$OUT/wm-density.txt"
 
 # --- the shared node readers, Spaces navigation and fixture import ----------------------------
 
@@ -104,21 +105,21 @@ measure_idle() { # measure_idle <state-dir> - PSS once, CPU over IDLE_SECONDS
   local dir="$1" before after pid
   mkdir -p "$dir"
   before="$(date +%s.%N)"
-  adb_shell ps -A -o PID,PPID,RSS,ARGS | tr -d '\r' >"$dir/ps-before.txt"
-  adb_shell getconf CLK_TCK | tr -d '\r' >"$dir/clock-ticks.txt"
+  adb_shell -n ps -A -o PID,PPID,RSS,ARGS | tr -d '\r' >"$dir/ps-before.txt"
+  adb_shell -n getconf CLK_TCK | tr -d '\r' >"$dir/clock-ticks.txt"
   while read -r pid; do
     [ -n "$pid" ] || continue
-    adb_shell cat "/proc/$pid/stat" 2> /dev/null | tr -d '\r' >"$dir/stat-$pid-before.txt" || true
-    adb_shell dumpsys meminfo "$pid" >"$dir/meminfo-$pid.txt" 2>&1 || true
+    adb_shell -n cat "/proc/$pid/stat" 2> /dev/null | tr -d '\r' >"$dir/stat-$pid-before.txt" || true
+    adb_shell -n dumpsys meminfo "$pid" >"$dir/meminfo-$pid.txt" 2>&1 || true
   done < <(candidate_pids "$dir/ps-before.txt")
   echo "idling ${IDLE_SECONDS}s" >&2
   sleep "$IDLE_SECONDS"
   while read -r pid; do
     [ -n "$pid" ] || continue
-    adb_shell cat "/proc/$pid/stat" 2> /dev/null | tr -d '\r' >"$dir/stat-$pid-after.txt" || true
+    adb_shell -n cat "/proc/$pid/stat" 2> /dev/null | tr -d '\r' >"$dir/stat-$pid-after.txt" || true
   done < <(candidate_pids "$dir/ps-before.txt")
   after="$(date +%s.%N)"
-  adb_shell ps -A -o PID,PPID,RSS,ARGS | tr -d '\r' >"$dir/ps-after.txt"
+  adb_shell -n ps -A -o PID,PPID,RSS,ARGS | tr -d '\r' >"$dir/ps-after.txt"
   awk -v start="$before" -v end="$after" 'BEGIN { printf "%.3f\n", end - start }' >"$dir/elapsed-seconds.txt"
 }
 
@@ -172,15 +173,15 @@ run_probe_cell() { # run_probe_cell - Ctrl+Enter, then the cell's own printed ma
       break
     fi
   done
-  adb_shell input keycombination 113 66 > /dev/null
-  adb_shell input keyevent 111 > /dev/null 2>&1 || true
+  adb_shell -n input keycombination 113 66 > /dev/null
+  adb_shell -n input keyevent 111 > /dev/null 2>&1 || true
   wait_center "footprint-runtime" "$OPEN_TIMEOUT_SECONDS" --text-view > /dev/null
 }
 
 wait_for_language_server() { # wait_for_language_server - pylsp is lazy; give it 60 s, then say so
   local waited=0
   while [ "$waited" -lt 60 ]; do
-    if adb_shell ps -A -o ARGS | tr -d '\r' | grep -q pylsp; then
+    if adb_shell -n ps -A -o ARGS | tr -d '\r' | grep -q pylsp; then
       return 0
     fi
     sleep 2
@@ -191,7 +192,7 @@ wait_for_language_server() { # wait_for_language_server - pylsp is lazy; give it
 
 require_running_parts() { # require_running_parts - the runtime the reading is about must be up
   local processes
-  processes="$(adb_shell ps -A -o ARGS | tr -d '\r')"
+  processes="$(adb_shell -n ps -A -o ARGS | tr -d '\r')"
   grep -q -- '-m jupyter_server' <<<"$processes" || fail "no jupyter_server after the probe cell; expected one"
   grep -q -- '-m jupydroid_kernel' <<<"$processes" || fail "no jupydroid_kernel after the probe cell; expected one"
 }
@@ -200,9 +201,9 @@ run_cycle() { # run_cycle <n> - one cold runtime, weighed and then stopped
   local number="$1" dir="$OUT/cycle-$1"
   mkdir -p "$dir/idle"
   echo "=== cycle $number: launch, Run, notebook, terminal, ${IDLE_SECONDS}s idle ===" >&2
-  adb_shell am force-stop "$APP"
+  adb_shell -n am force-stop "$APP"
   sleep 1
-  adb_shell logcat -c > /dev/null 2>&1 || true
+  adb_shell -n logcat -c > /dev/null 2>&1 || true
   launch_app
   ensure_spaces_home || fail "the Spaces home never came back after launch"
   capture_state "$dir/01-spaces-home"
@@ -216,14 +217,14 @@ run_cycle() { # run_cycle <n> - one cold runtime, weighed and then stopped
   capture_state "$dir/03b-kernel-up"
   open_terminal || fail "the launcher never opened a terminal"
   capture_state "$dir/04-terminal"
-  adb_shell free -m | tr -d '\r' >"$dir/free.txt"
-  adb_shell dumpsys diskstats >"$dir/diskstats.txt"
-  adb_shell dumpsys meminfo "$APP" >"$dir/app-meminfo.txt"
+  adb_shell -n free -m | tr -d '\r' >"$dir/free.txt"
+  adb_shell -n dumpsys diskstats >"$dir/diskstats.txt"
+  adb_shell -n dumpsys meminfo "$APP" >"$dir/app-meminfo.txt"
   echo "settling ${SETTLE_SECONDS}s before the idle window" >&2
   sleep "$SETTLE_SECONDS"
   measure_idle "$dir/idle"
   capture_state "$dir/05-idle"
-  adb_shell logcat -d >"$dir/logcat.txt" 2> /dev/null || true
+  adb_shell -n logcat -d >"$dir/logcat.txt" 2> /dev/null || true
   python3 "$ROOT/scripts/read_space_processes.py" "$dir/idle" >"$dir/processes.txt"
   stop_base || fail "the Space never stopped; Run never came back"
   settle_after_stop
@@ -234,12 +235,12 @@ run_cycle() { # run_cycle <n> - one cold runtime, weighed and then stopped
 prepare_import() { # prepare_import - the VIEW door into the open Space, then the tab it opened
   local remote="/sdcard/Download/$ROW" media_id
   "${ADB_DEVICE[@]}" push "$FIXTURE" "$remote" > /dev/null
-  adb_shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file://$remote" > /dev/null 2>&1 || true
+  adb_shell -n am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file://$remote" > /dev/null 2>&1 || true
   sleep 2
-  media_id="$(adb_shell content query --uri content://media/external/file --projection _id:_display_name |
+  media_id="$(adb_shell -n content query --uri content://media/external/file --projection _id:_display_name |
     grep -F "$ROW" | grep -m1 -oE '_id=[0-9]+' | cut -d= -f2 | tr -d '\r')"
   [ -n "$media_id" ] || fail "no MediaStore id for $ROW after the push"
-  adb_shell "am start -a android.intent.action.VIEW -d 'content://media/external/file/$media_id' -t '*/*' -f 0x1 $APP" \
+  adb_shell -n "am start -a android.intent.action.VIEW -d 'content://media/external/file/$media_id' -t '*/*' -f 0x1 $APP" \
     > /dev/null
   wait_center "Tab: $ROW" "$OPEN_TIMEOUT_SECONDS" > /dev/null || fail "the import never opened $ROW"
 }

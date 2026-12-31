@@ -19,6 +19,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/device-reads.sh
+. "$ROOT/scripts/device-reads.sh"
 # shellcheck source=scripts/reporting-helpers.sh
 . "$ROOT/scripts/reporting-helpers.sh"
 
@@ -40,18 +42,11 @@ START_CLEANUP_BOUND=1048576
 EVIDENCE="$ROOT/evidence/space-size-return/$LABEL"
 mkdir -p "$EVIDENCE"
 
-
 # The adb binary with this device's `-s`, for the host-side subcommands and the shell.
 adb_host() {
   local adb
   mapfile -t adb < <(device_adb)
   "${adb[@]}" "$@"
-}
-
-adb_shell() {
-  local adb
-  mapfile -t adb < <(device_adb)
-  "${adb[@]}" shell "$@"
 }
 
 # The 64 MiB the return must not see, and the app's process (which carries the server this run

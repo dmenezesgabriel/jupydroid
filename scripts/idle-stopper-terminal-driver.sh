@@ -46,6 +46,8 @@ set -euo pipefail
 # NOT A SUITE FLOW: the wait is ~60s of wall time and is the gate itself.
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/device-reads.sh
+. "$ROOT/scripts/device-reads.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -75,8 +77,6 @@ IDLE_WAIT=60
 server_pids() {
   "$ADB" shell "ps -A -o PID,CMDLINE | grep -- '-m jupyter_server' | grep -v grep" 2>/dev/null || true
 }
-
-app_pid() { "$ADB" shell pidof "$APP" 2>/dev/null | tr -d '\r'; }
 
 # Fails loudly if the app was restarted - a new pid would make the `ps` check meaningless, exactly
 # as it would for the cell gate.

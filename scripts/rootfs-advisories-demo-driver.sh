@@ -17,6 +17,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/device-reads.sh
+. "$ROOT/scripts/device-reads.sh"
 # shellcheck source=scripts/reporting-helpers.sh
 . "$ROOT/scripts/reporting-helpers.sh"
 
@@ -39,10 +41,6 @@ BUNDLED="$(grep -oP 'BUNDLED_ROOTFS_VERSION = \K[0-9]+' \
   "$ROOT/app/src/main/java/com/jupydroid/app/data/space/BaseSpaceInstaller.kt")"
 
 mapfile -t DEVICE_ADB < <(device_adb)
-
-
-in_app() { "${DEVICE_ADB[@]}" shell "run-as $APP sh -c '$1'" | tr -d '\r'; }
-
 
 # The tree the frame draws alongside it, per docs/architecture/cross-cutting.md §8.6: a screenshot
 # shows what a person sees, the dump names what a screen reader would.

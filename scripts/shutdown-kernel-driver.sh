@@ -38,6 +38,8 @@ set -euo pipefail
 # evidenced explicitly.
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/device-reads.sh
+. "$ROOT/scripts/device-reads.sh"
 FIXTURE="$ROOT/.maestro/fixtures/shutdown-kernel.ipynb"
 
 # shellcheck source=scripts/java-home.sh
@@ -98,8 +100,6 @@ require_sessions() { # require_sessions <want> <label>
 kernel_pids() {
   "${DEVICE_ADB[@]}" shell "ps -A -o PID,CMDLINE | grep -- '-m jupydroid_kernel' | grep -v grep" 2>/dev/null || true
 }
-
-app_pid() { "${DEVICE_ADB[@]}" shell pidof "$APP" 2>/dev/null | tr -d '\r'; }
 
 # `run_flow` writes one `logcat.txt`, and four parts would overwrite it three times - leaving an
 # evidence directory whose only log covers the last minute of a four-part gate, and reads as if it

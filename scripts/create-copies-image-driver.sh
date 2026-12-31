@@ -10,6 +10,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/device-reads.sh
+. "$ROOT/scripts/device-reads.sh"
 # shellcheck source=scripts/reporting-helpers.sh
 . "$ROOT/scripts/reporting-helpers.sh"
 
@@ -29,11 +31,9 @@ DISK="$EVIDENCE/disk.txt"
 FLOW="$ROOT/.maestro/create-copies-image.yaml"
 mkdir -p "$EVIDENCE"
 
-on_disk() { "$ADB" shell run-as "$APP" test -e "files/spaces/$1"; }
+present() { app_path_exists "files/spaces/$1" || { echo "never appeared on disk: files/spaces/$1" >&2; exit 1; }; }
 
-present() { on_disk "$1" || { echo "never appeared on disk: files/spaces/$1" >&2; exit 1; }; }
-
-gone() { ! on_disk "$1" || { echo "still on disk: files/spaces/$1" >&2; exit 1; }; }
+gone() { ! app_path_exists "files/spaces/$1" || { echo "still on disk: files/spaces/$1" >&2; exit 1; }; }
 
 require_installed_app
 "$ADB" shell am force-stop "$APP"

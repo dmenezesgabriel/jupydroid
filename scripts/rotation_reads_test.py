@@ -46,11 +46,11 @@ class FakeRotatedDevice:
     def run(self, calls: str) -> list[str]:
         """The `adb` calls [calls] made, with `sleep` a no-op so a five-second settle costs nothing.
 
-        `device_adb` is faked because the script under test reads it at source time, and it is what
-        fills the `adb` array the script writes through: the fake is what must answer, never a
+        `ADB` is the fake on PATH because the script under test reads it at source time, and it is
+        what fills the `adb` array the script writes through: the fake is what must answer, never a
         device the host happens to have attached.
         """
-        script = f'sleep() {{ :; }}; device_adb() {{ printf "adb\\n"; }}; . "{ROTATION_READS}"; {calls}'
+        script = f'sleep() {{ :; }}; ADB=adb; . "{ROTATION_READS}"; {calls}'
         subprocess.run(["bash", "-c", script], env=self.env, check=True, capture_output=True, text=True)
         return self.log.read_text().splitlines()
 

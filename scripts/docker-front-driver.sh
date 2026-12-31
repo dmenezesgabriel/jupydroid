@@ -12,6 +12,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/device-reads.sh
+. "$ROOT/scripts/device-reads.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -30,11 +32,6 @@ echo "=== the docker front, in a real terminal, on $MODEL ==="
 
 reset_notebooks
 run_flow "$ROOT/.maestro/docker-front.yaml" "$OUT"
-
-read_ws() {
-  "$ADB" ${ANDROID_SERIAL:+-s "$ANDROID_SERIAL"} shell \
-    "run-as $APP sh -c 'test -f \"$WS/$1\" && cat \"$WS/$1\" || echo \"<absent>\"'" | tr -d '\r'
-}
 
 # The pull's download can outrun the flow's waits; poll for the flow's own DONE marker.
 deadline=$((SECONDS + 300))

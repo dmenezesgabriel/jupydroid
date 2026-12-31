@@ -13,6 +13,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/device-reads.sh
+. "$ROOT/scripts/device-reads.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -33,10 +35,6 @@ reset_notebooks
 run_flow "$ROOT/.maestro/dev-shm.yaml" "$OUT"
 
 set +e
-read_ws() {
-  "$ADB" ${ANDROID_SERIAL:+-s "$ANDROID_SERIAL"} shell \
-    "run-as $APP sh -c 'test -f \"$WS/$1\" && cat \"$WS/$1\" || echo \"<absent>\"'" | tr -d '\r'
-}
 probe="$(read_ws shm-probe.txt)"
 {
   echo "python3 Lock()+SharedMemory probe, typed in the terminal:"; echo "$probe"; echo

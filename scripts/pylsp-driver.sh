@@ -11,6 +11,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/device-reads.sh
+. "$ROOT/scripts/device-reads.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -31,10 +33,6 @@ reset_notebooks
 run_flow "$ROOT/.maestro/pylsp.yaml" "$OUT"
 
 set +e
-read_ws() {
-  "$ADB" ${ANDROID_SERIAL:+-s "$ANDROID_SERIAL"} shell \
-    "run-as $APP sh -c 'test -f \"$WS/$1\" && cat \"$WS/$1\" || echo \"<absent>\"'" | tr -d '\r'
-}
 version="$(read_ws pylsp-stdio-version.txt)"
 init="$(read_ws pylsp-stdio-init.out)"
 {

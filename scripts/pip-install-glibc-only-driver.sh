@@ -17,6 +17,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/device-reads.sh
+. "$ROOT/scripts/device-reads.sh"
 # shellcheck source=scripts/reporting-helpers.sh
 . "$ROOT/scripts/reporting-helpers.sh"
 
@@ -29,8 +31,6 @@ EVIDENCE="${EVIDENCE_ROOT:-$ROOT/evidence/pip-install-glibc-only}"
 FLOWS="$ROOT/.maestro"
 
 mapfile -t DEVICE_ADB < <(device_adb)
-
-in_app() { "${DEVICE_ADB[@]}" shell "run-as $APP sh -c '$1'" | tr -d '\r'; }
 
 # The frames are looked at by a person, so each one is saved beside the dump of the same moment:
 # the dump says what the tree held, the PNG says what the screen drew (the terminal canvas's text

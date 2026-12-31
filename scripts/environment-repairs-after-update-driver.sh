@@ -49,6 +49,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/device-reads.sh
+. "$ROOT/scripts/device-reads.sh"
 # shellcheck source=scripts/reporting-helpers.sh
 . "$ROOT/scripts/reporting-helpers.sh"
 
@@ -64,10 +66,6 @@ HEAD_APK="${HEAD_APK:-$EVIDENCE/head.apk}"
 APK="$ROOT/app/build/outputs/apk/debug/app-debug.apk"
 ANSWERS="$EVIDENCE/answers"
 ASSERTIONS="$EVIDENCE/assertions.txt"
-
-
-in_app() { "${DEVICE_ADB[@]}" shell "run-as $APP sh -c '$1'" | tr -d '\r'; }
-
 
 capture_hierarchy() { # capture_hierarchy <label>
   local label="$1"

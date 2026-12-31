@@ -15,6 +15,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/device-reads.sh
+. "$ROOT/scripts/device-reads.sh"
 # shellcheck source=scripts/reporting-helpers.sh
 . "$ROOT/scripts/reporting-helpers.sh"
 
@@ -41,7 +43,6 @@ mkdir -p "$OUT" "$WORK"
 
 ADB_DEVICE=("$ADB")
 [ -z "${ANDROID_SERIAL:-}" ] || ADB_DEVICE+=(-s "$ANDROID_SERIAL")
-adb_shell() { "${ADB_DEVICE[@]}" shell "$@"; }
 
 DENSITY="$(adb_shell wm density | tr -d '\r' | sed -n 's/.*Physical density: \([0-9]*\).*/\1/p' | head -1)"
 [ -n "$DENSITY" ] || { echo "no density from wm density" >&2; exit 1; }

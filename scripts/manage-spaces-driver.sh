@@ -14,6 +14,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/device-reads.sh
+. "$ROOT/scripts/device-reads.sh"
 # shellcheck source=scripts/reporting-helpers.sh
 . "$ROOT/scripts/reporting-helpers.sh"
 
@@ -37,11 +39,9 @@ rotate_to() { # rotate_to <0=portrait|1=landscape>
 restore_rotation() { "$ADB" shell settings put system accelerometer_rotation 1; }
 trap restore_rotation EXIT
 
-on_disk() { "$ADB" shell run-as "$APP" test -e "files/spaces/$1"; }
+present() { app_path_exists "files/spaces/$1" || { echo "never appeared on disk: files/spaces/$1" >&2; exit 1; }; }
 
-present() { on_disk "$1" || { echo "never appeared on disk: files/spaces/$1" >&2; exit 1; }; }
-
-gone() { ! on_disk "$1" || { echo "still on disk: files/spaces/$1" >&2; exit 1; }; }
+gone() { ! app_path_exists "files/spaces/$1" || { echo "still on disk: files/spaces/$1" >&2; exit 1; }; }
 
 named() { # named <id> <name>: the Space's config.json carries that name
   "$ADB" shell run-as "$APP" cat "files/spaces/$1/config.json" | grep -qF "\"$2\"" ||

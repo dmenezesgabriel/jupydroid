@@ -13,6 +13,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/device-reads.sh
+. "$ROOT/scripts/device-reads.sh"
 # shellcheck source=scripts/reporting-helpers.sh
 . "$ROOT/scripts/reporting-helpers.sh"
 
@@ -26,11 +28,6 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 EVIDENCE="$ROOT/evidence/checkpoint-demo"
 
 trap restore_rotation EXIT
-
-
-read_on_disk() { # read_on_disk <file in the workspace>
-  "${adb[@]}" shell "run-as $APP cat '$NOTEBOOK_DIR/$1'" | tr -d '\r'
-}
 
 in_workspace() { # in_workspace <shell command run in the workspace>
   "${adb[@]}" shell "run-as $APP sh -c 'cd $NOTEBOOK_DIR && $1'" | tr -d '\r'

@@ -17,6 +17,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/device-reads.sh
+. "$ROOT/scripts/device-reads.sh"
 EVIDENCE="$ROOT/evidence/workspace-link"
 
 # shellcheck source=scripts/java-home.sh
@@ -57,7 +59,6 @@ seed_link() { # seed_link <path> <target>
     { echo "the link did not land at $NOTEBOOK_DIR/$path"; exit 1; }
 }
 
-on_disk() { "${adb[@]}" shell run-as "$APP" "test -e \"$NOTEBOOK_DIR/$1\""; }
 is_link() { "${adb[@]}" shell run-as "$APP" "test -L \"$NOTEBOOK_DIR/$1\""; }
 is_file() { "${adb[@]}" shell run-as "$APP" "test -f \"$NOTEBOOK_DIR/$1\""; }
 

@@ -11,6 +11,9 @@
 #   trap restore_rotation EXIT
 #   rotate_to 0
 
+# shellcheck source=scripts/device-reads.sh
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/device-reads.sh"
+
 mapfile -t adb < <(device_adb)
 
 # What the device was set to before the first `rotate_to`, both halves of it: the turn is the user's
@@ -52,8 +55,6 @@ restore_rotation_setting() { # restore_rotation_setting <name> <value as read>
   fi
   "${adb[@]}" shell settings put system "$1" "$2"
 }
-
-app_pid() { "${adb[@]}" shell pidof "$APP" | tr -d '\r'; }
 
 # The strip's tabs, left to right by their bounds in the window - "Tab: <title>" is each one's
 # accessible name, so this is the order a screen reader would walk them in too.

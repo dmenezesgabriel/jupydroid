@@ -16,6 +16,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/device-reads.sh
+. "$ROOT/scripts/device-reads.sh"
 # shellcheck source=scripts/reporting-helpers.sh
 . "$ROOT/scripts/reporting-helpers.sh"
 
@@ -37,7 +39,6 @@ export MAESTRO_OLD_WORD="kept" MAESTRO_NEW_WORD="held" MAESTRO_RENAMED_STEM="ren
 trap restore_rotation EXIT
 
 run_part() { run_flow "$FLOWS-${1#part*-}.yaml" "$EVIDENCE/$1" || exit 1; }
-on_disk() { "${adb[@]}" shell "run-as $APP cat '$NOTEBOOK_DIR/$1'" | tr -d '\r'; }
 
 # To portrait and back; the frame in the middle is the one-pane window the turn passed through.
 turn() { # turn <evidence directory for the portrait frame>
@@ -88,7 +89,7 @@ order_and_dirt_survive() {
 replace_reaches_the_open_editor() {
   local held
   run_part part3-replace
-  held="$(on_disk "$FIRST")"
+  held="$(read_on_disk "$FIRST")"
   record "$EVIDENCE/disk.txt" "$FIRST on disk after the replace: $held"
   [ "$held" = 'first = "kept open"' ] || fail "the replace wrote the file behind the open editor"
 }
@@ -108,7 +109,7 @@ close_with_save() {
   run_part part6-console-then-save
   record_pid "after the third turn"
   wait_for_workspace_text "$SECOND" "# unsaved"
-  held="$(on_disk "$SECOND")"
+  held="$(read_on_disk "$SECOND")"
   record "$EVIDENCE/disk.txt" "$SECOND on disk after Save: $held"
 }
 

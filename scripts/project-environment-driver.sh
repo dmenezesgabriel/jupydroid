@@ -18,6 +18,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/device-reads.sh
+. "$ROOT/scripts/device-reads.sh"
 # shellcheck source=scripts/reporting-helpers.sh
 . "$ROOT/scripts/reporting-helpers.sh"
 
@@ -32,10 +34,6 @@ APK="$ROOT/app/build/outputs/apk/debug/app-debug.apk"
 CAPTURES="$EVIDENCE/captures.txt"
 
 mapfile -t DEVICE_ADB < <(device_adb)
-
-
-in_app() { "${DEVICE_ADB[@]}" shell "run-as $APP sh -c '$1'" | tr -d '\r'; }
-
 
 # Waits until a cd-cost file holds its two clock readings, so an empty file cannot read as 0.00s.
 wait_for_cd_reading() { # wait_for_cd_reading <file> <timeout seconds>

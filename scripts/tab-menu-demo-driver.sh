@@ -14,6 +14,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/device-reads.sh
+. "$ROOT/scripts/device-reads.sh"
 # shellcheck source=scripts/reporting-helpers.sh
 . "$ROOT/scripts/reporting-helpers.sh"
 
@@ -28,13 +30,8 @@ EVIDENCE="$ROOT/evidence/tab-menu-demo"
 
 trap restore_rotation EXIT
 
-
 workspace_bytes() { # workspace_bytes <file in the workspace>
   "${adb[@]}" exec-out run-as "$APP" cat "$NOTEBOOK_DIR/$1"
-}
-
-on_disk() { # on_disk <file in the workspace>
-  "${adb[@]}" shell "run-as $APP sh -c 'test -e \"$NOTEBOOK_DIR/$1\"'"
 }
 
 mkdir -p "$EVIDENCE"

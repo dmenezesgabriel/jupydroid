@@ -30,6 +30,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/device-reads.sh
+. "$ROOT/scripts/device-reads.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -157,8 +159,6 @@ require_kernel_answering() { # require_kernel_answering <label>
   echo "the interrupted kernel answered HTTP $status, expected 200" >&2
   return 1
 }
-
-app_pid() { "${DEVICE_ADB[@]}" shell pidof "$APP" 2>/dev/null | tr -d '\r'; }
 
 # Every part after the first is about one process and one server; a new pid means the readings
 # after it measure nothing.

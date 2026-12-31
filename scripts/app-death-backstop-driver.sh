@@ -30,6 +30,8 @@ set -euo pipefail
 # NOT A SUITE FLOW: the waits are ~2 minutes of wall time and are the gate itself.
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/device-reads.sh
+. "$ROOT/scripts/device-reads.sh"
 FIXTURE="$ROOT/.maestro/fixtures/app-death-backstop.ipynb"
 
 # shellcheck source=scripts/java-home.sh
@@ -52,8 +54,6 @@ CELL_WAIT=120
 server_pids() {
   "$ADB" shell "ps -A -o PID,CMDLINE | grep -- '-m jupyter_server' | grep -v grep" 2>/dev/null || true
 }
-
-app_pid() { "$ADB" shell pidof "$APP" 2>/dev/null | tr -d '\r'; }
 
 # Fails loudly if the app was restarted. Everything after part 1 is about one process surviving,
 # so a new pid does not mean "the check failed" - it means the gate stopped measuring anything.

@@ -27,6 +27,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/device-reads.sh
+. "$ROOT/scripts/device-reads.sh"
 # shellcheck source=scripts/reporting-helpers.sh
 . "$ROOT/scripts/reporting-helpers.sh"
 
@@ -63,10 +65,6 @@ MODEL_CONFIG="$NOTEBOOK_DIR/.config/opencode/opencode.jsonc"
 CAPTURES="$EVIDENCE/captures.txt"
 
 mapfile -t DEVICE_ADB < <(device_adb)
-
-
-in_app() { "${DEVICE_ADB[@]}" shell "run-as $APP sh -c '$1'" | tr -d '\r'; }
-
 
 # The tree beside the frame, per docs/architecture/cross-cutting.md §8.6: a screenshot shows what a
 # person sees, the dump names what a screen reader would.

@@ -22,6 +22,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/device-reads.sh
+. "$ROOT/scripts/device-reads.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -40,7 +42,6 @@ TEST_CLASS="com.jupydroid.app.data.space.PerSpaceRuntimeDeviceTest"
 RUNNER="com.jupydroid.app.test/androidx.test.runner.AndroidJUnitRunner"
 mkdir -p "$OUT"
 mapfile -t DEVICE_ADB < <(device_adb)
-in_app() { "${DEVICE_ADB[@]}" shell "run-as $APP sh -c '$1'" | tr -d '\r'; }
 
 require_installed_app
 echo "=== per-Space runtime, on $MODEL ==="
