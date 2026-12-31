@@ -450,8 +450,17 @@ is written; a file split is a move, proven by the suite that already covers it.
     tablet gate). Every other candidate covers a distinct terminal or console behaviour.
   - [x] T19b — editor, notebook, language and search: the candidates for cells, headings, find,
     search, symbols, diagnostics, completion, formatting, tabs, text files and virtual documents.
-  - [ ] T19c — spaces, explorer, settings, launcher and kernel: the candidates for Space lifecycle,
+  - [x] T19c — spaces, explorer, settings, launcher and kernel: the candidates for Space lifecycle,
     configuration, environment panels, explorer, settings, recents, launcher and kernel pickers.
+    Retired only the duplicated gates: `settings-screen`'s driver (its flow still runs at two
+    panes in `settings-from-more`), `row-menu-renames-and-deletes.yaml` (`explorer-rename`
+    and `explorer-delete` cover the same row-menu rename and delete), `rename-unchanged-dismisses.yaml`
+    (`explorer-rename` drives the same dialog; the unchanged arm is `RenameFileDialogTest`'s) and
+    `home-empty-state.yaml` (`recents-records-what-was-opened` and `new-python-file` open on the same
+    reset workspace and assert its empty Recents and Files). The remaining candidates cover distinct
+    behaviour, widths or device classes, and the six other named flows (`open-settings`,
+    `leave-a-space-from-here`, `open-new-terminal`, `open-terminal-if-needed`, `close-gate-back` and
+    `reveal-leading-tabs`) stay: flows call them with `runFlow`.
   - [ ] T19d — debugger, developer demos and remaining infrastructure: the debugger candidates and
     the demo, device, proot, Docker and GNU bridge drivers left after T19a–T19c.
 - [ ] T20 — the censuses re-run, `GAP-243` gains its "Repaired" paragraph with these numbers,
