@@ -251,11 +251,13 @@ class FileEditorViewModel(
 
   /** What to do about a refused save. Driven straight from the screen; see [FileSaveConflict]. */
   val conflict = FileSaveConflict(
-    uiState = _uiState,
-    scope = viewModelScope,
-    repository = workspaceRepository,
-    filePath = { livePath },
-    writes = writes.lock,
+    FileSaveConflictContext(
+      uiState = _uiState,
+      scope = viewModelScope,
+      repository = workspaceRepository,
+      filePath = { livePath },
+      writes = writes.lock,
+    ),
     saveOver = { writes.persist(overwriting = true) },
     dropOwedWrite = { save.cancelPending() },
     adopt = { writes.stamp = it },

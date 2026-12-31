@@ -457,11 +457,13 @@ class EditorViewModel(
 
   /** What to do about a refused save. Driven straight from the screen; see [NotebookSaveConflict]. */
   val conflict = NotebookSaveConflict(
-    uiState = _uiState,
-    scope = viewModelScope,
-    repository = notebookRepository,
-    notebookId = { liveNotebookId },
-    writes = persistence.writes,
+    NotebookSaveConflictContext(
+      uiState = _uiState,
+      scope = viewModelScope,
+      repository = notebookRepository,
+      notebookId = { liveNotebookId },
+      writes = persistence.writes,
+    ),
     saveOver = { persistence.persist(overwriting = true) },
     dropOwedWrite = { save.cancelPending() },
     adopt = { read -> persistence.adopt(read) },
