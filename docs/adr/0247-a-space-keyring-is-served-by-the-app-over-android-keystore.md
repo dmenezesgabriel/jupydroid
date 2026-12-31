@@ -1,4 +1,4 @@
-# ADR-0244 — A Space's Colab CLI keyring is served by the app over Android Keystore
+# ADR-0247 — A Space's Colab CLI keyring is served by the app over Android Keystore
 
 Status: accepted
 Date: 2026-12-31
@@ -35,6 +35,8 @@ the app's uid. Two constraints shape the missing pieces:
   `AssetInstallScripts` read stay unchanged.
 - Credentials and sign-in stay the user's: the app and driver never type a Google password or
   authorization code, and the demo stops at the browser consent screen.
+- Defense in depth: Android's per-app SELinux categories keep other apps out of the abstract
+  socket, and the keyring additionally admits only connections whose peer uid is the app's own.
 
 ## Options considered
 
@@ -59,6 +61,14 @@ plugin proxies to it.**
   before another Space's socket binds, reusing the lifecycle registry the spawn socket uses. A
   framed JSON request (`u32be` length + UTF-8 JSON, bounded to 1 MiB) carries `get`, `set` or
   `delete`; the reply is `found`/`missing`/`stored`/`deleted`/`failed`.
+- **Every accepted keyring connection is admitted only when its peer uid is the app's own.**
+  `SpaceKeyringService` builds a `SameUidPeerGate` over `LocalSocket.peerCredentials.uid` and
+  `Process.myUid()` and passes its admission callback to `AbstractSocketListener`, which runs the
+  gate on the accept loop before `serve` can see the socket - so the keyring handler cannot
+  bypass it. A refused peer gets no bytes back: the listener records it and closes the socket, and
+  `SpaceKeyringService` logs structured JSON with only the Space id and refused uid
+  (`keyring.peer.refused`, fields `space` and `peerUid`), never token material. The sibling-proot
+  spawn sockets keep the listener's default allow-all admission unchanged.
 - `SpaceKeyringHandler` dispatches to `SpaceKeyringStore`, which maps `(service, username)` to
   the SHA-256 of the pair under `files/space-keyrings/<spaceId>/` and writes Base64 of the
   ciphertext atomically. `AndroidKeystoreCipher` uses AES-256-GCM with a non-exported
@@ -92,5 +102,5 @@ plugin proxies to it.**
   (`ssh-keygen -t ed25519`) and a signed-in session before it can connect; without a key,
   upstream prints that guidance.
 - Repro: `scripts/colab-cli-driver.sh` (steps `create`, `install`, `terminal`, `upgrade`,
-  `relaunch`, `signin`, `uninstall`, `cleanup`) drives the tablet; `grep -rn "ADR-0244" docs/
+  `relaunch`, `signin`, `uninstall`, `cleanup`) drives the tablet; `grep -rn "ADR-0247" docs/
   app/src/` finds this decision's citations.

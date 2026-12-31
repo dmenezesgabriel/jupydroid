@@ -11,7 +11,7 @@ import javax.crypto.spec.GCMParameterSpec
 /**
  * AES-256-GCM through Android's Keystore: the key is generated inside the platform keystore and
  * never leaves it, so the Space's keyring file only ever holds a per-encryption IV followed by
- * ciphertext and its authentication tag (ADR-0244).
+ * ciphertext and its authentication tag (ADR-0247).
  *
  * ```
  * AndroidKeystoreCipher().encrypt("oauth-token")   // 12-byte IV || ciphertext

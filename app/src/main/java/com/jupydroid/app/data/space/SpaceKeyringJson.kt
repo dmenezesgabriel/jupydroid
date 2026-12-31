@@ -11,7 +11,7 @@ import kotlinx.serialization.json.put
 
 /**
  * The JSON half of the Space keyring protocol: requests and responses to and from the closed
- * vocabulary the Python plugin speaks (ADR-0244).
+ * vocabulary the Python plugin speaks (ADR-0247).
  */
 internal object SpaceKeyringJson {
   private val requestDecoders: Map<String, (JsonObject, String, String) -> SpaceKeyringRequest> = mapOf(

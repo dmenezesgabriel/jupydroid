@@ -8,7 +8,7 @@ import java.nio.ByteBuffer
 
 /**
  * One `u32be` length-prefixed UTF-8 frame, bounded before allocation, for the Space keyring
- * socket (ADR-0244).
+ * socket (ADR-0247).
  */
 internal object SpaceKeyringFrames {
   fun write(output: OutputStream, payload: ByteArray) {
