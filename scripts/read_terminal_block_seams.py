@@ -128,7 +128,13 @@ def runs_at(mask: Image.Image, y: int, x_range: tuple[int, int]) -> tuple[Run, .
 
 
 def _densest_row(mask: Image.Image, band: Band, x_range: tuple[int, int]) -> tuple[Run, ...]:
-    return max((runs_at(mask, y, x_range) for y in range(band.top, band.bottom + 1)), key=len, default=())
+    # Total ink, not the number of runs: a seam-free frame joins adjacent blocks into one run, so
+    # counting runs would pick the stems row beneath the joined top bar and leave no block step.
+    return max(
+        (runs_at(mask, y, x_range) for y in range(band.top, band.bottom + 1)),
+        key=lambda runs: sum(_width(run) for run in runs),
+        default=(),
+    )
 
 
 def _rows(mask: Image.Image, area: Bounds) -> list[tuple[Run, ...]]:
@@ -163,8 +169,23 @@ def block_band(rows: list[tuple[Run, ...]]) -> tuple[Run, ...]:
 
 
 def block_step_px(rows: list[tuple[Run, ...]], pitch: float) -> float:
-    """The step between adjacent block cells, read on the band whose runs are widest."""
-    return float(statistics.median(_steps(block_band(rows), pitch)))
+    """The step between adjacent block cells, read on the band whose runs are widest.
+
+    Adjacent block cells that meet on the pixel grid merge into one run, so a seam-free band has
+    no pair of runs to step between; there the run's width over the cells it covers is the step.
+
+    ```
+    block_step_px(rows, 15.0)  # 18.0 when the blocks step at 18; 15.0 when four joined cells span 60
+    ```
+    """
+    band = block_band(rows)
+    steps = _steps(band, pitch)
+    if steps:
+        return float(statistics.median(steps))
+    joined = [_width(run) / max(1, round(_width(run) / pitch)) for run in band if _width(run) > pitch * GAP_SHARE]
+    if not joined:
+        raise ValueError("no block run wider than a cell to measure a step from; expected joined block cells")
+    return float(statistics.median(joined))
 
 
 def crossing_runs(rows: list[tuple[Run, ...]], pitch: float) -> int:
@@ -172,8 +193,14 @@ def crossing_runs(rows: list[tuple[Run, ...]], pitch: float) -> int:
 
     A run spanning two adjacent cells is exactly two cells' ink (the seam inside it closed), so the
     cells are what the run's own width rounds to: only ink that overshoots *its* cells has left them.
+    The pitch is read on whole pixels, so its half-pixel rounding scales with the cells a run spans.
     """
-    return sum(1 for run in block_band(rows) if _width(run) > max(1, round(_width(run) / pitch)) * pitch + PIXEL)
+
+    def overshoots(run: Run) -> bool:
+        cells = max(1, round(_width(run) / pitch))
+        return _width(run) > cells * pitch + cells * PIXEL
+
+    return sum(1 for run in block_band(rows) if overshoots(run))
 
 
 def cell_seam_px(rows: list[tuple[Run, ...]], pitch: float) -> int:
@@ -192,7 +219,9 @@ def row_seam_px(mask: Image.Image, area: Bounds, pitch: float) -> int:
 
     The neighbour is the band directly above or below, and the gap is the blank scanlines between
     them - a seam when it is narrower than half a cell, a blank line of text when it is wider. A
-    neighbour that inks other columns cannot be joined to, so it is no seam.
+    neighbour that inks other columns cannot be joined to, so it is no seam; neither can an
+    ordinary text line, whose glyph runs are thinner than a block cell, even when the font's
+    leading leaves it closer than half a cell to the block above.
     """
     bands = text_bands(mask, area)
     if len(bands) < 2:
@@ -200,7 +229,7 @@ def row_seam_px(mask: Image.Image, area: Bounds, pitch: float) -> int:
     rows = [_densest_row(mask, band, (area[0], area[2])) for band in bands]
     block = _block_band_index(rows)
     extents = _x_extents(mask, bands[block], area)
-    gaps = _stacked_gaps(mask, area, bands, block, extents)
+    gaps = _stacked_gaps(mask, area, bands, block, extents, pitch)
     return min((gap for gap in gaps if gap < pitch / 2), default=0)
 
 
@@ -253,10 +282,13 @@ def _stacked_gaps(
     bands: list[Band],
     block: int,
     extents: list[Run],
+    pitch: float,
 ) -> list[int]:
     gaps: list[int] = []
     for neighbour in (block - 1, block + 1):
         if not 0 <= neighbour < len(bands):
+            continue
+        if not _has_block_ink(mask, bands[neighbour], area, pitch):
             continue
         if not _overlaps(extents, _x_extents(mask, bands[neighbour], area)):
             continue
@@ -265,6 +297,29 @@ def _stacked_gaps(
         if gap > 0:
             gaps.append(gap)
     return gaps
+
+
+def _has_block_ink(mask: Image.Image, band: Band, area: Bounds, pitch: float) -> bool:
+    """Whether [band] carries a block-sized rectangle, not a text stroke.
+
+    A block cell inks at least half a cell wide and tall; a glyph's stem is tall and thin, and its
+    horizontal bar wide and thin, so neither is mistaken for the stacked block row of a seam.
+    """
+    minimum = pitch / 2 - PIXEL
+    streak: dict[int, int] = {}
+    for y in range(band.top, band.bottom + 1):
+        wide: set[int] = set()
+        for start, end in runs_at(mask, y, (area[0], area[2])):
+            if _width((start, end)) >= minimum:
+                wide.update(range(start, end + 1))
+        for column in list(streak):
+            if column not in wide:
+                del streak[column]
+        for column in wide:
+            streak[column] = streak.get(column, 0) + 1
+            if streak[column] >= minimum:
+                return True
+    return False
 
 
 def _x_extents(mask: Image.Image, band: Band, area: Bounds) -> list[Run]:
