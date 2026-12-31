@@ -25,10 +25,7 @@ interface KeyringSecretStore {
   fun delete(service: String, username: String): Boolean
 }
 
-class SpaceKeyringStore(
-  private val rootDirectory: File,
-  private val cipher: KeyringCipher,
-) : KeyringSecretStore {
+class SpaceKeyringStore(private val rootDirectory: File, private val cipher: KeyringCipher) : KeyringSecretStore {
   override fun get(service: String, username: String): String? {
     val file = secretFile(service, username)
     if (!file.isFile) return null

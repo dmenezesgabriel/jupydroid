@@ -63,7 +63,7 @@ class SpaceKeyringProtocolTest {
     val failure = assertThrows(MalformedKeyringRequest::class.java) {
       SpaceKeyringCodec.readRequest(ByteArrayInputStream(header))
     }
-    val message = failure.message.orEmpty()
+    val message = failure.message ?: ""
     assertTrue(message, "1048576" in message)
   }
 
@@ -73,7 +73,7 @@ class SpaceKeyringProtocolTest {
     val failure = assertThrows(MalformedKeyringRequest::class.java) {
       SpaceKeyringCodec.readRequest(ByteArrayInputStream(header))
     }
-    val message = failure.message.orEmpty()
+    val message = failure.message ?: ""
     assertTrue(message, "16" in message)
   }
 
@@ -85,7 +85,7 @@ class SpaceKeyringProtocolTest {
     val failure = assertThrows(MalformedKeyringRequest::class.java) {
       SpaceKeyringCodec.readRequest(ByteArrayInputStream(bytes))
     }
-    val message = failure.message.orEmpty()
+    val message = failure.message ?: ""
     assertTrue(message, "rename" in message)
   }
 

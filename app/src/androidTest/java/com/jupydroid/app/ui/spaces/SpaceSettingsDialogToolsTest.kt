@@ -57,14 +57,9 @@ class SpaceSettingsDialogToolsTest {
     val script = "#!/bin/sh\npython3 -m pip install 'google-colab-cli==0.8.1'"
     show(
       stateOf(
-        row(
-          colab,
-          CatalogProbeState.Answered(CatalogPresence.NotInstalled),
-          script = CatalogScriptState.Ready(script),
-        ),
+        row(colab, CatalogProbeState.Answered(CatalogPresence.NotInstalled), CatalogScriptState.Ready(script)),
       ),
     )
-
     val scriptLine = compose.onNodeWithText("google-colab-cli==0.8.1", substring = true)
     scriptLine.assertDoesNotExist()
     val header = compose.onNode(toolRow("Colab CLI"))

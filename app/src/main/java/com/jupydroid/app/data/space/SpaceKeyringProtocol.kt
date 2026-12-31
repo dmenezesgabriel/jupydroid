@@ -10,11 +10,7 @@ sealed interface SpaceKeyringRequest {
 
   data class Get(override val service: String, override val username: String) : SpaceKeyringRequest
 
-  data class Set(
-    override val service: String,
-    override val username: String,
-    val password: String,
-  ) : SpaceKeyringRequest
+  data class Set(override val service: String, override val username: String, val secret: String) : SpaceKeyringRequest
 
   data class Delete(override val service: String, override val username: String) : SpaceKeyringRequest
 }

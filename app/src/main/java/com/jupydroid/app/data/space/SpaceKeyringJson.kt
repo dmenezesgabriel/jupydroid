@@ -38,7 +38,7 @@ internal object SpaceKeyringJson {
         is SpaceKeyringRequest.Get -> putOperation("get", request)
         is SpaceKeyringRequest.Set -> {
           putOperation("set", request)
-          put("password", request.password)
+          put("password", request.secret)
         }
         is SpaceKeyringRequest.Delete -> putOperation("delete", request)
       }
@@ -48,24 +48,20 @@ internal object SpaceKeyringJson {
 
   fun encodeResponse(response: SpaceKeyringResponse): String {
     val json = buildJsonObject {
-      when (response) {
-        is SpaceKeyringResponse.Found -> {
-          put("kind", "found")
-          put("password", response.password)
-        }
-        SpaceKeyringResponse.Missing -> put("kind", "missing")
-        SpaceKeyringResponse.Stored -> put("kind", "stored")
-        is SpaceKeyringResponse.Deleted -> {
-          put("kind", "deleted")
-          put("removed", response.removed)
-        }
-        is SpaceKeyringResponse.Failed -> {
-          put("kind", "failed")
-          put("message", response.message)
-        }
-      }
+      put("kind", kindOf(response))
+      if (response is SpaceKeyringResponse.Found) put("password", response.password)
+      if (response is SpaceKeyringResponse.Deleted) put("removed", response.removed)
+      if (response is SpaceKeyringResponse.Failed) put("message", response.message)
     }
     return json.toString()
+  }
+
+  private fun kindOf(response: SpaceKeyringResponse): String = when (response) {
+    is SpaceKeyringResponse.Found -> "found"
+    SpaceKeyringResponse.Missing -> "missing"
+    SpaceKeyringResponse.Stored -> "stored"
+    is SpaceKeyringResponse.Deleted -> "deleted"
+    is SpaceKeyringResponse.Failed -> "failed"
   }
 
   fun decodeRequest(text: String): SpaceKeyringRequest {
