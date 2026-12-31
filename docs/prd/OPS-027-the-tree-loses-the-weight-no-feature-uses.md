@@ -442,9 +442,12 @@ is written; a file split is a move, proven by the suite that already covers it.
   names them. Commit `chore(scripts)`.
 - [ ] T19 — the drivers and flows T18 names are retired in batches, each batch's commit body naming
   the surviving flow that covers the same screen. Commit `chore(scripts)`.
-  - [ ] T19a — terminal and console: the drivers named `terminal-*`, `console-*`,
+  - [x] T19a — terminal and console: the drivers named `terminal-*`, `console-*`,
     `standalone-console` and `shell-escapes`, and the orphan flows they own. A candidate survives
-    when no other flow asserts the same screen and device class.
+    when no other flow asserts the same screen and device class. Retired `terminal-ctrl-c` (both
+    halves covered by `terminal-extra-keys-tablet`), `terminal-reach` (its flow still runs at both
+    widths in `settings-from-more`) and `terminal-screen` (`terminal-tablet` is its stronger
+    tablet gate). Every other candidate covers a distinct terminal or console behaviour.
   - [ ] T19b — editor, notebook, language and search: the candidates for cells, headings, find,
     search, symbols, diagnostics, completion, formatting, tabs, text files and virtual documents.
   - [ ] T19c — spaces, explorer, settings, launcher and kernel: the candidates for Space lifecycle,
