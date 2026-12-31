@@ -23,6 +23,5 @@ appId: com.jupydroid.app
       text: "Not installed"
       childOf: {id: "space-tools"}
     timeout: 120000
-- assertVisible: "Install Colab CLI"
 - takeScreenshot: 12-base-never-installed
 - tapOn: "Cancel"

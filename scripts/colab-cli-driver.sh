@@ -242,6 +242,26 @@ step_signin() {
   "${DEVICE_ADB[@]}" shell input keyevent KEYCODE_HOME >/dev/null 2>&1 || true
 }
 
+step_base() {
+  run_flow "$FLOWS-part6-base-no-trace.yaml" "$EVIDENCE/06-base-no-trace" || fail "base no-trace flow failed"
+  {
+    echo "# base has no trace of the Colab CLI install"
+    for path in \
+      "files/spaces/base/usr/local/bin/colab" \
+      "files/spaces/base/pkgs/bin/colab" \
+      "files/spaces/base/usr/local/bin/jupydroid-open-url" \
+      "files/spaces/base/pkgs/lib/python3.12/site-packages/jupydroid_keyring.py" \
+      "files/space-keyrings/base"; do
+      if "${DEVICE_ADB[@]}" shell "run-as $APP test -e '$path'"; then
+        echo "UNEXPECTED: $path exists"
+      else
+        echo "absent: $path"
+      fi
+    done
+  } | tee "$EVIDENCE/base-no-trace.txt"
+  ! grep -q "^UNEXPECTED:" "$EVIDENCE/base-no-trace.txt" || fail "base carries a trace of Colab"
+}
+
 step_uninstall() {
   require_scratch
   seed_scratch_fixture uninstall.sh jd165-uninstall.sh
@@ -290,9 +310,10 @@ run_step() {
     upgrade) step_upgrade ;;
     relaunch) step_relaunch ;;
     signin) step_signin ;;
+    base) step_base ;;
     uninstall) step_uninstall ;;
     cleanup) step_cleanup ;;
-    *) fail "unknown STEP '$1'; expected create, install, terminal, upgrade, relaunch, signin, uninstall, cleanup or all" ;;
+    *) fail "unknown STEP '$1'; expected create, install, terminal, upgrade, relaunch, signin, base, uninstall, cleanup or all" ;;
   esac
 }
 
