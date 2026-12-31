@@ -1,6 +1,5 @@
 package com.jupydroid.app.ui.editor
 
-import com.jupydroid.app.data.fake.FakeKernelSpecs
 import com.jupydroid.app.domain.model.Space
 import com.jupydroid.app.domain.port.KernelChoice
 import com.jupydroid.app.domain.port.KernelGateway
@@ -8,8 +7,6 @@ import com.jupydroid.app.domain.port.KernelPickRequiredException
 import com.jupydroid.app.domain.port.KernelPreference
 import com.jupydroid.app.domain.port.KernelSession
 import com.jupydroid.app.domain.port.KernelSpecModels
-import com.jupydroid.app.domain.port.KernelSpecs
-import com.jupydroid.app.domain.port.SessionType
 import com.jupydroid.app.domain.port.StaleKernelSessionException
 import java.util.concurrent.atomic.AtomicReference
 
@@ -29,79 +26,26 @@ import java.util.concurrent.atomic.AtomicReference
 class NotebookKernelSession(
   private val kernelGateway: KernelGateway,
   private val space: Space,
-  /**
-   * The catalogue a persisted preference is resolved through - `Private.getDefaultKernel`'s
-   * `specs` (`sessioncontext.tsx:1927-1964`). A preference that resolves to nothing there is
-   * owed to the picker, never POSTed at a server that would only 501 it.
-   */
-  private val kernelSpecs: KernelSpecs = FakeKernelSpecs(),
-  /**
-   * Told whenever this notebook gains or loses a kernel, so the bar can say so - see
-   * [com.jupydroid.app.ui.editor.kernelStatus].
-   *
-   * Reported from here rather than by each caller because this is the one object that sees every
-   * arrival and every departure: an [open], a [forget], and the drop [reopeningIfStale] makes when
-   * a server stopped by the idle backstop refuses a session. A caller-by-caller report would miss that last one,
-   * which is precisely the case where the notebook would go on claiming a kernel it has lost.
-   *
-   * **Declared before [documentPath] despite being the defaulted one**, so the path stays the
-   * trailing lambda every call site already writes it as.
-   */
-  private val onConnectedChanged: (Boolean) -> Unit = {},
-  /**
-   * `_updateSpec`'s trigger (`notebook/panel.ts:207`): told the session each time a kernel
-   * binds - a connect, a [changeKernel], a [rebindIfMatches] from another holder - so the
-   * document can write `metadata.kernelspec`. Like [onConnectedChanged] it hangs on [opened]'s
-   * setter, because the rebind lands inside this object where no caller could report it.
-   */
-  private val onBound: (KernelSession) -> Unit = {},
-  /**
-   * `_pendingKernelName` (`sessioncontext.tsx:590-593`): told the display name of the kernel a
-   * connect or `changeKernel({name})` just asked for, so the bar names what is *coming up* for
-   * as long as the request is out - `kernelDisplayName` resolves the pending name through the
-   * catalogue, not the kernel that is still there. Never fired for a `{id}` attach: the
-   * reference sets the pending name only when the model carries one (`:938`).
-   */
-  private val onPendingKernelName: (String) -> Unit = {},
-  /**
-   * A session this notebook did not open but already has - a Console sharing the same document's
-   * kernel. Given here rather than assigned after construction so [onConnectedChanged]
-   * still fires for it: [open]'s "arrived" report lives on [opened]'s setter, and the only way in
-   * that reaches the setter is an assignment, which a property initializer is not.
-   *
-   * `console:inject`'s own contract is the precedent (`console-extension/src/index.ts:1294-1337`):
-   * find the session already tracked for a path and run in it, never call `connect` a second time.
-   * [open] already returns [opened] without connecting once it is non-null, so handing this in is
-   * the whole of what sharing takes - nothing downstream needs to know a session arrived this way.
-   */
-  attachedTo: KernelSession? = null,
-  /**
-   * `SessionContext.IOptions.type` (`sessioncontext.tsx`): what the session declares itself on
-   * `POST api/sessions` when it *does* connect. Null leaves the document rule - a notebook's
-   * path answers `notebook` for it - while a console declares [SessionType.CONSOLE] over a
-   * `console-<count>-<uuid>` path that would derive `file`, the same write `ConsolePanel`'s own
-   * `type: 'console'` makes (`packages/console/src/panel.ts:71`).
-   */
-  private val sessionType: SessionType? = null,
-  /**
-   * `kernelPreference` (`SessionContext.IOptions`, `sessioncontext.tsx`): the kernelspec the
-   * notebook was saved with, resolved through [kernelSpecs] on the *first* connect - a null asks
-   * for the server's default. Kept in step with the kernel the session is actually bound to, so
-   * a stale reconnect re-asks for what the notebook is running now, not what it once ran.
-   */
-  kernelPreference: KernelPreference? = null,
+  callbacks: NotebookKernelSessionCallbacks = NotebookKernelSessionCallbacks(),
+  setup: NotebookKernelSessionSetup = NotebookKernelSessionSetup(),
   /**
    * Read when a session is opened rather than captured, because the notebook's id *is* its path
    * and a rename moves it.
    */
   private val documentPath: () -> String,
 ) {
+  private val kernelSpecs = setup.kernelSpecs
+  private val onConnectedChanged = callbacks.onConnectedChanged
+  private val onBound = callbacks.onBound
+  private val onPendingKernelName = callbacks.onPendingKernelName
+  private val sessionType = setup.sessionType
+
   /**
    * @see kernelPreference - mutable because a kernel *change* is what updates it. Atomic because
    * the rebound/ended collectors run on `kernelScope` while the screen reads and seeds it on main
    * (ADR-0185).
    */
-  private val preferredKernel = AtomicReference<KernelPreference?>(kernelPreference)
+  private val preferredKernel = AtomicReference<KernelPreference?>(setup.kernelPreference)
 
   /** The preference as it stands - bound kernel once one binds, seeded one before that. */
   var kernelPreference: KernelPreference?
@@ -123,7 +67,8 @@ class NotebookKernelSession(
   private val openedSession = AtomicReference<KernelSession?>(null)
 
   init {
-    attachedTo?.let { publish(it) }
+    val attached = setup.attachedTo
+    if (attached != null) publish(attached)
   }
 
   /**

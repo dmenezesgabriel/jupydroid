@@ -12,14 +12,6 @@
     <ID>InjectDispatcher:JupydroidApplication.kt:JupydroidApplication$IO</ID>
     <ID>InjectDispatcher:ProotSiblingLauncher.kt:ProotSiblingProcess$IO</ID>
     <ID>InjectDispatcher:SocketProotLauncherService.kt:SocketProotLauncherService$IO</ID>
-    <ID>LongParameterList:NotebookAsks.kt:NotebookAsks</ID>
-    <ID>LongParameterList:NotebookCellRuns.kt:NotebookCellRuns</ID>
-    <ID>LongParameterList:NotebookDocument.kt:NotebookDocument</ID>
-    <ID>LongParameterList:NotebookExecution.kt:NotebookExecution</ID>
-    <ID>LongParameterList:NotebookExecutions.kt:NotebookExecutions$fun retain: NotebookExecution</ID>
-    <ID>LongParameterList:NotebookKernel.kt:NotebookKernel</ID>
-    <ID>LongParameterList:NotebookKernelPicker.kt:NotebookKernelPicker</ID>
-    <ID>LongParameterList:NotebookKernelSession.kt:NotebookKernelSession</ID>
     <ID>NoAbbreviatedNames:BaseSpaceInstaller.kt:BaseSpaceInstaller.Companion$SHEBANG_EXEC_PATH</ID>
     <ID>NoAbbreviatedNames:BoundedSpaceShell.kt:boundedShellArgs</ID>
     <ID>NoAbbreviatedNames:CellCodeId.kt:CellCodeId$str</ID>

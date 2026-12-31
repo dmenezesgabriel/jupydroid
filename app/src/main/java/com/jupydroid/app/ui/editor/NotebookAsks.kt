@@ -23,15 +23,14 @@ import kotlinx.coroutines.flow.update
  * kernel.asks.completionsAt(cell.id, code, cursorOffset)
  * ```
  */
-class NotebookAsks(
-  private val uiState: MutableStateFlow<EditorUiState>,
-  private val completion: NotebookCompletion,
-  private val hover: NotebookHover,
-  private val signatureHelp: NotebookSignatureHelp,
-  private val definition: NotebookDefinition,
-  private val format: NotebookFormat,
-  private val rename: NotebookRename,
-) {
+class NotebookAsks(private val uiState: MutableStateFlow<EditorUiState>, services: NotebookLanguageServices) {
+  private val completion = services.completion
+  private val hover = services.hover
+  private val signatureHelp = services.signatureHelp
+  private val definition = services.definition
+  private val format = services.format
+  private val rename = services.rename
+
   /** @see NotebookCompletion.at */
   suspend fun completionsAt(cellId: String, code: String, cursorOffset: Int): CompletionResult =
     completion.at(uiState.value.cells, cellId, code, cursorOffset)

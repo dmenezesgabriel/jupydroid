@@ -10,6 +10,7 @@ import com.jupydroid.app.domain.port.KernelPreference
 import com.jupydroid.app.domain.port.KernelSpecModels
 import com.jupydroid.app.domain.port.SessionType
 import com.jupydroid.app.ui.editor.NotebookKernelSession
+import com.jupydroid.app.ui.editor.NotebookKernelSessionSetup
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -175,11 +176,13 @@ class LauncherViewModel(
     val session = NotebookKernelSession(
       kernelGateway,
       space,
-      // The real catalogue, not the session's `FakeKernelSpecs` default: a preference naming an
-      // env's spec resolves through it, and its pending-name report reads the same rows.
-      kernelSpecs = kernelSpecs,
-      sessionType = SessionType.CONSOLE,
-      kernelPreference = KernelPreference(name = kernel.name),
+      setup = NotebookKernelSessionSetup(
+        // The real catalogue, not the session's `FakeKernelSpecs` default: a preference naming an
+        // env's spec resolves through it, and its pending-name report reads the same rows.
+        kernelSpecs = kernelSpecs,
+        sessionType = SessionType.CONSOLE,
+        kernelPreference = KernelPreference(name = kernel.name),
+      ),
     ) { path }
     session.open()
     return LaunchedDocument.CreatedConsole(session, path, "Console $ordinal")

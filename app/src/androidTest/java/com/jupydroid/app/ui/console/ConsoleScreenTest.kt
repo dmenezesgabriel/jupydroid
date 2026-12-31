@@ -26,6 +26,7 @@ import com.jupydroid.app.domain.port.KernelSession
 import com.jupydroid.app.domain.port.WorkspaceRepository
 import com.jupydroid.app.ui.captureEvidencePng
 import com.jupydroid.app.ui.editor.NotebookKernelSession
+import com.jupydroid.app.ui.editor.NotebookKernelSessionSetup
 import com.jupydroid.app.ui.editor.WorkspaceLinkAsks
 import com.jupydroid.app.ui.setThemedContent
 import kotlinx.coroutines.CompletableDeferred
@@ -169,7 +170,11 @@ class ConsoleScreenTest {
   }
 
   private fun consoleViewModel(gateway: KernelGateway = FakeKernelGateway()): ConsoleViewModel {
-    val session = NotebookKernelSession(gateway, SPACE, attachedTo = ATTACHED_SESSION) { "Analysis.ipynb" }
+    val session = NotebookKernelSession(
+      gateway,
+      SPACE,
+      setup = NotebookKernelSessionSetup(attachedTo = ATTACHED_SESSION),
+    ) { "Analysis.ipynb" }
     return ConsoleViewModel(gateway, session)
   }
 

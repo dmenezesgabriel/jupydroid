@@ -198,19 +198,23 @@ class EditorViewModel(
   val kernel =
     retainedExecution?.kernel
       ?: NotebookKernel(
-        _uiState,
-        kernelGateway,
-        space,
-        // `applicationScope`, not `viewModelScope`: a run's collection must outlive this screen -
-        // what ends it is `kernel.close`, which the screen's own teardown calls.
-        applicationScope,
-        activeCellRuns,
-        bindings = kernelBindings,
-        debugger = debugger,
-        explanation = PipInstallExplanation(wheelIndex),
-        languageServer = languageServer,
-        kernelSessions = kernelSessions,
-        kernelSpecs = kernelSpecs,
+        NotebookKernelRuntime(
+          uiState = _uiState,
+          // `applicationScope`, not `viewModelScope`: a run's collection must outlive this screen -
+          // what ends it is `kernel.close`, which the screen's own teardown calls.
+          scope = applicationScope,
+          activeCellRuns = activeCellRuns,
+          bindings = kernelBindings,
+          debugger = debugger,
+        ),
+        NotebookKernelServices(
+          kernelGateway = kernelGateway,
+          space = space,
+          kernelSpecs = kernelSpecs,
+          kernelSessions = kernelSessions,
+          languageServer = languageServer,
+          explanation = PipInstallExplanation(wheelIndex),
+        ),
       )
 
   /** The cell menu and its undo history. Driven straight from the screen; see [NotebookCellEdits]. */
@@ -248,12 +252,14 @@ class EditorViewModel(
    */
   val document =
     NotebookDocument(
-      viewModelScope,
-      _uiState,
-      save,
-      notebookId = { liveNotebookId },
-      reread = { conflict.revert() },
-      openedAs = executionKey.opening,
+      NotebookDocumentContext(
+        scope = viewModelScope,
+        uiState = _uiState,
+        save = save,
+        notebookId = { liveNotebookId },
+        reread = { conflict.revert() },
+        openedAs = executionKey.opening,
+      ),
       repository = notebookRepository,
       saved = { persistence.held() },
     )
@@ -434,12 +440,14 @@ class EditorViewModel(
   private fun handOffRun() {
     val follow = DocumentFileFollow(workspaceFiles.changes, null, { liveNotebookId }, ::adopt, ::stopWriting)
     notebookExecutions.retain(
-      executionKey,
-      kernel,
-      debugger,
-      _uiState,
-      applicationScope,
-      follow.followChangesIn(applicationScope),
+      NotebookExecutionHandoff(
+        key = executionKey,
+        kernel = kernel,
+        debugger = debugger,
+        uiState = _uiState,
+        scope = applicationScope,
+        followJob = follow.followChangesIn(applicationScope),
+      ),
     )
   }
 

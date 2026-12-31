@@ -1,11 +1,8 @@
 package com.jupydroid.app.ui.editor
 
-import com.jupydroid.app.domain.model.Space
 import com.jupydroid.app.domain.model.kernelPickerGroups
 import com.jupydroid.app.domain.port.KernelChoice
 import com.jupydroid.app.domain.port.KernelPreference
-import com.jupydroid.app.domain.port.KernelSessions
-import com.jupydroid.app.domain.port.KernelSpecs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
@@ -26,15 +23,16 @@ import kotlinx.coroutines.launch
  */
 class NotebookKernelPicker(
   private val uiState: MutableStateFlow<EditorUiState>,
-  private val session: NotebookKernelSession,
-  /** The entered Space, whose catalogue the dialog lists. */
-  private val space: Space,
-  private val kernelSpecs: KernelSpecs,
-  private val kernelSessions: KernelSessions,
+  context: NotebookKernelPickerContext,
   private val scope: CoroutineScope,
   /** The *Select* on the "No Kernel" row - `shutdown()` on the owning kernel. */
   private val onShutdown: () -> Unit,
 ) {
+  private val session = context.session
+  private val space = context.space
+  private val kernelSpecs = context.kernelSpecs
+  private val kernelSessions = context.kernelSessions
+
   /**
    * `selectKernel`'s open (`:1398`): the dialog's groups are fetched when it is asked for, not
    * kept - the catalogue and the running list are the server's answers and both are passive

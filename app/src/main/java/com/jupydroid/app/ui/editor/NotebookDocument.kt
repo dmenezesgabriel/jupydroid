@@ -1,14 +1,11 @@
 package com.jupydroid.app.ui.editor
 
-import com.jupydroid.app.DocumentOpening
 import com.jupydroid.app.OpenDocument
 import com.jupydroid.app.domain.model.Notebook
 import com.jupydroid.app.domain.model.TextEdit
 import com.jupydroid.app.domain.model.notebookLeafOf
 import com.jupydroid.app.domain.model.withEditsApplied
 import com.jupydroid.app.domain.port.NotebookRepository
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
@@ -31,24 +28,27 @@ import kotlinx.coroutines.launch
  * file while this object lives on.
  *
  * ```
- * val document = NotebookDocument(uiState, save) { notebookId }
+ * val document = NotebookDocument(
+ *   NotebookDocumentContext(scope, uiState, save, { notebookId }, reread, opening),
+ *   repository,
+ * ) { saved() }
  * openDocuments.opened(document)
  * ```
  */
 class NotebookDocument(
-  private val scope: CoroutineScope,
-  private val uiState: MutableStateFlow<EditorUiState>,
-  private val save: DocumentAutosave,
-  private val notebookId: () -> String,
-  /** The disk's version read back over the cells - [NotebookSaveConflict.revert], the one re-read. */
-  private val reread: () -> Unit,
-  /** Where the editor's tab opened it - unlike [path], it stays put through a rename. */
-  override val openedAs: DocumentOpening,
+  context: NotebookDocumentContext,
   /** Where [writeCopyTo] writes - the repository this notebook's own saves go through. */
   private val repository: NotebookRepository,
   /** The notebook as last read or written, null until it has loaded: what a copy's metadata comes from. */
   private val saved: () -> Notebook?,
 ) : OpenDocument {
+  private val scope = context.scope
+  private val uiState = context.uiState
+  private val save = context.save
+  private val notebookId = context.notebookId
+  private val reread = context.reread
+  override val openedAs = context.openedAs
+
   override val path: String get() = notebookId()
 
   /** Live, because the tab strip's dot has to follow the save rather than a snapshot of it. */
