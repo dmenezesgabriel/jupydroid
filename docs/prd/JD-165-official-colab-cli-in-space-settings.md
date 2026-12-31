@@ -167,24 +167,24 @@ account) is recorded in the PRD demo and the handoff report, not a design questi
 
 | Layer | Files |
 |---|---|
-| `domain/model` | `Tool.kt` (`TerminalTool`, `TERMINAL_TOOL_CATALOG`) |
+| `domain/model` | `TerminalTool.kt` (`TerminalTool`, `TERMINAL_TOOL_CATALOG`) |
 | `domain/port` | unchanged (`CatalogEntry` and `InstallScripts` already cover it) |
 | `data/space` | `SpaceKeyringProtocol.kt`, `SpaceKeyringStore.kt`, `SpaceKeyringService.kt`, `AndroidKeystoreCipher.kt`, `AndroidBaseSpace.kt` (`watchSpaceKeyrings`), `SpaceRuntime.kt` (optional `BROWSER` helper export) |
 | `data/asset` | `app/src/main/assets/install-scripts/google-colab-cli.sh` |
 | `data/fake` | no new port; existing `FakeInstallScripts`/`FakeSpaceShell` cover UI tests |
 | `ui/spaces` | `SpaceSettingsDialog.kt` (`Tools` section), `SpacesHomeScreen.kt` (third ViewModel), `CatalogInstallsSection.kt` (`SPACE_TOOLS_TAG`) |
 | `di/AppContainer` | no new port; watcher starts beside existing Space services |
-| unit tests | `ToolTest.kt`, `SpaceKeyringProtocolTest.kt`, `SpaceKeyringStoreTest.kt`, `SpaceKeyringHandlerTest.kt`, `SpaceRuntimeBrowserTest.kt`, `CatalogInstalls*Test` updates, `InstallScriptAssetsTest`/`InstallScriptsContract` updates |
+| unit tests | `ToolTest.kt`, `SpaceKeyringProtocolTest.kt`, `SpaceKeyringStoreTest.kt`, `SpaceKeyringHandlerTest.kt`, `SpaceRuntimeTest.kt`, `InstallScriptAssetsTest`/`InstallScriptsContract` updates |
 | instrumented tests | `SpaceSettingsDialogToolsTest.kt`, `AndroidKeystoreCipherDeviceTest.kt`, `SpaceKeyringServiceDeviceTest.kt` |
-| `.maestro/` flow + `scripts/` driver | `.maestro/colab-cli.yaml` (+ parts), `scripts/colab-cli-driver.sh` |
+| `.maestro/` flow + `scripts/` driver | `.maestro/colab-cli-part*.yaml`, `.maestro/fixtures/colab-cli/`, `scripts/colab-cli-driver.sh` |
 
 ## Tasks
 
-- [ ] T1 — write this PRD and link it from the backlog row. Commit `docs(prd): official Colab CLI in Space Settings`.
-- [ ] T2 — the app-served Space keyring: pure protocol codec and request handler, encrypted file store with a pluggable cipher, Android Keystore AES-GCM cipher, abstract-socket service bound while a Space runs (`watchSpaceKeyrings`), unit tests with a fake cipher and instrumented tests for the real Keystore/socket. Commit `feat(space): a Space keyring served by the app and backed by Android Keystore`.
-- [ ] T3 — Tools catalog and install: `TerminalTool`/`TERMINAL_TOOL_CATALOG`, `google-colab-cli.sh` (pin `google-colab-cli==0.8.1`, write the `jupydroid` keyring plugin into the user site, install `openssh-client` when absent, write the `BROWSER` helper), `SpaceRuntime` conditional `BROWSER`, `SpaceSettingsDialog` Tools section and third ViewModel, unit tests + `SpaceSettingsDialogToolsTest`, measurement of installed size on the tablet and the catalog's `whatItAdds` filled from it. Commit `feat(spaces): install the official Colab CLI from Space Settings`.
-- [ ] T4 — driver and Maestro flows for the demo: a scratch Space created and deleted by the driver, Settings install and streaming, terminal run to the OAuth URL/consent screen, keyring round-trip showing the token file has no plaintext, second-command no-sign-in check using the stored token, and a never-installed Space with no trace; run on SM-X216B under short `devjob --device R9XX6051KZZ` holds and capture frames locally outside the tree. Commit `test(colab-cli): install and sign-in flows for the tablet`.
-- [ ] T5 — decision record for the keyring and browser/ssh integration (`ADR-0244`), plus the handoff report of the consent-screen stop. Commit `docs(adr): a Space keyring is served by the app over Android Keystore`.
+- [x] T1 — write this PRD and link it from the backlog row. Commit `docs(prd): official Colab CLI in Space Settings`.
+- [x] T2 — the app-served Space keyring: pure protocol codec and request handler, encrypted file store with a pluggable cipher, Android Keystore AES-GCM cipher, abstract-socket service bound while a Space runs (`watchSpaceKeyrings`), unit tests with a fake cipher and instrumented tests for the real Keystore/socket. Commit `feat(space): a Space keyring served by the app and backed by Android Keystore`.
+- [x] T3 — Tools catalog and install: `TerminalTool`/`TERMINAL_TOOL_CATALOG`, `google-colab-cli.sh` (pin `google-colab-cli==0.8.1`, write the `jupydroid` keyring plugin into the user site, install `openssh-client` when absent, write the `BROWSER` helper), `SpaceRuntime` conditional `BROWSER`, `SpaceSettingsDialog` Tools section and third ViewModel, unit tests + `SpaceSettingsDialogToolsTest`, measurement of installed size on the tablet and the catalog's `whatItAdds` filled from it. Commit `feat(spaces): install the official Colab CLI from Space Settings`.
+- [x] T4 — driver and Maestro flows for the demo: a scratch Space created and deleted by the driver, Settings install and streaming, terminal run to the OAuth URL/consent screen, keyring round-trip showing the token file has no plaintext, second-command no-sign-in check using the stored token, and a never-installed Space with no trace; run on SM-X216B under short `devjob --device R9XX6051KZZ` holds and capture frames locally outside the tree. Commit `test(colab-cli): install and sign-in flows for the tablet`.
+- [x] T5 — decision record for the keyring and browser/ssh integration (`ADR-0244`), plus the handoff report of the consent-screen stop. Commit `docs(adr): a Space keyring is served by the app over Android Keystore`.
 - [ ] T6 (user step, blocks `shipped`) — finish Google consent in the tablet browser with the user's account, then run `colab new`, pipe `print(1+1)` to `colab exec`, run a second command with no new sign-in and `colab stop`; record the result and remove the PRD when the item ships.
 
 ## Out of scope
