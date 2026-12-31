@@ -28,7 +28,7 @@ class SpaceKeyringHandler(private val store: KeyringSecretStore) {
   }
 
   private fun setResponse(request: SpaceKeyringRequest.Set): SpaceKeyringResponse {
-    store.set(request.service, request.username, request.password)
+    store.set(request.service, request.username, request.secret)
     return SpaceKeyringResponse.Stored
   }
 
