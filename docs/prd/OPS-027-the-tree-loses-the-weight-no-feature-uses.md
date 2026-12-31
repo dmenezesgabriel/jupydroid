@@ -376,7 +376,7 @@ is written; a file split is a move, proven by the suite that already covers it.
     them. `SaveBeforeCloseGate` takes `SaveBeforeCloseReading` (the three values it reads). `MainNavigation`
     takes an `ImportRequest` (the VIEW intent, its ack and its snackbar, which `NotebookLanding` now
     reads as one value) and a `DocumentSeams` (the four remembered document holders).
-- [ ] T11 — the non-composable constructors leave, in **three** batches: eleven declarations over
+- [x] T11 — the non-composable constructors leave, in **three** batches: eleven declarations over
   3 layers. Each batch removes its own baseline entries. Commit `refactor(domain)`.
   - [x] T11a — the data and terminal constructors: `JupyterServerLauncher`, `jupyterServerArgs`,
     `jupyterServerProcess`, `SessionSocket`, `TerminalEmulator`. The launch arguments become the
