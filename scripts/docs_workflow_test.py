@@ -71,6 +71,19 @@ class DocsTriggersTest(unittest.TestCase):
                 self.assertNotIn("paths", trigger, f"a paths filter can skip the check: {trigger}")
 
 
+class ConcurrencyTest(unittest.TestCase):
+    def test_only_a_pull_request_cancels_an_earlier_run(self) -> None:
+        concurrency = docs_workflow()["concurrency"]
+        self.assertEqual(concurrency["cancel-in-progress"], "${{ github.event_name == 'pull_request' }}")
+        self.assertNotIn("github.ref", str(concurrency["group"]))
+
+    def test_pages_deployments_serialize_and_are_never_cancelled(self) -> None:
+        concurrency = job("deploy").get("concurrency")
+        self.assertIsInstance(concurrency, dict, "deploy has no concurrency group of its own")
+        self.assertEqual(concurrency["group"], "${{ github.workflow }}-pages")
+        self.assertIs(concurrency["cancel-in-progress"], False)
+
+
 class EveryJobTest(unittest.TestCase):
     def test_the_workflow_is_the_two_jobs_in_this_file(self) -> None:
         self.assertEqual(sorted(docs_workflow()["jobs"]), ["deploy", "docs"])
