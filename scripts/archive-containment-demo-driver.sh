@@ -24,6 +24,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/device-state.sh
+. "$ROOT/scripts/device-state.sh"
 
 EVIDENCE="${EVIDENCE_ROOT:-$ROOT/evidence/archive-containment/demo}"
 FLOWS="$ROOT/.maestro/archive-containment"
@@ -41,15 +43,7 @@ case "$model" in
 esac
 
 # The device's own settings, read before anything touches it and put back on the way out.
-setting() { "${DEVICE[@]}" shell settings get system "$1" | tr -d '\r'; }
-USER_ROTATION="$(setting user_rotation)"
-ACCELEROMETER_ROTATION="$(setting accelerometer_rotation)"
-FONT_SCALE="$(setting font_scale)"
-restore_device() {
-  "${DEVICE[@]}" shell settings put system user_rotation "$USER_ROTATION"
-  "${DEVICE[@]}" shell settings put system accelerometer_rotation "$ACCELEROMETER_ROTATION"
-  "${DEVICE[@]}" shell settings put system font_scale "$FONT_SCALE"
-}
+save_device_settings
 trap restore_device EXIT
 
 # A command's own output into [file], under [label]. A failing command is recorded and does not end

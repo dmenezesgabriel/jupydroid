@@ -37,6 +37,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/device-state.sh
+. "$ROOT/scripts/device-state.sh"
 
 MODEL="$("$ADB" ${ANDROID_SERIAL:+-s "$ANDROID_SERIAL"} shell getprop ro.product.model | tr -d '\r')"
 case "$MODEL" in
@@ -51,26 +53,12 @@ TICKS=360
 CAPTURES="$EVIDENCE/ps-and-ls.txt"
 
 mapfile -t adb < <(device_adb)
-PRIOR_AUTO_ROTATION="$("${adb[@]}" shell settings get system accelerometer_rotation | tr -d '\r')"
-PRIOR_ROTATION="$("${adb[@]}" shell settings get system user_rotation | tr -d '\r')"
 
-# shellcheck disable=SC2329 # invoked by the EXIT trap below
-restore_device() {
-  "${adb[@]}" shell settings put system user_rotation "$PRIOR_ROTATION"
-  "${adb[@]}" shell settings put system accelerometer_rotation "$PRIOR_AUTO_ROTATION"
-}
-trap restore_device EXIT
+trap restore_rotation EXIT
 
 # Written before every use, and a turn forced by going 1 then 0: the tablet turns itself back to
 # landscape within a minute, and `user_rotation 0` does nothing when it already reads 0
 # (diagnostic-detail-driver.sh's own words).
-rotate_to() { # rotate_to <0=portrait|1=landscape>
-  "${adb[@]}" shell settings put system accelerometer_rotation 0
-  "${adb[@]}" shell settings put system user_rotation 1
-  sleep 2
-  "${adb[@]}" shell settings put system user_rotation "$1"
-  sleep 5
-}
 
 # The proot tracer of each Space's server, as run-and-stop-spaces-driver.sh reads it.
 servers() {
@@ -124,7 +112,7 @@ require_all_ticks_on_disk() {
 
 # --- the run ------------------------------------------------------------------
 
-rotate_to 0 # portrait: one pane, for the explorer leg
+rotate_through_landscape 0 # portrait: one pane, for the explorer leg
 reset_notebooks
 seed_notebook "$ROOT/.maestro/fixtures/run-survives.ipynb" "Run Survives"
 seed_file "$ROOT/.maestro/fixtures/file-editor.py" "file_editor.py"
@@ -139,7 +127,7 @@ capture "$CAPTURES" "mid-run, after the one-pane round trip" servers
 
 # Landscape for the rest; the rotation recreates the activity while a run is in flight, which
 # the activity-retained holder is built to survive.
-rotate_to 1
+rotate_through_landscape 1
 run_part part3-spaces-home-and-back part3-spaces-home-and-back
 capture "$CAPTURES" "mid-run, after the Spaces-home round trip" servers
 expect_servers base 1

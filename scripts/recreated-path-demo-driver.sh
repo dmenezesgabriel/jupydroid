@@ -53,8 +53,8 @@ require_same_pid() {
 }
 
 # An empty workspace, autosave off, landscape.
-cold_start() {
-  reset_notebooks
+cold_start_recreated_path() {
+  cold_start
   # Autosave off, base64 for `close-gate-driver.sh`'s reason: `adb shell` eats the quotes.
   local payload
   payload="$(printf '%s' '{"autosaveEnabled":false}' | base64 -w0)"
@@ -64,7 +64,7 @@ cold_start() {
 
 mkdir -p "$EVIDENCE"
 rm -f "$EVIDENCE/strip.txt"
-cold_start
+cold_start_recreated_path
 run_part part1-notebook
 started_pid="$(app_pid)"
 require_both_open a.ipynb b.ipynb "after the notebook was recreated"

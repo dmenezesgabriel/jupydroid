@@ -56,8 +56,8 @@ record_pid() { # record_pid <when>
 }
 
 # An empty workspace, autosave off, the three documents seeded, landscape.
-cold_start() {
-  reset_notebooks
+cold_start_rotation_demo() {
+  cold_start
   # Autosave off, base64 for `close-gate-driver.sh`'s reason: `adb shell` eats the quotes.
   local payload
   payload="$(printf '%s' '{"autosaveEnabled":false}' | base64 -w0)"
@@ -115,7 +115,7 @@ close_with_save() {
 
 mkdir -p "$EVIDENCE"
 rm -f "$EVIDENCE/disk.txt"
-cold_start
+cold_start_rotation_demo
 order_and_dirt_survive
 replace_reaches_the_open_editor
 rename_and_console_survive

@@ -32,6 +32,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/device-state.sh
+. "$ROOT/scripts/device-state.sh"
 # shellcheck source=scripts/device-evidence.sh
 . "$ROOT/scripts/device-evidence.sh"
 
@@ -45,16 +47,7 @@ EVIDENCE="${EVIDENCE:-$ROOT/evidence/language-server-lifetime}"
 mkdir -p "$EVIDENCE"
 
 # Read before anything changes and put back on every exit - a failed run restores too.
-ORIGINAL_ROTATION="$("$ADB" shell settings get system user_rotation | tr -d '\r')"
-ORIGINAL_ACCELEROMETER="$("$ADB" shell settings get system accelerometer_rotation | tr -d '\r')"
-ORIGINAL_FONT_SCALE="$("$ADB" shell settings get system font_scale | tr -d '\r')"
-
-# shellcheck disable=SC2329 # invoked by the EXIT trap below
-restore_device() {
-  "$ADB" shell settings put system user_rotation "$ORIGINAL_ROTATION" >/dev/null 2>&1 || true
-  "$ADB" shell settings put system accelerometer_rotation "$ORIGINAL_ACCELEROMETER" >/dev/null 2>&1 || true
-  "$ADB" shell settings put system font_scale "$ORIGINAL_FONT_SCALE" >/dev/null 2>&1 || true
-}
+save_device_settings
 trap restore_device EXIT
 
 # The Space's language server: the proot tracer names the script and the guest carries it.

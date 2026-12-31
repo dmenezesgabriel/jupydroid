@@ -26,6 +26,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/device-state.sh
+. "$ROOT/scripts/device-state.sh"
 # shellcheck source=scripts/footprint-ui.sh
 . "$ROOT/scripts/footprint-ui.sh"
 # shellcheck source=scripts/footprint-space.sh
@@ -49,17 +51,14 @@ ADB_DEVICE=("$ADB")
 DENSITY="$(adb_shell wm density | tr -d '\r' | sed -n 's/.*Physical density: \([0-9]*\).*/\1/p' | head -1)"
 [ -n "$DENSITY" ] || { echo "no density from wm density" >&2; exit 1; }
 
-PRIOR_AUTO_ROTATION="$(adb_shell settings get system accelerometer_rotation | tr -d '\r')"
-PRIOR_ROTATION="$(adb_shell settings get system user_rotation | tr -d '\r')"
+read_rotation
 PRIOR_NIGHT="$(adb_shell cmd uimode night | tr -d '\r' | sed 's/^Night mode: //')"
 
-# shellcheck disable=SC2329 # called from the EXIT trap
-restore_device() {
-  [ -z "$PRIOR_AUTO_ROTATION" ] || adb_shell settings put system accelerometer_rotation "$PRIOR_AUTO_ROTATION" >/dev/null 2>&1 || true
-  [ -z "$PRIOR_ROTATION" ] || adb_shell settings put system user_rotation "$PRIOR_ROTATION" >/dev/null 2>&1 || true
+restore_notebook_window_device() {
+  restore_rotation
   [ -z "$PRIOR_NIGHT" ] || adb_shell cmd uimode night "$PRIOR_NIGHT" >/dev/null 2>&1 || true
 }
-trap restore_device EXIT
+trap restore_notebook_window_device EXIT
 
 capture_reach_state() { # capture_reach_state <state-dir>
   local dir="$1"

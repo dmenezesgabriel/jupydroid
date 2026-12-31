@@ -30,6 +30,8 @@ OUT="$ROOT/evidence/diagnostic-detail"
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/device-state.sh
+. "$ROOT/scripts/device-state.sh"
 
 mapfile -t adb < <(device_adb)
 MODEL="$("${adb[@]}" shell getprop ro.product.model | tr -d '\r')"
@@ -38,24 +40,10 @@ case "$MODEL" in
   *) echo "refused: this driver must run on the tablet (SM-X216B); this is '$MODEL'"; exit 1 ;;
 esac
 
-PRIOR_AUTO_ROTATION="$("${adb[@]}" shell settings get system accelerometer_rotation | tr -d '\r')"
-PRIOR_ROTATION="$("${adb[@]}" shell settings get system user_rotation | tr -d '\r')"
-# shellcheck disable=SC2329 # invoked by the EXIT trap below
-restore_rotation() {
-  "${adb[@]}" shell settings put system user_rotation "$PRIOR_ROTATION"
-  "${adb[@]}" shell settings put system accelerometer_rotation "$PRIOR_AUTO_ROTATION"
-}
 trap restore_rotation EXIT
 
 # Written before every use, and a turn forced by going 1 then 0: the tablet turns itself back to
 # landscape within a minute, and `user_rotation 0` does nothing when it already reads 0.
-rotate_to() { # rotate_to <0=portrait|1=landscape>
-  "${adb[@]}" shell settings put system accelerometer_rotation 0
-  "${adb[@]}" shell settings put system user_rotation 1
-  sleep 2
-  "${adb[@]}" shell settings put system user_rotation "$1"
-  sleep 5
-}
 
 # Where each target is, as a whole-number share of the window (Maestro takes no fraction), for the fixture's three cells after the first has
 # run. Measured on the tablet from a `uiautomator` dump and the frame beside it: the gutter is the
@@ -140,7 +128,7 @@ read_flow_outcome() { # read_flow_outcome <evidence dir>
 }
 
 detail_at() { # detail_at <0=portrait|1=landscape>
-  rotate_to "$1"
+  rotate_through_landscape "$1"
   local width dir
   width="$(window_width_dp)"
   dir="$OUT/${width}dp"

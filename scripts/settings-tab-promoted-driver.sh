@@ -31,21 +31,7 @@ OUT="$ROOT/evidence/settings-tab-promoted"
 
 # What the device is set to before anything here touches it, put back on the way out - read, never
 # remembered: the tablet is the user's own and its rotation is theirs.
-setting() { "${adb[@]}" shell settings get system "$1" | tr -d '\r'; }
-SAVED_USER_ROTATION="$(setting user_rotation)"
-SAVED_ACCELEROMETER_ROTATION="$(setting accelerometer_rotation)"
-SAVED_FONT_SCALE="$(setting font_scale)"
-restore_setting() { # restore_setting <name> <value as read>
-  case "$2" in
-    null | "") return 0 ;;
-  esac
-  "${adb[@]}" shell settings put system "$1" "$2"
-}
-restore_device() {
-  restore_setting user_rotation "$SAVED_USER_ROTATION"
-  restore_setting accelerometer_rotation "$SAVED_ACCELEROMETER_ROTATION"
-  restore_setting font_scale "$SAVED_FONT_SCALE"
-}
+save_device_settings
 trap restore_device EXIT
 
 rotate_to 1

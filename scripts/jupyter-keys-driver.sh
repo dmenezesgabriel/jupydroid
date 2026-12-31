@@ -61,11 +61,6 @@ node_lines() {
   tr '<' '\n' <"$EVIDENCE/$1.xml" | grep '^node ' 2>/dev/null || true
 }
 
-key() {
-  "${adb[@]}" shell input keyevent "$1"
-  sleep 1
-}
-
 chord() {
   "${adb[@]}" shell input keycombination "$@"
   sleep 1

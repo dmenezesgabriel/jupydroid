@@ -18,6 +18,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/device-state.sh
+. "$ROOT/scripts/device-state.sh"
 
 MODEL="$("$ADB" ${ANDROID_SERIAL:+-s "$ANDROID_SERIAL"} shell getprop ro.product.model | tr -d '\r')"
 case "$MODEL" in
@@ -39,11 +41,6 @@ in_thesis() { "$ADB" shell "run-as $APP sh -c 'cd $THESIS && $1'" | tr -d '\r'; 
 answer() { # answer <file> <last-marker>
   NOTEBOOK_DIR="$THESIS_HOME" wait_for_workspace_text "$1" "$2" 600
   capture "$CAPTURES" "$1, as the terminal wrote it" "$ADB" shell "run-as $APP cat $THESIS_HOME/$1"
-}
-
-expect_line() { # expect_line <file> <fixed text>
-  "$ADB" shell "run-as $APP cat $THESIS_HOME/$1" | tr -d '\r' | grep -qF -- "$2" ||
-    { echo "expected '$2' in $1" >&2; exit 1; }
 }
 
 run_part() { run_flow "$FLOWS-${1#part*-}.yaml" "$EVIDENCE/$1" || exit 1; }

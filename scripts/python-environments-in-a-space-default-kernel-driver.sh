@@ -18,6 +18,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/device-state.sh
+. "$ROOT/scripts/device-state.sh"
 
 MODEL="$("$ADB" ${ANDROID_SERIAL:+-s "$ANDROID_SERIAL"} shell getprop ro.product.model | tr -d '\r')"
 case "$MODEL" in
@@ -34,11 +36,6 @@ mkdir -p "$EVIDENCE"
 
 
 thesis_config() { "$ADB" shell "run-as $APP cat $THESIS/config.json" | tr -d '\r'; echo; }
-
-expect_line() { # expect_line <file> <fixed text>
-  "$ADB" shell "run-as $APP cat $THESIS_HOME/$1" | tr -d '\r' | grep -qF -- "$2" ||
-    { echo "expected '$2' in $1" >&2; exit 1; }
-}
 
 # The kernel the new notebook recorded, and what its cell printed, as the editor saved them.
 saved_run() {

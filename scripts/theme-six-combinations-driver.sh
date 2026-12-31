@@ -121,12 +121,12 @@ export MAESTRO_FILE="$FILE" MAESTRO_NOTEBOOK="$NOTEBOOK.ipynb"
 # The device's own mode is put back as it was found: a forced one would decide the look of every
 # flow that runs after this one, on a tablet someone also uses.
 original_night="$("${adb[@]}" shell cmd uimode night | tr -d '\r' | sed 's/^Night mode: //')"
-restore_device() {
+restore_theme_six_device() {
   if [ "$DEVICE" = tablet ]; then restore_rotation; fi
   "${adb[@]}" shell cmd uimode night "$original_night" >/dev/null
   restore_font_scale
 }
-trap restore_device EXIT
+trap restore_theme_six_device EXIT
 
 # The frame and the dump of the same moment. Taken here and not in the flow: a dump cannot be taken
 # while Maestro holds the device, and a frame taken apart from it need not be the screen it describes.

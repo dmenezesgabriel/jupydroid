@@ -429,7 +429,7 @@ is written; a file split is a move, proven by the suite that already covers it.
   - [x] T15c — the screen-evidence helpers move into `scripts/device-evidence.sh`: `dump_hierarchy`,
     and the screenshot and state-snapshot forms of `capture` under explicit names so unrelated
     operations stop sharing one name. Commit `refactor(scripts)`.
-- [ ] T16 — the device-state helpers move the same way (`rotate_to`, `restore_rotation`,
+- [x] T16 — the device-state helpers move the same way (`rotate_to`, `restore_rotation`,
   `restore_device`, `cold_start`, `key`, `expect_line`), with each driver's trap still restoring
   what it read. Commit `refactor(scripts)`.
 - [ ] T17 — the flow-running and server helpers move the same way (`run_part`, `saved_run`,

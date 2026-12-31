@@ -54,8 +54,8 @@ require_gone() { # require_gone <old name> <reading>
 }
 
 # A fresh workspace with a file and a notebook, landscape.
-cold_start() {
-  reset_notebooks
+cold_start_renamed_tab() {
+  cold_start
   seed_file "$ROOT/.maestro/fixtures/second.py" "$FILE"
   seed_notebook "$ROOT/.maestro/fixtures/tabs-first.ipynb" "$NOTEBOOK"
   rotate_to 1
@@ -99,7 +99,7 @@ relaunched() {
 
 mkdir -p "$EVIDENCE"
 rm -f "$EVIDENCE/disk.txt"
-cold_start
+cold_start_renamed_tab
 file_renamed_beneath
 notebook_renamed_beneath
 edit_saves_to_new_path

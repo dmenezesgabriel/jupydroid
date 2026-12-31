@@ -29,6 +29,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/device-state.sh
+. "$ROOT/scripts/device-state.sh"
 
 ACTION="${1:-all}"
 EVIDENCE="${EVIDENCE_ROOT:-$ROOT/evidence/terminal-tui-narrow}"
@@ -52,16 +54,8 @@ require_installed_app
 require_unlocked_device
 mkdir -p "$EVIDENCE"
 
-setting() { "${DEVICE_ADB[@]}" shell settings get system "$1" | tr -d '\r'; }
-restore_setting() { # restore_setting <name> <value as read>
-  case "$2" in
-    null | "") return 0 ;;
-  esac
-  "${DEVICE_ADB[@]}" shell settings put system "$1" "$2" || true
-}
-
-SAVED_USER_ROTATION="$(setting user_rotation)"
-SAVED_ACCELEROMETER_ROTATION="$(setting accelerometer_rotation)"
+SAVED_USER_ROTATION="$(read_device_setting user_rotation)"
+SAVED_ACCELEROMETER_ROTATION="$(read_device_setting accelerometer_rotation)"
 SAVED_WM_SIZE="$("${DEVICE_ADB[@]}" shell wm size | tr -d '\r')"
 SAVED_WM_DENSITY="$("${DEVICE_ADB[@]}" shell wm density | tr -d '\r')"
 THEME_STORE="files/theme-settings.json"
@@ -84,14 +78,14 @@ restore_theme() {
     "${DEVICE_ADB[@]}" shell "run-as $APP rm -f $THEME_STORE" >/dev/null 2>&1 || true
   fi
 }
-restore_device() {
+restore_opencode_narrow_device() {
   restore_theme
   "${DEVICE_ADB[@]}" shell wm size reset >/dev/null 2>&1 || true
   "${DEVICE_ADB[@]}" shell wm density reset >/dev/null 2>&1 || true
-  restore_setting user_rotation "$SAVED_USER_ROTATION"
-  restore_setting accelerometer_rotation "$SAVED_ACCELEROMETER_ROTATION"
+  restore_device_setting user_rotation "$SAVED_USER_ROTATION"
+  restore_device_setting accelerometer_rotation "$SAVED_ACCELEROMETER_ROTATION"
 }
-trap restore_device EXIT
+trap restore_opencode_narrow_device EXIT
 {
   echo "user_rotation $SAVED_USER_ROTATION"
   echo "accelerometer_rotation $SAVED_ACCELEROMETER_ROTATION"

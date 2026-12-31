@@ -34,6 +34,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/device-state.sh
+. "$ROOT/scripts/device-state.sh"
 
 MODEL="$("$ADB" ${ANDROID_SERIAL:+-s "$ANDROID_SERIAL"} shell getprop ro.product.model | tr -d '\r')"
 case "$MODEL" in
@@ -46,26 +48,12 @@ mkdir -p "$EVIDENCE"
 CAPTURES="$EVIDENCE/ps-and-logcat.txt"
 
 mapfile -t adb < <(device_adb)
-PRIOR_AUTO_ROTATION="$("${adb[@]}" shell settings get system accelerometer_rotation | tr -d '\r')"
-PRIOR_ROTATION="$("${adb[@]}" shell settings get system user_rotation | tr -d '\r')"
 
-# shellcheck disable=SC2329 # invoked by the EXIT trap below
-restore_device() {
-  "${adb[@]}" shell settings put system user_rotation "$PRIOR_ROTATION"
-  "${adb[@]}" shell settings put system accelerometer_rotation "$PRIOR_AUTO_ROTATION"
-}
-trap restore_device EXIT
+trap restore_rotation EXIT
 
 # Portrait, one pane: the simplest surface the demo can run on, pinned because the tablet turns
 # itself back to landscape within a minute and a mid-run recreation is a variable this item
 # does not need (run-survives-leaving-driver.sh's own words on the forced turn).
-rotate_to() { # rotate_to <0=portrait|1=landscape>
-  "${adb[@]}" shell settings put system accelerometer_rotation 0
-  "${adb[@]}" shell settings put system user_rotation 1
-  sleep 2
-  "${adb[@]}" shell settings put system user_rotation "$1"
-  sleep 5
-}
 
 # The proot tracer of each Space's server, as run-and-stop-spaces-driver.sh reads it.
 servers() {
@@ -98,7 +86,7 @@ seed_notebook "$ROOT/.maestro/fixtures/run-survives.ipynb" "Stop Stays Stopped"
 capture "$CAPTURES" "cold" servers
 expect_servers base 0
 
-rotate_to 0
+rotate_through_landscape 0
 run_part space-stop-stays-stopped-part1-run-and-stop part1-run-and-stop
 capture "$CAPTURES" "after Stop Base mid-run" servers
 expect_servers base 0

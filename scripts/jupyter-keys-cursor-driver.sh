@@ -23,6 +23,8 @@ mkdir -p "$EVIDENCE"
 . "$ROOT/scripts/device-evidence.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/device-state.sh
+. "$ROOT/scripts/device-state.sh"
 
 reset_notebooks
 seed_notebook "$ROOT/.maestro/fixtures/jupyter-keys-cursor.ipynb" "Cursor Keys"
@@ -33,11 +35,6 @@ mapfile -t adb < <(device_adb)
 # The `<node>` elements of the last dump, one per line - see jupyter-keys-focus-driver.sh.
 node_lines() {
   tr '<' '\n' <"$EVIDENCE/$1.xml" | grep '^node ' 2>/dev/null || true
-}
-
-key() {
-  "${adb[@]}" shell input keyevent "$1"
-  sleep 1
 }
 
 # The top edge of the first node carrying [2] in its text - a substring, not an attribute match:

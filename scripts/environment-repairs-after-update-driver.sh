@@ -60,6 +60,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/java-home.sh"   # maestro is a JVM tool and needs JAVA_HOME too
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/device-state.sh
+. "$ROOT/scripts/device-state.sh"
 
 EVIDENCE="${EVIDENCE_ROOT:-$ROOT/evidence/jd-159}"
 FLOWS="$ROOT/.maestro"
@@ -151,26 +153,16 @@ mkdir -p "$EVIDENCE"
 
 # Every device setting this driver could be tempted to change, read first and put back on the way
 # out from what was read - never a remembered default.
-setting() { "${DEVICE_ADB[@]}" shell settings get system "$1" | tr -d '\r'; }
-SAVED_USER_ROTATION="$(setting user_rotation)"
-SAVED_ACCELEROMETER_ROTATION="$(setting accelerometer_rotation)"
-SAVED_FONT_SCALE="$(setting font_scale)"
-restore_setting() { # restore_setting <name> <value as read>
-  case "$2" in
-    null | "") return 0 ;;
-  esac
-  "${DEVICE_ADB[@]}" shell settings put system "$1" "$2"
-}
-restore_device() {
-  restore_setting user_rotation "$SAVED_USER_ROTATION"
-  restore_setting accelerometer_rotation "$SAVED_ACCELEROMETER_ROTATION"
-  restore_setting font_scale "$SAVED_FONT_SCALE"
-}
+SAVED_USER_ROTATION="$(read_device_setting user_rotation)"
+SAVED_ACCELEROMETER_ROTATION="$(read_device_setting accelerometer_rotation)"
+SAVED_FONT_SCALE="$(read_device_setting font_scale)"
 # The probe is this run's instrument and not part of the Space: it goes with the settings, so a
 # Space left on the tablet is the one the person had, not one with a logger on its PATH.
 on_exit() {
   remove_helper_probe
-  restore_device
+  restore_device_setting user_rotation "$SAVED_USER_ROTATION"
+  restore_device_setting accelerometer_rotation "$SAVED_ACCELEROMETER_ROTATION"
+  restore_device_setting font_scale "$SAVED_FONT_SCALE"
 }
 trap on_exit EXIT
 {

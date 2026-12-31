@@ -84,22 +84,15 @@ require_unlocked_device
 # (docs/architecture/cross-cutting.md §8.6). `ROTATION=0` locks the window to portrait for the run;
 # unset leaves the device as it is. Every setting this driver could touch is read before the first
 # write and put back on exit, whichever path the run takes.
-setting() { "${DEVICE_ADB[@]}" shell settings get system "$1" | tr -d '\r'; }
-restore_setting() { # restore_setting <name> <value as read>
-  case "$2" in
-    null | "") return 0 ;;
-  esac
-  "${DEVICE_ADB[@]}" shell settings put system "$1" "$2" || true
+SAVED_USER_ROTATION="$(read_device_setting user_rotation)"
+SAVED_ACCELEROMETER_ROTATION="$(read_device_setting accelerometer_rotation)"
+SAVED_FONT_SCALE="$(read_device_setting font_scale)"
+restore_opencode_splash_device() {
+  restore_device_setting user_rotation "$SAVED_USER_ROTATION"
+  restore_device_setting accelerometer_rotation "$SAVED_ACCELEROMETER_ROTATION"
+  restore_device_setting font_scale "$SAVED_FONT_SCALE"
 }
-SAVED_USER_ROTATION="$(setting user_rotation)"
-SAVED_ACCELEROMETER_ROTATION="$(setting accelerometer_rotation)"
-SAVED_FONT_SCALE="$(setting font_scale)"
-restore_device_settings() {
-  restore_setting user_rotation "$SAVED_USER_ROTATION"
-  restore_setting accelerometer_rotation "$SAVED_ACCELEROMETER_ROTATION"
-  restore_setting font_scale "$SAVED_FONT_SCALE"
-}
-trap restore_device_settings EXIT
+trap restore_opencode_splash_device EXIT
 mkdir -p "$EVIDENCE"
 {
   echo "user_rotation $SAVED_USER_ROTATION"

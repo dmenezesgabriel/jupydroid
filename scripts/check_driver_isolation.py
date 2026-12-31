@@ -118,7 +118,9 @@ def offences(scripts: pathlib.Path = SCRIPTS) -> list[str]:
         seeded = min((i for i in (_first_index(statements, p) for p in SEEDS) if i is not None), default=None)
         if seeded is None:
             continue
-        reset = _first_index(statements, re.compile(rf"^\s*{RESET}\b"))
+        # `cold_start` is the shared wrapper in device-state.sh; it calls reset_notebooks before
+        # the driver's own seeding.
+        reset = _first_index(statements, re.compile(rf"^\s*(?:{RESET}|cold_start)\b"))
         if reset is None:
             found.append(f"{driver}: seeds a notebook without calling {RESET} first")
         elif reset > seeded:

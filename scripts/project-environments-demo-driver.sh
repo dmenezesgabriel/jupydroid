@@ -26,6 +26,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/device-state.sh
+. "$ROOT/scripts/device-state.sh"
 
 mapfile -t ADB_DEV < <(device_adb)
 MODEL="$("${ADB_DEV[@]}" shell getprop ro.product.model | tr -d '\r')"
@@ -46,11 +48,6 @@ mkdir -p "$EVIDENCE"
 on_device() { "${ADB_DEV[@]}" shell "run-as $APP $1" | tr -d '\r'; echo; }
 
 in_thesis() { "${ADB_DEV[@]}" shell "run-as $APP sh -c 'cd $THESIS && $1'" | tr -d '\r'; }
-
-expect_line() { # expect_line <file under Thesis home> <fixed text>
-  on_device "cat $THESIS_HOME/$1" | grep -F -- "$2" ||
-    { echo "expected '$2' in $1" >&2; exit 1; }
-}
 
 # The kernel a notebook recorded, and what its cells printed, as the editor saved them - an
 # error output carries no `text`, so `ename: evalue` is printed for it.

@@ -63,7 +63,7 @@ report_kept() {
 }
 
 # No user Space, no base rename, no notebook and no store from an earlier run.
-cold_start() {
+cold_start_without_user_spaces() {
   require_installed_app
   "$ADB" shell am force-stop "$APP"
   "$ADB" shell "run-as $APP sh -c 'rm -rf files/spaces/space-* files/spaces/base/config.json'"
@@ -129,7 +129,7 @@ relaunch() {
 
 mkdir -p "$EVIDENCE"
 rm -f "$EVIDENCE/demo.txt" "$EVIDENCE/stores.txt" "$EVIDENCE/listing-after.txt"
-cold_start
+cold_start_without_user_spaces
 change_theme_and_recent
 register_a_kernel
 rename_the_space

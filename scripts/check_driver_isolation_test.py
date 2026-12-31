@@ -49,6 +49,9 @@ class DriverIsolationTest(unittest.TestCase):
     def test_a_driver_that_seeds_and_resets_is_clean(self) -> None:
         self.assertOffences(f"{RESETS}\n{SEEDS}", 0)
 
+    def test_a_driver_that_resets_through_the_shared_cold_start_is_clean(self) -> None:
+        self.assertOffences(f"{'cold_start'}\n{SEEDS}", 0)
+
     def test_a_driver_that_seeds_without_resetting_is_reported(self) -> None:
         found = self.assertOffences(SEEDS, 1)
         self.assertIn("reset_notebooks", found[0])

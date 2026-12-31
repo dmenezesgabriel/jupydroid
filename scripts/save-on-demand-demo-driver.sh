@@ -61,8 +61,8 @@ rewrite_beneath() { # rewrite_beneath <fixture> <path>
 }
 
 # An empty workspace, autosave off, a file and a notebook seeded, landscape.
-cold_start() {
-  reset_notebooks
+cold_start_save_on_demand() {
+  cold_start
   # Autosave off, base64 for `close-gate-driver.sh`'s reason: `adb shell` eats the quotes.
   local payload
   payload="$(printf '%s' '{"autosaveEnabled":false}' | base64 -w0)"
@@ -115,7 +115,7 @@ relaunched() {
 
 mkdir -p "$EVIDENCE"
 rm -f "$EVIDENCE/disk.txt"
-cold_start
+cold_start_save_on_demand
 file_saved_on_demand
 notebook_saved_on_demand
 save_asks_then_overwrites

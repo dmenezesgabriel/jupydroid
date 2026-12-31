@@ -24,11 +24,11 @@ FLOWS="$ROOT/.maestro/rotation-console"
 
 # `auto` afterwards, as `palette-driver.sh` restores it: a theme left forced would decide the
 # look of every flow that runs after this one.
-restore_device() {
+restore_rotation_console_device() {
   restore_rotation
   "${adb[@]}" shell cmd uimode night auto >/dev/null
 }
-trap restore_device EXIT
+trap restore_rotation_console_device EXIT
 
 mkdir -p "$EVIDENCE"
 reset_notebooks

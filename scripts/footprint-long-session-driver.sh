@@ -33,6 +33,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/reporting-helpers.sh"
 # shellcheck source=scripts/device-evidence.sh
 . "$ROOT/scripts/device-evidence.sh"
+# shellcheck source=scripts/device-state.sh
+. "$ROOT/scripts/device-state.sh"
 ADB="${ADB:-$(command -v adb 2>/dev/null || true)}"
 [ -n "$ADB" ] || ADB="$HOME/Android/Sdk/platform-tools/adb"
 APP="com.jupydroid.app"
@@ -115,27 +117,9 @@ adb_shell dumpsys display |
   sed -n 's/.*logicalFrame=Rect(0, 0 - \([0-9]*\), \([0-9]*\)).*/\1x\2/p' | head -1 |
   tr -d '\r' >"$OUT/logical-frame.txt"
 
-PRIOR_AUTO_ROTATION="$(adb_shell settings get system accelerometer_rotation | tr -d '\r')"
-PRIOR_ROTATION="$(adb_shell settings get system user_rotation | tr -d '\r')"
-
-# shellcheck disable=SC2329 # called from the caller's EXIT trap
-restore_rotation() {
-  if [ -n "$PRIOR_AUTO_ROTATION" ]; then
-    adb_shell settings put system accelerometer_rotation "$PRIOR_AUTO_ROTATION" >/dev/null 2>&1 || true
-  fi
-  if [ -n "$PRIOR_ROTATION" ]; then
-    adb_shell settings put system user_rotation "$PRIOR_ROTATION" >/dev/null 2>&1 || true
-  fi
-}
 trap restore_rotation EXIT
 
 # --- the device -------------------------------------------------------------------------------
-
-rotate_to() { # rotate_to <0=narrow/portrait|1=wide/landscape>
-  adb_shell settings put system accelerometer_rotation 0
-  adb_shell settings put system user_rotation "$1"
-  sleep "$ROTATE_SECONDS"
-}
 
 keyboard_shown() { adb_shell dumpsys input_method | grep -q 'mInputShown=true'; }
 
@@ -223,7 +207,7 @@ measure_cold() { # measure_cold <state-dir>
   mkdir -p "$dir"
   adb_shell am force-stop "$APP"
   sleep 1
-  rotate_to 1
+  rotate_to 1 "$ROTATE_SECONDS"
   adb_shell am start -W -S -n "$ACTIVITY" >"$dir/am-start.txt"
   sleep "$SETTLE_SECONDS"
   capture_session_state "$dir"
@@ -261,7 +245,7 @@ measure_transcript() { # measure_transcript <state-dir> <input-text-command>
 measure_rotate() { # measure_rotate <state-dir> <0|1>
   mkdir -p "$1"
   hide_keyboard
-  rotate_to "$2"
+  rotate_to "$2" "$ROTATE_SECONDS"
   sleep "$SETTLE_SECONDS"
   # The relaunch's field asks for focus again, so the IME is back over the frame the capture is
   # for; hide it once the activity has settled, not only before the turn. The old activity is
