@@ -435,9 +435,11 @@ is written; a file split is a move, proven by the suite that already covers it.
 - [x] T17 — the flow-running and server helpers move the same way (`run_part`, `saved_run`,
   `run_in_theme`, `servers`, `servers_under`, `server_pids`, `server_info`, `expect_servers`,
   `in_thesis`, `saved_run`). Commit `refactor(scripts)`.
-- [ ] T18 — `scripts/read_flow_references.py` + `_test.py`: the prefix-aware census that names every
+- [x] T18 — `scripts/read_flow_references.py` + `_test.py`: the prefix-aware census that names every
   flow no driver runs and every driver no tracked file names, with the `-partN` case as a fixture.
-  Commit `chore(scripts)`.
+  The Bash resolver lives in `scripts/flow_reference_shell.py`, so each module stays under the
+  file limit. Measured on this tree: 927 flows, 25 no driver runs; 494 drivers, 143 no tracked file
+  names them. Commit `chore(scripts)`.
 - [ ] T19 — the drivers and flows T18 names are retired in batches, each batch's commit body naming
   the surviving flow that covers the same screen. Commit `chore(scripts)`.
 - [ ] T20 — the censuses re-run, `GAP-243` gains its "Repaired" paragraph with these numbers,

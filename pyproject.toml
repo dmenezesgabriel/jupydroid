@@ -200,6 +200,9 @@ select = ["E", "F", "I", "B", "UP", "S"]
 # S607: argv is a literal `git ls-files` of this repository; the test builds a scratch repo the same way.
 "scripts/read_script_duplication.py" = ["S607"]
 "scripts/read_script_duplication_test.py" = ["S607"]
+# S607/S603: argv is a literal `git ls-files` take the path filter; the test's `git add` takes fixture paths.
+"scripts/read_flow_references.py" = ["S603", "S607"]
+"scripts/read_flow_references_test.py" = ["S603", "S607"]
 # S314: these parse `adb uiautomator dump` of our own app on our own device, not untrusted XML.
 "scripts/read_gutter_x.py" = ["S314"]
 "scripts/read_layout_spacing.py" = ["S314"]
