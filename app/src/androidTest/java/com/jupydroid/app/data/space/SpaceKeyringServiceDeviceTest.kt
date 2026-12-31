@@ -5,8 +5,8 @@ import android.net.LocalSocketAddress
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -16,6 +16,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.util.concurrent.Executors
 
 /**
  * **The per-Space keyring socket answers a framed request from the Space's side of the abstract
@@ -26,55 +27,54 @@ import java.io.File
 @RunWith(AndroidJUnit4::class)
 class SpaceKeyringServiceDeviceTest {
   private val context = InstrumentationRegistry.getInstrumentation().targetContext
-  // Dispatchers.IO, not a single thread: the accept loop parks in accept() while each served
-  // socket runs in its own launched coroutine, the same pairing the app's applicationScope gives.
-  private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+  // Two threads, not one: the accept loop parks in accept() while each served socket runs in its
+  // own launched coroutine, the pairing production's Dispatchers.IO applicationScope gives.
+  private val io = Executors.newFixedThreadPool(2).asCoroutineDispatcher()
+  private val scope = CoroutineScope(SupervisorJob() + io)
   private val spaceId = "keyring-test-${System.nanoTime()}"
   private val root = File(context.cacheDir, spaceId).apply { mkdirs() }
 
   @After
   fun cleanUp() {
     scope.cancel()
+    io.close()
     root.deleteRecursively()
   }
 
   @Test
-  fun aSameUidClientSetsThenGetsThroughTheSocketAndCloseFreesTheName() {
-    runBlocking {
-      val store = SpaceKeyringStore(root, AndroidKeystoreCipher())
-      val handler = SpaceKeyringHandler(store)
-      val handle = SpaceKeyringService.listenIn(spaceId, scope, handler, SpaceLifecycleLog.Silent)
-      assertNotNull("keyring socket '$spaceId' must bind", handle)
+  fun aSameUidClientSetsThenGetsThroughTheSocketAndCloseFreesTheName() = runBlocking {
+    val store = SpaceKeyringStore(root, AndroidKeystoreCipher())
+    val handler = SpaceKeyringHandler(store)
+    val handle = SpaceKeyringService.listenIn(spaceId, scope, handler, SpaceLifecycleLog.Silent)
+    assertNotNull("keyring socket '$spaceId' must bind", handle)
 
-      assertEquals(SpaceKeyringResponse.Stored, exchange(SpaceKeyringRequest.Set("service", "user", "secret")))
-      assertEquals(SpaceKeyringResponse.Found("secret"), exchange(SpaceKeyringRequest.Get("service", "user")))
-      assertEquals(SpaceKeyringResponse.Missing, exchange(SpaceKeyringRequest.Get("service", "absent")))
-      assertEquals(SpaceKeyringResponse.Deleted(true), exchange(SpaceKeyringRequest.Delete("service", "user")))
-      assertEquals(SpaceKeyringResponse.Deleted(false), exchange(SpaceKeyringRequest.Delete("service", "user")))
+    assertEquals(SpaceKeyringResponse.Stored, exchange(SpaceKeyringRequest.Set("service", "user", "secret")))
+    assertEquals(SpaceKeyringResponse.Found("secret"), exchange(SpaceKeyringRequest.Get("service", "user")))
+    assertEquals(SpaceKeyringResponse.Missing, exchange(SpaceKeyringRequest.Get("service", "absent")))
+    assertEquals(SpaceKeyringResponse.Deleted(true), exchange(SpaceKeyringRequest.Delete("service", "user")))
+    assertEquals(SpaceKeyringResponse.Deleted(false), exchange(SpaceKeyringRequest.Delete("service", "user")))
 
-      handle?.close()
-      val rebound = SpaceKeyringService.listenIn(spaceId, scope, handler, SpaceLifecycleLog.Silent)
-      assertNotNull("closing the keyring socket must free its abstract name", rebound)
-      rebound?.close()
+    handle?.close()
+    val rebound = checkNotNull(SpaceKeyringService.listenIn(spaceId, scope, handler, SpaceLifecycleLog.Silent)) {
+      "closing the keyring socket must free its abstract name"
     }
+    rebound.close()
   }
 
   @Test
-  fun aRefusedPeerIsClosedWithNoReplyBeforeTheHandlerRuns() {
-    runBlocking {
-      val socketName = "jupydroid-keyring-refuse-test-$spaceId"
-      var served = false
-      val refusals = mutableListOf<PeerAdmission>()
-      val handle = refusingListener(socketName, refusals) { served = true }
-      assertNotNull("refusing listener must bind", handle)
-      try {
-        val reply = connectingRead(socketName)
-        assertEquals("a refused peer must receive no reply bytes", -1, reply)
-        assertFalse("a refused peer must never reach the serve callback", served)
-        assertEquals(listOf(PeerAdmission(admitted = false, peerUid = OTHER_UID)), refusals)
-      } finally {
-        handle?.close()
-      }
+  fun aRefusedPeerIsClosedWithNoReplyBeforeTheHandlerRuns() = runBlocking {
+    val socketName = "jupydroid-keyring-refuse-test-$spaceId"
+    var served = false
+    val refusals = mutableListOf<PeerAdmission>()
+    val handle = refusingListener(socketName, refusals) { served = true }
+    assertNotNull("refusing listener must bind", handle)
+    try {
+      val reply = connectingRead(socketName)
+      assertEquals("a refused peer must receive no reply bytes", -1, reply)
+      assertFalse("a refused peer must never reach the serve callback", served)
+      assertEquals(listOf(PeerAdmission(admitted = false, peerUid = OTHER_UID)), refusals)
+    } finally {
+      handle?.close()
     }
   }
 
