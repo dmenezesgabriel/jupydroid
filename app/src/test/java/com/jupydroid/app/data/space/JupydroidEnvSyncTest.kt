@@ -70,6 +70,34 @@ class JupydroidEnvSyncTest {
     assertFalse(File(venv, ".jupydroid/bin/pip").exists())
   }
 
+  /**
+   * A removal can land in the same filesystem timestamp tick as the mirror touch; equal
+   * timestamps are no evidence the wrapper still matches the environment's `bin`.
+   */
+  @Test
+  fun sync_removesAWrapperWhoseScriptIsGone_evenWhenTheTimestampsMatch() {
+    val venv = gnuVenv()
+    assertEquals(0, sync(venv).exit)
+    File(venv, "bin/pip").delete()
+    val mirror = File(venv, ".jupydroid/bin")
+    assertTrue(File(venv, "bin").setLastModified(mirror.lastModified()))
+
+    assertEquals(0, sync(venv).exit)
+
+    assertFalse(File(mirror, "pip").exists())
+  }
+
+  @Test
+  fun needsSync_aScriptRemovedSinceTheLastSyncNeedsOne() {
+    val venv = gnuVenv()
+    assertEquals(0, sync(venv).exit)
+    File(venv, "bin/pip").delete()
+    val mirror = File(venv, ".jupydroid/bin")
+    assertTrue(File(venv, "bin").setLastModified(mirror.lastModified()))
+
+    assertTrue("expected a removed script to need a sync", needsSync(venv))
+  }
+
   /** A musl venv already inherits the terminal's env; wrapping it with the gnu half would break it. */
   @Test
   fun sync_refusesAnEnvironmentJupydroidEnvDidNotMake() {
