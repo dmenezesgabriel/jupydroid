@@ -1,0 +1,113 @@
+name: Security APK
+
+# The MobSF scan lives here rather than in security.yml because its inputs are the APK build tree:
+# it runs on a push to `main` only when a file the debug APK build or the MobSF driver reads changed,
+# plus the weekly cron and a manual dispatch. It is not a required check, so a path filter cannot
+# leave a pull request waiting; security.yml keeps every required scanner untouched.
+on:
+  push:
+    branches: [main]
+    paths:
+      # The debug APK build: included Gradle modules, their build scripts, catalog, wrapper, locks
+      # and the licence/proot/grammar files app/build.gradle.kts copies into the APK.
+      - "app/**"
+      - "extension-api/**"
+      - "extensions/**"
+      - "detekt-rules/**"
+      - "call-graph/**"
+      - "gradle/**"
+      - "tools/**"
+      - "config/**"
+      - "build.gradle.kts"
+      - "settings.gradle.kts"
+      - "gradle.properties"
+      - "gradlew"
+      - "gradlew.bat"
+      - "*gradle.lockfile"
+      - "**/*gradle.lockfile"
+      - "LICENSE"
+      - "NOTICE"
+      - "THIRD_PARTY.md"
+      - "SOURCE_OFFER.md"
+      # The scan driver and the Python environment it runs in.
+      - "scripts/mobsf_scan.py"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".python-version"
+      # The workflow file is the scan recipe; editing it exercises the change on merge.
+      - ".github/workflows/security-apk.yml"
+  schedule:
+    # Mondays 04:17 UTC, the slot the APK scan held in security.yml.
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+
+# Default-deny: the job re-declares the scope it needs.
+permissions: {}
+
+# Keyed like security.yml: a push is keyed on the commit, so consecutive pushes never cancel each other.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  mobsf:
+    name: mobsf
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    env:
+      # MobSF v4.6.4, by digest: the tag is movable. The image has no command-line scanner, so
+      # scripts/mobsf_scan.py drives its REST API.
+      MOBSF_IMAGE: "opensecurity/mobile-security-framework-mobsf@sha256:cf1465a3cc0c95488b9a6cdb1c7799d4b576d391ee28232c221f6a196bf2f74c"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The driver is stdlib-only but written for the Python that `pyproject.toml` pins (3.14), which
+      # the runner's own interpreter is not.
+      - uses: dmenezesgabriel/reusable-actions/actions/setup-uv@118ddf90db1f678a17760a272999e3d93cadea61 # v0.3.0
+        with:
+          enable-cache: "true"
+          sync: "false"
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-provider: basic
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+
+      - name: Assemble the debug APK
+        run: ./gradlew assembleDebug
+
+      # MobSF's decompiler (jadx) is the memory cost: capped at 6 GB the kernel killed it at 5.9 GB of
+      # anonymous memory, so Gradle's daemons stop first to leave the runner's RAM to the container.
+      # The key is generated here and masked, never stored. The step prints the summary and exits 0
+      # on findings (ADR-0131); it fails only when the scan could not run.
+      - name: Scan the APK
+        run: |
+          ./gradlew --stop
+          key="$(openssl rand -hex 32)"
+          echo "::add-mask::${key}"
+          docker run -d --name mobsf -e MOBSF_API_KEY="${key}" -p 127.0.0.1:8000:8000 "${MOBSF_IMAGE}"
+          MOBSF_API_KEY="${key}" uv run --locked --no-default-groups python scripts/mobsf_scan.py \
+            app/build/outputs/apk/debug/app-debug.apk --out-dir "${RUNNER_TEMP}/mobsf"
+
+      - name: Show the container's last lines
+        if: ${{ failure() }}
+        run: docker logs --tail 40 mobsf
+
+      # A plain artifact, not a code-scanning upload: that needs a public repository.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: mobsf-findings
+          path: |
+            ${{ runner.temp }}/mobsf/mobsf-report.json
+            ${{ runner.temp }}/mobsf/mobsf-summary.txt
+          retention-days: 14
