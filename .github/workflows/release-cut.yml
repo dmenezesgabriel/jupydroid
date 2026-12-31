@@ -7,9 +7,8 @@ name: Release cut
 # refreshed. The maintainer's only act is merging it; release-tag.yml then tags the merge commit.
 #
 # Why a GitHub App token and not GITHUB_TOKEN: events authored by GITHUB_TOKEN start no workflow, so a
-# bot-pushed branch would get no check runs and a bot-pushed tag would never start the release. Without
-# the credential pair the job prints a warning and stays green, so a fork or an unconfigured repository
-# is not a red run.
+# bot-pushed branch would get no check runs and a bot-pushed tag would never start the release. On the
+# canonical repository a missing credential pair fails the preflight instead of skipping silently.
 #
 # No auto-merge is armed: this repository is private on the free plan, which has neither rulesets nor
 # auto-merge. The step comes back with the public repository.
@@ -41,7 +40,9 @@ jobs:
     permissions:
       contents: read
     steps:
-      # create-github-app-token errors on empty inputs, so presence is checked first.
+      # create-github-app-token errors on empty inputs, so presence is checked first. A missing
+      # credential pair on the canonical repository is a misconfiguration, not a skip: fail red so
+      # a stalled release cut is visible.
       - name: App credentials configured?
         id: preflight
         env:
@@ -49,11 +50,10 @@ jobs:
           APP_PRIVATE_KEY: ${{ secrets.JUPYDROID_RELEASE_APP_PRIVATE_KEY }}
         run: |
           if [ -z "$APP_CLIENT_ID" ] || [ -z "$APP_PRIVATE_KEY" ]; then
-            echo "::warning::JUPYDROID_RELEASE_CLIENT_ID / JUPYDROID_RELEASE_APP_PRIVATE_KEY not set, skipping the release cut"
-            echo "configured=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "configured=true" >> "$GITHUB_OUTPUT"
+            echo "::error::JUPYDROID_RELEASE_CLIENT_ID / JUPYDROID_RELEASE_APP_PRIVATE_KEY not set; release cut cannot run" >&2
+            exit 1
           fi
+          echo "configured=true" >> "$GITHUB_OUTPUT"
 
       - id: app
         if: steps.preflight.outputs.configured == 'true'
