@@ -19,6 +19,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/device-reads.sh"
 # shellcheck source=scripts/reporting-helpers.sh
 . "$ROOT/scripts/reporting-helpers.sh"
+# shellcheck source=scripts/device-evidence.sh
+. "$ROOT/scripts/device-evidence.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -59,11 +61,11 @@ restore_device() {
 }
 trap restore_device EXIT
 
-capture() { # capture <state-dir>
+capture_reach_state() { # capture_reach_state <state-dir>
   local dir="$1"
   mkdir -p "$dir"
-  dump_ui "$dir/ui.xml" || { echo "no dump at $dir" >&2; return 1; }
-  "${ADB_DEVICE[@]}" exec-out screencap -p > "$dir/screen.png"
+  dump_hierarchy "$dir/ui.xml" || { echo "no dump at $dir" >&2; return 1; }
+  capture_screenshot "$dir/screen.png"
   python3 "$ROOT/scripts/read_touch_targets.py" "$dir/ui.xml" "$DENSITY" > "$dir/targets.txt"
   {
     echo "state=$dir density=$DENSITY"
@@ -85,20 +87,20 @@ import_fixture_or_replace
 launch_app
 
 run_flow "$ROOT/.maestro/notebook-window-at-the-hidden-count.yaml" "$OUT/01-landscape/flow"
-capture "$OUT/01-landscape"
+capture_reach_state "$OUT/01-landscape"
 
 run_flow "$ROOT/.maestro/notebook-window-at-the-image-output.yaml" "$OUT/02-image/flow"
-capture "$OUT/02-image"
+capture_reach_state "$OUT/02-image"
 
 adb_shell settings put system accelerometer_rotation 0
 adb_shell settings put system user_rotation 0
 sleep 5
-capture "$OUT/03-portrait"
+capture_reach_state "$OUT/03-portrait"
 
 adb_shell settings put system user_rotation 1
 adb_shell cmd uimode night yes
 sleep 5
-capture "$OUT/04-dark"
+capture_reach_state "$OUT/04-dark"
 
 echo "--- the four TalkBack names, from the dumps ---"
 grep -H -E 'content-desc="(Cell output|Cell image output|270 lines hidden|Show more outputs)"' "$OUT"/*/ui.xml || true

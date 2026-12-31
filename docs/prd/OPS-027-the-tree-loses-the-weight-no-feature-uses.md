@@ -416,7 +416,7 @@ is written; a file split is a move, proven by the suite that already covers it.
 - [x] T14 — the duplication census: `scripts/read_script_duplication.py` + `_test.py`, naming
   duplicated shell function bodies per file with the 48 measured now. Measurement only. Commit
   `chore(scripts)`.
-- [ ] T15 — the device and reporting helpers move into one shared file each, every driver sourcing
+- [x] T15 — the device and reporting helpers move into one shared file each, every driver sourcing
   it, proven by running the drivers that used the copies. Split into three pieces because the
   helpers cover three unrelated jobs:
   - [x] T15a — the reporting helpers move into `scripts/reporting-helpers.sh`: `fail`, `record`, and
@@ -426,7 +426,7 @@ is written; a file split is a move, proven by the suite that already covers it.
   - [x] T15b — the device-read helpers move into `scripts/device-reads.sh`: `adb_shell`, `app_pid`,
     `in_app`, `on_disk`, `read_on_disk`, `read_ws`, every matching copy removed and its driver
     sourcing the shared file. Commit `refactor(scripts)`.
-  - [ ] T15c — the screen-evidence helpers move into `scripts/device-evidence.sh`: `dump_hierarchy`,
+  - [x] T15c — the screen-evidence helpers move into `scripts/device-evidence.sh`: `dump_hierarchy`,
     and the screenshot and state-snapshot forms of `capture` under explicit names so unrelated
     operations stop sharing one name. Commit `refactor(scripts)`.
 - [ ] T16 — the device-state helpers move the same way (`rotate_to`, `restore_rotation`,

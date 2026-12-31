@@ -32,6 +32,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/device-reads.sh"
 # shellcheck source=scripts/reporting-helpers.sh
 . "$ROOT/scripts/reporting-helpers.sh"
+# shellcheck source=scripts/device-evidence.sh
+. "$ROOT/scripts/device-evidence.sh"
 ADB="${ADB:-$(command -v adb 2> /dev/null || true)}"
 [ -n "$ADB" ] || ADB="$HOME/Android/Sdk/platform-tools/adb"
 APP="com.jupydroid.app"
@@ -89,11 +91,6 @@ adb_shell -n wm density | tr -d '\r' >"$OUT/wm-density.txt"
 . "$ROOT/scripts/footprint-runtime.sh"
 
 # --- device reads -----------------------------------------------------------------------------
-
-capture_state() { # capture_state <path-without-extension> - the frame and the tree at one moment
-  "${ADB_DEVICE[@]}" exec-out screencap -p >"$1.png"
-  dump_ui "$1.xml" || true
-}
 
 # --- the idle window --------------------------------------------------------------------------
 

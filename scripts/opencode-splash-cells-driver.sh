@@ -17,6 +17,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # shellcheck source=scripts/reporting-helpers.sh
 . "$ROOT/scripts/reporting-helpers.sh"
+# shellcheck source=scripts/device-evidence.sh
+. "$ROOT/scripts/device-evidence.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -30,13 +32,6 @@ FLOWS="$ROOT/.maestro"
 APK="$ROOT/app/build/outputs/apk/debug/app-debug.apk"
 ASSERTIONS="$EVIDENCE/assertions.txt"
 
-
-capture_hierarchy() { # capture_hierarchy <label>
-  local label="$1"
-  "${DEVICE_ADB[@]}" shell uiautomator dump "/sdcard/jd-157-t3.xml" >/dev/null 2>&1 || true
-  "${DEVICE_ADB[@]}" pull "/sdcard/jd-157-t3.xml" "$EVIDENCE/$label.xml" >/dev/null 2>&1 || true
-  "${DEVICE_ADB[@]}" shell rm -f "/sdcard/jd-157-t3.xml" >/dev/null 2>&1 || true
-}
 
 measure() { # measure <label> <frame> <frame dump> <calibration frame>
   local label="$1"
@@ -121,7 +116,7 @@ reset_notebooks
 
 echo "=== 1. the pitch, drawn by the terminal ==="
 run_flow "$FLOWS/opencode-splash-cells-part1-pitch.yaml" "$EVIDENCE"
-capture_hierarchy 00-grid
+dump_hierarchy "$EVIDENCE/00-grid.xml" || true
 
 # The pty's own `TIOCGWINSZ` answer, written by part 1 after the keyboard closed. `stty size`
 # reports this rootfs's fixed `25 80` rather than the live ioctl
@@ -133,11 +128,11 @@ echo "grid (cols rows): $GRID" | tee "$EVIDENCE/grid.txt"
 
 echo "=== 2. opencode's splash at the full grid ==="
 run_flow "$FLOWS/opencode-splash-cells-part2-splash.yaml" "$EVIDENCE"
-capture_hierarchy 01-splash
+dump_hierarchy "$EVIDENCE/01-splash.xml" || true
 
 echo "=== 3. the same opencode asked a question ==="
 run_flow "$FLOWS/opencode-splash-cells-part3-ask.yaml" "$EVIDENCE"
-capture_hierarchy 02-working
+dump_hierarchy "$EVIDENCE/02-working.xml" || true
 
 measure splash 01-splash.png 01-splash.xml 00-pitch.png
 measure working 02-working.png 02-working.xml 00-pitch.png

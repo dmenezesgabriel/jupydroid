@@ -32,6 +32,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/device-evidence.sh
+. "$ROOT/scripts/device-evidence.sh"
 
 MODEL="$("$ADB" ${ANDROID_SERIAL:+-s "$ANDROID_SERIAL"} shell getprop ro.product.model | tr -d '\r')"
 case "$MODEL" in
@@ -66,12 +68,10 @@ server_lines() {
     grep -- 'files/spaces/base' | grep -- '-m jupyter_server' | grep -v grep || true
 }
 
-capture() { # capture <dir> <label>
+capture_lifetime_state() { # capture_lifetime_state <dir> <label>
   local dir="$1" label="$2"
   "$ADB" shell ps -A -o PID,PPID,RSS,CMDLINE >"$dir/ps-$label.txt" 2>/dev/null || true
-  "$ADB" shell uiautomator dump /sdcard/window.xml >/dev/null 2>&1 || true
-  "$ADB" pull /sdcard/window.xml "$dir/ui-$label.xml" >/dev/null 2>&1 || true
-  "$ADB" shell rm -f /sdcard/window.xml >/dev/null 2>&1 || true
+  dump_hierarchy "$dir/ui-$label.xml" || true
   "$ADB" logcat -d -s JupydroidSpace >"$dir/logcat-$label.txt" 2>&1 || true
 }
 
@@ -99,7 +99,7 @@ expect_pylsp() { # expect_pylsp <dir> <label>
   local dir="$1" label="$2" lines
   if ! wait_for_pylsp 60; then
     echo "no pylsp $label - the run did not start the language server" >&2
-    capture "$dir" failed-no-pylsp
+    capture_lifetime_state "$dir" failed-no-pylsp
     exit 1
   fi
   lines="$(pylsp_lines)"
@@ -111,7 +111,7 @@ expect_no_pylsp() { # expect_no_pylsp <dir> <label>
   local dir="$1" label="$2"
   if ! wait_for_no_pylsp 30; then
     echo "pylsp still running $label - the language server outlived its last user" >&2
-    capture "$dir" failed-pylsp-still-running
+    capture_lifetime_state "$dir" failed-pylsp-still-running
     exit 1
   fi
   echo "no pylsp $label"
@@ -122,7 +122,7 @@ expect_server() { # expect_server <dir> <expected> <label>
   seen="$(count_lines "$(server_lines)")"
   if [ "$seen" != "$expected" ]; then
     echo "expected $expected jupyter_server(s) $label, saw $seen" >&2
-    capture "$dir" "failed-server-$label"
+    capture_lifetime_state "$dir" "failed-server-$label"
     exit 1
   fi
   echo "$seen jupyter_server(s) $label"
@@ -137,18 +137,18 @@ for cycle in 1 2 3; do
   seed_notebook "$ROOT/.maestro/fixtures/diagnostics.ipynb" "Lifetime"
   echo "=== cycle $cycle: open the notebook and run its cell"
   run_flow "$ROOT/.maestro/language-server-lifetime-open-and-run.yaml" "$out/01-open-and-run" || exit 1
-  capture "$out" after-run
+  capture_lifetime_state "$out" after-run
   expect_pylsp "$out" after-the-run
 
   echo "=== cycle $cycle: leave the notebook for the Spaces home"
   run_flow "$ROOT/.maestro/language-server-lifetime-back-to-home.yaml" "$out/02-back-to-home" || exit 1
-  capture "$out" after-back
+  capture_lifetime_state "$out" after-back
   expect_no_pylsp "$out" after-the-notebook-closed
   expect_server "$out" 1 after-the-notebook-closed
 
   echo "=== cycle $cycle: Stop Base"
   run_flow "$ROOT/.maestro/language-server-lifetime-stop.yaml" "$out/03-stop" || exit 1
-  capture "$out" after-stop
+  capture_lifetime_state "$out" after-stop
   expect_no_pylsp "$out" after-Stop
   expect_server "$out" 0 after-Stop
 done
@@ -163,19 +163,19 @@ reset_notebooks
 seed_notebook "$ROOT/.maestro/fixtures/mid-run-close.ipynb" "MidRun"
 echo "=== mid-run close: run a cell, then close its notebook while it runs"
 run_flow "$ROOT/.maestro/language-server-lifetime-mid-run.yaml" "$mid/01-open-run-close" || exit 1
-capture "$mid" after-the-close
+capture_lifetime_state "$mid" after-the-close
 expect_no_pylsp "$mid" after-the-notebook-closed-mid-run
 expect_server "$mid" 1 after-the-notebook-closed-mid-run
 
 echo "=== mid-run close: wait for the cell's own end, when the retained run checkpoints"
 sleep 90
-capture "$mid" after-the-drain
+capture_lifetime_state "$mid" after-the-drain
 expect_no_pylsp "$mid" after-the-run-drained
 expect_server "$mid" 1 after-the-run-drained
 
 echo "=== mid-run close: Stop Base"
 run_flow "$ROOT/.maestro/language-server-lifetime-stop.yaml" "$mid/02-stop" || exit 1
-capture "$mid" after-stop
+capture_lifetime_state "$mid" after-stop
 expect_no_pylsp "$mid" after-Stop
 expect_server "$mid" 0 after-Stop
 

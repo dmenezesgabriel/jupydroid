@@ -25,6 +25,8 @@ mkdir -p "$EVIDENCE"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
+# shellcheck source=scripts/device-evidence.sh
+. "$ROOT/scripts/device-evidence.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
 
@@ -36,13 +38,6 @@ mapfile -t adb < <(device_adb)
 
 # A screenshot plus the window hierarchy, so what a person sees and the tree land together.
 # One stem per step, as `app-icon-driver`'s own shape.
-capture() {
-  "${adb[@]}" exec-out screencap -p >"$EVIDENCE/$1.png"
-  "${adb[@]}" shell uiautomator dump /sdcard/jk.xml >/dev/null
-  "${adb[@]}" exec-out cat /sdcard/jk.xml >"$EVIDENCE/$1.xml"
-  "${adb[@]}" shell rm -f /sdcard/jk.xml
-}
-
 # The `<node>` elements of the last dump, one per line - the dump is a single line, so greps
 # split it before they can say which element holds an attribute. Consumers grep `-q`, which
 # closes the pipe on the first match and leaves this grep holding a write error - stderr off,
@@ -72,7 +67,7 @@ require_unfocused() {
 # header on why the dump's `focused` cannot answer it.
 "${adb[@]}" shell input keyevent KEYCODE_ESCAPE
 sleep 1
-capture 03-escape-command
+capture_state "$EVIDENCE/03-escape-command"
 require_unfocused 03-escape-command 'class="android.widget.EditText"'
 node_lines 03-escape-command | grep -q 'resource-id="head-cell-frame"' ||
   { echo "the head cell's frame is not on screen" >&2; exit 1; }
@@ -81,21 +76,21 @@ node_lines 03-escape-command | grep -q 'resource-id="head-cell-frame"' ||
 # mode, and it firing at all is the proof the frame owned focus at 03 - `Enter` is gated on it.
 "${adb[@]}" shell input keyevent KEYCODE_ENTER
 sleep 1
-capture 04-enter-edit
+capture_state "$EVIDENCE/04-enter-edit"
 require_focused 04-enter-edit 'class="android.widget.EditText"'
 echo "04: the caret is back - the frame owned focus at 03"
 
 # 05 - Ctrl+M is `enter-command-mode` on its second binding (`tracker.json:464-469`).
 "${adb[@]}" shell input keycombination KEYCODE_CTRL_LEFT KEYCODE_M
 sleep 1
-capture 05-ctrlm-command
+capture_state "$EVIDENCE/05-ctrlm-command"
 require_unfocused 05-ctrlm-command 'class="android.widget.EditText"'
 
 # 06 - Enter once more puts the caret back - the frame owned focus at 05 too, so both
 # `enter-command-mode` bindings land on the same owner.
 "${adb[@]}" shell input keyevent KEYCODE_ENTER
 sleep 1
-capture 06-enter-edit-again
+capture_state "$EVIDENCE/06-enter-edit-again"
 require_focused 06-enter-edit-again 'class="android.widget.EditText"'
 echo "06: the caret is back - the frame owned focus at 05"
 
@@ -108,13 +103,13 @@ echo "06: the caret is back - the frame owned focus at 05"
 # at x=774 beside the file panel, which is where the first attempt at x=20 landed.
 "${adb[@]}" shell input keyevent KEYCODE_ESCAPE
 sleep 1
-capture 07-command-mode
+capture_state "$EVIDENCE/07-command-mode"
 gamma_top="$(node_lines 07-command-mode | grep 'text="gamma = 3"' | grep -oE 'bounds="\[[0-9]+,[0-9]+' | grep -oE '[0-9]+$')"
 mapfile -t frame_x < <(node_lines 07-command-mode | grep 'resource-id="head-cell-frame"' | grep -oE '[0-9]+,[0-9]+' | tr ',' '\n')
 [ -n "$gamma_top" ] && [ "${#frame_x[@]}" -ge 4 ] || { echo "gamma cell or head frame is not on screen" >&2; exit 1; }
 "${adb[@]}" shell input tap "$(( (frame_x[0] + frame_x[2]) / 2 ))" "$(( gamma_top - 25 ))"
 sleep 1
-capture 08-chrome-tap-selects
+capture_state "$EVIDENCE/08-chrome-tap-selects"
 # And the head moved: the frame's bounds now wrap the third cell's text vertically - the gamma
 # row's top must sit inside the frame's.
 mapfile -t frame_n < <(node_lines 08-chrome-tap-selects | grep 'resource-id="head-cell-frame"' | grep -oE '[0-9]+,[0-9]+' | tr ',' '\n')
@@ -128,7 +123,7 @@ echo "the frame wraps the gamma cell - the head moved with the tap"
 # frame's own gate - on the third cell now, wherever the head was before.
 "${adb[@]}" shell input keyevent KEYCODE_ENTER
 sleep 1
-capture 09-enter-on-moved-head
+capture_state "$EVIDENCE/09-enter-on-moved-head"
 require_focused 09-enter-on-moved-head 'class="android.widget.EditText"'
 echo "09: the caret is back on the moved head"
 
@@ -143,7 +138,7 @@ echo "09: the caret is back on the moved head"
 sleep 1
 "${adb[@]}" shell input keyevent KEYCODE_ESCAPE
 sleep 1
-capture 10-escape-in-command
+capture_state "$EVIDENCE/10-escape-in-command"
 if node_lines 10-escape-in-command | grep -q 'text="gamma = 3"'; then
   echo "Escape in command mode changed nothing - it reached Compose and matched no binding"
   echo "ESCAPE_IS_BACK=0" >"$EVIDENCE/escape-path.txt"

@@ -20,6 +20,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/device-reads.sh"
 # shellcheck source=scripts/reporting-helpers.sh
 . "$ROOT/scripts/reporting-helpers.sh"
+# shellcheck source=scripts/device-evidence.sh
+. "$ROOT/scripts/device-evidence.sh"
 ADB="${ADB:-$(command -v adb 2>/dev/null || true)}"
 [ -n "$ADB" ] || ADB="$HOME/Android/Sdk/platform-tools/adb"
 APP="com.jupydroid.app"
@@ -82,11 +84,6 @@ printf 'screen=%sx%s\n' "$SCREEN_W" "$SCREEN_H" >>"$OUT/device.txt"
 
 hide_keyboard() { adb_shell input keyevent 111 >/dev/null 2>&1 || true; sleep 0.3; }
 
-capture_state() { # capture_state <name>
-  "${ADB_DEVICE[@]}" exec-out screencap -p >"$OUT/$1.png"
-  dump_ui "$OUT/$1.xml" || true
-}
-
 focus_source() { # focus_source - the cell's EditText takes the input
   local center
   for _ in 1 2 3 4; do
@@ -106,7 +103,7 @@ run_cell() { # run_cell - Ctrl+Enter, then the cell's own end marker
   # The keyboard covers the cell and its output; the run continues without it.
   hide_keyboard
   if ! wait_center "SPACE-DIRS-END" "$RUN_TIMEOUT_SECONDS" --text-view >/dev/null; then
-    capture_state "failed-run"
+    capture_state "$OUT/failed-run"
     fail "the cell never printed SPACE-DIRS-END in ${RUN_TIMEOUT_SECONDS}s"
   fi
   sleep "$SETTLE_SECONDS"
@@ -131,17 +128,17 @@ refresh_fixture "$FIXTURE" "$ROW"
 
 launch_app
 wait_center "Spaces" 60 >/dev/null || fail "the app never showed its shell after launch"
-capture_state "01-spaces-home"
+capture_state "$OUT/01-spaces-home"
 
 echo "opening $ROW" >&2
 open_notebook "$ROW"
-capture_state "02-notebook"
+capture_state "$OUT/02-notebook"
 adb_shell dumpsys diskstats >"$OUT/diskstats-before.txt"
 
 echo "running the cell" >&2
 run_cell
 reveal_output || fail "the SPACE-DIRS output never came on screen"
-capture_state "03-output"
+capture_state "$OUT/03-output"
 "${ADB_DEVICE[@]}" logcat -d >"$OUT/logcat.txt" 2>/dev/null || true
 adb_shell dumpsys diskstats >"$OUT/diskstats.txt"
 

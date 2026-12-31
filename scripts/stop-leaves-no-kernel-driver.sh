@@ -32,6 +32,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # shellcheck source=scripts/device-reads.sh
 . "$ROOT/scripts/device-reads.sh"
+# shellcheck source=scripts/device-evidence.sh
+. "$ROOT/scripts/device-evidence.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -171,15 +173,9 @@ require_same_app() {
 }
 
 # A UI dump beside each part's screenshots: the tree says what the frame shows.
-dump_hierarchy() { # dump_hierarchy <part-dir>
-  "${DEVICE_ADB[@]}" shell uiautomator dump /sdcard/jd154-hierarchy.xml >/dev/null 2>&1 || true
-  "${DEVICE_ADB[@]}" pull /sdcard/jd154-hierarchy.xml "$1/hierarchy.xml" >/dev/null 2>&1 || true
-  "${DEVICE_ADB[@]}" shell rm -f /sdcard/jd154-hierarchy.xml
-}
-
 run_part() { # run_part <flow-suffix> <evidence-subdir>
   run_flow "$ROOT/.maestro/stop-leaves-no-kernel-$1.yaml" "$EVIDENCE/$2" || exit 1
-  dump_hierarchy "$EVIDENCE/$2"
+  dump_hierarchy "$EVIDENCE/$2/hierarchy.xml" || true
 }
 
 # --- the run ------------------------------------------------------------------

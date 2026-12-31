@@ -17,6 +17,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/device-reads.sh"
 # shellcheck source=scripts/reporting-helpers.sh
 . "$ROOT/scripts/reporting-helpers.sh"
+# shellcheck source=scripts/device-evidence.sh
+. "$ROOT/scripts/device-evidence.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -28,14 +30,6 @@ APK="$ROOT/app/build/outputs/apk/debug/app-debug.apk"
 CAPTURES="$EVIDENCE/captures.txt"
 
 mapfile -t DEVICE_ADB < <(device_adb)
-
-capture_hierarchy() { # capture_hierarchy <evidence directory>
-  local out="$1"
-  mkdir -p "$out"
-  "${DEVICE_ADB[@]}" shell uiautomator dump /sdcard/pip-hint.xml >/dev/null 2>&1 || true
-  "${DEVICE_ADB[@]}" pull /sdcard/pip-hint.xml "$out/hierarchy.xml" >/dev/null 2>&1 || true
-  "${DEVICE_ADB[@]}" shell rm -f /sdcard/pip-hint.xml >/dev/null 2>&1 || true
-}
 
 MODEL="$("${DEVICE_ADB[@]}" shell getprop ro.product.model | tr -d '\r')"
 case "$MODEL" in

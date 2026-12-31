@@ -24,6 +24,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # shellcheck source=scripts/reporting-helpers.sh
 . "$ROOT/scripts/reporting-helpers.sh"
+# shellcheck source=scripts/device-evidence.sh
+. "$ROOT/scripts/device-evidence.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -51,21 +53,13 @@ in_base() { # in_base <command>
   "$ADB" shell "run-as $APP sh -c 'cd $BASE && $1'" | tr -d '\r'
 }
 
-dump_hierarchy() { # dump_hierarchy <out-dir> - the screen the part ended on, for the record
-  local out="$1"
-  mkdir -p "$out"
-  "$ADB" shell uiautomator dump /sdcard/hierarchy.xml >/dev/null 2>&1 || true
-  "$ADB" pull /sdcard/hierarchy.xml "$out/hierarchy.xml" >/dev/null 2>&1 || true
-  "$ADB" shell rm -f /sdcard/hierarchy.xml
-}
-
 run_part() { # run_part <part> - its flow, then the screen that flow left
   local part="$1"
   # One notebook per part: the workspace is cleared first, so the flow starts from "New" and the
   # screen holds a single cell's output, which is what lets the parts assert unscoped.
   reset_notebooks
   run_flow "$FLOWS-$part.yaml" "$EVIDENCE/$part" || exit 1
-  dump_hierarchy "$EVIDENCE/$part"
+  dump_hierarchy "$EVIDENCE/$part/hierarchy.xml" || true
 }
 
 saved_outputs() { # saved_outputs <space home> - every output of every cell, as the file kept it

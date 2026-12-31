@@ -31,6 +31,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/device-reads.sh"
 # shellcheck source=scripts/reporting-helpers.sh
 . "$ROOT/scripts/reporting-helpers.sh"
+# shellcheck source=scripts/device-evidence.sh
+. "$ROOT/scripts/device-evidence.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -68,13 +70,6 @@ mapfile -t DEVICE_ADB < <(device_adb)
 
 # The tree beside the frame, per docs/architecture/cross-cutting.md §8.6: a screenshot shows what a
 # person sees, the dump names what a screen reader would.
-capture_hierarchy() { # capture_hierarchy <evidence directory>
-  local out="$1"
-  mkdir -p "$out"
-  "${DEVICE_ADB[@]}" shell uiautomator dump /sdcard/update-keeps.xml >/dev/null 2>&1 || true
-  "${DEVICE_ADB[@]}" pull /sdcard/update-keeps.xml "$out/hierarchy.xml" >/dev/null 2>&1 || true
-  "${DEVICE_ADB[@]}" shell rm -f /sdcard/update-keeps.xml >/dev/null 2>&1 || true
-}
 
 bundled_version() {
   grep -oP 'BUNDLED_ROOTFS_VERSION = \K[0-9]+' "$CONSTANT_FILE"
@@ -211,11 +206,11 @@ reset_notebooks
 rotate_to 1
 run_flow "$FLOWS-part1-install-harnesses.yaml" "$EVIDENCE/harnesses" ||
   fail "the harness install failed"
-capture_hierarchy "$EVIDENCE/harnesses"
+dump_hierarchy "$EVIDENCE/harnesses/hierarchy.xml" || true
 push_auth
 run_flow "$FLOWS-part2-terminal-adds-jq.yaml" "$EVIDENCE/before" ||
   fail "the terminal's own adds failed"
-capture_hierarchy "$EVIDENCE/before"
+dump_hierarchy "$EVIDENCE/before/hierarchy.xml" || true
 require_answer jq-before.txt "jq-" "jq's version before the update"
 require_answer opencode-before.txt "1." "opencode's version before the update"
 require_answer claude-before.txt "claude-agent-acp" "claude-agent-acp before the update"
@@ -232,7 +227,7 @@ in_app "mkdir -p $SPACE/usr/lib && echo replaced > $REPLACED_SENTINEL"
   fail "the after build did not install over the first: $EVIDENCE/install-after.txt"
 run_flow "$FLOWS-part3-start-after-update.yaml" "$EVIDENCE/after-start" ||
   fail "the Space did not start after the update"
-capture_hierarchy "$EVIDENCE/after-start"
+dump_hierarchy "$EVIDENCE/after-start/hierarchy.xml" || true
 capture "$CAPTURES" "the replacement's own record right after the Space started" in_app "cat $PENDING"
 capture "$CAPTURES" "the stamp right after the Space started" in_app "cat $STAMP"
 [ "$(in_app "cat $STAMP")" = "$AFTER_VERSION" ] ||
@@ -249,7 +244,7 @@ capture "$CAPTURES" "the three answers the Space's own usr/local now holds" in_a
 
 # Part 3: the answers and the Chat, then a kill and the same three answers from the relaunch.
 run_flow "$FLOWS-part4-checks.yaml" "$EVIDENCE/checks" || fail "the checks flow failed"
-capture_hierarchy "$EVIDENCE/checks"
+dump_hierarchy "$EVIDENCE/checks/hierarchy.xml" || true
 require_answer after-update-opencode.txt "1." "opencode's version after the update"
 require_answer after-update-claude.txt "claude-agent-acp" "claude-agent-acp after the update"
 require_answer after-update-jq.txt "jq-" "jq's version after the update"
@@ -262,7 +257,7 @@ require_chat_counted_to_40 "$EVIDENCE/checks"
 "${DEVICE_ADB[@]}" shell am force-stop "$APP"
 run_flow "$FLOWS-part5-relaunched.yaml" "$EVIDENCE/relaunched" ||
   fail "the relaunched flow failed"
-capture_hierarchy "$EVIDENCE/relaunched"
+dump_hierarchy "$EVIDENCE/relaunched/hierarchy.xml" || true
 require_answer relaunched-opencode.txt "1." "opencode's version after the relaunch"
 require_answer relaunched-claude.txt "claude-agent-acp" "claude-agent-acp after the relaunch"
 require_answer relaunched-jq.txt "jq-" "jq's version after the relaunch"

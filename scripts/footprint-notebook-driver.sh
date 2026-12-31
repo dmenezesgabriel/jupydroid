@@ -32,6 +32,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/device-reads.sh"
 # shellcheck source=scripts/reporting-helpers.sh
 . "$ROOT/scripts/reporting-helpers.sh"
+# shellcheck source=scripts/device-evidence.sh
+. "$ROOT/scripts/device-evidence.sh"
 ADB="${ADB:-$(command -v adb 2>/dev/null || true)}"
 [ -n "$ADB" ] || ADB="$HOME/Android/Sdk/platform-tools/adb"
 APP="com.jupydroid.app"
@@ -213,11 +215,11 @@ cpu_after() { # cpu_after <state-dir>
   printf '%s\n' "$CLOCK_TICKS" >"$1/cpu-clock-ticks.txt"
 }
 
-capture() { # capture <state-dir>
+capture_notebook_state() { # capture_notebook_state <state-dir>
   adb_shell dumpsys meminfo "$APP" >"$1/meminfo.txt"
   adb_shell dumpsys gfxinfo "$APP" >"$1/gfxinfo.txt"
-  "${ADB_DEVICE[@]}" exec-out screencap -p >"$1/screen.png"
-  dump_ui "$1/ui.xml" || true
+  capture_screenshot "$1/screen.png"
+  dump_hierarchy "$1/ui.xml" || true
   "${ADB_DEVICE[@]}" logcat -d >"$1/logcat.txt" 2>/dev/null || true
   cp "$1/ui.xml" "$WORK/ui.xml" 2>/dev/null || true
 }
@@ -233,7 +235,7 @@ measure_open() { # measure_open <state-dir>
   open_notebook "$ROW"
   sleep "$SETTLE_SECONDS"
   cpu_after "$1"
-  capture "$1"
+  capture_notebook_state "$1"
 }
 
 measure_scroll() { # measure_scroll <state-dir>
@@ -247,7 +249,7 @@ measure_scroll() { # measure_scroll <state-dir>
   done
   cpu_after "$1"
   profile_scroll_stop "$1"
-  capture "$1"
+  capture_notebook_state "$1"
 }
 
 # The keystrokes are put back after the reading, so the next cycle finds the same sources - and so
@@ -318,7 +320,7 @@ measure_typing() { # measure_typing <state-dir> <source-label>
   done
   cpu_after "$dir"
   trace_stop "$dir"
-  capture "$dir"
+  capture_notebook_state "$dir"
   restore_keystrokes "$typed"
 }
 
@@ -339,12 +341,12 @@ measure_run() { # measure_run <state-dir> <cycle>
   hide_keyboard
   if ! wait_center "$token" "$RUN_TIMEOUT_SECONDS" --text-view >/dev/null; then
     cpu_after "$dir"
-    capture "$dir"
+    capture_notebook_state "$dir"
     fail "the run cell never printed $token in ${RUN_TIMEOUT_SECONDS}s"
   fi
   sleep 1
   cpu_after "$dir"
-  capture "$dir"
+  capture_notebook_state "$dir"
   printf 'output token %s printed\n' "$token" >"$dir/run.txt"
 }
 
@@ -354,7 +356,7 @@ measure_idle() { # measure_idle <state-dir> <seconds>
   cpu_before "$1"
   sleep "$2"
   cpu_after "$1"
-  capture "$1"
+  capture_notebook_state "$1"
 }
 
 # --- one cycle -------------------------------------------------------------------------------

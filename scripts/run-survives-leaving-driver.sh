@@ -30,6 +30,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # shellcheck source=scripts/reporting-helpers.sh
 . "$ROOT/scripts/reporting-helpers.sh"
+# shellcheck source=scripts/device-evidence.sh
+. "$ROOT/scripts/device-evidence.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -87,14 +89,9 @@ expect_servers() { # expect_servers <space-id> <count>
 
 # A UI dump beside each part's screenshots: the tree says what the frame shows, and the PRD asks
 # for both. Taken after the flow, while its final screen is still up.
-dump_hierarchy() { # dump_hierarchy <part-dir>
-  "${adb[@]}" shell uiautomator dump /sdcard/run-survives-hierarchy.xml >/dev/null 2>&1 || true
-  "${adb[@]}" pull /sdcard/run-survives-hierarchy.xml "$1/hierarchy.xml" >/dev/null 2>&1 || true
-}
-
 run_part() { # run_part <flow-suffix> <evidence-subdir>
   run_flow "$ROOT/.maestro/run-survives-leaving-$1.yaml" "$EVIDENCE/$2" || exit 1
-  dump_hierarchy "$EVIDENCE/$2"
+  dump_hierarchy "$EVIDENCE/$2/hierarchy.xml" || true
 }
 
 # The run's own end, read off the disk the way image-formats-demo-driver.sh reads its save: the

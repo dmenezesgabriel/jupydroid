@@ -31,6 +31,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/device-reads.sh"
 # shellcheck source=scripts/reporting-helpers.sh
 . "$ROOT/scripts/reporting-helpers.sh"
+# shellcheck source=scripts/device-evidence.sh
+. "$ROOT/scripts/device-evidence.sh"
 ADB="${ADB:-$(command -v adb 2>/dev/null || true)}"
 [ -n "$ADB" ] || ADB="$HOME/Android/Sdk/platform-tools/adb"
 APP="com.jupydroid.app"
@@ -203,12 +205,12 @@ close_active_tab() {
   tap_center "$center"
 }
 
-capture() { # capture <state-dir>
+capture_session_state() { # capture_session_state <state-dir>
   mkdir -p "$1"
   require_app_pid >/dev/null
   adb_shell dumpsys meminfo "$APP" >"$1/meminfo.txt"
-  "${ADB_DEVICE[@]}" exec-out screencap -p >"$1/screen.png"
-  if dump_ui "$1/ui.xml"; then
+  capture_screenshot "$1/screen.png"
+  if dump_hierarchy "$1/ui.xml"; then
     python3 "$ROOT/scripts/read_ui_labels.py" "$1/ui.xml" "Tab: " >"$1/tabs.txt" || true
     cp "$1/ui.xml" "$WORK/ui.xml"
   fi
@@ -224,20 +226,20 @@ measure_cold() { # measure_cold <state-dir>
   rotate_to 1
   adb_shell am start -W -S -n "$ACTIVITY" >"$dir/am-start.txt"
   sleep "$SETTLE_SECONDS"
-  capture "$dir"
+  capture_session_state "$dir"
 }
 
 measure_workspace() { # measure_workspace <state-dir>
   mkdir -p "$1"
   open_space
   sleep "$SETTLE_SECONDS"
-  capture "$1"
+  capture_session_state "$1"
 }
 
 measure_open() { # measure_open <state-dir>
   mkdir -p "$1"
   open_tab
-  capture "$1"
+  capture_session_state "$1"
 }
 
 measure_transcript() { # measure_transcript <state-dir> <input-text-command>
@@ -253,7 +255,7 @@ measure_transcript() { # measure_transcript <state-dir> <input-text-command>
   # capture keeps, and the settle is generous for 22,000 rows.
   sleep "$TRANSCRIPT_SETTLE_SECONDS"
   hide_keyboard
-  capture "$dir"
+  capture_session_state "$dir"
 }
 
 measure_rotate() { # measure_rotate <state-dir> <0|1>
@@ -267,7 +269,7 @@ measure_rotate() { # measure_rotate <state-dir> <0|1>
   hide_keyboard
   sleep 3
   wait_single_activity || true
-  capture "$1"
+  capture_session_state "$1"
 }
 
 measure_background() { # measure_background <state-dir>
@@ -275,7 +277,7 @@ measure_background() { # measure_background <state-dir>
   hide_keyboard
   adb_shell input keyevent KEYCODE_HOME
   sleep "$SETTLE_SECONDS"
-  capture "$1"
+  capture_session_state "$1"
 }
 
 measure_foreground() { # measure_foreground <state-dir>
@@ -285,7 +287,7 @@ measure_foreground() { # measure_foreground <state-dir>
   hide_keyboard
   sleep 3
   wait_single_activity || true
-  capture "$1"
+  capture_session_state "$1"
 }
 
 measure_close() { # measure_close <state-dir>
@@ -306,13 +308,13 @@ measure_close() { # measure_close <state-dir>
     sleep 0.5
     hide_keyboard
   done
-  capture "$1"
+  capture_session_state "$1"
 }
 
 measure_closed() { # measure_closed <state-dir>
   mkdir -p "$1"
   sleep "$SETTLE_SECONDS"
-  capture "$1"
+  capture_session_state "$1"
 }
 
 capture_panel() { # capture_panel <dir> - what the server still holds after the tabs closed

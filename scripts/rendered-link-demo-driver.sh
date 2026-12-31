@@ -16,21 +16,14 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
+# shellcheck source=scripts/device-evidence.sh
+. "$ROOT/scripts/device-evidence.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
 
 OUT="$ROOT/evidence/rendered-link/demo"
 FLOWS="$ROOT/.maestro/rendered-link-demo"
 mapfile -t DEVICE < <(device_adb)
-
-# The screen's hierarchy into <dir>/hierarchy.xml, for the bounds of the paragraph the links are in.
-# `uiautomator dump` writes to the device, so it is read back rather than piped.
-dump_hierarchy() {
-  local dir="$1"
-  "${DEVICE[@]}" shell uiautomator dump /sdcard/rendered-link-hierarchy.xml >/dev/null
-  "${DEVICE[@]}" shell cat /sdcard/rendered-link-hierarchy.xml >"$dir/hierarchy.xml"
-  "${DEVICE[@]}" shell rm -f /sdcard/rendered-link-hierarchy.xml
-}
 
 # Nothing but the file the workspace link names: the demo makes its own notebook beside it.
 reset_notebooks
@@ -39,12 +32,12 @@ seed_file "$ROOT/.maestro/fixtures/notes.md" "notes.md"
 run_flow "$FLOWS-cell-link.yaml" "$OUT/part1-cell-link" || exit 1
 require_another_app_resumed "$OUT/part1-cell-link"
 back_to_app "$OUT/part1-cell-link"
-dump_hierarchy "$OUT/part1-cell-link"
+dump_hierarchy "$OUT/part1-cell-link/hierarchy.xml"
 run_flow "$FLOWS-edit-and-notes.yaml" "$OUT/part2-edit-and-notes" || exit 1
 run_flow "$FLOWS-output-link.yaml" "$OUT/part3-output-link" || exit 1
 require_another_app_resumed "$OUT/part3-output-link"
 back_to_app "$OUT/part3-output-link"
-dump_hierarchy "$OUT/part3-output-link"
+dump_hierarchy "$OUT/part3-output-link/hierarchy.xml"
 run_flow "$FLOWS-console-link.yaml" "$OUT/part4-console-link" || exit 1
 require_another_app_resumed "$OUT/part4-console-link"
 back_to_app "$OUT/part4-console-link"

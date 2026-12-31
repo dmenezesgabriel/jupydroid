@@ -21,7 +21,7 @@
 #   HEAD_APK=../jupydroid-jd159-head/app/build/outputs/apk/debug/app-debug.apk \
 #     nice -n 10 timeout 3000 scripts/environment-repairs-after-update-driver.sh
 #
-# Readings, each off a capture and a dump of the same moment (`capture_hierarchy` runs right after
+# Readings, each off a capture and a dump of the same moment (`dump_hierarchy` runs right after
 # the flow that left the screen, because a dump can only be taken of the screen in front of it):
 #   - the old state: `activate` carries no rewrite, the mirror is newer than `bin`;
 #   - the red: after the `cd`, `activate` still carries none, `ipython` resolves to the raw
@@ -53,6 +53,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/device-reads.sh"
 # shellcheck source=scripts/reporting-helpers.sh
 . "$ROOT/scripts/reporting-helpers.sh"
+# shellcheck source=scripts/device-evidence.sh
+. "$ROOT/scripts/device-evidence.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"   # maestro is a JVM tool and needs JAVA_HOME too
@@ -66,13 +68,6 @@ HEAD_APK="${HEAD_APK:-$EVIDENCE/head.apk}"
 APK="$ROOT/app/build/outputs/apk/debug/app-debug.apk"
 ANSWERS="$EVIDENCE/answers"
 ASSERTIONS="$EVIDENCE/assertions.txt"
-
-capture_hierarchy() { # capture_hierarchy <label>
-  local label="$1"
-  "${DEVICE_ADB[@]}" shell uiautomator dump /sdcard/jd-159.xml >/dev/null 2>&1 || true
-  "${DEVICE_ADB[@]}" pull /sdcard/jd-159.xml "$EVIDENCE/hierarchy-$label.xml" >/dev/null 2>&1 || true
-  "${DEVICE_ADB[@]}" shell rm -f /sdcard/jd-159.xml >/dev/null 2>&1 || true
-}
 
 pull_answer() { # pull_answer <workspace file> <answer file>
   mkdir -p "$ANSWERS"
@@ -189,7 +184,7 @@ echo "=== 1. ~/test-123 made by the build before the rewrite ==="
 install_build "$OLD_APK" "the environment's old build"
 reset_notebooks
 run_flow "$FLOWS/environment-repairs-after-update-part1-old.yaml" "$EVIDENCE"
-capture_hierarchy 01-old-environment
+dump_hierarchy "$EVIDENCE/hierarchy-01-old-environment.xml" || true
 wait_for_workspace_text "00-old-done.txt" "done" 900 || fail "the old environment was never made"
 pull_answers 10-create.txt 11-pip.txt 11b-which-pip.txt 12-rewritten.txt 13-times.txt
 capture "$EVIDENCE/captures.txt" "create" cat "$ANSWERS/10-create.txt"
@@ -209,7 +204,7 @@ expect 13-times.txt "the old environment's mirror is the newest thing in it" '^m
 echo "=== 2. the same environment entered by this tree before the fix (red) ==="
 install_build "$HEAD_APK" "this tree before the fix"
 run_flow "$FLOWS/environment-repairs-after-update-part2-red.yaml" "$EVIDENCE"
-capture_hierarchy 02-red
+dump_hierarchy "$EVIDENCE/hierarchy-02-red.xml" || true
 wait_for_workspace_text "00-red-done.txt" "done" 300 || fail "the red run never finished"
 pull_answers 20-rewritten-after-cd.txt 21-prompt.txt 22-which.txt 23-ipython.txt
 capture "$EVIDENCE/captures.txt" "red: activation" cat "$ANSWERS/20-rewritten-after-cd.txt"
@@ -230,7 +225,7 @@ install_build "$APK" "this tree with the fix"
 install_helper_probe
 capture "$EVIDENCE/captures.txt" "helper probe" in_app "cat $SPACE/pkgs/bin/jupydroid-env"
 run_flow "$FLOWS/environment-repairs-after-update-part3a-cd.yaml" "$EVIDENCE"
-capture_hierarchy 03a-cd
+dump_hierarchy "$EVIDENCE/hierarchy-03a-cd.xml" || true
 wait_for_workspace_text "00-cd-done.txt" "done" 300 || fail "the cd step never finished"
 pull_answers 30-rewritten-after-cd.txt
 pull_answer .jupydroid-env-calls 34-helper-calls.txt
@@ -242,7 +237,7 @@ expect 34-helper-calls.txt "the first cd synced the stale environment" '^sync /h
 
 in_app ": > \"$NOTEBOOK_DIR/.jupydroid-env-calls\""
 run_flow "$FLOWS/environment-repairs-after-update-part3b-activate.yaml" "$EVIDENCE"
-capture_hierarchy 03b-green
+dump_hierarchy "$EVIDENCE/hierarchy-03b-green.xml" || true
 wait_for_workspace_text "00-green-done.txt" "done" 300 || fail "the green run never finished"
 pull_answers 31-prompt.txt 32-which.txt 33-ipython.txt
 capture "$EVIDENCE/captures.txt" "green: prompt" cat "$ANSWERS/31-prompt.txt"
@@ -259,7 +254,7 @@ refuse 33-ipython.txt "no refused system call" 'invalid system call|Bad system c
 echo "=== 4. killed and relaunched, entered again ==="
 "${DEVICE_ADB[@]}" shell am force-stop "$APP"
 run_flow "$FLOWS/environment-repairs-after-update-part4-relaunch.yaml" "$EVIDENCE"
-capture_hierarchy 04-relaunch
+dump_hierarchy "$EVIDENCE/hierarchy-04-relaunch.xml" || true
 wait_for_workspace_text "00-relaunch-done.txt" "done" 300 || fail "the relaunch run never finished"
 pull_answers 41-prompt.txt 42-which.txt 43-ipython.txt
 pull_answer .jupydroid-env-calls 44-helper-calls.txt

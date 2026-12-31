@@ -22,6 +22,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # shellcheck source=scripts/reporting-helpers.sh
 . "$ROOT/scripts/reporting-helpers.sh"
+# shellcheck source=scripts/device-evidence.sh
+. "$ROOT/scripts/device-evidence.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -187,12 +189,6 @@ apply_display() { # apply_display <width x height or empty for physical> <densit
   sleep 4
 }
 
-capture_hierarchy() { # capture_hierarchy <out xml>
-  "${DEVICE_ADB[@]}" shell uiautomator dump /sdcard/opencode-narrow.xml >/dev/null 2>&1 || true
-  "${DEVICE_ADB[@]}" pull /sdcard/opencode-narrow.xml "$1" >/dev/null 2>&1 || true
-  "${DEVICE_ADB[@]}" shell rm -f /sdcard/opencode-narrow.xml || true
-}
-
 run_mode() { # run_mode <name> <width x height> <density> <rotation>
   local name="$1" size="$2" density="$3" rotation="$4" out="$EVIDENCE/$1"
   require_scratch
@@ -209,7 +205,7 @@ run_mode() { # run_mode <name> <width x height> <density> <rotation>
   run_flow "$FLOWS/opencode-narrow-mode.yaml" "$out" || fail "mode $name's flow failed; see $out/maestro.log"
   "${DEVICE_ADB[@]}" shell "run-as $APP cat \"$SCRATCH_HOME/narrow-grid.txt\"" | tr -d '\r' >"$out/pane-size.txt"
   [ -s "$out/pane-size.txt" ] || fail "mode $name wrote no pty size"
-  capture_hierarchy "$out/splash.xml"
+  dump_hierarchy "$out/splash.xml" || true
   python3 "$ROOT/scripts/read_terminal_block_seams.py" \
     --frame "$out/02-splash.png" --dump "$out/splash.xml" \
     --calibration "$out/00-pitch.png" | tee "$out/measure.txt"

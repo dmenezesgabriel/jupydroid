@@ -31,6 +31,8 @@ mkdir -p "$EVIDENCE"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
+# shellcheck source=scripts/device-evidence.sh
+. "$ROOT/scripts/device-evidence.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
 # shellcheck source=scripts/rotation-reads.sh
@@ -53,13 +55,6 @@ mapfile -t adb < <(device_adb)
 PREV_IME="$("${adb[@]}" shell settings get secure default_input_method | tr -d '\r')"
 restore_ime() { "${adb[@]}" shell ime set "$PREV_IME" >/dev/null 2>&1 || true; }
 trap '{ restore_rotation; restore_ime; }' EXIT
-
-capture() {
-  "${adb[@]}" exec-out screencap -p >"$EVIDENCE/$1.png"
-  "${adb[@]}" shell uiautomator dump /sdcard/jk.xml >/dev/null
-  "${adb[@]}" exec-out cat /sdcard/jk.xml >"$EVIDENCE/$1.xml"
-  "${adb[@]}" shell rm -f /sdcard/jk.xml
-}
 
 # The `<node>` elements of the last dump, one per line - see jupyter-keys-focus-driver.sh.
 node_lines() {
@@ -116,7 +111,7 @@ require_no_text() {
 wait_text() {
   local label="$1" text="$2" tries=0
   while [ "$tries" -lt "${3:-30}" ]; do
-    capture "$label"
+    capture_state "$EVIDENCE/$label"
     node_lines "$label" | grep -qF "$text" && { echo "$label: '$text' appeared"; return 0; }
     sleep 2
     tries=$((tries + 1))
@@ -272,7 +267,7 @@ run_flow "$ROOT/.maestro/jupyter-keys-demo.yaml" "$EVIDENCE"
 
 # Part 2 - the IME half: every chord below goes through Unexpected Keyboard's own keys.
 require_uk_shown 02-caret-in-beta
-capture 03-uk-up
+capture_state "$EVIDENCE/03-uk-up"
 
 # `Ctrl`+`Enter` runs `beta = 2` in place: the count ticks and the caret stays - the field
 # keeps focus (keyboard still up) where JupyterLab's own would have blurred to command mode.
@@ -291,7 +286,7 @@ key KEYCODE_ESCAPE
 key KEYCODE_DPAD_DOWN
 key KEYCODE_ENTER
 sleep 2
-capture 06-caret-in-gamma
+capture_state "$EVIDENCE/06-caret-in-gamma"
 require_uk_shown 06-caret-in-gamma
 uk_shift
 uk_enter
@@ -310,7 +305,7 @@ require_uk_shown 08-caret-in-markdown
 uk_shift
 uk_enter
 sleep 3
-capture 09-new-cell
+capture_state "$EVIDENCE/09-new-cell"
 "${adb[@]}" shell dumpsys input_method | grep -q "mInputShown=true" ||
   { echo "09: no caret landed in the new cell" >&2; exit 1; }
 echo "09: Shift+Enter on the last cell made a new code cell and took the caret"
@@ -318,7 +313,7 @@ echo "09: Shift+Enter on the last cell made a new code cell and took the caret"
 # `Esc` drops the keyboard - UK sends KEYCODE_ESCAPE off `q`'s `se` corner; command mode.
 uk_esc
 sleep 1
-capture 10-esc
+capture_state "$EVIDENCE/10-esc"
 "${adb[@]}" shell dumpsys input_method | grep -q "mInputShown=false" ||
   { echo "10: the keyboard stayed up after Esc" >&2; exit 1; }
 echo "10: Esc dropped the keyboard - command mode"
@@ -332,36 +327,36 @@ require_uk_shown 11-caret-in-new
 uk_alt
 uk_enter
 sleep 3
-capture 12-alt-enter
+capture_state "$EVIDENCE/12-alt-enter"
 require_text 12-alt-enter '[3]:'
 echo "12: Alt+Enter ran the cell and inserted below - Alt arrives on the IME path"
 
 # Esc back to command mode for the injected half.
 uk_esc
 sleep 1
-capture 13-command-mode
+capture_state "$EVIDENCE/13-command-mode"
 
 # Part 3 - the injected half: `input keyevent`/`keycombination`, the path a hardware keyboard
 # walks. The head is on the cell `Alt`+`Enter` inserted at the bottom: `K`/`J` and the arrows
 # step it, a screenshot each, and the frame is asserted where the cell carries text.
 key KEYCODE_K
-capture 14-k-up
+capture_state "$EVIDENCE/14-k-up"
 key KEYCODE_K
-capture 15-k-on-keys
+capture_state "$EVIDENCE/15-k-on-keys"
 require_frame_on 15-k-on-keys 'Keys'
 key KEYCODE_J
-capture 16-j-down
+capture_state "$EVIDENCE/16-j-down"
 key KEYCODE_DPAD_UP
-capture 17-arrow-up
+capture_state "$EVIDENCE/17-arrow-up"
 require_frame_on 17-arrow-up 'Keys'
 key KEYCODE_DPAD_DOWN
-capture 18-arrow-down
+capture_state "$EVIDENCE/18-arrow-down"
 echo "14-18: J/K/arrows stepped the head - a screenshot each"
 
 # `Shift`+`J` marks a run: head onto `# Keys`, extend one cell down - two Select-cell ticks.
 key KEYCODE_DPAD_UP
 chord KEYCODE_SHIFT_LEFT KEYCODE_J
-capture 19-shift-j-marks
+capture_state "$EVIDENCE/19-shift-j-marks"
 marked="$(node_lines 19-shift-j-marks | grep 'checked="true"' | grep -c 'content-desc="Select cell ' || true)"
 [ "$marked" -ge 2 ] || { echo "19: only $marked cells marked after Shift+J" >&2; exit 1; }
 echo "19: Shift+J marked $marked cells"
@@ -371,7 +366,7 @@ echo "19: Shift+J marked $marked cells"
 # the one `[ ]:` the merge left is the only caption that names it.
 chord KEYCODE_SHIFT_LEFT KEYCODE_M
 sleep 2
-capture 20-merged
+capture_state "$EVIDENCE/20-merged"
 require_text 20-merged 'Keys'
 require_frame_on 20-merged '[ ]:'
 echo "20: Shift+M merged them into one cell"
@@ -383,7 +378,7 @@ key KEYCODE_ENTER
 "${adb[@]}" shell "input text 'ins_above = 4'"
 sleep 1
 key KEYCODE_ESCAPE
-capture 21-ins-above
+capture_state "$EVIDENCE/21-ins-above"
 require_text 21-ins-above 'ins_above = 4'
 
 key KEYCODE_B
@@ -391,18 +386,18 @@ key KEYCODE_ENTER
 "${adb[@]}" shell "input text 'ins_below = 5'"
 sleep 1
 key KEYCODE_ESCAPE
-capture 22-ins-below
+capture_state "$EVIDENCE/22-ins-below"
 require_frame_on 22-ins-below 'ins_below = 5'
 
 # `D` `D` - the pending chord: the first D alone changes nothing.
 key KEYCODE_D
-capture 23-pending-d
+capture_state "$EVIDENCE/23-pending-d"
 require_text 23-pending-d 'ins_below = 5'
 key KEYCODE_D
-capture 24-dd-deleted
+capture_state "$EVIDENCE/24-dd-deleted"
 require_no_text 24-dd-deleted 'ins_below = 5'
 key KEYCODE_Z
-capture 25-z-restored
+capture_state "$EVIDENCE/25-z-restored"
 require_text 25-z-restored 'ins_below = 5'
 echo "23-25: D D deleted, Z restored"
 
@@ -411,18 +406,18 @@ echo "23-25: D D deleted, Z restored"
 key KEYCODE_K
 key KEYCODE_M
 sleep 1
-capture 26-m-markdown
+capture_state "$EVIDENCE/26-m-markdown"
 key KEYCODE_Y
 sleep 1
-capture 27-y-code
+capture_state "$EVIDENCE/27-y-code"
 require_frame_on 27-y-code 'ins_below = 5'
 key KEYCODE_K
 key KEYCODE_K
-capture 28-head-on-keys
+capture_state "$EVIDENCE/28-head-on-keys"
 require_frame_on 28-head-on-keys 'Keys'
 key KEYCODE_2
 sleep 1
-capture 29-heading-2
+capture_state "$EVIDENCE/29-heading-2"
 require_text 29-heading-2 'Keys'
 echo "26-29: M/Y changed kind, 2 made the markdown an H2"
 
@@ -431,32 +426,32 @@ echo "26-29: M/Y changed kind, 2 made the markdown an H2"
 # cells above `ins_below`.
 key KEYCODE_J
 key KEYCODE_J
-capture 30-head-on-ins-below
+capture_state "$EVIDENCE/30-head-on-ins-below"
 require_frame_on 30-head-on-ins-below 'ins_below = 5'
 key KEYCODE_C
 key KEYCODE_J
 key KEYCODE_V
 sleep 1
-capture 31-pasted-copy
+capture_state "$EVIDENCE/31-pasted-copy"
 copies="$(node_lines 31-pasted-copy | grep -c 'ins_below = 5' || true)"
 [ "$copies" -ge 2 ] || { echo "31: C then V did not duplicate ins_below" >&2; exit 1; }
 echo "31: C then V pasted a copy below"
 key KEYCODE_X
-capture 32-x-cut
+capture_state "$EVIDENCE/32-x-cut"
 key KEYCODE_V
-capture 33-v-pasted
+capture_state "$EVIDENCE/33-v-pasted"
 require_text 33-v-pasted 'ins_below = 5'
 echo "32-33: X cut, V pasted"
 
 # `Ctrl`+`Shift`+`Up` moves the head cell up a position - the copy swaps with the cell above it.
 chord KEYCODE_CTRL_LEFT KEYCODE_SHIFT_LEFT KEYCODE_DPAD_UP
 sleep 2
-capture 34-moved-up
+capture_state "$EVIDENCE/34-moved-up"
 echo "34: Ctrl+Shift+Up moved the head cell up"
 
 # `Ctrl`+`A` marks the whole notebook - every visible Select-cell tick goes checked.
 chord KEYCODE_CTRL_LEFT KEYCODE_A
-capture 35-all-marked
+capture_state "$EVIDENCE/35-all-marked"
 marked="$(node_lines 35-all-marked | grep 'checked="true"' | grep -c 'content-desc="Select cell ' || true)"
 [ "$marked" -ge 4 ] || { echo "35: only $marked cells marked - Ctrl+A did not select all" >&2; exit 1; }
 echo "35: Ctrl+A marked $marked visible cells"
@@ -467,7 +462,7 @@ key KEYCODE_J
 gutter_x="$(text_left 35-all-marked 'ins_above = 4')"
 chord KEYCODE_SHIFT_LEFT KEYCODE_L
 sleep 1
-capture 36-gutter-off
+capture_state "$EVIDENCE/36-gutter-off"
 no_gutter_x="$(text_left 36-gutter-off 'ins_above = 4')"
 [ -n "$gutter_x" ] && [ -n "$no_gutter_x" ] && [ "$no_gutter_x" -lt "$gutter_x" ] ||
   { echo "36: the text did not take the gutter's room back ($gutter_x -> $no_gutter_x)" >&2; exit 1; }
@@ -476,12 +471,12 @@ chord KEYCODE_SHIFT_LEFT KEYCODE_L
 sleep 1
 
 # `Enter` puts the caret back in the selected cell - edit mode, the keyboard up for the split leg.
-capture 37-head-before-enter
+capture_state "$EVIDENCE/37-head-before-enter"
 key KEYCODE_ENTER
 sleep 2
 "${adb[@]}" shell dumpsys input_method | grep -q "mInputShown=true" ||
   { echo "37: Enter did not put the caret back" >&2; exit 1; }
-capture 38-caret-back
+capture_state "$EVIDENCE/38-caret-back"
 echo "38: Enter put the caret back in the selected cell"
 
 # Part 4 - `Ctrl`+`Shift`+`-` splits at the field's caret; `Ctrl`+`S` writes the document.
@@ -493,7 +488,7 @@ sleep 1
 sleep 1
 "${adb[@]}" shell input keycombination KEYCODE_CTRL_LEFT KEYCODE_SHIFT_LEFT KEYCODE_MINUS
 sleep 1
-capture 39-split
+capture_state "$EVIDENCE/39-split"
 require_text 39-split 'split_tail = 6'
 echo "39: Ctrl+Shift+- split the cell at the caret"
 key KEYCODE_ESCAPE
@@ -507,7 +502,7 @@ grep -q 'split_tail' "$EVIDENCE/saved.ipynb" ||
 grep -q 'ins_above' "$EVIDENCE/saved.ipynb" ||
   { echo "the saved notebook does not name ins_above" >&2; exit 1; }
 echo "Ctrl+S: the file on disk carries split_tail and ins_above"
-capture 40-saved
+capture_state "$EVIDENCE/40-saved"
 
 # Part 5 - kill and relaunch: the document reads back with every structural edit the keys made.
 "${adb[@]}" shell am force-stop "$APP"

@@ -22,6 +22,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/device-reads.sh"
 # shellcheck source=scripts/reporting-helpers.sh
 . "$ROOT/scripts/reporting-helpers.sh"
+# shellcheck source=scripts/device-evidence.sh
+. "$ROOT/scripts/device-evidence.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -48,14 +50,6 @@ wait_for_cd_reading() { # wait_for_cd_reading <file> <timeout seconds>
   return 1
 }
 
-capture_hierarchy() { # capture_hierarchy <evidence directory>
-  local out="$1"
-  mkdir -p "$out"
-  "${DEVICE_ADB[@]}" shell uiautomator dump /sdcard/project-environment.xml >/dev/null 2>&1 || true
-  "${DEVICE_ADB[@]}" pull /sdcard/project-environment.xml "$out/hierarchy.xml" >/dev/null 2>&1 || true
-  "${DEVICE_ADB[@]}" shell rm -f /sdcard/project-environment.xml >/dev/null 2>&1 || true
-}
-
 MODEL="$("${DEVICE_ADB[@]}" shell getprop ro.product.model | tr -d '\r')"
 case "$MODEL" in
   SM_X216B|SM-X216B) ;;
@@ -78,13 +72,13 @@ seed_file "$ROOT/.maestro/fixtures/project-environment-imports.ipynb" "hello/imp
 run_flow "$FLOWS-part6-restore.yaml" "$EVIDENCE/baseline" || fail "the baseline flow failed"
 
 run_flow "$FLOWS-part1-create.yaml" "$EVIDENCE/create" || fail "part 1 failed"
-capture_hierarchy "$EVIDENCE/create"
+dump_hierarchy "$EVIDENCE/create/hierarchy.xml" || true
 wait_for_workspace_text create.txt "create-rc=0" 600 ||
   fail "jupydroid-env create did not finish successfully"
 capture "$CAPTURES" "create.txt, as the terminal wrote it" in_app "cat \"$NOTEBOOK_DIR/create.txt\""
 
 run_flow "$FLOWS-part2-activate.yaml" "$EVIDENCE/activate" || fail "part 2 failed"
-capture_hierarchy "$EVIDENCE/activate"
+dump_hierarchy "$EVIDENCE/activate/hierarchy.xml" || true
 wait_for_workspace_text prompt-inside.txt "(hello) " 60 ||
   fail "the prompt inside the project does not lead with (hello)"
 wait_for_workspace_text env-inside.txt "/home/jupydroid/hello/.venv" 60 ||
@@ -129,13 +123,13 @@ for file in prompt-inside.txt prompt-outside.txt prompt-off.txt env-inside.txt e
 done
 
 run_flow "$FLOWS-part3-notebook.yaml" "$EVIDENCE/notebook" || fail "part 3 failed"
-capture_hierarchy "$EVIDENCE/notebook"
+dump_hierarchy "$EVIDENCE/notebook/hierarchy.xml" || true
 
 # The environment lives on disk, not in the app's memory: a killed app loses nothing, and a new
 # terminal's `cd hello` marks the prompt again with no create.
 "${DEVICE_ADB[@]}" shell am force-stop "$APP"
 run_flow "$FLOWS-part4-persist.yaml" "$EVIDENCE/persist" || fail "part 4 failed"
-capture_hierarchy "$EVIDENCE/persist"
+dump_hierarchy "$EVIDENCE/persist/hierarchy.xml" || true
 wait_for_workspace_text hello/persist-prompt.txt "(hello) " 120 ||
   fail "the prompt after the relaunch does not lead with (hello)"
 wait_for_workspace_text hello/persist-env.txt "/home/jupydroid/hello/.venv" 60 ||
@@ -146,7 +140,7 @@ capture "$CAPTURES" "persist-env.txt" in_app "cat \"$NOTEBOOK_DIR/hello/persist-
 # The documented switch, set where the docs put it - Space Settings -> Environment variables -
 # and surviving the Space's restart.
 run_flow "$FLOWS-part5-setting.yaml" "$EVIDENCE/setting" || fail "part 5 failed"
-capture_hierarchy "$EVIDENCE/setting"
+dump_hierarchy "$EVIDENCE/setting/hierarchy.xml" || true
 wait_for_workspace_text hello/settings-env.txt "/usr" 60 ||
   fail "python3 with the Space's JUPYDROID_PROJECT_ENV=0 is not the Space's own"
 prompt_setting="$(in_app "cat \"$NOTEBOOK_DIR/hello/settings-prompt.txt\"")"
@@ -158,7 +152,7 @@ capture "$CAPTURES" "settings-env.txt" in_app "cat \"$NOTEBOOK_DIR/hello/setting
 
 # The device is the user's own: leave the Space without this demo's variable, and running.
 run_flow "$FLOWS-part6-restore.yaml" "$EVIDENCE/restore" || fail "part 6 failed"
-capture_hierarchy "$EVIDENCE/restore"
+dump_hierarchy "$EVIDENCE/restore/hierarchy.xml" || true
 
 echo "the project's environment activated on cd, pip installed into it, its kernel imported tabulate," \
   "cd .. returned the Space's python3, a relaunched app marked the project again, and the Space's" \

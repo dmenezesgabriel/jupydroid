@@ -21,6 +21,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/device-reads.sh"
 # shellcheck source=scripts/reporting-helpers.sh
 . "$ROOT/scripts/reporting-helpers.sh"
+# shellcheck source=scripts/device-evidence.sh
+. "$ROOT/scripts/device-evidence.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -44,13 +46,6 @@ mapfile -t DEVICE_ADB < <(device_adb)
 
 # The tree the frame draws alongside it, per docs/architecture/cross-cutting.md §8.6: a screenshot
 # shows what a person sees, the dump names what a screen reader would.
-capture_hierarchy() { # capture_hierarchy <evidence directory>
-  local out="$1"
-  mkdir -p "$out"
-  "${DEVICE_ADB[@]}" shell uiautomator dump /sdcard/rootfs-hierarchy.xml >/dev/null 2>&1 || true
-  "${DEVICE_ADB[@]}" pull /sdcard/rootfs-hierarchy.xml "$out/hierarchy.xml" >/dev/null 2>&1 || true
-  "${DEVICE_ADB[@]}" shell rm -f /sdcard/rootfs-hierarchy.xml >/dev/null 2>&1 || true
-}
 
 MODEL="$("${DEVICE_ADB[@]}" shell getprop ro.product.model | tr -d '\r')"
 case "$MODEL" in
@@ -76,7 +71,7 @@ seed_notebook "$VERSIONS_FIXTURE" "Versions"
 seed_notebook "$ROOT/.maestro/fixtures/python-environments-in-a-space-pip.ipynb" "Pip"
 
 run_flow "$FLOWS-part1-versions-and-pip.yaml" "$EVIDENCE/versions-and-pip" || fail "part 1 failed"
-capture_hierarchy "$EVIDENCE/versions-and-pip"
+dump_hierarchy "$EVIDENCE/versions-and-pip/hierarchy.xml" || true
 AFTER="$(in_app "cat $STAMP")"
 capture "$CAPTURES" "base's rootfs stamp after the first launch" echo "$AFTER"
 capture "$CAPTURES" "where %pip put tabulate: the kernel's gnu user base" in_app "ls -d $SITE_PACKAGES_GNU/tabulate"
@@ -85,11 +80,11 @@ capture "$CAPTURES" "where %pip put tabulate: the kernel's gnu user base" in_app
 # Re-seeded so the relaunch starts with no output saved by the first part.
 seed_notebook "$VERSIONS_FIXTURE" "Versions"
 run_flow "$FLOWS-part2-relaunched.yaml" "$EVIDENCE/relaunched" || fail "part 2 failed"
-capture_hierarchy "$EVIDENCE/relaunched"
+dump_hierarchy "$EVIDENCE/relaunched/hierarchy.xml" || true
 capture "$CAPTURES" "base's rootfs stamp after the relaunch" in_app "cat $STAMP"
 
 run_flow "$FLOWS-part3-terminal.yaml" "$EVIDENCE/terminal" || fail "part 3 failed"
-capture_hierarchy "$EVIDENCE/terminal"
+dump_hierarchy "$EVIDENCE/terminal/hierarchy.xml" || true
 capture "$CAPTURES" "the source-built busybox's banner, written by the shell" in_app "cat $NOTEBOOK_DIR/busybox-version.txt"
 capture "$CAPTURES" "the apk package the shell's database names" in_app "cat $NOTEBOOK_DIR/busybox-apk.txt"
 capture "$CAPTURES" "the applets' read of the root" in_app "cat $NOTEBOOK_DIR/busybox-ls.txt"

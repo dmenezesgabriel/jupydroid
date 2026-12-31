@@ -17,6 +17,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # shellcheck source=scripts/reporting-helpers.sh
 . "$ROOT/scripts/reporting-helpers.sh"
+# shellcheck source=scripts/device-evidence.sh
+. "$ROOT/scripts/device-evidence.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -49,15 +51,6 @@ restore_device() {
   "${DEVICE[@]}" shell settings put system font_scale "$FONT_SCALE"
 }
 trap restore_device EXIT
-
-# The screen's hierarchy into <dir>/hierarchy.xml, for the node bounds beside each frame.
-dump_hierarchy() {
-  local dir="$1"
-  mkdir -p "$dir"
-  "${DEVICE[@]}" shell uiautomator dump /sdcard/archive-containment.xml >/dev/null
-  "${DEVICE[@]}" shell cat /sdcard/archive-containment.xml >"$dir/hierarchy.xml"
-  "${DEVICE[@]}" shell rm -f /sdcard/archive-containment.xml
-}
 
 # A command's own output into [file], under [label]. A failing command is recorded and does not end
 # the run: the reading is evidence first, and the assertions below say what it has to show.
@@ -127,7 +120,7 @@ install_build
 spaces_before="$(spaces_now)"
 
 run_flow "$FLOWS-create.yaml" "$EVIDENCE/part1-create" || exit 1
-dump_hierarchy "$EVIDENCE/part1-create"
+dump_hierarchy "$EVIDENCE/part1-create/hierarchy.xml"
 spaces_after="$(spaces_now)"
 SEALED="$(comm -13 <(printf '%s\n' "$spaces_before") <(printf '%s\n' "$spaces_after") | grep '^space-' | sed -n 1p || true)"
 [ -n "$SEALED" ] || fail "no Space directory appeared; before: $spaces_before / after: $spaces_after"
@@ -145,14 +138,14 @@ capture "$EVIDENCE/part2-run/before-the-start.txt" "the Space before its first s
   "${DEVICE[@]}" shell "run-as $APP ls -R files/spaces/$SEALED"
 
 run_flow "$FLOWS-run.yaml" "$EVIDENCE/part2-run" -e SEALED="$SEALED" || exit 1
-dump_hierarchy "$EVIDENCE/part2-run"
+dump_hierarchy "$EVIDENCE/part2-run/hierarchy.xml"
 require_tree
 
 run_flow "$FLOWS-stop.yaml" "$EVIDENCE/part3-stop" -e SEALED="$SEALED" || exit 1
-dump_hierarchy "$EVIDENCE/part3-stop"
+dump_hierarchy "$EVIDENCE/part3-stop/hierarchy.xml"
 
 run_flow "$FLOWS-delete.yaml" "$EVIDENCE/part4-delete" -e SEALED="$SEALED" || exit 1
-dump_hierarchy "$EVIDENCE/part4-delete"
+dump_hierarchy "$EVIDENCE/part4-delete/hierarchy.xml"
 "${DEVICE[@]}" shell "run-as $APP test -e files/spaces/$SEALED" &&
   fail "the Space's directory is still on the device after its delete"
 require_no_crash

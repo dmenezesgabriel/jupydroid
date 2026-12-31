@@ -27,6 +27,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # shellcheck source=scripts/reporting-helpers.sh
 . "$ROOT/scripts/reporting-helpers.sh"
+# shellcheck source=scripts/device-evidence.sh
+. "$ROOT/scripts/device-evidence.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -82,14 +84,9 @@ expect_servers() { # expect_servers <space-id> <count>
 
 # A UI dump beside each part's screenshots: the tree says what the frame shows, and the row's
 # own text is the claim the demo makes.
-dump_hierarchy() { # dump_hierarchy <part-dir>
-  "${adb[@]}" shell uiautomator dump /sdcard/space-stop-stays-stopped-hierarchy.xml >/dev/null 2>&1 || true
-  "${adb[@]}" pull /sdcard/space-stop-stays-stopped-hierarchy.xml "$1/hierarchy.xml" >/dev/null 2>&1 || true
-}
-
 run_part() { # run_part <flow-name> <evidence-subdir>
   run_flow "$ROOT/.maestro/$1.yaml" "$EVIDENCE/$2" || exit 1
-  dump_hierarchy "$EVIDENCE/$2"
+  dump_hierarchy "$EVIDENCE/$2/hierarchy.xml" || true
 }
 
 # --- the run ------------------------------------------------------------------

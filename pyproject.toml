@@ -169,6 +169,8 @@ select = ["E", "F", "I", "B", "UP", "S"]
 "scripts/rotation_reads_test.py" = ["S603", "S607"]
 # The test sources reporting-helpers.sh with `bash` and a literal body; the argv is literal.
 "scripts/reporting_helpers_test.py" = ["S603", "S607"]
+# The test sources device-evidence.sh with `bash` and a literal body; the argv is literal.
+"scripts/device_evidence_test.py" = ["S603", "S607"]
 # The test sources device-reads.sh with `bash` and a literal body; the argv is literal.
 "scripts/device_reads_test.py" = ["S603", "S607"]
 # The test sources debug-build-restore.sh with `bash` beside a fake `adb`; the argv is literal.
