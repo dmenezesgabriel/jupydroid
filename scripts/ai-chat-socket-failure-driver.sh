@@ -10,6 +10,7 @@
 # no `chat.socket.*` line. No opencode needed: no question is asked.
 #
 # TABLET ONLY (SM-X216B): only arm64 ships a Space with a server to stop.
+# NOT A SUITE FLOW: it opens Chat expecting an existing untitled.chat created with a signed-in agent.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

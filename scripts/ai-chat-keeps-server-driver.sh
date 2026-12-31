@@ -11,6 +11,7 @@
 # evidence directory for a run on a build without the heartbeat, which is expected to fail.
 #
 # TABLET ONLY (SM-X216B): only arm64 ships a Space with a server to stop.
+# NOT A SUITE FLOW: it opens Chat expecting an existing untitled.chat created with a signed-in agent.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
