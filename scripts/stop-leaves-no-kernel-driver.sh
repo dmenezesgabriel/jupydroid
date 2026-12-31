@@ -39,6 +39,10 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/server-reads.sh
+. "$ROOT/scripts/server-reads.sh"
+# shellcheck source=scripts/flow-helpers.sh
+. "$ROOT/scripts/flow-helpers.sh"
 
 MODEL="$("$ADB" ${ANDROID_SERIAL:+-s "$ANDROID_SERIAL"} shell getprop ro.product.model | tr -d '\r')"
 case "$MODEL" in
@@ -48,23 +52,18 @@ esac
 
 EVIDENCE="${EVIDENCE_ROOT:-$ROOT/evidence/jd154-stop-leaves-no-kernel}"
 mkdir -p "$EVIDENCE"
-RUN_DIR="files/spaces/base/run"
 
 mapfile -t DEVICE_ADB < <(device_adb)
 
 # The port and token the running server wrote into its own connection file. The port is ephemeral
 # (`--ServerApp.port=0`) and the token is minted per launch, so both are read, never guessed.
-server_info() {
-  "${DEVICE_ADB[@]}" shell "run-as $APP sh -c 'cat $RUN_DIR/jpserver-[0-9]*.json'" 2>/dev/null | tr -d '\r'
-}
-
 # One API answer, through a forward torn down after the call so a stale one cannot answer for a
 # server that has since been replaced. `api_get <path> [curl args...]`.
 api_request() {
   local path="$1" info port token local_port answer
   shift
   info="$(server_info)"
-  [ -n "$info" ] || { echo "no jpserver-*.json under $RUN_DIR - the server is not running" >&2; return 1; }
+  [ -n "$info" ] || { echo "no jpserver-*.json under $SPACE_RUN_DIR - the server is not running" >&2; return 1; }
   port="$(printf '%s' "$info" | python3 -c 'import json,sys; print(json.load(sys.stdin)["port"])')"
   token="$(printf '%s' "$info" | python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])')"
 
@@ -83,11 +82,6 @@ kernel_pids() {
 }
 
 # The proot tracers of the Space's server, cut before the server's own flags (its token).
-servers() {
-  "${DEVICE_ADB[@]}" shell "ps -A -o PID,PPID,CMDLINE | grep 'libproot.so .*-m jupyter_server'" |
-    grep -- "files/spaces/base " | sed 's/ --ServerApp.ip=.*//' || true
-}
-
 require_sessions() { # require_sessions <want> <label>
   local want="$1" label="$2" body count
   body="$(sessions_json)"
@@ -143,7 +137,7 @@ require_no_kernel_process() { # require_no_kernel_process <label>
 
 require_no_server() { # require_no_server <label>
   local label="$1" seen
-  seen="$(servers)"
+  seen="$(servers_in base)"
   printf '%s\n' "$seen" >"$EVIDENCE/servers-$label.txt"
   [ -z "$seen" ] && { echo "no server after $label"; return 0; }
   echo "a server is still alive after $label:" >&2
@@ -173,11 +167,6 @@ require_same_app() {
 }
 
 # A UI dump beside each part's screenshots: the tree says what the frame shows.
-run_part() { # run_part <flow-suffix> <evidence-subdir>
-  run_flow "$ROOT/.maestro/stop-leaves-no-kernel-$1.yaml" "$EVIDENCE/$2" || exit 1
-  dump_hierarchy "$EVIDENCE/$2/hierarchy.xml" || true
-}
-
 # --- the run ------------------------------------------------------------------
 
 fresh_install "$EVIDENCE/00-cold-install"
@@ -187,7 +176,7 @@ reset_notebooks
 seed_file "$ROOT/.maestro/fixtures/real-kernel.ipynb" "reports/Real Kernel.ipynb"
 seed_file "$ROOT/.maestro/fixtures/cell-stop.ipynb" "reports/Long Run.ipynb"
 
-run_part part1-open-and-run part1-open-and-run
+run_part_with_hierarchy "$ROOT/.maestro/stop-leaves-no-kernel-part1-open-and-run.yaml" part1-open-and-run
 APP_PID="$(app_pid)"
 [ -n "$APP_PID" ] || { echo "the app is not running after part 1" >&2; exit 1; }
 # The red check: before ADR-0214 this is 2 - the session's kernel and the unbound spare.
@@ -195,46 +184,46 @@ require_sessions 1 "after-the-first-session" || exit 1
 require_kernels 1 "after-the-first-session" || exit 1
 kernel_pids >"$EVIDENCE/ps-after-the-first-session.txt"
 
-run_part part2-notebook-stop part2-notebook-stop
+run_part_with_hierarchy "$ROOT/.maestro/stop-leaves-no-kernel-part2-notebook-stop.yaml" part2-notebook-stop
 require_same_app || exit 1
 require_sessions 0 "notebook-stop" || exit 1
 require_kernels 0 "notebook-stop" || exit 1
 require_no_kernel_process "notebook-stop" || exit 1
 
 # --- the Running panel's stop, with the kernel it ends read first -------------------------------
-run_part part3-the-kernel-runs part3-the-kernel-runs
+run_part_with_hierarchy "$ROOT/.maestro/stop-leaves-no-kernel-part3-the-kernel-runs.yaml" part3-the-kernel-runs
 require_same_app || exit 1
 require_sessions 1 "panel-stop-before" || exit 1
 require_kernels 1 "panel-stop-before" || exit 1
 kernel_pids >"$EVIDENCE/ps-panel-stop-before.txt"
 
-run_part part3-panel-stop part3-panel-stop
+run_part_with_hierarchy "$ROOT/.maestro/stop-leaves-no-kernel-part3-panel-stop.yaml" part3-panel-stop
 require_same_app || exit 1
 require_sessions 0 "panel-stop" || exit 1
 require_kernels 0 "panel-stop" || exit 1
 require_no_kernel_process "panel-stop" || exit 1
 
-run_part part4-interrupt part4-interrupt
+run_part_with_hierarchy "$ROOT/.maestro/stop-leaves-no-kernel-part4-interrupt.yaml" part4-interrupt
 require_same_app || exit 1
 require_sessions 1 "interrupt" || exit 1
 require_kernels 1 "interrupt" || exit 1
 require_kernel_answering "interrupt" || exit 1
 kernel_pids >"$EVIDENCE/ps-interrupt.txt"
 
-run_part part5-notebook-stop part5-notebook-stop
+run_part_with_hierarchy "$ROOT/.maestro/stop-leaves-no-kernel-part5-notebook-stop.yaml" part5-notebook-stop
 require_same_app || exit 1
 require_sessions 0 "notebook-stop-after-interrupt" || exit 1
 require_kernels 0 "notebook-stop-after-interrupt" || exit 1
 require_no_kernel_process "notebook-stop-after-interrupt" || exit 1
 
 # --- the Space's Stop, with the kernel it ends read first ---------------------------------------
-run_part part6-the-space-run part6-the-space-run
+run_part_with_hierarchy "$ROOT/.maestro/stop-leaves-no-kernel-part6-the-space-run.yaml" part6-the-space-run
 require_same_app || exit 1
 require_sessions 1 "space-stop-before" || exit 1
 require_kernels 1 "space-stop-before" || exit 1
 kernel_pids >"$EVIDENCE/ps-space-stop-before.txt"
 
-run_part part6-space-stop part6-space-stop
+run_part_with_hierarchy "$ROOT/.maestro/stop-leaves-no-kernel-part6-space-stop.yaml" part6-space-stop
 require_same_app || exit 1
 require_no_server "space-stop" || exit 1
 require_no_kernel_process "space-stop" || exit 1
@@ -242,26 +231,26 @@ require_no_kernel_process "space-stop" || exit 1
 # --- a fresh server, before any notebook has asked it for a kernel ------------------------------
 # A stop took the server away and Run started another, so this is what a person's Run really lists:
 # one kernel the app pre-started (ADR-0080) and no session, since the Running panel lists sessions.
-run_part part7-fresh-run part7-fresh-run
+run_part_with_hierarchy "$ROOT/.maestro/stop-leaves-no-kernel-part7-fresh-run.yaml" part7-fresh-run
 require_same_app || exit 1
 require_sessions 0 "fresh-space-before-a-notebook" || exit 1
 await_kernels 1 "fresh-space-before-a-notebook" || exit 1
 kernel_pids >"$EVIDENCE/ps-fresh-space-before-a-notebook.txt"
 
 # --- the menu's close-and-shut-down, with its kernel read first ---------------------------------
-run_part part8-the-kernel-runs part8-the-kernel-runs
+run_part_with_hierarchy "$ROOT/.maestro/stop-leaves-no-kernel-part8-the-kernel-runs.yaml" part8-the-kernel-runs
 require_same_app || exit 1
 require_sessions 1 "close-and-shut-down-before" || exit 1
 require_kernels 1 "close-and-shut-down-before" || exit 1
 kernel_pids >"$EVIDENCE/ps-close-and-shut-down-before.txt"
 
-run_part part9-close-and-shut-down part9-close-and-shut-down
+run_part_with_hierarchy "$ROOT/.maestro/stop-leaves-no-kernel-part9-close-and-shut-down.yaml" part9-close-and-shut-down
 require_same_app || exit 1
 require_sessions 0 "close-and-shut-down" || exit 1
 require_kernels 0 "close-and-shut-down" || exit 1
 require_no_kernel_process "close-and-shut-down" || exit 1
 
-"${DEVICE_ADB[@]}" shell "run-as $APP cat $RUN_DIR/jupyter_server.log" >"$EVIDENCE/jupyter_server.log" 2>/dev/null || true
+"${DEVICE_ADB[@]}" shell "run-as $APP cat $SPACE_RUN_DIR/jupyter_server.log" >"$EVIDENCE/jupyter_server.log" 2>/dev/null || true
 
 # Leave the device as the suite found it: the server and its kernel go with the app.
 "${DEVICE_ADB[@]}" shell am force-stop "$APP"

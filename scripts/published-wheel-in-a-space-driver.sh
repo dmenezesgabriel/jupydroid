@@ -23,6 +23,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/flow-helpers.sh
+. "$ROOT/scripts/flow-helpers.sh"
 
 MODEL="$("$ADB" ${ANDROID_SERIAL:+-s "$ANDROID_SERIAL"} shell getprop ro.product.model | tr -d '\r')"
 case "$MODEL" in
@@ -46,12 +48,6 @@ in_space() { # in_space <space dir> <command>
 }
 
 in_demo() { in_space "$DEMO" "$1"; }
-
-run_part() { # run_part <part> - its flow, then the screen that flow left
-  local part="$1"
-  run_flow "$FLOWS-$part.yaml" "$EVIDENCE/$part" || exit 1
-  dump_hierarchy "$EVIDENCE/$part/hierarchy.xml" || true
-}
 
 saved_outputs() { # saved_outputs <space home> - every cell's output as the file kept it
   "$ADB" exec-out run-as "$APP" cat "$1/$NOTEBOOK" | python3 -c '
@@ -89,25 +85,25 @@ fresh_install "$EVIDENCE/00-cold-install"
 reset_notebooks
 : >"$CAPTURES"
 
-run_part part1-create
+run_part_with_hierarchy "$FLOWS-part1-create.yaml" part1-create
 capture "$CAPTURES" "the kernelspec the Demo Space's start wrote" in_demo 'cat kernels/python3/kernel.json 2>/dev/null || find . -name kernel.json | head -3'
 capture "$CAPTURES" "Demo's user bases before anything is installed" in_demo 'ls -d pkgs pkgs-gnu 2>&1'
 
-run_part part2-install
+run_part_with_hierarchy "$FLOWS-part2-install.yaml" part2-install
 expect_cell "$DEMO_HOME" 0 "Successfully installed duckdb"
 capture "$CAPTURES" "where pip put duckdb" in_demo "ls -d $USER_SITE/duckdb pkgs/lib/python3.12/site-packages/duckdb 2>&1"
 [ -n "$(in_demo "ls -d $USER_SITE/duckdb 2>/dev/null")" ] ||
   { echo "pip did not put duckdb in $DEMO/$USER_SITE" >&2; exit 1; }
 capture "$CAPTURES" "Demo's saved notebook after the install" saved_outputs "$DEMO_HOME"
 
-run_part part3-snippet
+run_part_with_hierarchy "$FLOWS-part3-snippet.yaml" part3-snippet
 expect_cell "$DEMO_HOME" 0 "[(42,)]"
 capture "$CAPTURES" "Demo's saved notebook after the snippet" saved_outputs "$DEMO_HOME"
 
 # The last step: nothing of the app survives, so the next launch reads only what is on the Space's
 # disk. The flow re-runs the snippet cell, in a kernel started after the install.
 "$ADB" shell am force-stop "$APP"
-run_part part4-after-relaunch
+run_part_with_hierarchy "$FLOWS-part4-after-relaunch.yaml" part4-after-relaunch
 expect_cell "$DEMO_HOME" 0 "[(42,)]"
 capture "$CAPTURES" "Demo's saved notebook after the relaunch" saved_outputs "$DEMO_HOME"
 

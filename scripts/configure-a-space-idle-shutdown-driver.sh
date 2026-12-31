@@ -17,6 +17,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/flow-helpers.sh
+. "$ROOT/scripts/flow-helpers.sh"
 
 MODEL="$("$ADB" ${ANDROID_SERIAL:+-s "$ANDROID_SERIAL"} shell getprop ro.product.model | tr -d '\r')"
 case "$MODEL" in
@@ -44,20 +46,17 @@ expect_timers() { # expect_timers <space-id> <seconds>
 }
 
 
-run_part() { run_flow "$FLOWS-${1#part*-}.yaml" "$EVIDENCE/$1" || exit 1; }
-
 require_installed_app
 "$ADB" shell am force-stop "$APP"
 "$ADB" shell "run-as $APP sh -c 'rm -rf files/spaces/space-* files/spaces/base/config.json'"
 : >"$CAPTURES"
 
-run_part part1-settings-follow-stopped
-run_part part2-set-idle
-
+run_part "$FLOWS-settings-follow-stopped.yaml" part1-settings-follow-stopped
+run_part "$FLOWS-set-idle.yaml" part2-set-idle
 "$ADB" shell am force-stop "$APP"
 capture "$CAPTURES" "Thesis's config.json after the save and a kill" "$ADB" shell run-as "$APP" cat files/spaces/space-1/config.json
 
-run_part part3-relaunch-and-run
+run_part "$FLOWS-relaunch-and-run.yaml" part3-relaunch-and-run
 capture "$CAPTURES" "Thesis's server timers" timers_of space-1
 capture "$CAPTURES" "base's server timers" timers_of base
 expect_timers space-1 120

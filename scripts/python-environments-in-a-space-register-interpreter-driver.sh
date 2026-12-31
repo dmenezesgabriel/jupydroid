@@ -20,6 +20,10 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/server-reads.sh
+. "$ROOT/scripts/server-reads.sh"
+# shellcheck source=scripts/flow-helpers.sh
+. "$ROOT/scripts/flow-helpers.sh"
 
 MODEL="$("$ADB" ${ANDROID_SERIAL:+-s "$ANDROID_SERIAL"} shell getprop ro.product.model | tr -d '\r')"
 case "$MODEL" in
@@ -34,16 +38,6 @@ THESIS_HOME="$THESIS/home/jupydroid"
 SPEC="$THESIS/usr/local/share/jupyter/kernels/usr-bin-python3/kernel.json"
 mkdir -p "$EVIDENCE"
 
-
-in_thesis() { "$ADB" shell "run-as $APP sh -c 'cd $THESIS && $1'" | tr -d '\r'; }
-
-# What the seeded notebook's cell printed, and the kernel it was bound to, as the editor saved them.
-saved_run() {
-  "$ADB" exec-out run-as "$APP" cat "$THESIS_HOME/Registered.ipynb" | python3 -c \
-    'import json, sys; nb = json.load(sys.stdin); print("kernelspec:", nb["metadata"]["kernelspec"]["name"]); [print("".join(o.get("text", ""))) for c in nb["cells"] for o in c["outputs"]]'
-}
-
-run_part() { run_flow "$1" "$EVIDENCE/$2" || exit 1; }
 
 require_installed_app
 "$ADB" shell am force-stop "$APP"
@@ -64,8 +58,8 @@ capture "$CAPTURES" "Thesis's local kernels after Register (expected usr-bin-pyt
   in_thesis 'ls usr/local/share/jupyter/kernels'
 
 run_part "$ROOT/.maestro/python-environments-in-a-space-interpreter-kernel.yaml" part3-pick-and-run
-capture "$CAPTURES" "the cell's output as saved, and the notebook's kernel" saved_run
-saved_run | grep -qxF "prefix=/usr" ||
+capture "$CAPTURES" "the cell's output as saved, and the notebook's kernel" saved_run "$THESIS_HOME/Registered.ipynb"
+saved_run "$THESIS_HOME/Registered.ipynb" | grep -qxF "prefix=/usr" ||
   { echo "the saved output is not the musl interpreter's prefix" >&2; exit 1; }
 
 echo "Register on /usr/bin/python3 wrote its spec, and a cell bound to it ran under the musl interpreter; captures in $CAPTURES"

@@ -22,6 +22,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/flow-helpers.sh
+. "$ROOT/scripts/flow-helpers.sh"
 # shellcheck source=scripts/device-state.sh
 . "$ROOT/scripts/device-state.sh"
 # shellcheck source=scripts/save-conflict-reads.sh
@@ -39,8 +41,6 @@ FIXTURES="$ROOT/.maestro/fixtures/save-conflict"
 NOTEBOOK="save-conflict"
 NOTES="notes.txt"
 export MAESTRO_NOTEBOOK="$NOTEBOOK" MAESTRO_FILE="$NOTES"
-
-run_part() { run_flow "$1" "$EVIDENCE/$2" || exit 1; }
 
 # Fails unless disk.txt holds a line matching [pattern].
 expect_on_disk() {

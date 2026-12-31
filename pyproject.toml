@@ -175,6 +175,10 @@ select = ["E", "F", "I", "B", "UP", "S"]
 "scripts/device_state_test.py" = ["S603", "S607"]
 # The test sources device-reads.sh with `bash` and a literal body; the argv is literal.
 "scripts/device_reads_test.py" = ["S603", "S607"]
+# The test sources flow-helpers.sh with `bash` and a literal body; the argv is literal.
+"scripts/flow_helpers_test.py" = ["S603", "S607"]
+# The test sources server-reads.sh with `bash` beside a fake `adb`; the argv is literal.
+"scripts/server_reads_test.py" = ["S603", "S607"]
 # The test sources debug-build-restore.sh with `bash` beside a fake `adb`; the argv is literal.
 "scripts/debug_build_restore_test.py" = ["S603", "S607"]
 # The test runs pull-app-logs.sh with `bash` beside a fake `adb`; the argv is literal.

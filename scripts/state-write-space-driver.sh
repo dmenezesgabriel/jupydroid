@@ -21,6 +21,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/flow-helpers.sh
+. "$ROOT/scripts/flow-helpers.sh"
 # shellcheck source=scripts/atomic-save-kill.sh
 . "$ROOT/scripts/atomic-save-kill.sh"
 # shellcheck source=scripts/state-write-reads.sh
@@ -39,8 +41,6 @@ THESIS_HOME="$THESIS/home/jupydroid"
 CONFIG="$THESIS/config.json"
 STATS_SPEC_DIR="$THESIS/usr/local/share/jupyter/kernels/stats"
 BASE_SPEC_DIR="files/spaces/base/usr/share/jupyter/kernels/python3"
-
-run_part() { run_flow "$1" "$EVIDENCE/$2" || exit 1; }
 
 mkdir -p "$EVIDENCE"
 rm -f "$EVIDENCE/stores.txt" "$EVIDENCE/listing-after.txt"

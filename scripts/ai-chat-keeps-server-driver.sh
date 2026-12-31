@@ -44,13 +44,11 @@ rotate_to 1
 
 status=0
 # One directory per part, since each run writes its own maestro.log and logcat.txt.
-run_part() { run_flow "$ROOT/.maestro/ai-chat-keeps-server-$1.yaml" "$EVIDENCE/$1"; }
-
-run_part opened || status=$?
+run_flow "$ROOT/.maestro/ai-chat-keeps-server-opened.yaml" "$EVIDENCE/opened" || status=$?
 [ "$status" -eq 0 ] && sleep "$IDLE_WAIT_SECONDS"
-[ "$status" -eq 0 ] && { run_part still-open || status=$?; }
+[ "$status" -eq 0 ] && { run_flow "$ROOT/.maestro/ai-chat-keeps-server-still-open.yaml" "$EVIDENCE/still-open" || status=$?; }
 pull_server_log "$EVIDENCE/jupyter_server.log"
-run_part idle-restored || fail "the idle setting was not put back"
+run_flow "$ROOT/.maestro/ai-chat-keeps-server-idle-restored.yaml" "$EVIDENCE/idle-restored" || fail "the idle setting was not put back"
 
 require_server_kept_up "$EVIDENCE" || exit 1
 [ "$status" -eq 0 ] || fail "a flow failed ($status)"

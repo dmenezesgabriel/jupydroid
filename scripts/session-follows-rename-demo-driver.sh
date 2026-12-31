@@ -21,6 +21,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/flow-helpers.sh
+. "$ROOT/scripts/flow-helpers.sh"
 # shellcheck source=scripts/rotation-reads.sh
 . "$ROOT/scripts/rotation-reads.sh"
 
@@ -29,7 +31,6 @@ FLOWS="$ROOT/.maestro/session-follows-rename-demo"
 
 trap restore_rotation EXIT
 
-run_part() { run_flow "$FLOWS-${1#part*-}.yaml" "$EVIDENCE/$1" || exit 1; }
 # Dotfiles are left out: the workspace is the kernel's HOME, and IPython keeps its profile there.
 tree() {
   "${adb[@]}" shell "run-as $APP sh -c 'cd $NOTEBOOK_DIR && find . -mindepth 1 -not -path \"*/.*\"'" |
@@ -53,10 +54,10 @@ rm -f "$EVIDENCE/strip.txt"
 reset_notebooks
 rotate_to 1
 
-run_part part1-tab
+run_part "$FLOWS-tab.yaml" part1-tab
 started_pid="$(app_pid)"
 require_one_tab b.ipynb "after b.ipynb's row was tapped"
-run_part part2-folder
+run_part "$FLOWS-folder.yaml" part2-folder
 require_one_tab Untitled.ipynb "after the row was tapped beneath the renamed folder"
 require_one_tab b.ipynb "at the end"
 require_same_pid

@@ -18,6 +18,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/flow-helpers.sh
+. "$ROOT/scripts/flow-helpers.sh"
 # shellcheck source=scripts/device-state.sh
 . "$ROOT/scripts/device-state.sh"
 
@@ -38,13 +40,6 @@ mkdir -p "$EVIDENCE"
 thesis_config() { "$ADB" shell "run-as $APP cat $THESIS/config.json" | tr -d '\r'; echo; }
 
 # The kernel the new notebook recorded, and what its cell printed, as the editor saved them.
-saved_run() {
-  "$ADB" exec-out run-as "$APP" cat "$THESIS_HOME/Untitled.ipynb" | python3 -c \
-    'import json, sys; nb = json.load(sys.stdin); print("kernelspec:", nb["metadata"]["kernelspec"]["name"]); [print(o.get("data", {}).get("text/plain", o.get("text", ""))) for c in nb["cells"] for o in c["outputs"]]'
-}
-
-run_part() { run_flow "$1" "$EVIDENCE/$2" || exit 1; }
-
 require_installed_app
 "$ADB" shell am force-stop "$APP"
 "$ADB" shell "run-as $APP sh -c 'rm -rf files/spaces/space-* files/spaces/base/config.json'"
@@ -65,8 +60,8 @@ thesis_config | grep -qF '"defaultKernel":"stats"' || { echo "config.json holds 
 
 run_part "$FLOWS-default-survives-relaunch.yaml" part5-default-survives-relaunch
 run_part "$FLOWS-new-notebook-runs-in-stats.yaml" part6-new-notebook-runs-in-stats
-capture "$CAPTURES" "the new notebook's kernel, and its cell's output as saved" saved_run
-saved_run | grep -qxF "kernelspec: stats" || { echo "the new notebook did not record stats" >&2; exit 1; }
-saved_run | grep -qF "/home/jupydroid/envs/stats" || { echo "the saved output is not the venv's prefix" >&2; exit 1; }
+capture "$CAPTURES" "the new notebook's kernel, and its cell's output as saved" saved_run "$THESIS_HOME/Untitled.ipynb"
+saved_run "$THESIS_HOME/Untitled.ipynb" | grep -qxF "kernelspec: stats" || { echo "the new notebook did not record stats" >&2; exit 1; }
+saved_run "$THESIS_HOME/Untitled.ipynb" | grep -qF "/home/jupydroid/envs/stats" || { echo "the saved output is not the venv's prefix" >&2; exit 1; }
 
 echo "Thesis's default kernel is stats, kept across a kill, recorded and run by a new notebook; captures in $CAPTURES"

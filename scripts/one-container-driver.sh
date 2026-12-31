@@ -27,17 +27,14 @@ FIXTURE="$ROOT/.maestro/fixtures/one-container.ipynb"
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/server-reads.sh
+. "$ROOT/scripts/server-reads.sh"
 # shellcheck source=scripts/device-state.sh
 . "$ROOT/scripts/device-state.sh"
 
 EVIDENCE="$ROOT/evidence/one-container"
 mkdir -p "$EVIDENCE"
 IDLE_WAIT=45
-
-server_pids() {
-  "$ADB" shell "ps -A -o PID,CMDLINE | grep -- '-m jupyter_server' | grep -v grep" 2>/dev/null |
-    awk '{print $1}' || true
-}
 
 
 trap restore_rotation EXIT

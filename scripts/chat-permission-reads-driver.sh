@@ -57,7 +57,7 @@ reset_notebooks
 rotate_to 1
 
 status=0
-run_part() {
+run_permission_part() {
   local part="$1"
   local out="$EVIDENCE/$part"
   run_flow "$ROOT/.maestro/chat-permission-reads-at-any-width-$part.yaml" "$out" || status=$?
@@ -68,13 +68,12 @@ run_part() {
   python3 "$ROOT/scripts/read_touch_targets.py" "$out/window.xml" "$DENSITY" >"$out/touch-targets.txt"
 }
 
-run_part part1-asks
-run_part part2a-queues
-run_part part2b-chooses
-run_part part2c-answers
-run_part part3a-in-a-tab
-run_part part3b-chooses
-
+run_permission_part part1-asks
+run_permission_part part2a-queues
+run_permission_part part2b-chooses
+run_permission_part part2c-answers
+run_permission_part part3a-in-a-tab
+run_permission_part part3b-chooses
 pull_server_log "$EVIDENCE/jupyter_server.log"
 "${DEVICE_ADB[@]}" shell "run-as $APP cat \"$NOTEBOOK_DIR/untitled.chat\"" | tr -d '\r' >"$EVIDENCE/untitled.chat"
 [ "$status" -eq 0 ] || fail "a flow failed ($status)"

@@ -20,6 +20,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/flow-helpers.sh
+. "$ROOT/scripts/flow-helpers.sh"
 # shellcheck source=scripts/device-state.sh
 . "$ROOT/scripts/device-state.sh"
 
@@ -41,13 +43,6 @@ mkdir -p "$EVIDENCE"
 on_device() { "$ADB" shell "run-as $APP $1" | tr -d '\r'; echo; }
 
 # The kernel the new notebook recorded, and what its cell printed, as the editor saved them.
-saved_run() {
-  "$ADB" exec-out run-as "$APP" cat "$THESIS_HOME/Untitled.ipynb" | python3 -c \
-    'import json, sys; nb = json.load(sys.stdin); print("kernelspec:", nb["metadata"]["kernelspec"]["name"]); [print(o.get("data", {}).get("text/plain", o.get("text", ""))) for c in nb["cells"] for o in c["outputs"]]'
-}
-
-run_part() { run_flow "$1" "$EVIDENCE/$2" || exit 1; }
-
 require_installed_app
 "$ADB" shell am force-stop "$APP"
 "$ADB" shell "run-as $APP sh -c 'rm -rf files/spaces/space-* files/spaces/base/config.json'"
@@ -74,9 +69,9 @@ capture "$CAPTURES" "stats's spec, left behind and naming the deleted interprete
 
 run_part "$FLOWS-home-says-why.yaml" part6-home-says-why
 run_part "$FLOWS-new-notebook-runs-python3.yaml" part7-new-notebook-runs-python3
-capture "$CAPTURES" "the new notebook's kernel, and its cell's output as saved" saved_run
-saved_run | grep -qxF "kernelspec: python3" || { echo "the new notebook did not record python3" >&2; exit 1; }
-saved_run | grep -qF "'/usr'" || { echo "the saved output is not the image's prefix" >&2; exit 1; }
+capture "$CAPTURES" "the new notebook's kernel, and its cell's output as saved" saved_run "$THESIS_HOME/Untitled.ipynb"
+saved_run "$THESIS_HOME/Untitled.ipynb" | grep -qxF "kernelspec: python3" || { echo "the new notebook did not record python3" >&2; exit 1; }
+saved_run "$THESIS_HOME/Untitled.ipynb" | grep -qF "'/usr'" || { echo "the saved output is not the image's prefix" >&2; exit 1; }
 "$ADB" shell am force-stop "$APP"
 
 run_part "$FLOWS-remove-kernel.yaml" part8-remove-kernel

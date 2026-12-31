@@ -53,6 +53,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/server-reads.sh
+. "$ROOT/scripts/server-reads.sh"
 # shellcheck source=scripts/device-state.sh
 . "$ROOT/scripts/device-state.sh"
 
@@ -70,10 +72,6 @@ IDLE_WAIT=60
 # `-m jupyter_server ...` on its command line. Grep'd out of `ps -A` rather than counted by name,
 # because `ps` reports the executable, not the module - the same helper
 # `app-death-backstop-driver.sh` uses.
-server_pids() {
-  "$ADB" shell "ps -A -o PID,CMDLINE | grep -- '-m jupyter_server' | grep -v grep" 2>/dev/null || true
-}
-
 # Fails loudly if the app was restarted - a new pid would make the `ps` check meaningless, exactly
 # as it would for the cell gate.
 same_app() {

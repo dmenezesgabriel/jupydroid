@@ -22,6 +22,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/flow-helpers.sh
+. "$ROOT/scripts/flow-helpers.sh"
 
 MODEL="$("$ADB" ${ANDROID_SERIAL:+-s "$ANDROID_SERIAL"} shell getprop ro.product.model | tr -d '\r')"
 case "$MODEL" in
@@ -91,8 +93,6 @@ assert s == {"idleShutdownMinutes": 2, "environmentVariables": {"GREETING": "hel
 ' || { echo "Thesis's config.json does not hold the four saved settings" >&2; exit 1; }
 }
 
-run_part() { run_flow "$FLOWS-${1#part*-}.yaml" "$EVIDENCE/$1" || exit 1; }
-
 require_installed_app
 "$ADB" shell am force-stop "$APP"
 "$ADB" shell "run-as $APP sh -c 'rm -rf files/spaces/space-* files/spaces/base/config.json'"
@@ -104,7 +104,7 @@ capture "$CAPTURES" "the device's cores" "$ADB" shell nproc
 run_flow "$ROOT/.maestro/configure-a-space-settings-follow-stopped.yaml" \
   "$EVIDENCE/part1-settings-follow-stopped" || exit 1
 
-run_part part2-configure-thesis
+run_part "$FLOWS-configure-thesis.yaml" part2-configure-thesis
 "$ADB" shell am force-stop "$APP"
 capture "$CAPTURES" "Thesis's config.json after the save and a kill" thesis_file config.json
 expect_saved_settings
@@ -114,9 +114,8 @@ NOTEBOOK_DIR="$THESIS_HOME" seed_notebook "$ROOT/.maestro/fixtures/configure-a-s
 NOTEBOOK_DIR="$THESIS_HOME" seed_notebook "$ROOT/.maestro/fixtures/configure-a-space-threads.ipynb" "Threads"
 seed_notebook "$ROOT/.maestro/fixtures/configure-a-space-threads.ipynb" "Threads"
 
-run_part part3-relaunch-reads-back
-
-run_part part4-run-thesis
+run_part "$FLOWS-relaunch-reads-back.yaml" part3-relaunch-reads-back
+run_part "$FLOWS-run-thesis.yaml" part4-run-thesis
 capture "$CAPTURES" "what the script wrote: home/jupydroid/startup.txt" thesis_file home/jupydroid/startup.txt
 thesis_file home/jupydroid/startup.txt | tr -d '\r' | grep -qx started ||
   { echo "Thesis's startup.txt does not read 'started'" >&2; exit 1; }
@@ -136,7 +135,7 @@ NOTEBOOK_DIR="$THESIS_HOME" wait_for_workspace_text greeting-env.txt hello
 capture "$CAPTURES" "what the terminal in Thesis read GREETING as" thesis_file home/jupydroid/greeting-env.txt
 
 started=$(date +%s)
-run_part part6-thesis-idles-out
+run_part "$FLOWS-thesis-idles-out.yaml" part6-thesis-idles-out
 capture "$CAPTURES" "seconds from the terminal's flow ending to Thesis read Stopped (upper bound, includes maestro start-up)" \
   echo $(($(date +%s) - started))
 capture "$CAPTURES" "Thesis's server timers after it read Stopped (expected none)" timers_of space-1

@@ -18,6 +18,10 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/server-reads.sh
+. "$ROOT/scripts/server-reads.sh"
+# shellcheck source=scripts/flow-helpers.sh
+. "$ROOT/scripts/flow-helpers.sh"
 # shellcheck source=scripts/device-state.sh
 . "$ROOT/scripts/device-state.sh"
 
@@ -35,16 +39,6 @@ THESIS_HOME="$THESIS/home/jupydroid"
 SPEC="$THESIS/usr/local/share/jupyter/kernels/stats/kernel.json"
 mkdir -p "$EVIDENCE"
 
-
-in_thesis() { "$ADB" shell "run-as $APP sh -c 'cd $THESIS && $1'" | tr -d '\r'; }
-
-# What the seeded notebook's cell printed, and the kernel it was bound to, as the editor saved them.
-saved_run() {
-  "$ADB" exec-out run-as "$APP" cat "$THESIS_HOME/Registered.ipynb" | python3 -c \
-    'import json, sys; nb = json.load(sys.stdin); print("kernelspec:", nb["metadata"]["kernelspec"]["name"]); [print("".join(o.get("text", ""))) for c in nb["cells"] for o in c["outputs"]]'
-}
-
-run_part() { run_flow "$1" "$EVIDENCE/$2" || exit 1; }
 
 require_installed_app
 "$ADB" shell am force-stop "$APP"
@@ -68,8 +62,8 @@ capture "$CAPTURES" "Thesis's local kernels after Register (expected stats only:
   in_thesis 'ls usr/local/share/jupyter/kernels'
 
 run_part "$FLOWS-run-in-the-env.yaml" part4-run-in-the-env
-capture "$CAPTURES" "the cell's output as saved, and the notebook's kernel" saved_run
-saved_run | grep -qxF "prefix=/home/jupydroid/envs/stats" ||
+capture "$CAPTURES" "the cell's output as saved, and the notebook's kernel" saved_run "$THESIS_HOME/Registered.ipynb"
+saved_run "$THESIS_HOME/Registered.ipynb" | grep -qxF "prefix=/home/jupydroid/envs/stats" ||
   { echo "the saved output is not the venv's prefix" >&2; exit 1; }
 
 echo "Register on envs/stats wrote its spec, and a cell bound to it ran in the venv; captures in $CAPTURES"

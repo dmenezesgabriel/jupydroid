@@ -18,6 +18,10 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/server-reads.sh
+. "$ROOT/scripts/server-reads.sh"
+# shellcheck source=scripts/flow-helpers.sh
+. "$ROOT/scripts/flow-helpers.sh"
 # shellcheck source=scripts/device-state.sh
 . "$ROOT/scripts/device-state.sh"
 
@@ -35,15 +39,11 @@ THESIS_HOME="$THESIS/home/jupydroid"
 mkdir -p "$EVIDENCE"
 
 
-in_thesis() { "$ADB" shell "run-as $APP sh -c 'cd $THESIS && $1'" | tr -d '\r'; }
-
 # The answer a terminal command wrote, once its last marker is there.
 answer() { # answer <file> <last-marker>
   NOTEBOOK_DIR="$THESIS_HOME" wait_for_workspace_text "$1" "$2" 600
   capture "$CAPTURES" "$1, as the terminal wrote it" "$ADB" shell "run-as $APP cat $THESIS_HOME/$1"
 }
-
-run_part() { run_flow "$FLOWS-${1#part*-}.yaml" "$EVIDENCE/$1" || exit 1; }
 
 require_installed_app
 "$ADB" shell am force-stop "$APP"
@@ -51,17 +51,17 @@ require_installed_app
 reset_notebooks
 : >"$CAPTURES"
 
-run_part part1-create-thesis
+run_part "$FLOWS-create-thesis.yaml" part1-create-thesis
 NOTEBOOK_DIR="$THESIS_HOME" seed_notebook "$ROOT/.maestro/fixtures/python-environments-in-a-space-pip.ipynb" "Pip"
 
-run_part part2-base-pip-cell
+run_part "$FLOWS-base-pip-cell.yaml" part2-base-pip-cell
 capture "$CAPTURES" "Thesis's usr/pip.conf, written at its start" in_thesis 'cat usr/pip.conf'
 capture "$CAPTURES" "where %pip put tabulate: the user base, not the system site-packages" \
   in_thesis 'ls -d pkgs/lib/python3.12/site-packages/tabulate usr/lib/python3.12/site-packages/tabulate 2>&1'
 [ -n "$(in_thesis 'ls -d pkgs/lib/python3.12/site-packages/tabulate 2>/dev/null')" ] ||
   { echo "%pip did not land tabulate in Thesis's pkgs/" >&2; exit 1; }
 
-run_part part3-venv-pip
+run_part "$FLOWS-venv-pip.yaml" part3-venv-pip
 answer venv-pip.txt version-rc=
 expect_line venv-pip.txt install-rc=0
 expect_line venv-pip.txt version-rc=0
@@ -75,16 +75,15 @@ expect_line missing.txt missing-rc=1
 expect_line missing.txt no-such-package
 
 # uv is measured, not required: each route's status is captured whatever it is.
-run_part part5-uv-from-apk
+run_part "$FLOWS-uv-from-apk.yaml" part5-uv-from-apk
 answer uv-apk.txt uv-rc=
-run_part part6-uv-from-pip
+run_part "$FLOWS-uv-from-pip.yaml" part6-uv-from-pip
 answer uv-pip.txt uv-rc=
-run_part part7-uv-venv
+run_part "$FLOWS-uv-venv.yaml" part7-uv-venv
 answer uv-venv.txt install-rc=
 expect_line uv-venv.txt venv-rc=0
 expect_line uv-venv.txt install-rc=0
-run_part part8-static-uv-install
+run_part "$FLOWS-static-uv-install.yaml" part8-static-uv-install
 answer uv-static.txt install-rc=
-run_part part9-static-uv-shown
-
+run_part "$FLOWS-static-uv-shown.yaml" part9-static-uv-shown
 echo "a venv's plain pip installed into the venv, base's %pip landed in pkgs/, Alpine's uv made and filled a venv; both uv routes are in $CAPTURES"

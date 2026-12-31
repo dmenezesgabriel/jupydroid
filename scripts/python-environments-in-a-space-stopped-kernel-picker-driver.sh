@@ -18,6 +18,10 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/server-reads.sh
+. "$ROOT/scripts/server-reads.sh"
+# shellcheck source=scripts/flow-helpers.sh
+. "$ROOT/scripts/flow-helpers.sh"
 
 MODEL="$("$ADB" ${ANDROID_SERIAL:+-s "$ANDROID_SERIAL"} shell getprop ro.product.model | tr -d '\r')"
 case "$MODEL" in
@@ -32,8 +36,6 @@ THESIS="files/spaces/space-1"
 THESIS_HOME="$THESIS/home/jupydroid"
 mkdir -p "$EVIDENCE"
 
-
-in_thesis() { "$ADB" shell "run-as $APP sh -c 'cd $THESIS && $1'" | tr -d '\r'; }
 
 # Thesis's server process, without its command line: that carries the server's token.
 thesis_server() {
@@ -54,8 +56,6 @@ saved_outputs() {
   "$ADB" exec-out run-as "$APP" cat "$THESIS_HOME/Kernelspecs.ipynb" | python3 -c \
     'import json, sys; [print("".join(o.get("text", ""))) for c in json.load(sys.stdin)["cells"] for o in c["outputs"]]'
 }
-
-run_part() { run_flow "$1" "$EVIDENCE/$2" || exit 1; }
 
 require_installed_app
 "$ADB" shell am force-stop "$APP"

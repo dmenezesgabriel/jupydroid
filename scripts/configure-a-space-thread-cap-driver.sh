@@ -20,6 +20,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/flow-helpers.sh
+. "$ROOT/scripts/flow-helpers.sh"
 
 MODEL="$("$ADB" ${ANDROID_SERIAL:+-s "$ANDROID_SERIAL"} shell getprop ro.product.model | tr -d '\r')"
 case "$MODEL" in
@@ -51,8 +53,6 @@ kernel_caps() { kernel_env "$1" | grep '_NUM_THREADS=' || echo none; }
 kernel_threads() { "$ADB" shell "run-as $APP cat /proc/$1/status" | tr -d '\r' | grep '^Threads:'; }
 
 
-run_part() { run_flow "$FLOWS-${1#part*-}.yaml" "$EVIDENCE/$1" || exit 1; }
-
 require_installed_app
 "$ADB" shell am force-stop "$APP"
 "$ADB" shell "run-as $APP sh -c 'rm -rf files/spaces/space-* files/spaces/base/config.json'"
@@ -60,21 +60,21 @@ reset_notebooks
 : >"$CAPTURES"
 capture "$CAPTURES" "the device's cores" "$ADB" shell nproc
 
-run_part part1-thread-cap-in-settings
+run_part "$FLOWS-thread-cap-in-settings.yaml" part1-thread-cap-in-settings
 capture "$CAPTURES" "Thesis's config.json after the save" "$ADB" shell run-as "$APP" cat files/spaces/space-1/config.json
 
 # Into both homes - seeding force-stops the app, which is why part 2 rather than part 1 runs Thesis.
 NOTEBOOK_DIR="$THESIS_HOME" seed_notebook "$ROOT/.maestro/fixtures/configure-a-space-threads.ipynb" "Threads"
 seed_notebook "$ROOT/.maestro/fixtures/configure-a-space-threads.ipynb" "Threads"
 
-run_part part2-thesis-capped
+run_part "$FLOWS-thesis-capped.yaml" part2-thesis-capped
 PID=$(kernel_pid)
 capture "$CAPTURES" "Thesis's kernel: the cap's names" kernel_caps "$PID"
 capture "$CAPTURES" "Thesis's kernel: threads after import numpy" kernel_threads "$PID"
 kernel_env "$PID" | grep -qx 'OPENBLAS_NUM_THREADS=1' || { echo "Thesis's kernel lacks OPENBLAS_NUM_THREADS=1" >&2; exit 1; }
 kernel_env "$PID" | grep -qx 'OMP_NUM_THREADS=1' || { echo "Thesis's kernel lacks OMP_NUM_THREADS=1" >&2; exit 1; }
 
-run_part part3-base-uncapped
+run_part "$FLOWS-base-uncapped.yaml" part3-base-uncapped
 PID=$(kernel_pid)
 capture "$CAPTURES" "base's kernel: the cap's names (none expected)" kernel_caps "$PID"
 capture "$CAPTURES" "base's kernel: threads after import numpy" kernel_threads "$PID"

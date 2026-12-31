@@ -22,6 +22,10 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/server-reads.sh
+. "$ROOT/scripts/server-reads.sh"
+# shellcheck source=scripts/flow-helpers.sh
+. "$ROOT/scripts/flow-helpers.sh"
 
 MODEL="$("$ADB" ${ANDROID_SERIAL:+-s "$ANDROID_SERIAL"} shell getprop ro.product.model | tr -d '\r')"
 case "$MODEL" in
@@ -35,21 +39,6 @@ CAPTURES="$EVIDENCE/run-as-and-ps.txt"
 THESIS_HOME="files/spaces/space-1/home/jupydroid"
 BASE_HOME="files/spaces/base/home/jupydroid"
 mkdir -p "$EVIDENCE"
-
-# The proot tracer of each Space's server: the one line per server that names its root. Cut at
-# the server's own flags, which carry its token (JupyterServerLauncher), so none reaches evidence.
-servers() {
-  "$ADB" shell "ps -A -o PID,PPID,RSS,CMDLINE" | grep 'libproot.so .*-m jupyter_server' |
-    sed 's/ --ServerApp.ip=.*//' || true
-}
-
-servers_under() { servers | grep -c -- "files/spaces/$1 " || true; }
-
-expect_servers() { # expect_servers <space-id> <count>
-  local seen
-  seen="$(servers_under "$1")"
-  [ "$seen" = "$2" ] || { echo "expected $2 server(s) under $1, saw $seen" >&2; exit 1; }
-}
 
 # The proot tracer of each Space's pylsp: the one line per process that names its root.
 language_servers() {
@@ -81,8 +70,6 @@ assert spec["name"] == "python3" and spec["display_name"], spec
 # The grace is 30 s (AppContainer's IDLE_STOP_GRACE); run-and-stop-spaces-driver.sh measured 45 s as enough.
 LEFT_IDLE_WAIT=45
 
-run_part() { run_flow "$FLOWS-${1#part*-}.yaml" "$EVIDENCE/$1" || exit 1; }
-
 require_installed_app
 "$ADB" shell am force-stop "$APP"
 "$ADB" shell "run-as $APP sh -c 'rm -rf files/spaces/space-*'"
@@ -101,7 +88,7 @@ run_flow "$ROOT/.maestro/enter-a-running-space-create-thesis.yaml" "$EVIDENCE/pa
   exit 1
 
 # The cold start, the Open gate, the entered workspace and the new notebook.
-run_part part2-cold-open-thesis
+run_part "$FLOWS-cold-open-thesis.yaml" part2-cold-open-thesis
 expect_kernelspec "$THESIS_HOME/Untitled.ipynb"
 capture "$CAPTURES" "metadata of $THESIS_HOME/Untitled.ipynb" metadata_of "$THESIS_HOME/Untitled.ipynb"
 ! "$ADB" shell run-as "$APP" test -e "\"$BASE_HOME/Untitled.ipynb\"" ||
@@ -133,7 +120,7 @@ expect_language_servers space-1 1
 expect_language_servers base 0
 
 # Back on the home Thesis still runs; base is run and entered next to it.
-run_part part5-back-home-open-base
+run_part "$FLOWS-back-home-open-base.yaml" part5-back-home-open-base
 capture "$CAPTURES" "after base was entered beside Thesis" servers
 expect_servers base 1
 expect_servers space-1 1
@@ -147,8 +134,7 @@ expect_servers space-1 0
 expect_language_servers space-1 0
 expect_language_servers base 0
 
-run_part part6-idle-both-stopped
-
+run_part "$FLOWS-idle-both-stopped.yaml" part6-idle-both-stopped
 # A kill changes no file: what Thesis made and wrote is still on disk after relaunch.
 "$ADB" shell am force-stop "$APP"
 capture "$CAPTURES" "after a force-stop" servers
@@ -159,7 +145,6 @@ capture "$CAPTURES" "base's home after the kill" "$ADB" shell "run-as $APP ls -1
   { echo "Untitled.ipynb is gone from Thesis's home" >&2; exit 1; }
 "$ADB" shell "run-as $APP test -e $THESIS_HOME/terminal-saw" ||
   { echo "terminal-saw is gone from Thesis's home" >&2; exit 1; }
-run_part part7-relaunch-persist
-
+run_part "$FLOWS-relaunch-persist.yaml" part7-relaunch-persist
 echo "Thesis was run and entered end to end - files, kernel, shell and pylsp all its own - and"
 echo "leaving idle stopped both Spaces and every pylsp, with nothing on disk lost to a kill"

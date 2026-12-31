@@ -31,6 +31,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/flow-helpers.sh
+. "$ROOT/scripts/flow-helpers.sh"
 
 MODEL="$("$ADB" ${ANDROID_SERIAL:+-s "$ANDROID_SERIAL"} shell getprop ro.product.model | tr -d '\r')"
 case "$MODEL" in
@@ -51,15 +53,6 @@ mkdir -p "$EVIDENCE"
 
 in_base() { # in_base <command>
   "$ADB" shell "run-as $APP sh -c 'cd $BASE && $1'" | tr -d '\r'
-}
-
-run_part() { # run_part <part> - its flow, then the screen that flow left
-  local part="$1"
-  # One notebook per part: the workspace is cleared first, so the flow starts from "New" and the
-  # screen holds a single cell's output, which is what lets the parts assert unscoped.
-  reset_notebooks
-  run_flow "$FLOWS-$part.yaml" "$EVIDENCE/$part" || exit 1
-  dump_hierarchy "$EVIDENCE/$part/hierarchy.xml" || true
 }
 
 saved_outputs() { # saved_outputs <space home> - every output of every cell, as the file kept it
@@ -121,33 +114,42 @@ fresh_install "$EVIDENCE/00-cold-install"
 reset_notebooks
 
 # The control, and the two packages the gap named: each installs from PyPI and imports.
-run_part part1-pandas
+# One notebook per part: the workspace is cleared first, so the flow starts from "New" and the
+# screen holds a single cell's output, which is what lets the parts assert unscoped.
+reset_notebooks
+run_part_with_hierarchy "$FLOWS-part1-pandas.yaml" part1-pandas
 capture "$CAPTURES" "the image base was extracted from" in_base 'cat .jupydroid/rootfs-version'
 capture "$CAPTURES" "pandas: base's saved notebook" saved_outputs "$BASE_HOME"
 require_saved "Successfully installed.*pandas" "the control's install"
 require_saved "PANDAS [0-9]" "the control's import marker"
 require_saved_absent "ships no" "a refusal note for a package that installs"
 
-run_part part2-duckdb
+reset_notebooks
+
+run_part_with_hierarchy "$FLOWS-part2-duckdb.yaml" part2-duckdb
 capture "$CAPTURES" "duckdb: base's saved notebook" saved_outputs "$BASE_HOME"
 require_saved "Successfully installed duckdb" "duckdb's install"
 require_saved "\[\(42,\)\]" "duckdb's quickstart answer"
 
-run_part part3-scikit-learn
+reset_notebooks
+
+run_part_with_hierarchy "$FLOWS-part3-scikit-learn.yaml" part3-scikit-learn
 capture "$CAPTURES" "scikit-learn: base's saved notebook" saved_outputs "$BASE_HOME"
 require_saved "Successfully installed.*scikit-learn" "scikit-learn's install"
 require_saved "SKLEARN [0-9]" "scikit-learn's import marker"
 
 # The other half of the outcome: pip finds no distribution and the cell says why, as its own
 # output, only because PyPI's release files confirm no release wheels for the kernel's platform.
-run_part part4-pywin32
+reset_notebooks
+run_part_with_hierarchy "$FLOWS-part4-pywin32.yaml" part4-pywin32
 capture "$CAPTURES" "pywin32: base's saved notebook" saved_outputs "$BASE_HOME"
 require_refusal pywin32
 
 # A name that exists nowhere earns pip's own text and no platform claim. The note a confirmed
 # miss would earn lands a moment after pip's text, so the silence is read once that moment is
 # spent - a Maestro wait would return at once here.
-run_part part5-a-typo
+reset_notebooks
+run_part_with_hierarchy "$FLOWS-part5-a-typo.yaml" part5-a-typo
 sleep 10
 capture "$CAPTURES" "duckdbzz: base's saved notebook" saved_outputs "$BASE_HOME"
 require_saved "No matching distribution found for duckdbzz" "the typo's pip error"
@@ -156,7 +158,8 @@ require_saved_absent "ships no|manylinux aarch64 wheel" "a platform claim for a 
 # Kill and relaunch: the packages are on the Space's disk, so a kernel started after it imports
 # them with no second install.
 "$ADB" shell am force-stop "$APP"
-run_part part6-after-relaunch
+reset_notebooks
+run_part_with_hierarchy "$FLOWS-part6-after-relaunch.yaml" part6-after-relaunch
 capture "$CAPTURES" "after the relaunch: base's saved notebook" saved_outputs "$BASE_HOME"
 require_saved "already satisfied" "pip seeing pandas installed"
 require_saved "VERSIONS [0-9]" "all three packages importing after the relaunch"

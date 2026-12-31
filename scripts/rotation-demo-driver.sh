@@ -25,6 +25,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/flow-helpers.sh
+. "$ROOT/scripts/flow-helpers.sh"
 # shellcheck source=scripts/rotation-reads.sh
 . "$ROOT/scripts/rotation-reads.sh"
 
@@ -37,8 +39,6 @@ export MAESTRO_FIRST="$FIRST" MAESTRO_SECOND="$SECOND" MAESTRO_NOTEBOOK="$NOTEBO
 export MAESTRO_OLD_WORD="kept" MAESTRO_NEW_WORD="held" MAESTRO_RENAMED_STEM="renamed"
 
 trap restore_rotation EXIT
-
-run_part() { run_flow "$FLOWS-${1#part*-}.yaml" "$EVIDENCE/$1" || exit 1; }
 
 # To portrait and back; the frame in the middle is the one-pane window the turn passed through.
 turn() { # turn <evidence directory for the portrait frame>
@@ -71,12 +71,12 @@ cold_start_rotation_demo() {
 # Three tabs, a dirty one beneath the top; a turn; the same order, and its close asks.
 order_and_dirt_survive() {
   local before after
-  run_part part1-open
+  run_part "$FLOWS-open.yaml" part1-open
   started_pid="$(app_pid)"
   record "$EVIDENCE/disk.txt" "app pid before the first turn: $started_pid"
   before="$(tab_order)"
   turn turn1-portrait
-  run_part part2-close-asks
+  run_part "$FLOWS-close-asks.yaml" part2-close-asks
   after="$(tab_order)"
   record "$EVIDENCE/disk.txt" "tabs before the first turn, left to right: $before"
   record "$EVIDENCE/disk.txt" "tabs after the first turn, left to right:  $after"
@@ -88,7 +88,7 @@ order_and_dirt_survive() {
 # file must still read as seeded; a replace that missed the registry would have written the file.
 replace_reaches_the_open_editor() {
   local held
-  run_part part3-replace
+  run_part "$FLOWS-replace.yaml" part3-replace
   held="$(read_on_disk "$FIRST")"
   record "$EVIDENCE/disk.txt" "$FIRST on disk after the replace: $held"
   [ "$held" = 'first = "kept open"' ] || fail "the replace wrote the file behind the open editor"
@@ -96,9 +96,9 @@ replace_reaches_the_open_editor() {
 
 # A renamed tab keeps its name over a turn, and a Console its prompt over another.
 rename_and_console_survive() {
-  run_part part4-rename
+  run_part "$FLOWS-rename.yaml" part4-rename
   turn turn2-portrait
-  run_part part5-renamed-then-console
+  run_part "$FLOWS-renamed-then-console.yaml" part5-renamed-then-console
   record_pid "after the second turn"
   turn turn3-portrait
 }
@@ -106,7 +106,7 @@ rename_and_console_survive() {
 # The line typed before the first turn is saved on the way out.
 close_with_save() {
   local held
-  run_part part6-console-then-save
+  run_part "$FLOWS-console-then-save.yaml" part6-console-then-save
   record_pid "after the third turn"
   wait_for_workspace_text "$SECOND" "# unsaved"
   held="$(read_on_disk "$SECOND")"

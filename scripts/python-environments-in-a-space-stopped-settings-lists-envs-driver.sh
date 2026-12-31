@@ -18,6 +18,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/flow-helpers.sh
+. "$ROOT/scripts/flow-helpers.sh"
 # shellcheck source=scripts/device-state.sh
 . "$ROOT/scripts/device-state.sh"
 
@@ -45,8 +47,6 @@ scan_reads() {
   "$ADB" shell "run-as $APP sh -c 'cd $THESIS_HOME && time ls -a $ROOTS envs/bare/lib envs/stats/lib >/dev/null 2>/dev/null' 2>&1" |
     tr -d '\r'
 }
-
-run_part() { run_flow "$1" "$EVIDENCE/$2" || exit 1; }
 
 require_installed_app
 "$ADB" shell am force-stop "$APP"

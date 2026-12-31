@@ -23,6 +23,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/flow-helpers.sh
+. "$ROOT/scripts/flow-helpers.sh"
 # shellcheck source=scripts/device-state.sh
 . "$ROOT/scripts/device-state.sh"
 
@@ -50,24 +52,6 @@ thesis_server() {
     awk '{print "pid", $1}' || true
 }
 
-# The kernel the new notebook recorded, and what its cell printed, as the editor saved them - an
-# error output carries no `text`, so `ename: evalue` is printed for it (ModuleNotFoundError's).
-saved_run() { # saved_run <space home> - the created notebook is Untitled.ipynb in it
-  "$ADB" exec-out run-as "$APP" cat "$1/Untitled.ipynb" | python3 -c '
-import json, sys
-nb = json.load(sys.stdin)
-print("kernelspec:", nb["metadata"]["kernelspec"]["name"])
-for c in nb["cells"]:
-    for o in c["outputs"]:
-        if o.get("output_type") == "error":
-            print(o["ename"] + ": " + o["evalue"])
-        else:
-            print(o.get("data", {}).get("text/plain", "".join(o.get("text", []))))
-'
-}
-
-run_part() { run_flow "$FLOWS-${1#part*-}.yaml" "$EVIDENCE/$1" || exit 1; }
-
 require_installed_app
 "$ADB" shell am force-stop "$APP"
 # base's user site too: a tabulate left in it by an earlier run would let the import step pass
@@ -81,14 +65,14 @@ run_flow "$FLOWS-create-thesis.yaml" "$EVIDENCE/part1-create-thesis" || exit 1
 # seeding force-stops the app and a stopped Space cannot be entered.
 NOTEBOOK_DIR="$THESIS_HOME" seed_notebook "$ROOT/.maestro/fixtures/python-environments-in-a-space-existing.ipynb" "Existing"
 
-run_part part2-venv-stats
+run_part "$FLOWS-venv-stats.yaml" part2-venv-stats
 NOTEBOOK_DIR="$THESIS_HOME" wait_for_workspace_text venv-pip.txt version-rc= 600
 expect_line venv-pip.txt install-rc=0
 expect_line venv-pip.txt version-rc=0
 expect_line venv-pip.txt "from /home/jupydroid/envs/stats/lib/python3.12/site-packages/pip"
 capture "$CAPTURES" "venv-pip.txt, as the terminal wrote it" on_device "cat $THESIS_HOME/venv-pip.txt"
 
-run_part part3-uv-env
+run_part "$FLOWS-uv-env.yaml" part3-uv-env
 NOTEBOOK_DIR="$THESIS_HOME" wait_for_workspace_text uv-env.txt uv-rc= 600
 expect_line uv-env.txt uv-rc=0
 capture "$CAPTURES" "uv-env.txt, as the terminal wrote it" on_device "cat $THESIS_HOME/uv-env.txt"
@@ -99,16 +83,15 @@ expect_line missing.txt missing-rc=1
 expect_line missing.txt no-such-package
 capture "$CAPTURES" "missing.txt, as the terminal wrote it" on_device "cat $THESIS_HOME/missing.txt"
 
-run_part part5-settings-register-default
+run_part "$FLOWS-settings-register-default.yaml" part5-settings-register-default
 "$ADB" shell am force-stop "$APP"
 capture "$CAPTURES" "the spec Register wrote" on_device "cat $STATS_SPEC/kernel.json"
 capture "$CAPTURES" "Thesis's config with stats picked, read with the app killed" on_device "cat $THESIS/config.json"
 on_device "cat $THESIS/config.json" | grep -qF '"defaultKernel":"stats"' ||
   { echo "config.json holds no stats default" >&2; exit 1; }
 
-run_part part6-relaunch-reads-back
-
-run_part part7-open-existing
+run_part "$FLOWS-relaunch-reads-back.yaml" part6-relaunch-reads-back
+run_part "$FLOWS-open-existing.yaml" part7-open-existing
 # The leave-backstop (~30 s grace, enter-a-running-space-demo-driver.sh measured 45 s as enough) stops Thesis's server
 # while the app sits on Home with Existing.ipynb open - the only way a notebook asks the picker
 # while stopped, since a stopped Space cannot be entered.
@@ -124,18 +107,18 @@ run_flow "$FLOWS-stopped-picker-after-idle.yaml" "$EVIDENCE/part8-stopped-picker
 capture "$CAPTURES" "Thesis's server after the stopped picker (expected none: listing never starts one)" thesis_server
 [ -z "$(thesis_server)" ] || { echo "the stopped picker started Thesis's server" >&2; exit 1; }
 
-run_part part9-new-notebook-in-stats
-capture "$CAPTURES" "the new notebook's kernel, and its cell's output as saved" saved_run "$THESIS_HOME"
-saved_run "$THESIS_HOME" | grep -qxF "kernelspec: stats" ||
+run_part "$FLOWS-new-notebook-in-stats.yaml" part9-new-notebook-in-stats
+capture "$CAPTURES" "the new notebook's kernel, and its cell's output as saved" saved_run "$THESIS_HOME/Untitled.ipynb"
+saved_run "$THESIS_HOME/Untitled.ipynb" | grep -qxF "kernelspec: stats" ||
   { echo "the new notebook did not record stats" >&2; exit 1; }
-saved_run "$THESIS_HOME" | grep -qF "5" ||
+saved_run "$THESIS_HOME/Untitled.ipynb" | grep -qF "5" ||
   { echo "the saved output is not the venv prefix's depth" >&2; exit 1; }
 
-run_part part10-base-fails-tabulate
-capture "$CAPTURES" "base's notebook's kernel, and its cell's output as saved" saved_run "$BASE_HOME"
-saved_run "$BASE_HOME" | grep -qxF "kernelspec: python3" ||
+run_part "$FLOWS-base-fails-tabulate.yaml" part10-base-fails-tabulate
+capture "$CAPTURES" "base's notebook's kernel, and its cell's output as saved" saved_run "$BASE_HOME/Untitled.ipynb"
+saved_run "$BASE_HOME/Untitled.ipynb" | grep -qxF "kernelspec: python3" ||
   { echo "base's notebook did not record python3" >&2; exit 1; }
-saved_run "$BASE_HOME" | grep -qF "ModuleNotFoundError" ||
+saved_run "$BASE_HOME/Untitled.ipynb" | grep -qF "ModuleNotFoundError" ||
   { echo "base's cell did not fail on tabulate" >&2; exit 1; }
 
 echo "Thesis's venv pip and uv envs registered, defaulted, recorded and run; the stopped picker"

@@ -34,6 +34,10 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/server-reads.sh
+. "$ROOT/scripts/server-reads.sh"
+# shellcheck source=scripts/flow-helpers.sh
+. "$ROOT/scripts/flow-helpers.sh"
 # shellcheck source=scripts/device-state.sh
 . "$ROOT/scripts/device-state.sh"
 
@@ -55,28 +59,6 @@ trap restore_rotation EXIT
 # itself back to landscape within a minute and a mid-run recreation is a variable this item
 # does not need (run-survives-leaving-driver.sh's own words on the forced turn).
 
-# The proot tracer of each Space's server, as run-and-stop-spaces-driver.sh reads it.
-servers() {
-  "${adb[@]}" shell "ps -A -o PID,PPID,RSS,CMDLINE" | grep 'libproot.so .*-m jupyter_server' |
-    sed 's/ --ServerApp.ip=.*//' || true
-}
-
-servers_under() { servers | grep -c -- "files/spaces/$1 " || true; }
-
-expect_servers() { # expect_servers <space-id> <count>
-  local seen
-  seen="$(servers_under "$1")"
-  [ "$seen" = "$2" ] || { echo "expected $2 server(s) under $1, saw $seen" >&2; exit 1; }
-}
-
-
-# A UI dump beside each part's screenshots: the tree says what the frame shows, and the row's
-# own text is the claim the demo makes.
-run_part() { # run_part <flow-name> <evidence-subdir>
-  run_flow "$ROOT/.maestro/$1.yaml" "$EVIDENCE/$2" || exit 1
-  dump_hierarchy "$EVIDENCE/$2/hierarchy.xml" || true
-}
-
 # --- the run ------------------------------------------------------------------
 
 fresh_install "$EVIDENCE/00-cold-install"
@@ -87,7 +69,7 @@ capture "$CAPTURES" "cold" servers
 expect_servers base 0
 
 rotate_through_landscape 0
-run_part space-stop-stays-stopped-part1-run-and-stop part1-run-and-stop
+run_part_with_hierarchy "$ROOT/.maestro/space-stop-stays-stopped-part1-run-and-stop.yaml" part1-run-and-stop
 capture "$CAPTURES" "after Stop Base mid-run" servers
 expect_servers base 0
 
@@ -107,7 +89,7 @@ if grep -q "starting jupyter_server for Space base" "$EVIDENCE/logcat-after-stop
 fi
 echo "no server under base and no 'starting jupyter_server' in the 5 s after the stop"
 
-run_part space-stop-stays-stopped-part2-run-again part2-run-again
+run_part_with_hierarchy "$ROOT/.maestro/space-stop-stays-stopped-part2-run-again.yaml" part2-run-again
 capture "$CAPTURES" "after Run Base again and a cell on it" servers
 
 echo "a Space stopped mid-run stayed stopped: the row kept Run, no server and no 'starting"

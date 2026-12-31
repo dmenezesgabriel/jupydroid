@@ -19,6 +19,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/flow-helpers.sh
+. "$ROOT/scripts/flow-helpers.sh"
 
 MODEL="$("$ADB" ${ANDROID_SERIAL:+-s "$ANDROID_SERIAL"} shell getprop ro.product.model | tr -d '\r')"
 case "$MODEL" in
@@ -35,21 +37,19 @@ mkdir -p "$EVIDENCE"
 
 thesis_file() { "$ADB" shell run-as "$APP" cat "$THESIS/$1"; }
 
-run_part() { run_flow "$FLOWS-${1#part*-}.yaml" "$EVIDENCE/$1" || exit 1; }
-
 require_installed_app
 "$ADB" shell am force-stop "$APP"
 "$ADB" shell "run-as $APP sh -c 'rm -rf files/spaces/space-* files/spaces/base/config.json'"
 reset_notebooks
 : >"$CAPTURES"
 
-run_part part1-startup-script-runs
+run_part "$FLOWS-startup-script-runs.yaml" part1-startup-script-runs
 capture "$CAPTURES" "Thesis's config.json after the save" thesis_file config.json
 capture "$CAPTURES" "what the script wrote: home/jupydroid/startup.txt" thesis_file home/jupydroid/startup.txt
 thesis_file home/jupydroid/startup.txt | tr -d '\r' | grep -qx started ||
   { echo "Thesis's startup.txt does not read 'started'" >&2; exit 1; }
 
-run_part part2-failing-script
+run_part "$FLOWS-failing-script.yaml" part2-failing-script
 capture "$CAPTURES" "Thesis's config.json after the second save" thesis_file config.json
 capture "$CAPTURES" "the failed script's run/startup.log" thesis_file run/startup.log
 capture "$CAPTURES" "Thesis's run/ after the refused start (no jpserver-*.json expected)" \

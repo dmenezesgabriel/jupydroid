@@ -26,6 +26,10 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/server-reads.sh
+. "$ROOT/scripts/server-reads.sh"
+# shellcheck source=scripts/flow-helpers.sh
+. "$ROOT/scripts/flow-helpers.sh"
 # shellcheck source=scripts/device-state.sh
 . "$ROOT/scripts/device-state.sh"
 
@@ -46,24 +50,6 @@ mkdir -p "$EVIDENCE"
 
 
 on_device() { "${ADB_DEV[@]}" shell "run-as $APP $1" | tr -d '\r'; echo; }
-
-in_thesis() { "${ADB_DEV[@]}" shell "run-as $APP sh -c 'cd $THESIS && $1'" | tr -d '\r'; }
-
-# The kernel a notebook recorded, and what its cells printed, as the editor saved them - an
-# error output carries no `text`, so `ename: evalue` is printed for it.
-saved_run() { # saved_run <notebook path under Thesis home>
-  "${ADB_DEV[@]}" exec-out run-as "$APP" cat "$THESIS_HOME/$1" | python3 -c '
-import json, sys
-nb = json.load(sys.stdin)
-print("kernelspec:", nb["metadata"]["kernelspec"]["name"])
-for c in nb["cells"]:
-    for o in c["outputs"]:
-        if o.get("output_type") == "error":
-            print(o["ename"] + ": " + o["evalue"])
-        else:
-            print(o.get("data", {}).get("text/plain", "".join(o.get("text", []))))
-'
-}
 
 wait_thesis() { NOTEBOOK_DIR="$THESIS_HOME" wait_for_workspace_text "$1" "$2" "$3" || exit 1; }
 
@@ -94,17 +80,17 @@ capture "$CAPTURES" "the spec the panel's create wrote for proj-b/.venv" \
   on_device "cat $KERNELS/proj-b-.venv/kernel.json"
 
 run_flow "$ROOT/.maestro/project-environments-notebook-proj-a.yaml" "$EVIDENCE/part3-notebook-proj-a" || exit 1
-capture "$CAPTURES" "proj-a's notebook: its kernel and its cells' output, as saved" saved_run "proj-a/deps.ipynb"
-saved_run "proj-a/deps.ipynb" | grep -xF "kernelspec: proj-a-.venv" ||
+capture "$CAPTURES" "proj-a's notebook: its kernel and its cells' output, as saved" saved_run "$THESIS_HOME/proj-a/deps.ipynb"
+saved_run "$THESIS_HOME/proj-a/deps.ipynb" | grep -xF "kernelspec: proj-a-.venv" ||
   { echo "proj-a's notebook did not record proj-a-.venv" >&2; exit 1; }
-saved_run "proj-a/deps.ipynb" | grep -xF "ver=0.9.0" ||
+saved_run "$THESIS_HOME/proj-a/deps.ipynb" | grep -xF "ver=0.9.0" ||
   { echo "proj-a's env did not answer tabulate 0.9.0" >&2; exit 1; }
 
 run_flow "$ROOT/.maestro/project-environments-notebook-proj-b.yaml" "$EVIDENCE/part4-notebook-proj-b" || exit 1
-capture "$CAPTURES" "proj-b's notebook: its kernel and its cells' output, as saved" saved_run "proj-b/deps.ipynb"
-saved_run "proj-b/deps.ipynb" | grep -xF "kernelspec: proj-b-.venv" ||
+capture "$CAPTURES" "proj-b's notebook: its kernel and its cells' output, as saved" saved_run "$THESIS_HOME/proj-b/deps.ipynb"
+saved_run "$THESIS_HOME/proj-b/deps.ipynb" | grep -xF "kernelspec: proj-b-.venv" ||
   { echo "proj-b's notebook did not record proj-b-.venv" >&2; exit 1; }
-saved_run "proj-b/deps.ipynb" | grep -xF "ver=0.10.0" ||
+saved_run "$THESIS_HOME/proj-b/deps.ipynb" | grep -xF "ver=0.10.0" ||
   { echo "proj-b's env did not answer tabulate 0.10.0" >&2; exit 1; }
 
 run_flow "$ROOT/.maestro/project-environments-terminal-create-proj-c.yaml" \
@@ -123,7 +109,7 @@ run_flow "$ROOT/.maestro/project-environments-relaunch-pickers.yaml" "$EVIDENCE/
 capture "$CAPTURES" "Thesis's kernels off the disk with the app killed before it" \
   in_thesis 'ls usr/local/share/jupyter/kernels'
 capture "$CAPTURES" "proj-a's notebook: kernel and outputs as saved after the relaunch" \
-  saved_run "proj-a/deps.ipynb"
+  saved_run "$THESIS_HOME/proj-a/deps.ipynb"
 
 run_flow "$ROOT/.maestro/project-environments-hand-venv-make.yaml" "$EVIDENCE/part8-hand-venv" || exit 1
 wait_thesis hand.txt hand-rc= 600
@@ -153,10 +139,10 @@ capture "$CAPTURES" "reg-gnu.txt: the register's output and the catalogue jupyte
 
 run_flow "$ROOT/.maestro/python-environments-in-a-space-interpreter-kernel.yaml" \
   "$EVIDENCE/part12-interpreter-kernel" || exit 1
-capture "$CAPTURES" "the seeded notebook's kernel and its cell's output, as saved" saved_run "Registered.ipynb"
-saved_run "Registered.ipynb" | grep -xF "kernelspec: usr-bin-python3" ||
+capture "$CAPTURES" "the seeded notebook's kernel and its cell's output, as saved" saved_run "$THESIS_HOME/Registered.ipynb"
+saved_run "$THESIS_HOME/Registered.ipynb" | grep -xF "kernelspec: usr-bin-python3" ||
   { echo "the notebook did not record the interpreter's kernel" >&2; exit 1; }
-saved_run "Registered.ipynb" | grep -xF "prefix=/usr" ||
+saved_run "$THESIS_HOME/Registered.ipynb" | grep -xF "prefix=/usr" ||
   { echo "the cell did not run under the musl interpreter" >&2; exit 1; }
 
 echo "proj-a and proj-b envs created from the panel, each notebook on its own env's tabulate;"

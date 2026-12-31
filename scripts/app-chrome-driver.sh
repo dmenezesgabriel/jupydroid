@@ -31,27 +31,22 @@ EVIDENCE="$ROOT/evidence/app-chrome/${1:-after}"
 . "$ROOT/scripts/java-home.sh"   # maestro is a JVM tool and needs JAVA_HOME too
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/flow-helpers.sh
+. "$ROOT/scripts/flow-helpers.sh"
 
 mapfile -t adb < <(device_adb)
 
-run_in_theme() {
-  local theme="$1" night="$2"
-  echo "=== $theme (uimode night $night) ==="
-  # `cmd uimode night` is the system-wide setting isSystemInDarkTheme() reads. Set before the
-  # launch, not after: a mid-flow change recreates the activity and loses the opened notebook.
-  "${adb[@]}" shell cmd uimode night "$night"
-  reset_notebooks
-  # A folder, a notebook inside it and a file that is neither: the three row kinds the explorer's
-  # chrome has to tell apart, reusing `explorer-browse-driver.sh`'s own fixtures rather than
-  # minting near-copies.
+# A folder, a notebook inside it and a file that is neither: the three row kinds the explorer's
+# chrome has to tell apart, reusing `explorer-browse-driver.sh`'s own fixtures rather than
+# minting near-copies.
+seed_app_chrome() {
   seed_notebook "$ROOT/.maestro/fixtures/app-chrome.ipynb" "Chrome Check"
   seed_notebook "$ROOT/.maestro/fixtures/explorer-nested.ipynb" "reports/Nested"
   seed_file "$ROOT/.maestro/fixtures/explorer-data.csv" "reports/data.csv"
-  run_flow "$FLOW" "$EVIDENCE/$theme"
 }
 
-run_in_theme dark yes
-run_in_theme light no
+run_in_theme dark yes seed_app_chrome
+run_in_theme light no seed_app_chrome
 
 # Left on auto rather than forced back to a value this script invented, so a subsequent flow
 # inherits the device's own setting.

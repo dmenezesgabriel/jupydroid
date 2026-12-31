@@ -19,6 +19,10 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/server-reads.sh
+. "$ROOT/scripts/server-reads.sh"
+# shellcheck source=scripts/flow-helpers.sh
+. "$ROOT/scripts/flow-helpers.sh"
 
 MODEL="$("$ADB" ${ANDROID_SERIAL:+-s "$ANDROID_SERIAL"} shell getprop ro.product.model | tr -d '\r')"
 case "$MODEL" in
@@ -30,21 +34,6 @@ EVIDENCE="${EVIDENCE_ROOT:-$ROOT/evidence/run-and-stop-spaces/demo}"
 FLOWS="$ROOT/.maestro/run-and-stop-spaces"
 CAPTURES="$EVIDENCE/ps-and-ls.txt"
 mkdir -p "$EVIDENCE"
-
-# The proot tracer of each Space's server: the one line per server that names its root. Cut at
-# the server's own flags, which carry its token (JupyterServerLauncher), so none reaches evidence.
-servers() {
-  "$ADB" shell "ps -A -o PID,PPID,RSS,CMDLINE" | grep 'libproot.so .*-m jupyter_server' |
-    sed 's/ --ServerApp.ip=.*//' || true
-}
-
-servers_under() { servers | grep -c -- "files/spaces/$1 " || true; }
-
-expect_servers() { # expect_servers <space-id> <count>
-  local seen
-  seen="$(servers_under "$1")"
-  [ "$seen" = "$2" ] || { echo "expected $2 server(s) under $1, saw $seen" >&2; exit 1; }
-}
 
 # What Stop must keep: every entry of the Space, and the whole of its home. Not run/'s times -
 # the server rewrites its own runtime files on the way down (jupyter_server's runtime_dir).
@@ -60,8 +49,6 @@ the_one_user_space() {
 
 LEFT_IDLE_WAIT=45
 
-run_part() { run_flow "$FLOWS-${1#part*-}.yaml" "$EVIDENCE/$1" || exit 1; }
-
 require_installed_app
 "$ADB" shell am force-stop "$APP"
 "$ADB" shell "run-as $APP sh -c 'rm -rf files/spaces/space-*'"
@@ -71,16 +58,16 @@ seed_notebook "$ROOT/.maestro/fixtures/real-kernel.ipynb" "Real Kernel"
 capture "$CAPTURES" "cold: no server" servers
 expect_servers base 0
 
-run_part part1-run-both
+run_part "$FLOWS-run-both.yaml" part1-run-both
 capture "$CAPTURES" "after Run Base and Run Thesis" servers
 expect_servers base 1
 expect_servers space-1 1
 
-run_part part2-open-base
+run_part "$FLOWS-open-base.yaml" part2-open-base
 expect_servers base 1
 space_files >"$EVIDENCE/space-1-before-stop.txt"
 
-run_part part3-stop-thesis
+run_part "$FLOWS-stop-thesis.yaml" part3-stop-thesis
 capture "$CAPTURES" "after Stop Thesis" servers
 expect_servers base 1
 expect_servers space-1 0
@@ -88,13 +75,13 @@ space_files >"$EVIDENCE/space-1-after-stop.txt"
 diff "$EVIDENCE/space-1-before-stop.txt" "$EVIDENCE/space-1-after-stop.txt" ||
   { echo "Stop changed files/spaces/space-1" >&2; exit 1; }
 
-run_part part4-delete-running
+run_part "$FLOWS-delete-running.yaml" part4-delete-running
 capture "$CAPTURES" "after Run Thesis, then Delete" servers
 expect_servers space-1 0
 expect_servers base 1
 ! "$ADB" shell run-as "$APP" test -e files/spaces/space-1 || { echo "space-1 is still on disk" >&2; exit 1; }
 
-run_part part5-left-idle
+run_part "$FLOWS-left-idle.yaml" part5-left-idle
 NOTES="$(the_one_user_space)"
 capture "$CAPTURES" "after Run Notes ($NOTES), with the app left" servers
 expect_servers base 1
@@ -106,14 +93,13 @@ capture "$CAPTURES" "${LEFT_IDLE_WAIT} s after leaving the app idle" servers
 expect_servers base 0
 expect_servers "$NOTES" 0
 
-run_part part6-back-on-home
-
-run_part part7-run-before-kill
+run_part "$FLOWS-back-on-home.yaml" part6-back-on-home
+run_part "$FLOWS-run-before-kill.yaml" part7-run-before-kill
 expect_servers base 1
 "$ADB" shell am force-stop "$APP"
 capture "$CAPTURES" "after a force-stop with Base running" servers
 expect_servers base 0
-run_part part8-relaunch
+run_part "$FLOWS-relaunch.yaml" part8-relaunch
 expect_servers base 0
 expect_servers "$NOTES" 0
 

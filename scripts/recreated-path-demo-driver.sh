@@ -22,6 +22,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/flow-helpers.sh
+. "$ROOT/scripts/flow-helpers.sh"
 # shellcheck source=scripts/rotation-reads.sh
 . "$ROOT/scripts/rotation-reads.sh"
 
@@ -32,7 +34,6 @@ export MAESTRO_TYPED="$TYPED"
 
 trap restore_rotation EXIT
 
-run_part() { run_flow "$FLOWS-${1#part*-}.yaml" "$EVIDENCE/$1" || exit 1; }
 listing() { "${adb[@]}" shell "run-as $APP ls '$NOTEBOOK_DIR'" | tr -d '\r' | tr '\n' ' '; }
 holds() { "${adb[@]}" shell "run-as $APP grep -qF '$2' '$NOTEBOOK_DIR/$1'"; }
 
@@ -65,14 +66,14 @@ cold_start_recreated_path() {
 mkdir -p "$EVIDENCE"
 rm -f "$EVIDENCE/strip.txt"
 cold_start_recreated_path
-run_part part1-notebook
+run_part "$FLOWS-notebook.yaml" part1-notebook
 started_pid="$(app_pid)"
 require_both_open a.ipynb b.ipynb "after the notebook was recreated"
-run_part part2-file
+run_part "$FLOWS-file.yaml" part2-file
 require_both_open a.py b.py "after the file was recreated"
 require_same_pid
 before_reveal="$(tab_order)"
-run_part part3-reveal
+run_part "$FLOWS-reveal.yaml" part3-reveal
 after_reveal="$(tab_order)"
 record "$EVIDENCE/strip.txt" "tabs after b.ipynb's row was tapped, left to right: $after_reveal"
 [ "$after_reveal" = "$before_reveal" ] || fail "the reveal changed the strip: $before_reveal -> $after_reveal"

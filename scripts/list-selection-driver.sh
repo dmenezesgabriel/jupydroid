@@ -32,6 +32,8 @@ EVIDENCE="$ROOT/evidence/list-selection"
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/flow-helpers.sh
+. "$ROOT/scripts/flow-helpers.sh"
 
 mapfile -t adb < <(device_adb)
 
@@ -51,22 +53,8 @@ declare -A ROW=([dark]="#2C2D2E" [light]="#E7E7E8")
 # honest: a fixture renamed tomorrow does not quietly move the measurement onto the wrong row.
 SELECTOR=(checked true)
 
-run_in_theme() {
-  local theme="$1" night="$2"
-  local out="$EVIDENCE/$theme"
-  echo "=== $theme (uimode night $night) ==="
-  # Set before the launch, not after: a mid-flow change recreates the activity and loses the
-  # opened notebook - and the opened notebook is the whole point of this frame.
-  "${adb[@]}" shell cmd uimode night "$night"
-  reset_notebooks
+seed_list_selection() {
   seed_notebook "$FIXTURE" "Chrome Check"
-  run_flow "$FLOW" "$out"
-
-  # Taken after the flow rather than inside it: maestro leaves the app where the last step put it,
-  # and the last step is the frame with the row marked.
-  "${adb[@]}" shell uiautomator dump /sdcard/list-selection.xml >/dev/null
-  "${adb[@]}" pull /sdcard/list-selection.xml "$out/hierarchy.xml" >/dev/null
-  "${adb[@]}" shell rm -f /sdcard/list-selection.xml
 }
 
 read_the_row() {
@@ -82,7 +70,10 @@ read_the_row() {
 
 for theme in dark light; do
   case "$theme" in dark) night=yes ;; light) night=no ;; esac
-  run_in_theme "$theme" "$night"
+  run_in_theme "$theme" "$night" seed_list_selection
+  # Taken after the flow rather than inside it: maestro leaves the app where the last step put it,
+  # and the last step is the frame with the row marked.
+  dump_hierarchy "$EVIDENCE/$theme/hierarchy.xml" || true
 done
 
 # Left on auto rather than forced back to a value this script invented.

@@ -18,6 +18,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/flow-helpers.sh
+. "$ROOT/scripts/flow-helpers.sh"
 
 MODEL="$("$ADB" ${ANDROID_SERIAL:+-s "$ANDROID_SERIAL"} shell getprop ro.product.model | tr -d '\r')"
 case "$MODEL" in
@@ -41,8 +43,6 @@ expect_listed() { # expect_listed <space-id> <name> <yes|no>
   [ "$found" = "$3" ] || { echo "expected '$2' listed under $1: $3, was $found" >&2; exit 1; }
 }
 
-run_part() { run_flow "$FLOWS-${1#part*-}.yaml" "$EVIDENCE/$1" || exit 1; }
-
 require_installed_app
 "$ADB" shell am force-stop "$APP"
 "$ADB" shell "run-as $APP sh -c 'rm -rf files/spaces/space-*'"
@@ -50,7 +50,7 @@ reset_notebooks
 seed_notebook "$ROOT/.maestro/fixtures/real-kernel.ipynb" "Real Kernel"
 : >"$CAPTURES"
 
-run_part part1-files-bind
+run_part "$FLOWS-files-bind.yaml" part1-files-bind
 capture "$CAPTURES" "space-1's home/jupydroid" listing space-1
 capture "$CAPTURES" "base's home/jupydroid" listing base
 capture "$CAPTURES" "files/recent-documents.json" recents

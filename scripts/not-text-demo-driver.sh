@@ -19,6 +19,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/flow-helpers.sh
+. "$ROOT/scripts/flow-helpers.sh"
 # shellcheck source=scripts/device-state.sh
 . "$ROOT/scripts/device-state.sh"
 # shellcheck source=scripts/not-text-reads.sh
@@ -30,8 +32,6 @@ FIXTURE="$ROOT/.maestro/fixtures/not-text-plot.png"
 IMAGE="plot.png"
 NOTES="notes.txt"
 export MAESTRO_IMAGE="$IMAGE" MAESTRO_FILE="$NOTES"
-
-run_part() { run_flow "$1" "$EVIDENCE/$2" || exit 1; }
 
 # An empty workspace, then both files seeded, since seeding force-stops the app.
 cold_start_not_text() {

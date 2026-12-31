@@ -98,6 +98,10 @@ DECLARES_TWO_WIDTHS = re.compile(r"^#\s*NARROW WINDOW", re.MULTILINE)
 # screenshot through.
 MEASURES_ITS_WIDTH = re.compile(r"window_width_dp")
 RUNS_A_FLOW = re.compile(r"^run_flow\b")
+THEME_SEED_CALL = re.compile(r"^run_in_theme\s+\S+\s+\S+\s+(\S+)")
+FUNCTION_DEFINITION = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)\(\)\s*\{")
+# `cold_start` and `run_in_theme` are shared wrappers: each calls reset_notebooks before it seeds.
+RESET_OR_WRAPPER = re.compile(rf"^(?:{RESET}|cold_start|run_in_theme)\b")
 
 
 def _statements(driver: pathlib.Path) -> list[str]:
@@ -110,17 +114,55 @@ def _first_index(statements: list[str], pattern: re.Pattern[str]) -> int | None:
     return next((i for i, line in enumerate(statements) if pattern.search(line)), None)
 
 
+def _theme_seed_calls(statements: list[str]) -> dict[str, int]:
+    """The seed function each `run_in_theme` call names, mapped to the call's statement index."""
+    calls: dict[str, int] = {}
+    for index, line in enumerate(statements):
+        match = THEME_SEED_CALL.search(line)
+        if match:
+            calls[match.group(1)] = index
+    return calls
+
+
+def _seed_function_ranges(statements: list[str], names: set[str]) -> dict[str, tuple[int, int]]:
+    """Each named local function's statement range, so a seed inside it is read at its caller."""
+    ranges: dict[str, tuple[int, int]] = {}
+    open_name: str | None = None
+    start = 0
+    for index, line in enumerate(statements):
+        match = FUNCTION_DEFINITION.search(line)
+        if match and open_name is None:
+            open_name = match.group(1) if match.group(1) in names else None
+            start = index
+            continue
+        if open_name is not None and line == "}":
+            ranges[open_name] = (start, index)
+            open_name = None
+    return ranges
+
+
+def _first_seeding_index(statements: list[str]) -> int | None:
+    """Where the driver's first seed runs; a seed function passed to run_in_theme runs at that call."""
+    calls = _theme_seed_calls(statements)
+    ranges = _seed_function_ranges(statements, set(calls))
+    seeding: list[int] = []
+    for index, line in enumerate(statements):
+        if not any(pattern.search(line) for pattern in SEEDS):
+            continue
+        effective = next((calls[name] for name, (first, last) in ranges.items() if first <= index <= last), index)
+        seeding.append(effective)
+    return min(seeding, default=None)
+
+
 def offences(scripts: pathlib.Path = SCRIPTS) -> list[str]:
     """Every driver that seeds without a reset above it, one message each."""
     found = []
     for driver in sorted(scripts.glob("*-driver.sh")):
         statements = _statements(driver)
-        seeded = min((i for i in (_first_index(statements, p) for p in SEEDS) if i is not None), default=None)
+        seeded = _first_seeding_index(statements)
         if seeded is None:
             continue
-        # `cold_start` is the shared wrapper in device-state.sh; it calls reset_notebooks before
-        # the driver's own seeding.
-        reset = _first_index(statements, re.compile(rf"^\s*(?:{RESET}|cold_start)\b"))
+        reset = _first_index(statements, RESET_OR_WRAPPER)
         if reset is None:
             found.append(f"{driver}: seeds a notebook without calling {RESET} first")
         elif reset > seeded:

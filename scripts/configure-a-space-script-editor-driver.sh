@@ -18,6 +18,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/flow-helpers.sh
+. "$ROOT/scripts/flow-helpers.sh"
 
 EVIDENCE="${EVIDENCE_ROOT:-$ROOT/evidence/configure-a-space/script-editor}"
 FLOWS="$ROOT/.maestro/configure-a-space"
@@ -27,15 +29,13 @@ mkdir -p "$EVIDENCE"
 
 base_config() { "$ADB" shell run-as "$APP" cat files/spaces/base/config.json; }
 
-run_part() { run_flow "$FLOWS-${1#part*-}.yaml" "$EVIDENCE/$1" || exit 1; }
-
 require_installed_app
 "$ADB" shell am force-stop "$APP"
 "$ADB" shell "run-as $APP sh -c 'rm -rf files/spaces/space-* files/spaces/base/config.json'"
 reset_notebooks
 : >"$CAPTURES"
 
-run_part part1-script-editor
+run_part "$FLOWS-script-editor.yaml" part1-script-editor
 capture "$CAPTURES" "base's config.json after the save" base_config
 # shellcheck disable=SC2016 # the single quotes hold Python source, not shell
 base_config | python3 -c '
@@ -47,6 +47,5 @@ assert script == "# prepare\nexport DATA=$HOME/data\necho \"ready $DATA\"", repr
 # The script would run on base's start; this part is about the file editor, so it goes.
 "$ADB" shell "run-as $APP rm -f files/spaces/base/config.json"
 seed_file "$ROOT/.maestro/fixtures/configure-a-space-setup.sh" "setup.sh"
-run_part part2-shell-file
-
+run_part "$FLOWS-shell-file.yaml" part2-shell-file
 echo "base's startup script was typed into a numbered, bash-coloured field and stored verbatim; setup.sh opened coloured the same"

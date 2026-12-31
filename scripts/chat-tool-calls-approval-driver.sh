@@ -45,10 +45,9 @@ reset_notebooks
 rotate_to 1
 
 status=0
-run_part() { run_flow "$ROOT/.maestro/chat-tool-calls-approval-part$1.yaml" "$EVIDENCE/part$1"; }
-run_part 1 || status=$?
+run_flow "$ROOT/.maestro/chat-tool-calls-approval-part1.yaml" "$EVIDENCE/part1" || status=$?
 [ "$status" -eq 0 ] && sleep "$AFTER_SECONDS"
-[ "$status" -eq 0 ] && { run_part 2 || status=$?; }
+[ "$status" -eq 0 ] && { run_flow "$ROOT/.maestro/chat-tool-calls-approval-part2.yaml" "$EVIDENCE/part2" || status=$?; }
 pull_server_log "$EVIDENCE/jupyter_server.log"
 "${DEVICE_ADB[@]}" shell "run-as $APP cat \"$NOTEBOOK_DIR/untitled.chat\"" | tr -d '\r' >"$EVIDENCE/untitled.chat"
 [ "$status" -eq 0 ] || fail "a flow failed ($status)"

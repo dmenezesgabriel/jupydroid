@@ -37,6 +37,10 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/server-reads.sh
+. "$ROOT/scripts/server-reads.sh"
+# shellcheck source=scripts/flow-helpers.sh
+. "$ROOT/scripts/flow-helpers.sh"
 # shellcheck source=scripts/device-state.sh
 . "$ROOT/scripts/device-state.sh"
 
@@ -59,28 +63,6 @@ trap restore_rotation EXIT
 # Written before every use, and a turn forced by going 1 then 0: the tablet turns itself back to
 # landscape within a minute, and `user_rotation 0` does nothing when it already reads 0
 # (diagnostic-detail-driver.sh's own words).
-
-# The proot tracer of each Space's server, as run-and-stop-spaces-driver.sh reads it.
-servers() {
-  "${adb[@]}" shell "ps -A -o PID,PPID,RSS,CMDLINE" | grep 'libproot.so .*-m jupyter_server' |
-    sed 's/ --ServerApp.ip=.*//' || true
-}
-
-servers_under() { servers | grep -c -- "files/spaces/$1 " || true; }
-
-expect_servers() { # expect_servers <space-id> <count>
-  local seen
-  seen="$(servers_under "$1")"
-  [ "$seen" = "$2" ] || { echo "expected $2 server(s) under $1, saw $seen" >&2; exit 1; }
-}
-
-
-# A UI dump beside each part's screenshots: the tree says what the frame shows, and the PRD asks
-# for both. Taken after the flow, while its final screen is still up.
-run_part() { # run_part <flow-suffix> <evidence-subdir>
-  run_flow "$ROOT/.maestro/run-survives-leaving-$1.yaml" "$EVIDENCE/$2" || exit 1
-  dump_hierarchy "$EVIDENCE/$2/hierarchy.xml" || true
-}
 
 # The run's own end, read off the disk the way image-formats-demo-driver.sh reads its save: the
 # notebook is compact JSON, and `tick 359` - the loop's last line - is in it only once the save
@@ -119,29 +101,29 @@ seed_file "$ROOT/.maestro/fixtures/file-editor.py" "file_editor.py"
 : >"$CAPTURES"
 capture "$CAPTURES" "cold" servers
 
-run_part part1-open-and-run part1-open-and-run
+run_part_with_hierarchy "$ROOT/.maestro/run-survives-leaving-part1-open-and-run.yaml" part1-open-and-run
 capture "$CAPTURES" "mid-run, notebook open" servers
 
-run_part part2-one-pane-back-to-files part2-one-pane-back-to-files
+run_part_with_hierarchy "$ROOT/.maestro/run-survives-leaving-part2-one-pane-back-to-files.yaml" part2-one-pane-back-to-files
 capture "$CAPTURES" "mid-run, after the one-pane round trip" servers
 
 # Landscape for the rest; the rotation recreates the activity while a run is in flight, which
 # the activity-retained holder is built to survive.
 rotate_through_landscape 1
-run_part part3-spaces-home-and-back part3-spaces-home-and-back
+run_part_with_hierarchy "$ROOT/.maestro/run-survives-leaving-part3-spaces-home-and-back.yaml" part3-spaces-home-and-back
 capture "$CAPTURES" "mid-run, after the Spaces-home round trip" servers
 expect_servers base 1
 
-run_part part4-other-tab-and-settings part4-other-tab-and-settings
-run_part part5-close-tab-and-reopen part5-close-tab-and-reopen
+run_part_with_hierarchy "$ROOT/.maestro/run-survives-leaving-part4-other-tab-and-settings.yaml" part4-other-tab-and-settings
+run_part_with_hierarchy "$ROOT/.maestro/run-survives-leaving-part5-close-tab-and-reopen.yaml" part5-close-tab-and-reopen
 capture "$CAPTURES" "mid-run, after tab close and reopen" servers
 
-run_part part6-run-completes part6-run-completes
+run_part_with_hierarchy "$ROOT/.maestro/run-survives-leaving-part6-run-completes.yaml" part6-run-completes
 await_persisted_run
 require_all_ticks_on_disk
 capture "$CAPTURES" "after the run completed" servers
 
-run_part part7-stop-cell-ends-run part7-stop-cell-ends-run
+run_part_with_hierarchy "$ROOT/.maestro/run-survives-leaving-part7-stop-cell-ends-run.yaml" part7-stop-cell-ends-run
 # Whatever the cancelled run's checkpoint wrote is evidence too: report it, don't gate on a
 # shape the checkpoint contract does not promise.
 {
@@ -149,14 +131,14 @@ run_part part7-stop-cell-ends-run part7-stop-cell-ends-run
   "${adb[@]}" shell "run-as $APP cat \"$NOTEBOOK\"" | grep -o 'KeyboardInterrupt' | head -1 || true
 } >>"$CAPTURES"
 
-run_part part8-space-stop-ends-run part8-space-stop-ends-run
+run_part_with_hierarchy "$ROOT/.maestro/run-survives-leaving-part8-space-stop-ends-run.yaml" part8-space-stop-ends-run
 capture "$CAPTURES" "after Stop Base mid-run" servers
 # No server-count gate here: the run's end is what this item owes, and part 9 proves nothing is
 # running after the reopen. What `ps` shows is kept in ps-and-ls.txt either way - a stopped
 # Space's server was observed restarting on the next kernel-gateway use, which is its own
 # backlog item, not this one's claim.
 
-run_part part9-reopen-after-space-stop part9-reopen-after-space-stop
+run_part_with_hierarchy "$ROOT/.maestro/run-survives-leaving-part9-reopen-after-space-stop.yaml" part9-reopen-after-space-stop
 capture "$CAPTURES" "after reopening on a fresh server" servers
 
 echo "a run survived the files, the Spaces home, another tab, Settings and its own tab's"

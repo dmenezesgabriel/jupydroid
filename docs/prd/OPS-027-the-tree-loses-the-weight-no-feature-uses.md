@@ -432,7 +432,7 @@ is written; a file split is a move, proven by the suite that already covers it.
 - [x] T16 — the device-state helpers move the same way (`rotate_to`, `restore_rotation`,
   `restore_device`, `cold_start`, `key`, `expect_line`), with each driver's trap still restoring
   what it read. Commit `refactor(scripts)`.
-- [ ] T17 — the flow-running and server helpers move the same way (`run_part`, `saved_run`,
+- [x] T17 — the flow-running and server helpers move the same way (`run_part`, `saved_run`,
   `run_in_theme`, `servers`, `servers_under`, `server_pids`, `server_info`, `expect_servers`,
   `in_thesis`, `saved_run`). Commit `refactor(scripts)`.
 - [ ] T18 — `scripts/read_flow_references.py` + `_test.py`: the prefix-aware census that names every

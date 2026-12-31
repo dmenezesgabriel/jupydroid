@@ -26,6 +26,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/flow-helpers.sh
+. "$ROOT/scripts/flow-helpers.sh"
 # shellcheck source=scripts/rotation-reads.sh
 . "$ROOT/scripts/rotation-reads.sh"
 
@@ -41,7 +43,6 @@ export MAESTRO_TYPED="$TYPED" MAESTRO_TYPED_AGAIN="$TYPED_AGAIN"
 
 trap restore_rotation EXIT
 
-run_part() { run_flow "$FLOWS-${1/-part[0-9]/}.yaml" "$EVIDENCE/$1" || exit 1; }
 holds() { "${adb[@]}" shell "run-as $APP grep -qF '$2' '$NOTEBOOK_DIR/$1'"; }
 
 # The same process since the first tab opened: a write by a close or a restart would prove nothing.
@@ -74,7 +75,7 @@ cold_start_save_on_demand() {
 
 # The icon greyed on a clean file, live once typed into, and one tap writes the file.
 file_saved_on_demand() {
-  run_part demo-part1-typed
+  run_part "$FLOWS-demo-typed.yaml" demo-part1-typed
   started_pid="$(app_pid)"
   if holds "$FILE" "$TYPED"; then fail "the typed line was on disk before the save was asked for"; fi
   record "$EVIDENCE/disk.txt" "$FILE before the tap: $(read_on_disk "$FILE" | tr '\n' ' ')"
@@ -93,13 +94,13 @@ notebook_saved_on_demand() {
 
 # A second line, a rewrite beneath it, and the tap asks rather than writing over the disk.
 save_asks_then_overwrites() {
-  run_part demo-part4-typed-again
+  run_part "$FLOWS-demo-typed-again.yaml" demo-part4-typed-again
   rewrite_beneath "$ROOT/.maestro/fixtures/rewritten.py" "$FILE"
   record "$EVIDENCE/disk.txt" "$FILE rewritten beneath the editor: $(read_on_disk "$FILE" | tr '\n' ' ')"
-  run_part demo-part5-asks
+  run_part "$FLOWS-demo-asks.yaml" demo-part5-asks
   holds "$FILE" "$REWRITTEN" || fail "the save wrote over the disk's version before it was answered"
   record "$EVIDENCE/disk.txt" "$FILE while the question is up: $(read_on_disk "$FILE" | tr '\n' ' ')"
-  run_part demo-part6-overwrite
+  run_part "$FLOWS-demo-overwrite.yaml" demo-part6-overwrite
   holds "$FILE" "$TYPED_AGAIN" || fail "Overwrite did not write the editor's version"
   if holds "$FILE" "$REWRITTEN"; then fail "Overwrite left the rewrite on disk"; fi
   record "$EVIDENCE/disk.txt" "$FILE after Overwrite: $(read_on_disk "$FILE" | tr '\n' ' ')"
@@ -109,7 +110,7 @@ save_asks_then_overwrites() {
 # A kill, and the file opens holding what the answer kept.
 relaunched() {
   "${adb[@]}" shell am force-stop "$APP"
-  run_part demo-part7-relaunched
+  run_part "$FLOWS-demo-relaunched.yaml" demo-part7-relaunched
   record "$EVIDENCE/disk.txt" "app pid after the kill: $(app_pid)"
 }
 
