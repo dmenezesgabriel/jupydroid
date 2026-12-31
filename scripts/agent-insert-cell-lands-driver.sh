@@ -19,6 +19,7 @@
 # The screen alone cannot settle the last two, because the question shows print(42) as well.
 #
 # TABLET ONLY (SM-X216B): the chat is answered in a running Space's server, which only arm64 ships.
+# NOT A SUITE FLOW: it needs opencode (or Claude) signed in with a credential a person installs.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

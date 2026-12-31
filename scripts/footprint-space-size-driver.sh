@@ -13,6 +13,7 @@
 #
 # A measurement, not a gate (ADR-0067). The output stays under the local evidence root and is never
 # committed (ADR-0132).
+# NOT A SUITE FLOW: it needs a required positional argument that names its mode or evidence.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

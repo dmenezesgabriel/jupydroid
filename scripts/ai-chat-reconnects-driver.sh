@@ -11,6 +11,7 @@
 # logcat holds no `chat.socket.failed` line.
 #
 # TABLET ONLY (SM-X216B): only arm64 ships a Space with a server to stop.
+# NOT A SUITE FLOW: it needs opencode (or Claude) signed in with a credential a person installs.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

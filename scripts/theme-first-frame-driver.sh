@@ -9,6 +9,7 @@
 #   scripts/theme-first-frame-driver.sh <evidence directory, relative to the repo>
 #
 # The theme is picked inside the real Space, so this goes on the arm64 tablet.
+# NOT A SUITE FLOW: it needs a required positional argument that names its mode or evidence.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

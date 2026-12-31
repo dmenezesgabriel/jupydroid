@@ -17,6 +17,7 @@
 # Exits non-zero if the checksum, the signature or the installed version is wrong, or the flow fails.
 #
 # TABLET ONLY (SM-X216B): a cell runs, and only arm64 ships a rootfs.
+# NOT A SUITE FLOW: it needs a required positional argument that names its mode or evidence.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

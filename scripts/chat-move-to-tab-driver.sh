@@ -12,6 +12,7 @@
 # it for a second; or unless the question is in untitled.chat once.
 #
 # TABLET ONLY (SM-X216B): the chat is answered in a running Space's server, which only arm64 ships.
+# NOT A SUITE FLOW: it needs opencode (or Claude) signed in with a credential a person installs.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

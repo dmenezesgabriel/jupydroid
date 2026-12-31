@@ -14,7 +14,8 @@
 # own `rotate_to`, reusing its already-tuned single-pane geometry rather than teaching the oracle
 # a second pane layout.
 #
-# TABLET ONLY (SM-X216B). NOT A SUITE FLOW: it rotates the device, which every flow running after
+# TABLET ONLY (SM-X216B).
+# NOT A SUITE FLOW: it rotates the device, which every flow running after
 # it on the same device would inherit, and leaves a shell session with 60+ lines of scrollback.
 set -euo pipefail
 

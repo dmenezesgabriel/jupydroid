@@ -25,6 +25,7 @@
 # The third argument is the device. `phone` is the `dev36` emulator (w320dp, ANDROID_SERIAL naming it),
 # never the tablet with a forced width: it is already one pane, so it takes no turn and leaves the
 # terminal out, since an x86_64 image ships no rootfs and the app falls back to `FakeKernelGateway`.
+# NOT A SUITE FLOW: it needs a required positional argument that names its mode or evidence.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

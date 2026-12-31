@@ -17,6 +17,7 @@
 #
 # A demo, not a gate: it runs a real Space's terminal, and the app was not running when it started,
 # so the exit stops it and removes the two files the terminal wrote.
+# NOT A SUITE FLOW: it needs a required positional argument that names its mode or evidence.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

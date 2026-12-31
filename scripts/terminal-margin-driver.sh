@@ -17,7 +17,8 @@
 # The screenshots are evidence to be looked at, not only fed to a reader: a green run against a wrong
 # frame has happened here before (`docs/architecture/cross-cutting.md` §8.6).
 #
-# TABLET ONLY (SM-X216B). NOT A SUITE FLOW: it rotates the device, which every flow running after it
+# TABLET ONLY (SM-X216B).
+# NOT A SUITE FLOW: it rotates the device, which every flow running after it
 # on the same device would inherit.
 set -euo pipefail
 

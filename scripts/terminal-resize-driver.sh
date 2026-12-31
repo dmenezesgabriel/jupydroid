@@ -12,7 +12,8 @@
 # reporting `text=""` run-to-run, and later they report nothing at all on this build - which is why
 # the count is gone rather than wrapped in yet another wait.
 #
-# TABLET ONLY (SM-X216B). NOT A SUITE FLOW: it rotates the device, which every flow running after it
+# TABLET ONLY (SM-X216B).
+# NOT A SUITE FLOW: it rotates the device, which every flow running after it
 # on the same device would inherit.
 set -euo pipefail
 

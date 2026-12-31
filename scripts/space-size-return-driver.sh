@@ -15,7 +15,8 @@
 # MainActivity falls back to the fakes, so a figure there reads base's fake tree (ADR-0003).
 #
 # It sets no device setting, so there is nothing to restore; what it read is recorded beside its
-# evidence. NOT A SUITE FLOW: it writes 64 MiB into base's scratch and force-stops the app.
+# evidence.
+# NOT A SUITE FLOW: it writes 64 MiB into base's scratch and force-stops the app.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

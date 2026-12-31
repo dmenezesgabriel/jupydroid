@@ -25,6 +25,7 @@
 # ends the server, and the force-stop closes the pipes a language server reads, so it exits. A
 # process that survives both is recorded (`leftover-processes-after-*.txt`) rather than reset away;
 # no device is rebooted or wiped, because the tablet is the user's own.
+# NOT A SUITE FLOW: it needs a required positional argument that names its mode or evidence.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

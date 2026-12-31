@@ -26,6 +26,7 @@
 # once; the cell prints when its run started, so the output a previous cycle saved in the notebook is
 # never read as this cycle's. No device is rebooted, powered off or wiped: the tablet is the user's
 # own.
+# NOT A SUITE FLOW: it needs a required positional argument that names its mode or evidence.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

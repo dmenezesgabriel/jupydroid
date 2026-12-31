@@ -7,6 +7,7 @@
 #
 # TABLET ONLY (SM-X216B): the chat is answered in a running Space's server, which only arm64 ships.
 # Needs opencode installed in base and signed in from base's terminal.
+# NOT A SUITE FLOW: it needs a required positional argument that names its mode or evidence; it needs opencode (or Claude) signed in with a credential a person installs.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

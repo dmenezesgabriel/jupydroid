@@ -11,6 +11,7 @@
 # non-zero if any trial left a file that is not a whole notebook.
 #
 # TABLET ONLY (SM-X216B): the kill lands on the real app process writing to the real workspace.
+# NOT A SUITE FLOW: it needs a required positional argument that names its mode or evidence.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

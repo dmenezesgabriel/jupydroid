@@ -18,6 +18,7 @@
 # Needs the tablet online, opencode installed in base (scripts/opencode-in-a-space-driver.sh)
 # and signed in from base's terminal (`opencode auth login`) - a person's own credential, which no
 # script types.
+# NOT A SUITE FLOW: it needs a required positional argument that names its mode or evidence; it needs opencode (or Claude) signed in with a credential a person installs.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

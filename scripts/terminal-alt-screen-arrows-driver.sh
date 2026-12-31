@@ -12,7 +12,8 @@
 # **Portrait, not whatever the device is already at** - `terminal-font-size-driver.sh`'s
 # own `rotate_to`, reusing its already-tuned single-pane geometry.
 #
-# TABLET ONLY (SM-X216B). NOT A SUITE FLOW: it rotates the device and leaves a `vi` session
+# TABLET ONLY (SM-X216B).
+# NOT A SUITE FLOW: it rotates the device and leaves a `vi` session
 # running.
 set -euo pipefail
 

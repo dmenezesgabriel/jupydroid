@@ -12,6 +12,7 @@
 # TABLET ONLY (SM-X216B): only arm64 ships a rootfs (ADR-0003), and opencode's musl build is arm64.
 # The app must be built first: `./gradlew :app:assembleDebug`. Installed in place (`adb install -r`),
 # so every sign-in in the app's other Spaces survives.
+# NOT A SUITE FLOW: it needs opencode (or Claude) signed in with a credential a person installs.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

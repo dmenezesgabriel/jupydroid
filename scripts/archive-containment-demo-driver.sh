@@ -30,8 +30,9 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 EVIDENCE="${EVIDENCE_ROOT:-$ROOT/evidence/archive-containment/demo}"
 FLOWS="$ROOT/.maestro/archive-containment"
 APK="$ROOT/app/build/outputs/apk/debug/app-debug.apk"
-# The overlay's interpreter, at the path the app's own installed check reads (SpaceGnuImageInstaller).
+# The overlay's interpreter inside the guest; ADR-0238 keeps the shared payload at spaces/.gnu.
 GNU_INTERPRETER="opt/gnu/python/bin/python3.12"
+SHARED_GNU_STORE="files/spaces/.gnu"
 mkdir -p "$EVIDENCE"
 mapfile -t DEVICE < <(device_adb)
 
@@ -72,18 +73,21 @@ spaces_now() { "${DEVICE[@]}" shell "run-as $APP ls -1 files/spaces" | tr -d '\r
 # One path inside the Space, as the app's own shell sees it.
 in_space() { "${DEVICE[@]}" shell "run-as $APP test $1 \"files/spaces/$SEALED/$2\""; }
 
+# One path inside the shared gnu store, where ADR-0238 keeps the overlay payload.
+in_shared_gnu() { "${DEVICE[@]}" shell "run-as $APP test $1 \"$SHARED_GNU_STORE/$2\""; }
+
 # The Space's tree, weighed: a refused member's start fails whole, so this is what a complete one
 # leaves - the interpreter the image's own python is, the overlay's CPython, and a guest-rooted
 # link the extractor created as stated.
 require_tree() {
   local tree="$EVIDENCE/part2-run/tree.txt"
   capture "$tree" "python3 in the Space" "${DEVICE[@]}" shell "run-as $APP ls -l files/spaces/$SEALED/usr/bin/python3"
-  capture "$tree" "the overlay's CPython" "${DEVICE[@]}" shell "run-as $APP ls -l files/spaces/$SEALED/$GNU_INTERPRETER"
+  capture "$tree" "the overlay's CPython" "${DEVICE[@]}" shell "run-as $APP ls -l $SHARED_GNU_STORE/$GNU_INTERPRETER"
   capture "$tree" "bin/cat's target" "${DEVICE[@]}" shell "run-as $APP readlink files/spaces/$SEALED/bin/cat"
   capture "$tree" "entries under the Space" "${DEVICE[@]}" shell "run-as $APP sh -c 'find files/spaces/$SEALED | wc -l'"
   capture "$tree" "the Space's size" "${DEVICE[@]}" shell "run-as $APP du -sh files/spaces/$SEALED"
   in_space -x "usr/bin/python3" || fail "the image's python3 is missing from the Space"
-  in_space -x "$GNU_INTERPRETER" || fail "the overlay's CPython is missing from the Space"
+  in_shared_gnu -x "$GNU_INTERPRETER" || fail "the overlay's CPython is missing from the shared gnu store"
   [ "$("${DEVICE[@]}" shell "run-as $APP readlink files/spaces/$SEALED/bin/cat" | tr -d '\r')" = "/bin/busybox" ] ||
     fail "bin/cat does not carry the target the image states"
 }

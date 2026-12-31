@@ -10,6 +10,7 @@
 #
 # TABLET ONLY (SM-X216B), with opencode installed in base and signed in, as
 # scripts/ai-chat-streamed-answer-driver.sh needs.
+# NOT A SUITE FLOW: it needs opencode (or Claude) signed in with a credential a person installs.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

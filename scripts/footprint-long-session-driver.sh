@@ -24,6 +24,7 @@
 # back to a fake terminal that echoes its input (`ADR-0003`). `TRANSCRIPT=0` skips those states.
 #
 # A measurement, not a gate. The output stays under the local evidence root and is never committed.
+# NOT A SUITE FLOW: it needs a required positional argument that names its mode or evidence.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

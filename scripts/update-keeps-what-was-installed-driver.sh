@@ -24,6 +24,7 @@
 # TABLET ONLY (SM-X216B): the harnesses, apk and the Chat run inside the Space's real proot shell,
 # which only arm64 ships a rootfs for. Needs the tablet online: two harness downloads, apk add and
 # a model answer.
+# NOT A SUITE FLOW: it needs opencode (or Claude) signed in with a credential a person installs.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

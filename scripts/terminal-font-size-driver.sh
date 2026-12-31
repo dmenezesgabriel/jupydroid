@@ -22,7 +22,8 @@
 # the raw pixels: the terminal's own cursor and glyphs sat at x~716-730, not x=0-60). Portrait
 # reuses that same already-tuned geometry rather than teaching the oracle a second pane layout.
 #
-# TABLET ONLY (SM-X216B). NOT A SUITE FLOW: it rotates the device, which every flow running after
+# TABLET ONLY (SM-X216B).
+# NOT A SUITE FLOW: it rotates the device, which every flow running after
 # it on the same device would inherit, and leaves a `vi` session running.
 set -euo pipefail
 

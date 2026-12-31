@@ -10,6 +10,7 @@
 # scripts/agent-pick-driver.sh requires. Nothing is asked, so no agent's quota is spent.
 #
 # TABLET ONLY (SM-X216B): an agent lists its chips from a running Space's server, which only arm64 ships.
+# NOT A SUITE FLOW: it needs a required positional argument that names its mode or evidence; it needs opencode (or Claude) signed in with a credential a person installs.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
