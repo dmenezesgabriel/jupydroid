@@ -461,8 +461,14 @@ is written; a file split is a move, proven by the suite that already covers it.
     behaviour, widths or device classes, and the six other named flows (`open-settings`,
     `leave-a-space-from-here`, `open-new-terminal`, `open-terminal-if-needed`, `close-gate-back` and
     `reveal-leading-tabs`) stay: flows call them with `runFlow`.
-  - [ ] T19d — debugger, developer demos and remaining infrastructure: the debugger candidates and
-    the demo, device, proot, Docker and GNU bridge drivers left after T19a–T19c.
+  - [x] T19d — debugger, developer demos and remaining infrastructure: the debugger candidates and
+    the demo, device, proot, Docker and GNU bridge drivers left after T19a–T19c. Retired
+    `debugger-variables-panel` (`debugger-step-continue` already asserts the wide-window panel and
+    its `<module> — line 2` / `x: int = 41` values; `debugger-stop` owns the two breakpoint flows),
+    `contributed-panels-from-more` (all three parts are in `contributed-panels-demo`, which adds
+    the turn and the relaunch) and `state-write-demo` (`state-write-settings` and
+    `state-write-space` cover its store and Space writes). The remaining candidates cover distinct
+    debugger behaviours, whole-demo sequences, device classes or host reads and stay.
 - [ ] T20 — the censuses re-run, `GAP-243` gains its "Repaired" paragraph with these numbers,
   `scripts/run-all-flows.sh` green on the tablet, the backlog row flipped to `shipped`, this PRD
   deleted. Commit `docs` then `chore(backlog)`.
