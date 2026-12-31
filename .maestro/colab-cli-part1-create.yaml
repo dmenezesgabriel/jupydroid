@@ -1,0 +1,63 @@
+appId: com.jupydroid.app
+---
+# A stopped scratch Space is created from the home and its Settings opened on the new Tools
+# section: the Colab CLI row answers "Not installed", expands to what installing adds and the
+# script's exact bytes, and offers Install. No install is pressed in this flow.
+- launchApp
+- extendedWaitUntil:
+    visible: "Open Base \\(base\\)"
+    timeout: 30000
+- runFlow:
+    when:
+      notVisible: "Settings jd165 .*"
+    commands:
+      - tapOn: "New Space"
+      - extendedWaitUntil:
+          visible: "Create"
+          timeout: 10000
+      - inputText: "jd165"
+      - tapOn: "Create"
+      - extendedWaitUntil:
+          visible: "Settings jd165 .*"
+          timeout: 120000
+- takeScreenshot: 01-scratch-space-created
+- tapOn: "Settings jd165 .*"
+- extendedWaitUntil:
+    visible: "Idle shutdown \\(minutes\\)"
+    timeout: 10000
+- extendedWaitUntil:
+    notVisible: "Checking…"
+    timeout: 120000
+- scrollUntilVisible:
+    element: "Colab CLI"
+    direction: DOWN
+    timeout: 600000
+    centerElement: true
+- extendedWaitUntil:
+    visible:
+      text: "Not installed"
+      childOf: {id: "space-tools"}
+    timeout: 600000
+- takeScreenshot: 02-tools-not-installed
+- tapOn: "Colab CLI"
+- scrollUntilVisible:
+    element: "google-colab-cli 0.8.1 and its Python dependencies.*"
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+- assertVisible: "google-colab-cli 0.8.1 and its Python dependencies.*"
+- takeScreenshot: 03-colab-script-head
+# Collapse the long script before scrolling to the offer, so the offer is a short scroll away.
+- scrollUntilVisible:
+    element: "Colab CLI"
+    direction: UP
+    timeout: 15000
+    centerElement: true
+- tapOn: "Colab CLI"
+- scrollUntilVisible:
+    element: "Install Colab CLI"
+    direction: DOWN
+    timeout: 30000
+    centerElement: true
+- takeScreenshot: 04-colab-install-offer
+- tapOn: "Cancel"

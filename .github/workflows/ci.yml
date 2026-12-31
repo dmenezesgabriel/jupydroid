@@ -98,6 +98,12 @@ jobs:
       - name: Assemble the debug APK
         run: ./gradlew assembleDebug
 
+      - name: Upload the debug APK for device verification
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: app-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+
   # Conventional commits (commitlint.config.mjs): the commits a pull request adds, and its title, which
   # a squash merge turns into the commit on main. Pull requests only: the history before this check
   # holds three subjects that are not conventional and is not rewritten (ADR-0133), so a push to main

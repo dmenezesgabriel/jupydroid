@@ -124,7 +124,19 @@ class SpaceRuntime(
         false -> "0"
       },
   ) + pipInstallBase(dirs.inRoot(dirs.pkgs)) + spaceIdentity() + prootDistroProot() + sigsysHandler() +
-    dnsResolverShim()
+    dnsResolverShim() + browserHelper()
+
+  /**
+   * Python's `webbrowser` is given the Colab CLI's helper only in a Space whose install script
+   * wrote it: a Space that never installed the tool carries no `BROWSER` override, and the helper
+   * states the host browser is outside the Space instead of silently doing nothing
+   * (`app/src/main/assets/install-scripts/google-colab-cli.sh`).
+   */
+  private fun browserHelper(): Map<String, String> {
+    val helper = "usr/local/bin/jupydroid-open-url"
+    if (!inImage(helper)) return emptyMap()
+    return mapOf("BROWSER" to "/$helper")
+  }
 
   /**
    * The `jupydroid-proot` shim names its launch socket `jupydroid-proot-<id>` from this

@@ -1,0 +1,28 @@
+appId: com.jupydroid.app
+---
+# A Space that never installed the Colab CLI: base's Settings Tools row answers Not installed and
+# offers Install, with no colab/keyring/helper files on base's disk (the driver reads that back).
+- launchApp
+- extendedWaitUntil:
+    visible: "Settings Base \\(base\\)"
+    timeout: 30000
+- tapOn: "Settings Base \\(base\\)"
+- extendedWaitUntil:
+    visible: "Idle shutdown \\(minutes\\)"
+    timeout: 10000
+- extendedWaitUntil:
+    notVisible: "Checking…"
+    timeout: 120000
+- scrollUntilVisible:
+    element: "Colab CLI"
+    direction: DOWN
+    timeout: 120000
+    centerElement: true
+- extendedWaitUntil:
+    visible:
+      text: "Not installed"
+      childOf: {id: "space-tools"}
+    timeout: 120000
+- assertVisible: "Install Colab CLI"
+- takeScreenshot: 12-base-never-installed
+- tapOn: "Cancel"

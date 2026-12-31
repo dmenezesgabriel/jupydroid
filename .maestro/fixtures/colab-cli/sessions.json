@@ -1,0 +1,12 @@
+{
+  "jd165-fake": {
+    "name": "jd165-fake",
+    "token": "fake-token",
+    "url": "https://example.invalid",
+    "endpoint": "fake-endpoint",
+    "token_expires_at": "2099-01-01T00:00:00Z",
+    "variant": "DEFAULT",
+    "accelerator": "NONE",
+    "machine_shape": "STANDARD"
+  }
+}
