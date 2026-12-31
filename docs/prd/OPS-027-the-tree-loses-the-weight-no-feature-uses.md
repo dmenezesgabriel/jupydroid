@@ -413,7 +413,7 @@ is written; a file split is a move, proven by the suite that already covers it.
 - [x] T13 — the pass-through table lands: `by` delegation where the target is a field implementing
   the port, inlining where it is a value, a doc line on each surviving router, and the census's
   remaining rows all classified. Commit `refactor(app)`.
-- [ ] T14 — the duplication census: `scripts/read_script_duplication.py` + `_test.py`, naming
+- [x] T14 — the duplication census: `scripts/read_script_duplication.py` + `_test.py`, naming
   duplicated shell function bodies per file with the 48 measured now. Measurement only. Commit
   `chore(scripts)`.
 - [ ] T15 — the device and reporting helpers move into one shared file each (`fail`, `capture`,

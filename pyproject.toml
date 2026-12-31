@@ -185,6 +185,9 @@ select = ["E", "F", "I", "B", "UP", "S"]
 "scripts/check_backlog_ship.py" = ["S603", "S607"]
 "scripts/check_backlog_ship_test.py" = ["S603", "S607"]
 "scripts/quince_mcp_fixture_test.py" = ["S603"]
+# S607: argv is a literal `git ls-files` of this repository; the test builds a scratch repo the same way.
+"scripts/read_script_duplication.py" = ["S607"]
+"scripts/read_script_duplication_test.py" = ["S607"]
 # S314: these parse `adb uiautomator dump` of our own app on our own device, not untrusted XML.
 "scripts/read_gutter_x.py" = ["S314"]
 "scripts/read_layout_spacing.py" = ["S314"]
