@@ -81,6 +81,26 @@ internal const val SAVE_SETTINGS = "Save"
  * )
  * ```
  */
+/** The Space's two install catalogs, each drawn only while its probe has answered. */
+@Composable
+private fun CatalogSettingsSections(
+  restorePending: PendingRestoreState,
+  harnesses: CatalogInstallsState?,
+  onHarnessInstall: (CatalogEntry) -> Unit,
+  shells: CatalogInstallsState?,
+  onShellInstall: (CatalogEntry) -> Unit,
+) {
+  PendingRestoreLine(restorePending)
+  if (harnesses != null) CatalogInstallsSection("Harnesses", SPACE_HARNESSES_TAG, harnesses, onHarnessInstall)
+  if (shells != null) CatalogInstallsSection("Shells", SPACE_SHELLS_TAG, shells, onShellInstall)
+}
+
+/** The Tools section, drawn only while its probe has answered. */
+@Composable
+private fun CatalogToolsSection(tools: CatalogInstallsState?, onToolInstall: (CatalogEntry) -> Unit) {
+  if (tools != null) CatalogInstallsSection("Tools", SPACE_TOOLS_TAG, tools, onToolInstall)
+}
+
 @Composable
 fun SpaceSettingsDialog(
   space: SpaceConfig,
@@ -143,10 +163,8 @@ fun SpaceSettingsDialog(
         SpaceDefaultKernelField(kernelChoices, selected = defaultKernel, onPick = onKernelPick)
         SpaceDefaultShellField(shellChoices, selected = defaultShell, onPick = onShellPick)
         SpaceEnvironmentsSection(environments, onRegister, refusal)
-        PendingRestoreLine(restorePending)
-        if (harnesses != null) CatalogInstallsSection("Harnesses", SPACE_HARNESSES_TAG, harnesses, onHarnessInstall)
-        if (shells != null) CatalogInstallsSection("Shells", SPACE_SHELLS_TAG, shells, onShellInstall)
-        if (tools != null) CatalogInstallsSection("Tools", SPACE_TOOLS_TAG, tools, onToolInstall)
+        CatalogSettingsSections(restorePending, harnesses, onHarnessInstall, shells, onShellInstall)
+        CatalogToolsSection(tools, onToolInstall)
       }
     },
     confirmButton = {

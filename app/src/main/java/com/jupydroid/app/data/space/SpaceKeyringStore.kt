@@ -4,6 +4,7 @@ import com.jupydroid.app.data.disk.writeTextAtomically
 import java.io.File
 import java.security.MessageDigest
 import java.util.Base64
+import java.util.Locale
 
 /**
  * The keyring a Space's Python `keyring` plugin reads and writes: one encrypted file per
@@ -54,6 +55,6 @@ class SpaceKeyringStore(
 
   private fun sha256Hex(text: String): String {
     val digest = MessageDigest.getInstance("SHA-256").digest(text.toByteArray(Charsets.UTF_8))
-    return digest.joinToString("") { byte -> "%02x".format(byte) }
+    return digest.joinToString("") { byte -> String.format(Locale.ROOT, "%02x", byte) }
   }
 }

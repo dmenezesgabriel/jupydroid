@@ -4,7 +4,6 @@ import android.net.LocalServerSocket
 import android.net.LocalSocket
 import android.net.LocalSocketAddress
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
@@ -31,7 +30,7 @@ internal class AbstractSocketListener(
       log.failed("$stage '$socketName' could not bind; no service until the next start", it)
       return null
     }
-    val loop = scope.launch(Dispatchers.IO) { acceptUntilClosed(server) }
+    val loop = scope.launch { acceptUntilClosed(server) }
     return object : SpawnSocket {
       override suspend fun close() {
         loop.cancel()
@@ -56,8 +55,12 @@ internal class AbstractSocketListener(
         socket.close()
         return
       }
-      launch { runCatching { serve(socket) } }
+      serveInBackground(socket)
     }
+  }
+
+  private fun CoroutineScope.serveInBackground(socket: LocalSocket) {
+    launch { runCatching { serve(socket) } }
   }
 
   private fun acceptedOrNull(server: LocalServerSocket): LocalSocket? {

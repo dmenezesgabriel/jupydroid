@@ -72,7 +72,8 @@ class AndroidKeystoreCipherDeviceTest {
 
       assertEquals("oauth-secret-value", store.get("google-colab-cli", "oauth_token"))
       val listed = root.listFiles()
-      val files = listed?.filter { it.isFile } ?: emptyList()
+      val present = listed.orEmpty()
+      val files = present.filter { it.isFile }
       assertEquals("one secret file expected", 1, files.size)
       val storedFile = files.single()
       val stored = storedFile.readText()

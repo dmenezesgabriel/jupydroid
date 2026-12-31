@@ -42,6 +42,9 @@ the Space's real proot shell and against the app's Android Keystore:
 6. The Space that never installed Colab still shows "Not installed" and has no trace of the
    plugin, Hermes helper or keyring entries.
 
+Every step's frames, snapshots, `maestro.log` and `logcat` are captured in the run's local
+evidence directory (never committed; ADR-0132).
+
 ## Who else implements this
 
 | Reference | Has it | Entry points | Approach in one line |

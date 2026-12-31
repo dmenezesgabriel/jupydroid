@@ -70,7 +70,6 @@ class SpaceSettingsDialogToolsTest {
     val header = compose.onNode(toolRow("Colab CLI"))
     header.performScrollTo()
     header.performClick()
-
     val summary = compose.onNodeWithText(colab.whatItAdds)
     summary.assertExists()
     val shownScript = compose.onNodeWithText("google-colab-cli==0.8.1", substring = true)

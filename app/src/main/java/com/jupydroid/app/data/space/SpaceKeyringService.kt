@@ -30,7 +30,7 @@ internal object SpaceKeyringService {
     serve = { socket -> serve(socket, handler) },
   ).listenIn(scope, log)
 
-  private suspend fun serve(socket: LocalSocket, handler: SpaceKeyringHandler): Unit = socket.use {
+  private fun serve(socket: LocalSocket, handler: SpaceKeyringHandler): Unit = socket.use {
     val request = SpaceKeyringCodec.readRequest(it.inputStream) ?: return@use
     val response = handler.handle(request)
     SpaceKeyringCodec.writeResponse(it.outputStream, response)

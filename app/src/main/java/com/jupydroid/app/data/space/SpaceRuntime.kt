@@ -124,19 +124,7 @@ class SpaceRuntime(
         false -> "0"
       },
   ) + pipInstallBase(dirs.inRoot(dirs.pkgs)) + spaceIdentity() + prootDistroProot() + sigsysHandler() +
-    dnsResolverShim() + browserHelper()
-
-  /**
-   * Python's `webbrowser` is given the Colab CLI's helper only in a Space whose install script
-   * wrote it: a Space that never installed the tool carries no `BROWSER` override, and the helper
-   * states the host browser is outside the Space instead of silently doing nothing
-   * (`app/src/main/assets/install-scripts/google-colab-cli.sh`).
-   */
-  private fun browserHelper(): Map<String, String> {
-    val helper = "usr/local/bin/jupydroid-open-url"
-    if (!inImage(helper)) return emptyMap()
-    return mapOf("BROWSER" to "/$helper")
-  }
+    dnsResolverShim() + browserEnvironment(spaceDir)
 
   /**
    * The `jupydroid-proot` shim names its launch socket `jupydroid-proot-<id>` from this
@@ -309,6 +297,18 @@ private fun pipInstallBase(pkgsInRoot: String): Map<String, String> = mapOf(
   "PIP_ONLY_BINARY" to ":all:",
   "PIP_BREAK_SYSTEM_PACKAGES" to "1",
 )
+
+/**
+ * Python's `webbrowser` is given the Colab CLI's helper only in a Space whose install script wrote
+ * it: a Space that never installed the tool carries no `BROWSER` override, and the helper states
+ * the host browser is outside the Space instead of silently doing nothing
+ * (`app/src/main/assets/install-scripts/google-colab-cli.sh`).
+ */
+private fun browserEnvironment(spaceDir: File): Map<String, String> {
+  val helper = "usr/local/bin/jupydroid-open-url"
+  if (!File(spaceDir, helper).isFile) return emptyMap()
+  return mapOf("BROWSER" to "/$helper")
+}
 
 /**
  * [stored] resolved on [spaceDir]'s catalogue: the kernel name when a spec of it is on disk, else
