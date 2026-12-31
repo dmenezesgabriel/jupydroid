@@ -23,6 +23,7 @@
 # srcs/layouts/latn_qwerty_us.xml at tag 2.2.1). The tap coordinates below were measured on the
 # SM-X216B at 1920x1200 landscape, split layout; `require_uk_shown` gates each use so a missed
 # keyboard fails at the tap, not ten steps later.
+# NOT A SUITE FLOW: it starts from a fresh install and wipes the app's data.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

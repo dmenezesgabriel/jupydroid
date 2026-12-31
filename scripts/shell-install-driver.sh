@@ -17,6 +17,7 @@
 # seeded `echo ghost > zsh-suggested.txt` is removed, `echo gh` typed, Ctrl+E accepts the whole
 # suggestion, and only the full accepted line - never the six typed chars - could write `ghost`
 # back into the file.
+# NOT A SUITE FLOW: it starts from a fresh install and wipes the app's data.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

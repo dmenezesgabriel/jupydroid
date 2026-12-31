@@ -14,6 +14,7 @@
 # Neither harness is signed in - a fresh install holds no credentials, and sign-in is its own
 # item - so the ask's ending is whatever an unsigned harness honestly does; the frame is the
 # evidence of which.
+# NOT A SUITE FLOW: it starts from a fresh install and wipes the app's data.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

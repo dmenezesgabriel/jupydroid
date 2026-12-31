@@ -12,6 +12,7 @@
 # give one pane and two on one device. Installs the APK that `./gradlew :app:assembleDebug` last built,
 # through adb rather than Gradle, and restores auto-rotate on exit. Exits non-zero if a flow fails or
 # the turn relaunched the process.
+# NOT A SUITE FLOW: it starts from a fresh install and wipes the app's data.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

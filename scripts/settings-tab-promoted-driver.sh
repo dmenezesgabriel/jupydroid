@@ -16,6 +16,7 @@
 # no earlier step claims.
 #
 # Runs no cell, so an emulator at >=840dp would be evidence; the tablet is where it runs.
+# NOT A SUITE FLOW: it starts from a fresh install and wipes the app's data.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

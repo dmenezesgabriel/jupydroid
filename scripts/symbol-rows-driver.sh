@@ -14,6 +14,7 @@
 # Every tap is `input tap` on bounds read out of a uiautomator dump, the same coordinates a
 # finger would land on; the only injected text is the terminal's `cat` command itself, which
 # walks the same InputConnection path a typed character does.
+# NOT A SUITE FLOW: it starts from a fresh install and wipes the app's data.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

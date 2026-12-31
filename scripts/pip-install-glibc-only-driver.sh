@@ -14,6 +14,7 @@
 #
 # TABLET ONLY (SM-X216B): the terminal, the kernel and the two user bases exist only under the
 # arm64 rootfs, and every install downloads from PyPI.
+# NOT A SUITE FLOW: it starts from a fresh install and wipes the app's data.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

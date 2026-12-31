@@ -10,6 +10,7 @@
 # change what the launcher draws and only this device's evidence counts. Installs through
 # fresh_install, so the run starts from no app data at all - which is also what makes the blue
 # default a measurement rather than a leftover.
+# NOT A SUITE FLOW: it starts from a fresh install and wipes the app's data.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
