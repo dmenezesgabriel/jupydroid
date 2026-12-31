@@ -387,11 +387,19 @@ is written; a file split is a move, proven by the suite that already covers it.
     lifecycle without changing who builds what.
   - [x] T11c — the ViewModels: `EditorViewModel`, `FileEditorViewModel`, `LauncherViewModel`, taking
     the owner values `AppContainer` already holds.
-- [ ] T12 — the value and data classes leave: `NotebookDocument`, `NotebookExecution`,
-  `NotebookKernel`, `NotebookKernelSession`, `NotebookKernelPicker`, `NotebookAsks`,
-  `NotebookCellRuns`, `NotebookExecutions.retain`, `SpaceServer`, `SpaceKernelSpec.installEnvironment`,
-  `FileSaveConflict`, `NotebookSaveConflict`, `JupyterMessage.request`, `GridSelection.textIn`,
-  `TerminalGrid.blockCopy`, `blockSet`, `resize`, `selectedText`. Commit `refactor(domain)`.
+- [ ] T12 — the value and data classes leave, in **four** batches: eighteen declarations over
+  four layers, so each batch removes its own baseline entries and no entry is re-keyed. Commit
+  `refactor(domain)` for each.
+  - [ ] T12i — terminal grid geometry: `GridSelection.textIn`, `TerminalGrid.blockSet`, `blockCopy`,
+    `resize`, `selectedText`. A rectangle and a text span beside `GridCursor`, and one resize value
+    for dimensions, capacity, cursor and fill style. 18 → 13.
+  - [ ] T12ii — data-space infrastructure: `SpaceServer`, `SpaceKernelSpec.installEnvironment`,
+    `JupyterMessage.request`. 13 → 10.
+  - [ ] T12iii — save conflicts: `FileSaveConflict`, `NotebookSaveConflict`. 10 → 8.
+  - [ ] T12iv — notebook runtime: `NotebookDocument`, `NotebookExecution`, `NotebookExecutions.retain`,
+    `NotebookKernel`, `NotebookKernelSession`, `NotebookKernelPicker`, `NotebookAsks`,
+    `NotebookCellRuns`. 8 → 0. If this batch is still too large, split it once more into
+    document/retention and kernel/session/asks/runs before writing code.
 - [ ] T12b — the two **test** baselines' nine entries leave: `EditorTestFixtures.loadedEditor`,
   `GradleLibraryLicencesTest.pom`, `LauncherViewModelTest.viewModel`,
   `NotebookExecutionAdoptionTest.reopenedEditor`, `PlainTextInputTest.selection` and
