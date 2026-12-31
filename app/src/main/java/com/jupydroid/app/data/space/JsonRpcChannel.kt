@@ -3,8 +3,9 @@ package com.jupydroid.app.data.space
 import com.jupydroid.app.domain.port.LanguageServerException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -53,8 +54,14 @@ internal class JsonRpcChannel(
   private val nextId = AtomicInteger(1)
   private val pending = ConcurrentHashMap<Int, CompletableDeferred<JsonObject>>()
   private val closed = AtomicBoolean(false)
-  private val _notifications = MutableSharedFlow<JsonObject>(extraBufferCapacity = 64)
-  val notifications: SharedFlow<JsonObject> = _notifications
+
+  /**
+   * Unbounded so a notification the reader routes before its consumer starts collecting waits
+   * for it rather than being dropped - a `publishDiagnostics` right after the handshake would
+   * otherwise vanish between the reader thread and the pump's subscription.
+   */
+  private val _notifications = Channel<JsonObject>(Channel.UNLIMITED)
+  val notifications: Flow<JsonObject> = _notifications.receiveAsFlow()
 
   private val reader = thread(isDaemon = true, name = "jsonrpc-reader") { drain() }
   private val json = Json { ignoreUnknownKeys = true }
@@ -115,6 +122,7 @@ internal class JsonRpcChannel(
     if (closed.getAndSet(true)) return
     runCatching { output.close() }
     runCatching { input.close() }
+    _notifications.close()
     failPending(EOFException("language server closed"))
   }
 
@@ -145,7 +153,7 @@ internal class JsonRpcChannel(
       }
     val id = msg["id"]?.jsonPrimitive?.intOrNull
     if (id == null) {
-      _notifications.tryEmit(msg)
+      _notifications.trySend(msg)
       return
     }
     answerOrComplete(id, msg)

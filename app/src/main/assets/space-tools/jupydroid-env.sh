@@ -81,6 +81,22 @@ kernel_env_run() {
 # files and nothing a person put in the directory.
 ENVIRONMENT_WRAPPER_MARKER="jupydroid project environment wrapper"
 
+# Whether [path] carries the two-line header every generated wrapper starts with.
+has_environment_wrapper_header() { # has_environment_wrapper_header <path>
+  {
+    IFS= read -r shebang || return 1
+    IFS= read -r marker_line || return 1
+  } < "$1"
+  [ "$shebang" = "#!/bin/sh" ] && [ "$marker_line" = "# $ENVIRONMENT_WRAPPER_MARKER" ]
+}
+
+# Whether [wrapper] already answers [source]: present and not older than its script. A tie is
+# current, since one clock tick cannot tell which of two writes landed first.
+wrapper_is_current() { # wrapper_is_current <source> <wrapper>
+  [ -f "$2" ] || return 1
+  ! [ "$1" -nt "$2" ]
+}
+
 # Single-quotes [value] for a generated `#!/bin/sh` line, an embedded quote escaped the POSIX way.
 shell_quote() {
   printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"
@@ -176,10 +192,33 @@ drop_stale_environment_wrappers() { # drop_stale_environment_wrappers <env dir> 
   for wrapper in "$mirror"/*; do
     [ -f "$wrapper" ] || continue
     name=${wrapper##*/}
-    [ "$(sed -n 2p "$wrapper")" = "# $ENVIRONMENT_WRAPPER_MARKER" ] || continue
+    has_environment_wrapper_header "$wrapper" || continue
     [ -e "$env_dir/bin/$name" ] && continue
     rm -f "$wrapper"
   done
+}
+
+# Whether every executable source in the environment's `bin` has a current wrapper and every
+# marked wrapper still names a source: directory mtimes alone tie with a change made in the same
+# tick, and a script added or removed then would otherwise look current for ever.
+mirror_wrappers_are_current() { # mirror_wrappers_are_current <env dir> <mirror>
+  env_dir=$1 mirror=$2
+  for source in "$env_dir"/bin/*; do
+    [ -f "$source" ] || continue
+    [ -x "$source" ] || continue
+    name=${source##*/}
+    case "$name" in
+      activate | activate.csh | activate.fish | Activate.ps1) continue ;;
+    esac
+    wrapper_is_current "$source" "$mirror/$name" || return 1
+  done
+  for wrapper in "$mirror"/*; do
+    [ -f "$wrapper" ] || continue
+    has_environment_wrapper_header "$wrapper" || continue
+    name=${wrapper##*/}
+    [ -e "$env_dir/bin/$name" ] || return 1
+  done
+  return 0
 }
 
 # jupydroid-env sync <environment>: one `#!/bin/sh` wrapper per executable of a gnu environment's
@@ -207,11 +246,10 @@ sync_environment() {
   # Before the freshness check: an environment last synced by an APK that did not rewrite the
   # activation still needs it, and its mirror can look current.
   enter_through_the_mirror "$env_dir"
-  # Nothing to do when the mirror is newer than the environment's own bin: the rewrite above is in
-  # place by now, and `create`, the pip wrapper and a `cd` all call this - only a changed bin can
-  # have made a wrapper stale.
+  # Nothing to do when the mirror is newer than the environment's own bin and every wrapper
+  # matches: the rewrite above is in place by now, and `create`, the pip wrapper and a `cd` all
+  # call this - only a changed bin can have made a wrapper stale.
   if ! mirror_is_stale "$env_dir"; then return 0; fi
-  mkdir -p "$mirror"
   mkdir -p "$mirror"
   preload=$(gnu_ld_preload)
   for source in "$env_dir"/bin/*; do
@@ -222,7 +260,7 @@ sync_environment() {
       activate | activate.csh | activate.fish | Activate.ps1) continue ;;
     esac
     wrapper=$mirror/$name
-    if [ -f "$wrapper" ] && [ "$wrapper" -nt "$source" ]; then continue; fi
+    if wrapper_is_current "$source" "$wrapper"; then continue; fi
     write_environment_wrapper "$env_dir" "$source" "$name" "$preload"
   done
   drop_stale_environment_wrappers "$env_dir" "$mirror"
@@ -231,11 +269,15 @@ sync_environment() {
   touch "$mirror"
 }
 
-# Whether the environment's wrapper mirror is absent or older than its own bin: the one freshness
-# rule `create`, the pip wrapper and the `cd` hook all ask before paying for a sync. The mirror is
-# the last thing a sync writes, so "the mirror is not older" is "the last sync saw this bin".
+# Whether the environment's wrapper mirror is absent, older than its own bin, or out of step with
+# the wrappers `bin` needs: the one freshness rule `create`, the pip wrapper and the `cd` hook all
+# ask before paying for a sync. The mirror is the last thing a sync writes, so "the mirror is not
+# older" is "the last sync saw this bin" - and the wrapper check catches a change that landed in
+# the same timestamp tick as that touch.
 mirror_is_stale() { # mirror_is_stale <env dir>
-  [ ! -d "$1/.jupydroid/bin" ] || [ "$1/bin" -nt "$1/.jupydroid/bin" ]
+  [ -d "$1/.jupydroid/bin" ] || return 0
+  [ "$1/bin" -nt "$1/.jupydroid/bin" ] && return 0
+  ! mirror_wrappers_are_current "$1" "$1/.jupydroid/bin"
 }
 
 # jupydroid-env needs-sync <environment>: whether the next sync would change anything - the mirror
