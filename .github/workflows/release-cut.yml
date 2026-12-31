@@ -10,8 +10,7 @@ name: Release cut
 # bot-pushed branch would get no check runs and a bot-pushed tag would never start the release. On the
 # canonical repository a missing credential pair fails the preflight instead of skipping silently.
 #
-# No auto-merge is armed: this repository is private on the free plan, which has neither rulesets nor
-# auto-merge. The step comes back with the public repository.
+# No auto-merge is armed: the release pull request is left for the maintainer to merge.
 on:
   push:
     branches: [main]

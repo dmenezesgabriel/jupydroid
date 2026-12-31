@@ -3,7 +3,7 @@ name: Release
 # A pushed `vX.Y.Z` tag becomes a GitHub Release: the tag is checked, the arm64 rootfs and its SBOM are built
 # on a runner from the digest-pinned image, a signed APK is built around that rootfs, and the Release is
 # published with the APK, SHA256SUMS, the SBOM, the tag's changelog notes and SOURCE_OFFER.md. Build provenance
-# is attested once the repository is public.
+# is attested because the repository is public.
 #
 # release-tag.yml pushes the tag with the app token, because a tag pushed with GITHUB_TOKEN starts no workflow.
 # Why the pieces are the way they are: ADR-0140.
@@ -52,7 +52,7 @@ jobs:
         with:
           ref: ${{ inputs.ref || github.ref }}
           # The full history brings refs/remotes/origin/main, which the ancestry check below reads. It is not
-          # fetched later: persist-credentials is off and the repository is private, so a fetch has no login.
+          # fetched later: persist-credentials is off, so a later fetch has no login.
           fetch-depth: 0
           persist-credentials: false
 
@@ -358,8 +358,8 @@ jobs:
             gh release create "$TAG" "${ASSETS[@]}" --repo "$GITHUB_REPOSITORY" --verify-tag --title "$TAG" --notes-file release-notes.md --latest
           fi
 
-  # Attestation needs a public repository (or a paid plan), so the job is written now and skipped until the
-  # repository is public, rather than failing on every release (the same guard security.yml gives CodeQL).
+  # Attestation needs a public repository (or a paid plan); the visibility guard mirrors the one scorecard.yml
+  # and security.yml's codeql use, so a private mirror stays inert instead of failing on every release.
   # The checksums file is the subject: it names the APK and the SBOM, so one attestation covers both.
   attest:
     name: attest

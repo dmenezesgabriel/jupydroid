@@ -2,8 +2,8 @@ name: Scorecard
 
 # A file of its own: Scorecard runs on default-branch pushes and weekly, never on a pull request
 # (`pull_request` is experimental upstream), and its results publishing refuses a workflow that
-# mixes in `run:` steps or `env`. Like `codeql` in `security.yml`, it waits for a public repository:
-# the OIDC publish and the SARIF upload both need one.
+# mixes in `run:` steps or `env`. Like `codeql` in `security.yml`, it carries a public-repository
+# guard: the OIDC publish and the SARIF upload both need one (or paid code scanning).
 on:
   push:
     branches: [main]
