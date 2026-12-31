@@ -3,8 +3,9 @@ name: Security
 # The scanners that read the tree, its history and what it builds, in a file of their own: a weekly
 # run catches drift that no code change triggers (a new advisory, a new rule), and `ci.yml` stays
 # the commit gate and nothing else. A scanner blocks only where its findings on this tree are real
-# (ADR-0131). `codeql` waits for a public repository: its SARIF upload needs code scanning, which a
-# private one only has with a paid licence. `scorecard` has a file of its own, `scorecard.yml`; the
+# (ADR-0131). `codeql` and `scorecard` run because the repository is public: SARIF upload and OIDC
+# publishing need a public repository (or paid code scanning), and their visibility guards keep a
+# private mirror inert. `scorecard` has a file of its own, `scorecard.yml`; the
 # image and APK scans live in `security-images.yml` and `security-apk.yml` (path-filtered main pushes,
 # the weekly cron and manual dispatch, never pull requests) so required checks here stay untouched.
 #
@@ -44,7 +45,8 @@ jobs:
   codeql:
     name: codeql (${{ matrix.language }})
     # SARIF upload needs code scanning, which a private repository only has with a paid licence. The
-    # job is written now and skipped until the repository is public, rather than failing on every run.
+    # visibility guard keeps a private mirror inert instead of failing on every run; this repository is
+    # public, so the job runs.
     if: ${{ github.event.repository.visibility == 'public' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
