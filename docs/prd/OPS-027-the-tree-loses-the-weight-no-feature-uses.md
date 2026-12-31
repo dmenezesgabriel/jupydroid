@@ -387,16 +387,16 @@ is written; a file split is a move, proven by the suite that already covers it.
     lifecycle without changing who builds what.
   - [x] T11c — the ViewModels: `EditorViewModel`, `FileEditorViewModel`, `LauncherViewModel`, taking
     the owner values `AppContainer` already holds.
-- [ ] T12 — the value and data classes leave, in **four** batches: eighteen declarations over
+- [x] T12 — the value and data classes leave, in **four** batches: eighteen declarations over
   four layers, so each batch removes its own baseline entries and no entry is re-keyed. Commit
   `refactor(domain)` for each.
-  - [ ] T12i — terminal grid geometry: `GridSelection.textIn`, `TerminalGrid.blockSet`, `blockCopy`,
+  - [x] T12i — terminal grid geometry: `GridSelection.textIn`, `TerminalGrid.blockSet`, `blockCopy`,
     `resize`, `selectedText`. A rectangle and a text span beside `GridCursor`, and one resize value
     for dimensions, capacity, cursor and fill style. 18 → 13.
-  - [ ] T12ii — data-space infrastructure: `SpaceServer`, `SpaceKernelSpec.installEnvironment`,
+  - [x] T12ii — data-space infrastructure: `SpaceServer`, `SpaceKernelSpec.installEnvironment`,
     `JupyterMessage.request`. 13 → 10.
-  - [ ] T12iii — save conflicts: `FileSaveConflict`, `NotebookSaveConflict`. 10 → 8.
-  - [ ] T12iv — notebook runtime: `NotebookDocument`, `NotebookExecution`, `NotebookExecutions.retain`,
+  - [x] T12iii — save conflicts: `FileSaveConflict`, `NotebookSaveConflict`. 10 → 8.
+  - [x] T12iv — notebook runtime: `NotebookDocument`, `NotebookExecution`, `NotebookExecutions.retain`,
     `NotebookKernel`, `NotebookKernelSession`, `NotebookKernelPicker`, `NotebookAsks`,
     `NotebookCellRuns`. 8 → 0. If this batch is still too large, split it once more into
     document/retention and kernel/session/asks/runs before writing code.
