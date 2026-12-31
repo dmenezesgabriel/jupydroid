@@ -142,7 +142,7 @@ is skipped "for speed". A step is only finished when all of them hold.
   JVM test can answer.
 - Build with `./gradlew :app:assembleDebug :app:assembleDebugAndroidTest` and run with
   `ANDROID_SERIAL=<serial> scripts/instrumented-suite-driver.sh` (which installs with
-  `adb install -r` and runs `am instrument -w`, [ADR-0159](docs/adr/0159-the-instrumented-suite-is-closed-by-shards-on-one-build.md)).
+  `adb install --no-incremental -r` and runs `am instrument -w`, [ADR-0159](docs/adr/0159-the-instrumented-suite-is-closed-by-shards-on-one-build.md)).
   The emulator is enough for UI tests, since UI needs no Space runtime. Never run
   `connectedDebugAndroidTest` while a physical tablet is attached: AGP uninstalls the app from
   every attached device and wipes its Spaces (`gradle/physical-device-guard.gradle.kts` refuses it).
@@ -406,9 +406,9 @@ heavy command therefore runs through it:
 devjob git commit -F msg.txt                  # the whole hook gate: one job, one warm daemon
 devjob ./gradlew testDebugUnitTest
 devjob scripts/<driver>.sh                    # one that starts the emulator or calls Gradle
-nice -n 10 timeout 3600 scripts/<driver>.sh   # one that only drives the external tablet
+devjob --device <serial> scripts/<driver>.sh  # one that drives a device: holds its host-wide lock
 devjob ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest
-ANDROID_SERIAL=<serial> scripts/instrumented-suite-driver.sh  # installs with -r + am instrument (ADR-0159)
+ANDROID_SERIAL=<serial> scripts/instrumented-suite-driver.sh  # installs with --no-incremental -r + am instrument (ADR-0159)
 devjob --status                               # slots in use, jobs running
 ```
 
@@ -418,11 +418,12 @@ devjob --status                               # slots in use, jobs running
 - **Wrap whole jobs, not each Gradle call.** A daemon dies with its job, and a cold one costs 10-13 s
   against a warm 2.7 s (`detekt`, measured). `devjob` inside a job runs inline, so a wrapped driver
   that calls Gradle does not deadlock on a second slot.
-- **A driver that only drives the external tablet does not wait for a slot.** The app, its kernel
-  and its shell run on the tablet; the host carries Maestro's JVM (about one core and a few hundred
-  MB), `adb` and a pixel read, so holding the flow behind a slot only delays it. It still runs under
-  `nice -n 10 timeout <limit>`. A driver that starts the emulator, or installs through Gradle, is
-  host work and stays on `devjob`.
+- **Every device run holds its device through `devjob --device <serial>`.** The lock is per
+  physical device and shared by every repository on the host, so two runs never drive one tablet at
+  once; a bare `nice`/`timeout` run takes no lock. Ask for every device a run needs in one call, and
+  hold it for one step - one orientation, phase or repeat - rather than a whole session. Install
+  with `adb install --no-incremental -r`: an incremental install reports success while it still
+  streams, and a job's exit kills the stream and can take the app and its data with it.
 - **Never run Gradle on the host while a device flow runs**, and stop the emulator when its tests are
   done: `dev36` alone is 4 GB and 4 cores (its `config.ini`).
 - `connectedDebugAndroidTest` uninstalls the app from **every** attached device, `ANDROID_SERIAL`
