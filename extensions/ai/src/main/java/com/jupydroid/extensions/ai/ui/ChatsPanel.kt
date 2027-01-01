@@ -32,6 +32,7 @@ import com.jupydroid.extensions.ai.domain.QueuedQuestionsStore
  * val files = FakeChatFiles(listOf("untitled.chat"))
  * ChatsPanel(
  *   files, OpenChatSelection(), FakeQueuedQuestionsStore(), host.markdown, host.notebookCells, host.fileOpener,
+ *   onOpenSpaceSettings = { host.harnessInstaller.open() },
  * ) { FakeAgentChat() }
  * ```
  *
@@ -39,6 +40,8 @@ import com.jupydroid.extensions.ai.domain.QueuedQuestionsStore
  * @param markdown what an agent's answer is drawn with: the host's, so it reads as a markdown cell does.
  * @param notebookCells where Insert under a code block of an answer puts its code.
  * @param fileOpener what opens [McpSettingsFile] in the host's editor, and the open chat in a tab of its own.
+ * @param onOpenSpaceSettings opens the entered Space's Settings at Harnesses from an open chat's
+ *   no-harness empty state.
  * @param chatFor the chat at a path relative to the workspace root.
  */
 @Composable
@@ -49,6 +52,7 @@ fun ChatsPanel(
   markdown: MarkdownRenderer,
   notebookCells: NotebookCells,
   fileOpener: WorkspaceFileOpener,
+  onOpenSpaceSettings: () -> Unit,
   chatFor: (String) -> AgentChat,
   modifier: Modifier = Modifier,
 ) {
@@ -82,6 +86,7 @@ fun ChatsPanel(
       queues = queues,
       markdown = markdown,
       notebookCells = notebookCells,
+      onOpenSpaceSettings = onOpenSpaceSettings,
       modifier = Modifier.weight(1f),
     )
   }

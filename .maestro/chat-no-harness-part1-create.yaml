@@ -1,0 +1,23 @@
+appId: com.jupydroid.app
+---
+# Part 1 of the tablet demo: a fresh scratch Space `jd137` exists on the Spaces home and is
+# stopped. It creates the Space only when none of that name is listed, so a rerun after part 2
+# keeps the Space and its persisted chat.
+- launchApp
+- extendedWaitUntil:
+    visible: "Open Base \\(base\\)"
+    timeout: 30000
+- runFlow:
+    when:
+      notVisible: "Settings jd137 .*"
+    commands:
+      - tapOn: "New Space"
+      - extendedWaitUntil:
+          visible: "Create"
+          timeout: 10000
+      - inputText: "jd137"
+      - tapOn: "Create"
+      - extendedWaitUntil:
+          visible: "Settings jd137 .*"
+          timeout: 120000
+- takeScreenshot: 01-scratch-created

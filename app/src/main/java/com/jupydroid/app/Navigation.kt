@@ -19,6 +19,7 @@ import com.jupydroid.app.domain.model.MatchedLine
 import com.jupydroid.app.import.SharedNotebook
 import com.jupydroid.app.ui.shell.TabbedDocumentPane
 import com.jupydroid.app.ui.shell.rememberMainAreaCloseGate
+import com.jupydroid.extension.api.SpaceHarnessInstallerOpener
 
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
@@ -117,8 +118,20 @@ fun MainNavigation(
   // widget's). Saveable so a rotation does not send the launcher back to the root the explorer
   // left.
   var browsedDirectory by rememberSaveable { mutableStateOf("") }
-  val contributionHost =
-    rememberContributionHost(appContainer, spacePorts, browsedDirectory, notebookCells, openDocument)
+  // A Chat panel with no harness asks the Spaces home for this Space's Settings at Harnesses; the
+  // request travels beside the back stack, as `browseRequest` and `revealRequest` do, and is
+  // consumed once the home has opened the dialog.
+  var spaceSettingsRequest by remember { mutableStateOf<String?>(null) }
+  val harnessInstaller = SpaceHarnessInstallerOpener {
+    val space = spacePorts.space
+    val spaceId = space.id
+    closeGate.leaveWorkspaceThen { spaceSettingsRequest = spaceId }
+  }
+  val contributionHost = rememberContributionHost(
+    appContainer,
+    spacePorts,
+    ContributionHostSources(browsedDirectory, notebookCells, openDocument, harnessInstaller),
+  )
 
   /**
    * Whether the launcher on top of the stack got there by `maybeCreate` rather than by a tap.
@@ -210,7 +223,13 @@ fun MainNavigation(
   // The composition root's facts, grouped for the destinations in `WorkspaceDestinations.kt`:
   // each destination names the same few things, and the groups keep every signature under
   // detekt's parameter cap without hiding which facts it reads.
-  val shell = WorkspaceShell(backStack, appContainer, spacePorts)
+  val shell = WorkspaceShell(
+    backStack,
+    appContainer,
+    spacePorts,
+    spaceSettingsRequest = { spaceSettingsRequest },
+    onSpaceSettingsRequestHandled = { spaceSettingsRequest = null },
+  )
   val strip = DocumentStrip(
     openDocuments = openDocuments,
     openDocumentPaths = openDocumentPaths,
@@ -234,6 +253,7 @@ fun MainNavigation(
     onChoosePanel = { chosen -> sidePanel = chosen },
     closeTab = closeGate.closeTab,
     leaveWorkspace = closeGate.leaveWorkspace,
+    harnessInstaller = harnessInstaller,
     openDocumentPath = openDocumentPath,
     browseRequest = browseRequest,
     onBrowseRequestHandled = { browseRequest = null },

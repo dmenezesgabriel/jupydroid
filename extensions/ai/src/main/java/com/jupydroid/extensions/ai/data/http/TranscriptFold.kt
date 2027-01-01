@@ -80,6 +80,7 @@ internal class TranscriptFold(private val out: SendChannel<ChatTranscript>) {
       agentSettings = key?.let(settingsByPersona::get).orEmpty(),
       agentCommands = key?.let(commandsByPersona::get).orEmpty(),
       agentPersonas = id?.let(personasByChat::get).orEmpty(),
+      agentPersonasListed = id != null && id in personasByChat,
     )
     out.trySend(shown)
   }

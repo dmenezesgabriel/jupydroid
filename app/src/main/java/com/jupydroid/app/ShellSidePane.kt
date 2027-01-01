@@ -27,6 +27,7 @@ import com.jupydroid.app.ui.shell.TableOfContentsSidePanel
 import com.jupydroid.app.ui.shell.WorkspaceReplace
 import com.jupydroid.app.ui.shell.trailingBorder
 import com.jupydroid.extension.api.SidePanelHost
+import com.jupydroid.extension.api.SpaceHarnessInstallerOpener
 
 /**
  * The shell's side pane: the one panel it is showing, and - where it is the whole window - the bar
@@ -60,6 +61,8 @@ import com.jupydroid.extension.api.SidePanelHost
  *   `SidePanelRail` draws it (ADR-0109).
  * @param onLeaveWorkspace leaves the Space for the Spaces list - the dirty-gated leave. Read only at one
  *   pane, from the modal rail's foot; beside two, `SidePanelRail` draws it.
+ * @param harnessInstaller opens the entered Space's Settings at Harnesses, handed to a contributed
+ *   panel's [SidePanelHost] so its no-harness pointer can leave for the installer.
  * @param onOpenLauncher opens the Launcher - the bottom bar's third destination, which is a
  *   document rather than a [SidePanel], so it is a callback here and not a `chosen`.
  * @param onBrowsedDirectory where the explorer reports the directory it is showing - the
@@ -115,6 +118,7 @@ fun ShellSidePane(
   onNewTerminal: () -> Unit,
   onOpenSettings: () -> Unit,
   onLeaveWorkspace: () -> Unit,
+  harnessInstaller: SpaceHarnessInstallerOpener,
   onOpenLauncher: () -> Unit,
   onBrowsedDirectory: (String) -> Unit,
   browsedDirectory: String,
@@ -154,6 +158,7 @@ fun ShellSidePane(
           onRevealMatch = onRevealMatch,
           onBrowsedDirectory = onBrowsedDirectory,
           browsedDirectory = browsedDirectory,
+          harnessInstaller = harnessInstaller,
         ),
       )
     }
@@ -216,6 +221,7 @@ private data class PanelSources(
   val onRevealMatch: (MatchedLine) -> Unit,
   val onBrowsedDirectory: (String) -> Unit,
   val browsedDirectory: String,
+  val harnessInstaller: SpaceHarnessInstallerOpener,
 )
 
 /**
@@ -241,7 +247,16 @@ private fun PanelContent(sources: PanelSources) {
   if (contributed != null) {
     ContributedSidePanel(
       contributed,
-      rememberContributionHost(container, ports, sources.browsedDirectory, sources.notebookCells, sources.openDocument),
+      rememberContributionHost(
+        container,
+        ports,
+        ContributionHostSources(
+          sources.browsedDirectory,
+          sources.notebookCells,
+          sources.openDocument,
+          sources.harnessInstaller,
+        ),
+      ),
     )
     return
   }

@@ -88,6 +88,7 @@ class ShellSidePaneTest {
         onNewTerminal = {},
         onOpenSettings = {},
         onLeaveWorkspace = {},
+        harnessInstaller = RecordingSpaceHarnessInstallerOpener(),
         onOpenLauncher = {},
         onBrowsedDirectory = {},
         browsedDirectory = "",

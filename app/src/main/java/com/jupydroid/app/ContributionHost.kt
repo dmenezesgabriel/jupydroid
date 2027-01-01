@@ -14,7 +14,10 @@ import kotlinx.coroutines.plus
  * side panel and a contributed tab, so a chat answers the same in either.
  *
  * ```
- * val host = rememberContributionHost(appContainer, spacePorts, browsedDirectory, notebookCells, openDocument)
+ * val host = rememberContributionHost(
+ *   appContainer, spacePorts,
+ *   ContributionHostSources(browsedDirectory, notebookCells, openDocument, harnessInstaller),
+ * )
  * ContributedSidePanel(contribution, host)
  * ```
  */
@@ -22,23 +25,22 @@ import kotlinx.coroutines.plus
 internal fun rememberContributionHost(
   appContainer: AppContainer,
   spacePorts: EnteredSpacePorts,
-  browsedDirectory: String,
-  notebookCells: OpenNotebookCells,
-  openDocument: (String) -> Unit,
+  sources: ContributionHostSources,
 ): SidePanelHost {
-  val fileOpener = remember(spacePorts.workspaceFiles, openDocument) {
+  val fileOpener = remember(spacePorts.workspaceFiles, sources.openDocument) {
     EditorWorkspaceFileOpener(
       spacePorts.workspaceFiles,
       appContainer.applicationScope + Dispatchers.Main,
-      openDocument,
+      sources.openDocument,
     )
   }
   return SidePanelHost(
-    browsedDirectory,
+    sources.browsedDirectory,
     spacePorts.extensionServer,
     spacePorts.space.id,
     RichTextMarkdownRenderer,
-    notebookCells,
+    sources.notebookCells,
     fileOpener,
+    sources.harnessInstaller,
   )
 }

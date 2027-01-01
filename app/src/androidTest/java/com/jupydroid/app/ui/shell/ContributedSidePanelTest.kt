@@ -8,6 +8,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jupydroid.app.FailsOnceGitStatusReader
 import com.jupydroid.app.NeverAnsweringGitStatusReader
 import com.jupydroid.app.RecordingNotebookCells
+import com.jupydroid.app.RecordingSpaceHarnessInstallerOpener
 import com.jupydroid.app.RecordingWorkspaceFileOpener
 import com.jupydroid.app.theme.JupydroidTheme
 import com.jupydroid.extension.api.SidePanelHost
@@ -90,6 +91,7 @@ class ContributedSidePanelTest {
             RichTextMarkdownRenderer,
             RecordingNotebookCells(available = false),
             RecordingWorkspaceFileOpener(),
+            RecordingSpaceHarnessInstallerOpener(),
           ),
         )
       }

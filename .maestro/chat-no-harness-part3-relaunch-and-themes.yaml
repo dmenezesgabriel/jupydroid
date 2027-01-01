@@ -1,0 +1,75 @@
+appId: com.jupydroid.app
+---
+# Part 3 of the tablet demo: after the driver force-stopped the app, the relaunch still
+# lists the scratch Space stopped; Run and Open it, open the persisted chat, and the same no-harness
+# empty state returns. Then the theme is switched through the app's own Settings tab - Light, Dark,
+# then back to System - with a frame of the empty state in Light and in Dark. The Space is stopped
+# by the pointer at the end of part 2, so Open is offered only after Run here.
+- launchApp
+- extendedWaitUntil:
+    visible: "Run jd137 .*"
+    timeout: 30000
+- tapOn: "Run jd137 .*"
+- extendedWaitUntil:
+    visible: "Stop jd137 .*"
+    timeout: 120000
+- tapOn: "Open jd137 .*"
+- extendedWaitUntil:
+    visible: "Chat"
+    timeout: 60000
+- tapOn: "Chat"
+- extendedWaitUntil:
+    visible: "untitled"
+    timeout: 30000
+- tapOn: "untitled"
+- extendedWaitUntil:
+    visible: "No chat harness installed"
+    timeout: 30000
+- takeScreenshot: 06-relaunched-empty-chat
+
+- tapOn:
+    id: "app-settings"
+- extendedWaitUntil:
+    visible: "Close tab: Settings"
+    timeout: 10000
+- tapOn: "Light"
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn: "Close tab: Settings"
+- extendedWaitUntil:
+    notVisible: "Close tab: Settings"
+    timeout: 10000
+- extendedWaitUntil:
+    visible: "No chat harness installed"
+    timeout: 10000
+- takeScreenshot: 07-empty-chat-light
+
+- tapOn:
+    id: "app-settings"
+- extendedWaitUntil:
+    visible: "Close tab: Settings"
+    timeout: 10000
+- tapOn: "Dark"
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn: "Close tab: Settings"
+- extendedWaitUntil:
+    notVisible: "Close tab: Settings"
+    timeout: 10000
+- extendedWaitUntil:
+    visible: "No chat harness installed"
+    timeout: 10000
+- takeScreenshot: 08-empty-chat-dark
+
+- tapOn:
+    id: "app-settings"
+- extendedWaitUntil:
+    visible: "Close tab: Settings"
+    timeout: 10000
+- tapOn: "System"
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn: "Close tab: Settings"
+- extendedWaitUntil:
+    notVisible: "Close tab: Settings"
+    timeout: 10000

@@ -9,6 +9,7 @@ import com.jupydroid.app.domain.model.MatchedLine
 import com.jupydroid.app.ui.editor.NotebookExecutions
 import com.jupydroid.app.ui.launcher.LaunchedDocument
 import com.jupydroid.extension.api.SidePanelHost
+import com.jupydroid.extension.api.SpaceHarnessInstallerOpener
 
 /**
  * One destination's view of the composition root: the entered Space, its ports and the stack the
@@ -19,6 +20,9 @@ internal data class WorkspaceShell(
   val backStack: MutableList<NavKey>,
   val appContainer: AppContainer,
   val spacePorts: EnteredSpacePorts,
+  /** A Space whose harness installer the last screen asked the home to open, or null. */
+  val spaceSettingsRequest: () -> String? = { null },
+  val onSpaceSettingsRequestHandled: () -> Unit = {},
 )
 
 /**
@@ -66,6 +70,8 @@ internal data class WorkspaceChrome(
   val onChoosePanel: (ShownPanel?) -> Unit,
   val closeTab: (NavKey) -> Unit,
   val leaveWorkspace: () -> Unit,
+  /** Opens the entered Space's Settings at Harnesses, for an extension's no-harness pointer. */
+  val harnessInstaller: SpaceHarnessInstallerOpener,
   /**
    * The row the browser marks - a lambda read where the pane composes, like [sidePanel]: a rename
    * moves the path in `openDocumentPaths` without touching the back stack, and an entry's content

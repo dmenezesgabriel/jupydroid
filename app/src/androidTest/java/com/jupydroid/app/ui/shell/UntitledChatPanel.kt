@@ -9,6 +9,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.Dp
 import com.jupydroid.app.RecordingNotebookCells
+import com.jupydroid.app.RecordingSpaceHarnessInstallerOpener
 import com.jupydroid.app.RecordingWorkspaceFileOpener
 import com.jupydroid.app.ui.setThemedContent
 import com.jupydroid.extension.api.SidePanelContribution
@@ -76,6 +77,7 @@ class UntitledChatPanel(private val compose: ComposeContentTestRule, private val
       RichTextMarkdownRenderer,
       RecordingNotebookCells(available = false),
       RecordingWorkspaceFileOpener(),
+      RecordingSpaceHarnessInstallerOpener(),
     )
   }
 }

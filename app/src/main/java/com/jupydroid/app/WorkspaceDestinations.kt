@@ -99,6 +99,8 @@ private fun SpacesHomeDestination(shell: WorkspaceShell) {
     installScripts = container.installScripts,
     languageServer = container.languageServer,
     onOpen = backStack::enterWorkspace,
+    requestedSpaceSettings = shell.spaceSettingsRequest(),
+    onSpaceSettingsRequestHandled = shell.onSpaceSettingsRequestHandled,
   )
 }
 
@@ -164,6 +166,7 @@ private fun ExplorerDestination(
     onNewTerminal = { newTerminal(browsedDirectory) },
     onOpenSettings = chrome.openSettings,
     onLeaveWorkspace = leave,
+    harnessInstaller = chrome.harnessInstaller,
     onOpenLauncher = chrome.openLauncher,
     onBrowsedDirectory = chrome.onBrowsedDirectory,
     browsedDirectory = browsedDirectory,

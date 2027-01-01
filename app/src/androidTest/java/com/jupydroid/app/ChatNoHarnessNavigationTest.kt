@@ -1,0 +1,180 @@
+package com.jupydroid.app
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.jupydroid.app.data.disk.DiskNotebookRepository
+import com.jupydroid.app.data.disk.DiskWorkspaceFiles
+import com.jupydroid.app.data.disk.DiskWorkspaceRepository
+import com.jupydroid.app.data.fake.FakeInstallScripts
+import com.jupydroid.app.data.fake.FakeKernelSpecs
+import com.jupydroid.app.data.fake.FakeLauncherSettingsRepository
+import com.jupydroid.app.data.fake.FakeSpaceEnvironments
+import com.jupydroid.app.data.fake.FakeSpaceRepository
+import com.jupydroid.app.data.fake.FakeSpaceServers
+import com.jupydroid.app.data.fake.FakeSpaceShell
+import com.jupydroid.app.data.fake.FakeSpaceSizes
+import com.jupydroid.app.di.AppContainer
+import com.jupydroid.app.di.EnteredSpacePorts
+import com.jupydroid.app.domain.model.BASE_SPACE
+import com.jupydroid.app.domain.model.LauncherSettings
+import com.jupydroid.app.domain.model.SpaceConfig
+import com.jupydroid.app.domain.model.defaultSpaceConfig
+import com.jupydroid.app.domain.model.spaceWithId
+import com.jupydroid.app.ui.spaces.IDLE_SHUTDOWN_FIELD_TAG
+import com.jupydroid.app.ui.spaces.SPACE_HARNESSES_TAG
+import com.jupydroid.extensions.ai.AiExtension
+import com.jupydroid.extensions.ai.data.fake.FakeAgentChat
+import com.jupydroid.extensions.ai.data.fake.FakeChatFiles
+import com.jupydroid.extensions.ai.data.fake.FakeQueuedQuestionsStore
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import java.time.Instant
+
+/**
+ * The Chat's no-harness pointer across the real navigation: a running Space with no harness opens
+ * the empty chat, the button leaves the workspace, stops that Space, and opens that Space's
+ * Settings dialog with the Harnesses section on screen.
+ */
+@RunWith(AndroidJUnit4::class)
+class ChatNoHarnessNavigationTest {
+  @get:Rule val compose = createComposeRule()
+
+  @get:Rule val temp = TemporaryFolder()
+
+  private val servers = FakeSpaceServers()
+
+  @Test
+  fun theNoHarnessButtonOpensThatSpacesSettingsAtHarnessesAndStopsIt() {
+    startApp()
+    openNoHarnessChat()
+
+    tapText(OPEN_SPACE_SETTINGS)
+
+    compose.waitUntil(TIMEOUT_MILLIS) { hasTagNode(SPACE_HARNESSES_TAG) }
+    val running = servers.running
+    assertFalse("$SCRATCH_ID is still running after the pointer", SCRATCH_ID in running.value)
+    assertHarnessesOnScreen()
+  }
+
+  private fun openNoHarnessChat() {
+    compose.enterSpace(SCRATCH_NAME, SCRATCH_ID)
+    val chat = compose.onNodeWithContentDescription("Chat")
+    chat.performClick()
+    compose.waitUntil(TIMEOUT_MILLIS) { hasTextNode("untitled") }
+    tapText("untitled")
+    compose.waitUntil(TIMEOUT_MILLIS) { hasTextNode(NO_HARNESS_TITLE) }
+    assertShown(OPEN_SPACE_SETTINGS)
+  }
+
+  private fun assertHarnessesOnScreen() {
+    val harnessNode = compose.onNodeWithTag(SPACE_HARNESSES_TAG)
+    val harnesses = harnessNode.fetchSemanticsNode()
+    val harnessBounds = harnesses.boundsInRoot
+    val rootNodes = compose.onAllNodes(isRoot())
+    val roots = rootNodes.fetchSemanticsNodes()
+    val rootBounds = roots.map { it.boundsInRoot }
+    val onScreen = rootBounds.any { root ->
+      harnessBounds.left >= root.left &&
+        harnessBounds.right <= root.right &&
+        harnessBounds.top >= root.top &&
+        harnessBounds.bottom <= root.bottom
+    }
+    assertTrue("Harnesses $harnessBounds is outside every root $rootBounds", onScreen)
+    assertShown("OpenCode")
+    // The dialog opened scrolled to Harnesses, not at its top where the first field lives.
+    harnessNode.assertIsDisplayed()
+    val idleNode = compose.onNodeWithTag(IDLE_SHUTDOWN_FIELD_TAG)
+    idleNode.assertIsNotDisplayed()
+  }
+
+  private fun startApp() {
+    val container = container()
+    compose.startAppAt(DpSize(1280.dp, 800.dp)) {
+      MainNavigation(
+        appContainer = container,
+        sharedNotebook = null,
+        onImportConsumed = {},
+        twoPane = true,
+      )
+    }
+  }
+
+  private fun container(): AppContainer {
+    val base = defaultSpaceConfig(BASE_SPACE.id, Instant.EPOCH)
+    val spaces = listOf(base, scratch)
+    val environments = FakeSpaceEnvironments(mapOf(BASE_SPACE.id to emptyList(), SCRATCH_ID to emptyList()))
+    val sizes = FakeSpaceSizes(mapOf(BASE_SPACE.id to 0L, SCRATCH_ID to 0L))
+    return AppContainer(
+      enteredSpacePorts = { _, _ -> enteredSpacePorts() },
+      spaceRepository = FakeSpaceRepository(spaces),
+      spaceServers = servers,
+      spaceEnvironments = environments,
+      stoppedSpaceKernelSpecs = FakeKernelSpecs(),
+      spaceSizes = sizes,
+      spaceShell = FakeSpaceShell(),
+      installScripts = FakeInstallScripts(),
+      launcherSettings = FakeLauncherSettingsRepository(LauncherSettings(launcherSeen = true)),
+      extensions = listOf(chatExtension()),
+    )
+  }
+
+  private fun enteredSpacePorts(): EnteredSpacePorts = EnteredSpacePorts(
+    notebookRepository = DiskNotebookRepository(temp.root),
+    workspaceRepository = DiskWorkspaceRepository(temp.root),
+    workspaceFiles = DiskWorkspaceFiles(temp.root),
+    space = spaceWithId(SCRATCH_ID),
+  )
+
+  private fun chatExtension(): AiExtension = AiExtension(
+    chatFor = { _, _, _ -> FakeAgentChat(personas = emptyList()) },
+    chatFilesFor = { FakeChatFiles(listOf(CHAT_NAME)) },
+    queuesFor = { FakeQueuedQuestionsStore() },
+  )
+
+  private fun hasTextNode(text: String): Boolean {
+    val nodes = compose.onAllNodesWithText(text)
+    val listed = nodes.fetchSemanticsNodes()
+    return listed.isNotEmpty()
+  }
+
+  private fun hasTagNode(tag: String): Boolean {
+    val nodes = compose.onAllNodesWithTag(tag)
+    val listed = nodes.fetchSemanticsNodes()
+    return listed.isNotEmpty()
+  }
+
+  private fun assertShown(text: String) {
+    val node = compose.onNodeWithText(text)
+    node.assertIsDisplayed()
+  }
+
+  private fun tapText(text: String) {
+    val node = compose.onNodeWithText(text)
+    node.performClick()
+  }
+
+  private companion object {
+    const val SCRATCH_ID = "space-1"
+    const val SCRATCH_NAME = "Scratch"
+    const val CHAT_NAME = "untitled.chat"
+    const val TIMEOUT_MILLIS = 5_000L
+    const val NO_HARNESS_TITLE = "No chat harness installed"
+    const val OPEN_SPACE_SETTINGS = "Open Space Settings"
+    val scratch = SpaceConfig(id = SCRATCH_ID, name = SCRATCH_NAME, created = Instant.EPOCH)
+  }
+}

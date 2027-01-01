@@ -1,8 +1,11 @@
 package com.jupydroid.app.ui.spaces
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
@@ -12,12 +15,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
@@ -81,17 +86,23 @@ internal const val SAVE_SETTINGS = "Save"
  * )
  * ```
  */
-/** The Space's two install catalogs, each drawn only while its probe has answered. */
+/**
+ * The Space's two install catalogs, each drawn only while its probe has answered. The restore line
+ * sits above these sections in the dialog's column, keeping this helper at five parameters.
+ */
 @Composable
 private fun CatalogSettingsSections(
-  restorePending: PendingRestoreState,
   harnesses: CatalogInstallsState?,
   onHarnessInstall: (CatalogEntry) -> Unit,
   shells: CatalogInstallsState?,
   onShellInstall: (CatalogEntry) -> Unit,
+  harnessesModifier: Modifier = Modifier,
 ) {
-  PendingRestoreLine(restorePending)
-  if (harnesses != null) CatalogInstallsSection("Harnesses", SPACE_HARNESSES_TAG, harnesses, onHarnessInstall)
+  if (harnesses != null) {
+    Box(harnessesModifier) {
+      CatalogInstallsSection("Harnesses", SPACE_HARNESSES_TAG, harnesses, onHarnessInstall)
+    }
+  }
   if (shells != null) CatalogInstallsSection("Shells", SPACE_SHELLS_TAG, shells, onShellInstall)
 }
 
@@ -117,6 +128,8 @@ fun SpaceSettingsDialog(
   onShellInstall: (CatalogEntry) -> Unit = {},
   tools: CatalogInstallsState? = null,
   onToolInstall: (CatalogEntry) -> Unit = {},
+  /** Open scrolled to the Harnesses section, for the Chat no-harness pointer. */
+  startAtHarnesses: Boolean = false,
   /** What this Space's last update still has to re-add, above both install sections (`PendingRestoreLine`). */
   restorePending: PendingRestoreState = PendingRestoreState(),
 ) {
@@ -137,6 +150,17 @@ fun SpaceSettingsDialog(
   val onVariablesChanged: (List<SpaceVariableRow>) -> Unit = { variableRows = it }
   val onKernelPick: (String) -> Unit = { defaultKernel = it }
   val onShellPick: (String) -> Unit = { defaultShell = it }
+  val harnessesReveal = remember { BringIntoViewRequester() }
+  var harnessesPlaced by remember { mutableStateOf(false) }
+  LaunchedEffect(startAtHarnesses, harnessesPlaced) {
+    if (!startAtHarnesses || !harnessesPlaced) return@LaunchedEffect
+    harnessesReveal.bringIntoView()
+  }
+  val harnessesRequester = Modifier.bringIntoViewRequester(harnessesReveal)
+  val harnessesModifier = harnessesRequester.onGloballyPositioned {
+    val placed = it.size
+    if (placed.height > 0) harnessesPlaced = true
+  }
   val confirmSave: () -> Unit = {
     savable?.let { minutes ->
       onSave(
@@ -163,7 +187,14 @@ fun SpaceSettingsDialog(
         SpaceDefaultKernelField(kernelChoices, selected = defaultKernel, onPick = onKernelPick)
         SpaceDefaultShellField(shellChoices, selected = defaultShell, onPick = onShellPick)
         SpaceEnvironmentsSection(environments, onRegister, refusal)
-        CatalogSettingsSections(restorePending, harnesses, onHarnessInstall, shells, onShellInstall)
+        PendingRestoreLine(restorePending)
+        CatalogSettingsSections(
+          harnesses,
+          onHarnessInstall,
+          shells,
+          onShellInstall,
+          harnessesModifier = harnessesModifier,
+        )
         CatalogToolsSection(tools, onToolInstall)
       }
     },
