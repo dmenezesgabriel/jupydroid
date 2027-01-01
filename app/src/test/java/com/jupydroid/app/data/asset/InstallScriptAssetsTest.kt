@@ -3,12 +3,14 @@ package com.jupydroid.app.data.asset
 import com.jupydroid.app.domain.model.CHAT_HARNESS_CATALOG
 import com.jupydroid.app.domain.model.CatalogEntry
 import com.jupydroid.app.domain.model.TERMINAL_SHELL_CATALOG
+import com.jupydroid.app.domain.model.TERMINAL_TOOL_CATALOG
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-private val CATALOG_ENTRIES: List<CatalogEntry> = CHAT_HARNESS_CATALOG + TERMINAL_SHELL_CATALOG
+private val CATALOG_ENTRIES: List<CatalogEntry> =
+  CHAT_HARNESS_CATALOG + TERMINAL_SHELL_CATALOG + TERMINAL_TOOL_CATALOG
 
 /**
  * The shipped tree owes the catalog: every installable entry's `<id>.sh` sits in

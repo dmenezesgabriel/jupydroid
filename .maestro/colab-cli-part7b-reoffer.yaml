@@ -1,0 +1,48 @@
+appId: com.jupydroid.app
+---
+# After the package was removed from the Space's disk, the live probe answers Not installed and
+# the Tools row offers Install again.
+- launchApp
+- extendedWaitUntil:
+    visible: "Settings jd165 .*"
+    timeout: 30000
+- tapOn: "Settings jd165 .*"
+- extendedWaitUntil:
+    visible: "Idle shutdown \\(minutes\\)"
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      text: "Terminal shell: .*"
+      enabled: true
+    timeout: 120000
+- extendedWaitUntil:
+    notVisible: "Checking…"
+    timeout: 120000
+- scrollUntilVisible:
+    element: "Colab CLI"
+    direction: DOWN
+    timeout: 120000
+    centerElement: true
+- extendedWaitUntil:
+    visible:
+      text: "Not installed"
+      childOf: {id: "space-tools"}
+    timeout: 120000
+- assertVisible: "Install Colab CLI"
+- takeScreenshot: 14-settings-reoffers-after-uninstall
+- scrollUntilVisible:
+    element: "Install Colab CLI"
+    direction: DOWN
+    timeout: 30000
+    centerElement: true
+- tapOn: "Install Colab CLI"
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 15-reinstalled-from-settings
+- extendedWaitUntil:
+    visible:
+      text: "Installed"
+      childOf: {id: "space-tools"}
+    timeout: 280000
+- takeScreenshot: 16-reinstalled-installed
+- tapOn: "Cancel"

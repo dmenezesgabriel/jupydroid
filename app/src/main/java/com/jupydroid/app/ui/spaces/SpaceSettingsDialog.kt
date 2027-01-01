@@ -70,8 +70,10 @@ internal const val SAVE_SETTINGS = "Save"
  * [onHarnessInstall] hands a catalog harness to `CatalogInstallsViewModel.install`. [shellChoices]
  * are the catalog shells the shells probe answered Installed for, null while they are read, and the
  * terminal shell is picked among them; [shells] is the shells section's own live state, and
- * [onShellInstall] hands a catalog shell to the same port's `install`. [restorePending] is what an
- * image replacement still has to re-add, drawn once above both sections.
+ * [onShellInstall] hands a catalog shell to the same port's `install`. [tools] is the terminal
+ * tools section's live state, and [onToolInstall] hands a catalog tool to the same port's
+ * `install`. [restorePending] is what an image replacement still has to re-add, drawn once above
+ * the install sections.
  *
  * ```
  * SpaceSettingsDialog(
@@ -93,6 +95,12 @@ private fun CatalogSettingsSections(
   if (shells != null) CatalogInstallsSection("Shells", SPACE_SHELLS_TAG, shells, onShellInstall)
 }
 
+/** The Tools section, drawn only while its probe has answered. */
+@Composable
+private fun CatalogToolsSection(tools: CatalogInstallsState?, onToolInstall: (CatalogEntry) -> Unit) {
+  if (tools != null) CatalogInstallsSection("Tools", SPACE_TOOLS_TAG, tools, onToolInstall)
+}
+
 @Composable
 fun SpaceSettingsDialog(
   space: SpaceConfig,
@@ -107,6 +115,8 @@ fun SpaceSettingsDialog(
   shellChoices: List<TerminalShell>? = null,
   shells: CatalogInstallsState? = null,
   onShellInstall: (CatalogEntry) -> Unit = {},
+  tools: CatalogInstallsState? = null,
+  onToolInstall: (CatalogEntry) -> Unit = {},
   /** What this Space's last update still has to re-add, above both install sections (`PendingRestoreLine`). */
   restorePending: PendingRestoreState = PendingRestoreState(),
 ) {
@@ -154,6 +164,7 @@ fun SpaceSettingsDialog(
         SpaceDefaultShellField(shellChoices, selected = defaultShell, onPick = onShellPick)
         SpaceEnvironmentsSection(environments, onRegister, refusal)
         CatalogSettingsSections(restorePending, harnesses, onHarnessInstall, shells, onShellInstall)
+        CatalogToolsSection(tools, onToolInstall)
       }
     },
     confirmButton = {

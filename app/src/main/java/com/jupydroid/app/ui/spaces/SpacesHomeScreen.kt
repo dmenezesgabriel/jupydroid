@@ -47,6 +47,7 @@ import com.jupydroid.app.domain.model.CHAT_HARNESS_CATALOG
 import com.jupydroid.app.domain.model.CatalogPresence
 import com.jupydroid.app.domain.model.SpaceConfig
 import com.jupydroid.app.domain.model.TERMINAL_SHELL_CATALOG
+import com.jupydroid.app.domain.model.TERMINAL_TOOL_CATALOG
 import com.jupydroid.app.domain.model.TerminalShell
 import com.jupydroid.app.domain.port.InstallScripts
 import com.jupydroid.app.domain.port.KernelSpecs
@@ -135,6 +136,11 @@ fun SpacesHomeScreen(
   shellsViewModel: CatalogInstallsViewModel = viewModel(key = "space-shells") {
     CatalogInstallsViewModel(spaceShell, installScripts, TERMINAL_SHELL_CATALOG)
   },
+  // Three catalogs of one ViewModel class need three keys: the default key is the class's own
+  // name, so unkeyed a later call would be handed an earlier catalog's instance.
+  toolsViewModel: CatalogInstallsViewModel = viewModel(key = "space-tools") {
+    CatalogInstallsViewModel(spaceShell, installScripts, TERMINAL_TOOL_CATALOG)
+  },
   /** What an image replacement still has to re-add, read out of the Space's own record (`PendingRestoreLine`). */
   pendingRestoreViewModel: PendingRestoreViewModel = viewModel(key = "space-pending-restore") {
     PendingRestoreViewModel(spaceShell)
@@ -143,6 +149,8 @@ fun SpacesHomeScreen(
   val state by viewModel.uiState.collectAsStateWithLifecycle()
   val harnessesState by harnessesViewModel.uiState.collectAsStateWithLifecycle()
   val shellsState by shellsViewModel.uiState.collectAsStateWithLifecycle()
+  val toolsUi = toolsViewModel.uiState
+  val toolsState by toolsUi.collectAsStateWithLifecycle()
   val restoreFlow = pendingRestoreViewModel.uiState
   val restorePending by restoreFlow.collectAsStateWithLifecycle()
   WeighUnreadRowsWhenTheHomeIsShown(viewModel::weighUnread)
@@ -192,11 +200,13 @@ fun SpacesHomeScreen(
     LaunchedEffect(configured.id) {
       harnessesViewModel.open(configured.id)
       shellsViewModel.open(configured.id)
+      toolsViewModel.open(configured.id)
       pendingRestoreViewModel.open(configured.id)
     }
     val dismissCatalogs: () -> Unit = {
       harnessesViewModel.dismiss()
       shellsViewModel.dismiss()
+      toolsViewModel.dismiss()
       pendingRestoreViewModel.dismiss()
     }
     DisposableEffect(configured.id) { onDispose(dismissCatalogs) }
@@ -216,6 +226,8 @@ fun SpacesHomeScreen(
       onHarnessInstall = harnessesViewModel::install,
       shells = shellsState,
       onShellInstall = shellsViewModel::install,
+      tools = toolsState,
+      onToolInstall = toolsViewModel::install,
       restorePending = restorePending,
     )
   }
