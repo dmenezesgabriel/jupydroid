@@ -469,7 +469,7 @@ is written; a file split is a move, proven by the suite that already covers it.
     the turn and the relaunch) and `state-write-demo` (`state-write-settings` and
     `state-write-space` cover its store and Space writes). The remaining candidates cover distinct
     debugger behaviours, whole-demo sequences, device classes or host reads and stay.
-- [ ] T20 — the censuses re-run, `GAP-243` gains its "Repaired" paragraph with these numbers,
+- [x] T20 — the censuses re-run, `GAP-243` gains its "Repaired" paragraph with these numbers,
   `scripts/run-all-flows.sh` green on the tablet, the backlog row flipped to `shipped`, this PRD
   deleted. Commit `docs` then `chore(backlog)`.
 

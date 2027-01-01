@@ -2827,6 +2827,21 @@ scripts .maestro | xargs -0 wc -l` reads **122,549** lines across **1,948** trac
 restructuring rather than suppression, splits the four files, and consolidates the script and flow
 trees behind shared helpers once a replacement proves the same coverage.
 
+**Repaired.** The size rules now measure what they state. `find app/src -name '*.kt' -exec wc -l {}
++ | awk '$1>500 && $2!="total"'` prints nothing, `scripts/check_file_line_length.py` counts
+physical lines and fails a 501st, and all three detekt baselines hold **0** `LongParameterList`
+entries (88 + 9 before). The pass-through census falls from 75 rows to **61**, every one
+classified: 19 per-call routers, 10 port-required adapters Kotlin's `by` cannot express, 22 named
+policy/unit/deep facades and 10 trailing-lambda false positives. The script and flow tree is
+**140,412 lines / 2,126 files** against 137,475 / 2,115 at the baseline; 140 commits landed after
+it, while OPS-027's own changes retired 12 flows and 8 drivers (flow census 927 -> 915, 494 -> 486
+drivers, 25 -> 21 orphaned, 143 -> 134 unreferenced) and cut duplicated shell function lines from
+117 names / 2,694 lines to 89 / 1,388 (36 identical, 53 divergent). The 90-flow scoped suite closed
+**42 green and 48 red, all 48 also red on `origin/main`** and none caused by OPS-027 (27 flows
+whose A/B overlapped the tablet keyguard were re-run on both builds after unlock); the 256 other
+suite drivers were not re-run because the full suite needs days of device time on this host. The
+48 reds are filed as `OPS-034`, each with its first failing assertion.
+
 ### GAP-244 — A Chat permission prompt draws "Always allow" one letter per line
 
 Reported from the published build on SM-X216B, from screenshots dated 2026-11-29. A tool call's
