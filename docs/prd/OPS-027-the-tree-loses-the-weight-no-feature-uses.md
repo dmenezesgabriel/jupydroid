@@ -440,7 +440,7 @@ is written; a file split is a move, proven by the suite that already covers it.
   The Bash resolver lives in `scripts/flow_reference_shell.py`, so each module stays under the
   file limit. Measured on this tree: 927 flows, 25 no driver runs; 494 drivers, 143 no tracked file
   names them. Commit `chore(scripts)`.
-- [ ] T19 — the drivers and flows T18 names are retired in batches, each batch's commit body naming
+- [x] T19 — the drivers and flows T18 names are retired in batches, each batch's commit body naming
   the surviving flow that covers the same screen. Commit `chore(scripts)`.
   - [x] T19a — terminal and console: the drivers named `terminal-*`, `console-*`,
     `standalone-console` and `shell-escapes`, and the orphan flows they own. A candidate survives
