@@ -1,15 +1,11 @@
 package com.jupydroid.app.data.space
 
 import android.content.Context
-import android.net.LocalServerSocket
 import android.net.LocalSocket
-import android.net.LocalSocketAddress
 import android.os.ParcelFileDescriptor
 import android.system.Os
 import com.jupydroid.app.domain.port.SiblingProotLauncher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.io.File
 import java.io.FileDescriptor
@@ -135,60 +131,12 @@ class SocketProotLauncherService(
    * alive), so the close wakes it with a self-connection first. Measured on `SM-X216B`: a close that
    * returns while `accept()` is parked leaves the next bind answering `Address already in use`.
    */
-  internal fun listenIn(scope: CoroutineScope, log: SpaceLifecycleLog = SpaceLifecycleLog.Silent): SpawnSocket? {
-    val server = runCatching { LocalServerSocket(socketName) }.getOrElse {
-      log.failed(
-        "spawn socket '$socketName' could not bind; no sibling spawn until the next start",
-        it,
-      )
-      return null
-    }
-    val loop = scope.launch(Dispatchers.IO) { acceptUntilClosed(server) }
-    return object : SpawnSocket {
-      override suspend fun close() {
-        // Cancelled before the wake, so the loop ends on the wake connection instead of serving it.
-        loop.cancel()
-        wakeParkedAccept()
-        loop.join()
-        runCatching { server.close() }.onFailure {
-          log.failed("spawn socket '$socketName' would not close", it)
-        }
-      }
-    }
-  }
-
-  /**
-   * Makes a parked `accept()` return, so the loop can see the cancellation and end.
-   *
-   * A self-connection to the abstract name is the mechanism: Linux does not interrupt a thread
-   * blocked in `accept()` when another thread closes the listening socket, and the blocked call
-   * holds the socket - so the name stays bound and the next bind is refused. It fails only when
-   * nothing is listening any more, which is the loop having already ended: no wake needed.
-   */
-  private fun wakeParkedAccept() {
-    runCatching { LocalSocket().use { it.connect(LocalSocketAddress(socketName)) } }
-  }
-
-  /** The accept loop itself; `accept()` throwing is the handle's close landing under it, not a fault. */
-  private fun CoroutineScope.acceptUntilClosed(server: LocalServerSocket) {
-    while (isActive) {
-      val socket = acceptedOrNull(server) ?: return
-      // The wake connection is not a client: it exists to end the parked `accept()`.
-      if (!isActive) {
-        socket.close()
-        return
-      }
-      serveInBackground(socket)
-    }
-  }
-
-  /** The next connection, or null when the handle's close has landed under `accept()`. */
-  private fun acceptedOrNull(server: LocalServerSocket): LocalSocket? = runCatching { server.accept() }.getOrNull()
-
-  /** One connection on its own coroutine, a failure of it confined to that connection. */
-  private fun CoroutineScope.serveInBackground(socket: LocalSocket) {
-    launch { runCatching { serve(socket) } }
-  }
+  internal fun listenIn(scope: CoroutineScope, log: SpaceLifecycleLog = SpaceLifecycleLog.Silent): SpawnSocket? =
+    AbstractSocketListener(
+      socketName = socketName,
+      stage = "spawn socket",
+      serve = { socket -> serve(socket) },
+    ).listenIn(scope, log)
 
   /** One connection: its header, the optional pty fd, then the session's duplex pump. */
   private suspend fun serve(socket: LocalSocket): Unit = socket.use {

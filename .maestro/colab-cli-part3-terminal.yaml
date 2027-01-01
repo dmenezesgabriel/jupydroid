@@ -1,0 +1,32 @@
+appId: com.jupydroid.app
+---
+# Runs the seeded diagnostic script in the scratch Space's terminal: `colab version`, ssh/client
+# presence, the Space keyring round trip through the app's socket, `colab url --open` via the
+# BROWSER helper, and `colab ssh`'s own missing-key message. The script writes
+# jd165-terminal.out in the workspace; the driver reads it back with run-as.
+- launchApp
+- extendedWaitUntil:
+    visible: "Run jd165 .*"
+    timeout: 30000
+- tapOn: "Run jd165 .*"
+- extendedWaitUntil:
+    visible: "Stop jd165 .*"
+    timeout: 180000
+- tapOn: "Open jd165 .*"
+- extendedWaitUntil:
+    visible: "Files"
+    timeout: 30000
+- runFlow: open-new-terminal.yaml
+- extendedWaitUntil:
+    visible:
+      id: "terminal-input"
+    timeout: 120000
+- waitForAnimationToEnd:
+    timeout: 20000
+- tapOn:
+    id: "terminal-input"
+- inputText: "sh jd165-terminal.sh"
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 30000
+- takeScreenshot: 09-terminal-diagnostics

@@ -3,13 +3,14 @@ package com.jupydroid.app.domain.port
 import com.jupydroid.app.domain.model.CHAT_HARNESS_CATALOG
 import com.jupydroid.app.domain.model.CatalogEntry
 import com.jupydroid.app.domain.model.TERMINAL_SHELL_CATALOG
+import com.jupydroid.app.domain.model.TERMINAL_TOOL_CATALOG
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Every catalog's installable entries - the rows a section can expand and run a script for. */
 private val INSTALLABLE_ENTRIES: List<CatalogEntry> =
-  (CHAT_HARNESS_CATALOG + TERMINAL_SHELL_CATALOG).filter { it.installable }
+  (CHAT_HARNESS_CATALOG + TERMINAL_SHELL_CATALOG + TERMINAL_TOOL_CATALOG).filter { it.installable }
 
 /**
  * What every [InstallScripts] must do, whoever implements it: every installable catalog entry

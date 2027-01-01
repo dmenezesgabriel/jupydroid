@@ -2,6 +2,7 @@ package com.jupydroid.app.data.space
 
 import com.jupydroid.app.domain.model.DERIVED_VARIABLE_NAMES
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 import java.io.File
 
@@ -111,5 +112,18 @@ class SpaceRuntimeTest : SpaceRuntimeFixture() {
   @Test
   fun environment_pointsProotDistroAtTheAppsProotShim() {
     assertEquals("/usr/local/bin/jupydroid-proot", runtime.environment()["PD_PROOT_BIN"])
+  }
+
+  /**
+   * Python's `webbrowser` is pointed at the Colab CLI's helper only in a Space that installed it:
+   * a never-installed Space carries neither the helper nor a `BROWSER` override of its own.
+   */
+  @Test
+  fun browserHelperIsExportedOnlyWhenTheInstallScriptWroteIt() {
+    val withHelper = spaceWith("usr/local/bin/jupydroid-open-url")
+    val installed = SpaceRuntime(withHelper, nativeDir)
+
+    assertEquals("/usr/local/bin/jupydroid-open-url", installed.environment()["BROWSER"])
+    assertNull(runtime.environment()["BROWSER"])
   }
 }
