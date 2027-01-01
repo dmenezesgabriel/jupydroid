@@ -127,8 +127,14 @@ def _newly_shipped_staged_ids(root: Path) -> list[str]:
     return [item_id for item_id in now_shipped if item_id not in was_shipped]
 
 
+def _history_tips(root: Path) -> list[str]:
+    # A merge in progress stages the other side's rows, whose PRDs were committed only on that side.
+    merging = _git_output(root, "rev-parse", "-q", "--verify", "MERGE_HEAD")
+    return ["HEAD", "MERGE_HEAD"] if merging else ["HEAD"]
+
+
 def _prd_ever_existed(root: Path, item_id: str) -> bool:
-    output = _git_output(root, "log", "-n", "1", "--format=%H", "--", f"{PRD_PREFIX}{item_id}-*")
+    output = _git_output(root, "log", "-n", "1", "--format=%H", *_history_tips(root), "--", f"{PRD_PREFIX}{item_id}-*")
     return bool(output and output.strip())
 
 
