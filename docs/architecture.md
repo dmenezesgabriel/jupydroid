@@ -2066,19 +2066,23 @@ append. How often each insert is used is not counted here.
 
 ### GAP-201 — The Chat panel gives no pointer when no harness is installed
 
-What remains of the harness-install gap: the install itself shipped. A stopped Space's Settings
-carries the catalog — OpenCode and Claude, the two personas measured to run — each row answering
-installed or not by a live probe of the Space's disk, its install script expandable to the exact
-bytes before Install runs them bounded with the output streaming into the row
-(`SpaceHarnessesSection.kt`, `SpaceHarnessesViewModel.kt`, `domain/port/SpaceShell.kt`, ADR-0168),
-and a new chat's picker lists both. What is still missing is the signpost for the person who opens
-Chat first: with no persona installed the transcript's agent list is empty, so `chatControls`
-(`extensions/ai/src/main/java/com/jupydroid/extensions/ai/ui/ChatControl.kt`) offers no chip —
-`choosable` is `offered.isNotEmpty()` (`domain/AgentChoice.kt`) — `selectedAgent` answers null, the
-question field composes disabled (`ChatPanel.kt`'s `enabled = agent != null && read`), and `askDue`
-holds every question unwritten because a question to no one is answered by none. An empty chat with
-a greyed-out field and no word about why. The repair is a pointer in the panel — what it says and
-where it leads is its own item's design; open until the first slice is on a phone.
+**Closed.** A stopped Space's Settings carries the catalog — OpenCode and Claude, the two personas
+measured to run — each row answering installed or not by a live probe of the Space's disk, its
+install script expandable to the exact bytes before Install runs them bounded with the output
+streaming into the row (`SpaceHarnessesSection.kt`, `SpaceHarnessesViewModel.kt`,
+`domain/port/SpaceShell.kt`, ADR-0168), and a new chat's picker lists both. The missing signpost is
+repaired: once the server's persona-list event for a chat has arrived and lists no persona and the
+chat holds no shown message, `ChatTranscript.awaitsHarnessInstallation`
+(`extensions/ai/src/main/java/com/jupydroid/extensions/ai/domain/ChatTranscript.kt`) is true and
+`ChatMessages.kt` draws `NoHarnessEmptyState`
+(`extensions/ai/src/main/java/com/jupydroid/extensions/ai/ui/NoHarnessEmptyState.kt`) above the
+disabled composer — why, and "Open Space Settings". The button leaves through
+`SpaceHarnessInstallerOpener`
+(`extension-api/src/main/java/com/jupydroid/extension/api/SpaceHarnessInstallerOpener.kt`) and the
+dirty-document gate (`MainAreaCloseGate.leaveWorkspaceThen`), stops the running Space, and opens
+that Space's `SpaceSettingsDialog` at Harnesses (`app/src/main/java/com/jupydroid/app/ui/spaces/
+SpaceSettingsStep.kt`, `SpaceSettingsDialog.kt`). Verified on the tablet on a fresh Space in Light,
+Dark and portrait; a Space listing a harness draws no state, and an older chat keeps its messages.
 
 ### GAP-202 — Keyboard focus is a pale plate at 1.14:1, not an indicator
 
