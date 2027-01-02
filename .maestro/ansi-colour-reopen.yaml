@@ -1,6 +1,6 @@
 appId: com.jupydroid.app
 ---
-# The driver ran `ansi-colour-demo-dark.yaml`, waited for the save, and force-stopped the app.
+# The driver ran `ansi-colour-notebook.yaml`, waited for the save, and force-stopped the app.
 # Relaunched and
 # reopened, the notebook still shows the coloured print, repr and traceback, read back off the
 # disk: no cell runs in this part, and every value asserted (`42`, `56`, `81`, `12`,
