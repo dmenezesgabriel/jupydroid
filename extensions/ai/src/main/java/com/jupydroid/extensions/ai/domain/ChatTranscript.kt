@@ -66,6 +66,8 @@ enum class ToolCallStatus { Running, Completed, Failed }
  * @param agentCommands the selected agent's slash commands, as it last said; none until it says them.
  * @param senderNames each sender's name by username, from the chat's `users` map.
  * @param agentPersonas the agents the chat lists, as the server last said; none until it says them.
+ * @param agentPersonasListed whether the server's persona-list event for this chat has arrived; an
+ *   empty list means no harness only once this is true, not while the event is still in flight.
  */
 data class ChatTranscript(
   val messages: List<ChatMessage> = emptyList(),
@@ -75,9 +77,22 @@ data class ChatTranscript(
   val agentCommands: List<AgentCommand> = emptyList(),
   val senderNames: Map<String, String> = emptyMap(),
   val agentPersonas: List<AgentPersona> = emptyList(),
+  val agentPersonasListed: Boolean = false,
 ) {
   /** The agents the chat lists, and the one asked when the user picks none ([AgentPersonas.current]). */
   val agents: AgentPersonas get() = AgentPersonas.of(agentPersonas, messages)
+
+  /**
+   * Whether the server has listed no agent persona and the chat holds no shown message: the Space
+   * has no ACP harness installed, so the chat has no one to ask until one is.
+   *
+   * ```
+   * ChatTranscript(agentPersonasListed = true).awaitsHarnessInstallation // true
+   * ChatTranscript().awaitsHarnessInstallation // false: the list has not arrived yet
+   * ```
+   */
+  val awaitsHarnessInstallation: Boolean
+    get() = agentPersonasListed && agentPersonas.isEmpty() && messagesShown.isEmpty()
 
   /**
    * [messages] without those that have neither text nor a tool call: jupyter-ai's ACP client creates

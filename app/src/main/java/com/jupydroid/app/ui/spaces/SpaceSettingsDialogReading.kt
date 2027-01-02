@@ -38,4 +38,6 @@ data class SpaceSettingsDialogReading(
   val tools: CatalogInstallsState? = null,
   /** What this Space's last update still has to re-add, above the install sections. */
   val restorePending: PendingRestoreState = PendingRestoreState(),
+  /** Open scrolled to the Harnesses section, for the Chat no-harness pointer. */
+  val startAtHarnesses: Boolean = false,
 )

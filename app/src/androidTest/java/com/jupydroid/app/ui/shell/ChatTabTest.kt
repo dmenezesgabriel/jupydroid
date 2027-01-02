@@ -8,6 +8,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jupydroid.app.RecordingNotebookCells
+import com.jupydroid.app.RecordingSpaceHarnessInstallerOpener
 import com.jupydroid.app.RecordingWorkspaceFileOpener
 import com.jupydroid.app.theme.JupydroidTheme
 import com.jupydroid.extension.api.SidePanelHost
@@ -91,6 +92,7 @@ class ChatTabTest {
             RichTextMarkdownRenderer,
             RecordingNotebookCells(available = false),
             fileOpener,
+            RecordingSpaceHarnessInstallerOpener(),
           ),
         )
       }

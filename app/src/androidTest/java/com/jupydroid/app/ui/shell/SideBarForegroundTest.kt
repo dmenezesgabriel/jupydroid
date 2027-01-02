@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jupydroid.app.OpenDocuments
 import com.jupydroid.app.RecordingNotebookCells
+import com.jupydroid.app.RecordingSpaceHarnessInstallerOpener
 import com.jupydroid.app.RecordingWorkspaceFileOpener
 import com.jupydroid.app.data.fake.FakeKernelSessions
 import com.jupydroid.app.data.fake.FakeNotebookRepository
@@ -171,6 +172,7 @@ class SideBarForegroundTest {
     RichTextMarkdownRenderer,
     RecordingNotebookCells(available = false),
     RecordingWorkspaceFileOpener(),
+    RecordingSpaceHarnessInstallerOpener(),
   )
 
   private companion object {

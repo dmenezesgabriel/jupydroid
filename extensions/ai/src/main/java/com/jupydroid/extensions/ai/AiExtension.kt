@@ -68,6 +68,7 @@ class AiExtension(
       key(host.server, host.spaceId) {
         val files = remember { chatFilesFor(host.server) }
         val queues = remember { queuesFor(host.spaceId) }
+        val harnessInstaller = host.harnessInstaller
         ChatsPanel(
           files,
           selection,
@@ -75,6 +76,7 @@ class AiExtension(
           host.markdown,
           host.notebookCells,
           host.fileOpener,
+          onOpenSpaceSettings = { harnessInstaller.open() },
           chatFor = { path -> chatFor(host.server, path, host.notebookCells) },
         )
       }
@@ -96,12 +98,14 @@ class AiExtension(
         host,
       ->
       key(host.server, host.spaceId) {
+        val harnessInstaller = host.harnessInstaller
         ChatPanel(
           chat = remember(path) { chatFor(host.server, path, host.notebookCells) },
           file = ChatFile(path),
           queues = remember { queuesFor(host.spaceId) },
           markdown = host.markdown,
           notebookCells = host.notebookCells,
+          onOpenSpaceSettings = { harnessInstaller.open() },
         )
       }
     },

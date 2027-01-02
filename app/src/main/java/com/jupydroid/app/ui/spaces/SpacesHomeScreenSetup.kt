@@ -44,6 +44,8 @@ data class SpacesHomeScreenSetup(
   val installScripts: InstallScripts,
   /** The app's language server, so a Space's Stop ends the `pylsp` it started too (ADR-0199). */
   val languageServer: LanguageServerPort = FakeLanguageServerPort(),
+  /** A Space whose Settings at Harnesses a previous screen asked for, consumed once opened. */
+  val requestedSpaceSettings: String? = null,
 ) {
   /** The Spaces view model, built from the six members that are its constructor. */
   internal fun spacesViewModel(): SpacesViewModel =
