@@ -42,15 +42,16 @@ import com.jupydroid.extension.api.glyphBesideText
  */
 @Composable
 internal fun RunningSection(
-  title: String,
-  collapsed: List<String>,
+  reading: RunningSectionReading,
   onToggle: () -> Unit,
-  bulkLabel: String,
-  bulkEnabled: Boolean,
   onBulk: () -> Unit,
   leadingAction: @Composable () -> Unit = {},
   rows: @Composable () -> Unit,
 ) {
+  val title = reading.title
+  val collapsed = reading.collapsed
+  val bulkLabel = reading.bulkLabel
+  val bulkEnabled = reading.bulkEnabled
   val density = LocalDensity.current
   val caret = density.glyphBesideText(SECTION_CARET, MaterialTheme.typography.titleSmall.fontSize)
   val caretIcon = Icons.AutoMirrored.Filled.KeyboardArrowRight.takeIf { title in collapsed }
@@ -119,15 +120,12 @@ internal fun SectionActionButton(label: String, section: String, enabled: Boolea
  * (`running/src/index.tsx`'s `Item.shutdown` - direct, never confirmed).
  */
 @Composable
-internal fun RunningRow(
-  icon: ImageVector,
-  label: String,
-  detail: String?,
-  openDescription: String,
-  shutdownDescription: String,
-  onOpen: () -> Unit,
-  onShutdown: () -> Unit,
-) {
+internal fun RunningRow(reading: RunningRowReading, onOpen: () -> Unit, onShutdown: () -> Unit) {
+  val icon = reading.icon
+  val label = reading.label
+  val detail = reading.detail
+  val openDescription = reading.openDescription
+  val shutdownDescription = reading.shutdownDescription
   val density = LocalDensity.current
   val glyph = density.glyphBesideText(ROW_ICON, MaterialTheme.typography.bodyMedium.fontSize)
   Row(

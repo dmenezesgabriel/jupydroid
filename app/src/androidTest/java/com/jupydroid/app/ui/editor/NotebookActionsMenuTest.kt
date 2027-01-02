@@ -245,18 +245,20 @@ class NotebookActionsMenuTest {
   ) {
     compose.setThemedContent {
       EditorTopBar(
-        canUndo = false,
-        canRedo = false,
-        onUndo = {},
-        onRedo = {},
-        onSetAllHeadingsCollapsed = { headingsSetTo += it },
-        tableOfContentsHeadings = tableOfContentsHeadings,
-        onTableOfContentsHeadingSelected = { tableOfContentsSelections += it },
-        onShowTableOfContentsPanel = onShowTableOfContentsPanel,
-        onShowDebuggerPanel = onShowDebuggerPanel,
-        exportState = exportState,
-        onExportPickerOpened = { exportPickerOpens++ },
-        onExportAs = { exportedAs += it },
+        reading = DocumentBarReading(
+          exportState = exportState,
+          tableOfContentsHeadings = tableOfContentsHeadings,
+        ),
+        acts = DocumentBarActs(
+          onUndo = {},
+          onRedo = {},
+          onSetAllHeadingsCollapsed = { headingsSetTo += it },
+          onTableOfContentsHeadingSelected = { tableOfContentsSelections += it },
+          onShowTableOfContentsPanel = onShowTableOfContentsPanel,
+          onShowDebuggerPanel = onShowDebuggerPanel,
+          onExportPickerOpened = { exportPickerOpens++ },
+          onExportAs = { exportedAs += it },
+        ),
       )
     }
   }

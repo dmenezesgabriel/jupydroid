@@ -1,28 +1,16 @@
 package com.jupydroid.app.ui.editor
 
-import com.jupydroid.app.data.fake.FakeKernelSessions
-import com.jupydroid.app.data.fake.FakeKernelSpecs
-import com.jupydroid.app.data.fake.FakeLanguageServerPort
-import com.jupydroid.app.data.fake.FakeWheelIndex
-import com.jupydroid.app.domain.model.ActiveCellRuns
 import com.jupydroid.app.domain.model.Cell
-import com.jupydroid.app.domain.model.Space
-import com.jupydroid.app.domain.port.KernelGateway
 import com.jupydroid.app.domain.port.KernelPickRequiredException
 import com.jupydroid.app.domain.port.KernelPreference
-import com.jupydroid.app.domain.port.KernelSessions
-import com.jupydroid.app.domain.port.KernelSpecs
-import com.jupydroid.app.domain.port.LanguageServerPort
 import com.jupydroid.app.domain.port.SessionType
 import com.jupydroid.app.domain.port.StaleKernelSessionException
 import com.jupydroid.app.domain.port.SteppingCommand
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.time.Clock
 
 /**
  * The notebook's handle on its kernel: run a cell, restart it, end it, ask it what it knows.
@@ -43,63 +31,29 @@ import java.time.Clock
  * have put the session in one object and a user of it in another.
  *
  * ```
- * val kernel = NotebookKernel(uiState, kernelGateway, space, applicationScope, runs, bindings, debugger = debugger)
+ * val kernel = NotebookKernel(
+ *   NotebookKernelRuntime(uiState, applicationScope, activeCellRuns, bindings, debugger),
+ *   NotebookKernelServices(kernelGateway, space, kernelSpecs, kernelSessions, languageServer, explanation),
+ * )
  * kernel.runCell(cell)
  * kernel.close(applicationScope)   // on the way out
  * ```
  */
-class NotebookKernel internal constructor(
-  private val uiState: MutableStateFlow<EditorUiState>,
-  private val kernelGateway: KernelGateway,
-  /** The entered Space - whose server runs this notebook's kernel and whose catalogue it resolves. */
-  private val space: Space,
-  /**
-   * The scope the kernel's collectors hang their context off - `applicationScope` from the
-   * document, because a run's collection must be able to outlive the screen that started it.
-   * What actually ends them is [lifetime], which only [close] cancels; this scope's own job is
-   * deliberately *not* the parent, so a test's `runTest` is not made to wait on collectors that
-   * never complete.
-   */
-  private val scope: CoroutineScope,
-  /**
-   * A run is counted here for as long as it lasts, opening the kernel included - see
-   * [ActiveCellRuns] for why the kernel starting has to be part of it.
-   */
-  private val activeCellRuns: ActiveCellRuns,
-  /**
-   * The document-half answers this kernel asks of the screen that owns it - swapped when a
-   * reopening editor takes a retained run over; see [NotebookKernelBindings].
-   */
-  bindings: NotebookKernelBindings,
-  /** Injected so a test can assert on a run's duration without waiting for one. */
-  private val clock: Clock = Clock.systemUTC(),
-  /** Arms a cell's breakpoints before it runs, and reports where the kernel stops; see [NotebookCellRuns]. */
-  private val debugger: NotebookDebugger,
-  /**
-   * The note a run earns when pip found no distribution and PyPI confirms this Space's platform is
-   * why - null where nothing is to be said; see [NotebookCellRuns].
-   */
-  private val explanation: PipInstallExplanation = PipInstallExplanation(FakeWheelIndex()),
-  /**
-   * The Space's language server - the completion source, asked before the kernel and lazily
-   * spawned by the port on the first ask. Faked where no Space can run, as [kernelGateway] is.
-   */
-  private val languageServer: LanguageServerPort = FakeLanguageServerPort(),
-  /**
-   * Where "the session ended elsewhere" arrives - `SessionContext`'s `session.disposed`
-   * subscription (`packages/apputils/src/sessioncontext.tsx`), which is what lands this
-   * notebook on No Kernel when the Running panel shuts its session down.
-   */
-  private val kernelSessions: KernelSessions = FakeKernelSessions(),
-  /**
-   * The Space's kernelspec catalogue - what a persisted preference is resolved against before it
-   * reaches the wire, and what a bound kernel's `display_name`/`language` are read from for the
-   * `_updateSpec` write.
-   */
-  private val kernelSpecs: KernelSpecs = FakeKernelSpecs(),
-) {
+class NotebookKernel internal constructor(runtime: NotebookKernelRuntime, services: NotebookKernelServices) {
+  private val uiState = runtime.uiState
+  private val kernelGateway = services.kernelGateway
+  private val space = services.space
+  private val scope = runtime.scope
+  private val activeCellRuns = runtime.activeCellRuns
+  private val clock = runtime.clock
+  private val debugger = runtime.debugger
+  private val explanation = services.explanation
+  private val languageServer = services.languageServer
+  private val kernelSessions = services.kernelSessions
+  private val kernelSpecs = services.kernelSpecs
+
   /** The document-half answers currently in force - see [NotebookKernelBindings]. */
-  @Volatile internal var currentBindings = bindings
+  @Volatile internal var currentBindings = runtime.bindings
 
   /**
    * The one end every launch below shares - only [close] cancels it, so the screen's death is
@@ -121,29 +75,31 @@ class NotebookKernel internal constructor(
     NotebookKernelSession(
       kernelGateway,
       space,
-      kernelSpecs,
-      onConnectedChanged = { connected ->
-        // `kernelDisplayName`'s no-kernel half: the spec the bound kernel resolved to goes
-        // with it, so the indicator lands on "No Kernel" rather than naming one that is gone.
-        uiState.update { state ->
-          val name = when (connected) {
-            true -> state.kernelDisplayName
-            false -> "No Kernel"
+      callbacks = NotebookKernelSessionCallbacks(
+        onConnectedChanged = { connected ->
+          // `kernelDisplayName`'s no-kernel half: the spec the bound kernel resolved to goes
+          // with it, so the indicator lands on "No Kernel" rather than naming one that is gone.
+          uiState.update { state ->
+            val name = when (connected) {
+              true -> state.kernelDisplayName
+              false -> "No Kernel"
+            }
+            state.copy(kernelConnected = connected, kernelDisplayName = name)
           }
-          state.copy(kernelConnected = connected, kernelDisplayName = name)
-        }
-      },
-      onBound = { bound ->
-        kernelScope.launch {
-          val spec = kernelSpecs.specs(space).named(bound.kernelName)
-          // `specs[kernel.name]?.display_name ?? kernel.name` - the reference's own derivation.
-          uiState.update { it.copy(kernelDisplayName = spec?.displayName ?: bound.kernelName) }
-          currentBindings.onKernelBound(bound, spec)
-        }
-      },
-      onPendingKernelName = { name ->
-        uiState.update { it.copy(kernelDisplayName = name) }
-      },
+        },
+        onBound = { bound ->
+          kernelScope.launch {
+            val spec = kernelSpecs.specs(space).named(bound.kernelName)
+            // `specs[kernel.name]?.display_name ?? kernel.name` - the reference's own derivation.
+            uiState.update { it.copy(kernelDisplayName = spec?.displayName ?: bound.kernelName) }
+            currentBindings.onKernelBound(bound, spec)
+          }
+        },
+        onPendingKernelName = { name ->
+          uiState.update { it.copy(kernelDisplayName = name) }
+        },
+      ),
+      setup = NotebookKernelSessionSetup(kernelSpecs = kernelSpecs),
     ) { uiState.value.notebookId }
 
   /**
@@ -164,18 +120,22 @@ class NotebookKernel internal constructor(
 
   private val runs =
     NotebookCellRuns(
-      uiState,
-      kernelGateway,
-      session,
-      kernelScope,
-      activeCellRuns,
-      checkpoint = { currentBindings.checkpoint() },
-      clock = clock,
+      NotebookCellRunContext(
+        uiState = uiState,
+        kernelGateway = kernelGateway,
+        session = session,
+        scope = kernelScope,
+        activeCellRuns = activeCellRuns,
+        clock = clock,
+      ),
+      NotebookRunPersistence(
+        checkpoint = { currentBindings.checkpoint() },
+        // Read through `currentBindings` like `checkpoint` above it, so an adopted kernel's
+        // edits are owed to the screen that took the run over.
+        noteEdited = { currentBindings.noteEdited() },
+      ),
       debugger = debugger,
       explanation = explanation,
-      // Read through `currentBindings` like `checkpoint` above it, so an adopted kernel's
-      // edits are owed to the screen that took the run over.
-      noteEdited = { currentBindings.noteEdited() },
     )
 
   /**
@@ -243,7 +203,10 @@ class NotebookKernel internal constructor(
    * The cell-level asks - completion, hover, signature help, definition, format, rename -
    * [NotebookAsks] owns like [history].
    */
-  val asks = NotebookAsks(uiState, completion, hover, signatureHelp, definition, format, rename)
+  val asks = NotebookAsks(
+    uiState,
+    NotebookLanguageServices(completion, hover, signatureHelp, definition, format, rename),
+  )
 
   /**
    * `publishDiagnostics` as per-cell marks in state - see [NotebookDiagnostics]. The watch itself
@@ -266,16 +229,18 @@ class NotebookKernel internal constructor(
   fun attachConsole(): NotebookKernelSession = NotebookKernelSession(
     kernelGateway,
     space,
-    kernelSpecs,
-    attachedTo = session.opened,
-    // `SessionContext({type: 'console'})` (`console/panel.ts:71`) - declared even though the
-    // POST only goes out when there is no session to share, since the field is the opener's
-    // to state, not the path's to imply.
-    sessionType = SessionType.CONSOLE,
-    // The kernel the notebook prefers - seeded from its metadata, then kept in step with what
-    // it is bound to - is the console's preference too: a stale reconnect re-asks for it
-    // rather than the server's default.
-    kernelPreference = session.kernelPreference,
+    setup = NotebookKernelSessionSetup(
+      kernelSpecs = kernelSpecs,
+      attachedTo = session.opened,
+      // `SessionContext({type: 'console'})` (`console/panel.ts:71`) - declared even though the
+      // POST only goes out when there is no session to share, since the field is the opener's
+      // to state, not the path's to imply.
+      sessionType = SessionType.CONSOLE,
+      // The kernel the notebook prefers - seeded from its metadata, then kept in step with what
+      // it is bound to - is the console's preference too: a stale reconnect re-asks for it
+      // rather than the server's default.
+      kernelPreference = session.kernelPreference,
+    ),
   ) { uiState.value.notebookId }
 
   /** @see NotebookCellRuns.runCell */
@@ -307,7 +272,11 @@ class NotebookKernel internal constructor(
    * see [NotebookKernelPicker]. The `shutdown` it delegates is this class's, because ending the
    * session is the kernel's act even when the picker's "No Kernel" is what asked for it.
    */
-  val picker = NotebookKernelPicker(uiState, session, space, kernelSpecs, kernelSessions, kernelScope) { shutdown() }
+  val picker = NotebookKernelPicker(
+    uiState,
+    NotebookKernelPickerContext(session, space, kernelSpecs, kernelSessions),
+    kernelScope,
+  ) { shutdown() }
 
   /** @see NotebookCellRuns.step */
   fun step(command: SteppingCommand) = runs.step(command)

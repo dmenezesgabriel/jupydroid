@@ -106,11 +106,15 @@ class SpaceSettingsDialogToolsTest {
   private fun show(tools: CatalogInstallsState) {
     compose.setThemedContent {
       SpaceSettingsDialog(
-        space = SpaceConfig(id = "space-1", name = "Thesis", created = Instant.EPOCH),
-        tools = tools,
-        onToolInstall = { installs += it },
-        onSave = {},
-        onDismiss = {},
+        reading = SpaceSettingsDialogReading(
+          space = SpaceConfig(id = "space-1", name = "Thesis", created = Instant.EPOCH),
+          tools = tools,
+        ),
+        asks = SpaceSettingsDialogAsks(
+          onSave = {},
+          onDismiss = {},
+          onToolInstall = { installs += it },
+        ),
       )
     }
   }

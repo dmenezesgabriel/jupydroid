@@ -22,10 +22,10 @@ Inspect the repository root (`README.md`, manifest files, existing `docs/`) befo
 
 ## 2. Scaffold deterministically
 
-Run from this skill's root against the target repository (`--dry-run` previews first; existing files are skipped unless `--force` is passed):
+Run against the target repository (`--dry-run` previews first; existing files are skipped unless `--force` is passed; fall back to `uv run scripts/init_doc_framework.py ...` from this skill's root if `ekit` is not installed):
 
 ```bash
-uv run scripts/init_doc_framework.py <repo-root> --layout maintainer --project "<Project Name>" [--split-arc42] [--with-research-repos] [--template-dir <dir>] [--dry-run]
+ekit init <repo-root> --layout maintainer --project "<Project Name>" [--split-arc42] [--with-research-repos] [--template-dir <dir>] [--dry-run]
 ```
 
 Output is one JSON object (`layout`, `project`, `dry_run`, `created`, `skipped`, `overwritten`). Exit `0` ok, `2` bad input.
@@ -44,13 +44,13 @@ Fill in the scaffolded files from observed repo facts and user goals — ask con
 
 Run both deterministic sibling checks before finishing:
 
-1. [find-doc-drift](../find-doc-drift/SKILL.md): `python3 -I ../find-doc-drift/scripts/find_doc_drift.py <repo-root>` — must exit `0` (0 errors, 0 warnings).
-2. [slice-session](../slice-session/SKILL.md): `python3 -I ../slice-session/scripts/slice_orient.py <repo-root>` — must exit `0` and resolve `layout` and `next_item.id` cleanly.
+1. [find-doc-drift](../find-doc-drift/SKILL.md): `ekit drift <repo-root>` (or `python3 -I ../find-doc-drift/scripts/find_doc_drift.py <repo-root>`) — must exit `0` (0 errors, 0 warnings).
+2. [slice-session](../slice-session/SKILL.md): `ekit orient <repo-root>` (or `python3 -I ../slice-session/scripts/slice_orient.py <repo-root>`) — must exit `0` and resolve `layout` and `next_item.id` cleanly.
 
-To enforce these invariants automatically on every commit, PR, and autopilot iteration, copy or extend the templates in `agent-harness`:
-- Local pre-commit: `integrations/pre-commit/doc-framework-hook.yaml` (`find_doc_drift.py . --min-severity error --git-staged`)
-- GitHub Actions CI: `integrations/github-actions/doc-framework.yml` (`find_doc_drift.py . --min-severity error --summary`)
-- Autopilot: `integrations/autopilot/doc-framework.yaml` (`extends:` overlay adding `slice_orient.py` rule + `on.iteration_done` `--rev {{head}}` check)
+To enforce these invariants automatically on every commit, PR, and autopilot iteration, copy or extend the templates in `engineering-kit`:
+- Local pre-commit: `integrations/pre-commit/doc-framework-hook.yaml` (`ekit drift . --min-severity error --git-staged`)
+- GitHub Actions CI: `integrations/github-actions/doc-framework.yml` (`ekit drift . --min-severity error --summary`)
+- Autopilot: `integrations/autopilot/doc-framework.yaml` (`extends:` overlay adding `ekit orient` rule + pre-finish `finish.checks` `--rev {{head}}` check)
 
 From here, execute every slice task through [slice-session](../slice-session/SKILL.md).
 

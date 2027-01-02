@@ -20,11 +20,17 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
+# shellcheck source=scripts/device-evidence.sh
+. "$ROOT/scripts/device-evidence.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/device-state.sh
+. "$ROOT/scripts/device-state.sh"
 
 ACTION="${1:-all}"
 EVIDENCE="${EVIDENCE_ROOT:-$ROOT/evidence/terminal-tui-narrow}"
@@ -35,10 +41,6 @@ SCRATCH_NAME="TUI Narrow"
 SPACE_PATH=""
 SCRATCH_HOME=""
 
-fail() {
-  echo "$1" >&2
-  exit 1
-}
 
 MODEL="$("$ADB" ${ANDROID_SERIAL:+-s "$ANDROID_SERIAL"} shell getprop ro.product.model | tr -d '\r')"
 case "$MODEL" in
@@ -52,16 +54,8 @@ require_installed_app
 require_unlocked_device
 mkdir -p "$EVIDENCE"
 
-setting() { "${DEVICE_ADB[@]}" shell settings get system "$1" | tr -d '\r'; }
-restore_setting() { # restore_setting <name> <value as read>
-  case "$2" in
-    null | "") return 0 ;;
-  esac
-  "${DEVICE_ADB[@]}" shell settings put system "$1" "$2" || true
-}
-
-SAVED_USER_ROTATION="$(setting user_rotation)"
-SAVED_ACCELEROMETER_ROTATION="$(setting accelerometer_rotation)"
+SAVED_USER_ROTATION="$(read_device_setting user_rotation)"
+SAVED_ACCELEROMETER_ROTATION="$(read_device_setting accelerometer_rotation)"
 SAVED_WM_SIZE="$("${DEVICE_ADB[@]}" shell wm size | tr -d '\r')"
 SAVED_WM_DENSITY="$("${DEVICE_ADB[@]}" shell wm density | tr -d '\r')"
 THEME_STORE="files/theme-settings.json"
@@ -84,14 +78,14 @@ restore_theme() {
     "${DEVICE_ADB[@]}" shell "run-as $APP rm -f $THEME_STORE" >/dev/null 2>&1 || true
   fi
 }
-restore_device() {
+restore_opencode_narrow_device() {
   restore_theme
   "${DEVICE_ADB[@]}" shell wm size reset >/dev/null 2>&1 || true
   "${DEVICE_ADB[@]}" shell wm density reset >/dev/null 2>&1 || true
-  restore_setting user_rotation "$SAVED_USER_ROTATION"
-  restore_setting accelerometer_rotation "$SAVED_ACCELEROMETER_ROTATION"
+  restore_device_setting user_rotation "$SAVED_USER_ROTATION"
+  restore_device_setting accelerometer_rotation "$SAVED_ACCELEROMETER_ROTATION"
 }
-trap restore_device EXIT
+trap restore_opencode_narrow_device EXIT
 {
   echo "user_rotation $SAVED_USER_ROTATION"
   echo "accelerometer_rotation $SAVED_ACCELEROMETER_ROTATION"
@@ -189,12 +183,6 @@ apply_display() { # apply_display <width x height or empty for physical> <densit
   sleep 4
 }
 
-capture_hierarchy() { # capture_hierarchy <out xml>
-  "${DEVICE_ADB[@]}" shell uiautomator dump /sdcard/opencode-narrow.xml >/dev/null 2>&1 || true
-  "${DEVICE_ADB[@]}" pull /sdcard/opencode-narrow.xml "$1" >/dev/null 2>&1 || true
-  "${DEVICE_ADB[@]}" shell rm -f /sdcard/opencode-narrow.xml || true
-}
-
 run_mode() { # run_mode <name> <width x height> <density> <rotation>
   local name="$1" size="$2" density="$3" rotation="$4" out="$EVIDENCE/$1"
   require_scratch
@@ -211,7 +199,7 @@ run_mode() { # run_mode <name> <width x height> <density> <rotation>
   run_flow "$FLOWS/opencode-narrow-mode.yaml" "$out" || fail "mode $name's flow failed; see $out/maestro.log"
   "${DEVICE_ADB[@]}" shell "run-as $APP cat \"$SCRATCH_HOME/narrow-grid.txt\"" | tr -d '\r' >"$out/pane-size.txt"
   [ -s "$out/pane-size.txt" ] || fail "mode $name wrote no pty size"
-  capture_hierarchy "$out/splash.xml"
+  dump_hierarchy "$out/splash.xml" || true
   python3 "$ROOT/scripts/read_terminal_block_seams.py" \
     --frame "$out/02-splash.png" --dump "$out/splash.xml" \
     --calibration "$out/00-pitch.png" | tee "$out/measure.txt"

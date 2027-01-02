@@ -18,7 +18,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import com.jupydroid.app.domain.model.Cell
 import com.jupydroid.extension.api.FocusRingDropdownMenuItem
 
 /**
@@ -32,25 +31,22 @@ import com.jupydroid.extension.api.FocusRingDropdownMenuItem
  * same thing on both - which is the point of branching only the presentation.
  *
  * ```
- * CellActions(expanded = open, cell = cell, canPaste = false, onDismiss = { open = false }) { … }
+ * CellActions(state = CellActionState(cell = cell, canPaste = false), expanded = open, onDismiss = { open = false })
  * ```
  */
 @Composable
-fun CellActions(
+internal fun CellActions(
+  state: CellActionState,
   expanded: Boolean,
-  cell: Cell,
-  canPaste: Boolean,
   onDismiss: () -> Unit,
   onAction: (CellAction) -> Unit,
-  /** Whether a session can answer the inspect rows - see [cellActionItems]'s own rule. */
-  inspection: Boolean = false,
   presentation: CellActionPresentation = currentCellActionPresentation(),
 ) {
   var pickingLevel by remember { mutableStateOf(false) }
   CellActionSurface(
     expanded = expanded && !pickingLevel,
     items = cellActionRows(
-      items = cellActionItems(cell, canPaste, selecting = false, inspection = inspection),
+      items = cellActionItems(state),
       openHeadingPicker = { pickingLevel = true },
       onAction = onAction,
     ),

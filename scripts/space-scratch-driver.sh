@@ -19,6 +19,10 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/device-reads.sh
+. "$ROOT/scripts/device-reads.sh"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -38,14 +42,6 @@ STALE="$SCRATCH/proot-999-AAAAAA"
 
 EVIDENCE="$ROOT/evidence/space-scratch/$LABEL"
 mkdir -p "$EVIDENCE"
-
-fail() { echo "$*" >&2; exit 1; }
-
-adb_shell() {
-  local adb
-  mapfile -t adb < <(device_adb)
-  "${adb[@]}" shell "$@"
-}
 
 # The adb binary with this device's `-s`, for the host-side subcommands (`get-serialno` is not a
 # shell command on the device).

@@ -184,12 +184,16 @@ class SpaceSettingsDialogShellsTest {
   ) {
     compose.setThemedContent {
       SpaceSettingsDialog(
-        space,
-        shellChoices = shellChoices,
-        shells = shells,
-        onShellInstall = { installs += it },
-        onSave = { saved = it },
-        onDismiss = {},
+        reading = SpaceSettingsDialogReading(
+          space = space,
+          shellChoices = shellChoices,
+          shells = shells,
+        ),
+        asks = SpaceSettingsDialogAsks(
+          onSave = { saved = it },
+          onDismiss = {},
+          onShellInstall = { installs += it },
+        ),
       )
     }
   }

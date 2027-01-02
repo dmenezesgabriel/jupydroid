@@ -23,6 +23,7 @@ import com.jupydroid.app.data.fake.FakeDocumentCheckpoints
 import com.jupydroid.app.data.fake.FakeEditorSettingsRepository
 import com.jupydroid.app.data.fake.FakeWorkspaceFiles
 import com.jupydroid.app.data.fake.FakeWorkspaceRepository
+import com.jupydroid.app.di.EnteredWorkspacePorts
 import com.jupydroid.app.domain.model.BASE_SPACE
 import com.jupydroid.app.domain.model.EditorSettings
 import com.jupydroid.app.domain.model.FileStamp
@@ -31,6 +32,8 @@ import com.jupydroid.app.mainAreaTabs
 import com.jupydroid.app.orderedAsOpened
 import com.jupydroid.app.ui.setThemedContent
 import com.jupydroid.app.ui.shell.TabbedDocumentPane
+import com.jupydroid.app.ui.shell.TabbedDocumentPaneAsks
+import com.jupydroid.app.ui.shell.TabbedDocumentPaneSetup
 import com.jupydroid.app.ui.shell.rememberMainAreaCloseGate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -182,7 +185,7 @@ class FileEditorCloseGateTest {
     editor =
       FileEditorViewModel(
         "notes.py",
-        repository,
+        EnteredWorkspacePorts(workspaceRepository = repository),
         scope,
         open,
         editorSettings = FakeEditorSettingsRepository(EditorSettings(autosaveEnabled = false)),
@@ -196,9 +199,18 @@ class FileEditorCloseGateTest {
       }
       val closeTab = rememberMainAreaCloseGate(backStack, tabs, open, paths).closeTab
       TabbedDocumentPane(
-        backStack, open, paths, tabs, liveTitles, repository, FakeWorkspaceFiles(), twoPane = false, closeTab,
-        onOpenDocument = {},
-        documentCheckpoints = FakeDocumentCheckpoints(repository),
+        setup = TabbedDocumentPaneSetup(
+          backStack = backStack,
+          openDocuments = open,
+          openDocumentPaths = paths,
+          tabs = tabs,
+          liveTabTitles = liveTitles,
+          workspaceRepository = repository,
+          workspaceFiles = FakeWorkspaceFiles(),
+          twoPane = false,
+          documentCheckpoints = FakeDocumentCheckpoints(repository),
+        ),
+        asks = TabbedDocumentPaneAsks(onCloseTab = closeTab, onOpenDocument = {}),
       ) {
         DraftFilePane(repository)
       }
@@ -212,11 +224,13 @@ class FileEditorCloseGateTest {
   @Composable
   private fun DraftFilePane(repository: WorkspaceRepository) {
     FileEditorScreen(
-      path = "notes.py",
-      workspaceRepository = repository,
-      applicationScope = scope,
-      editorSettingsRepository = FakeEditorSettingsRepository(EditorSettings(autosaveEnabled = false)),
-      onBack = { backStack.removeLastOrNull() },
+      setup = FileEditorScreenSetup(
+        path = "notes.py",
+        workspaceRepository = repository,
+        applicationScope = scope,
+        editorSettingsRepository = FakeEditorSettingsRepository(EditorSettings(autosaveEnabled = false)),
+      ),
+      asks = FileEditorScreenAsks(onBack = { backStack.removeLastOrNull() }),
       viewModel = editor,
     )
   }

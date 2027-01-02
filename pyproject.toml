@@ -167,6 +167,18 @@ select = ["E", "F", "I", "B", "UP", "S"]
 "scripts/font_scale_script_test.py" = ["S603", "S607"]
 # The test sources rotation-reads.sh with `bash` beside a fake `adb`; the argv is literal.
 "scripts/rotation_reads_test.py" = ["S603", "S607"]
+# The test sources reporting-helpers.sh with `bash` and a literal body; the argv is literal.
+"scripts/reporting_helpers_test.py" = ["S603", "S607"]
+# The test sources device-evidence.sh with `bash` and a literal body; the argv is literal.
+"scripts/device_evidence_test.py" = ["S603", "S607"]
+# The test sources device-state.sh with `bash` and a literal body; the argv is literal.
+"scripts/device_state_test.py" = ["S603", "S607"]
+# The test sources device-reads.sh with `bash` and a literal body; the argv is literal.
+"scripts/device_reads_test.py" = ["S603", "S607"]
+# The test sources flow-helpers.sh with `bash` and a literal body; the argv is literal.
+"scripts/flow_helpers_test.py" = ["S603", "S607"]
+# The test sources server-reads.sh with `bash` beside a fake `adb`; the argv is literal.
+"scripts/server_reads_test.py" = ["S603", "S607"]
 # The test sources debug-build-restore.sh with `bash` beside a fake `adb`; the argv is literal.
 "scripts/debug_build_restore_test.py" = ["S603", "S607"]
 # The test runs pull-app-logs.sh with `bash` beside a fake `adb`; the argv is literal.
@@ -185,6 +197,12 @@ select = ["E", "F", "I", "B", "UP", "S"]
 "scripts/check_backlog_ship.py" = ["S603", "S607"]
 "scripts/check_backlog_ship_test.py" = ["S603", "S607"]
 "scripts/quince_mcp_fixture_test.py" = ["S603"]
+# S607: argv is a literal `git ls-files` of this repository; the test builds a scratch repo the same way.
+"scripts/read_script_duplication.py" = ["S607"]
+"scripts/read_script_duplication_test.py" = ["S607"]
+# S607/S603: argv is a literal `git ls-files` take the path filter; the test's `git add` takes fixture paths.
+"scripts/read_flow_references.py" = ["S603", "S607"]
+"scripts/read_flow_references_test.py" = ["S603", "S607"]
 # S314: these parse `adb uiautomator dump` of our own app on our own device, not untrusted XML.
 "scripts/read_gutter_x.py" = ["S314"]
 "scripts/read_layout_spacing.py" = ["S314"]

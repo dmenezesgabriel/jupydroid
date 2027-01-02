@@ -157,8 +157,7 @@ internal fun TerminalPaneBody(
         emulator = emulator,
         onGridSizeChanged = onGridSizeChanged,
         modifier = Modifier.fillMaxSize().padding(horizontal = terminalMargin),
-        topRow = state.topRow,
-        selection = selection,
+        reading = TerminalCanvasReading(topRow = state.topRow, selection = selection),
         advances = glyphAdvances,
       )
     }
@@ -172,11 +171,13 @@ internal fun TerminalPaneBody(
     tappedLink?.let { link -> TerminalLinkPrompt(link, onOpenLink, onDismissLink) }
     selection?.let { span ->
       TerminalSelectionHandles(
-        selection = span,
-        cell = cellPx,
-        grid = IntSize(screen.columns, screen.rows),
-        topRow = state.topRow,
-        origin = Offset(canvasInsetPx, 0f),
+        reading = SelectionHandlesReading(
+          selection = span,
+          cell = cellPx,
+          grid = IntSize(screen.columns, screen.rows),
+          topRow = state.topRow,
+          origin = Offset(canvasInsetPx, 0f),
+        ),
         onMoveEnd = selector::moveEnd,
         onHeld = onHandleHeld,
       )

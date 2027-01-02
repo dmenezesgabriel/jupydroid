@@ -16,6 +16,9 @@ import com.jupydroid.app.data.fake.FakeKernelGateway
 import com.jupydroid.app.data.fake.FakeNotebookExporter
 import com.jupydroid.app.data.fake.FakeNotebookRepository
 import com.jupydroid.app.data.fake.FakeWorkspaceRepository
+import com.jupydroid.app.di.EnteredExecutionPorts
+import com.jupydroid.app.di.EnteredSpacePorts
+import com.jupydroid.app.di.EnteredWorkspacePorts
 import com.jupydroid.app.domain.model.ActiveCellRuns
 import com.jupydroid.app.domain.model.Cell
 import com.jupydroid.app.domain.model.CellKind
@@ -77,33 +80,45 @@ class InsertBelowActiveCellCaretTest {
     runBlocking { repository.saveNotebook(Notebook(NOTEBOOK_ID, "Data", "python3", listOf(CELL))) }
     viewModel = EditorViewModel(
       notebookId = NOTEBOOK_ID,
-      notebookRepository = repository,
-      workspaceRepository = FakeWorkspaceRepository(),
-      kernelGateway = FakeKernelGateway(),
-      notebookExporter = FakeNotebookExporter(),
-      applicationScope = scope,
-      activeCellRuns = ActiveCellRuns(),
+      ports = EnteredSpacePorts(
+        workspace = EnteredWorkspacePorts(
+          notebookRepository = repository,
+          workspaceRepository = FakeWorkspaceRepository(),
+        ),
+        execution = EnteredExecutionPorts(
+          kernelGateway = FakeKernelGateway(),
+          notebookExporter = FakeNotebookExporter(),
+        ),
+      ),
+      app = EditorAppEnvironment(
+        applicationScope = scope,
+        activeCellRuns = ActiveCellRuns(),
+      ),
       openDocuments = OpenDocuments(),
     )
     compose.setThemedContent {
       EditorScreen(
-        notebookId = NOTEBOOK_ID,
-        notebookRepository = repository,
-        workspaceRepository = FakeWorkspaceRepository(),
-        kernelGateway = FakeKernelGateway(),
-        kernelDebugger = FakeKernelDebugger(),
-        notebookExporter = FakeNotebookExporter(),
-        documentSharer = FakeDocumentSharer(),
-        applicationScope = scope,
-        activeCellRuns = ActiveCellRuns(),
-        editorSettingsRepository = FakeEditorSettingsRepository(),
-        outline = OpenDocumentOutline(),
-        onShowTableOfContents = null,
-        debugPanel = OpenDebugStack(),
-        notebookCells = notebookCells,
-        onShowDebugger = null,
-        onGoToFolder = {},
-        onBack = {},
+        setup = EditorScreenSetup(
+          notebookId = NOTEBOOK_ID,
+          notebookRepository = repository,
+          workspaceRepository = FakeWorkspaceRepository(),
+          kernelGateway = FakeKernelGateway(),
+          kernelDebugger = FakeKernelDebugger(),
+          notebookExporter = FakeNotebookExporter(),
+          documentSharer = FakeDocumentSharer(),
+          applicationScope = scope,
+          activeCellRuns = ActiveCellRuns(),
+          editorSettingsRepository = FakeEditorSettingsRepository(),
+          outline = OpenDocumentOutline(),
+          debugPanel = OpenDebugStack(),
+          notebookCells = notebookCells,
+        ),
+        asks = EditorScreenAsks(
+          onShowTableOfContents = null,
+          onShowDebugger = null,
+          onGoToFolder = {},
+          onBack = {},
+        ),
         viewModel = viewModel,
       )
     }

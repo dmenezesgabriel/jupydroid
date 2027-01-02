@@ -66,8 +66,10 @@ class BaseSpaceTerminalGateway(server: SpaceServer, gatewayFor: (ServerConnectio
     null
   }
 
+  /** Resolves the running server's gateway through [live], booting it on first use. */
   override suspend fun send(session: TerminalSession, text: String) = live.get().send(session, text)
 
+  /** Resolves the running server's gateway through [live], booting it on first use. */
   override suspend fun resize(session: TerminalSession, rows: Int, cols: Int) = live.get().resize(session, rows, cols)
 
   /**

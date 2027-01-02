@@ -23,7 +23,7 @@ class EditorCellOperationsTest {
 
   @Test
   fun applyTo_insertsMovesDuplicatesAndDeletesThroughOneEntryPoint() = runTest {
-    val viewModel = loadedEditor(cells = listOf(codeCell, secondCodeCell))
+    val viewModel = loadedEditor(EditorSetup(cells = listOf(codeCell, secondCodeCell)))
 
     viewModel.edits.applyTo("c1", CellAction.Insert(CellKind.MARKDOWN))
     assertEquals(3, viewModel.uiState.value.cells.size)
@@ -54,7 +54,7 @@ class EditorCellOperationsTest {
   @Test
   fun applyTo_savesTheNewOrderOnTheSameDebounceAsAnEdit() = runTest {
     val repository = FakeNotebookRepository()
-    val viewModel = loadedEditor(cells = listOf(codeCell, secondCodeCell), repository = repository)
+    val viewModel = loadedEditor(EditorSetup(cells = listOf(codeCell, secondCodeCell), repository = repository))
 
     viewModel.edits.applyTo("c3", CellAction.Move(CellMove.UP))
     advanceUntilIdle()
@@ -85,7 +85,7 @@ class EditorCellOperationsTest {
   @Test
   fun split_cutsTheEditorsTextInTwoAndSavesBoth() = runTest {
     val repository = FakeNotebookRepository()
-    val viewModel = loadedEditor(repository = repository)
+    val viewModel = loadedEditor(EditorSetup(repository = repository))
 
     viewModel.edits.applyTo("c1", CellAction.Split, CellEditorText("print(1)\nprint(2)", TextRange(9)))
     advanceUntilIdle()
@@ -102,7 +102,7 @@ class EditorCellOperationsTest {
   @Test
   fun undo_putsTheCellBackAndSavesOnTheSameDebounce() = runTest {
     val repository = FakeNotebookRepository()
-    val viewModel = loadedEditor(cells = listOf(codeCell, secondCodeCell), repository = repository)
+    val viewModel = loadedEditor(EditorSetup(cells = listOf(codeCell, secondCodeCell), repository = repository))
 
     viewModel.edits.applyTo("c3", CellAction.Delete)
     viewModel.edits.undo()
@@ -114,7 +114,7 @@ class EditorCellOperationsTest {
 
   @Test
   fun redo_replaysWhatTheUndoTookBack() = runTest {
-    val viewModel = loadedEditor(cells = listOf(codeCell, secondCodeCell))
+    val viewModel = loadedEditor(EditorSetup(cells = listOf(codeCell, secondCodeCell)))
 
     viewModel.edits.applyTo("c3", CellAction.Delete)
     viewModel.edits.undo()
@@ -127,7 +127,7 @@ class EditorCellOperationsTest {
   /** Nothing is offered to press until there is something to take back - the button reads this. */
   @Test
   fun uiState_offersNothingToUndoUntilACellOperationHappens() = runTest {
-    val viewModel = loadedEditor(cells = listOf(codeCell, secondCodeCell))
+    val viewModel = loadedEditor(EditorSetup(cells = listOf(codeCell, secondCodeCell)))
     assertTrue(viewModel.uiState.value.undoable.isEmpty())
     assertTrue(viewModel.uiState.value.redoable.isEmpty())
 

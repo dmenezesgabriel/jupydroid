@@ -55,10 +55,8 @@ class SpaceSettingsDialogRestorePendingTest {
   private fun show(restorePending: PendingRestoreState) {
     compose.setThemedContent {
       SpaceSettingsDialog(
-        space = thesis,
-        onSave = {},
-        onDismiss = {},
-        restorePending = restorePending,
+        reading = SpaceSettingsDialogReading(space = thesis, restorePending = restorePending),
+        asks = SpaceSettingsDialogAsks(onSave = {}, onDismiss = {}),
       )
     }
   }

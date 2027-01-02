@@ -26,8 +26,10 @@ class BaseSpaceNotebookExporter(server: SpaceServer, exporterFor: (ServerConnect
   NotebookExporter {
   private val live = PerRunningServer(server, exporterFor)
 
+  /** Resolves the running server's exporter through [PerRunningServer], booting the Space on first use. */
   override suspend fun formats(): List<ExportFormat> = live.get().formats()
 
+  /** Resolves the running server's exporter through [PerRunningServer], booting the Space on first use. */
   override suspend fun export(documentPath: String, format: String): ExportedDocument =
     live.get().export(documentPath, format)
 }

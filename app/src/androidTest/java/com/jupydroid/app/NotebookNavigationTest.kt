@@ -14,7 +14,10 @@ import com.jupydroid.app.data.disk.DiskWorkspaceFiles
 import com.jupydroid.app.data.disk.DiskWorkspaceRepository
 import com.jupydroid.app.data.fake.FakeLauncherSettingsRepository
 import com.jupydroid.app.di.AppContainer
+import com.jupydroid.app.di.AppProcessWiring
+import com.jupydroid.app.di.AppSettingsPorts
 import com.jupydroid.app.di.EnteredSpacePorts
+import com.jupydroid.app.di.EnteredWorkspacePorts
 import com.jupydroid.app.domain.model.Cell
 import com.jupydroid.app.domain.model.CellKind
 import com.jupydroid.app.domain.model.LauncherSettings
@@ -124,19 +127,23 @@ class NotebookNavigationTest {
     compose.startAppAt {
       MainNavigation(
         appContainer = AppContainer(
-          launcherSettings = FakeLauncherSettingsRepository(LauncherSettings(launcherSeen = true)),
-          enteredSpacePorts = { _, _ ->
-            EnteredSpacePorts(
-              notebookRepository = repository,
-              workspaceRepository = DiskWorkspaceRepository(tempFolder.root),
-              workspaceFiles = DiskWorkspaceFiles(tempFolder.root),
-            )
-          },
+          settings = AppSettingsPorts(
+            launcherSettings = FakeLauncherSettingsRepository(LauncherSettings(launcherSeen = true)),
+          ),
+          wiring = AppProcessWiring(
+            enteredSpacePorts = { _, _ ->
+              EnteredSpacePorts(
+                workspace = EnteredWorkspacePorts(
+                  notebookRepository = repository,
+                  workspaceRepository = DiskWorkspaceRepository(tempFolder.root),
+                  workspaceFiles = DiskWorkspaceFiles(tempFolder.root),
+                ),
+              )
+            },
+          ),
           // The list is the explorer, and it lists the *workspace* - the default fake
           // is empty, so without this there are no rows to tap and the test proves nothing.
         ),
-        sharedNotebook = null,
-        onImportConsumed = {},
         // Pinned rather than measured: `currentWindowAdaptiveInfo()` reads the real window, and
         // a physical tablet's own current rotation can put this on either side of the two-pane
         // threshold, where the strip's `"Back to files"` arrow disappears instead

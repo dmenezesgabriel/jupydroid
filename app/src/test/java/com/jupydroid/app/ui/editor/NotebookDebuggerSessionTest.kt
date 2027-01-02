@@ -30,7 +30,7 @@ class NotebookDebuggerSessionTest {
   @Test
   fun startSessionSendsTheHandshakeInOrderWhenTheCellCarriesABreakpoint() = runTest {
     val recorder = RecordingKernelDebugger()
-    val viewModel = loadedEditor(cells = listOf(codeCell), debugger = recorder)
+    val viewModel = loadedEditor(EditorSetup(cells = listOf(codeCell), debugger = recorder))
     viewModel.debugger.toggle(codeCell.id, line = 2)
 
     viewModel.debugger.startSession(session, codeCell)
@@ -41,7 +41,7 @@ class NotebookDebuggerSessionTest {
   @Test
   fun startSessionSendsNothingWhenTheCellCarriesNoBreakpoint() = runTest {
     val recorder = RecordingKernelDebugger()
-    val viewModel = loadedEditor(cells = listOf(codeCell), debugger = recorder)
+    val viewModel = loadedEditor(EditorSetup(cells = listOf(codeCell), debugger = recorder))
 
     viewModel.debugger.startSession(session, codeCell)
 
@@ -50,7 +50,7 @@ class NotebookDebuggerSessionTest {
 
   @Test
   fun startSessionMarksTheBreakpointVerifiedFromTheKernelsReply() = runTest {
-    val viewModel = loadedEditor(cells = listOf(codeCell), debugger = RecordingKernelDebugger())
+    val viewModel = loadedEditor(EditorSetup(cells = listOf(codeCell), debugger = RecordingKernelDebugger()))
     viewModel.debugger.toggle(codeCell.id, line = 2)
 
     viewModel.debugger.startSession(session, codeCell)
@@ -69,7 +69,7 @@ class NotebookDebuggerSessionTest {
   fun runCellArmsBreakpointsBeforeItExecutes() = runTest {
     val gateway = RecordingKernelGateway()
     val debugger = BlockingAttachKernelDebugger()
-    val viewModel = loadedEditor(gateway = gateway, cells = listOf(codeCell), debugger = debugger)
+    val viewModel = loadedEditor(EditorSetup(gateway = gateway, cells = listOf(codeCell), debugger = debugger))
     viewModel.debugger.toggle(codeCell.id, line = 1)
 
     viewModel.kernel.runCell(codeCell)
@@ -90,7 +90,7 @@ class NotebookDebuggerSessionTest {
   fun runCellNeverAttachesWhenTheCellCarriesNoBreakpoint() = runTest {
     val gateway = RecordingKernelGateway()
     val fake = FakeKernelDebugger()
-    val viewModel = loadedEditor(gateway = gateway, cells = listOf(codeCell), debugger = fake)
+    val viewModel = loadedEditor(EditorSetup(gateway = gateway, cells = listOf(codeCell), debugger = fake))
 
     viewModel.kernel.runCell(codeCell)
     advanceUntilIdle()
@@ -109,14 +109,14 @@ class NotebookDebuggerSessionTest {
    */
   @Test
   fun startSessionReportsFalseWhenTheCellCarriesNoBreakpoint() = runTest {
-    val viewModel = loadedEditor(cells = listOf(codeCell))
+    val viewModel = loadedEditor(EditorSetup(cells = listOf(codeCell)))
 
     assertFalse(viewModel.debugger.startSession(session, codeCell))
   }
 
   @Test
   fun startSessionReportsTrueWhenTheCellCarriesABreakpoint() = runTest {
-    val viewModel = loadedEditor(cells = listOf(codeCell), debugger = RecordingKernelDebugger())
+    val viewModel = loadedEditor(EditorSetup(cells = listOf(codeCell), debugger = RecordingKernelDebugger()))
     viewModel.debugger.toggle(codeCell.id, line = 2)
 
     assertTrue(viewModel.debugger.startSession(session, codeCell))
@@ -133,7 +133,7 @@ class NotebookDebuggerSessionTest {
   fun runCellNeverWatchesForStopWhenTheCellCarriesNoBreakpoint() = runTest {
     val gateway = RecordingKernelGateway()
     val debugger = ThrowsIfUnattachedKernelDebugger()
-    val viewModel = loadedEditor(gateway = gateway, cells = listOf(codeCell), debugger = debugger)
+    val viewModel = loadedEditor(EditorSetup(gateway = gateway, cells = listOf(codeCell), debugger = debugger))
 
     viewModel.kernel.runCell(codeCell)
     advanceUntilIdle()
@@ -155,7 +155,7 @@ class NotebookDebuggerSessionTest {
   @Test
   fun startSessionStillAttachesOnceDisarmedAfterBeingArmedBefore() = runTest {
     val recorder = RecordingKernelDebugger()
-    val viewModel = loadedEditor(cells = listOf(codeCell), debugger = recorder)
+    val viewModel = loadedEditor(EditorSetup(cells = listOf(codeCell), debugger = recorder))
     viewModel.debugger.toggle(codeCell.id, line = 2)
     viewModel.debugger.startSession(session, codeCell)
     viewModel.debugger.toggle(codeCell.id, line = 2)
@@ -169,7 +169,7 @@ class NotebookDebuggerSessionTest {
   @Test
   fun startSessionSendsAnEmptySetBreakpointsOnceDisarmed() = runTest {
     val fake = FakeKernelDebugger()
-    val viewModel = loadedEditor(cells = listOf(codeCell), debugger = fake)
+    val viewModel = loadedEditor(EditorSetup(cells = listOf(codeCell), debugger = fake))
     viewModel.debugger.toggle(codeCell.id, line = 2)
     viewModel.debugger.startSession(session, codeCell)
     viewModel.debugger.toggle(codeCell.id, line = 2)

@@ -15,6 +15,12 @@ import com.jupydroid.app.data.fake.FakeWheelIndex
 import com.jupydroid.app.data.fake.FakeWorkspaceFiles
 import com.jupydroid.app.data.fake.FakeWorkspaceRepository
 import com.jupydroid.app.data.fake.FakeWorkspaceWatcher
+import com.jupydroid.app.di.AppPlatformPorts
+import com.jupydroid.app.di.AppRuntimePorts
+import com.jupydroid.app.di.AppSettingsPorts
+import com.jupydroid.app.di.EnteredExecutionPorts
+import com.jupydroid.app.di.EnteredSpacePorts
+import com.jupydroid.app.di.EnteredWorkspacePorts
 import com.jupydroid.app.domain.model.ActiveCellRuns
 import com.jupydroid.app.domain.model.BASE_SPACE
 import com.jupydroid.app.domain.model.Cell
@@ -70,66 +76,118 @@ internal fun List<Cell>.withCellChanged(cellId: String, change: (Cell) -> Cell):
   }
 }
 
-internal fun TestScope.loadedEditor(
-  gateway: KernelGateway = FakeKernelGateway(),
-  cells: List<Cell> = listOf(codeCell),
-  repository: NotebookRepository = FakeNotebookRepository(),
-  workspace: WorkspaceRepository = FakeWorkspaceRepository(),
+internal data class EditorSetup(
+  val gateway: KernelGateway = FakeKernelGateway(),
+  val cells: List<Cell> = listOf(codeCell),
+  val repository: NotebookRepository = FakeNotebookRepository(),
+  val workspace: WorkspaceRepository = FakeWorkspaceRepository(),
   // The six formats the shipped rootfs converts, which is what the fake offers by default - so a
   // case about the export picker sees the same rows a device does.
-  exporter: NotebookExporter = FakeNotebookExporter(),
+  val exporter: NotebookExporter = FakeNotebookExporter(),
   // The path the notebook lives at, which is its id. Overridden by the cases about
   // folders; "nb-1"/"Data" is kept as the default so the cases that predate them read unchanged.
-  notebookId: String = "nb-1",
-  title: String = "Data",
-  // The test scope stands in for the application scope, so work that outlives the ViewModel is
-  // driven by advanceUntilIdle like everything else.
-  applicationScope: CoroutineScope = this,
+  val notebookId: String = "nb-1",
+  val title: String = "Data",
   // Only the cases about the idle backstop pass one; every other case ignores what it counts.
-  activeCellRuns: ActiveCellRuns = ActiveCellRuns(),
+  val activeCellRuns: ActiveCellRuns = ActiveCellRuns(),
   // Only the cases about the open-document registry pass one; the rest never read it.
-  openDocuments: OpenDocuments = OpenDocuments(),
+  val openDocuments: OpenDocuments = OpenDocuments(),
   // Only the cases about a breakpoint surviving a rebuilt ViewModel pass a shared one.
-  notebookBreakpoints: NotebookBreakpoints = NotebookBreakpoints(),
+  val notebookBreakpoints: NotebookBreakpoints = NotebookBreakpoints(),
   // Only the cases about the debug-session handshake pass a RecordingKernelDebugger.
-  debugger: KernelDebugger = FakeKernelDebugger(),
+  val debugger: KernelDebugger = FakeKernelDebugger(),
   // Only the autosave cases pass one; every other case reads the defaults a settings file ships.
-  editorSettings: EditorSettingsRepository = FakeEditorSettingsRepository(),
+  val editorSettings: EditorSettingsRepository = FakeEditorSettingsRepository(),
   // Only the cases about a language-server ask pass one; the rest spawn nothing anyway.
-  languageServer: LanguageServerPort = FakeLanguageServerPort(),
+  val languageServer: LanguageServerPort = FakeLanguageServerPort(),
   // Only the cases about the server's lifetime share one; every other case gets its own count.
-  languageServerClients: LanguageServerClients = LanguageServerClients(),
+  val languageServerClients: LanguageServerClients = LanguageServerClients(),
   // Only the "a session ended elsewhere" case passes one sharing the gateway's registry.
-  kernelSessions: KernelSessions = FakeKernelSessions(),
+  val kernelSessions: KernelSessions = FakeKernelSessions(),
   // Only the kernel-choice cases pass one; the default answers the Space's own list.
-  kernelSpecs: KernelSpecs = FakeKernelSpecs(),
+  val kernelSpecs: KernelSpecs = FakeKernelSpecs(),
   // The notebook as it was saved - kernel metadata included. Default builds a bare one so the
   // cases that predate kernelspec persistence read unchanged.
-  notebook: Notebook? = null,
+  val notebook: Notebook? = null,
   // Only the cases about an entered Space pass one; every other case runs in base.
-  space: Space = BASE_SPACE,
+  val space: Space = BASE_SPACE,
   // Only the cases about a file written outside the app announce on one.
-  watcher: WorkspaceWatcher = FakeWorkspaceWatcher(),
+  val watcher: WorkspaceWatcher = FakeWorkspaceWatcher(),
   // Only the cases about a rename or delete made beside the notebook announce on one.
-  files: WorkspaceFiles = FakeWorkspaceFiles(),
+  val files: WorkspaceFiles = FakeWorkspaceFiles(),
   // Only the cases about a %pip miss PyPI can explain pass one; the rest never ask the network.
-  wheelIndex: WheelIndex = FakeWheelIndex(),
+  val wheelIndex: WheelIndex = FakeWheelIndex(),
   // Only the cases about a run outliving its screen pass one; the rest retain into their own.
-  notebookExecutions: NotebookExecutions = NotebookExecutions(),
-): EditorViewModel {
+  val notebookExecutions: NotebookExecutions = NotebookExecutions(),
+)
+
+// No collector: uiState is a StateFlow, so .value is current without one - and a collector that
+// is never cancelled leaves runTest waiting on it.
+internal fun TestScope.loadedEditor(fixture: EditorSetup = EditorSetup()): EditorViewModel {
+  seedNotebook(fixture.repository, fixture.notebookId, fixture.title, fixture.cells, fixture.notebook)
+  return EditorViewModel(
+    notebookId = fixture.notebookId,
+    ports = fixture.ports(),
+    app = fixture.appEnvironment(this),
+    openDocuments = fixture.openDocuments,
+    notebookExecutions = fixture.notebookExecutions,
+  ).also { advanceUntilIdle() }
+}
+
+private fun EditorSetup.ports(): EnteredSpacePorts = EnteredSpacePorts(
+  workspace = workspacePorts(repository, workspace, files, watcher),
+  execution =
+  ExecutionFixture(space, gateway, kernelSessions, kernelSpecs, debugger, exporter).ports(),
+)
+
+private fun EditorSetup.appEnvironment(applicationScope: CoroutineScope): EditorAppEnvironment = EditorAppEnvironment(
+  applicationScope = applicationScope,
+  runtime = AppRuntimePorts(languageServer, languageServerClients),
+  settings = AppSettingsPorts(editorSettings),
+  platform = AppPlatformPorts(wheelIndex = wheelIndex),
+  activeCellRuns = activeCellRuns,
+  notebookBreakpoints = notebookBreakpoints,
+)
+
+private fun TestScope.seedNotebook(
+  repository: NotebookRepository,
+  notebookId: String,
+  title: String,
+  cells: List<Cell>,
+  notebook: Notebook?,
+) {
   launch { repository.saveNotebook(notebook ?: Notebook(notebookId, title, "python3", cells)) }
   advanceUntilIdle()
-  // No collector: uiState is a StateFlow, so .value is current without one - and a
-  // collector that is never cancelled leaves runTest waiting on it.
-  val viewModel =
-    EditorViewModel(
-      notebookId, repository, workspace, gateway, exporter, applicationScope, activeCellRuns,
-      openDocuments, notebookBreakpoints, debugger, editorSettings, languageServer, kernelSessions, kernelSpecs,
-      space, workspaceWatcher = watcher, workspaceFiles = files, wheelIndex = wheelIndex,
-      notebookExecutions = notebookExecutions, languageServerClients = languageServerClients,
-    )
-  advanceUntilIdle()
-  return viewModel
+}
+
+private fun workspacePorts(
+  repository: NotebookRepository,
+  workspace: WorkspaceRepository,
+  files: WorkspaceFiles,
+  watcher: WorkspaceWatcher,
+): EnteredWorkspacePorts = EnteredWorkspacePorts(
+  notebookRepository = repository,
+  workspaceRepository = workspace,
+  workspaceFiles = files,
+  workspaceWatcher = watcher,
+)
+
+private data class ExecutionFixture(
+  val space: Space,
+  val gateway: KernelGateway,
+  val kernelSessions: KernelSessions,
+  val kernelSpecs: KernelSpecs,
+  val debugger: KernelDebugger,
+  val exporter: NotebookExporter,
+) {
+  fun ports(): EnteredExecutionPorts = EnteredExecutionPorts(
+    space = space,
+    kernelGateway = gateway,
+    kernelSessions = kernelSessions,
+    kernelSpecs = kernelSpecs,
+    kernelDebugger = debugger,
+    notebookExporter = exporter,
+  )
 }
 
 /**
@@ -145,17 +203,26 @@ internal fun TestScope.editorWhoseWorkspaceWentAway(
   val readable = FakeNotebookRepository()
   launch { readable.saveNotebook(Notebook("nb-1", "Data", "python3", listOf(codeCell))) }
   advanceUntilIdle()
-  val viewModel =
-    EditorViewModel(
-      notebookId = "nb-1",
-      notebookRepository = VanishedNotebookRepository(readable),
-      workspaceRepository = FakeWorkspaceRepository(),
-      kernelGateway = FakeKernelGateway(),
-      notebookExporter = FakeNotebookExporter(),
+  val viewModel = EditorViewModel(
+    notebookId = "nb-1",
+    ports = vanishedPorts(readable),
+    app = EditorAppEnvironment(
       applicationScope = this,
+      settings = AppSettingsPorts(editorSettings = editorSettings),
       activeCellRuns = ActiveCellRuns(),
-      editorSettings = editorSettings,
-    )
+    ),
+  )
   advanceUntilIdle()
   return viewModel
 }
+
+private fun vanishedPorts(readable: NotebookRepository): EnteredSpacePorts = EnteredSpacePorts(
+  workspace = EnteredWorkspacePorts(
+    notebookRepository = VanishedNotebookRepository(readable),
+    workspaceRepository = FakeWorkspaceRepository(),
+  ),
+  execution = EnteredExecutionPorts(
+    kernelGateway = FakeKernelGateway(),
+    notebookExporter = FakeNotebookExporter(),
+  ),
+)

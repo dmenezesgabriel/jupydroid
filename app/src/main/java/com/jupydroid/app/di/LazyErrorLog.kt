@@ -14,6 +14,11 @@ import com.jupydroid.app.domain.port.ErrorLog
  * reaches the directory before one of those happens
  * (ADR-0234).
  *
+ * **No `by delegate` delegation on the class**: Kotlin evaluates a supertype delegation
+ * expression eagerly at construction, which would build the log - and create its directory - on
+ * the launch-frame thread. The four one-line overrides keep the lazy field the point of this class;
+ * only `append` carries a parameter, so the pass-through census sees one row here.
+ *
  * ```
  * LazyErrorLog { getExternalFilesDir(null)?.let(::DiskErrorLog) ?: FakeErrorLog() }
  * ```

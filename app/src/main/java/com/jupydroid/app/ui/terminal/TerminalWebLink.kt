@@ -1,6 +1,8 @@
 package com.jupydroid.app.ui.terminal
 
 import com.jupydroid.app.richtext.plainTextWebLinks
+import com.jupydroid.app.terminal.GridCursor
+import com.jupydroid.app.terminal.GridTextSpan
 import com.jupydroid.app.terminal.TerminalGrid
 import com.jupydroid.app.terminal.hyperlinkAt
 
@@ -20,11 +22,19 @@ import com.jupydroid.app.terminal.hyperlinkAt
  * ```
  */
 fun TerminalGrid.webLinkAt(column: Int, row: Int): String? {
-  if (selectedText(column, row, column, row).isBlank()) return null
+  val tappedCell = GridCursor(row = row, column = column)
+  if (selectedText(GridTextSpan(tappedCell, tappedCell)).isBlank()) return null
   val first = firstRowOfLine(row)
-  val line = selectedText(0, first, columns - 1, lastRowOfLine(row))
+  val line = selectedText(
+    GridTextSpan(
+      start = GridCursor(row = first, column = 0),
+      end = GridCursor(row = lastRowOfLine(row), column = columns - 1),
+    ),
+  )
   // The read ends on the tapped cell, which prints, so no trailing space is dropped from it.
-  val tapped = selectedText(0, first, column, row).length - 1
+  val tapped = selectedText(
+    GridTextSpan(start = GridCursor(row = first, column = 0), end = tappedCell),
+  ).length - 1
   return line.plainTextWebLinks().firstOrNull { tapped >= it.start && tapped < it.end }?.destination
 }
 

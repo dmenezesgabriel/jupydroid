@@ -34,7 +34,7 @@ class NotebookDebuggerEvaluateTest {
 
   @Test
   fun evaluateReturnsNothingWhenNothingIsStopped() = runTest {
-    val viewModel = loadedEditor(cells = listOf(codeCell))
+    val viewModel = loadedEditor(EditorSetup(cells = listOf(codeCell)))
 
     assertNull(viewModel.debugger.evaluate("1 + 1"))
   }
@@ -43,7 +43,7 @@ class NotebookDebuggerEvaluateTest {
   @Test
   fun evaluateSendsTheExpressionAgainstTheTopFrame() = runTest {
     val fake = FakeKernelDebugger().apply { evaluateResult = DebugVariable("", "42", "int", 0) }
-    val viewModel = loadedEditor(cells = listOf(codeCell), debugger = fake)
+    val viewModel = loadedEditor(EditorSetup(cells = listOf(codeCell), debugger = fake))
     val watcher = launch { viewModel.debugger.watchForStop(session, codeCell) }
     advanceUntilIdle()
     fake.emit(session, DebugEvent.Stopped(threadId = 7))

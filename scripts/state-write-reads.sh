@@ -9,7 +9,10 @@
 #   . "$ROOT/scripts/atomic-save-kill.sh"
 #   . "$ROOT/scripts/state-write-reads.sh"
 #   seed_stores
-#   record before "$THEME_SETTINGS_STORE"
+#   record_store before "$THEME_SETTINGS_STORE"
+
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # The theme store and the recents, each given a file before the flow, so each has an inode to change.
 seed_stores() {
@@ -25,10 +28,10 @@ wait_for_store() {
 }
 
 # `<label> <file>: <inode> <mode> <content>`, appended to the record.
-record() {
+record_store() { # record_store <label> <file>
   local label="$1" file="$2"
-  echo "$label $file: $(inode_and_mode "$file") $("$ADB" shell "run-as $APP cat $file" | tr -d '\r')" |
-    tee -a "$EVIDENCE/stores.txt"
+  record "$EVIDENCE/stores.txt" \
+    "$label $file: $(inode_and_mode "$file") $("$ADB" shell "run-as $APP cat $file" | tr -d '\r')"
 }
 
 # Every file in [dir], appended to the listing; a driver fails at the end if any is a `.~` temp.

@@ -17,6 +17,8 @@
 set -u
 
 B=/data/local/tmp/pb
+# shellcheck source=scripts/reporting-helpers.sh
+. "$B/reporting-helpers.sh"
 V="$B/v/$1"
 CASE="$2"
 ROOT="$B/rootfs"
@@ -30,8 +32,6 @@ GNU_ENV="HOME=/home/jupydroid TMPDIR=/tmp JUPYTER_RUNTIME_DIR=/tmp/jr PYTHONDONT
 GNU_ENV="$GNU_ENV PATH=/pkgs-gnu/bin:/pkgs/bin:/opt/gnu/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 GNU_ENV="$GNU_ENV PYTHONUSERBASE=/pkgs-gnu PROOT_SIGSYS_ENOSYS=1"
 GNU_ENV="$GNU_ENV LD_PRELOAD=/usr/lib/aarch64-linux-gnu/libshm_sem_shim.so"
-
-fail() { echo "FAIL $1" >&2; exit 1; }
 
 # shellcheck disable=SC2086  # the env assignments are words by design; env(1) splits them
 guest() { # guest <env words> <command>

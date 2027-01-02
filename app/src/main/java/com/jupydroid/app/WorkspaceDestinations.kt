@@ -16,19 +16,27 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.jupydroid.app.ui.console.ConsoleScreen
+import com.jupydroid.app.ui.console.ConsoleScreenSetup
 import com.jupydroid.app.ui.console.ConsoleViewModel
 import com.jupydroid.app.ui.editor.EditorScreen
+import com.jupydroid.app.ui.editor.EditorScreenAsks
+import com.jupydroid.app.ui.editor.EditorScreenSetup
+import com.jupydroid.app.ui.editor.WorkspaceLinkAsks
 import com.jupydroid.app.ui.fileeditor.FileEditorScreen
+import com.jupydroid.app.ui.fileeditor.FileEditorScreenAsks
+import com.jupydroid.app.ui.fileeditor.FileEditorScreenSetup
 import com.jupydroid.app.ui.launcher.LauncherScreen
 import com.jupydroid.app.ui.launcher.LauncherViewModel
 import com.jupydroid.app.ui.settings.DiagnosticsViewModel
 import com.jupydroid.app.ui.settings.LicencesScreen
 import com.jupydroid.app.ui.settings.LicencesViewModel
 import com.jupydroid.app.ui.settings.SettingsScreen
+import com.jupydroid.app.ui.settings.SettingsScreenSetup
 import com.jupydroid.app.ui.shell.WindowKeyRowHosted
 import com.jupydroid.app.ui.shell.anyOpenDocumentDirty
 import com.jupydroid.app.ui.shell.saveAllOpenDocuments
 import com.jupydroid.app.ui.spaces.SpacesHomeScreen
+import com.jupydroid.app.ui.spaces.SpacesHomeScreenSetup
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
@@ -90,14 +98,16 @@ private fun SpacesHomeDestination(shell: WorkspaceShell) {
   val container = shell.appContainer
   val backStack = shell.backStack
   SpacesHomeScreen(
-    spaceRepository = container.spaceRepository,
-    spaceServers = container.spaceServers,
-    spaceEnvironments = container.spaceEnvironments,
-    stoppedKernelSpecs = container.stoppedSpaceKernelSpecs,
-    spaceSizes = container.spaceSizes,
-    spaceShell = container.spaceShell,
-    installScripts = container.installScripts,
-    languageServer = container.languageServer,
+    setup = SpacesHomeScreenSetup(
+      spaceRepository = container.spaceRepository,
+      spaceServers = container.spaceServers,
+      spaceEnvironments = container.spaceEnvironments,
+      stoppedKernelSpecs = container.stoppedSpaceKernelSpecs,
+      spaceSizes = container.spaceSizes,
+      spaceShell = container.spaceShell,
+      installScripts = container.installScripts,
+      languageServer = container.languageServer,
+    ),
     onOpen = backStack::enterWorkspace,
     requestedSpaceSettings = shell.spaceSettingsRequest(),
     onSpaceSettingsRequestHandled = shell.onSpaceSettingsRequestHandled,
@@ -127,49 +137,53 @@ private fun ExplorerDestination(
   val newTerminal = chrome.newTerminal
   val browsedDirectory = chrome.browsedDirectory
   ShellSidePane(
-    showingPanel = showingPanel,
-    onePanePanel = onePanePanel,
-    // The one width fact, passed once. It used to arrive twice - as `showingPanel` and as a
-    // `barSelection` that was `if (twoPane) null else onePanePanel` - and the side bar's
-    // own border needed a third reading of it. Two parameters that have to agree
-    // is a defect waiting to be written; the pane decides from the fact itself.
-    twoPane = twoPane,
-    onChoosePanel = { panel -> chrome.onChoosePanel(panel) },
-    appContainer = container,
-    spacePorts = ports,
-    outline = handles.outline,
-    debugStack = handles.debugPanel,
-    notebookCells = handles.notebookCells,
-    openDocuments = openDocuments,
-    openDocument = openDocument,
-    openDocumentPath = chrome.openDocumentPath(),
-    openTabs = strip.runningTabs,
-    onActivateTab = backStack::activateMainAreaTab,
-    // The same gate the strip's ✕ runs through - a panel row's close is the identical act.
-    onCloseTab = closeTab,
-    saveAllEnabled = anyOpenDocumentDirty(openDocuments),
-    // On the application's scope, so closing the panel mid-sweep cannot cut a write short;
-    // on Main, because a refused save's reveal moves the back stack.
-    onSaveAllTabs = {
-      applicationScope.launch(Dispatchers.Main) {
-        saveAllOpenDocuments(orderedTabs, openDocuments, backStack::activateMainAreaTab)
-      }
-    },
-    onOpenSession = { session -> backStack.openRunningSession(session, orderedTabs, openDocument) },
-    // `terminal:open` - the stack's open-or-reveal reattaches to the named shell's socket.
-    onOpenTerminal = { session -> backStack.openTerminal(session.name) },
-    browseRequest = chrome.browseRequest,
-    onBrowseRequestHandled = chrome.onBrowseRequestHandled,
-    onRevealMatch = chrome.onRevealMatch,
-    // The bar's terminal item roots at the directory the explorer is showing - the same
-    // cwd the launcher's Terminal card gets, hoisted so both reads answer the same path.
-    onNewTerminal = { newTerminal(browsedDirectory) },
-    onOpenSettings = chrome.openSettings,
-    onLeaveWorkspace = leave,
-    harnessInstaller = chrome.harnessInstaller,
-    onOpenLauncher = chrome.openLauncher,
-    onBrowsedDirectory = chrome.onBrowsedDirectory,
-    browsedDirectory = browsedDirectory,
+    setup = ShellSidePaneSetup(
+      showingPanel = showingPanel,
+      onePanePanel = onePanePanel,
+      // The one width fact, passed once. It used to arrive twice - as `showingPanel` and as a
+      // `barSelection` that was `if (twoPane) null else onePanePanel` - and the side bar's
+      // own border needed a third reading of it. Two parameters that have to agree
+      // is a defect waiting to be written; the pane decides from the fact itself.
+      twoPane = twoPane,
+      appContainer = container,
+      spacePorts = ports,
+      outline = handles.outline,
+      debugStack = handles.debugPanel,
+      notebookCells = handles.notebookCells,
+      openDocuments = openDocuments,
+      openDocumentPath = chrome.openDocumentPath(),
+      openTabs = strip.runningTabs,
+      saveAllEnabled = anyOpenDocumentDirty(openDocuments),
+      browseRequest = chrome.browseRequest(),
+      browsedDirectory = browsedDirectory,
+    ),
+    asks = ShellSidePaneAsks(
+      onChoosePanel = { panel -> chrome.onChoosePanel(panel) },
+      openDocument = openDocument,
+      onActivateTab = backStack::activateMainAreaTab,
+      // The same gate the strip's ✕ runs through - a panel row's close is the identical act.
+      onCloseTab = closeTab,
+      // On the application's scope, so closing the panel mid-sweep cannot cut a write short;
+      // on Main, because a refused save's reveal moves the back stack.
+      onSaveAllTabs = {
+        applicationScope.launch(Dispatchers.Main) {
+          saveAllOpenDocuments(orderedTabs, openDocuments, backStack::activateMainAreaTab)
+        }
+      },
+      onOpenSession = { session -> backStack.openRunningSession(session, orderedTabs, openDocument) },
+      // `terminal:open` - the stack's open-or-reveal reattaches to the named shell's socket.
+      onOpenTerminal = { session -> backStack.openTerminal(session.name) },
+      onBrowseRequestHandled = chrome.onBrowseRequestHandled,
+      onRevealMatch = chrome.onRevealMatch,
+      // The bar's terminal item roots at the directory the explorer is showing - the same
+      // cwd the launcher's Terminal card gets, hoisted so both reads answer the same path.
+      onNewTerminal = { newTerminal(browsedDirectory) },
+      onOpenSettings = chrome.openSettings,
+      onLeaveWorkspace = leave,
+      onOpenLauncher = chrome.openLauncher,
+      onBrowsedDirectory = chrome.onBrowsedDirectory,
+      harnessInstaller = chrome.harnessInstaller,
+    ),
   )
 }
 
@@ -181,10 +195,12 @@ private fun SettingsDestination(shell: WorkspaceShell, strip: DocumentStrip) {
     // No onBack, no width fact: leaving a document is the strip's own act now - the ✕ at
     // two panes, the destination-named arrow below - so a screen states only its content.
     SettingsScreen(
-      editorSettingsRepository = container.editorSettings,
-      themeSettingsRepository = container.themeSettings,
-      appIconRepository = container.appIcon,
-      applicationScope = container.applicationScope,
+      setup = SettingsScreenSetup(
+        editorSettingsRepository = container.editorSettings,
+        themeSettingsRepository = container.themeSettings,
+        appIconRepository = container.appIcon,
+        applicationScope = container.applicationScope,
+      ),
       onOpenLicences = { backStack.openLicences() },
       diagnostics = viewModel { DiagnosticsViewModel(container.errorLog, container.errorLogSharer) },
     )
@@ -212,22 +228,26 @@ private fun FileEditorDestination(
   val goToFolder = chrome.goToFolder
   strip.tabbedPane {
     FileEditorScreen(
-      path = file.path,
-      workspaceRepository = ports.workspaceRepository,
-      workspaceWatcher = ports.workspaceWatcher,
-      workspaceFiles = ports.workspaceFiles,
-      applicationScope = container.applicationScope,
-      editorSettingsRepository = container.editorSettings,
-      // Its own entry, never the last: a file deleted from its tab is closed by the strip
-      // first, and the screen's own close on hearing it go must then find nothing to remove
-      // rather than the tab beneath (`DeletedTabTest`).
-      onBack = { backStack.remove(file) },
-      onGoToFolder = goToFolder,
-      onFileMoved = { moved -> strip.openDocumentPaths[file] = moved },
-      reveal = chrome.revealRequest,
-      onRevealHandled = chrome.onRevealHandled,
-      openDocuments = openDocuments,
-      opening = file.opening,
+      setup = FileEditorScreenSetup(
+        path = file.path,
+        workspaceRepository = ports.workspaceRepository,
+        workspaceWatcher = ports.workspaceWatcher,
+        workspaceFiles = ports.workspaceFiles,
+        applicationScope = container.applicationScope,
+        editorSettingsRepository = container.editorSettings,
+        openDocuments = openDocuments,
+        opening = file.opening,
+        reveal = chrome.revealRequest,
+      ),
+      asks = FileEditorScreenAsks(
+        // Its own entry, never the last: a file deleted from its tab is closed by the strip
+        // first, and the screen's own close on hearing it go must then find nothing to remove
+        // rather than the tab beneath (`DeletedTabTest`).
+        onBack = { backStack.remove(file) },
+        onGoToFolder = goToFolder,
+        onFileMoved = { moved -> strip.openDocumentPaths[file] = moved },
+        onRevealHandled = chrome.onRevealHandled,
+      ),
     )
   }
 }
@@ -243,66 +263,61 @@ private fun EditorDestination(
   val container = shell.appContainer
   val ports = shell.spacePorts
   val backStack = shell.backStack
-  val openDocuments = strip.openDocuments
   val twoPane = chrome.twoPane
   val choose = chrome.onChoosePanel
-  val goToFolder = chrome.goToFolder
-  val openDocument = strip.openDocument
   val retainedConsole = handles.retainedConsole
   strip.tabbedPane { saveTabAs ->
     EditorScreen(
-      notebookId = editor.notebookId,
-      notebookRepository = ports.notebookRepository,
-      workspaceRepository = ports.workspaceRepository,
-      workspaceWatcher = ports.workspaceWatcher,
-      workspaceFiles = ports.workspaceFiles,
-      kernelGateway = ports.kernelGateway,
-      kernelDebugger = ports.kernelDebugger,
-      kernelSessions = ports.kernelSessions,
-      kernelSpecs = ports.kernelSpecs,
-      space = ports.space,
-      languageServer = container.languageServer,
-      languageServerClients = container.languageServerClients,
-      notebookExporter = ports.notebookExporter,
-      documentSharer = ports.documentSharer,
-      applicationScope = container.applicationScope,
-      activeCellRuns = container.activeCellRuns,
-      notebookBreakpoints = container.notebookBreakpoints,
-      editorSettingsRepository = container.editorSettings,
-      wheelIndex = container.wheelIndex,
-      outline = handles.outline,
-      // `toc:show-panel` where there is a side area to activate, and null where there is not -
-      // which is what puts the overlay up on a compact window instead.
-      onShowTableOfContents = {
-        choose(ShownPanel.Shell(SidePanel.TABLE_OF_CONTENTS))
-      }.takeIf { twoPane },
-      debugPanel = handles.debugPanel,
-      notebookCells = handles.notebookCells,
-      onShowDebugger = { choose(ShownPanel.Shell(SidePanel.DEBUGGER)) }.takeIf { twoPane },
-      onGoToFolder = goToFolder,
-      openDocument = openDocument,
-      // Its own entry, as the file editor's is: the strip may have closed it already.
-      onBack = { backStack.remove(editor) },
-      // The one width fact this screen still reads, and it decides one thing now: whether
-      // the debugger's bottom bar carries a variables toggle (a side panel already shows
-      // it at two panes). How the document is left is the strip's own act.
-      twoPane = twoPane,
-      onOpenConsole = { session ->
-        retainedConsole.session = session
-        backStack.openConsole(editor.notebookId)
-      },
-      // `docmanager:save-as` (`Ctrl Shift S`) - the strip's dialog, reached with this
-      // entry's own key the way its menu reaches it.
-      onSaveAs = { saveTabAs(editor) },
-      onNotebookMoved = { moved -> strip.openDocumentPaths[editor] = moved },
-      // The same request the file editor takes, because the panel does not know - and should
-      // not - which of the two a path opens: `docmanager:open` decides the editor from the
-      // path alone, and the match travels beside it either way.
-      reveal = chrome.revealRequest,
-      onRevealHandled = chrome.onRevealHandled,
-      openDocuments = openDocuments,
-      opening = editor.opening,
-      notebookExecutions = handles.notebookExecutions,
+      setup = EditorScreenSetup(
+        notebookId = editor.notebookId,
+        notebookRepository = ports.notebookRepository,
+        workspaceRepository = ports.workspaceRepository,
+        workspaceWatcher = ports.workspaceWatcher,
+        workspaceFiles = ports.workspaceFiles,
+        kernelGateway = ports.kernelGateway,
+        kernelDebugger = ports.kernelDebugger,
+        kernelSessions = ports.kernelSessions,
+        kernelSpecs = ports.kernelSpecs,
+        space = ports.space,
+        languageServer = container.languageServer,
+        languageServerClients = container.languageServerClients,
+        notebookExporter = ports.notebookExporter,
+        documentSharer = ports.documentSharer,
+        applicationScope = container.applicationScope,
+        activeCellRuns = container.activeCellRuns,
+        notebookBreakpoints = container.notebookBreakpoints,
+        editorSettingsRepository = container.editorSettings,
+        wheelIndex = container.wheelIndex,
+        outline = handles.outline,
+        debugPanel = handles.debugPanel,
+        notebookCells = handles.notebookCells,
+        openDocuments = strip.openDocuments,
+        opening = editor.opening,
+        notebookExecutions = handles.notebookExecutions,
+        // The one width fact this screen still reads: whether the debugger's bottom bar carries a
+        // variables toggle (a side panel already shows it at two panes).
+        twoPane = twoPane,
+        reveal = chrome.revealRequest,
+      ),
+      asks = EditorScreenAsks(
+        // `toc:show-panel` where there is a side area to activate, and null where there is not -
+        // which is what puts the overlay up on a compact window instead.
+        onShowTableOfContents = { choose(ShownPanel.Shell(SidePanel.TABLE_OF_CONTENTS)) }.takeIf { twoPane },
+        onShowDebugger = { choose(ShownPanel.Shell(SidePanel.DEBUGGER)) }.takeIf { twoPane },
+        onGoToFolder = chrome.goToFolder,
+        openDocument = strip.openDocument,
+        // Its own entry, as the file editor's is: the strip may have closed it already.
+        onBack = { backStack.remove(editor) },
+        onOpenConsole = { session ->
+          retainedConsole.session = session
+          backStack.openConsole(editor.notebookId)
+        },
+        // `docmanager:save-as` (`Ctrl Shift S`) - the strip's dialog, reached with this entry's
+        // own key the way its menu reaches it.
+        onSaveAs = { saveTabAs(editor) },
+        onNotebookMoved = { moved -> strip.openDocumentPaths[editor] = moved },
+        onRevealHandled = chrome.onRevealHandled,
+      ),
     )
   }
 }
@@ -322,12 +337,7 @@ private fun LauncherDestination(
       cwd = cwd,
       viewModel = viewModel {
         LauncherViewModel(
-          ports.notebookRepository,
-          ports.workspaceFiles,
-          ports.terminalGateway,
-          ports.kernelGateway,
-          ports.kernelSpecs,
-          ports.space,
+          ports = ports,
           consoleOrdinal = console::nextOrdinal,
         )
       },
@@ -354,11 +364,8 @@ private fun ConsoleDestination(
     val session = retainedConsole.session ?: return@tabbedPane
     ConsoleScreen(
       viewModel = viewModel { ConsoleViewModel(ports.kernelGateway, session, ports.kernelSessions) },
-      editorSettingsRepository = container.editorSettings,
-      sessionPath = console.sessionPath,
-      workspaceRepository = ports.workspaceRepository,
-      openDocument = openDocument,
-      onGoToFolder = chrome.goToFolder,
+      setup = ConsoleScreenSetup(container.editorSettings, console.sessionPath, ports.workspaceRepository),
+      asks = WorkspaceLinkAsks(openDocument, chrome.goToFolder),
     )
   }
 }

@@ -8,6 +8,9 @@ import com.jupydroid.app.data.fake.FakeKernelSpecs
 import com.jupydroid.app.data.fake.FakeNotebookRepository
 import com.jupydroid.app.data.fake.FakeTerminalGateway
 import com.jupydroid.app.data.fake.FakeWorkspaceFiles
+import com.jupydroid.app.di.EnteredExecutionPorts
+import com.jupydroid.app.di.EnteredSpacePorts
+import com.jupydroid.app.di.EnteredWorkspacePorts
 import com.jupydroid.app.domain.model.BASE_SPACE
 import com.jupydroid.app.domain.model.DEFAULT_KERNEL_ID
 import com.jupydroid.app.ui.launcher.LAUNCHER_CARD_TAG
@@ -57,11 +60,17 @@ class LauncherCardFocusRingTest {
     compose.onNodeWithTag("$LAUNCHER_CARD_TAG-${LauncherCommand.NEW_NOTEBOOK.name}-$DEFAULT_KERNEL_ID")
 
   private fun viewModel() = LauncherViewModel(
-    FakeNotebookRepository(),
-    FakeWorkspaceFiles(),
-    FakeTerminalGateway(),
-    FakeKernelGateway(),
-    FakeKernelSpecs(),
-    BASE_SPACE,
+    EnteredSpacePorts(
+      workspace = EnteredWorkspacePorts(
+        notebookRepository = FakeNotebookRepository(),
+        workspaceFiles = FakeWorkspaceFiles(),
+      ),
+      execution = EnteredExecutionPorts(
+        space = BASE_SPACE,
+        kernelGateway = FakeKernelGateway(),
+        kernelSpecs = FakeKernelSpecs(),
+        terminalGateway = FakeTerminalGateway(),
+      ),
+    ),
   ) { 1 }
 }

@@ -4,7 +4,7 @@
   <CurrentIssues>
     <ID>HasPlatformType:JupydroidDockerFront.kt:JupydroidDockerFront$suspend fun install</ID>
     <ID>HasPlatformType:JupydroidEnvHelper.kt:JupydroidEnvHelper$suspend fun install</ID>
-    <ID>IgnoredReturnValue:FileEditorScreen.kt:SaveBeforeCloseGate( dirty = state.dirty, backAsks = state.dirty, title = state.name, saveNow = viewModel::saveNow, discardChanges = viewModel::discardChanges, onClose = onBack, )</ID>
+    <ID>IgnoredReturnValue:FileEditorScreen.kt:SaveBeforeCloseGate( reading = SaveBeforeCloseReading(dirty = state.dirty, backAsks = state.dirty, title = state.name), saveNow = viewModel::saveNow, discardChanges = viewModel::discardChanges, onClose = onBack, )</ID>
     <ID>ImplicitDefaultLocale:ColorCommands.kt:ColorCommands.Companion$"%04x".format(SIXTEEN_BIT_MAX * (channel and CHANNEL_MASK) / EIGHT_BIT_MAX)</ID>
     <ID>ImplicitDefaultLocale:DeviceControlString.kt:DeviceControlString$"%02X".format(it.code)</ID>
     <ID>ImplicitDefaultLocale:JupyterServerLauncher.kt:JupyterServerLauncher$"%02x".format(it)</ID>
@@ -12,94 +12,6 @@
     <ID>InjectDispatcher:JupydroidApplication.kt:JupydroidApplication$IO</ID>
     <ID>InjectDispatcher:ProotSiblingLauncher.kt:ProotSiblingProcess$IO</ID>
     <ID>InjectDispatcher:SocketProotLauncherService.kt:SocketProotLauncherService$IO</ID>
-    <ID>LongParameterList:AppContainer.kt:AppContainer</ID>
-    <ID>LongParameterList:CellActions.kt:@Composable fun CellActions</ID>
-    <ID>LongParameterList:CellCustomActions.kt:@Composable internal fun Modifier.cellCustomActions: Modifier</ID>
-    <ID>LongParameterList:CellHeader.kt:@Composable internal fun CellHeader</ID>
-    <ID>LongParameterList:CellOutputsView.kt:@Composable internal fun CellOutputs</ID>
-    <ID>LongParameterList:CodeCellField.kt:@Composable fun CodeCellField</ID>
-    <ID>LongParameterList:CellPopups.kt:@Composable internal fun CellPopups</ID>
-    <ID>LongParameterList:ConsoleInputRow.kt:@Composable fun ConsoleInputRow</ID>
-    <ID>LongParameterList:ConsoleScreen.kt:@Composable fun ConsoleScreen</ID>
-    <ID>LongParameterList:ConsoleScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable private fun ConsoleScaffold</ID>
-    <ID>LongParameterList:DebuggerControlBar.kt:@Composable internal fun DebuggerControlBar</ID>
-    <ID>LongParameterList:DocumentOpeners.kt:@Composable internal fun ImportedNotebookEffect</ID>
-    <ID>LongParameterList:EditorBottomBars.kt:@Composable internal fun EditorBottomBars</ID>
-    <ID>LongParameterList:EditorCell.kt:@Composable internal fun EditorCell</ID>
-    <ID>LongParameterList:EditorContent.kt:@Composable internal fun EditorContent</ID>
-    <ID>LongParameterList:EditorScreen.kt:@Composable fun EditorScreen</ID>
-    <ID>LongParameterList:EditorTopBar.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun EditorTopBar</ID>
-    <ID>LongParameterList:EditorTopBars.kt:@Composable internal fun EditorTopBars</ID>
-    <ID>LongParameterList:EditorTopBars.kt:@Composable private fun DocumentTopBar</ID>
-    <ID>LongParameterList:EditorViewModel.kt:EditorViewModel</ID>
-    <ID>LongParameterList:EnteredSpacePorts.kt:EnteredSpacePorts</ID>
-    <ID>LongParameterList:EnvironmentsSidePanel.kt:@Composable fun EnvironmentsSidePanel</ID>
-    <ID>LongParameterList:ExplorerScreen.kt:@Composable fun ExplorerScreen</ID>
-    <ID>LongParameterList:EntryRow.kt:@Composable internal fun EntryRow</ID>
-    <ID>LongParameterList:FileEditorScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun FileEditorScreen</ID>
-    <ID>LongParameterList:FileEditorViewModel.kt:FileEditorViewModel</ID>
-    <ID>LongParameterList:FileSaveConflict.kt:FileSaveConflict</ID>
-    <ID>LongParameterList:SearchOptionsMenu.kt:@Composable internal fun SearchOptionsMenu</ID>
-    <ID>LongParameterList:FindTopBar.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun FindTopBar</ID>
-    <ID>LongParameterList:GridSelection.kt:GridSelection$fun textIn: String</ID>
-    <ID>LongParameterList:GutterOverlay.kt:@Composable fun GutterOverlay</ID>
-    <ID>LongParameterList:JupydroidApplication.kt:JupydroidApplication$@Suppress("LongMethod") private fun containerFor</ID>
-    <ID>LongParameterList:JupyterMessage.kt:JupyterMessage$private fun request</ID>
-    <ID>LongParameterList:JupyterServerLauncher.kt:JupyterServerLauncher</ID>
-    <ID>LongParameterList:JupyterServerLauncher.kt:internal fun jupyterServerArgs: List&lt;String&gt;</ID>
-    <ID>LongParameterList:JupyterServerLauncher.kt:internal fun jupyterServerProcess: ProcessBuilder</ID>
-    <ID>LongParameterList:KernelPickerDialog.kt:@Composable internal fun KernelPickerDialog</ID>
-    <ID>LongParameterList:KernelSockets.kt:SessionSocket</ID>
-    <ID>LongParameterList:LauncherViewModel.kt:LauncherViewModel</ID>
-    <ID>LongParameterList:LineNumbers.kt:@Composable fun Modifier.lineNumbers: Modifier</ID>
-    <ID>LongParameterList:LineNumbers.kt:GutterMetrics</ID>
-    <ID>LongParameterList:MainAreaTab.kt:@Composable internal fun MainAreaTab</ID>
-    <ID>LongParameterList:MainAreaTabStrip.kt:@Composable fun TabbedDocumentPane</ID>
-    <ID>LongParameterList:MainAreaTabRow.kt:@Composable internal fun MainAreaTabStrip</ID>
-    <ID>LongParameterList:MarkdownCell.kt:@Composable fun MarkdownCell</ID>
-    <ID>LongParameterList:MarkdownCell.kt:@Composable private fun MarkdownCellBody</ID>
-    <ID>LongParameterList:MarkdownCellField.kt:@Composable fun MarkdownCellField</ID>
-    <ID>LongParameterList:MoreRail.kt:@Composable fun MoreRail</ID>
-    <ID>LongParameterList:Navigation.kt:@OptIn(ExperimentalMaterial3AdaptiveApi::class) @Composable fun MainNavigation</ID>
-    <ID>LongParameterList:NotebookActionsMenu.kt:@Composable internal fun NotebookActionsMenu</ID>
-    <ID>LongParameterList:NotebookAsks.kt:NotebookAsks</ID>
-    <ID>LongParameterList:NotebookBar.kt:@Composable internal fun NotebookBar</ID>
-    <ID>LongParameterList:NotebookCellRuns.kt:NotebookCellRuns</ID>
-    <ID>LongParameterList:NotebookDocument.kt:NotebookDocument</ID>
-    <ID>LongParameterList:NotebookExecution.kt:NotebookExecution</ID>
-    <ID>LongParameterList:NotebookExecutions.kt:NotebookExecutions$fun retain: NotebookExecution</ID>
-    <ID>LongParameterList:NotebookKernel.kt:NotebookKernel</ID>
-    <ID>LongParameterList:NotebookKernelPicker.kt:NotebookKernelPicker</ID>
-    <ID>LongParameterList:NotebookKernelSession.kt:NotebookKernelSession</ID>
-    <ID>LongParameterList:NotebookSaveConflict.kt:NotebookSaveConflict</ID>
-    <ID>LongParameterList:RawCellField.kt:@Composable fun RawCellField</ID>
-    <ID>LongParameterList:RunningRows.kt:@Composable internal fun RunningRow</ID>
-    <ID>LongParameterList:RunningRows.kt:@Composable internal fun RunningSection</ID>
-    <ID>LongParameterList:RunningSidePanel.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun RunningSidePanel</ID>
-    <ID>LongParameterList:SaveBeforeCloseGate.kt:@Composable fun SaveBeforeCloseGate: () -&gt; Unit</ID>
-    <ID>LongParameterList:SearchReplaceRow.kt:@Composable fun SearchReplaceRow</ID>
-    <ID>LongParameterList:SelectionTopBar.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun SelectionTopBar</ID>
-    <ID>LongParameterList:SettingsScreen.kt:@Composable fun SettingsScreen</ID>
-    <ID>LongParameterList:SettingsScreen.kt:@Composable private fun SettingsStepperRow</ID>
-    <ID>LongParameterList:ShellSidePane.kt:@Composable fun ShellSidePane</ID>
-    <ID>LongParameterList:SidePanelBar.kt:@Composable fun SidePanelBar</ID>
-    <ID>LongParameterList:SidePanelRail.kt:@Composable fun SidePanelRail</ID>
-    <ID>LongParameterList:SpaceKernelSpec.kt:SpaceKernelSpec$suspend fun installEnvironment</ID>
-    <ID>LongParameterList:SpaceServer.kt:SpaceServer</ID>
-    <ID>LongParameterList:SpaceSettingsDialog.kt:@Composable fun SpaceSettingsDialog</ID>
-    <ID>LongParameterList:SpacesHomeScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun SpacesHomeScreen</ID>
-    <ID>LongParameterList:TableOfContentsPanel.kt:@Composable fun TableOfContentsPanel</ID>
-    <ID>LongParameterList:TerminalCanvas.kt:@Composable fun TerminalCanvas</ID>
-    <ID>LongParameterList:TerminalCanvas.kt:private fun DrawScope.drawRun</ID>
-    <ID>LongParameterList:TerminalEmulator.kt:TerminalEmulator</ID>
-    <ID>LongParameterList:TerminalExtraKeysRow.kt:@Composable internal fun TerminalExtraKeysRow</ID>
-    <ID>LongParameterList:TerminalGrid.kt:TerminalGrid$fun blockCopy</ID>
-    <ID>LongParameterList:TerminalGrid.kt:TerminalGrid$fun blockSet</ID>
-    <ID>LongParameterList:TerminalGrid.kt:TerminalGrid$fun resize: GridCursor</ID>
-    <ID>LongParameterList:TerminalGrid.kt:TerminalGrid$fun selectedText: String</ID>
-    <ID>LongParameterList:TerminalPaneScreen.kt:@Composable fun TerminalPaneScreen</ID>
-    <ID>LongParameterList:TerminalSelectionHandles.kt:@Composable fun TerminalSelectionHandles</ID>
-    <ID>LongParameterList:WorkspaceLinkUriHandler.kt:@Composable internal fun WorkspaceLinksFollowed</ID>
     <ID>NoAbbreviatedNames:BaseSpaceInstaller.kt:BaseSpaceInstaller.Companion$SHEBANG_EXEC_PATH</ID>
     <ID>NoAbbreviatedNames:BoundedSpaceShell.kt:boundedShellArgs</ID>
     <ID>NoAbbreviatedNames:CellCodeId.kt:CellCodeId$str</ID>
@@ -123,7 +35,6 @@
     <ID>NoAbbreviatedNames:JupyterMessage.kt:JupyterMessage$msgId</ID>
     <ID>NoAbbreviatedNames:JupyterMessage.kt:JupyterMessage$msgType</ID>
     <ID>NoAbbreviatedNames:JupyterMessage.kt:JupyterMessage$seq</ID>
-    <ID>NoAbbreviatedNames:JupyterServerLauncher.kt:jupyterServerArgs</ID>
     <ID>NoAbbreviatedNames:JupyterServerLauncher.kt:mcpServerArgs</ID>
     <ID>NoAbbreviatedNames:KernelCompletions.kt:KernelCompletions$requestMsgId</ID>
     <ID>NoAbbreviatedNames:KernelDebugReplies.kt:DebugInfoHashParams$DebugInfoHashParams</ID>
@@ -176,7 +87,6 @@
     <ID>NoAbbreviatedNames:SpaceRuntime.kt:SpaceRuntime$args</ID>
     <ID>NoAbbreviatedNames:SpaceRuntime.kt:SpaceRuntime$execProcessBuilder</ID>
     <ID>NoAbbreviatedNames:SpaceStartupScript.kt:startupScriptArgs</ID>
-    <ID>NoAbbreviatedNames:StdioLanguageServer.kt:StdioLanguageServer.PositionRequests$params</ID>
     
     
     
@@ -580,7 +490,6 @@
     <ID>OneDotPerExpression:EditorScreen.kt:state.withCellRevealed(cellId).cellsOnScreen.indexOfFirst { it.id == cellId }</ID>
     <ID>OneDotPerExpression:EditorScreen.kt:viewModel.edits.appendCellInView(kind, listState)</ID>
     <ID>OneDotPerExpression:EditorScreen.kt:viewModel.edits.revealCell(cellId)</ID>
-    <ID>OneDotPerExpression:EditorScreen.kt:viewModel.kernel.asks</ID>
     <ID>OneDotPerExpression:EditorScreen.kt:viewModel.uiState.collectAsStateWithLifecycle()</ID>
     <ID>OneDotPerExpression:EditorTheme.kt:LocalTextStyle.current.copy( fontFamily = FontFamily.Monospace, fontSize = fontSize, lineHeight = CodeText.lineHeightFor(fontSize), )</ID>
     <ID>OneDotPerExpression:EditorTheme.kt:editorPalette.syntax.plain</ID>
@@ -750,7 +659,7 @@
     <ID>OneDotPerExpression:GuestPreloadPolicy.kt:GuestPreloadPolicy$File(rootfs, it).list()?.toList()</ID>
     <ID>OneDotPerExpression:GuestPreloadPolicy.kt:GuestPreloadPolicy$policy.shimPaths.map { File(spaceDir, it) }.filter { it.isFile }</ID>
     <ID>OneDotPerExpression:GutterOverlay.kt:layout?.size?.height</ID>
-    <ID>OneDotPerExpression:GutterOverlay.kt:modifier .width(width) .height(heightDp) .background(editorPalette.cellBackground) .gutterGestures(metrics, layout, onGutterTap, onGutterLongPress) .gutterDrawing(metrics, layout, stoppedLine) .diagnosticSemantics(diagnostics)</ID>
+    <ID>OneDotPerExpression:GutterOverlay.kt:modifier .width(reading.width) .height(heightDp) .background(editorPalette.cellBackground) .gutterGestures(metrics, reading, onGutterTap, onGutterLongPress) .gutterDrawing(metrics, reading, editorPalette) .diagnosticSemantics(reading.diagnostics)</ID>
     <ID>OneDotPerExpression:HeadingAnchors.kt:headingSlug(fragment).takeIf { it.isNotEmpty() }?.let { slug -&gt; headings.firstOrNull { (_, text) -&gt; headingSlug(text) == slug }?.first }</ID>
     <ID>OneDotPerExpression:HeadingAnchors.kt:headings.firstOrNull { (_, text) -&gt; headingAnchorId(text) == fragment }?.first</ID>
     <ID>OneDotPerExpression:HeadingAnchors.kt:headings.firstOrNull { (_, text) -&gt; headingSlug(text) == slug }?.first</ID>
@@ -806,7 +715,6 @@
     <ID>OneDotPerExpression:JupydroidProotShim.kt:JupydroidProotShim$idFile.parentFile?.mkdirs()</ID>
     <ID>OneDotPerExpression:JupydroidProotShim.kt:JupydroidProotShim$it.readBytes().toString(Charsets.UTF_8)</ID>
     <ID>OneDotPerExpression:JupydroidProotShim.kt:JupydroidProotShim$shim.parentFile?.mkdirs()</ID>
-    <ID>OneDotPerExpression:JupyterFrame.kt:JupyterFrame$decode(frame)?.get("parent_header")?.jsonObject?.get("msg_id")?.jsonPrimitive?.content</ID>
     <ID>OneDotPerExpression:JupyterFrame.kt:JupyterFrame$get("header")?.jsonObject?.get("msg_type")?.jsonPrimitive?.content</ID>
     <ID>OneDotPerExpression:JupyterFrame.kt:JupyterFrame$it["parent_header"]?.jsonObject?.get("msg_id")?.jsonPrimitive?.content</ID>
     <ID>OneDotPerExpression:JupyterFrame.kt:JupyterFrame$json.parseToJsonElement(frame).jsonObject</ID>
@@ -893,7 +801,6 @@
     <ID>OneDotPerExpression:KernelPicker.kt:specs.specs.sortedBy { it.displayName }.map { it.toOption() }</ID>
     <ID>OneDotPerExpression:KernelPickerDialog.kt:group.options.forEach { option -&gt; item { KernelPickRow(option = option, picked = option.choice == picked, onClick = { picked = option.choice }) } }</ID>
     <ID>OneDotPerExpression:KernelPickerHost.kt:kernel.picker.open()</ID>
-    <ID>OneDotPerExpression:KernelPickerHost.kt:state.kernelPicker?.let { groups -&gt; KernelPickerDialog( groups = groups, notebookTitle = state.title, noKernel = !state.kernelConnected, kernelDisplayName = state.kernelDisplayName, onPick = kernel.picker::pick, onDismiss = kernel.picker::dismiss, ) }</ID>
     <ID>OneDotPerExpression:KernelSessionRegistry.kt:KernelSessionRegistry$tracked.keys.toList()</ID>
     <ID>OneDotPerExpression:KernelSessionRegistry.kt:KernelSessionRegistry$tracked.keys.toSet()</ID>
     <ID>OneDotPerExpression:KernelSessionRegistry.kt:KernelSessionRegistry$tracked.remove(serverSessionId)?.also { _ended.emit(serverSessionId) }</ID>
@@ -946,7 +853,7 @@
     <ID>OneDotPerExpression:LineNumbers.kt:number.size.height.toFloat()</ID>
     <ID>OneDotPerExpression:LineNumbers.kt:number.size.width</ID>
     <ID>OneDotPerExpression:LineNumbers.kt:numbers.first().size.height</ID>
-    <ID>OneDotPerExpression:LineNumbers.kt:this .gutterGestures(metrics, layout, onGutterTap, onGutterLongPress) .gutterDrawing(metrics, layout, stoppedLine) .diagnosticSemantics(diagnostics) .padding(start = width)</ID>
+    <ID>OneDotPerExpression:LineNumbers.kt:this .gutterGestures(metrics, reading, onGutterTap, onGutterLongPress) .gutterDrawing(metrics, reading, editorPalette) .diagnosticSemantics(reading.diagnostics) .padding(start = reading.width)</ID>
     <ID>OneDotPerExpression:LspCompletion.kt:LspCompletion$((edit["range"] as? JsonObject) ?: (edit["insert"] as? JsonObject)) ?.let(LspWire::languageRange) ?.let { range -&gt; edit["newText"]?.jsonPrimitive?.contentOrNull?.let { LanguageEdit(range, it) } }</ID>
     <ID>OneDotPerExpression:LspCompletion.kt:LspCompletion$edit["newText"]?.jsonPrimitive?.contentOrNull?.let { LanguageEdit(range, it) }</ID>
     <ID>OneDotPerExpression:LspCompletion.kt:LspCompletion$item["detail"]?.jsonPrimitive?.contentOrNull</ID>
@@ -1021,8 +928,7 @@
     <ID>OneDotPerExpression:MainAreaTabs.kt:documentIn(openDocuments)?.path?.substringAfterLast('/')</ID>
     <ID>OneDotPerExpression:MainAreaTabs.kt:liveDocumentPaths.keys.retainAll(open)</ID>
     <ID>OneDotPerExpression:MainAreaTabs.kt:liveTabTitles.keys.retainAll(open)</ID>
-    <ID>OneDotPerExpression:MarkdownCell.kt:modifier .fillMaxWidth() .clickable(onClickLabel = "Edit markdown") { onEditRequested() } .semantics { contentDescription = RENDERED_MARKDOWN }</ID>
-    <ID>OneDotPerExpression:MarkdownCellField.kt:modifier .cellEditorBox(editing) .focusRequester(caret) .lineNumbers(state.text, layout, numberStyle, gutter)</ID>
+    <ID>OneDotPerExpression:MarkdownCellField.kt:modifier .cellEditorBox(reading.editing) .focusRequester(caret) .lineNumbers(gutterReading)</ID>
     <ID>OneDotPerExpression:MarkdownCellField.kt:state.text.isEmpty()</ID>
     <ID>OneDotPerExpression:MarkdownDocument.kt:MarkdownDocument$blocks.filterIsInstance&lt;RichBlock.Heading&gt;().reduceOrNull { lowest, next -&gt; if (lowest.level &lt;= next.level) lowest else next }</ID>
     <ID>OneDotPerExpression:MarkdownDocument.kt:MarkdownDocument$children().filterIsInstance&lt;ListItem&gt;().map { it.blocks() }</ID>
@@ -1270,7 +1176,6 @@
     <ID>OneDotPerExpression:PackageReleases.kt:shipped.flatMap(::platformTagsOf) .filter { it.endsWith("_${target.architecture}") } .distinct() .sorted()</ID>
     <ID>OneDotPerExpression:PackageReleases.kt:wheelNamesByVersion.values.all { it.isEmpty() }</ID>
     <ID>OneDotPerExpression:PackageReleases.kt:wheelNamesByVersion.values.any { names -&gt; names.any { wheelFitsTarget(it, target) } }</ID>
-    <ID>OneDotPerExpression:PasteCommand.kt:PasteCommand$text.replace(STRIP_PATTERN, "").replace(NEWLINE_PATTERN, "\r")</ID>
     <ID>OneDotPerExpression:PathCrumbs.kt:path.split("/").filter { it.isNotEmpty() }</ID>
     <ID>OneDotPerExpression:PathCrumbs.kt:segments.take(at + 1).joinToString("/")</ID>
     <ID>OneDotPerExpression:PathGlob.kt:source.append('[').append(body).append(']')</ID>
@@ -1320,7 +1225,7 @@
     <ID>OneDotPerExpression:PythonTypingRules.kt:PythonTypingRules$broken.trimEnd().endsWith(':')</ID>
     <ID>OneDotPerExpression:PythonTypingRules.kt:PythonTypingRules$changes.getOriginalRange(0).collapsed</ID>
     <ID>OneDotPerExpression:PythonTypingRules.kt:PythonTypingRules$inserted.start.takeIf { oneKeystroke }</ID>
-    <ID>OneDotPerExpression:RawCellField.kt:modifier.focusRequester(caret).lineNumbers(state.text, layout, numberStyle, gutter)</ID>
+    <ID>OneDotPerExpression:RawCellField.kt:modifier .cellEditorBox(reading.editing) .focusRequester(caret) .lineNumbers(gutterReading)</ID>
     <ID>OneDotPerExpression:RealKernelDebugger.kt:CellDumpCache$dumpedPathsBySession.getOrPut(session.id) { mutableMapOf() } .getOrPut(codeId) { KernelDebugReplies.sourcePath(dumpCell()) }</ID>
     <ID>OneDotPerExpression:RealKernelDebugger.kt:RealKernelDebugger$sockets.socketFor(session).askOnce( request = { msgId -&gt; JupyterMessage.debugRequest(command, args, seq, session.id, msgId) }, readReply = KernelDebugReplies::of, )</ID>
     <ID>OneDotPerExpression:RealKernelDebugger.kt:RealKernelDebugger$sockets.socketFor(session).events.mapNotNull { event -&gt; (event as? JupyterSocketEvent.Received)?.let { KernelDebugEvents.eventOf(it.frame) } }</ID>
@@ -1551,14 +1456,6 @@
     <ID>OneDotPerExpression:StdioLanguageServer.kt:StdioLanguageServer$server.documentLock.withLock { server.open(uri, languageId, text) }</ID>
     <ID>OneDotPerExpression:StdioLanguageServer.kt:StdioLanguageServer$server.documentLock.withLock { val synced = server.documents[uri] if (synced == null) { // `_sendChange`'s rule: a sync can never be the first frame a document hears. // pylsp speaks Python only, which is the language id an auto-open carries. server.open(uri, "python", text) return@withLock } // Every ask syncs first, so this is the hot path: the text the diagnostics watch already // sent goes out again unchanged, and pylsp re-analyzes the document it already has. if (synced.text == text) return@withLock // The whole-text change at a version that only counts up - `sendFullTextChange`'s shape. val version = synced.version + 1 server.documents[uri] = SyncedDocument(version, text) server.channel.notify("textDocument/didChange", LspWire.didChangeParams(uri, version, text)) }</ID>
     <ID>OneDotPerExpression:StdioLanguageServer.kt:StdioLanguageServer$server.documents.remove(uri)</ID>
-    <ID>OneDotPerExpression:StdioLanguageServer.kt:StdioLanguageServer.PositionRequests$edit.changes.keys.joinToString()</ID>
-    <ID>OneDotPerExpression:StdioLanguageServer.kt:StdioLanguageServer.PositionRequests$edit.changes.values.sumOf { it.size }</ID>
-    <ID>OneDotPerExpression:StdioLanguageServer.kt:StdioLanguageServer.PositionRequests$server.capabilities.definitionProvider</ID>
-    <ID>OneDotPerExpression:StdioLanguageServer.kt:StdioLanguageServer.PositionRequests$server.capabilities.documentRangeFormattingProvider</ID>
-    <ID>OneDotPerExpression:StdioLanguageServer.kt:StdioLanguageServer.PositionRequests$server.capabilities.hoverProvider</ID>
-    <ID>OneDotPerExpression:StdioLanguageServer.kt:StdioLanguageServer.PositionRequests$server.capabilities.renameProvider</ID>
-    <ID>OneDotPerExpression:StdioLanguageServer.kt:StdioLanguageServer.PositionRequests$server.capabilities.signatureHelpProvider</ID>
-    <ID>OneDotPerExpression:StdioLanguageServer.kt:StdioLanguageServer.PositionRequests$server.channel.request(method, params, requestTimeout)</ID>
     <ID>OneDotPerExpression:StdioLanguageServer.kt:StdioLanguageServer.RunningServer$channel.notifications.collect { frame -&gt; LspNotifications.publishDiagnosticsFrom(frame)?.let { _diagnostics.emit(it) } }</ID>
     <ID>OneDotPerExpression:StdioLanguageServer.kt:StdioLanguageServer.ServerPool$it.channel.close()</ID>
     <ID>OneDotPerExpression:StdioLanguageServer.kt:StdioLanguageServer.ServerPool$it.diagnosticsPump.cancel()</ID>

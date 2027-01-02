@@ -15,9 +15,12 @@
 # two code cells of print(6*7), the pasted one and the inserted one below it.
 #
 # TABLET ONLY (SM-X216B): the chat is answered in a running Space's server, which only arm64 ships.
+# NOT A SUITE FLOW: it needs opencode (or Claude) signed in with a credential a person installs.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -33,7 +36,6 @@ mapfile -t DEVICE_ADB < <(device_adb)
 
 trap restore_rotation EXIT
 
-fail() { echo "$1" >&2; exit 1; }
 
 read_notebook() { "${DEVICE_ADB[@]}" shell "run-as $APP cat \"$NOTEBOOK_DIR/Untitled.ipynb\"" | tr -d '\r' >"$1"; }
 holds_both_cells() {

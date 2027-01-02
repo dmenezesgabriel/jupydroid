@@ -25,11 +25,21 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
+# shellcheck source=scripts/device-evidence.sh
+. "$ROOT/scripts/device-evidence.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/server-reads.sh
+. "$ROOT/scripts/server-reads.sh"
+# shellcheck source=scripts/flow-helpers.sh
+. "$ROOT/scripts/flow-helpers.sh"
+# shellcheck source=scripts/device-state.sh
+. "$ROOT/scripts/device-state.sh"
 
 MODEL="$("$ADB" ${ANDROID_SERIAL:+-s "$ANDROID_SERIAL"} shell getprop ro.product.model | tr -d '\r')"
 case "$MODEL" in
@@ -42,57 +52,12 @@ mkdir -p "$EVIDENCE"
 CAPTURES="$EVIDENCE/ps-and-logcat.txt"
 
 mapfile -t adb < <(device_adb)
-PRIOR_AUTO_ROTATION="$("${adb[@]}" shell settings get system accelerometer_rotation | tr -d '\r')"
-PRIOR_ROTATION="$("${adb[@]}" shell settings get system user_rotation | tr -d '\r')"
 
-# shellcheck disable=SC2329 # invoked by the EXIT trap below
-restore_device() {
-  "${adb[@]}" shell settings put system user_rotation "$PRIOR_ROTATION"
-  "${adb[@]}" shell settings put system accelerometer_rotation "$PRIOR_AUTO_ROTATION"
-}
-trap restore_device EXIT
+trap restore_rotation EXIT
 
 # Portrait, one pane: the simplest surface the demo can run on, pinned because the tablet turns
 # itself back to landscape within a minute and a mid-run recreation is a variable this item
 # does not need (run-survives-leaving-driver.sh's own words on the forced turn).
-rotate_to() { # rotate_to <0=portrait|1=landscape>
-  "${adb[@]}" shell settings put system accelerometer_rotation 0
-  "${adb[@]}" shell settings put system user_rotation 1
-  sleep 2
-  "${adb[@]}" shell settings put system user_rotation "$1"
-  sleep 5
-}
-
-# The proot tracer of each Space's server, as run-and-stop-spaces-driver.sh reads it.
-servers() {
-  "${adb[@]}" shell "ps -A -o PID,PPID,RSS,CMDLINE" | grep 'libproot.so .*-m jupyter_server' |
-    sed 's/ --ServerApp.ip=.*//' || true
-}
-
-servers_under() { servers | grep -c -- "files/spaces/$1 " || true; }
-
-expect_servers() { # expect_servers <space-id> <count>
-  local seen
-  seen="$(servers_under "$1")"
-  [ "$seen" = "$2" ] || { echo "expected $2 server(s) under $1, saw $seen" >&2; exit 1; }
-}
-
-capture() { # capture <label>
-  local label="$1"
-  { echo "# $label"; servers; echo; } >>"$CAPTURES"
-}
-
-# A UI dump beside each part's screenshots: the tree says what the frame shows, and the row's
-# own text is the claim the demo makes.
-dump_hierarchy() { # dump_hierarchy <part-dir>
-  "${adb[@]}" shell uiautomator dump /sdcard/space-stop-stays-stopped-hierarchy.xml >/dev/null 2>&1 || true
-  "${adb[@]}" pull /sdcard/space-stop-stays-stopped-hierarchy.xml "$1/hierarchy.xml" >/dev/null 2>&1 || true
-}
-
-run_part() { # run_part <flow-name> <evidence-subdir>
-  run_flow "$ROOT/.maestro/$1.yaml" "$EVIDENCE/$2" || exit 1
-  dump_hierarchy "$EVIDENCE/$2"
-}
 
 # --- the run ------------------------------------------------------------------
 
@@ -100,12 +65,12 @@ fresh_install "$EVIDENCE/00-cold-install"
 reset_notebooks
 seed_notebook "$ROOT/.maestro/fixtures/run-survives.ipynb" "Stop Stays Stopped"
 : >"$CAPTURES"
-capture "cold"
+capture "$CAPTURES" "cold" servers
 expect_servers base 0
 
-rotate_to 0
-run_part space-stop-stays-stopped-part1-run-and-stop part1-run-and-stop
-capture "after Stop Base mid-run"
+rotate_through_landscape 0
+run_part_with_hierarchy "$ROOT/.maestro/space-stop-stays-stopped-part1-run-and-stop.yaml" part1-run-and-stop
+capture "$CAPTURES" "after Stop Base mid-run" servers
 expect_servers base 0
 
 # The defect's whole window. `logcat -c` here - not before the part - makes the check read the
@@ -114,7 +79,7 @@ expect_servers base 0
 # rotate a line that young out, so the count is exact where a whole-run dump's would not be.
 "${adb[@]}" logcat -c
 sleep 5
-capture "5 s after the stop, still on the Spaces home"
+capture "$CAPTURES" "5 s after the stop, still on the Spaces home" servers
 expect_servers base 0
 "${adb[@]}" logcat -d >"$EVIDENCE/logcat-after-stop.txt"
 if grep -q "starting jupyter_server for Space base" "$EVIDENCE/logcat-after-stop.txt"; then
@@ -124,8 +89,8 @@ if grep -q "starting jupyter_server for Space base" "$EVIDENCE/logcat-after-stop
 fi
 echo "no server under base and no 'starting jupyter_server' in the 5 s after the stop"
 
-run_part space-stop-stays-stopped-part2-run-again part2-run-again
-capture "after Run Base again and a cell on it"
+run_part_with_hierarchy "$ROOT/.maestro/space-stop-stays-stopped-part2-run-again.yaml" part2-run-again
+capture "$CAPTURES" "after Run Base again and a cell on it" servers
 
 echo "a Space stopped mid-run stayed stopped: the row kept Run, no server and no 'starting"
 echo "jupyter_server for Space base' followed, and Run brought the Space back with a cell"

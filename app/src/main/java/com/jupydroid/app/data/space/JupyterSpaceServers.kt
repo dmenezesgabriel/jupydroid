@@ -18,7 +18,9 @@ import kotlinx.coroutines.flow.update
  * that call is the only writer of [running].
  *
  * ```
- * val servers = JupyterSpaceServers { id, reportRunning -> SpaceServer(spaceWithId(id), …, reportRunning) }
+ * val servers = JupyterSpaceServers { id, reportRunning ->
+ *   SpaceServer(SpaceServerSetup(spaceWithId(id), …, reportRunning))
+ * }
  * servers.server("base")   // the entry base's kernel gateway, exporter and terminals hold
  * ```
  */
@@ -30,11 +32,12 @@ class JupyterSpaceServers(private val serverFor: (spaceId: String, reportRunning
   override val running: StateFlow<Set<String>> = runningIds.asStateFlow()
 
   /** [spaceId]'s entry - the one every client of that Space must share. */
-  fun server(spaceId: String): SpaceServer = synchronized(servers) {
-    servers.getOrPut(spaceId) { newServer(spaceId) }
+  fun server(spaceId: String): SpaceServer {
+    val reportRunning: (Boolean) -> Unit = { up -> report(spaceId, up) }
+    return synchronized(servers) {
+      servers.getOrPut(spaceId) { serverFor(spaceId, reportRunning) }
+    }
   }
-
-  private fun newServer(spaceId: String): SpaceServer = serverFor(spaceId) { up -> report(spaceId, up) }
 
   override suspend fun run(spaceId: String) {
     server(spaceId).connection()

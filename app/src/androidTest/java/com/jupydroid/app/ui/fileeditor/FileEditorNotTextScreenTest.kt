@@ -42,13 +42,15 @@ class FileEditorNotTextScreenTest {
 
     compose.setThemedContent {
       FileEditorScreen(
-        path = "plot.png",
-        workspaceRepository = DiskWorkspaceRepository(temp.root),
-        workspaceFiles = DiskWorkspaceFiles(temp.root),
-        applicationScope = scope,
-        editorSettingsRepository = FakeEditorSettingsRepository(),
-        onBack = {},
-        openDocuments = OpenDocuments(),
+        setup = FileEditorScreenSetup(
+          path = "plot.png",
+          workspaceRepository = DiskWorkspaceRepository(temp.root),
+          workspaceFiles = DiskWorkspaceFiles(temp.root),
+          applicationScope = scope,
+          editorSettingsRepository = FakeEditorSettingsRepository(),
+          openDocuments = OpenDocuments(),
+        ),
+        asks = FileEditorScreenAsks(onBack = {}),
       )
     }
 

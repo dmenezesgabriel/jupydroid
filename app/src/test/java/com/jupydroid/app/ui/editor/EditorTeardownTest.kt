@@ -40,7 +40,7 @@ class EditorTeardownTest {
   @Test
   fun leavingWithAPendingEditStillWritesIt() = runTest {
     val repository = RecordingNotebookRepository()
-    val viewModel = loadedEditor(repository = repository, applicationScope = this)
+    val viewModel = loadedEditor(EditorSetup(repository = repository))
     viewModel.editCell("c1", "typed but not settled")
 
     viewModel.onCleared()
@@ -63,7 +63,7 @@ class EditorTeardownTest {
   @Test
   fun leavingAnUntouchedNotebookWritesNothing() = runTest {
     val repository = RecordingNotebookRepository()
-    val viewModel = loadedEditor(repository = repository, applicationScope = this)
+    val viewModel = loadedEditor(EditorSetup(repository = repository))
     val writesBefore = repository.saveCount
 
     viewModel.onCleared()
@@ -75,7 +75,7 @@ class EditorTeardownTest {
   @Test
   fun leavingDisconnectsTheKernel() = runTest {
     val gateway = RecordingKernelGateway()
-    val viewModel = loadedEditor(gateway = gateway, applicationScope = this)
+    val viewModel = loadedEditor(EditorSetup(gateway = gateway))
     viewModel.kernel.runCell(codeCell)
     advanceUntilIdle()
 
@@ -89,7 +89,7 @@ class EditorTeardownTest {
   @Test
   fun leavingANotebookThatNeverRanDisconnectsNothing() = runTest {
     val gateway = RecordingKernelGateway()
-    val viewModel = loadedEditor(gateway = gateway, applicationScope = this)
+    val viewModel = loadedEditor(EditorSetup(gateway = gateway))
 
     viewModel.onCleared()
     advanceUntilIdle()
@@ -107,7 +107,7 @@ class EditorTeardownTest {
   fun leavingMidRunKeepsTheCollectionAliveUntilTheRunEnds() = runTest {
     val runs = ActiveCellRuns()
     val gateway = RecordingKernelGateway(runsUntilInterrupted = true)
-    val viewModel = loadedEditor(gateway = gateway, activeCellRuns = runs, applicationScope = this)
+    val viewModel = loadedEditor(EditorSetup(gateway = gateway, activeCellRuns = runs))
     viewModel.kernel.runCell(codeCell)
     advanceUntilIdle()
     assertEquals(1, runs.inFlight.value)

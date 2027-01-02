@@ -3,6 +3,7 @@ package com.jupydroid.app
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.jupydroid.app.terminal.TerminalDimensions
 import com.jupydroid.app.terminal.TerminalEmulator
 import com.jupydroid.app.terminal.TerminalNotices
 import com.jupydroid.app.terminal.TerminalPalette
@@ -67,8 +68,7 @@ class TerminalBoxSeamsTest {
   /** A three-row rounded box: the corner under test, its two straight edges, and the opposite corner. */
   private fun roundedBoxEmulator(): TerminalEmulator {
     val emulator = TerminalEmulator(
-      columns = 5,
-      rows = 3,
+      TerminalDimensions(columns = 5, rows = 3),
       notices = object : TerminalNotices {
         override fun onBell() = Unit
         override fun onTitleChanged(oldTitle: String?, newTitle: String?) = Unit

@@ -15,11 +15,15 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/flow-helpers.sh
+. "$ROOT/scripts/flow-helpers.sh"
 
 MODEL="$("$ADB" ${ANDROID_SERIAL:+-s "$ANDROID_SERIAL"} shell getprop ro.product.model | tr -d '\r')"
 case "$MODEL" in
@@ -34,11 +38,6 @@ THESIS="files/spaces/space-1"
 THESIS_HOME="$THESIS/home/jupydroid"
 mkdir -p "$EVIDENCE"
 
-capture() { # capture <label> <command...>
-  local label="$1"
-  shift
-  { echo "# $label"; "$@"; echo; } >>"$CAPTURES"
-}
 
 thesis_file() { "$ADB" shell run-as "$APP" cat "$THESIS/$1"; }
 
@@ -94,22 +93,20 @@ assert s == {"idleShutdownMinutes": 2, "environmentVariables": {"GREETING": "hel
 ' || { echo "Thesis's config.json does not hold the four saved settings" >&2; exit 1; }
 }
 
-run_part() { run_flow "$FLOWS-${1#part*-}.yaml" "$EVIDENCE/$1" || exit 1; }
-
 require_installed_app
 "$ADB" shell am force-stop "$APP"
 "$ADB" shell "run-as $APP sh -c 'rm -rf files/spaces/space-* files/spaces/base/config.json'"
 reset_notebooks
 : >"$CAPTURES"
-capture "the device's cores" "$ADB" shell nproc
+capture "$CAPTURES" "the device's cores" "$ADB" shell nproc
 
 # The settings-follow-stopped flow: Thesis created, both Stopped with Settings, base run and its held.
 run_flow "$ROOT/.maestro/configure-a-space-settings-follow-stopped.yaml" \
   "$EVIDENCE/part1-settings-follow-stopped" || exit 1
 
-run_part part2-configure-thesis
+run_part "$FLOWS-configure-thesis.yaml" part2-configure-thesis
 "$ADB" shell am force-stop "$APP"
-capture "Thesis's config.json after the save and a kill" thesis_file config.json
+capture "$CAPTURES" "Thesis's config.json after the save and a kill" thesis_file config.json
 expect_saved_settings
 
 # Seeding force-stops the app, which is why part 3 relaunches rather than part 2 running on.
@@ -117,15 +114,14 @@ NOTEBOOK_DIR="$THESIS_HOME" seed_notebook "$ROOT/.maestro/fixtures/configure-a-s
 NOTEBOOK_DIR="$THESIS_HOME" seed_notebook "$ROOT/.maestro/fixtures/configure-a-space-threads.ipynb" "Threads"
 seed_notebook "$ROOT/.maestro/fixtures/configure-a-space-threads.ipynb" "Threads"
 
-run_part part3-relaunch-reads-back
-
-run_part part4-run-thesis
-capture "what the script wrote: home/jupydroid/startup.txt" thesis_file home/jupydroid/startup.txt
+run_part "$FLOWS-relaunch-reads-back.yaml" part3-relaunch-reads-back
+run_part "$FLOWS-run-thesis.yaml" part4-run-thesis
+capture "$CAPTURES" "what the script wrote: home/jupydroid/startup.txt" thesis_file home/jupydroid/startup.txt
 thesis_file home/jupydroid/startup.txt | tr -d '\r' | grep -qx started ||
   { echo "Thesis's startup.txt does not read 'started'" >&2; exit 1; }
-capture "Thesis's server timers" timers_of space-1
+capture "$CAPTURES" "Thesis's server timers" timers_of space-1
 expect_timers space-1 120
-capture "Thesis's server environment" server_env space-1
+capture "$CAPTURES" "Thesis's server environment" server_env space-1
 expect_server_env space-1 'GREETING=hello'
 expect_server_env space-1 'OPENBLAS_NUM_THREADS=1'
 expect_server_env space-1 'OMP_NUM_THREADS=1'
@@ -136,14 +132,14 @@ expect_server_env space-1 'HOME=/home/jupydroid'
 run_flow "$ROOT/.maestro/configure-a-space-terminal-sees-it.yaml" \
   "$EVIDENCE/part5-terminal-sees-it" || exit 1
 NOTEBOOK_DIR="$THESIS_HOME" wait_for_workspace_text greeting-env.txt hello
-capture "what the terminal in Thesis read GREETING as" thesis_file home/jupydroid/greeting-env.txt
+capture "$CAPTURES" "what the terminal in Thesis read GREETING as" thesis_file home/jupydroid/greeting-env.txt
 
 started=$(date +%s)
-run_part part6-thesis-idles-out
-capture "seconds from the terminal's flow ending to Thesis read Stopped (upper bound, includes maestro start-up)" \
+run_part "$FLOWS-thesis-idles-out.yaml" part6-thesis-idles-out
+capture "$CAPTURES" "seconds from the terminal's flow ending to Thesis read Stopped (upper bound, includes maestro start-up)" \
   echo $(($(date +%s) - started))
-capture "Thesis's server timers after it read Stopped (expected none)" timers_of space-1
-capture "base's server timers then" timers_of base
+capture "$CAPTURES" "Thesis's server timers after it read Stopped (expected none)" timers_of space-1
+capture "$CAPTURES" "base's server timers then" timers_of base
 [ -z "$(timers_of space-1)" ] || { echo "Thesis's server is still up" >&2; exit 1; }
 expect_timers base 300
 
@@ -151,15 +147,15 @@ expect_timers base 300
 run_flow "$ROOT/.maestro/configure-a-space-base-uncapped.yaml" \
   "$EVIDENCE/part7-base-uncapped" || exit 1
 PID=$(kernel_pid)
-capture "base's kernel: the cap's names (none expected)" kernel_caps "$PID"
-capture "base's kernel: threads after import numpy" kernel_threads "$PID"
+capture "$CAPTURES" "base's kernel: the cap's names (none expected)" kernel_caps "$PID"
+capture "$CAPTURES" "base's kernel: threads after import numpy" kernel_threads "$PID"
 [ "$(kernel_caps "$PID")" = none ] || { echo "base's kernel carries a cap it was never given" >&2; exit 1; }
 
 # The failing-script flow: the script becomes `echo nope` / `exit 3`, and Run is refused.
 run_flow "$ROOT/.maestro/configure-a-space-failing-script.yaml" \
   "$EVIDENCE/part8-failing-script" || exit 1
-capture "the failed script's run/startup.log" thesis_file run/startup.log
-capture "Thesis's run/ after the refused start (no jpserver-*.json expected)" \
+capture "$CAPTURES" "the failed script's run/startup.log" thesis_file run/startup.log
+capture "$CAPTURES" "Thesis's run/ after the refused start (no jpserver-*.json expected)" \
   "$ADB" shell run-as "$APP" ls "$THESIS/run"
 thesis_file run/startup.log | tr -d '\r' | grep -qx nope || { echo "startup.log lacks 'nope'" >&2; exit 1; }
 

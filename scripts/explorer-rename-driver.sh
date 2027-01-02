@@ -10,6 +10,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/device-reads.sh
+. "$ROOT/scripts/device-reads.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"   # maestro is a JVM tool and needs JAVA_HOME too
@@ -22,8 +24,6 @@ seed_file "$ROOT/.maestro/fixtures/file-editor.py" "taken.txt"
 # A folder with something in it, so "the contents came along" is a claim the flow can make.
 seed_file "$ROOT/.maestro/fixtures/explorer-data.csv" "reports/data.csv"
 run_flow "$ROOT/.maestro/explorer-rename.yaml" "$ROOT/evidence/explorer-rename"
-
-on_disk() { "$ADB" shell run-as "$APP" "test -e \"$NOTEBOOK_DIR/$1\""; }
 
 gone() {
   if on_disk "$1"; then

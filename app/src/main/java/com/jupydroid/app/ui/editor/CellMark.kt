@@ -18,7 +18,7 @@ import androidx.compose.runtime.Immutable
  * number that counted it would send "Select cell 5" to the third tick anyone can reach.
  *
  * ```
- * CellHeader(cell = cell, mark = CellMark(checked = true, position = 2), …)
+ * CellHeader(CellHeaderState(cell = cell, mark = CellMark(checked = true, position = 2)), …)
  * ```
  */
 @Immutable

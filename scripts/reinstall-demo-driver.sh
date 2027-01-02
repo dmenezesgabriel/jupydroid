@@ -22,6 +22,7 @@
 # (opencode comes from the npm registry), backup on, a Google account and a lock screen
 # (SpaceHomeBackupAgent). Installs the APK that `./gradlew :app:assembleDebug` last built, through
 # adb rather than Gradle.
+# NOT A SUITE FLOW: it needs opencode (or Claude) signed in with a credential a person installs.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

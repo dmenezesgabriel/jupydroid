@@ -41,7 +41,8 @@ import com.jupydroid.extension.api.FocusRingIconButton
  * toolbar is a `ReactiveToolbar`, which *moves* an item too wide for the row into a popup rather
  * than dropping it (`packages/apputils/src/mainareawidget.ts:51`,
  * `packages/ui-components/src/components/toolbar.tsx:570-700`). Measured, the cell-type control
- * does not fit at 320dp, so at that width it arrives here - [cellTypeInMenu]. That does not widen
+ * does not fit at 320dp, so at that width it arrives here -
+ * [NotebookOverflowCommands.cellTypeInMenu]. That does not widen
  * this menu into a junk drawer: what it holds is still "the reference's File and View menus, plus
  * whatever the reference's own toolbar could not fit", and the row is first and divided off so it
  * reads as the second thing rather than as more View.
@@ -53,41 +54,15 @@ import com.jupydroid.extension.api.FocusRingIconButton
  * it, neither command declares an `isEnabled` (`index.ts:5094-5121`). Collapsing a notebook with no
  * headings changes nothing and says so by nothing changing, which is cheaper than a greyed row
  * asking to be understood.
+ *
+ * **Twelve parameters became one value**, [NotebookOverflowCommands], built by the bar from the
+ * acts it was handed - which is what keeps the menu skippable (ADR-0246). Every row below reads
+ * that one value, so no row's act is a parameter of this function any more.
  */
 @Composable
 internal fun NotebookActionsMenu(
-  /** `notebook:export-to-format` - what the picker is doing; see [NotebookExport]. */
-  exportState: ExportState,
-  /** Ask the Space what it can convert to. Called when the picker opens, never before. */
-  onExportPickerOpened: () -> Unit,
-  onExportPickerDismissed: () -> Unit,
-  onExportAs: (String) -> Unit,
-  onSetAllHeadingsCollapsed: (Boolean) -> Unit,
-  tableOfContentsHeadings: List<TocHeading>,
-  onTableOfContentsHeadingSelected: (String) -> Unit,
-  /**
-   * How the overlay numbers what it lists - read-only here, because the toggles that set it live
-   * in `SettingsScreen`; this menu only ever displayed them, through [TableOfContentsPanel].
-   */
-  tocNumbering: TocNumbering,
-  /** `toc:show-panel` where the shell has a side area - see [EditorTopBar]. Null where it has none. */
-  onShowTableOfContentsPanel: (() -> Unit)?,
-  /**
-   * [DebuggerSidePanel][com.jupydroid.app.ui.shell.DebuggerSidePanel]'s own rule, for the
-   * debugger's side panel. Null where there is none - [DebuggerControlBar]'s own toggle is where
-   * a one-pane window reaches the call stack and variables instead, since it is that bar and not
-   * this menu that a paused kernel actually surfaces.
-   */
-  onShowDebuggerPanel: (() -> Unit)?,
-  /**
-   * The active cell's type, where the bar has no room to name it itself - see [labelsFitOnActionRow].
-   *
-   * Null where the bar carries it, and null where there is no active cell: a `ReactiveToolbar`
-   * moves an item into its popup, it does not copy it there.
-   */
-  cellTypeInMenu: CellKind? = null,
-  /** `notebook:change-cell-to-{code,markdown,raw}`, from the row above. */
-  onChangeCellKind: (CellKind) -> Unit = {},
+  /** Everything this menu draws with and every act on it - see [NotebookOverflowCommands]. */
+  commands: NotebookOverflowCommands = NotebookOverflowCommands(),
 ) {
   var open by remember { mutableStateOf(false) }
   // Its own flag rather than reusing [open]: picking "Table of contents" replaces this menu with
@@ -105,7 +80,17 @@ internal fun NotebookActionsMenu(
   // here so the row's own callback is one call.
   val showContents = {
     open = false
-    showTableOfContents(onShowTableOfContentsPanel) { tocOpen = true }
+    showTableOfContents(commands.onShowTableOfContentsPanel) { tocOpen = true }
+  }
+  // One link per expression, and null where the shell has no side area.
+  val showDebugger = commands.onShowDebuggerPanel
+  // Built once per row set and remembered, so the overlay compares equal across recompositions
+  // that did not change what it is asked (ADR-0245, ADR-0246).
+  val tocAsks = remember(commands) {
+    TableOfContentsAsks(
+      onHeadingSelected = commands.onTableOfContentsHeadingSelected,
+      onDismiss = { tocOpen = false },
+    )
   }
   // What the menu holds, named at the function's own level: written inside the box and the menu's
   // own content block, every row's callback sat three levels down.
@@ -113,7 +98,7 @@ internal fun NotebookActionsMenu(
     // Above the reference's two menus and divided off, because it did not come from either: it is
     // the toolbar's own item, arriving here only because the row could not hold it.
     CellTypeMenuRow(
-      kind = cellTypeInMenu,
+      kind = commands.cellTypeInMenu,
       onOpen = {
         open = false
         cellTypeOpen = true
@@ -126,7 +111,7 @@ internal fun NotebookActionsMenu(
       onClick = {
         open = false
         exportOpen = true
-        onExportPickerOpened()
+        commands.onExportPickerOpened()
       },
     )
     // The seam between the reference's two menus, drawn the way its own schema draws one:
@@ -136,14 +121,14 @@ internal fun NotebookActionsMenu(
       text = { Text(COLLAPSE_ALL_HEADINGS) },
       onClick = {
         open = false
-        onSetAllHeadingsCollapsed(true)
+        commands.onSetAllHeadingsCollapsed(true)
       },
     )
     FocusRingDropdownMenuItem(
       text = { Text(EXPAND_ALL_HEADINGS) },
       onClick = {
         open = false
-        onSetAllHeadingsCollapsed(false)
+        commands.onSetAllHeadingsCollapsed(false)
       },
     )
     // One row, two jobs, and which one is whether the shell has a side area. With one, this is
@@ -157,10 +142,10 @@ internal fun NotebookActionsMenu(
     // [DebuggerControlBar]'s own toggle for this instead, reachable only while a kernel is
     // actually paused, so this menu has nothing to offer in that case at all.
     DebuggerPanelRow(
-      onShowDebuggerPanel = onShowDebuggerPanel,
+      onShowDebuggerPanel = commands.onShowDebuggerPanel,
       onOpen = {
         open = false
-        onShowDebuggerPanel?.invoke()
+        showDebugger?.invoke()
       },
     )
   }
@@ -174,23 +159,25 @@ internal fun NotebookActionsMenu(
     // Never both surfaces at once: with the editor drawing the list, a copy over the top of it
     // would be two answers to one question.
     TableOfContentsPanel(
-      expanded = tocOpen,
-      headings = tableOfContentsHeadings,
-      onHeadingSelected = onTableOfContentsHeadingSelected,
-      onDismiss = { tocOpen = false },
-      numbering = tocNumbering,
+      reading = TableOfContentsReading(
+        expanded = tocOpen,
+        headings = commands.tableOfContentsHeadings,
+        numbering = commands.tocNumbering,
+        presentation = currentCellActionPresentation(),
+      ),
+      asks = tocAsks,
     )
     // In the same Box for the same reason, so it anchors to the button that was tapped.
     ExportPicker(
       expanded = exportOpen,
-      state = exportState,
+      state = commands.exportState,
       onDismiss = {
         exportOpen = false
-        onExportPickerDismissed()
+        commands.onExportPickerDismissed()
       },
       onPick = { format ->
         exportOpen = false
-        onExportAs(format)
+        commands.onExportAs(format)
       },
     )
     // The same picker the bar's own control opens, so there is one list of types and not two.
@@ -199,7 +186,7 @@ internal fun NotebookActionsMenu(
       onDismiss = { cellTypeOpen = false },
       onPick = { kind ->
         cellTypeOpen = false
-        onChangeCellKind(kind)
+        commands.onChangeCellKind(kind)
       },
     )
   }

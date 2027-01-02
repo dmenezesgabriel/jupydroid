@@ -43,7 +43,11 @@ import com.jupydroid.app.ui.SaveBeforeCloseDialog
  *
  * ```
  * val gate = rememberMainAreaCloseGate(backStack, tabs, openDocuments, openDocumentPaths)
- * TabbedDocumentPane(…, onCloseTab = gate.closeTab, onLeaveWorkspace = gate.leaveWorkspace) { … }
+ * TabbedDocumentPane(
+ *   setup = TabbedDocumentPaneSetup(…),
+ *   asks = TabbedDocumentPaneAsks(onCloseTab = gate.closeTab, onLeaveWorkspace = gate.leaveWorkspace, …),
+ *   content = { … },
+ * )
  * ```
  */
 @Composable

@@ -3,7 +3,6 @@ package com.jupydroid.app.ui.editor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -32,30 +31,35 @@ import kotlinx.coroutines.launch
  * that still cares where the file went.
  *
  * ```
- * NotebookExecution(key, kernel, uiState, scope, followJob) { registry.remove(it.key, it) }
- *   .watchDetached()
+ * NotebookExecution(handoff) { registry.remove(it.key, it) }.watchDetached()
  * ```
  */
 class NotebookExecution(
-  val key: NotebookExecutionKey,
-  val kernel: NotebookKernel,
+  handoff: NotebookExecutionHandoff,
+  /** Told once, when the last run ends detached - the registry drops its entry here. */
+  private val onDrained: (NotebookExecution) -> Unit,
+) {
+  val key = handoff.key
+  val kernel = handoff.kernel
+
   /** The debug bookkeeping the run's cells armed - carried so a reopened screen steps the stop it left. */
-  val debugger: NotebookDebugger,
+  val debugger = handoff.debugger
+
   /**
    * The flow the kernel keeps writing - exposed as the mutable flow itself so a screen that
    * comes back can adopt it as its own state rather than copying run fields across.
    */
-  val uiState: MutableStateFlow<EditorUiState>,
+  val uiState = handoff.uiState
+
   /**
    * The scope the teardown's disconnect launches on - `applicationScope`, outliving both the
    * screen that is gone and this holder.
    */
-  private val scope: CoroutineScope,
+  private val scope = handoff.scope
+
   /** The detached file follow's coroutine - cancelled by [stopWatching] or by the drain itself. */
-  private val followJob: Job?,
-  /** Told once, when the last run ends detached - the registry drops its entry here. */
-  private val onDrained: (NotebookExecution) -> Unit,
-) {
+  private val followJob = handoff.followJob
+
   /**
    * `scope`'s context with its job swapped for a supervisor of this watch's own - the same
    * arrangement [NotebookKernel.kernelScope] documents: the passed scope in a test is a

@@ -7,7 +7,7 @@ import java.io.File
  * The one directory the app, the server and the kernel all mean by "the notebooks".
  *
  * It is the kernel's `HOME` ([SpaceRuntime.environment]), the server's `--ServerApp.root_dir`
- * ([jupyterServerArgs]) and the notebook repository's root. Written down once because three
+ * ([JupyterServerLaunch]) and the notebook repository's root. Written down once because three
  * components agreeing by coincidence is not agreement: before Phase X the repository used
  * `filesDir/notebooks` and the kernel used this, so a notebook could not open a file the user
  * could see and the user could not see a file a notebook wrote.

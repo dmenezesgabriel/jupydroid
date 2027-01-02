@@ -28,6 +28,7 @@ import com.jupydroid.app.theme.ChromePalette
 import com.jupydroid.app.theme.chromePalette
 import com.jupydroid.app.ui.environments.EnvironmentsPanelViewModel
 import com.jupydroid.app.ui.environments.EnvironmentsSidePanel
+import com.jupydroid.app.ui.environments.EnvironmentsSidePanelSetup
 import com.jupydroid.app.ui.environments.NO_ENVIRONMENTS
 import com.jupydroid.app.ui.setThemedContent
 import com.jupydroid.app.ui.textLayout
@@ -83,22 +84,26 @@ class SideBarForegroundTest {
     val terminals = FakeTerminalGateway()
     val viewModel = RunningPanelViewModel(sessions, terminals)
     show {
-      RunningSidePanel(
-        kernelSessions = sessions,
-        terminalGateway = terminals,
-        openTabs = emptyList(),
-        onActivateTab = {},
-        onCloseTab = {},
-        saveAllEnabled = false,
-        onSaveAllTabs = {},
-        onOpenSession = {},
-        onOpenTerminal = {},
-        viewModel = viewModel,
-      )
+      RunningSidePanel(setup = runningPanelSetup(sessions, terminals), asks = runningPanelAsks(), viewModel = viewModel)
     }
 
     assertSideBarForeground("Open Tabs")
   }
+
+  private fun runningPanelSetup(sessions: FakeKernelSessions, terminals: FakeTerminalGateway) = RunningSidePanelSetup(
+    kernelSessions = sessions,
+    terminalGateway = terminals,
+    openTabs = emptyList(),
+    saveAllEnabled = false,
+  )
+
+  private fun runningPanelAsks() = RunningSidePanelAsks(
+    onActivateTab = {},
+    onCloseTab = {},
+    onSaveAllTabs = {},
+    onOpenSession = {},
+    onOpenTerminal = {},
+  )
 
   @Test
   fun aSearchResultsFileNameTakesTheSideBarForeground() {
@@ -123,11 +128,13 @@ class SideBarForegroundTest {
     val viewModel = EnvironmentsPanelViewModel(BASE_SPACE.id, environments, creation, registration, workspace)
     show {
       EnvironmentsSidePanel(
-        spaceEnvironments = environments,
-        spaceEnvironmentCreation = creation,
-        spaceKernelRegistration = registration,
-        workspaceRepository = workspace,
-        spaceId = BASE_SPACE.id,
+        setup = EnvironmentsSidePanelSetup(
+          spaceEnvironments = environments,
+          spaceEnvironmentCreation = creation,
+          spaceKernelRegistration = registration,
+          workspaceRepository = workspace,
+          spaceId = BASE_SPACE.id,
+        ),
         viewModel = viewModel,
       )
     }

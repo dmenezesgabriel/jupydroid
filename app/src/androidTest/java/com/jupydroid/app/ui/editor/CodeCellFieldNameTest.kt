@@ -27,7 +27,11 @@ class CodeCellFieldNameTest {
   @Test
   fun aFieldIsNamedByWhatItsCallerSaysItEdits() {
     compose.setThemedContent {
-      CodeCellField(state = rememberTextFieldState(), onSourceEdited = {}, fieldName = "Console input")
+      CodeCellField(
+        state = rememberTextFieldState(),
+        asks = CellFieldAsks(onSourceEdited = {}),
+        reading = CodeFieldReading(fieldName = "Console input"),
+      )
     }
 
     compose.onNodeWithContentDescription("Console input").performTextInput("1 + 1")
@@ -40,7 +44,7 @@ class CodeCellFieldNameTest {
   @Test
   fun aCallerThatSaysNothingStillGetsAName() {
     compose.setThemedContent {
-      CodeCellField(state = rememberTextFieldState(), onSourceEdited = {})
+      CodeCellField(state = rememberTextFieldState(), asks = CellFieldAsks(onSourceEdited = {}))
     }
 
     assertEquals(1, namedNodes("Code editor"))

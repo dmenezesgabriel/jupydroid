@@ -25,11 +25,19 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
+# shellcheck source=scripts/device-evidence.sh
+. "$ROOT/scripts/device-evidence.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/server-reads.sh
+. "$ROOT/scripts/server-reads.sh"
+# shellcheck source=scripts/flow-helpers.sh
+. "$ROOT/scripts/flow-helpers.sh"
 
 MODEL="$("$ADB" ${ANDROID_SERIAL:+-s "$ANDROID_SERIAL"} shell getprop ro.product.model | tr -d '\r')"
 case "$MODEL" in
@@ -45,14 +53,6 @@ CAPTURES="$EVIDENCE/ps-and-notebooks.txt"
 
 mapfile -t adb < <(device_adb)
 
-# The proot tracer of each Space's server, as run-survives-leaving-driver.sh reads it.
-servers() {
-  "${adb[@]}" shell "ps -A -o PID,PPID,RSS,CMDLINE" | grep 'libproot.so .*-m jupyter_server' |
-    sed 's/ --ServerApp.ip=.*//' || true
-}
-
-servers_under() { servers | grep -c -- "files/spaces/$1 " || true; }
-
 # The idle backstop's whole condition is ~30 s of nothing running (IdleServerStopper's grace);
 # the poll gives it margin rather than sleeping a guess, and prints what it saw on timeout.
 await_no_server() { # await_no_server <space-id> <timeout-s>
@@ -67,21 +67,6 @@ await_no_server() { # await_no_server <space-id> <timeout-s>
   return 1
 }
 
-capture() { # capture <label>
-  local label="$1"
-  { echo "# $label"; servers; echo; } >>"$CAPTURES"
-}
-
-# A UI dump beside each part's screenshots: the tree says what the frame shows.
-dump_hierarchy() { # dump_hierarchy <part-dir>
-  "${adb[@]}" shell uiautomator dump /sdcard/cell-stop-hierarchy.xml >/dev/null 2>&1 || true
-  "${adb[@]}" pull /sdcard/cell-stop-hierarchy.xml "$1/hierarchy.xml" >/dev/null 2>&1 || true
-}
-
-run_part() { # run_part <flow-name> <evidence-subdir>
-  run_flow "$ROOT/.maestro/$1.yaml" "$EVIDENCE/$2" || exit 1
-  dump_hierarchy "$EVIDENCE/$2"
-}
 
 pull_notebook() { # pull_notebook <workspace-name> <dest-file>
   "${adb[@]}" exec-out run-as "$APP" cat "$NOTEBOOK_DIR/$1" >"$2"
@@ -153,12 +138,12 @@ reset_notebooks
 seed_notebook "$ROOT/.maestro/fixtures/cell-stop.ipynb" "Cell Stop"
 seed_notebook "$ROOT/.maestro/fixtures/cell-stop-cold.ipynb" "Cell Stop Cold"
 : >"$CAPTURES"
-capture "cold"
+capture "$CAPTURES" "cold" servers
 
 # Leg 1: the regression half. The kernel is already executing when Stop lands, so the interrupt
 # travels the channel that always worked.
-run_part cell-stop-part1-warm-stop part1-warm-stop
-capture "mid-run, notebook open"
+run_part_with_hierarchy "$ROOT/.maestro/cell-stop-part1-warm-stop.yaml" part1-warm-stop
+capture "$CAPTURES" "mid-run, notebook open" servers
 # The checkpoint write lands after the run's end; poll for it rather than racing the save.
 wait_for_workspace_text "$NOTEBOOK" "KeyboardInterrupt" 60 || exit 1
 pull_notebook "$NOTEBOOK" "$EVIDENCE/part1-warm-stop/$NOTEBOOK"
@@ -167,14 +152,14 @@ require_interrupted_mid_run "$EVIDENCE/part1-warm-stop/$NOTEBOOK"
 # Leg 2's setup: the cold notebook opens while base runs, then the app is backgrounded until
 # the idle backstop has stopped the Space's server - the only way a document stays open while
 # its Space is cold, since leaving for the Spaces home drops every workspace entry.
-run_part cell-stop-part2-open-cold-and-home part2-open-cold-and-home
-capture "after Home, waiting out the idle grace"
+run_part_with_hierarchy "$ROOT/.maestro/cell-stop-part2-open-cold-and-home.yaml" part2-open-cold-and-home
+capture "$CAPTURES" "after Home, waiting out the idle grace" servers
 await_no_server base 90
-capture "server stopped under base"
+capture "$CAPTURES" "server stopped under base" servers
 
 # Leg 2: the item's proof. A clean logcat window so the greps below read this leg alone.
 "${adb[@]}" logcat -c
-run_part cell-stop-part3-connect-stop part3-connect-stop
+run_part_with_hierarchy "$ROOT/.maestro/cell-stop-part3-connect-stop.yaml" part3-connect-stop
 pull_notebook "$COLD" "$EVIDENCE/part3-connect-stop/$COLD"
 {
   echo "# cell report after the connect-window stop"
@@ -200,8 +185,8 @@ echo "connect stop: session opened, no execute on the wire, checkpoint pristine"
 
 # Leg 3: Run All's own stop. The first notebook's session died with the server leg 2 restarted,
 # so cell 1's run pays a reconnect inside its own connect - the 120 s marker wait covers it.
-run_part cell-stop-part4-run-all-stop part4-run-all-stop
-capture "after Run All's stop"
+run_part_with_hierarchy "$ROOT/.maestro/cell-stop-part4-run-all-stop.yaml" part4-run-all-stop
+capture "$CAPTURES" "after Run All's stop" servers
 # The file already carries leg 1's KeyboardInterrupt, so there is no needle to poll for; the
 # checkpoint write lands right after the run's end, and a short settle keeps the pull honest.
 sleep 10

@@ -15,6 +15,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/device-reads.sh
+. "$ROOT/scripts/device-reads.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -38,10 +40,6 @@ echo "--- setup: terminal first, the install cell, four backgrounded servers ---
 run_flow "$ROOT/.maestro/jd107-setup.yaml" "$OUT/setup"
 
 set +e
-read_ws() {
-  "$ADB" ${ANDROID_SERIAL:+-s "$ANDROID_SERIAL"} shell \
-    "run-as $APP sh -c 'test -f \"$WS/$1\" && cat \"$WS/$1\" || echo \"<absent>\"'" | tr -d '\r'
-}
 # Files land after a `sleep`/`tail` in the typed command, which waitForAnimationToEnd can
 # outrace - it returns on the first quiet frame, not on the command finishing. Poll.
 read_ws_polled() {

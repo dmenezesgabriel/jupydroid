@@ -380,11 +380,13 @@ class EnvironmentsSidePanelTest {
     compose.setContent {
       JupydroidTheme {
         EnvironmentsSidePanel(
-          spaceEnvironments = spaceEnvironments,
-          spaceEnvironmentCreation = spaceEnvironmentCreation,
-          spaceKernelRegistration = spaceKernelRegistration,
-          workspaceRepository = workspaceRepository,
-          spaceId = spaceId,
+          setup = EnvironmentsSidePanelSetup(
+            spaceEnvironments = spaceEnvironments,
+            spaceEnvironmentCreation = spaceEnvironmentCreation,
+            spaceKernelRegistration = spaceKernelRegistration,
+            workspaceRepository = workspaceRepository,
+            spaceId = spaceId,
+          ),
           viewModel = viewModel,
         )
       }

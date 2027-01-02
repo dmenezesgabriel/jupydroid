@@ -23,7 +23,10 @@ import com.jupydroid.app.data.disk.DiskWorkspaceFiles
 import com.jupydroid.app.data.disk.DiskWorkspaceRepository
 import com.jupydroid.app.data.fake.FakeLauncherSettingsRepository
 import com.jupydroid.app.di.AppContainer
+import com.jupydroid.app.di.AppProcessWiring
+import com.jupydroid.app.di.AppSettingsPorts
 import com.jupydroid.app.di.EnteredSpacePorts
+import com.jupydroid.app.di.EnteredWorkspacePorts
 import com.jupydroid.app.domain.model.LauncherSettings
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -144,21 +147,25 @@ private fun ComposeContentTestRule.waitUntilTheBaseSpacesOpenControl() = waitUnt
 }
 
 private fun testContainer(workspaceRoot: File) = AppContainer(
-  launcherSettings = FakeLauncherSettingsRepository(LauncherSettings(launcherSeen = true)),
-  enteredSpacePorts = { _, _ ->
-    EnteredSpacePorts(
-      notebookRepository = DiskNotebookRepository(workspaceRoot),
-      workspaceRepository = DiskWorkspaceRepository(workspaceRoot),
-      workspaceFiles = DiskWorkspaceFiles(workspaceRoot),
-    )
-  },
+  settings = AppSettingsPorts(
+    launcherSettings = FakeLauncherSettingsRepository(LauncherSettings(launcherSeen = true)),
+  ),
+  wiring = AppProcessWiring(
+    enteredSpacePorts = { _, _ ->
+      EnteredSpacePorts(
+        workspace = EnteredWorkspacePorts(
+          notebookRepository = DiskNotebookRepository(workspaceRoot),
+          workspaceRepository = DiskWorkspaceRepository(workspaceRoot),
+          workspaceFiles = DiskWorkspaceFiles(workspaceRoot),
+        ),
+      )
+    },
+  ),
 )
 
 @Composable
 private fun TheApp(appContainer: AppContainer) = MainNavigation(
   appContainer = appContainer,
-  sharedNotebook = null,
-  onImportConsumed = {},
   twoPane = false,
 )
 

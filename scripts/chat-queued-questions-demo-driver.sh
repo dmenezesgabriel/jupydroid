@@ -17,9 +17,12 @@
 # next was asked, the kept one once, and never the removed question nor the edited one as it was.
 #
 # TABLET ONLY (SM-X216B): the chat is answered in a running Space's server, which only arm64 ships.
+# NOT A SUITE FLOW: it needs opencode (or Claude) signed in with a credential a person installs.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -40,7 +43,6 @@ mapfile -t DEVICE_ADB < <(device_adb)
 
 trap 'restore_rotation; close_forward' EXIT
 
-fail() { echo "$1" >&2; exit 1; }
 
 read_kept() { "${DEVICE_ADB[@]}" shell "run-as $APP cat $KEPT" | tr -d '\r' >"$1"; }
 read_chat() { "${DEVICE_ADB[@]}" shell "run-as $APP cat \"$NOTEBOOK_DIR/untitled.chat\"" | tr -d '\r' >"$1"; }

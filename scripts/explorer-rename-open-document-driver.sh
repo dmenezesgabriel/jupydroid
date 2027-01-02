@@ -9,6 +9,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/device-reads.sh
+. "$ROOT/scripts/device-reads.sh"
 # Overridable, so a step that only needs this flow *green again* can capture under its own name
 # rather than overwriting frames captured on another device. A later fix needed exactly that: it
 # moved Clear behind the section's overflow, so this flow's two taps changed and its committed
@@ -35,8 +37,6 @@ run_flow "$ROOT/.maestro/explorer-rename-open-document.yaml" "$OUT/open-document
 # the flush with it and prove nothing about where the write went.
 "$ADB" shell input keyevent KEYCODE_BACK
 sleep 3
-
-on_disk() { "$ADB" shell run-as "$APP" "test -e \"$NOTEBOOK_DIR/$1\""; }
 
 if on_disk "Switch Alpha.ipynb"; then
   echo "the old path came back: the editor kept writing to Switch Alpha.ipynb after the rename" >&2

@@ -19,6 +19,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -35,11 +37,6 @@ EVIDENCE="${EVIDENCE_ROOT:-$ROOT/evidence/space-is-its-own-system}"
 DISK="$EVIDENCE/disk.txt"
 mkdir -p "$EVIDENCE"
 
-# Appends one labelled capture to disk.txt, so the evidence holds what each claim was checked on.
-capture() { # capture <label> <remote command>
-  { echo "# $1"; "$ADB" shell run-as "$APP" sh -c "'$2'"; echo; } >>"$DISK"
-}
-
 mapfile -t DEVICE_ADB < <(device_adb)
 
 require_installed_app
@@ -49,8 +46,8 @@ reset_notebooks
 seed_notebook "$ROOT/.maestro/fixtures/space-is-its-own-system.ipynb" "Apk Space"
 
 : >"$DISK"
-capture "before: a wiped app - nothing under files/spaces but the seed" \
-  "find files/spaces -maxdepth 3 | sort | head -20"
+capture "$DISK" "before: a wiped app - nothing under files/spaces but the seed" \
+  "${DEVICE_ADB[@]}" shell run-as "$APP" sh -c "'find files/spaces -maxdepth 3 | sort | head -20'"
 
 run_flow "$ROOT/.maestro/space-is-its-own-system.yaml" "$EVIDENCE" || exit 1
 
@@ -69,7 +66,7 @@ wait_for_workspace_text "jq-run-again.out" "1" 10
   { echo "base's install reached space-1's rootfs" >&2; exit 1; }
 "${DEVICE_ADB[@]}" shell "run-as $APP grep -q '^P:jq' files/spaces/base/lib/apk/db/installed" ||
   { echo "jq is absent from base's apk db" >&2; exit 1; }
-capture "after: jq under base and in its apk db, none under space-1" \
-  "ls -l files/spaces/base/usr/bin/jq; grep -E \"^P:(jq|libjq|oniguruma)$\" files/spaces/base/lib/apk/db/installed; echo --- space-1:; ls files/spaces/space-1/usr/bin/jq 2>&1 || true"
+capture "$DISK" "after: jq under base and in its apk db, none under space-1" \
+  "${DEVICE_ADB[@]}" shell run-as "$APP" sh -c "'ls -l files/spaces/base/usr/bin/jq; grep -E \"^P:(jq|libjq|oniguruma)$\" files/spaces/base/lib/apk/db/installed; echo --- space-1:; ls files/spaces/space-1/usr/bin/jq 2>&1 || true'"
 
 echo "apk add landed in base's rootfs alone; space-1 carries none of it; the install survives a kill"

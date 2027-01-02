@@ -41,16 +41,23 @@ class JupyterSpaceServersExitTest {
     val serving = serverRule.server
     serving.dispatcher = AnsweringMockServer()
     FakeJupyterServerScript.listening(root, port = serving.port)
-    val noInstall: suspend () -> Unit = {}
-    val servers = JupyterSpaceServers { _, reportRunning ->
-      SpaceServer(SPACE, installSpace = noInstall, launcher(), watchScope, reportRunning)
-    }
+    val servers = exitingServers()
     servers.run(SPACE.id)
     assertEquals(setOf(SPACE.id), servers.running.value)
-
     ProcessHandle.of(serverPid()).ifPresent { it.destroyForcibly() }
-
     awaitNoRunningServer(servers)
+  }
+
+  private fun exitingServers(): JupyterSpaceServers = JupyterSpaceServers { _, reportRunning ->
+    SpaceServer(
+      SpaceServerSetup(
+        space = SPACE,
+        installSpace = {},
+        launcher = launcher(),
+        watchScope = watchScope,
+        reportRunning = reportRunning,
+      ),
+    )
   }
 
   /** Waits until the registry reports no running server, at the test's own timeout. */
@@ -59,11 +66,13 @@ class JupyterSpaceServersExitTest {
   }
 
   private fun launcher() = JupyterServerLauncher(
-    runtimeFor = { _, _ -> SpaceRuntime(root, nativeDir) },
-    dirsFor = { SpaceDirs(root) },
-    settingsFor = { SpaceSettings() },
-    debuggable = true,
-    startTimeout = EXIT_TIMEOUT,
+    sources = JupyterServerSpaceSources(
+      runtimeFor = { _, _ -> SpaceRuntime(root, nativeDir) },
+      dirsFor = { SpaceDirs(root) },
+      settingsFor = { SpaceSettings() },
+      debuggable = true,
+    ),
+    timeouts = JupyterServerTimeouts(startTimeout = EXIT_TIMEOUT),
   )
 
   private fun serverPid(): Long = File(root, "run/pid").readText().trim().toLong()

@@ -1,9 +1,6 @@
 package com.jupydroid.app.ui.editor
 
 import com.jupydroid.app.DocumentOpening
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.MutableStateFlow
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -24,7 +21,7 @@ data class NotebookExecutionKey(val spaceId: String, val opening: DocumentOpenin
  * `ViewModelStore`, and not the process, whose kernels die with it anyway.
  *
  * ```
- * executions.retain(key, kernel, debugger, uiState, scope, followJob)
+ * executions.retain(NotebookExecutionHandoff(key, kernel, debugger, uiState, scope, followJob))
  * executions.adopt(key)  // the run a reopening editor takes over - null once it has drained
  * executions.at(key)     // the same holder, for a test that only inspects it
  * ```
@@ -39,18 +36,11 @@ class NotebookExecutions {
    * share the key a recreated file's run retains under, and both still owe their own kernel
    * its close.
    */
-  fun retain(
-    key: NotebookExecutionKey,
-    kernel: NotebookKernel,
-    debugger: NotebookDebugger,
-    uiState: MutableStateFlow<EditorUiState>,
-    scope: CoroutineScope,
-    followJob: Job?,
-  ): NotebookExecution {
-    val execution =
-      NotebookExecution(key, kernel, debugger, uiState, scope, followJob) { drained ->
-        retained.remove(key, drained)
-      }
+  fun retain(handoff: NotebookExecutionHandoff): NotebookExecution {
+    val key = handoff.key
+    val execution = NotebookExecution(handoff) { drained ->
+      retained.remove(key, drained)
+    }
     retained[key] = execution
     execution.watchDetached()
     return execution

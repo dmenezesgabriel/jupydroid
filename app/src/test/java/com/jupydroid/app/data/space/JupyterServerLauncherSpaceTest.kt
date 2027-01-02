@@ -407,21 +407,22 @@ class JupyterServerLauncherSpaceTest {
     startTimeout: Duration,
     stopTimeout: Duration,
   ): JupyterServerLauncher = JupyterServerLauncher(
-    runtimeFor = { space, settings ->
-      SpaceRuntime(
-        spaceDirIn(spacesDir, space.id),
-        nativeDir,
-        dnsServers = DnsServerSource { dnsServers },
-        variables = settings.spaceProcessVariables(),
-        terminalShell = settings.terminalShell,
-      )
-    },
-    dirsFor = { space -> SpaceDirs(spaceDirIn(spacesDir, space.id)) },
-    settingsFor = { spaceOneSettings },
-    defaultKernelFor = { spaceOneDefaultKernel },
-    mcpPortFor = { spaceOneMcpPort },
-    debuggable = true,
-    startTimeout = startTimeout,
-    stopTimeout = stopTimeout,
+    sources = JupyterServerSpaceSources(
+      runtimeFor = { space, settings ->
+        SpaceRuntime(
+          spaceDirIn(spacesDir, space.id),
+          nativeDir,
+          dnsServers = DnsServerSource { dnsServers },
+          variables = settings.spaceProcessVariables(),
+          terminalShell = settings.terminalShell,
+        )
+      },
+      dirsFor = { space -> SpaceDirs(spaceDirIn(spacesDir, space.id)) },
+      settingsFor = { spaceOneSettings },
+      defaultKernelFor = { spaceOneDefaultKernel },
+      mcpPortFor = { spaceOneMcpPort },
+      debuggable = true,
+    ),
+    timeouts = JupyterServerTimeouts(startTimeout = startTimeout, stopTimeout = stopTimeout),
   )
 }

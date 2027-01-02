@@ -56,15 +56,26 @@ class TabCloseTouchAreaTest {
   private fun showStrip(twoPane: Boolean) {
     compose.setThemedContent {
       TabbedDocumentPane(
-        backStack, open, paths, tabs, liveTitles, FakeWorkspaceRepository(), FakeWorkspaceFiles(),
-        twoPane = twoPane, onCloseTab = { closed += it }, onOpenDocument = {},
-        documentCheckpoints = FakeDocumentCheckpoints(),
+        setup = stripSetup(twoPane),
+        asks = TabbedDocumentPaneAsks(onCloseTab = { closed += it }, onOpenDocument = {}),
       ) {
         PressableDocument()
       }
     }
     compose.waitForIdle()
   }
+
+  private fun stripSetup(twoPane: Boolean) = TabbedDocumentPaneSetup(
+    backStack = backStack,
+    openDocuments = open,
+    openDocumentPaths = paths,
+    tabs = tabs,
+    liveTabTitles = liveTitles,
+    workspaceRepository = FakeWorkspaceRepository(),
+    workspaceFiles = FakeWorkspaceFiles(),
+    twoPane = twoPane,
+    documentCheckpoints = FakeDocumentCheckpoints(),
+  )
 
   /** The document under the strip: a press target, which is the neighbour that cuts the close's area. */
   @Composable

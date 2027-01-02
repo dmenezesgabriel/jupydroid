@@ -20,12 +20,6 @@
     <ID>InjectDispatcher:OkHttpRemoteImageReaderTest.kt:OkHttpRemoteImageReaderTest$IO</ID>
     <ID>InjectDispatcher:PyPiWheelIndexTest.kt:PyPiWheelIndexTest$IO</ID>
     <ID>InjectDispatcher:StdioLanguageServerTest.kt:StdioLanguageServerTest$IO</ID>
-    <ID>LongParameterList:EditorTestFixtures.kt:internal fun TestScope.loadedEditor: EditorViewModel</ID>
-    <ID>LongParameterList:GradleLibraryLicencesTest.kt:private fun pom: String</ID>
-    <ID>LongParameterList:LauncherViewModelTest.kt:LauncherViewModelTest$private fun TestScope.viewModel: LauncherViewModel</ID>
-    <ID>LongParameterList:NotebookExecutionAdoptionTest.kt:NotebookExecutionAdoptionTest$private fun TestScope.reopenedEditor: EditorViewModel</ID>
-    <ID>LongParameterList:PlainTextInputTest.kt:PlainTextInputTest$private fun selection: String</ID>
-    <ID>LongParameterList:ScriptedLanguageServer.kt:ScriptedLanguageServer</ID>
     <ID>MapGetWithNotNullAssertionOperator:GuestPreloadPolicyTest.kt:GuestPreloadPolicyTest$preload.env["LD_PRELOAD"]!!</ID>
     <ID>NoAbbreviatedNames:ActiveTerminalsTest.kt:ActiveTerminalsTest$endingANameNeverMintedIsANoOp</ID>
     <ID>NoAbbreviatedNames:BaseSpaceInstallerTest.kt:BaseSpaceInstallerTest$install_isANoOpWhenTheStampedVersionMatches</ID>
@@ -149,7 +143,6 @@
     <ID>OneDotPerExpression:BaseSpaceTerminalGatewayTest.kt:BaseSpaceTerminalGatewayTest$events.filterIsInstance&lt;TerminalEvent.Ended&gt;().single()</ID>
     <ID>OneDotPerExpression:BaseSpaceTerminalGatewayTest.kt:BaseSpaceTerminalGatewayTest$gateway.attach(TerminalSession("1")).toList()</ID>
     <ID>OneDotPerExpression:CatchingRefusalTest.kt:CatchingRefusalTest$held.exceptionOrNull()?.message</ID>
-    <ID>OneDotPerExpression:CellActionItemsTest.kt:CellActionItemsTest$cellActionItems(Cell("c1", kind, "x = 1"), canPaste = false, selecting = false) .map { it.first } .filter { it.startsWith("Change to") &amp;&amp; it != CHANGE_TO_HEADING }</ID>
     <ID>OneDotPerExpression:CellActionItemsTest.kt:CellActionItemsTest$items.single { it.first == CHANGE_TO_HEADING }.second</ID>
     <ID>OneDotPerExpression:CellActionItemsTest.kt:CellActionItemsTest$items.single { it.first == CHANGE_TO_RAW }.second</ID>
     <ID>OneDotPerExpression:CellActionItemsTest.kt:CellActionItemsTest$items.single { it.first == ENABLE_OUTPUT_SCROLLING }.second</ID>

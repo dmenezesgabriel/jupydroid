@@ -21,9 +21,11 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
-import com.jupydroid.app.domain.model.IndentUnit
+import com.jupydroid.app.domain.model.EditorSettings
 import com.jupydroid.app.theme.Spacing
+import com.jupydroid.app.ui.editor.CellFieldAsks
 import com.jupydroid.app.ui.editor.CodeCellField
+import com.jupydroid.app.ui.editor.CodeFieldReading
 import com.jupydroid.app.ui.editor.FocusedCellInput
 import com.jupydroid.app.ui.editor.RECALL_NEXT_ENTRY
 import com.jupydroid.app.ui.editor.RECALL_PREVIOUS_ENTRY
@@ -74,47 +76,36 @@ internal const val CONSOLE_INPUT_NAME = "Console input"
  * ```kotlin
  * ConsoleInputRow(
  *   state = viewModel.input,
- *   running = lastEntryIsRunning,
- *   onSubmit = viewModel::submit,
- *   onSourceEdited = viewModel::inputEdited,
- *   onRecallPreviousEntry = viewModel::recallPreviousEntry,
- *   onRecallNextEntry = viewModel::recallNextEntry,
+ *   reading = ConsoleInputReading(running = lastEntryIsRunning),
+ *   asks = ConsoleInputAsks(onSubmit = viewModel::submit, onSourceEdited = viewModel::inputEdited),
  * )
  * ```
  */
 @Composable
 fun ConsoleInputRow(
   state: TextFieldState,
-  running: Boolean,
-  onSubmit: () -> Unit,
-  onSourceEdited: (String) -> Unit = {},
-  onRecallPreviousEntry: () -> Unit = {},
-  onRecallNextEntry: () -> Unit = {},
-  /** `fileeditor:toggle-…-universal` covers the Console - the notebook's own pair, passed down. */
-  autoClosingBrackets: Boolean = true,
-  indentUnit: IndentUnit = IndentUnit.SPACES_4,
-  /** `EditorSettings.symbolRowShown`, the same preference the notebook's cells read. */
-  symbolRowShown: Boolean = true,
+  reading: ConsoleInputReading,
+  asks: ConsoleInputAsks,
   modifier: Modifier = Modifier,
 ) {
   // What the symbol row types into; its pair is set straight, as `EditorScreen.kt` sets the notebook's.
   val input = remember { FocusedCellInput() }
-  input.autoClosingBrackets = autoClosingBrackets
-  input.indentUnit = indentUnit
+  input.autoClosingBrackets = reading.autoClosingBrackets
+  input.indentUnit = reading.indentUnit
   Column(modifier = modifier) {
     Row(modifier = Modifier.padding(vertical = Spacing.xs), verticalAlignment = Alignment.Bottom) {
-      ConsoleRecallKeys(onPrevious = onRecallPreviousEntry, onNext = onRecallNextEntry)
+      ConsoleRecallKeys(onPrevious = asks.onRecallPreviousEntry, onNext = asks.onRecallNextEntry)
       ConsolePromptField(
         state = state,
-        onSourceEdited = onSourceEdited,
+        onSourceEdited = asks.onSourceEdited,
         input = input,
         // The weighted node `Row` actually reads parent data from - see this row's own doc
         // comment for why `CodeCellField`'s modifier could not carry `weight` itself.
         modifier = Modifier.weight(1f),
       )
-      ConsoleRunKey(running = running, onSubmit = onSubmit)
+      ConsoleRunKey(running = reading.running, onSubmit = asks.onSubmit)
     }
-    SymbolRowWhileTyping(input, symbolRowShown)
+    SymbolRowWhileTyping(input, reading.symbolRowShown)
   }
 }
 
@@ -150,7 +141,20 @@ private fun ConsolePromptField(
   Box(modifier) {
     CodeCellField(
       state = state,
-      onSourceEdited = onSourceEdited,
+      // `onSourceEdited` is the screen's own parameter, so the holder is one value across
+      // recompositions and the field is still skipped - ADR-0246.
+      asks = CellFieldAsks(onSourceEdited = onSourceEdited),
+      reading = CodeFieldReading(
+        // A prompt has no line numbers, and its brackets and indent are the input's, set on the
+        // row it comes from rather than a second copy of each.
+        settings = EditorSettings(
+          lineNumbersShown = false,
+          autoClosingBrackets = input.autoClosingBrackets,
+          indentUnit = input.indentUnit,
+        ),
+        fieldName = CONSOLE_INPUT_NAME,
+        input = input,
+      ),
       // `RenameFileDialog`'s own reason: an empty field with no placeholder has nothing a
       // Maestro flow can tap by visible text, unlike a notebook cell that always has `[ ]:` or
       // a source line to land on.
@@ -159,12 +163,6 @@ private fun ConsolePromptField(
         .onFocusChanged { focused = it.isFocused }
         .semantics { testTagsAsResourceId = true }
         .testTag(CONSOLE_INPUT_FIELD_TAG),
-      lineNumbersShown = false,
-      // The row set both on the input it hands down - one source, not a second copy of each.
-      autoClosingBrackets = input.autoClosingBrackets,
-      indentUnit = input.indentUnit,
-      input = input,
-      fieldName = CONSOLE_INPUT_NAME,
     )
   }
 }

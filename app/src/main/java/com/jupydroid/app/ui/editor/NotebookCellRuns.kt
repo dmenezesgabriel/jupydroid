@@ -10,7 +10,6 @@ import com.jupydroid.app.domain.port.KernelPickRequiredException
 import com.jupydroid.app.domain.port.KernelSession
 import com.jupydroid.app.domain.port.SteppingCommand
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,7 +19,6 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.time.Clock
 import java.util.concurrent.atomic.AtomicReference
 
 /**
@@ -32,37 +30,31 @@ import java.util.concurrent.atomic.AtomicReference
  * *about itself*. Same call as [NotebookKernelSession] and [DocumentAutosave] before it.
  *
  * ```
- * NotebookCellRuns(uiState, gateway, session, scope, runs, persist = ::persist, clock, debugger).runCell(cell)
+ * NotebookCellRuns(
+ *   NotebookCellRunContext(uiState, gateway, session, scope, runs, clock),
+ *   NotebookRunPersistence(checkpoint, noteEdited),
+ *   debugger,
+ *   explanation,
+ * ).runCell(cell)
  * ```
  */
 internal class NotebookCellRuns(
-  private val uiState: MutableStateFlow<EditorUiState>,
-  private val kernelGateway: KernelGateway,
-  /** Shared with [NotebookKernel]: which kernel this is, and how it gets another. */
-  private val session: NotebookKernelSession,
-  private val scope: CoroutineScope,
-  /**
-   * A run is counted here for as long as it lasts, opening the kernel included - see
-   * [ActiveCellRuns] for why the kernel starting has to be part of it.
-   */
-  private val activeCellRuns: ActiveCellRuns,
-  /**
-   * What a finished run does to the document - write it back, or mark it owed under
-   * `autosave: false`; this only says a run has something to commit.
-   */
-  private val checkpoint: suspend () -> Unit,
-  /** Injected so a test can assert on a run's duration without waiting for one. */
-  private val clock: Clock,
+  context: NotebookCellRunContext,
+  persistence: NotebookRunPersistence,
   /** Arms a cell's breakpoints before it runs, and reports where the kernel stops. */
   private val debugger: NotebookDebugger,
   /** The note a run earns when PyPI confirms this Space's platform is why; see [PipInstallExplanation]. */
   private val explanation: PipInstallExplanation,
-  /**
-   * What a chord's document edit owes - the debounced save, since the insert's own run may be a
-   * markdown-only claim whose checkpoint never fires. See [NotebookKernelBindings.noteEdited].
-   */
-  private val noteEdited: () -> Unit,
 ) {
+  private val uiState = context.uiState
+  private val kernelGateway = context.kernelGateway
+  private val session = context.session
+  private val scope = context.scope
+  private val activeCellRuns = context.activeCellRuns
+  private val clock = context.clock
+  private val checkpoint = persistence.checkpoint
+  private val noteEdited = persistence.noteEdited
+
   /**
    * Set while an interrupt is in flight, so the stop is reported as cancelled and not as error.
    *

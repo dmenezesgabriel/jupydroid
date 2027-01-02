@@ -17,7 +17,8 @@
 # The screenshots are evidence to be looked at, not only fed to a reader: a green run against a wrong
 # frame has happened here before (`docs/architecture/cross-cutting.md` §8.6).
 #
-# TABLET ONLY (SM-X216B). NOT A SUITE FLOW: it rotates the device, which every flow running after it
+# TABLET ONLY (SM-X216B).
+# NOT A SUITE FLOW: it rotates the device, which every flow running after it
 # on the same device would inherit.
 set -euo pipefail
 
@@ -27,17 +28,13 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/device-state.sh
+. "$ROOT/scripts/device-state.sh"
 
 EVIDENCE="$ROOT/evidence/terminal-margin"
 mkdir -p "$EVIDENCE"
 
-rotate_to() { # rotate_to <0=portrait|1=landscape>
-  "$ADB" shell settings put system accelerometer_rotation 0
-  "$ADB" shell settings put system user_rotation "$1"
-  sleep 5
-}
 
-restore_rotation() { "$ADB" shell settings put system accelerometer_rotation 1; }
 trap restore_rotation EXIT
 
 # The column count the flow's `tee` wrote, polled because the write itself can still be in flight when

@@ -65,25 +65,32 @@ class BaseSpaceKernelGateway(
   override suspend fun changeKernel(session: KernelSession, kernel: KernelChoice): KernelSession =
     issued.gatewayKnowing(session).changeKernel(session, kernel).also { registry.rebind(it) }
 
+  /** Routes through [IssuedSessions.gatewayKnowing] so a session from a replaced server is refused. */
   override suspend fun execute(session: KernelSession, cellId: String, code: String): Flow<KernelEvent> =
     issued.gatewayKnowing(session).execute(session, cellId, code)
 
+  /** Routes through [IssuedSessions.gatewayKnowing] so a session from a replaced server is refused. */
   override suspend fun replyInput(session: KernelSession, request: KernelInputRequest, value: String) =
     issued.gatewayKnowing(session).replyInput(session, request, value)
 
+  /** Routes through [IssuedSessions.gatewayKnowing] so a session from a replaced server is refused. */
   override suspend fun interrupt(session: KernelSession) = issued.gatewayKnowing(session).interrupt(session)
 
+  /** Routes through [IssuedSessions.gatewayKnowing] so a session from a replaced server is refused. */
   override suspend fun restart(session: KernelSession) = issued.gatewayKnowing(session).restart(session)
 
+  /** Routes through [IssuedSessions.gatewayKnowing] so a session from a replaced server is refused. */
   override suspend fun complete(session: KernelSession, code: String, cursorOffset: Int): CompletionResult =
     issued.gatewayKnowing(session).complete(session, code, cursorOffset)
 
+  /** Routes through [IssuedSessions.gatewayKnowing] so a session from a replaced server is refused. */
   override suspend fun executionHistory(session: KernelSession, entries: Int): List<String> =
     issued.gatewayKnowing(session).executionHistory(session, entries)
 
   /**
    * Closing a socket the server has already forgotten is not a failure - the session is gone
-   * either way, which is what the caller asked for.
+   * either way, which is what the caller asked for. Routes through [IssuedSessions] so a session
+   * from a replaced server is still ended locally.
    */
   override suspend fun disconnect(session: KernelSession) = issued.endingIfStillLive(session) { it.disconnect(session) }
 

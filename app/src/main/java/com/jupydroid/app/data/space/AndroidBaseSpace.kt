@@ -9,7 +9,6 @@ import com.jupydroid.app.domain.model.SpaceSettings
 import com.jupydroid.app.domain.model.spaceWithId
 import com.jupydroid.app.domain.port.KernelSpecs
 import com.jupydroid.app.domain.port.LanguageServerPort
-import com.jupydroid.app.domain.port.NotebookExporter
 import com.jupydroid.app.domain.port.SpaceRepository
 import com.jupydroid.app.domain.port.TerminalGateway
 import kotlinx.coroutines.CoroutineScope
@@ -42,14 +41,16 @@ fun spaceServerLauncher(
   // where every launcher this app builds is built, so no start can be handed the other answer.
   val info = context.applicationInfo
   return JupyterServerLauncher(
-    runtimeFor = { space, settings ->
-      spaceRuntime(context, space, settings, nativeLibraryDir)
-    },
-    dirsFor = { space -> spaceDirs(context, space) },
-    settingsFor = settingsFor,
-    defaultKernelFor = defaultKernelFor,
-    debuggable = (info.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0,
-    log = LogcatSpaceLifecycleLog,
+    sources = JupyterServerSpaceSources(
+      runtimeFor = { space, settings ->
+        spaceRuntime(context, space, settings, nativeLibraryDir)
+      },
+      dirsFor = { space -> spaceDirs(context, space) },
+      settingsFor = settingsFor,
+      defaultKernelFor = defaultKernelFor,
+      debuggable = (info.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0,
+    ),
+    logging = JupyterServerLogging(lifecycle = LogcatSpaceLifecycleLog),
   )
 }
 
@@ -80,16 +81,13 @@ fun spaceServers(
   if (runCatching { deviceAbi() }.isFailure) return null
   return JupyterSpaceServers { id, reportRunning ->
     SpaceServer(
-      space = spaceWithId(id),
-      installSpace = installOnStartOf(context, id, watchScope),
-      launcher = spaceServerLauncher(
-        context,
-        settingsFor = { space -> spaceRepository.storedSettingsOf(space) },
-        defaultKernelFor = { space -> kernelSpecsOnDisk.specs(space).default },
-        nativeLibraryDir = nativeLibraryDir,
+      SpaceServerSetup(
+        space = spaceWithId(id),
+        installSpace = installOnStartOf(context, id, watchScope),
+        launcher = spaceServerLauncherFor(context, spaceRepository, kernelSpecsOnDisk, nativeLibraryDir),
+        watchScope = watchScope,
+        reportRunning = reportRunning,
       ),
-      watchScope = watchScope,
-      reportRunning = reportRunning,
       log = LogcatSpaceLifecycleLog,
       spareKernel = baseSpaceSpareKernel(),
     )
@@ -158,10 +156,6 @@ fun baseSpaceLanguageServerPort(context: Context, spaceRepository: SpaceReposito
 /** [space]'s settings as its `config.json` holds them now - what the home's Settings last saved. */
 internal suspend fun SpaceRepository.storedSettingsOf(space: Space): SpaceSettings =
   spaces().spaceWithId(space.id).settings
-
-/** The exporter backed by the nbconvert endpoints of [server]'s `jupyter_server`. */
-fun baseSpaceNotebookExporter(server: SpaceServer): NotebookExporter =
-  BaseSpaceNotebookExporter(server) { OkHttpNotebookExporter(it) }
 
 /** The terminals of [server]'s `jupyter_server`, over one socket per attached shell. */
 fun baseSpaceTerminalGateway(server: SpaceServer): TerminalGateway = BaseSpaceTerminalGateway(

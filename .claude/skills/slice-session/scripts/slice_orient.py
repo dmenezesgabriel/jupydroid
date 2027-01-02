@@ -147,7 +147,7 @@ def _is_separator_row(cells: Sequence[str]) -> bool:
 
 def _header_columns(cells: Sequence[str]) -> tuple[int, int, int, bool] | None:
     names = [raw.strip("`* ").lower() for raw in cells]
-    id_col = next((i for i, n in enumerate(names) if n in {"id", "#", "milestone"}), None)
+    id_col = next((i for i, n in enumerate(names) if n in {"id", "#", "milestone", "slice"}), None)
     state_col = next((i for i, n in enumerate(names) if n in {"state", "status"}), None)
     if id_col is None or state_col is None:
         return None

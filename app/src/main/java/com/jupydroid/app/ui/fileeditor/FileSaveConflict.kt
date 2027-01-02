@@ -3,12 +3,8 @@ package com.jupydroid.app.ui.fileeditor
 import com.jupydroid.app.domain.model.FileStamp
 import com.jupydroid.app.domain.model.StampedText
 import com.jupydroid.app.domain.port.FileChangedOnDiskException
-import com.jupydroid.app.domain.port.WorkspaceRepository
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
@@ -24,13 +20,7 @@ import kotlinx.coroutines.sync.withLock
  * ```
  */
 class FileSaveConflict(
-  private val uiState: MutableStateFlow<FileEditorUiState>,
-  private val scope: CoroutineScope,
-  private val repository: WorkspaceRepository,
-  /** Asked for rather than captured: a rename moves the file while the document carries on. */
-  private val filePath: () -> String,
-  /** The ViewModel's own write lock, so a revert never lands in the middle of a save. */
-  private val writes: Mutex,
+  context: FileSaveConflictContext,
   /** The save, made whatever is on disk. */
   private val saveOver: suspend () -> Unit,
   /**
@@ -44,6 +34,12 @@ class FileSaveConflict(
   /** The stamp the ViewModel holds - what it last read or wrote - or null before the file has loaded. */
   private val held: () -> FileStamp?,
 ) {
+  private val uiState = context.uiState
+  private val scope = context.scope
+  private val repository = context.repository
+  private val filePath = context.filePath
+  private val writes = context.writes
+
   /** The editor's text wins: what is on disk is replaced, which is what was asked. */
   fun overwrite() {
     cancel()

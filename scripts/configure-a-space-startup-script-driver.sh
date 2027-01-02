@@ -12,11 +12,15 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/flow-helpers.sh
+. "$ROOT/scripts/flow-helpers.sh"
 
 MODEL="$("$ADB" ${ANDROID_SERIAL:+-s "$ANDROID_SERIAL"} shell getprop ro.product.model | tr -d '\r')"
 case "$MODEL" in
@@ -30,15 +34,8 @@ CAPTURES="$EVIDENCE/captures.txt"
 THESIS="files/spaces/space-1"
 mkdir -p "$EVIDENCE"
 
-capture() { # capture <label> <command...>
-  local label="$1"
-  shift
-  { echo "# $label"; "$@"; echo; } >>"$CAPTURES"
-}
 
 thesis_file() { "$ADB" shell run-as "$APP" cat "$THESIS/$1"; }
-
-run_part() { run_flow "$FLOWS-${1#part*-}.yaml" "$EVIDENCE/$1" || exit 1; }
 
 require_installed_app
 "$ADB" shell am force-stop "$APP"
@@ -46,16 +43,16 @@ require_installed_app
 reset_notebooks
 : >"$CAPTURES"
 
-run_part part1-startup-script-runs
-capture "Thesis's config.json after the save" thesis_file config.json
-capture "what the script wrote: home/jupydroid/startup.txt" thesis_file home/jupydroid/startup.txt
+run_part "$FLOWS-startup-script-runs.yaml" part1-startup-script-runs
+capture "$CAPTURES" "Thesis's config.json after the save" thesis_file config.json
+capture "$CAPTURES" "what the script wrote: home/jupydroid/startup.txt" thesis_file home/jupydroid/startup.txt
 thesis_file home/jupydroid/startup.txt | tr -d '\r' | grep -qx started ||
   { echo "Thesis's startup.txt does not read 'started'" >&2; exit 1; }
 
-run_part part2-failing-script
-capture "Thesis's config.json after the second save" thesis_file config.json
-capture "the failed script's run/startup.log" thesis_file run/startup.log
-capture "Thesis's run/ after the refused start (no jpserver-*.json expected)" \
+run_part "$FLOWS-failing-script.yaml" part2-failing-script
+capture "$CAPTURES" "Thesis's config.json after the second save" thesis_file config.json
+capture "$CAPTURES" "the failed script's run/startup.log" thesis_file run/startup.log
+capture "$CAPTURES" "Thesis's run/ after the refused start (no jpserver-*.json expected)" \
   "$ADB" shell run-as "$APP" ls "$THESIS/run"
 thesis_file run/startup.log | tr -d '\r' | grep -qx nope || { echo "startup.log lacks 'nope'" >&2; exit 1; }
 

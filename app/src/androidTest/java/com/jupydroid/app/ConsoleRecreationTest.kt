@@ -12,7 +12,10 @@ import com.jupydroid.app.data.disk.DiskWorkspaceFiles
 import com.jupydroid.app.data.disk.DiskWorkspaceRepository
 import com.jupydroid.app.data.fake.FakeLauncherSettingsRepository
 import com.jupydroid.app.di.AppContainer
+import com.jupydroid.app.di.AppProcessWiring
+import com.jupydroid.app.di.AppSettingsPorts
 import com.jupydroid.app.di.EnteredSpacePorts
+import com.jupydroid.app.di.EnteredWorkspacePorts
 import com.jupydroid.app.domain.model.DEFAULT_KERNEL_ID
 import com.jupydroid.app.domain.model.LauncherSettings
 import com.jupydroid.app.ui.console.CONSOLE_INPUT_FIELD_TAG
@@ -44,14 +47,20 @@ class ConsoleRecreationTest {
   /** One per process, as `JupydroidApplication` builds it - a relaunch gets the same one. */
   private val appContainer by lazy {
     AppContainer(
-      launcherSettings = FakeLauncherSettingsRepository(LauncherSettings(launcherSeen = true)),
-      enteredSpacePorts = { _, _ ->
-        EnteredSpacePorts(
-          notebookRepository = DiskNotebookRepository(temp.root),
-          workspaceRepository = DiskWorkspaceRepository(temp.root),
-          workspaceFiles = DiskWorkspaceFiles(temp.root),
-        )
-      },
+      settings = AppSettingsPorts(
+        launcherSettings = FakeLauncherSettingsRepository(LauncherSettings(launcherSeen = true)),
+      ),
+      wiring = AppProcessWiring(
+        enteredSpacePorts = { _, _ ->
+          EnteredSpacePorts(
+            workspace = EnteredWorkspacePorts(
+              notebookRepository = DiskNotebookRepository(temp.root),
+              workspaceRepository = DiskWorkspaceRepository(temp.root),
+              workspaceFiles = DiskWorkspaceFiles(temp.root),
+            ),
+          )
+        },
+      ),
     )
   }
 
@@ -114,8 +123,6 @@ class ConsoleRecreationTest {
     compose.startAppAt {
       MainNavigation(
         appContainer = appContainer,
-        sharedNotebook = null,
-        onImportConsumed = {},
         twoPane = true,
       )
     }

@@ -15,18 +15,20 @@ import com.jupydroid.extension.api.FocusRingTextButton
 import com.jupydroid.extension.api.MarginedAlertDialog
 
 /**
- * Everything [KernelMenu] asks of a notebook - wired **once**, for both of its anchors.
+ * Everything a notebook's bottom bar and its `⋮` ask of a kernel - wired **once**, for all three of
+ * their anchors.
  *
- * A type rather than ten parameters repeated at two call sites, and that is the point: the menu is
- * opened from the bottom bar's `⋮` ([NotebookBar]) *and* from the kernel
- * indicator on the action row ([KernelIndicator]). Spelled out at each, the two wirings would have
- * to be kept in step by hand, which is the drift `AGENTS.md` gives one home to avoid.
+ * A type rather than sixteen parameters repeated at three call sites, and that is the point: the
+ * menu is opened from the bottom bar's `⋮` ([NotebookBar]) *and* from the kernel
+ * indicator on the action row ([KernelIndicator]), while the four buttons that end or run the
+ * whole notebook are on the bar itself. Spelled out at each, the wirings would have to be kept in
+ * step by hand, which is the drift `AGENTS.md` gives one home to avoid.
  *
  * `@Immutable` so a bar holding one stays skippable, which is [CellExecution]'s call for the same
  * reason.
  *
  * ```
- * KernelMenu(expanded, onDismiss = {…}, commands = notebookKernelCommands(state, viewModel, onBack))
+ * NotebookBar(busy = state.runningCellId != null, commands = notebookKernelCommands(state, viewModel, onBack))
  * ```
  */
 @Immutable
@@ -37,6 +39,12 @@ internal data class NotebookKernelCommands(
   val canRunSelectedAndBelow: Boolean = false,
   /** `notebook:restart-and-run-to-selected` is greyed with no head to run up to. */
   val canRestartAndRunTo: Boolean = false,
+  // The four [NotebookBar] draws as buttons rather than as rows - what a running notebook needs
+  // at a thumb's reach, where the menu holds what is rarer or is a decision.
+  val onRunAll: () -> Unit = {},
+  val onInterrupt: () -> Unit = {},
+  val onRestart: () -> Unit = {},
+  val onRestartAndRunAll: () -> Unit = {},
   val onRun: (RunRange) -> Unit = {},
   /** `notebook:clear-all-cell-outputs` - a document operation, not a kernel one. */
   val onClearAllOutputs: () -> Unit = {},
@@ -87,6 +95,23 @@ internal fun notebookKernelCommands(
   // session has actually ended - `notebook:close-and-shutdown` awaits it too.
   onCloseAndShutdown = { viewModel.kernel.shutdown(then = onBack) },
   onOpenConsole = { onOpenConsole(viewModel.kernel.attachConsole()) },
+).withBarActs(viewModel.kernel)
+
+/**
+ * The four acts [NotebookBar] draws as buttons - what a running notebook needs at a thumb's reach,
+ * where [KernelMenu]'s rows hold what is rarer or is a decision.
+ *
+ * Named apart from [notebookKernelCommands] because the two surfaces are two things a notebook is
+ * asked for, and because one builder naming both crosses detekt's method length: the bar's four
+ * are the whole of what its own buttons do.
+ */
+private fun NotebookKernelCommands.withBarActs(kernel: NotebookKernel): NotebookKernelCommands = copy(
+  onRunAll = { kernel.run(RunRange.ALL) },
+  onInterrupt = kernel::stopRunningCell,
+  onRestart = { kernel.restart() },
+  // Each of the three is the same restart with a different continuation, which is exactly how
+  // the reference composes them (`index.ts:3245-3345`). The other two are the menu's own rows.
+  onRestartAndRunAll = kernel::restartAndRunAll,
 )
 
 /**

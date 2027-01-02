@@ -15,11 +15,15 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/flow-helpers.sh
+. "$ROOT/scripts/flow-helpers.sh"
 # shellcheck source=scripts/rotation-reads.sh
 . "$ROOT/scripts/rotation-reads.sh"
 
@@ -32,9 +36,6 @@ export MAESTRO_FILE="$FILE" MAESTRO_NOTEBOOK="$NOTEBOOK.ipynb" MAESTRO_TYPED="$T
 
 trap restore_rotation EXIT
 
-run_part() { run_flow "$FLOWS-${1#part*-}.yaml" "$EVIDENCE/$1" || exit 1; }
-record() { echo "$1" | tee -a "$EVIDENCE/disk.txt"; }
-fail() { echo "$1" >&2; exit 1; }
 holds() { "${adb[@]}" shell "run-as $APP grep -qF '$2' '$NOTEBOOK_DIR/$1'"; }
 
 # The strip as the window reports it: its own bounds, then every tab, close slot, Up arrow and save
@@ -74,32 +75,32 @@ seed_file "$ROOT/.maestro/fixtures/notes.py" "$FILE"
 seed_notebook "$ROOT/.maestro/fixtures/tabs-first.ipynb" "$NOTEBOOK"
 rotate_to 1
 
-run_part part1-typed
+run_part "$FLOWS-typed.yaml" part1-typed
 typed_pid="$(app_pid)"
 measure_strip "two panes, $FILE typed into"
 require_save_icon "$FILE" true
 if holds "$FILE" "$TYPED"; then fail "the typed line was on disk before the save was asked for"; fi
-record "$FILE before the tap: the typed line is not on disk"
+record "$EVIDENCE/disk.txt" "$FILE before the tap: the typed line is not on disk"
 
 rotate_to 0
 run_flow "$FLOWS-portrait.yaml" "$EVIDENCE/portrait" || exit 1
 measure_strip "one pane, $FILE typed into"
 rotate_to 1
 
-run_part part2-saved
+run_part "$FLOWS-saved.yaml" part2-saved
 measure_strip "two panes, $FILE saved"
 require_save_icon "$FILE" false
 holds "$FILE" "$TYPED" || fail "the save icon did not write the typed line"
-record "$FILE after the tap: $("${adb[@]}" shell "run-as $APP cat '$NOTEBOOK_DIR/$FILE'" | tr -d '\r' | tr '\n' ' ')"
+record "$EVIDENCE/disk.txt" "$FILE after the tap: $("${adb[@]}" shell "run-as $APP cat '$NOTEBOOK_DIR/$FILE'" | tr -d '\r' | tr '\n' ' ')"
 # The same process and the tab still on the strip: the write was not a close's, nor a restart's.
 saved_pid="$(app_pid)"
-record "app pid when typed: $typed_pid, after the save: $saved_pid"
+record "$EVIDENCE/disk.txt" "app pid when typed: $typed_pid, after the save: $saved_pid"
 [ "$typed_pid" = "$saved_pid" ] || fail "the process was restarted; the save measured nothing"
 
-run_part part3-notebook
+run_part "$FLOWS-notebook.yaml" part3-notebook
 holds "$NOTEBOOK.ipynb" "tab_marker_first = 10" || fail "the save icon did not write the notebook's cell"
-record "$NOTEBOOK.ipynb after the tap: holds tab_marker_first = 10"
+record "$EVIDENCE/disk.txt" "$NOTEBOOK.ipynb after the tap: holds tab_marker_first = 10"
 
 "${adb[@]}" shell am force-stop "$APP"
-run_part part4-relaunched
-record "app pid after the kill: $(app_pid)"
+run_part "$FLOWS-relaunched.yaml" part4-relaunched
+record "$EVIDENCE/disk.txt" "app pid after the kill: $(app_pid)"

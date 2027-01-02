@@ -205,7 +205,7 @@ def _header_indices(cells: Sequence[str]) -> tuple[int, int, bool] | None:
     is_milestone_table = False
     for idx, raw in enumerate(cells):
         name = raw.strip("`* ").lower()
-        if name in {"id", "#", "milestone"} and id_col is None:
+        if name in {"id", "#", "milestone", "slice"} and id_col is None:
             id_col = idx
             is_milestone_table = name == "milestone"
         if name in {"state", "status"} and state_col is None:

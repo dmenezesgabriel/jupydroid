@@ -10,7 +10,8 @@
 # What a backup could carry, the backup itself, and an uninstall that keeps nothing: the steps every
 # driver that measures a restore takes, read and checked the same way.
 
-fail() { echo "$1" >&2; exit 1; }
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # A home's `.cache`, which `SpaceHomeBackupScope` leaves out because one run rebuilds it, so the
 # listing is what the agent hands the platform. No fixture seeds a venv, the scope's other exclusion.

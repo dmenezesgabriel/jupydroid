@@ -115,11 +115,13 @@ class WhenOrientingSession(unittest.TestCase):
         long_summary = "x" * 300
         md = (
             f"| ID | Capability | State |\n| --- | --- | --- |\n| SL-001 | {long_summary} | open |\n\n"
-            "| Milestone | Capability | State |\n| --- | --- | --- |\n| Classes and skills | Seven classes | open |\n"
+            "| Milestone | Capability | State |\n| --- | --- | --- |\n| Classes and skills | Seven classes | open |\n\n"
+            "| Slice | Capability | State |\n| --- | --- | --- |\n| SL-002 | Vertical slice | open |\n"
         )
         items = parse_backlog_items(md)
-        self.assertEqual(len(items), 2)
+        self.assertEqual(len(items), 3)
         self.assertEqual(items[1].item_id, "Classes and skills")
+        self.assertEqual(items[2].item_id, "SL-002")
         self.assertTrue(items[0].summary.endswith("..."))
         self.assertLessEqual(len(items[0].summary), 240)
 

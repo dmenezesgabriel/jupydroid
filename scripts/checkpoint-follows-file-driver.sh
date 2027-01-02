@@ -10,6 +10,10 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/device-reads.sh
+. "$ROOT/scripts/device-reads.sh"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -21,12 +25,6 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 EVIDENCE="${EVIDENCE:-$ROOT/evidence/checkpoint-follows-file}"
 
 trap restore_rotation EXIT
-
-fail() { echo "$1" >&2; exit 1; }
-
-read_on_disk() { # read_on_disk <file in the workspace>
-  "${adb[@]}" shell "run-as $APP cat '$NOTEBOOK_DIR/$1'" | tr -d '\r'
-}
 
 is_on_disk() { # is_on_disk <path in the workspace>
   "${adb[@]}" shell "run-as $APP sh -c 'test -e \"$NOTEBOOK_DIR/$1\" && echo yes || echo no'" | tr -d '\r'

@@ -30,6 +30,10 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
+# shellcheck source=scripts/device-evidence.sh
+. "$ROOT/scripts/device-evidence.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"   # maestro is a JVM tool and needs JAVA_HOME too
@@ -41,24 +45,9 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OUT="$ROOT/evidence/cell-frame-wraps-its-numbers"
 SWITCH="Wrap code lines"
 
-setting() { "${adb[@]}" shell settings get system "$1" | tr -d '\r'; }
-SAVED_USER_ROTATION="$(setting user_rotation)"
-SAVED_ACCELEROMETER_ROTATION="$(setting accelerometer_rotation)"
-SAVED_FONT_SCALE="$(setting font_scale)"
-restore_setting() { # restore_setting <name> <value as read>
-  case "$2" in
-    null | "") return 0 ;;
-  esac
-  "${adb[@]}" shell settings put system "$1" "$2"
-}
-restore_device() {
-  restore_setting user_rotation "$SAVED_USER_ROTATION"
-  restore_setting accelerometer_rotation "$SAVED_ACCELEROMETER_ROTATION"
-  restore_setting font_scale "$SAVED_FONT_SCALE"
-}
+save_device_settings
 trap restore_device EXIT
 
-fail() { echo "$1" >&2; exit 1; }
 
 require_installed_app
 
@@ -81,11 +70,9 @@ fi
 seed_notebook "$ROOT/.maestro/fixtures/gutter-lines.ipynb" "gutter-lines"
 
 # The dump of the screen in front of it, the reading a dump can carry, and the frame the flow took.
-capture() { # capture <dir> <screenshot>
+capture_cell_frame() { # capture_cell_frame <dir> <screenshot>
   local dir="$1" shot="$2"
-  "${adb[@]}" shell uiautomator dump /sdcard/cell-frame.xml >/dev/null
-  "${adb[@]}" exec-out cat /sdcard/cell-frame.xml >"$dir/window.xml"
-  "${adb[@]}" shell rm -f /sdcard/cell-frame.xml
+  dump_hierarchy "$dir/window.xml"
   python3 -I "$ROOT/scripts/read_named_bounds.py" "$dir/window.xml" 240 >"$dir/bounds.txt"
   cp "$dir/$shot" "$dir/screen.png"
 }
@@ -114,7 +101,7 @@ part() { # part <flow> <dir>
 
 expect_switch() { # expect_switch <dir> <screenshot> <on|off>
   local dir="$1" shot="$2" wanted="$3" read
-  capture "$dir" "$shot"
+  capture_cell_frame "$dir" "$shot"
   read="$(switch_in "$dir")"
   [ "$read" = "$wanted" ] || fail "the settings dump at $dir reads '$read', not '$wanted'"
 }
@@ -127,7 +114,7 @@ echo "--- Wrap code lines off ---"
 part cell-frame-gutter-lines-wrap-off wrap-off-settings
 expect_switch "$OUT/wrap-off-settings" 03-settings-after-the-tap.png off
 part cell-frame-gutter-lines-cell-off wrap-off
-capture "$OUT/wrap-off" 04-cell-with-wrapping-off.png
+capture_cell_frame "$OUT/wrap-off" 04-cell-with-wrapping-off.png
 python3 -I "$ROOT/scripts/read_cell_frame.py" "$OUT/wrap-off/screen.png" "$OUT/wrap-off/window.xml" |
   tee "$OUT/wrap-off/readings.txt"
 FIELD_OFF="$(field_height_dp "$OUT/wrap-off")"
@@ -138,7 +125,7 @@ expect_switch "$OUT/settings-again" 05-settings-before-the-tap-back-on.png off
 part cell-frame-gutter-lines-wrap-on wrap-on-settings
 expect_switch "$OUT/wrap-on-settings" 06-settings-after-the-tap-back-on.png on
 part cell-frame-gutter-lines-cell-on wrap-on
-capture "$OUT/wrap-on" 07-cell-with-wrapping-back-on.png
+capture_cell_frame "$OUT/wrap-on" 07-cell-with-wrapping-back-on.png
 python3 -I "$ROOT/scripts/read_cell_frame.py" "$OUT/wrap-on/screen.png" "$OUT/wrap-on/window.xml" |
   tee "$OUT/wrap-on/readings.txt"
 FIELD_ON="$(field_height_dp "$OUT/wrap-on")"

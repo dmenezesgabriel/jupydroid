@@ -21,6 +21,8 @@ FIXTURE="$ROOT/.maestro/fixtures/debugger-step.ipynb"
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/device-state.sh
+. "$ROOT/scripts/device-state.sh"
 
 EVIDENCE="$ROOT/evidence/debugger-variables-toggle"
 SERVER_LOG="files/spaces/base/run/jupyter_server.log"
@@ -28,19 +30,12 @@ SETTLE_WAIT=20
 
 # The same rotation one-container-driver.sh established: the accelerometer off first, or the
 # device turns itself back the moment it is set down.
-rotate_to() { # rotate_to <0=portrait|1=landscape>
-  "$ADB" shell settings put system accelerometer_rotation 0
-  "$ADB" shell settings put system user_rotation "$1"
-  sleep 3
-}
 
-# shellcheck disable=SC2329 # invoked by the EXIT trap below
-restore_rotation() { "$ADB" shell settings put system accelerometer_rotation 1; }
 trap restore_rotation EXIT
 
 reset_notebooks
 seed_notebook "$FIXTURE" "Debugger Step"
-rotate_to 0 # portrait: 800dp, one pane
+rotate_to 0 3 # portrait: 800dp, one pane
 
 flow_status=0
 run_flow "$ROOT/.maestro/debugger-variables-toggle-one-pane.yaml" "$EVIDENCE" || flow_status=$?

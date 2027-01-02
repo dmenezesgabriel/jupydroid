@@ -5,7 +5,6 @@ import com.jupydroid.app.data.disk.DiskKernelSpecs
 import com.jupydroid.app.domain.model.KernelSessionRegistry
 import com.jupydroid.app.domain.port.KernelDebugger
 import com.jupydroid.app.domain.port.KernelGateway
-import com.jupydroid.app.domain.port.KernelSessions
 import com.jupydroid.app.domain.port.KernelSpecs
 import com.jupydroid.app.domain.port.SpaceRepository
 
@@ -45,16 +44,6 @@ fun baseSpaceKernelGateway(sockets: PerRunningServer<KernelSockets>, registry: K
     registry = registry,
     log = LogcatSpaceLifecycleLog,
   )
-
-/** The sessions port over the same [sockets] and [registry] - the Running panel's own view. */
-fun baseSpaceKernelSessions(
-  sockets: PerRunningServer<KernelSockets>,
-  registry: KernelSessionRegistry,
-): KernelSessions = BaseSpaceKernelSessions(sockets, registry)
-
-/** The kernelspec catalogue over the same [sockets] - live `GET api/kernelspecs`, [whenStopped] when not. */
-fun baseSpaceKernelSpecs(sockets: PerRunningServer<KernelSockets>, whenStopped: KernelSpecs): KernelSpecs =
-  BaseSpaceKernelSpecs(sockets, whenStopped)
 
 /** The debugger backed by DAP over the same kernel session's control channel, over [sockets]. */
 fun baseSpaceKernelDebugger(sockets: PerRunningServer<KernelSockets>): KernelDebugger = BaseSpaceKernelDebugger(

@@ -22,6 +22,10 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/flow-helpers.sh
+. "$ROOT/scripts/flow-helpers.sh"
+# shellcheck source=scripts/device-state.sh
+. "$ROOT/scripts/device-state.sh"
 # shellcheck source=scripts/save-conflict-reads.sh
 . "$ROOT/scripts/save-conflict-reads.sh"
 
@@ -38,8 +42,6 @@ NOTEBOOK="save-conflict"
 NOTES="notes.txt"
 export MAESTRO_NOTEBOOK="$NOTEBOOK" MAESTRO_FILE="$NOTES"
 
-run_part() { run_flow "$1" "$EVIDENCE/$2" || exit 1; }
-
 # Fails unless disk.txt holds a line matching [pattern].
 expect_on_disk() {
   grep -q "$1" "$EVIDENCE/disk.txt" || { echo "disk.txt has no line matching: $1" >&2; exit 1; }
@@ -49,8 +51,8 @@ expect_on_disk() {
 recorded() { grep "^$1: " "$EVIDENCE/disk.txt" | cut -d: -f2-; }
 
 # An empty workspace, then everything seeded at once, since seeding force-stops the app.
-cold_start() {
-  reset_notebooks
+cold_start_save_conflict() {
+  cold_start
   seed_notebook "$FIXTURES.ipynb" "$NOTEBOOK"
   seed_file "$FIXTURES-diskwriter.py" diskwriter.py
   seed_file "$FIXTURES-notes.txt" "$NOTES"
@@ -101,7 +103,7 @@ check_what_was_left() {
 
 mkdir -p "$EVIDENCE"
 rm -f "$EVIDENCE/disk.txt"
-cold_start
+cold_start_save_conflict
 answer_for_the_notebook
 answer_for_the_text_file
 relaunch

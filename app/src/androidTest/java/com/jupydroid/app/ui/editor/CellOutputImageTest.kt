@@ -118,12 +118,14 @@ class CellOutputImageTest {
     // the screen from the height instead, and its width is no longer the one asked for.
     Box(modifier = Modifier.requiredWidth(column).verticalScroll(rememberScrollState())) {
       CellOutputs(
-        outputs = listOf(output),
-        hidden = false,
-        scrolled = false,
-        search = emptyList(),
+        state = CellOutputsState(
+          outputs = listOf(output),
+          hidden = false,
+          scrolled = false,
+          search = emptyList(),
+          inputRequest = null,
+        ),
         onExpand = {},
-        inputRequest = null,
         onAnswerInput = {},
       )
     }

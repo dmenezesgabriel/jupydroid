@@ -22,7 +22,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
@@ -44,19 +43,22 @@ const val TERMINAL_SELECTION_END_TAG = "terminal-selection-end"
  * is when `TerminalView.updateFloatingToolbarVisibility` hides and shows the toolbar.
  *
  * ```
- * TerminalSelectionHandles(selection, cellPx, grid, state.topRow, origin, selector::moveEnd, onHeld = { held = it })
+ * TerminalSelectionHandles(SelectionHandlesReading(span, cellPx, grid, state.topRow, origin), selector::moveEnd) {
+ *   held = it
+ * }
  * ```
  */
 @Composable
 fun TerminalSelectionHandles(
-  selection: TerminalTextSelection,
-  cell: Size,
-  grid: IntSize,
-  topRow: Int,
-  origin: Offset,
+  reading: SelectionHandlesReading,
   onMoveEnd: (TerminalSelectionEnd, TerminalCellPosition) -> Unit,
   onHeld: (Boolean) -> Unit,
 ) {
+  val selection = reading.selection
+  val cell = reading.cell
+  val grid = reading.grid
+  val topRow = reading.topRow
+  val origin = reading.origin
   for (end in TerminalSelectionEnd.entries) {
     val row = end.pick(selection.startRow, selection.endRow)
     if (row !in topRow until topRow + grid.height) continue

@@ -13,6 +13,7 @@
 # TABLET ONLY (SM-X216B): base is entered, and only arm64 ships a rootfs. Needs backup on, a Google
 # account and a lock screen: without one the agent refuses the cloud transport (SpaceHomeBackupAgent).
 # Installs the APK that `./gradlew :app:assembleDebug` last built, through adb rather than Gradle.
+# NOT A SUITE FLOW: it starts from a fresh install and wipes the app's data.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

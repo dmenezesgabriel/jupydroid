@@ -1,0 +1,49 @@
+appId: com.jupydroid.app
+---
+# The kernel indicator - which kernel this notebook runs on, and what it is doing.
+#
+# TABLET ONLY. The whole claim is that the state follows a *real* kernel: cold to No Kernel,
+# Starting while the server comes up and the kernel is spawned, Busy for as long as the cell sleeps,
+# Idle when it is done. On the x86_64 emulator MainActivity falls back to FakeKernelGateway, which
+# opens no session and echoes the source back - so every one of those four would be a fiction.
+# The layout half is `kernel-indicator-narrow`, on the emulator.
+#
+# Two of JupyterLab's toolbar items in one control: `kernelName` at rank 1000 and
+# `executionProgress` at 1002 (`packages/notebook-extension/schema/panel.json`), which are the last
+# two things on its notebook toolbar. A phone's bar has no room for two 48dp targets answering one
+# question. Driven by scripts/kernel-indicator-states-driver.sh.
+#
+# **Part one of two, and it ends by backgrounding the app.** Starting is the run in flight before
+# the kernel's socket is open, so on a tablet that has already run a kernel it is over before a poll
+# can see it. The driver waits out the idle backstop here, with the document still open, and part
+# two resumes without stopping the app so its Run pays the whole bring-up - server boot, session
+# POST, kernel spawn - inside the connect. `cell-stop-part3-connect-stop` spends the same window on
+# the Stop button.
+- launchApp
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow: open-base-space.yaml
+- scrollUntilVisible:
+    element:
+      text: "Kernel Indicator.ipynb"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Kernel Indicator.ipynb"
+- extendedWaitUntil:
+    visible: ".*time.sleep\\(6\\).*"
+    timeout: 30000
+
+# **Nothing has run, so there is no kernel** - this app starts one lazily, where JupyterLab opens a
+# session with the document. The reference's own word for the condition is `noKernelName`
+# ("No Kernel", `packages/apputils/src/sessioncontext.tsx:675-677`), and it is on the name rather
+# than the status there too. The tablet is a wide window, so the name is drawn beside its glyph -
+# and while nothing is bound the name *is* "No Kernel"; `kernelDisplayName` names the preferred
+# spec only once a session exists (`sessioncontext.tsx:584-603`).
+- assertVisible: "No Kernel"
+- assertNotVisible: "Python 3"
+- takeScreenshot: 01-no-kernel-until-something-runs
+
+# The document stays open and the app stays installed; only its process goes away, and the idle
+# backstop stops the Space's server while it is in the background.
+- pressKey: Home
+- takeScreenshot: 02-backgrounded-for-the-idle-grace

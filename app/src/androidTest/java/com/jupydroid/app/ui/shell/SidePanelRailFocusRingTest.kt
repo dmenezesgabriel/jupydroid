@@ -89,12 +89,16 @@ class SidePanelRailFocusRingTest {
       ring = chromePalette.focusBorder
       inputMode = LocalInputModeManager.current
       SidePanelRail(
-        selected = ShownPanel.Shell(SidePanel.SEARCH),
-        onChoose = {},
-        onOpenLauncher = {},
-        onOpenSettings = {},
-        onLeaveWorkspace = {},
-        contributions = emptyList(),
+        reading = SidePanelRailReading(
+          selected = ShownPanel.Shell(SidePanel.SEARCH),
+          contributions = emptyList(),
+        ),
+        asks = SidePanelRailAsks(
+          onChoose = {},
+          onOpenLauncher = {},
+          onOpenSettings = {},
+          onLeaveWorkspace = {},
+        ),
       )
     }
     compose.waitForIdle()

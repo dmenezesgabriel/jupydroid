@@ -4,12 +4,8 @@ import com.jupydroid.app.domain.model.FileStamp
 import com.jupydroid.app.domain.model.Notebook
 import com.jupydroid.app.domain.model.StampedNotebook
 import com.jupydroid.app.domain.port.FileChangedOnDiskException
-import com.jupydroid.app.domain.port.NotebookRepository
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
@@ -27,13 +23,7 @@ import kotlinx.coroutines.sync.withLock
  * ```
  */
 class NotebookSaveConflict(
-  private val uiState: MutableStateFlow<EditorUiState>,
-  private val scope: CoroutineScope,
-  private val repository: NotebookRepository,
-  /** Asked for rather than captured: a rename moves the file while the document carries on. */
-  private val notebookId: () -> String,
-  /** The ViewModel's own write lock, so a revert never lands in the middle of a save. */
-  private val writes: Mutex,
+  context: NotebookSaveConflictContext,
   /** The save, made whatever is on disk. */
   private val saveOver: suspend () -> Unit,
   /**
@@ -47,6 +37,12 @@ class NotebookSaveConflict(
   /** The stamp the ViewModel holds - what it last read or wrote - or null before the notebook has loaded. */
   private val held: () -> FileStamp?,
 ) {
+  private val uiState = context.uiState
+  private val scope = context.scope
+  private val repository = context.repository
+  private val notebookId = context.notebookId
+  private val writes = context.writes
+
   /** The editor's version wins: what is on disk is replaced, which is what was asked. */
   fun overwrite() {
     cancel()

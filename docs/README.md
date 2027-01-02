@@ -146,6 +146,10 @@ These are the SHAs the local clones are pinned at:
 | `jupyter-chat-components` | `992c6fb9ae7c396a71397f9056a123b8e8f439b0` | `git clone --depth 1 https://github.com/jupyter-ai-contrib/jupyter-chat-components` (the tool-call rows) |
 | `jupyter-ai-acp-client` | `77016f63530f5279ad4c9bae8a8aa5a6a27a5c37` | `git clone --depth 1 https://github.com/jupyter-ai-contrib/jupyter-ai-acp-client` (newer than the 0.3.3 the image ships) |
 | `jupyter-ai-persona-manager` | `d5ed04bc6dfa05fd222d7ea1e54a528b404af4c3` | `git clone https://github.com/jupyter-ai-contrib/jupyter-ai-persona-manager && git -C jupyter-ai-persona-manager checkout v0.2.2` (the 0.2.2 the image ships: the model, mode and slash-command controls) |
+| `jetbrains-markdown` | `ead246abb32fc5e8e317bd1bc7b0f6131909fc00` | `git clone --depth 1 https://github.com/JetBrains/markdown.git` (Apache-2.0; its `MathParser.kt` parses GFM's `$…$` and `$$…$$`) |
+| `iosMath` | `b2b19a892c54c5fd2b6cd87ee60d3339d5587550` | `git clone --depth 1 https://github.com/kostub/iosMath.git` (MIT; TeX Appendix G layout over an OpenType MATH font) |
+| `AndroidMath` | `170d8e373f3a345727ef1ada2ec34907de1fa1c8` | `git clone --depth 1 https://github.com/gregcockroft/AndroidMath.git` (MIT; its Kotlin port) |
+| `KaTeX` | `f63e80c5afaaf242abba7fb5a904f296c2013eb5` | `git clone --depth 1 https://github.com/KaTeX/KaTeX.git` (MIT; command coverage and expected rendering) |
 
 Clone into `reference/research_repos/`. `reference/xeus-android/` is two prose documents
 (`FEASIBILITY.md`, `STUDY_CASES.md`), not source.

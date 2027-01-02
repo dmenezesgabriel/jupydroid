@@ -39,7 +39,7 @@ class NotebookSaveConflictTest {
 
   /** An editor with an edit of its own, made after the file was rewritten, and the save attempted. */
   private suspend fun TestScope.editorAskedAboutAConflict(repository: NotebookRepository): EditorViewModel {
-    val viewModel = loadedEditor(repository = repository)
+    val viewModel = loadedEditor(EditorSetup(repository = repository))
     repository.rewrittenOutside()
     viewModel.editCell(codeCell.id, "ours = 2")
     advanceUntilIdle()
@@ -66,7 +66,7 @@ class NotebookSaveConflictTest {
   @Test
   fun aRunWhoseSaveIsRefusedLeavesTheNotebookOwingAWrite() = runTest {
     val repository = FakeNotebookRepository()
-    val viewModel = loadedEditor(repository = repository)
+    val viewModel = loadedEditor(EditorSetup(repository = repository))
     // A first run binds the kernel, which is an edit of its own and marks the notebook by itself.
     viewModel.kernel.runCell(codeCell)
     advanceUntilIdle()
@@ -170,7 +170,7 @@ class NotebookSaveConflictTest {
   @Test
   fun anEditorsOwnSavesNeverAsk() = runTest {
     val repository = FakeNotebookRepository()
-    val viewModel = loadedEditor(repository = repository)
+    val viewModel = loadedEditor(EditorSetup(repository = repository))
 
     viewModel.editCell(codeCell.id, "x = 1")
     advanceUntilIdle()
@@ -193,7 +193,7 @@ class NotebookSaveConflictTest {
   @Test
   fun aSaveThatWritesAnswersTrue() = runTest {
     val repository = FakeNotebookRepository()
-    val viewModel = loadedEditor(repository = repository)
+    val viewModel = loadedEditor(EditorSetup(repository = repository))
     viewModel.editCell(codeCell.id, "x = 1")
 
     assertTrue(viewModel.document.saveAndConfirm())

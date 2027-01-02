@@ -11,11 +11,17 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/flow-helpers.sh
+. "$ROOT/scripts/flow-helpers.sh"
+# shellcheck source=scripts/device-state.sh
+. "$ROOT/scripts/device-state.sh"
 
 MODEL="$("$ADB" ${ANDROID_SERIAL:+-s "$ANDROID_SERIAL"} shell getprop ro.product.model | tr -d '\r')"
 case "$MODEL" in
@@ -32,19 +38,8 @@ THESIS_HOME="$THESIS/home/jupydroid"
 ROOTS=". envs Envs .direnv .venvs .virtualenvs .local/share/virtualenvs"
 mkdir -p "$EVIDENCE"
 
-capture() { # capture <label> <command...>
-  local label="$1"
-  shift
-  # A capture records what was there, absence included, so a non-zero status is written, not fatal.
-  { echo "# $label"; "$@" || echo "(exit $?)"; echo; } >>"$CAPTURES"
-}
 
 in_thesis_home() { "$ADB" shell "run-as $APP sh -c 'cd $THESIS_HOME && $1'" | tr -d '\r'; }
-
-expect_line() { # expect_line <file> <fixed text>
-  "$ADB" shell "run-as $APP cat $THESIS_HOME/$1" | tr -d '\r' | grep -qF -- "$2" ||
-    { echo "expected '$2' in $1" >&2; exit 1; }
-}
 
 # The listings the scan makes - every root, then each venv's `lib/` - timed on the device. `ls`
 # exits 1 for the roots this workspace lacks, which is the scan's own common case.
@@ -52,8 +47,6 @@ scan_reads() {
   "$ADB" shell "run-as $APP sh -c 'cd $THESIS_HOME && time ls -a $ROOTS envs/bare/lib envs/stats/lib >/dev/null 2>/dev/null' 2>&1" |
     tr -d '\r'
 }
-
-run_part() { run_flow "$1" "$EVIDENCE/$2" || exit 1; }
 
 require_installed_app
 "$ADB" shell am force-stop "$APP"
@@ -65,15 +58,15 @@ run_part "$ROOT/.maestro/python-environments-in-a-space-create-thesis.yaml" part
 
 run_part "$FLOWS-make-envs.yaml" part2-make-envs
 NOTEBOOK_DIR="$THESIS_HOME" wait_for_workspace_text envs.txt deep-rc= 600
-capture "envs.txt, as the terminal wrote it (pip's progress cut to its last lines)" in_thesis_home 'tail -4 envs.txt'
+capture "$CAPTURES" "envs.txt, as the terminal wrote it (pip's progress cut to its last lines)" in_thesis_home 'tail -4 envs.txt'
 expect_line envs.txt stats-rc=0
 expect_line envs.txt bare-rc=0
 expect_line envs.txt deep-rc=0
-capture "every pyvenv.cfg in Thesis's workspace, at any depth: the disk's own answer" \
+capture "$CAPTURES" "every pyvenv.cfg in Thesis's workspace, at any depth: the disk's own answer" \
   in_thesis_home 'find . -name pyvenv.cfg | sort'
-capture "which of them hold ipykernel" in_thesis_home 'ls -d */*/lib/python3.12/site-packages/ipykernel */.venv/lib/python3.12/site-packages/ipykernel 2>&1'
+capture "$CAPTURES" "which of them hold ipykernel" in_thesis_home 'ls -d */*/lib/python3.12/site-packages/ipykernel */.venv/lib/python3.12/site-packages/ipykernel 2>&1'
 
 run_part "$FLOWS-settings-lists-envs.yaml" part3-settings-lists-envs
-capture "the scan's reads, replayed with sh on the device (wall time of the same listings)" scan_reads
+capture "$CAPTURES" "the scan's reads, replayed with sh on the device (wall time of the same listings)" scan_reads
 
 echo "Thesis's Settings listed envs/bare and envs/stats and not thesis/.venv; captures in $CAPTURES"

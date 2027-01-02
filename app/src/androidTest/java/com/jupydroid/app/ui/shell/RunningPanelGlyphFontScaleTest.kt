@@ -61,15 +61,19 @@ class RunningPanelGlyphFontScaleTest {
     AtFontScale(fontScale) {
       scaled = LocalDensity.current
       RunningSidePanel(
-        kernelSessions = FakeKernelSessions(registry),
-        terminalGateway = FakeTerminalGateway(),
-        openTabs = listOf(RunningTab(Editor(TITLE), TITLE)),
-        onActivateTab = {},
-        onCloseTab = {},
-        saveAllEnabled = false,
-        onSaveAllTabs = {},
-        onOpenSession = {},
-        onOpenTerminal = {},
+        setup = RunningSidePanelSetup(
+          kernelSessions = FakeKernelSessions(registry),
+          terminalGateway = FakeTerminalGateway(),
+          openTabs = listOf(RunningTab(Editor(TITLE), TITLE)),
+          saveAllEnabled = false,
+        ),
+        asks = RunningSidePanelAsks(
+          onActivateTab = {},
+          onCloseTab = {},
+          onSaveAllTabs = {},
+          onOpenSession = {},
+          onOpenTerminal = {},
+        ),
       )
     }
   }

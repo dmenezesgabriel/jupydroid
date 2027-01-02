@@ -45,19 +45,19 @@ open class ExplorerScreenFixture {
     compose.setContent {
       JupydroidTheme {
         ExplorerScreen(
-          workspaceRepository = DiskWorkspaceRepository(temp.root),
-          workspaceFiles = DiskWorkspaceFiles(temp.root),
-          // Explore, don't create: this test keeps its view-model noise out and a FakeWorkspace
-          // would eat `WorkspaceEntry` rows. The repository is unused by the screen save to
-          // construct the ViewModel, so the DiskNotebookRepository(temp.root) is inert here.
-          notebookRepository = DiskNotebookRepository(temp.root),
-          kernelSpecs = FakeKernelSpecs(),
-          space = BASE_SPACE,
-          recentDocuments = FakeRecentDocumentsRepository(recents),
-          explorerSettings = explorerSettings,
-          onOpenFile = onOpenFile,
-          onOpenRecent = onOpenRecent,
-          onBack = onBack,
+          setup = ExplorerScreenSetup(
+            workspaceRepository = DiskWorkspaceRepository(temp.root),
+            workspaceFiles = DiskWorkspaceFiles(temp.root),
+            // Explore, don't create: this test keeps its view-model noise out and a FakeWorkspace
+            // would eat `WorkspaceEntry` rows. The repository is unused by the screen save to
+            // construct the ViewModel, so the DiskNotebookRepository(temp.root) is inert here.
+            notebookRepository = DiskNotebookRepository(temp.root),
+            kernelSpecs = FakeKernelSpecs(),
+            space = BASE_SPACE,
+            recentDocuments = FakeRecentDocumentsRepository(recents),
+            explorerSettings = explorerSettings,
+          ),
+          asks = ExplorerScreenAsks(onOpenFile = onOpenFile, onOpenRecent = onOpenRecent, onBack = onBack),
         )
       }
     }

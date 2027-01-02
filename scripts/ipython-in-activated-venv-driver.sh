@@ -19,6 +19,12 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/device-reads.sh
+. "$ROOT/scripts/device-reads.sh"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
+# shellcheck source=scripts/device-evidence.sh
+. "$ROOT/scripts/device-evidence.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -30,23 +36,6 @@ FLOWS="$ROOT/.maestro"
 APK="$ROOT/app/build/outputs/apk/debug/app-debug.apk"
 ANSWERS="$EVIDENCE/answers"
 ASSERTIONS="$EVIDENCE/assertions.txt"
-
-fail() { echo "$1" >&2; exit 1; }
-
-in_app() { "${DEVICE_ADB[@]}" shell "run-as $APP sh -c '$1'" | tr -d '\r'; }
-
-capture() { # capture <label> <command...>
-  local label="$1"
-  shift
-  { echo "# $label"; "$@" || echo "(exit $?)"; echo; } >>"$EVIDENCE/captures.txt"
-}
-
-capture_hierarchy() { # capture_hierarchy <label>
-  local label="$1"
-  "${DEVICE_ADB[@]}" shell uiautomator dump /sdcard/jd-155.xml >/dev/null 2>&1 || true
-  "${DEVICE_ADB[@]}" pull /sdcard/jd-155.xml "$EVIDENCE/hierarchy-$label.xml" >/dev/null 2>&1 || true
-  "${DEVICE_ADB[@]}" shell rm -f /sdcard/jd-155.xml >/dev/null 2>&1 || true
-}
 
 pull_answers() {
   mkdir -p "$ANSWERS"
@@ -95,19 +84,19 @@ mkdir -p "$EVIDENCE"
 "${DEVICE_ADB[@]}" install --no-incremental -r "$APK" 2>&1 | tr -d '\r' >"$EVIDENCE/install.txt"
 reset_notebooks
 seed_file "$ROOT/.maestro/fixtures/ipython-sigsys-probe.py" "ipython-sigsys-probe.py"
-capture "device" "${DEVICE_ADB[@]}" shell getprop ro.product.model
+capture "$EVIDENCE/captures.txt" "device" "${DEVICE_ADB[@]}" shell getprop ro.product.model
 
 run_flow "$FLOWS/ipython-in-activated-venv-part1-create.yaml" "$EVIDENCE"
-capture_hierarchy 01-created
+dump_hierarchy "$EVIDENCE/hierarchy-01-created.xml" || true
 wait_for_workspace_text "10-create.txt" "create-rc=" 900 || fail "the environment was never created; see $ANSWERS/10-create.txt"
-capture "environment creation" "${DEVICE_ADB[@]}" shell "run-as $APP cat $NOTEBOOK_DIR/10-create.txt"
+capture "$EVIDENCE/captures.txt" "environment creation" "${DEVICE_ADB[@]}" shell "run-as $APP cat $NOTEBOOK_DIR/10-create.txt"
 
 run_flow "$FLOWS/ipython-in-activated-venv-part2-activate.yaml" "$EVIDENCE"
-capture_hierarchy 02-activated
+dump_hierarchy "$EVIDENCE/hierarchy-02-activated.xml" || true
 wait_for_workspace_text "00-activate-done.txt" "done" 120 || fail "the activation probe never finished"
 
 run_flow "$FLOWS/ipython-in-activated-venv-part3-ipython.yaml" "$EVIDENCE"
-capture_hierarchy 03-ipython
+dump_hierarchy "$EVIDENCE/hierarchy-03-ipython.xml" || true
 wait_for_workspace_text "00-sigsys-done.txt" "done" 300 || fail "the syscall probe never finished"
 
 pull_answers

@@ -18,7 +18,10 @@ import com.jupydroid.app.data.fake.FakeSpaceServers
 import com.jupydroid.app.data.fake.FakeSpaceShell
 import com.jupydroid.app.data.fake.FakeSpaceSizes
 import com.jupydroid.app.domain.model.BASE_SPACE
+import com.jupydroid.app.domain.model.CHAT_HARNESS_CATALOG
 import com.jupydroid.app.domain.model.SpaceConfig
+import com.jupydroid.app.domain.model.TERMINAL_SHELL_CATALOG
+import com.jupydroid.app.domain.model.TERMINAL_TOOL_CATALOG
 import com.jupydroid.app.domain.model.defaultSpaceConfig
 import com.jupydroid.app.ui.PHONE_WIDTH
 import com.jupydroid.app.ui.breaksInsideAWord
@@ -100,18 +103,30 @@ class SpacesHomeScreenFontScaleTest {
     val kernelSpecs = FakeKernelSpecs()
     // The longest id line each row can carry: the widest unit a Space is read in.
     val sizes = FakeSpaceSizes(spaces.associate { it.id to (1L shl 30) })
+    val shell = FakeSpaceShell()
+    val scripts = FakeInstallScripts()
     val model = SpacesViewModel(repository, servers, environments, kernelSpecs, sizes)
+    val setup = SpacesHomeScreenSetup(
+      spaceRepository = repository,
+      spaceServers = servers,
+      spaceEnvironments = environments,
+      stoppedKernelSpecs = kernelSpecs,
+      spaceSizes = sizes,
+      spaceShell = shell,
+      installScripts = scripts,
+    )
+    val models = SpacesHomeViewModels(
+      viewModel = model,
+      harnessesViewModel = CatalogInstallsViewModel(shell, scripts, CHAT_HARNESS_CATALOG),
+      shellsViewModel = CatalogInstallsViewModel(shell, scripts, TERMINAL_SHELL_CATALOG),
+      toolsViewModel = CatalogInstallsViewModel(shell, scripts, TERMINAL_TOOL_CATALOG),
+      pendingRestoreViewModel = PendingRestoreViewModel(shell),
+    )
     compose.setThemedContentAtPhoneWidth(fontScale, width) {
       SpacesHomeScreen(
-        repository,
-        servers,
-        environments,
-        kernelSpecs,
-        spaceSizes = sizes,
-        spaceShell = FakeSpaceShell(),
-        installScripts = FakeInstallScripts(),
+        setup = setup,
         onOpen = {},
-        viewModel = model,
+        models = models,
       )
     }
     compose.waitUntil(TIMEOUT_MILLIS) { model.uiState.value.spaces.size == spaces.size }

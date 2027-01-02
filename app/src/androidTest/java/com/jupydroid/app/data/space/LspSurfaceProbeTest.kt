@@ -136,16 +136,16 @@ class LspSurfaceProbeTest {
     section("completion at os.path.jo|", completions.toString().take(1500))
     resolveOneCompletionItem(channel, completions["result"])
 
-    request(channel, "textDocument/hover", position = LanguagePosition(10, 11))
-    request(channel, "textDocument/signatureHelp", position = LanguagePosition(11, 14))
-    request(channel, "textDocument/definition", position = LanguagePosition(10, 11))
-    request(channel, "textDocument/references", position = LanguagePosition(10, 11), includeDeclaration = true)
-    request(channel, "textDocument/documentHighlight", position = LanguagePosition(6, 16))
-    request(channel, "textDocument/documentSymbol")
-    request(channel, "textDocument/foldingRange")
-    request(channel, "textDocument/formatting", tabOptions = true)
-    request(channel, "textDocument/rename", position = LanguagePosition(10, 11), newName = "summed")
-    request(channel, "textDocument/codeAction", diagnosticsPush = openDiagnostics)
+    request(channel, Call("textDocument/hover", position = LanguagePosition(10, 11)))
+    request(channel, Call("textDocument/signatureHelp", position = LanguagePosition(11, 14)))
+    request(channel, Call("textDocument/definition", position = LanguagePosition(10, 11)))
+    request(channel, Call("textDocument/references", position = LanguagePosition(10, 11), includeDeclaration = true))
+    request(channel, Call("textDocument/documentHighlight", position = LanguagePosition(6, 16)))
+    request(channel, Call("textDocument/documentSymbol"))
+    request(channel, Call("textDocument/foldingRange"))
+    request(channel, Call("textDocument/formatting", tabOptions = true))
+    request(channel, Call("textDocument/rename", position = LanguagePosition(10, 11), newName = "summed"))
+    request(channel, Call("textDocument/codeAction", diagnosticsPush = openDiagnostics))
   }
 
   /** `completionItem/resolve` takes the item back whole - the `data` round trip is the point. */
@@ -195,15 +195,22 @@ class LspSurfaceProbeTest {
       push
     }
 
-  private suspend fun request(
-    channel: JsonRpcChannel,
-    method: String,
-    position: LanguagePosition? = null,
-    includeDeclaration: Boolean? = null,
-    newName: String? = null,
-    tabOptions: Boolean = false,
-    diagnosticsPush: JsonObject? = null,
-  ) {
+  private data class Call(
+    val method: String,
+    val position: LanguagePosition? = null,
+    val includeDeclaration: Boolean? = null,
+    val newName: String? = null,
+    val tabOptions: Boolean = false,
+    val diagnosticsPush: JsonObject? = null,
+  )
+
+  private suspend fun request(channel: JsonRpcChannel, call: Call) {
+    val method = call.method
+    val position = call.position
+    val includeDeclaration = call.includeDeclaration
+    val newName = call.newName
+    val tabOptions = call.tabOptions
+    val diagnosticsPush = call.diagnosticsPush
     val params = buildJsonObject {
       putJsonObject("textDocument") { put("uri", URI) }
       position?.let { putPositionField(it) }

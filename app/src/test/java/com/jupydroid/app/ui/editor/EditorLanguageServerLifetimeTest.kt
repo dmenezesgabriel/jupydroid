@@ -24,7 +24,8 @@ class EditorLanguageServerLifetimeTest {
   @Test
   fun closingTheOnlyNotebook_endsTheSpacesLanguageServer() = runTest {
     val languageServer = FakeLanguageServerPort()
-    val editor = loadedEditor(languageServer = languageServer, languageServerClients = LanguageServerClients())
+    val editor =
+      loadedEditor(EditorSetup(languageServer = languageServer, languageServerClients = LanguageServerClients()))
 
     editor.onCleared()
     advanceUntilIdle()
@@ -36,8 +37,10 @@ class EditorLanguageServerLifetimeTest {
   fun closingOneOfTwoNotebooks_keepsTheSharedServer() = runTest {
     val languageServer = FakeLanguageServerPort()
     val clients = LanguageServerClients()
-    val first = loadedEditor(notebookId = "nb-1", languageServer = languageServer, languageServerClients = clients)
-    val second = loadedEditor(notebookId = "nb-2", languageServer = languageServer, languageServerClients = clients)
+    val first =
+      loadedEditor(EditorSetup(notebookId = "nb-1", languageServer = languageServer, languageServerClients = clients))
+    val second =
+      loadedEditor(EditorSetup(notebookId = "nb-2", languageServer = languageServer, languageServerClients = clients))
 
     first.onCleared()
     advanceUntilIdle()
@@ -64,7 +67,7 @@ class EditorLanguageServerLifetimeTest {
     val languageServer = FakeLanguageServerPort()
     val repository = SlowToSaveNotebookRepository()
     val gateway = RecordingKernelGateway(raiseOn = "c1", runsUntilInterrupted = true)
-    val editor = loadedEditor(gateway = gateway, repository = repository, languageServer = languageServer)
+    val editor = loadedEditor(EditorSetup(gateway = gateway, repository = repository, languageServer = languageServer))
     editor.runTheOnlyCell()
     advanceUntilIdle()
     repository.holdSaves()

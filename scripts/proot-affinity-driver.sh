@@ -14,6 +14,10 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/device-reads.sh
+. "$ROOT/scripts/device-reads.sh"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -25,8 +29,6 @@ APK="$ROOT/app/build/outputs/apk/debug/app-debug.apk"
 OPEN="$ROOT/.maestro/link2symlink-open.yaml"
 COMMAND_FLOW="$ROOT/.maestro/terminal-command.yaml"
 EXPECT_CPUS=8
-
-fail() { echo "$1" >&2; exit 1; }
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -49,8 +51,6 @@ esac
 require_installed_app
 mkdir -p "$EVIDENCE"
 mapfile -t DEVICE_ADB < <(device_adb)
-
-in_app() { "${DEVICE_ADB[@]}" shell "run-as $APP sh -c '$1'" | tr -d '\r'; }
 
 # Every process below <pid>, with the CPUs it may run on and the cpuset cgroup holding it: the app
 # is moved between cgroups by Android, and a Space's proot tree is a child of the app.

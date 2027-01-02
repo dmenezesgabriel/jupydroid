@@ -7,7 +7,7 @@
 #
 # Its own fixture (.maestro/fixtures/debugger-step.ipynb) rather than debugger-stop's shared one: a third
 # line (`print(y)`) gives Step Over somewhere to land before Continue finishes the run, and
-# touching the shared fixture would risk debugger-stop and debugger-variables-panel's own already-green line/value assertions.
+# touching the shared fixture would risk the debugger-stop gate's own already-green line/value assertions.
 set -euo pipefail
 
 # TABLET ONLY (SM-X216B). On the x86_64 emulator MainActivity falls back to FakeKernelDebugger,

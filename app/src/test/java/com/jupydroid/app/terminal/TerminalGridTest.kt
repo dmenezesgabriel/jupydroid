@@ -34,9 +34,9 @@ class TerminalGridTest {
   @Test
   fun blockSetFillsARectangleAndLeavesTheRestAlone() {
     val grid = TerminalGrid(columns = 5, totalRows = 3, screenRows = 3)
-    grid.blockSet(0, 0, 2, 2, 'X'.code, plain)
+    grid.blockSet(GridRectangle(0, 0, 2, 2), 'X'.code, plain)
     assertEquals("XX\nXX", grid.transcriptText)
-    grid.blockSet(1, 1, 2, 2, 'Y'.code, plain)
+    grid.blockSet(GridRectangle(1, 1, 2, 2), 'Y'.code, plain)
     assertEquals("XX\nXYY\n YY", grid.transcriptText)
   }
 
@@ -101,7 +101,7 @@ class TerminalGridTest {
   @Test
   fun copyingABlockUpwardsDoesNotReadWhatItHasAlreadyWritten() {
     val grid = gridWithRows("aaa", "bbb", "ccc")
-    grid.blockCopy(0, 1, 3, 2, 0, 0)
+    grid.blockCopy(GridRectangle(0, 1, 3, 2), GridCursor(row = 0, column = 0))
     assertEquals("bbb", rowText(grid, 0))
     assertEquals("ccc", rowText(grid, 1))
   }
@@ -109,7 +109,7 @@ class TerminalGridTest {
   @Test
   fun copyingABlockDownwardsDoesNotReadWhatItHasAlreadyWritten() {
     val grid = gridWithRows("aaa", "bbb", "ccc")
-    grid.blockCopy(0, 0, 3, 2, 0, 1)
+    grid.blockCopy(GridRectangle(0, 0, 3, 2), GridCursor(row = 1, column = 0))
     assertEquals("aaa", rowText(grid, 1))
     assertEquals("bbb", rowText(grid, 2))
   }
@@ -117,7 +117,7 @@ class TerminalGridTest {
   @Test
   fun copyingNoColumnsIsNothingRatherThanAnError() {
     val grid = gridWithRows("aaa", "bbb", "ccc")
-    grid.blockCopy(0, 0, 0, 99, 0, 99)
+    grid.blockCopy(GridRectangle(0, 0, 0, 99), GridCursor(row = 99, column = 0))
     assertEquals("aaa", rowText(grid, 0))
   }
 
@@ -126,24 +126,24 @@ class TerminalGridTest {
   fun aWrappedRowJoinsWithTheOneBelowIt() {
     val grid = gridWithRows("ABCDE", "FG")
     grid.rowAt(0).lineWrap = true
-    assertEquals("ABCDEFG", grid.selectedText(0, 0, 1, 1))
-    assertEquals("ABCDE\nFG", grid.selectedText(0, 0, 1, 1, joinBackLines = false))
+    assertEquals("ABCDEFG", grid.selectedText(span(0, 0, 1, 1)))
+    assertEquals("ABCDE\nFG", grid.selectedText(span(0, 0, 1, 1).copy(joinBackLines = false)))
   }
 
   /** Without the wrap flag, a row that merely fills its width joins only when asked to. */
   @Test
   fun aFullRowJoinsOnlyUnderJoinFullLines() {
     val grid = gridWithRows("ABCDE", "FG")
-    assertEquals("ABCDE\nFG", grid.selectedText(0, 0, 1, 1))
-    assertEquals("ABCDEFG", grid.selectedText(0, 0, 1, 1, joinFullLines = true))
+    assertEquals("ABCDE\nFG", grid.selectedText(span(0, 0, 1, 1)))
+    assertEquals("ABCDEFG", grid.selectedText(span(0, 0, 1, 1).copy(joinFullLines = true)))
   }
 
   @Test
   fun aSelectionInsideOneRowTakesOnlyTheColumnsAsked() {
     val grid = gridWithRows("ABCDE", "FGHIJ")
-    assertEquals("AB", grid.selectedText(0, 0, 1, 0))
-    assertEquals("CDE", grid.selectedText(2, 0, 4, 0))
-    assertEquals("HIJ", grid.selectedText(2, 1, 4, 1))
+    assertEquals("AB", grid.selectedText(span(0, 0, 1, 0)))
+    assertEquals("CDE", grid.selectedText(span(2, 0, 4, 0)))
+    assertEquals("HIJ", grid.selectedText(span(2, 1, 4, 1)))
   }
 
   /**
@@ -155,8 +155,8 @@ class TerminalGridTest {
     val grid = TerminalGrid(columns = 5, totalRows = 3, screenRows = 3)
     grid.setChar(0, 0, 'a'.code, plain)
     grid.setChar(1, 0, WIDE, plain)
-    assertEquals(String(Character.toChars(WIDE)), grid.selectedText(1, 0, 1, 0))
-    assertEquals(String(Character.toChars(WIDE)), grid.selectedText(2, 0, 2, 0))
+    assertEquals(String(Character.toChars(WIDE)), grid.selectedText(span(1, 0, 1, 0)))
+    assertEquals(String(Character.toChars(WIDE)), grid.selectedText(span(2, 0, 2, 0)))
   }
 
   /**
@@ -169,8 +169,8 @@ class TerminalGridTest {
     val grid = TerminalGrid(columns = 5, totalRows = 3, screenRows = 3)
     grid.setChar(0, 0, 'a'.code, plain)
     grid.setChar(1, 0, WIDE, plain)
-    assertEquals("a", grid.selectedText(0, 0, 1, 0))
-    assertEquals("a" + String(Character.toChars(WIDE)), grid.selectedText(0, 0, 2, 0))
+    assertEquals("a", grid.selectedText(span(0, 0, 1, 0)))
+    assertEquals("a" + String(Character.toChars(WIDE)), grid.selectedText(span(0, 0, 2, 0)))
   }
 
   @Test
@@ -193,7 +193,10 @@ class TerminalGridTest {
 
   @Test(expected = IllegalArgumentException::class)
   fun aBlockCopyReachingPastTheScreenIsRefused() {
-    TerminalGrid(columns = 5, totalRows = 6, screenRows = 3).blockCopy(0, 0, 3, 4, 0, 0)
+    TerminalGrid(columns = 5, totalRows = 6, screenRows = 3).blockCopy(
+      GridRectangle(0, 0, 3, 4),
+      GridCursor(row = 0, column = 0),
+    )
   }
 
   /**
@@ -204,14 +207,7 @@ class TerminalGridTest {
   @Test
   fun shrinkingAbsorbsBlankRowsBelowTheCursorInsteadOfFilingHistory() {
     val grid = gridWithRows("hello")
-    val cursor = grid.resize(
-      newColumns = 5,
-      newScreenRows = 2,
-      newTotalRows = 8,
-      cursorRow = 0,
-      cursorColumn = 0,
-      style = plain,
-    )
+    val cursor = grid.resize(GridResize(5, 2, 8, GridCursor(row = 0, column = 0), plain))
     assertEquals(0, grid.activeTranscriptRows)
     assertEquals("hello", rowText(grid, 0))
     assertTrue("the revealed row is blank", grid.rowAt(1).isBlank())
@@ -226,14 +222,7 @@ class TerminalGridTest {
   @Test
   fun shrinkingWithTheCursorOnTheCutRowFilesItIntoHistoryRatherThanAbsorbingIt() {
     val grid = gridWithRows("one", "two", "three")
-    val cursor = grid.resize(
-      newColumns = 5,
-      newScreenRows = 2,
-      newTotalRows = 8,
-      cursorRow = 2,
-      cursorColumn = 0,
-      style = plain,
-    )
+    val cursor = grid.resize(GridResize(5, 2, 8, GridCursor(row = 2, column = 0), plain))
     assertEquals(1, grid.activeTranscriptRows)
     assertEquals("one", rowText(grid, -1))
     assertEquals("two", rowText(grid, 0))
@@ -246,14 +235,7 @@ class TerminalGridTest {
   fun growingInsideExistingHistoryPullsRowsBackOntoScreenRatherThanBlankingThem() {
     val grid = gridWithRows("one", "two", "three")
     grid.scrollDownOneLine(0, 3, CellStyle.NORMAL) // "one" -> history; screen: two, three, blank
-    val cursor = grid.resize(
-      newColumns = 5,
-      newScreenRows = 4,
-      newTotalRows = 8,
-      cursorRow = 1,
-      cursorColumn = 0,
-      style = plain,
-    )
+    val cursor = grid.resize(GridResize(5, 4, 8, GridCursor(row = 1, column = 0), plain))
     assertEquals(0, grid.activeTranscriptRows)
     assertEquals("one", rowText(grid, 0))
     assertEquals("two", rowText(grid, 1))
@@ -270,14 +252,7 @@ class TerminalGridTest {
   fun growingPastTheTranscriptBlanksWhatItCannotSupplyInTheCurrentStyle() {
     val grid = TerminalGrid(columns = 5, totalRows = 8, screenRows = 2)
     val current = CellStyle.encode(foreColor = 9, backColor = 0, effect = 0)
-    val cursor = grid.resize(
-      newColumns = 5,
-      newScreenRows = 5,
-      newTotalRows = 8,
-      cursorRow = 0,
-      cursorColumn = 0,
-      style = current,
-    )
+    val cursor = grid.resize(GridResize(5, 5, 8, GridCursor(row = 0, column = 0), current))
     assertEquals(0, grid.activeTranscriptRows)
     for (row in 0 until 5) assertTrue("row $row", grid.rowAt(row).isBlank())
     assertEquals(current, grid.styleAt(4, 0))
@@ -293,14 +268,7 @@ class TerminalGridTest {
   @Test
   fun aCursorTheShiftCarriesAboveTheScreenIsResetToZeroRatherThanLeftNegative() {
     val grid = gridWithRows("one", "two")
-    val cursor = grid.resize(
-      newColumns = 5,
-      newScreenRows = 1,
-      newTotalRows = 8,
-      cursorRow = 0,
-      cursorColumn = 0,
-      style = plain,
-    )
+    val cursor = grid.resize(GridResize(5, 1, 8, GridCursor(row = 0, column = 0), plain))
     assertEquals(0, cursor.row)
   }
 
@@ -312,7 +280,7 @@ class TerminalGridTest {
   @Test
   fun aRingShapedLikeTheAlternateScreenNeverGainsScrollbackFromAShrink() {
     val grid = TerminalGrid(columns = 5, totalRows = 4, screenRows = 4)
-    grid.resize(newColumns = 5, newScreenRows = 2, newTotalRows = 2, cursorRow = 3, cursorColumn = 0, style = plain)
+    grid.resize(GridResize(5, 2, 2, GridCursor(row = 3, column = 0), plain))
     assertEquals(0, grid.activeTranscriptRows)
   }
 
@@ -324,14 +292,7 @@ class TerminalGridTest {
   @Test
   fun growingColumnsOverPlainTextKeepsTheContentAndTriggersNoWrap() {
     val grid = gridWithRows("ab")
-    val cursor = grid.resize(
-      newColumns = 8,
-      newScreenRows = 3,
-      newTotalRows = 8,
-      cursorRow = 0,
-      cursorColumn = 2,
-      style = plain,
-    )
+    val cursor = grid.resize(GridResize(8, 3, 8, GridCursor(row = 0, column = 2), plain))
     assertEquals(8, grid.columns)
     assertEquals("ab", rowText(grid, 0))
     assertFalse("nothing here should have wrapped", grid.rowAt(0).lineWrap)
@@ -345,14 +306,7 @@ class TerminalGridTest {
   @Test
   fun shrinkingColumnsWrapsALongRowAcrossTwoOutputRows() {
     val grid = gridWithRows("ABCDE")
-    val cursor = grid.resize(
-      newColumns = 3,
-      newScreenRows = 4,
-      newTotalRows = 8,
-      cursorRow = 0,
-      cursorColumn = 4,
-      style = plain,
-    )
+    val cursor = grid.resize(GridResize(3, 4, 8, GridCursor(row = 0, column = 4), plain))
     assertEquals(3, grid.columns)
     assertTrue("the first output row wraps into the second", grid.rowAt(0).lineWrap)
     assertEquals("ABC", rowText(grid, 0))
@@ -368,14 +322,7 @@ class TerminalGridTest {
   fun aWrappedRowRejoinsItsContinuationAndReWrapsTogetherAtTheNewWidth() {
     val grid = gridWithRows("ABCDE", "FG")
     grid.rowAt(0).lineWrap = true
-    val cursor = grid.resize(
-      newColumns = 3,
-      newScreenRows = 4,
-      newTotalRows = 8,
-      cursorRow = 1,
-      cursorColumn = 1,
-      style = plain,
-    )
+    val cursor = grid.resize(GridResize(3, 4, 8, GridCursor(row = 1, column = 1), plain))
     assertEquals("ABC", rowText(grid, 0))
     assertEquals("DEF", rowText(grid, 1))
     assertEquals("G", rowText(grid, 2))
@@ -389,14 +336,7 @@ class TerminalGridTest {
   @Test
   fun trailingBlanksAreTrimmedOnAnUnwrappedRowRatherThanCopied() {
     val grid = gridWithRows("AB")
-    val cursor = grid.resize(
-      newColumns = 3,
-      newScreenRows = 3,
-      newTotalRows = 8,
-      cursorRow = 1,
-      cursorColumn = 0,
-      style = plain,
-    )
+    val cursor = grid.resize(GridResize(3, 3, 8, GridCursor(row = 1, column = 0), plain))
     assertEquals("AB", rowText(grid, 0))
     assertFalse("the trimmed row itself never wraps", grid.rowAt(0).lineWrap)
     assertEquals(GridCursor(1, 0), cursor)
@@ -411,14 +351,7 @@ class TerminalGridTest {
   fun aRingShapedLikeTheAlternateScreenReflowsOnGrowEvenWithColumnsUnchanged() {
     val grid = TerminalGrid(columns = 5, totalRows = 3, screenRows = 3)
     grid.setChar(0, 0, 'a'.code, plain)
-    val cursor = grid.resize(
-      newColumns = 5,
-      newScreenRows = 5,
-      newTotalRows = 5,
-      cursorRow = 0,
-      cursorColumn = 0,
-      style = plain,
-    )
+    val cursor = grid.resize(GridResize(5, 5, 5, GridCursor(row = 0, column = 0), plain))
     assertEquals(5, grid.screenRows)
     assertEquals("a", rowText(grid, 0))
     assertEquals(GridCursor(0, 0), cursor)
@@ -464,6 +397,11 @@ class TerminalGridTest {
     assertEquals(0, grid.clampedTopRow(current = -50, deltaRows = 0))
   }
 
+  private fun span(startColumn: Int, startRow: Int, endColumn: Int, endRow: Int): GridTextSpan = GridTextSpan(
+    start = GridCursor(row = startRow, column = startColumn),
+    end = GridCursor(row = endRow, column = endColumn),
+  )
+
   private fun gridWithRows(vararg rows: String): TerminalGrid {
     val grid = TerminalGrid(columns = 5, totalRows = 8, screenRows = maxOf(rows.size, 3))
     for ((row, content) in rows.withIndex()) {
@@ -473,7 +411,7 @@ class TerminalGridTest {
   }
 
   private fun rowText(grid: TerminalGrid, row: Int): String =
-    grid.selectedText(0, row, grid.columns - 1, row, joinBackLines = false)
+    grid.selectedText(span(0, row, grid.columns - 1, row).copy(joinBackLines = false))
 
   private companion object {
     /** One java char, display width two. */

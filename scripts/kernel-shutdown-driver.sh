@@ -29,25 +29,21 @@ set -euo pipefail
 # evidenced explicitly.
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/device-reads.sh
+. "$ROOT/scripts/device-reads.sh"
 FIXTURE="$ROOT/.maestro/fixtures/session-reattaches.ipynb"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/server-reads.sh
+. "$ROOT/scripts/server-reads.sh"
 
 EVIDENCE="$ROOT/evidence/kernel-shutdown"
 mkdir -p "$EVIDENCE"
-RUN_DIR="files/spaces/base/run"
 
 mapfile -t DEVICE_ADB < <(device_adb)
-
-# The port and token the running server wrote into its own connection file - p1d's own reader:
-# the port is ephemeral (`--ServerApp.port=0`) and the token is minted per launch, so both are
-# read off the device rather than guessed.
-server_info() {
-  "${DEVICE_ADB[@]}" shell "run-as $APP sh -c 'cat $RUN_DIR/jpserver-[0-9]*.json'" 2>/dev/null | tr -d '\r'
-}
 
 # The server's session list as JSON, fetched through a forwarded port.
 #
@@ -57,7 +53,7 @@ server_info() {
 sessions_json() {
   local info port token local_port
   info="$(server_info)"
-  [ -n "$info" ] || { echo "no jpserver-*.json under $RUN_DIR - the server never started" >&2; return 1; }
+  [ -n "$info" ] || { echo "no jpserver-*.json under $SPACE_RUN_DIR - the server never started" >&2; return 1; }
   port="$(printf '%s' "$info" | python3 -c 'import json,sys; print(json.load(sys.stdin)["port"])')"
   token="$(printf '%s' "$info" | python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])')"
 
@@ -85,8 +81,6 @@ require_sessions() { # require_sessions <want> <label>
 kernel_pids() {
   "${DEVICE_ADB[@]}" shell "ps -A -o PID,CMDLINE | grep -- '-m jupydroid_kernel' | grep -v grep" 2>/dev/null || true
 }
-
-app_pid() { "${DEVICE_ADB[@]}" shell pidof "$APP" 2>/dev/null | tr -d '\r'; }
 
 # `run_flow` writes one `logcat.txt`, and four parts would overwrite it three times - leaving an
 # evidence directory whose only log covers the last minute of a four-part gate, and reads as if it
@@ -155,7 +149,7 @@ if grep -q '"shutdownKernelOnClose":true' "$EVIDENCE/editor-settings-off.json"; 
   exit 1
 fi
 
-"${DEVICE_ADB[@]}" shell "run-as $APP cat $RUN_DIR/jupyter_server.log" >"$EVIDENCE/jupyter_server.log" 2>/dev/null || true
+"${DEVICE_ADB[@]}" shell "run-as $APP cat $SPACE_RUN_DIR/jupyter_server.log" >"$EVIDENCE/jupyter_server.log" 2>/dev/null || true
 
 # Leave the device the way the suite found it, `symbol-toggle-setting-driver.sh`'s own rule.
 "${DEVICE_ADB[@]}" shell am force-stop "$APP"

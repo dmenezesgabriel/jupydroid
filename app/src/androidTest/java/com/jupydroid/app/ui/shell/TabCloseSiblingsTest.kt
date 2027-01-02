@@ -53,16 +53,17 @@ class TabCloseSiblingsTest {
       val tabs = backStack.mainAreaTabs()
       val closeTab = rememberMainAreaCloseGate(backStack, tabs, open, paths).closeTab
       TabbedDocumentPane(
-        backStack = backStack,
-        openDocuments = open,
-        openDocumentPaths = paths,
-        tabs = tabs,
-        liveTabTitles = emptyMap(),
-        workspaceRepository = FakeWorkspaceRepository(),
-        workspaceFiles = FakeWorkspaceFiles(),
-        onCloseTab = closeTab,
-        onOpenDocument = {},
-        documentCheckpoints = FakeDocumentCheckpoints(),
+        setup = TabbedDocumentPaneSetup(
+          backStack = backStack,
+          openDocuments = open,
+          openDocumentPaths = paths,
+          tabs = tabs,
+          liveTabTitles = emptyMap(),
+          workspaceRepository = FakeWorkspaceRepository(),
+          workspaceFiles = FakeWorkspaceFiles(),
+          documentCheckpoints = FakeDocumentCheckpoints(),
+        ),
+        asks = TabbedDocumentPaneAsks(onCloseTab = closeTab, onOpenDocument = {}),
       ) { Text("the document") }
     }
   }

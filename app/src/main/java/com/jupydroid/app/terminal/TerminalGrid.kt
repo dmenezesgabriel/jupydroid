@@ -62,10 +62,15 @@ class TerminalGrid(columns: Int, totalRows: Int, screenRows: Int) {
 
   /** Everything the ring holds, screen and scrollback, trimmed. */
   val transcriptText: String
-    get() = selectedText(0, -activeTranscriptRows, columns, screenRows).trim()
+    get() = selectedText(
+      GridTextSpan(
+        start = GridCursor(row = -activeTranscriptRows, column = 0),
+        end = GridCursor(row = screenRows, column = columns),
+      ),
+    ).trim()
 
   init {
-    blockSet(0, 0, columns, screenRows, ' '.code, CellStyle.NORMAL)
+    blockSet(GridRectangle(left = 0, top = 0, width = columns, height = screenRows), ' '.code, CellStyle.NORMAL)
   }
 
   /**
@@ -86,34 +91,29 @@ class TerminalGrid(columns: Int, totalRows: Int, screenRows: Int) {
 
   fun styleAt(externalRow: Int, column: Int): CellStyle = ring.rowAt(externalRow).styles.at(column)
 
-  /** Fill a `w` by `h` rectangle with one code point - how the parser erases. */
-  fun blockSet(sx: Int, sy: Int, w: Int, h: Int, codePoint: Int, style: CellStyle) {
-    require(sx >= 0 && sx + w <= columns && sy >= 0 && sy + h <= screenRows) {
-      "block out of range: sx=$sx, sy=$sy, w=$w, h=$h, expected within $columns x $screenRows"
-    }
-    for (row in 0 until h) {
-      for (column in 0 until w) setChar(sx + column, sy + row, codePoint, style)
+  /** Fill [rectangle] with one code point - how the parser erases. */
+  fun blockSet(rectangle: GridRectangle, codePoint: Int, style: CellStyle) {
+    requireBlockFits(this, rectangle, "block")
+    for (row in 0 until rectangle.height) {
+      for (column in 0 until rectangle.width) {
+        setChar(rectangle.left + column, rectangle.top + row, codePoint, style)
+      }
     }
   }
 
   /**
-   * Copy a `w` by `h` rectangle from `(sx, sy)` to `(dx, dy)`. The two may overlap: rows are
-   * copied bottom-up or top-down so that a move never reads what it has already written.
+   * Copy [source] to [destination]. The two may overlap: rows are copied bottom-up or top-down
+   * so that a move never reads what it has already written.
    */
-  fun blockCopy(sx: Int, sy: Int, w: Int, h: Int, dx: Int, dy: Int) {
-    if (w == 0) return
-    require(sx >= 0 && sx + w <= columns && sy >= 0 && sy + h <= screenRows) {
-      "source out of range: sx=$sx, sy=$sy, w=$w, h=$h, expected within $columns x $screenRows"
-    }
-    require(dx >= 0 && dx + w <= columns && dy >= 0 && dy + h <= screenRows) {
-      "destination out of range: dx=$dx, dy=$dy, w=$w, h=$h, expected within $columns x $screenRows"
-    }
-    val copyingUp = sy > dy
+  fun blockCopy(source: GridRectangle, destination: GridCursor) {
+    if (source.width == 0) return
+    requireBlockFits(this, source, "source")
+    val destinationArea = GridRectangle(destination.column, destination.row, source.width, source.height)
+    requireBlockFits(this, destinationArea, "destination")
+    val copyingUp = source.top > destination.row
     // Rows are copied bottom-up or top-down so that a move never reads what it has already written.
-    val rowsToCopy = (0 until h).takeIf { copyingUp } ?: (h - 1 downTo 0)
-    for (row in rowsToCopy) {
-      ring.rowAt(dy + row).copyInterval(ring.rowAt(sy + row), sx, sx + w, dx)
-    }
+    val rowsToCopy = (0 until source.height).takeIf { copyingUp } ?: (source.height - 1 downTo 0)
+    for (row in rowsToCopy) copyRow(this, source, destination, row)
   }
 
   /**
@@ -124,36 +124,37 @@ class TerminalGrid(columns: Int, totalRows: Int, screenRows: Int) {
     ring.scrollDownOneLine(topMargin, bottomMargin, style)
 
   /**
-   * Resize the screen. `TerminalBuffer.resize`'s own guard (`:204`) - the column count unchanged
-   * and the new row count no larger than the ring's *current* capacity - is [RowRing.resize]'s
-   * pure index arithmetic. Everything else rebuilds through [GridReflow]: a column
-   * change, or a grow of a ring shaped like the alternate screen (`totalRows == screenRows`, which
-   * fails the guard's second half even though its columns never move - `ScreenBuffers` is what
-   * builds a ring that shape).
+   * Resize the screen to [target]. `TerminalBuffer.resize`'s own guard (`:204`) - the column count
+   * unchanged and the new row count no larger than the ring's *current* capacity - is
+   * [RowRing.resize]'s pure index arithmetic. Everything else rebuilds through [GridReflow]: a
+   * column change, or a grow of a ring shaped like the alternate screen (`totalRows ==
+   * screenRows`, which fails the guard's second half even though its columns never move -
+   * `ScreenBuffers` is what builds a ring that shape).
    *
    * A reflow's fresh ring starts out only as blank as [TerminalGrid]'s own constructor makes a new
-   * one - the visible [newScreenRows] filled with [style], the rest left to allocate lazily the way
-   * every ring here already does - which is [GridReflow]'s replay to fill in beyond that.
+   * one - the visible screen rows filled with [GridResize.style], the rest left to allocate lazily
+   * the way every ring here already does - which is [GridReflow]'s replay to fill in beyond that.
    *
    * @return the cursor's row and column after the resize - the fast path never moves the column,
    * a reflow can.
    */
-  fun resize(
-    newColumns: Int,
-    newScreenRows: Int,
-    newTotalRows: Int,
-    cursorRow: Int,
-    cursorColumn: Int,
-    style: CellStyle,
-  ): GridCursor {
-    if (newColumns == columns && newScreenRows <= ring.totalRows) {
-      return GridCursor.clamped(ring.resize(newScreenRows, newTotalRows, cursorRow, style), cursorColumn)
+  fun resize(target: GridResize): GridCursor {
+    val cursor = target.cursor
+    if (target.columns == columns && target.screenRows <= ring.totalRows) {
+      return GridCursor.clamped(
+        ring.resize(target.screenRows, target.totalRows, cursor.row, target.style),
+        cursor.column,
+      )
     }
     val oldRing = ring
-    ring = RowRing(newColumns, newTotalRows, newScreenRows)
-    columns = newColumns
-    blockSet(0, 0, newColumns, newScreenRows, ' '.code, style)
-    return GridReflow(oldRing, this).replay(cursorRow, cursorColumn, style)
+    ring = RowRing(target.columns, target.totalRows, target.screenRows)
+    columns = target.columns
+    blockSet(
+      GridRectangle(left = 0, top = 0, width = target.columns, height = target.screenRows),
+      ' '.code,
+      target.style,
+    )
+    return GridReflow(oldRing, this).replay(cursor.row, cursor.column, target.style)
   }
 
   /**
@@ -206,20 +207,13 @@ class TerminalGrid(columns: Int, totalRows: Int, screenRows: Int) {
   fun clearTranscript() = ring.clearTranscript()
 
   /**
-   * The text of columns `[x1, x2]` on rows `[y1, y2]`, both inclusive.
+   * The text of [span], both ends inclusive.
    *
-   * [joinBackLines] treats a row that wrapped and its continuation as one line, which is what a
-   * copy out of a terminal wants; [joinFullLines] does the same for a row that merely fills its
-   * width.
+   * [GridTextSpan.joinBackLines] treats a row that wrapped and its continuation as one line, which
+   * is what a copy out of a terminal wants; [GridTextSpan.joinFullLines] does the same for a row
+   * that merely fills its width.
    */
-  fun selectedText(
-    x1: Int,
-    y1: Int,
-    x2: Int,
-    y2: Int,
-    joinBackLines: Boolean = true,
-    joinFullLines: Boolean = false,
-  ): String = selection.textIn(x1, y1, x2, y2, joinBackLines, joinFullLines)
+  fun selectedText(span: GridTextSpan): String = selection.textIn(span)
 }
 
 /**
@@ -238,3 +232,29 @@ class TerminalGrid(columns: Int, totalRows: Int, screenRows: Int) {
  */
 fun TerminalGrid.clampedTopRow(current: Int, deltaRows: Int): Int =
   (current + deltaRows).coerceIn(-activeTranscriptRows, 0)
+
+private fun requireBlockFits(grid: TerminalGrid, rectangle: GridRectangle, description: String) {
+  val left = rectangle.left
+  val top = rectangle.top
+  val width = rectangle.width
+  val height = rectangle.height
+  require(
+    left >= 0 &&
+      left + width <= grid.columns &&
+      top >= 0 &&
+      top + height <= grid.screenRows,
+  ) {
+    "$description out of range: left=$left, top=$top, width=$width, height=$height, " +
+      "expected within ${grid.columns} x ${grid.screenRows}"
+  }
+}
+
+private fun copyRow(grid: TerminalGrid, source: GridRectangle, destination: GridCursor, row: Int) {
+  val destinationLine = grid.rowAt(destination.row + row)
+  destinationLine.copyInterval(
+    grid.rowAt(source.top + row),
+    source.left,
+    source.left + source.width,
+    destination.column,
+  )
+}

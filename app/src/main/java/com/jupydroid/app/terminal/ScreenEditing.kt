@@ -93,7 +93,11 @@ class ScreenEditing(private val screen: TerminalScreen) {
     val columnsAfterCursor = screen.columns - cursor.column
     val spacesToInsert = minOf(count, columnsAfterCursor)
     val charactersToMove = columnsAfterCursor - spacesToInsert
-    screen.grid.blockCopy(cursor.column, cursor.row, charactersToMove, 1, cursor.column + spacesToInsert, cursor.row)
+    val grid = screen.grid
+    grid.blockCopy(
+      GridRectangle(left = cursor.column, top = cursor.row, width = charactersToMove, height = 1),
+      GridCursor(row = cursor.row, column = cursor.column + spacesToInsert),
+    )
     screen.blockClear(cursor.column, cursor.row, spacesToInsert)
   }
 
@@ -103,7 +107,11 @@ class ScreenEditing(private val screen: TerminalScreen) {
     val cellsAfterCursor = screen.columns - cursor.column
     val cellsToDelete = minOf(count, cellsAfterCursor)
     val cellsToMove = cellsAfterCursor - cellsToDelete
-    screen.grid.blockCopy(cursor.column + cellsToDelete, cursor.row, cellsToMove, 1, cursor.column, cursor.row)
+    val grid = screen.grid
+    grid.blockCopy(
+      GridRectangle(left = cursor.column + cellsToDelete, top = cursor.row, width = cellsToMove, height = 1),
+      GridCursor(row = cursor.row, column = cursor.column),
+    )
     screen.blockClear(cursor.column + cellsToMove, cursor.row, cellsToDelete)
   }
 
@@ -112,7 +120,11 @@ class ScreenEditing(private val screen: TerminalScreen) {
     val linesAfterCursor = cursor.bottomMargin - cursor.row
     val linesToInsert = minOf(count, linesAfterCursor)
     val linesToMove = linesAfterCursor - linesToInsert
-    screen.grid.blockCopy(0, cursor.row, screen.columns, linesToMove, 0, cursor.row + linesToInsert)
+    val grid = screen.grid
+    grid.blockCopy(
+      GridRectangle(left = 0, top = cursor.row, width = screen.columns, height = linesToMove),
+      GridCursor(row = cursor.row + linesToInsert, column = 0),
+    )
     screen.blockClear(0, cursor.row, screen.columns, linesToInsert)
   }
 
@@ -122,7 +134,11 @@ class ScreenEditing(private val screen: TerminalScreen) {
     val linesAfterCursor = cursor.bottomMargin - cursor.row
     val linesToDelete = minOf(count, linesAfterCursor)
     val linesToMove = linesAfterCursor - linesToDelete
-    screen.grid.blockCopy(0, cursor.row + linesToDelete, screen.columns, linesToMove, 0, cursor.row)
+    val grid = screen.grid
+    grid.blockCopy(
+      GridRectangle(left = 0, top = cursor.row + linesToDelete, width = screen.columns, height = linesToMove),
+      GridCursor(row = cursor.row, column = 0),
+    )
     screen.blockClear(0, cursor.row + linesToMove, screen.columns, linesToDelete)
   }
 
@@ -136,7 +152,11 @@ class ScreenEditing(private val screen: TerminalScreen) {
     val width = cursor.rightMargin - cursor.leftMargin
     val height = linesBetweenMargins - linesToScroll
     val destination = cursor.topMargin + linesToScroll
-    screen.grid.blockCopy(cursor.leftMargin, cursor.topMargin, width, height, cursor.leftMargin, destination)
+    val grid = screen.grid
+    grid.blockCopy(
+      GridRectangle(left = cursor.leftMargin, top = cursor.topMargin, width = width, height = height),
+      GridCursor(row = destination, column = cursor.leftMargin),
+    )
     screen.blockClear(cursor.leftMargin, cursor.topMargin, width, linesToScroll)
   }
 

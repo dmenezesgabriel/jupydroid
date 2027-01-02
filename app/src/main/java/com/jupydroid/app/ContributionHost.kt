@@ -6,6 +6,7 @@ import com.jupydroid.app.di.AppContainer
 import com.jupydroid.app.di.EnteredSpacePorts
 import com.jupydroid.app.ui.shell.RichTextMarkdownRenderer
 import com.jupydroid.extension.api.SidePanelHost
+import com.jupydroid.extension.api.SpaceHarnessInstallerOpener
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.plus
 
@@ -15,8 +16,7 @@ import kotlinx.coroutines.plus
  *
  * ```
  * val host = rememberContributionHost(
- *   appContainer, spacePorts,
- *   ContributionHostSources(browsedDirectory, notebookCells, openDocument, harnessInstaller),
+ *   appContainer, spacePorts, browsedDirectory, notebookCells, openDocument, harnessInstaller,
  * )
  * ContributedSidePanel(contribution, host)
  * ```
@@ -25,22 +25,25 @@ import kotlinx.coroutines.plus
 internal fun rememberContributionHost(
   appContainer: AppContainer,
   spacePorts: EnteredSpacePorts,
-  sources: ContributionHostSources,
+  browsedDirectory: String,
+  notebookCells: OpenNotebookCells,
+  openDocument: (String) -> Unit,
+  harnessInstaller: SpaceHarnessInstallerOpener,
 ): SidePanelHost {
-  val fileOpener = remember(spacePorts.workspaceFiles, sources.openDocument) {
+  val fileOpener = remember(spacePorts.workspaceFiles, openDocument) {
     EditorWorkspaceFileOpener(
       spacePorts.workspaceFiles,
       appContainer.applicationScope + Dispatchers.Main,
-      sources.openDocument,
+      openDocument,
     )
   }
   return SidePanelHost(
-    sources.browsedDirectory,
+    browsedDirectory,
     spacePorts.extensionServer,
     spacePorts.space.id,
     RichTextMarkdownRenderer,
-    sources.notebookCells,
+    notebookCells,
     fileOpener,
-    sources.harnessInstaller,
+    harnessInstaller,
   )
 }

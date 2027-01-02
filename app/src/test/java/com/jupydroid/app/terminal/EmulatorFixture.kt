@@ -66,7 +66,7 @@ internal class RecordingReplies : TerminalReplies {
 internal class EmulatorFixture(private val columns: Int, private val rows: Int) {
   val notices = RecordingNotices()
   val replies = RecordingReplies()
-  val emulator = TerminalEmulator(columns, rows, notices, replies)
+  val emulator = TerminalEmulator(TerminalDimensions(columns, rows), notices, replies)
   private val screen get() = emulator.screen
 
   fun enterString(text: String): EmulatorFixture = append(text.toByteArray(Charsets.UTF_8))
@@ -90,6 +90,12 @@ internal class EmulatorFixture(private val columns: Int, private val rows: Int) 
 
   /** `TerminalTestCase.getStyleAt`, for testing only - what a cell is packed with. */
   fun getStyleAt(row: Int, column: Int): CellStyle = screen.grid.styleAt(row, column)
+
+  /** The selected text under [span], through the fixture's own screen. */
+  fun selectedText(span: GridTextSpan): String {
+    val grid = screen.grid
+    return grid.selectedText(span)
+  }
 
   /** `TerminalTestCase.assertLineWraps`: whether each row, in order from the top, wraps into the next. */
   fun assertLineWraps(vararg lines: Boolean): EmulatorFixture {

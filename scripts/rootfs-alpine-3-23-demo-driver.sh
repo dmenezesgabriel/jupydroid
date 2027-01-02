@@ -17,6 +17,10 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/device-reads.sh
+. "$ROOT/scripts/device-reads.sh"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -35,17 +39,6 @@ BUNDLED="$(grep -oP 'BUNDLED_ROOTFS_VERSION = \K[0-9]+' \
 
 mapfile -t DEVICE_ADB < <(device_adb)
 
-fail() { echo "$1" >&2; exit 1; }
-
-in_app() { "${DEVICE_ADB[@]}" shell "run-as $APP sh -c '$1'" | tr -d '\r'; }
-
-capture() { # capture <label> <command...>
-  # A capture records what was there, absence included, so a non-zero status is written, not fatal.
-  local label="$1"
-  shift
-  { echo "# $label"; "$@" || echo "(exit $?)"; echo; } >>"$CAPTURES"
-}
-
 MODEL="$("${DEVICE_ADB[@]}" shell getprop ro.product.model | tr -d '\r')"
 case "$MODEL" in
   SM_X216B|SM-X216B) ;;
@@ -57,7 +50,7 @@ require_installed_app
 mkdir -p "$EVIDENCE"
 : >"$CAPTURES"
 BEFORE="$(in_app "cat $STAMP 2>/dev/null" || true)"
-capture "base's rootfs stamp before the upgrade" echo "$BEFORE"
+capture "$CAPTURES" "base's rootfs stamp before the upgrade" echo "$BEFORE"
 [ "$BEFORE" != "$BUNDLED" ] || fail "base's stamp already reads $BUNDLED: install an older build first"
 
 "${DEVICE_ADB[@]}" shell am force-stop "$APP"
@@ -70,13 +63,13 @@ seed_notebook "$ROOT/.maestro/fixtures/python-environments-in-a-space-pip.ipynb"
 
 run_flow "$FLOWS-part1-versions-and-pip.yaml" "$EVIDENCE/versions-and-pip" || fail "part 1 failed"
 AFTER="$(in_app "cat $STAMP")"
-capture "base's rootfs stamp after the first launch" echo "$AFTER"
-capture "where %pip put tabulate: base's user base" in_app "ls -d $SITE_PACKAGES/tabulate"
+capture "$CAPTURES" "base's rootfs stamp after the first launch" echo "$AFTER"
+capture "$CAPTURES" "where %pip put tabulate: base's user base" in_app "ls -d $SITE_PACKAGES/tabulate"
 [ "$AFTER" = "$BUNDLED" ] || fail "base's stamp reads '$AFTER' after the upgrade, not $BUNDLED"
 
 # Re-seeded so the relaunch starts with no output saved by the first part.
 seed_notebook "$VERSIONS_FIXTURE" "Versions"
 run_flow "$FLOWS-part2-relaunched.yaml" "$EVIDENCE/relaunched" || fail "part 2 failed"
-capture "base's rootfs stamp after the relaunch" in_app "cat $STAMP"
+capture "$CAPTURES" "base's rootfs stamp after the relaunch" in_app "cat $STAMP"
 
 echo "base re-extracted ($BEFORE -> $AFTER), printed its fixed versions twice, and pip installed over HTTPS"

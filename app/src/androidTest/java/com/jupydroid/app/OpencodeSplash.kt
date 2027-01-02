@@ -1,5 +1,6 @@
 package com.jupydroid.app
 
+import com.jupydroid.app.terminal.TerminalDimensions
 import com.jupydroid.app.terminal.TerminalEmulator
 import com.jupydroid.app.terminal.TerminalNotices
 import com.jupydroid.app.terminal.TerminalReplies
@@ -50,7 +51,7 @@ internal object OpencodeSplash {
   const val FOOTER_LAST_COLUMN = 67
 
   fun replay(): TerminalEmulator {
-    val emulator = TerminalEmulator(COLUMNS, ROWS, SilentNotices(), SilentReplies())
+    val emulator = TerminalEmulator(TerminalDimensions(COLUMNS, ROWS), SilentNotices(), SilentReplies())
     val stream = stream()
     emulator.append(stream, stream.size)
     return emulator

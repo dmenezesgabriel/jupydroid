@@ -76,13 +76,14 @@ class FileEditorBreadcrumbTest {
     File(temp.root, path).apply { parentFile?.mkdirs() }.writeText("value\n")
     compose.setThemedContent {
       FileEditorScreen(
-        path = path,
-        workspaceRepository = DiskWorkspaceRepository(temp.root),
-        workspaceFiles = DiskWorkspaceFiles(temp.root),
-        applicationScope = scope,
-        editorSettingsRepository = FakeEditorSettingsRepository(),
-        onBack = {},
-        onGoToFolder = { browsedTo += it },
+        setup = FileEditorScreenSetup(
+          path = path,
+          workspaceRepository = DiskWorkspaceRepository(temp.root),
+          workspaceFiles = DiskWorkspaceFiles(temp.root),
+          applicationScope = scope,
+          editorSettingsRepository = FakeEditorSettingsRepository(),
+        ),
+        asks = FileEditorScreenAsks(onBack = {}, onGoToFolder = { browsedTo += it }),
       )
     }
     compose.waitUntil(LOAD_TIMEOUT_MILLIS) {

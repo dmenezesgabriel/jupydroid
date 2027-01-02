@@ -14,7 +14,8 @@
 # own `rotate_to`, reusing its already-tuned single-pane geometry rather than teaching the oracle
 # a second pane layout.
 #
-# TABLET ONLY (SM-X216B). NOT A SUITE FLOW: it rotates the device, which every flow running after
+# TABLET ONLY (SM-X216B).
+# NOT A SUITE FLOW: it rotates the device, which every flow running after
 # it on the same device would inherit, and leaves a shell session with 60+ lines of scrollback.
 set -euo pipefail
 
@@ -24,16 +25,12 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/device-state.sh
+. "$ROOT/scripts/device-state.sh"
 
 EVIDENCE="$ROOT/evidence/terminal-scrollback"
 mkdir -p "$EVIDENCE"
 
-rotate_to() { # rotate_to <0=portrait|1=landscape>
-  "$ADB" shell settings put system accelerometer_rotation 0
-  "$ADB" shell settings put system user_rotation "$1"
-  sleep 5
-}
-restore_rotation() { "$ADB" shell settings put system accelerometer_rotation 1; }
 trap restore_rotation EXIT
 
 # `top_strip_differs` itself is the shared helper in `maestro-run.sh`, at the `x_range` this

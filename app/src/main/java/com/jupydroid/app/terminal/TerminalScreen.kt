@@ -170,7 +170,10 @@ class TerminalScreen(var columns: Int, var rows: Int, totalRows: Int, val colors
     }
     val width = cursor.rightMargin - cursor.leftMargin
     val height = cursor.bottomMargin - cursor.topMargin - 1
-    grid.blockCopy(cursor.leftMargin, cursor.topMargin + 1, width, height, cursor.leftMargin, cursor.topMargin)
+    grid.blockCopy(
+      GridRectangle(left = cursor.leftMargin, top = cursor.topMargin + 1, width = width, height = height),
+      GridCursor(row = cursor.topMargin, column = cursor.leftMargin),
+    )
     blockClear(cursor.leftMargin, cursor.bottomMargin - 1, width)
   }
 
@@ -183,7 +186,7 @@ class TerminalScreen(var columns: Int, var rows: Int, totalRows: Int, val colors
    * which is a different style and a declared divergence; see `blankStyle` there.
    */
   fun blockClear(x: Int, y: Int, width: Int, height: Int = 1) {
-    grid.blockSet(x, y, width, height, ' '.code, currentStyle)
+    grid.blockSet(GridRectangle(left = x, top = y, width = width, height = height), ' '.code, currentStyle)
   }
 
   /**

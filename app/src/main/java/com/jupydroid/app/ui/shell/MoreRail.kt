@@ -26,7 +26,6 @@ import androidx.compose.ui.unit.dp
 import com.jupydroid.app.ShownPanel
 import com.jupydroid.app.onePaneOverflow
 import com.jupydroid.app.theme.chromePalette
-import com.jupydroid.extension.api.SidePanelContribution
 import com.jupydroid.extension.api.focusRing
 import com.jupydroid.extension.api.glyphBesideText
 import kotlinx.coroutines.launch
@@ -43,29 +42,25 @@ import kotlinx.coroutines.launch
  *
  * ```
  * val railState = rememberWideNavigationRailState()
- * MoreRail(railState, contributions, selected = shown, onChoose = { … }, onNewTerminal = { … }) { … }
+ * MoreRail(state = railState, reading = MoreRailReading(selected = shown, contributions = …), asks = …)
  * ```
  *
- * @param state expanded while the rail is open; More expands it, and every row collapses it.
- * @param contributions the panels extensions add (ADR-0104), one row each in the order given.
- * @param selected the panel filling the pane; a contributed panel's row is marked while it shows, as
- *   VS Code radio-checks the active container in its overflow menu
- *   (`vscode@3f3380c6 src/vs/workbench/browser/parts/compositeBarActions.ts`).
- * @param onChoose reports a panel row's pick, as the bar's own items report theirs.
- * @param onNewTerminal `terminal:create-new`, which gave the bar's fifth slot up to More.
- * @param onOpenSettings opens the app-wide Settings screen.
- * @param onLeaveWorkspace leaves the Space for the Spaces list - the dirty-gated leave.
+ * @param state expanded while the rail is open; More expands it, and every row collapses it. A
+ *   parameter rather than a holder member because the state object is mutated in place.
+ * @param reading the panel filling the pane - a contributed panel's row is marked while it shows,
+ *   as VS Code radio-checks the active container in its overflow menu
+ *   (`vscode@3f3380c6 src/vs/workbench/browser/parts/compositeBarActions.ts`) - and the panels
+ *   extensions add (ADR-0104), one row each in the order given.
+ * @param asks the four things a row on this rail reports - see [MoreRailAsks].
  */
 @Composable
-fun MoreRail(
-  state: WideNavigationRailState,
-  contributions: List<SidePanelContribution>,
-  selected: ShownPanel,
-  onChoose: (ShownPanel) -> Unit,
-  onNewTerminal: () -> Unit,
-  onOpenSettings: () -> Unit,
-  onLeaveWorkspace: () -> Unit,
-) {
+fun MoreRail(state: WideNavigationRailState, reading: MoreRailReading, asks: MoreRailAsks) {
+  val selected = reading.selected
+  val contributions = reading.contributions
+  val onChoose = asks.onChoose
+  val onNewTerminal = asks.onNewTerminal
+  val onOpenSettings = asks.onOpenSettings
+  val onLeaveWorkspace = asks.onLeaveWorkspace
   val scope = rememberCoroutineScope()
   val actThenClose = { act: () -> Unit ->
     act()

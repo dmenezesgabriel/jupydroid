@@ -21,6 +21,7 @@
 #   scripts/import-filter-not-browsable-driver.sh
 #
 # Nothing here runs a cell, but the actors are Samsung's - My Files, Chrome - so SM-X216B only.
+# NOT A SUITE FLOW: it starts from a fresh install and wipes the app's data.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

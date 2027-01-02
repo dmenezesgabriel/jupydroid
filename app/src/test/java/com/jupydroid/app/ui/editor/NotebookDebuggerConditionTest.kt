@@ -30,7 +30,7 @@ class NotebookDebuggerConditionTest {
   /** A condition set on an armed line reaches `EditorUiState` immediately. */
   @Test
   fun setConditionUpdatesTheBreakpointInUiState() = runTest {
-    val viewModel = loadedEditor(cells = listOf(codeCell))
+    val viewModel = loadedEditor(EditorSetup(cells = listOf(codeCell)))
     viewModel.debugger.toggle(codeCell.id, line = 2)
 
     viewModel.debugger.setCondition(codeCell.id, line = 2, condition = "x > 10")
@@ -45,7 +45,7 @@ class NotebookDebuggerConditionTest {
   @Test
   fun startSessionSendsEachBreakpointsOwnCondition() = runTest {
     val fake = FakeKernelDebugger()
-    val viewModel = loadedEditor(cells = listOf(codeCell), debugger = fake)
+    val viewModel = loadedEditor(EditorSetup(cells = listOf(codeCell), debugger = fake))
     viewModel.debugger.toggle(codeCell.id, line = 2)
     viewModel.debugger.setCondition(codeCell.id, line = 2, condition = "x > 10")
 
@@ -60,7 +60,7 @@ class NotebookDebuggerConditionTest {
   /** The verified reply carries no condition of its own - `startSession` must not drop the one asked for. */
   @Test
   fun startSessionPreservesEachBreakpointsConditionInTheVerifiedResult() = runTest {
-    val viewModel = loadedEditor(cells = listOf(codeCell), debugger = FakeKernelDebugger())
+    val viewModel = loadedEditor(EditorSetup(cells = listOf(codeCell), debugger = FakeKernelDebugger()))
     viewModel.debugger.toggle(codeCell.id, line = 2)
     viewModel.debugger.setCondition(codeCell.id, line = 2, condition = "x > 10")
 

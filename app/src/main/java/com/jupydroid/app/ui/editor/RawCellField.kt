@@ -18,7 +18,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.sp
-import com.jupydroid.app.domain.model.CodeFontSize
 import com.jupydroid.app.syntax.PlainText
 import com.jupydroid.app.theme.editorPalette
 
@@ -44,59 +43,63 @@ import com.jupydroid.app.theme.editorPalette
  * **And no focus request on arrival**, which is the one thing it would have been wrong to copy
  * from [MarkdownCellField]. That field exists only because a tap asked for it, so it takes the
  * caret; a raw cell is in this state always, so requesting focus here would take the caret away
- * from whatever was being typed every time a raw cell scrolled into view. [takesCaret] is the
- * same ask the code cell's field has - a command names the cell, and only then does the caret move.
+ * from whatever was being typed every time a raw cell scrolled into view. [CellFieldReading.takesCaret]
+ * is the same ask the code cell's field has - a command names the cell, and only then does the caret
+ * move.
  *
  * It keeps the line-number gutter, for [MarkdownCellField]'s reason rather than the reference's
  * `raw: { lineNumbers: false }` (`packages/notebook/src/widget.ts:1349-1353`): [lineNumbers] counts
  * lines rather than code, and this app already made that departure for prose.
  *
+ * What it is told and what it is asked to do arrive as two values, the pair [MarkdownCellField]
+ * takes too: a [CellFieldReading] of what the cell shows, and the [CellFieldAsks] on it.
+ *
  * ```
- * RawCellField(state = state, source = cell.source, onSourceEdited = { … })
+ * RawCellField(state, asks = CellFieldAsks(onSourceEdited = onSourceEdited), reading = CellFieldReading(settings))
  * ```
  */
 @Composable
-fun RawCellField(
+internal fun RawCellField(
   state: TextFieldState,
-  onSourceEdited: (String) -> Unit,
+  asks: CellFieldAsks,
   modifier: Modifier = Modifier,
   /** Null where no symbol row is on screen, which is every test that drives a field alone. */
   input: FocusedCellInput? = null,
-  /** `notebook:toggle-all-cell-line-numbers`, the notebook's - see [gutterWidth]. */
-  lineNumbersShown: Boolean = true,
-  /** See [codeSourceStyle]. */
-  codeFontSizeSp: Int = CodeFontSize.DEFAULT,
-  /** What the find bar found in this cell - see [CellSearchHighlight]. */
-  search: CellSearchHighlight = CellSearchHighlight.NONE,
-  /** [CodeCellField]'s own pair: a command named this cell, so its field takes the caret. */
-  takesCaret: Boolean = false,
-  onCaretTaken: () -> Unit = {},
+  /** The settings, the find bar's match, whether this is the cell being typed into, the caret ask. */
+  reading: CellFieldReading = CellFieldReading(),
 ) {
+  val settings = reading.settings
   val caret = remember { FocusRequester() }
   val interactions = remember { MutableInteractionSource() }
   val focused = interactions.collectIsFocusedAsState()
   var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+  val codeFontSizeSp = settings.codeFontSizeSp
   val sourceStyle = codeSourceStyle(fontSize = codeFontSizeSp.sp)
   val numberStyle = sourceStyle.copy(color = editorPalette.lineNumber)
+  val lineNumbersShown = settings.lineNumbersShown
   val gutter = gutterWidth(state.text, numberStyle, lineNumbersShown)
+  val gutterReading = GutterReading(text = state.text, layout = layout, style = numberStyle, width = gutter)
   val searchStyles = searchMatchStyles()
-  val searching = rememberUpdatedState(search)
+  val searching = rememberUpdatedState(reading.search)
 
-  reportCellEdits(state, onSourceEdited)
+  reportCellEdits(state, asks.onSourceEdited)
   // The symbol row is on screen in edit mode whatever the cell is, so this field has to be
   // reachable from it - the omission that once left it inert in a markdown cell.
   input.attachWhileFocused(state, focused.value)
 
   // [CodeCellField]'s own ask, copied to here because `enter-edit-mode` means a raw cell too.
-  LaunchedEffect(takesCaret) {
-    if (!takesCaret) return@LaunchedEffect
+  LaunchedEffect(reading.takesCaret) {
+    if (!reading.takesCaret) return@LaunchedEffect
     caret.requestFocus()
-    onCaretTaken()
+    asks.onCaretTaken()
   }
 
   BasicTextField(
     state = state,
-    modifier = modifier.focusRequester(caret).lineNumbers(state.text, layout, numberStyle, gutter),
+    modifier = modifier
+      .cellEditorBox(reading.editing)
+      .focusRequester(caret)
+      .lineNumbers(gutterReading),
     onTextLayout = { getResult -> layout = getResult() },
     textStyle = sourceStyle,
     interactionSource = interactions,

@@ -45,7 +45,7 @@ class CellCustomActionsTest {
     // directly: the row that stands for the six heading levels is *expanded* here. A visual menu
     // has eighteen rows already and a fold to run out of; this list has neither, and a submenu is
     // the worst shape there is to operate with TalkBack. See [headingLevelItems].
-    val menu = cellActionItems(CODE_CELL, canPaste = false, selecting = false).map { it.first }
+    val menu = cellActionItems(CellActionState(cell = CODE_CELL)).map { it.first }
     val expanded = menu.flatMap { label ->
       if (label != CHANGE_TO_HEADING) return@flatMap listOf(label)
       headingLevelItems().map { it.first }
@@ -104,7 +104,7 @@ class CellCustomActionsTest {
       Column(
         modifier = androidx.compose.ui.Modifier
           .testTag(CELL)
-          .cellCustomActions(cell = cell, canPaste = false, selecting = false, count = 1, onAction = { taken += it }),
+          .cellCustomActions(CellActionState(cell = cell), onAction = { taken += it }),
       ) {}
     }
   }

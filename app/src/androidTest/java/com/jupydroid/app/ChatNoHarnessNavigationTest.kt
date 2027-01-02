@@ -26,7 +26,12 @@ import com.jupydroid.app.data.fake.FakeSpaceServers
 import com.jupydroid.app.data.fake.FakeSpaceShell
 import com.jupydroid.app.data.fake.FakeSpaceSizes
 import com.jupydroid.app.di.AppContainer
+import com.jupydroid.app.di.AppProcessWiring
+import com.jupydroid.app.di.AppRuntimePorts
+import com.jupydroid.app.di.AppSettingsPorts
+import com.jupydroid.app.di.EnteredExecutionPorts
 import com.jupydroid.app.di.EnteredSpacePorts
+import com.jupydroid.app.di.EnteredWorkspacePorts
 import com.jupydroid.app.domain.model.BASE_SPACE
 import com.jupydroid.app.domain.model.LauncherSettings
 import com.jupydroid.app.domain.model.SpaceConfig
@@ -166,8 +171,6 @@ class ChatNoHarnessNavigationTest {
     compose.startAppAt(DpSize(1280.dp, 800.dp)) {
       MainNavigation(
         appContainer = container,
-        sharedNotebook = null,
-        onImportConsumed = {},
         twoPane = true,
       )
     }
@@ -179,24 +182,32 @@ class ChatNoHarnessNavigationTest {
     val environments = FakeSpaceEnvironments(mapOf(BASE_SPACE.id to emptyList(), SCRATCH_ID to emptyList()))
     val sizes = FakeSpaceSizes(mapOf(BASE_SPACE.id to 0L, SCRATCH_ID to 0L))
     return AppContainer(
-      enteredSpacePorts = { _, _ -> enteredSpacePorts() },
-      spaceRepository = FakeSpaceRepository(spaces),
-      spaceServers = servers,
-      spaceEnvironments = environments,
-      stoppedSpaceKernelSpecs = FakeKernelSpecs(),
-      spaceSizes = sizes,
-      spaceShell = FakeSpaceShell(),
-      installScripts = FakeInstallScripts(),
-      launcherSettings = FakeLauncherSettingsRepository(LauncherSettings(launcherSeen = true)),
-      extensions = listOf(chatExtension()),
+      runtime = AppRuntimePorts(
+        spaceRepository = FakeSpaceRepository(spaces),
+        spaceServers = servers,
+        spaceEnvironments = environments,
+        stoppedSpaceKernelSpecs = FakeKernelSpecs(),
+        spaceSizes = sizes,
+        spaceShell = FakeSpaceShell(),
+        installScripts = FakeInstallScripts(),
+      ),
+      settings = AppSettingsPorts(
+        launcherSettings = FakeLauncherSettingsRepository(LauncherSettings(launcherSeen = true)),
+      ),
+      wiring = AppProcessWiring(
+        enteredSpacePorts = { _, _ -> enteredSpacePorts() },
+        extensions = listOf(chatExtension()),
+      ),
     )
   }
 
   private fun enteredSpacePorts(): EnteredSpacePorts = EnteredSpacePorts(
-    notebookRepository = DiskNotebookRepository(temp.root),
-    workspaceRepository = DiskWorkspaceRepository(temp.root),
-    workspaceFiles = DiskWorkspaceFiles(temp.root),
-    space = spaceWithId(SCRATCH_ID),
+    workspace = EnteredWorkspacePorts(
+      notebookRepository = DiskNotebookRepository(temp.root),
+      workspaceRepository = DiskWorkspaceRepository(temp.root),
+      workspaceFiles = DiskWorkspaceFiles(temp.root),
+    ),
+    execution = EnteredExecutionPorts(space = spaceWithId(SCRATCH_ID)),
   )
 
   private fun chatExtension(): AiExtension = AiExtension(

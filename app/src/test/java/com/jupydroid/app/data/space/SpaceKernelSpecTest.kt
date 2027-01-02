@@ -271,10 +271,12 @@ class SpaceKernelSpecTest {
   private suspend fun installStatsEnv(spaceDir: File, isGnu: Boolean, displayName: String = "Python (stats)") {
     SpaceKernelSpec.installEnvironment(
       spaceDir,
-      "stats",
-      "/home/jupydroid/envs/stats/bin/python",
-      displayName,
-      isGnu = isGnu,
+      EnvironmentKernelSpec(
+        name = "stats",
+        interpreter = "/home/jupydroid/envs/stats/bin/python",
+        displayName = displayName,
+        isGnu = isGnu,
+      ),
     )
   }
 

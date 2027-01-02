@@ -7,11 +7,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.jupydroid.app.domain.model.Breakpoint
 import com.jupydroid.app.theme.EditorPalette
 import com.jupydroid.app.theme.editorPalette
 
@@ -28,33 +24,31 @@ import com.jupydroid.app.theme.editorPalette
  * paints [EditorPalette.cellBackground] behind the numbers so scrolled code cannot show through
  * under them.
  *
+ * @param reading what the gutter is told - the same [GutterReading] the field's own [lineNumbers]
+ *   chain takes, so the two branches cannot be told different things.
  * @param modifier positions this within the caller's own `Box`. Not
  *   [androidx.compose.foundation.layout.BoxScope.matchParentSize]: that fills the *whole* field,
- *   not just the gutter's own column - height alone comes from [layout], width from [width].
+ *   not just the gutter's own column - height alone comes from the reading's layout, width from
+ *   the reading's width.
  */
 @Composable
-fun GutterOverlay(
-  text: CharSequence,
-  layout: TextLayoutResult?,
-  style: TextStyle,
-  width: Dp,
-  breakpoints: List<Breakpoint> = emptyList(),
-  diagnostics: List<CellDiagnostic> = emptyList(),
+internal fun GutterOverlay(
+  reading: GutterReading,
   onGutterTap: (line: Int) -> Unit = {},
   onGutterLongPress: (line: Int) -> Unit = {},
-  stoppedLine: Int? = null,
   modifier: Modifier = Modifier,
 ) {
-  if (width <= 0.dp) return
-  val metrics = rememberGutterMetrics(text, style, width, breakpoints)
+  if (reading.width <= 0.dp) return
+  val metrics = rememberGutterMetrics(reading)
+  val layout = reading.layout
   val heightDp = with(LocalDensity.current) { (layout?.size?.height ?: 0).toDp() }
   Box(
     modifier
-      .width(width)
+      .width(reading.width)
       .height(heightDp)
       .background(editorPalette.cellBackground)
-      .gutterGestures(metrics, layout, onGutterTap, onGutterLongPress)
-      .gutterDrawing(metrics, layout, stoppedLine)
-      .diagnosticSemantics(diagnostics),
+      .gutterGestures(metrics, reading, onGutterTap, onGutterLongPress)
+      .gutterDrawing(metrics, reading, editorPalette)
+      .diagnosticSemantics(reading.diagnostics),
   )
 }

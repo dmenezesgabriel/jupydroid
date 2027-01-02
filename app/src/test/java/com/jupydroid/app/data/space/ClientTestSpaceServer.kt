@@ -19,10 +19,12 @@ fun clientTestSpaceServer(
   launcher: ServerLauncher,
   log: SpaceLifecycleLog = RecordingSpaceLifecycleLog(),
 ): SpaceServer = SpaceServer(
-  space = BASE_SPACE,
-  installSpace = {},
-  launcher = launcher,
-  watchScope = CoroutineScope(Dispatchers.Unconfined),
-  reportRunning = {},
+  SpaceServerSetup(
+    space = BASE_SPACE,
+    installSpace = {},
+    launcher = launcher,
+    watchScope = CoroutineScope(Dispatchers.Unconfined),
+    reportRunning = {},
+  ),
   log = log,
 )

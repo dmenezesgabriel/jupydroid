@@ -15,21 +15,27 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
+# shellcheck source=scripts/device-evidence.sh
+. "$ROOT/scripts/device-evidence.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/device-state.sh
+. "$ROOT/scripts/device-state.sh"
 
 EVIDENCE="${EVIDENCE_ROOT:-$ROOT/evidence/archive-containment/demo}"
 FLOWS="$ROOT/.maestro/archive-containment"
 APK="$ROOT/app/build/outputs/apk/debug/app-debug.apk"
-# The overlay's interpreter, at the path the app's own installed check reads (SpaceGnuImageInstaller).
+# The overlay's interpreter inside the guest; ADR-0238 keeps the shared payload at spaces/.gnu.
 GNU_INTERPRETER="opt/gnu/python/bin/python3.12"
+SHARED_GNU_STORE="files/spaces/.gnu"
 mkdir -p "$EVIDENCE"
 mapfile -t DEVICE < <(device_adb)
 
-fail() { echo "$1" >&2; exit 1; }
 
 model="$("${DEVICE[@]}" shell getprop ro.product.model | tr -d '\r')"
 case "$model" in
@@ -38,34 +44,11 @@ case "$model" in
 esac
 
 # The device's own settings, read before anything touches it and put back on the way out.
-setting() { "${DEVICE[@]}" shell settings get system "$1" | tr -d '\r'; }
-USER_ROTATION="$(setting user_rotation)"
-ACCELEROMETER_ROTATION="$(setting accelerometer_rotation)"
-FONT_SCALE="$(setting font_scale)"
-restore_device() {
-  "${DEVICE[@]}" shell settings put system user_rotation "$USER_ROTATION"
-  "${DEVICE[@]}" shell settings put system accelerometer_rotation "$ACCELEROMETER_ROTATION"
-  "${DEVICE[@]}" shell settings put system font_scale "$FONT_SCALE"
-}
+save_device_settings
 trap restore_device EXIT
-
-# The screen's hierarchy into <dir>/hierarchy.xml, for the node bounds beside each frame.
-dump_hierarchy() {
-  local dir="$1"
-  mkdir -p "$dir"
-  "${DEVICE[@]}" shell uiautomator dump /sdcard/archive-containment.xml >/dev/null
-  "${DEVICE[@]}" shell cat /sdcard/archive-containment.xml >"$dir/hierarchy.xml"
-  "${DEVICE[@]}" shell rm -f /sdcard/archive-containment.xml
-}
 
 # A command's own output into [file], under [label]. A failing command is recorded and does not end
 # the run: the reading is evidence first, and the assertions below say what it has to show.
-capture() { # capture <file> <label> <command...>
-  local file="$1" label="$2" status=0
-  shift 2
-  { echo "# $label"; "$@" 2>&1 | tr -d '\r'; } >>"$file" || status=$?
-  echo "(exit $status)" >>"$file"
-}
 
 # The installed APK's bytes against the one just built, so the device is proven to run this build.
 install_build() {
@@ -90,18 +73,21 @@ spaces_now() { "${DEVICE[@]}" shell "run-as $APP ls -1 files/spaces" | tr -d '\r
 # One path inside the Space, as the app's own shell sees it.
 in_space() { "${DEVICE[@]}" shell "run-as $APP test $1 \"files/spaces/$SEALED/$2\""; }
 
+# One path inside the shared gnu store, where ADR-0238 keeps the overlay payload.
+in_shared_gnu() { "${DEVICE[@]}" shell "run-as $APP test $1 \"$SHARED_GNU_STORE/$2\""; }
+
 # The Space's tree, weighed: a refused member's start fails whole, so this is what a complete one
 # leaves - the interpreter the image's own python is, the overlay's CPython, and a guest-rooted
 # link the extractor created as stated.
 require_tree() {
   local tree="$EVIDENCE/part2-run/tree.txt"
   capture "$tree" "python3 in the Space" "${DEVICE[@]}" shell "run-as $APP ls -l files/spaces/$SEALED/usr/bin/python3"
-  capture "$tree" "the overlay's CPython" "${DEVICE[@]}" shell "run-as $APP ls -l files/spaces/$SEALED/$GNU_INTERPRETER"
+  capture "$tree" "the overlay's CPython" "${DEVICE[@]}" shell "run-as $APP ls -l $SHARED_GNU_STORE/$GNU_INTERPRETER"
   capture "$tree" "bin/cat's target" "${DEVICE[@]}" shell "run-as $APP readlink files/spaces/$SEALED/bin/cat"
   capture "$tree" "entries under the Space" "${DEVICE[@]}" shell "run-as $APP sh -c 'find files/spaces/$SEALED | wc -l'"
   capture "$tree" "the Space's size" "${DEVICE[@]}" shell "run-as $APP du -sh files/spaces/$SEALED"
   in_space -x "usr/bin/python3" || fail "the image's python3 is missing from the Space"
-  in_space -x "$GNU_INTERPRETER" || fail "the overlay's CPython is missing from the Space"
+  in_shared_gnu -x "$GNU_INTERPRETER" || fail "the overlay's CPython is missing from the shared gnu store"
   [ "$("${DEVICE[@]}" shell "run-as $APP readlink files/spaces/$SEALED/bin/cat" | tr -d '\r')" = "/bin/busybox" ] ||
     fail "bin/cat does not carry the target the image states"
 }
@@ -132,7 +118,7 @@ install_build
 spaces_before="$(spaces_now)"
 
 run_flow "$FLOWS-create.yaml" "$EVIDENCE/part1-create" || exit 1
-dump_hierarchy "$EVIDENCE/part1-create"
+dump_hierarchy "$EVIDENCE/part1-create/hierarchy.xml"
 spaces_after="$(spaces_now)"
 SEALED="$(comm -13 <(printf '%s\n' "$spaces_before") <(printf '%s\n' "$spaces_after") | grep '^space-' | sed -n 1p || true)"
 [ -n "$SEALED" ] || fail "no Space directory appeared; before: $spaces_before / after: $spaces_after"
@@ -150,14 +136,14 @@ capture "$EVIDENCE/part2-run/before-the-start.txt" "the Space before its first s
   "${DEVICE[@]}" shell "run-as $APP ls -R files/spaces/$SEALED"
 
 run_flow "$FLOWS-run.yaml" "$EVIDENCE/part2-run" -e SEALED="$SEALED" || exit 1
-dump_hierarchy "$EVIDENCE/part2-run"
+dump_hierarchy "$EVIDENCE/part2-run/hierarchy.xml"
 require_tree
 
 run_flow "$FLOWS-stop.yaml" "$EVIDENCE/part3-stop" -e SEALED="$SEALED" || exit 1
-dump_hierarchy "$EVIDENCE/part3-stop"
+dump_hierarchy "$EVIDENCE/part3-stop/hierarchy.xml"
 
 run_flow "$FLOWS-delete.yaml" "$EVIDENCE/part4-delete" -e SEALED="$SEALED" || exit 1
-dump_hierarchy "$EVIDENCE/part4-delete"
+dump_hierarchy "$EVIDENCE/part4-delete/hierarchy.xml"
 "${DEVICE[@]}" shell "run-as $APP test -e files/spaces/$SEALED" &&
   fail "the Space's directory is still on the device after its delete"
 require_no_crash

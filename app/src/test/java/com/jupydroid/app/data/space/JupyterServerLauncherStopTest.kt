@@ -124,13 +124,14 @@ class JupyterServerLauncherStopTest {
     FakeJupyterServerScript.ignoringSigterm(root, serverRule.server.port)
     serverRule.server.dispatcher = ShutdownLikeJupyterServer(runDir.takeIf { shutsDown })
     return JupyterServerLauncher(
-      runtimeFor = { _, _ -> SpaceRuntime(root, nativeDir) },
-      dirsFor = { SpaceDirs(root) },
-      settingsFor = { SpaceSettings() },
-      debuggable = true,
-      startTimeout = 10.seconds,
-      stopTimeout = stopTimeout,
-      log = log,
+      sources = JupyterServerSpaceSources(
+        runtimeFor = { _, _ -> SpaceRuntime(root, nativeDir) },
+        dirsFor = { SpaceDirs(root) },
+        settingsFor = { SpaceSettings() },
+        debuggable = true,
+      ),
+      timeouts = JupyterServerTimeouts(startTimeout = 10.seconds, stopTimeout = stopTimeout),
+      logging = JupyterServerLogging(lifecycle = log),
     )
   }
 

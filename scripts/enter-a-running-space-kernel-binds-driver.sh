@@ -11,11 +11,17 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/server-reads.sh
+. "$ROOT/scripts/server-reads.sh"
+# shellcheck source=scripts/flow-helpers.sh
+. "$ROOT/scripts/flow-helpers.sh"
 
 MODEL="$("$ADB" ${ANDROID_SERIAL:+-s "$ANDROID_SERIAL"} shell getprop ro.product.model | tr -d '\r')"
 case "$MODEL" in
@@ -28,31 +34,8 @@ FLOWS="$ROOT/.maestro/enter-a-running-space"
 CAPTURES="$EVIDENCE/ps.txt"
 mkdir -p "$EVIDENCE"
 
-# The proot tracer of each Space's server: the one line per server that names its root. Cut at
-# the server's own flags, which carry its token (JupyterServerLauncher), so none reaches evidence.
-servers() {
-  "$ADB" shell "ps -A -o PID,PPID,RSS,CMDLINE" | grep 'libproot.so .*-m jupyter_server' |
-    sed 's/ --ServerApp.ip=.*//' || true
-}
-
-servers_under() { servers | grep -c -- "files/spaces/$1 " || true; }
-
-expect_servers() { # expect_servers <space-id> <count>
-  local seen
-  seen="$(servers_under "$1")"
-  [ "$seen" = "$2" ] || { echo "expected $2 server(s) under $1, saw $seen" >&2; exit 1; }
-}
-
-capture() { # capture <label> <command...>
-  local label="$1"
-  shift
-  { echo "# $label"; "$@"; echo; } >>"$CAPTURES"
-}
-
 # The grace is 30 s (AppContainer's IDLE_STOP_GRACE); run-and-stop-spaces-driver.sh measured 45 s as enough.
 LEFT_IDLE_WAIT=45
-
-run_part() { run_flow "$FLOWS-${1#part*-}.yaml" "$EVIDENCE/$1" || exit 1; }
 
 require_installed_app
 "$ADB" shell am force-stop "$APP"
@@ -60,8 +43,7 @@ require_installed_app
 reset_notebooks
 : >"$CAPTURES"
 
-run_part part1-create-thesis
-
+run_part "$FLOWS-create-thesis.yaml" part1-create-thesis
 # Into Thesis's home alone: the marker is what the cell looks for, and base's home lacks it. A seed
 # force-stops the app, which is why part 2 runs Thesis rather than part 1.
 NOTEBOOK_DIR="files/spaces/space-1/home/jupydroid" seed_notebook \
@@ -71,17 +53,17 @@ NOTEBOOK_DIR="files/spaces/space-1/home/jupydroid" seed_file \
 ! "$ADB" shell run-as "$APP" test -e files/spaces/base/home/jupydroid/thesis-only.txt ||
   { echo "base's home holds the marker; the cell would prove nothing" >&2; exit 1; }
 
-run_part part2-run-in-thesis
-capture "after the cell ran in Thesis" servers
+run_part "$FLOWS-run-in-thesis.yaml" part2-run-in-thesis
+capture "$CAPTURES" "after the cell ran in Thesis" servers
 expect_servers space-1 1
 expect_servers base 0
 
 sleep "$LEFT_IDLE_WAIT"
-capture "${LEFT_IDLE_WAIT} s after leaving the app idle" servers
+capture "$CAPTURES" "${LEFT_IDLE_WAIT} s after leaving the app idle" servers
 expect_servers space-1 0
 
-run_part part3-back-after-idle
-capture "after the cell ran again in Thesis" servers
+run_part "$FLOWS-back-after-idle.yaml" part3-back-after-idle
+capture "$CAPTURES" "after the cell ran again in Thesis" servers
 expect_servers space-1 1
 expect_servers base 0
 

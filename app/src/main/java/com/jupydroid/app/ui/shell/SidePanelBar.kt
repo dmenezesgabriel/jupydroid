@@ -21,7 +21,6 @@ import com.jupydroid.app.ShownPanel
 import com.jupydroid.app.SidePanel
 import com.jupydroid.app.onePaneDestinations
 import com.jupydroid.app.theme.chromePalette
-import com.jupydroid.extension.api.SidePanelContribution
 import kotlinx.coroutines.launch
 
 /**
@@ -44,35 +43,21 @@ import kotlinx.coroutines.launch
  * selected for either - and while a contributed panel shows, no bar item is selected at all.
  *
  * ```
- * if (!twoPane) SidePanelBar(selected = showingPanel, onChoose = { sidePanel = it }, …)
+ * if (!twoPane) SidePanelBar(reading = SidePanelBarReading(selected = showingPanel, contributions = …), asks = …)
  * ```
  *
- * @param selected the panel filling the pane. Never null, unlike the rail's: a collapsed area over
- *   an empty window is not a state - `ShownPanel.showingAtOnePane` is what guarantees the caller
- *   has one to pass. A contributed one is marked on its [MoreRail] row instead of on the bar.
- * @param onChoose reports the pick. **Not `SidePanel.chosen`'s toggle**: re-picking the showing
- *   panel here would collapse the only thing on screen, so the caller assigns rather than folds.
- * @param onOpenLauncher the tab-strip `+` - `launcher-extension`'s `addButtonEnabled` button,
- *   labelled *New Launcher* - drawn as a destination rather than a button because at one pane this
- *   bar is where top-level reach belongs.
- * @param onNewTerminal opens a shell - the reference's `terminal:create-new`, which it reaches
- *   from a launcher card. At one pane the launcher is behind the `+`, so [MoreRail] carries the
- *   second reach; at two the card is already on screen and the bar is not.
- * @param onOpenSettings opens the app-wide Settings screen, from [MoreRail]'s foot.
- * @param onLeaveWorkspace leaves the Space for the Spaces list, from [MoreRail]'s foot above Settings.
- * @param contributions the panels extensions add (ADR-0104), which [MoreRail] lists.
+ * @param reading the panel filling the pane and the contributed panels [MoreRail] lists. Never
+ *   null, unlike the rail's: a collapsed area over an empty window is not a state -
+ *   `ShownPanel.showingAtOnePane` is what guarantees the caller has one to pass.
+ * @param asks the five things a pick on the bar reports - see [SidePanelBarAsks].
+ * @param modifier applied to the bar's own node, whose constraints are the width it measures.
  */
 @Composable
-fun SidePanelBar(
-  selected: ShownPanel,
-  onChoose: (ShownPanel) -> Unit,
-  onOpenLauncher: () -> Unit,
-  onNewTerminal: () -> Unit,
-  onOpenSettings: () -> Unit,
-  onLeaveWorkspace: () -> Unit,
-  contributions: List<SidePanelContribution>,
-  modifier: Modifier = Modifier,
-) {
+fun SidePanelBar(reading: SidePanelBarReading, asks: SidePanelBarAsks, modifier: Modifier = Modifier) {
+  val selected = reading.selected
+  val contributions = reading.contributions
+  val onChoose = asks.onChoose
+  val onOpenLauncher = asks.onOpenLauncher
   val moreRail = rememberWideNavigationRailState()
   val scope = rememberCoroutineScope()
   val openMore: () -> Unit = { scope.launch { moreRail.expand() } }
@@ -90,13 +75,14 @@ fun SidePanelBar(
     )
   }
   MoreRail(
-    moreRail,
-    contributions,
-    selected,
-    onChoose,
-    onNewTerminal = onNewTerminal,
-    onOpenSettings = onOpenSettings,
-    onLeaveWorkspace = onLeaveWorkspace,
+    state = moreRail,
+    reading = MoreRailReading(selected = selected, contributions = contributions),
+    asks = MoreRailAsks(
+      onChoose = onChoose,
+      onNewTerminal = asks.onNewTerminal,
+      onOpenSettings = asks.onOpenSettings,
+      onLeaveWorkspace = asks.onLeaveWorkspace,
+    ),
   )
 }
 

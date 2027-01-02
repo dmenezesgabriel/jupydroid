@@ -72,7 +72,11 @@ class CharacterPlacement(private val screen: TerminalScreen) {
     if (!screen.insertMode || width <= 0) return
     val destination = cursor.column + width
     if (destination >= cursor.rightMargin) return
-    screen.grid.blockCopy(cursor.column, cursor.row, cursor.rightMargin - destination, 1, destination, cursor.row)
+    val grid = screen.grid
+    grid.blockCopy(
+      GridRectangle(left = cursor.column, top = cursor.row, width = cursor.rightMargin - destination, height = 1),
+      GridCursor(row = cursor.row, column = destination),
+    )
   }
 
   /**

@@ -26,6 +26,8 @@ import com.jupydroid.app.domain.port.KernelSession
 import com.jupydroid.app.domain.port.WorkspaceRepository
 import com.jupydroid.app.ui.captureEvidencePng
 import com.jupydroid.app.ui.editor.NotebookKernelSession
+import com.jupydroid.app.ui.editor.NotebookKernelSessionSetup
+import com.jupydroid.app.ui.editor.WorkspaceLinkAsks
 import com.jupydroid.app.ui.setThemedContent
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
@@ -161,17 +163,18 @@ class ConsoleScreenTest {
     compose.setThemedContent {
       ConsoleScreen(
         viewModel = viewModel,
-        editorSettingsRepository = editorSettingsRepository,
-        sessionPath = "Analysis.ipynb",
-        workspaceRepository = workspaceRepository,
-        openDocument = openDocument,
-        onGoToFolder = {},
+        setup = ConsoleScreenSetup(editorSettingsRepository, "Analysis.ipynb", workspaceRepository),
+        asks = WorkspaceLinkAsks(openDocument, onGoToFolder = {}),
       )
     }
   }
 
   private fun consoleViewModel(gateway: KernelGateway = FakeKernelGateway()): ConsoleViewModel {
-    val session = NotebookKernelSession(gateway, SPACE, attachedTo = ATTACHED_SESSION) { "Analysis.ipynb" }
+    val session = NotebookKernelSession(
+      gateway,
+      SPACE,
+      setup = NotebookKernelSessionSetup(attachedTo = ATTACHED_SESSION),
+    ) { "Analysis.ipynb" }
     return ConsoleViewModel(gateway, session)
   }
 

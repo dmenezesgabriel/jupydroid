@@ -47,30 +47,28 @@ import com.jupydroid.extension.api.FocusRingIconButton
  * half itself.
  *
  * Called unconditionally by [NotebookActionsMenu], inside the same `Box` its own button anchors from -
- * [expanded] is what decides whether anything renders, exactly as [CellActionSurface] itself
+ * [TableOfContentsReading.expanded] is what decides whether anything renders, exactly as [CellActionSurface] itself
  * works, so a `DropdownMenu` here anchors to that button rather than to wherever this composable
  * would otherwise sit on the screen.
  */
 @Composable
 fun TableOfContentsPanel(
-  expanded: Boolean,
-  headings: List<TocHeading>,
-  onHeadingSelected: (String) -> Unit,
-  onDismiss: () -> Unit,
-  /** `toc:display-numbering` / `toc:display-h1-numbering` - see [tocPrefixes]. */
-  numbering: TocNumbering = TocNumbering(),
-  presentation: CellActionPresentation = currentCellActionPresentation(),
+  /** What the surface draws - see [TableOfContentsReading]. */
+  reading: TableOfContentsReading,
+  /** What a pick and a dismissal ask of the caller - see [TableOfContentsAsks]. */
+  asks: TableOfContentsAsks,
 ) {
-  if (!expanded) return
+  if (!reading.expanded) return
+  val headings = reading.headings
   val choose: (String) -> Unit = { cellId ->
-    onHeadingSelected(cellId)
-    onDismiss()
+    asks.onHeadingSelected(cellId)
+    asks.onDismiss()
   }
   // Nothing is folded here - see [TableOfContentsRows] for why the overlay has no disclosures.
-  val rows = headings.tocRows(collapsed = emptySet(), numbering = numbering)
-  when (presentation) {
-    CellActionPresentation.MENU -> TableOfContentsMenu(rows, onDismiss, choose)
-    CellActionPresentation.SHEET -> TableOfContentsSheet(rows, onDismiss, choose)
+  val rows = headings.tocRows(collapsed = emptySet(), numbering = reading.numbering)
+  when (reading.presentation) {
+    CellActionPresentation.MENU -> TableOfContentsMenu(rows, asks.onDismiss, choose)
+    CellActionPresentation.SHEET -> TableOfContentsSheet(rows, asks.onDismiss, choose)
   }
 }
 

@@ -18,18 +18,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
 import com.jupydroid.app.OpenDocument
-import com.jupydroid.app.OpenDocuments
-import com.jupydroid.app.ShownPanel
 import com.jupydroid.app.checkpointSaved
 import com.jupydroid.app.closeMainAreaTab
 import com.jupydroid.app.documentIn
-import com.jupydroid.app.domain.port.DocumentCheckpoints
 import com.jupydroid.app.domain.port.FileNameTakenException
-import com.jupydroid.app.domain.port.WorkspaceFiles
-import com.jupydroid.app.domain.port.WorkspaceRepository
 import com.jupydroid.app.liveDocumentPath
 import com.jupydroid.app.ui.OverwriteFileDialog
-import com.jupydroid.extension.api.DocumentContribution
 import com.jupydroid.extension.api.FocusRingTextButton
 import com.jupydroid.extension.api.MarginedAlertDialog
 import com.jupydroid.extension.api.RenameFileDialog
@@ -49,63 +43,21 @@ import kotlinx.coroutines.launch
  * The reference draws the strip at every width - `single-document` mode was read and rejected on
  * that ground - so no `twoPane` branch exists here.
  *
- * [tabs] is the strip's own order - **opening order**, not the stack's: `activateById` changes
- * which widget is current and never moves a tab, so a click must not reorder the row even though
- * the stack itself promoted the entry for the scene to draw it.
+ * [TabbedDocumentPaneSetup.tabs] is the strip's own order - **opening order**, not the stack's:
+ * `activateById` changes which widget is current and never moves a tab, so a click must not
+ * reorder the row even though the stack itself promoted the entry for the scene to draw it.
+ *
+ * ```
+ * TabbedDocumentPane(setup = TabbedDocumentPaneSetup(tabs = tabs, …), asks = TabbedDocumentPaneAsks(…)) { … }
+ * ```
+ *
+ * @param setup the stack, the open documents, the tab order and the workspace collaborators.
+ * @param asks the four acts a close, a leave, an open or a side-panel move reports.
  */
 @Composable
 fun TabbedDocumentPane(
-  backStack: MutableList<NavKey>,
-  openDocuments: OpenDocuments,
-  /**
-   * Beside the stack because a key keeps the path it opened under - the screens write their
-   * live path into it on every move, and the strip's own rename writes it too: `emit` suspends
-   * until the document's `WorkspaceChange.Renamed` collector has adopted, so by the time the
-   * write lands the document already answers to the new path and the map is what recomposes the
-   * tab that shows it.
-   */
-  openDocumentPaths: MutableMap<NavKey, String>,
-  tabs: List<NavKey>,
-  /**
-   * A label a screen reports while it is alive, ahead of the key's static one - today the
-   * terminal's OSC title, which the reference sets straight on `title.label` and so onto the
-   * tab (`packages/terminal/src/widget.ts:486-488`). Nothing a document tab reports: its live
-   * label already comes from the document's own path.
-   */
-  liveTabTitles: Map<NavKey, String>,
-  workspaceRepository: WorkspaceRepository,
-  /** What the tab's Rename…, Duplicate and Delete… act through; [workspaceRepository] is what Save As writes. */
-  workspaceFiles: WorkspaceFiles,
-  /**
-   * Whether a browser is drawn beside the document, which decides one thing: whether the strip
-   * leads with the Up affordance. Below two panes the document *is* the window and leaving it
-   * goes back to what was underneath - Material's navigation icon on the detail pane's top bar,
-   * which this strip is, and the same place IntelliJ keeps its Back/Forward arrows
-   * (`EditorTabbedContainer`'s toolbar). Beside a browser there is nothing to go back *to* and
-   * closing is the tab's ✕, so the strip draws nothing there.
-   */
-  twoPane: Boolean = true,
-  /**
-   * The one act that empties a main-area slot - `application:close` - shared by the strip's ✕,
-   * the one-pane arrow and the Running panel's own close, which is why it is *handed in* from
-   * above: the Running panel lives outside this entry, so `rememberMainAreaCloseGate` owns the
-   * dirty ask where both can reach it.
-   */
-  onCloseTab: (NavKey) -> Unit,
-  /**
-   * Leaves the workspace for the Spaces list, asking about a dirty document first - what the
-   * one-pane strip's "Spaces" control runs. Handed in beside [onCloseTab] for the same reason:
-   * the ask is the gate's.
-   */
-  onLeaveWorkspace: () -> Unit = {},
-  /** `docmanager:open` on a path - where a Save As's copy opens, recorded in Recents as any open is. */
-  onOpenDocument: (String) -> Unit,
-  /** Where a document's checkpoint is made by the strip's Save and a Save As, and reverted to from its menu. */
-  documentCheckpoints: DocumentCheckpoints,
-  /** What an extension's tab is drawn with, for its glyph - see [tabIcon]. */
-  documentContributions: List<DocumentContribution> = emptyList(),
-  /** Shows a panel on the side, for a contributed tab moved there - see `moveToSidePanel`. */
-  onShowSidePanel: (ShownPanel) -> Unit = {},
+  setup: TabbedDocumentPaneSetup,
+  asks: TabbedDocumentPaneAsks,
   /**
    * The document, handed the tab's `docmanager:save-as` so a screen inside it - the notebook's
    * `Ctrl`+`Shift`+`S` - reaches the same dialog the strip's Save As… opens. One lambda, because
@@ -113,6 +65,20 @@ fun TabbedDocumentPane(
    */
   content: @Composable (saveTabAs: (NavKey) -> Unit) -> Unit,
 ) {
+  val backStack = setup.backStack
+  val openDocuments = setup.openDocuments
+  val openDocumentPaths = setup.openDocumentPaths
+  val tabs = setup.tabs
+  val liveTabTitles = setup.liveTabTitles
+  val workspaceRepository = setup.workspaceRepository
+  val workspaceFiles = setup.workspaceFiles
+  val twoPane = setup.twoPane
+  val documentCheckpoints = setup.documentCheckpoints
+  val documentContributions = setup.documentContributions
+  val onCloseTab = asks.onCloseTab
+  val onLeaveWorkspace = asks.onLeaveWorkspace
+  val onOpenDocument = asks.onOpenDocument
+  val onShowSidePanel = asks.onShowSidePanel
   // The tab a rename is being asked over - held here rather than inside a tab so the dialog
   // outlives that tab's recomposition (its own long-press is what opened the ask).
   var renaming by remember { mutableStateOf<PendingTabRename?>(null) }
@@ -182,15 +148,8 @@ fun TabbedDocumentPane(
     scope.launch { overwriteNow(taken) }
   }
 
-  Column(modifier = Modifier.fillMaxSize()) {
-    MainAreaTabStrip(
-      backStack = backStack,
-      openDocuments = openDocuments,
-      liveDocumentPaths = openDocumentPaths,
-      liveTabTitles = liveTabTitles,
-      tabs = tabs,
-      twoPane = twoPane,
-      documentContributions = documentContributions,
+  val stripAsks = remember(setup, asks) {
+    MainAreaTabStripAsks(
       onCloseTab = onCloseTab,
       onLeaveWorkspace = onLeaveWorkspace,
       onShowSidePanel = onShowSidePanel,
@@ -200,6 +159,21 @@ fun TabbedDocumentPane(
       onDuplicateTab = duplicateTab,
       onDeleteTab = deleteTab,
       onSaved = checkpointOnSaved,
+    )
+  }
+
+  Column(modifier = Modifier.fillMaxSize()) {
+    MainAreaTabStrip(
+      reading = MainAreaTabStripReading(
+        backStack = backStack,
+        openDocuments = openDocuments,
+        liveDocumentPaths = openDocumentPaths,
+        liveTabTitles = liveTabTitles,
+        tabs = tabs,
+        twoPane = twoPane,
+        documentContributions = documentContributions,
+      ),
+      asks = stripAsks,
     )
     // The strip's `windowInsetsPadding` consumes for the strip's own children, never for this
     // sibling, so a document below it read the status bar's inset a second time and began that

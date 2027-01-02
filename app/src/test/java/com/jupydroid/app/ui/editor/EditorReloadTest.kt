@@ -34,7 +34,7 @@ class EditorReloadTest {
   @Test
   fun aCleanNotebookReloadsTheCellsWrittenUnderIt() = runTest {
     val repository = FakeNotebookRepository()
-    val viewModel = loadedEditor(repository = repository)
+    val viewModel = loadedEditor(EditorSetup(repository = repository))
     repository.rewrittenOutside()
 
     viewModel.document.reloadFromDisk()
@@ -48,7 +48,7 @@ class EditorReloadTest {
   @Test
   fun anEditAfterAReloadIsSavedWithoutAsking() = runTest {
     val repository = FakeNotebookRepository()
-    val viewModel = loadedEditor(repository = repository)
+    val viewModel = loadedEditor(EditorSetup(repository = repository))
     repository.rewrittenOutside()
     viewModel.document.reloadFromDisk()
     advanceUntilIdle()
@@ -67,7 +67,7 @@ class EditorReloadTest {
   @Test
   fun aReloadDropsTheWriteTheEditOwed() = runTest {
     val repository = FakeNotebookRepository()
-    val viewModel = loadedEditor(repository = repository)
+    val viewModel = loadedEditor(EditorSetup(repository = repository))
     viewModel.editCell(codeCell.id, "ours = 2")
     repository.rewrittenOutside()
     val theirStamp = repository.readStampedNotebook("nb-1").stamp

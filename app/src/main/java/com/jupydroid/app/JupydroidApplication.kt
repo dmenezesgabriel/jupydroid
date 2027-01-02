@@ -50,7 +50,11 @@ import com.jupydroid.app.data.intent.IntentDocumentSharer
 import com.jupydroid.app.data.intent.IntentErrorLogSharer
 import com.jupydroid.app.data.intent.IntentExternalLinkOpener
 import com.jupydroid.app.data.packagemanager.PackageManagerAppIconRepository
+import com.jupydroid.app.data.space.BaseSpaceKernelSessions
+import com.jupydroid.app.data.space.BaseSpaceKernelSpecs
+import com.jupydroid.app.data.space.BaseSpaceNotebookExporter
 import com.jupydroid.app.data.space.JupyterSpaceServers
+import com.jupydroid.app.data.space.OkHttpNotebookExporter
 import com.jupydroid.app.data.space.RunningSpaceServerEndpoint
 import com.jupydroid.app.data.space.SpaceServer
 import com.jupydroid.app.data.space.SpaceShellEnvironmentCreation
@@ -58,11 +62,8 @@ import com.jupydroid.app.data.space.SpaceShellKernelRegistration
 import com.jupydroid.app.data.space.baseSpaceDir
 import com.jupydroid.app.data.space.baseSpaceKernelDebugger
 import com.jupydroid.app.data.space.baseSpaceKernelGateway
-import com.jupydroid.app.data.space.baseSpaceKernelSessions
 import com.jupydroid.app.data.space.baseSpaceKernelSockets
-import com.jupydroid.app.data.space.baseSpaceKernelSpecs
 import com.jupydroid.app.data.space.baseSpaceLanguageServerPort
-import com.jupydroid.app.data.space.baseSpaceNotebookExporter
 import com.jupydroid.app.data.space.baseSpaceTerminalGateway
 import com.jupydroid.app.data.space.notebookWorkspace
 import com.jupydroid.app.data.space.notebookWorkspaceIn
@@ -75,7 +76,13 @@ import com.jupydroid.app.data.space.spaceShell
 import com.jupydroid.app.data.space.spacesDir
 import com.jupydroid.app.data.uimode.UiModeManagerPlatformNightMode
 import com.jupydroid.app.di.AppContainer
+import com.jupydroid.app.di.AppPlatformPorts
+import com.jupydroid.app.di.AppProcessWiring
+import com.jupydroid.app.di.AppRuntimePorts
+import com.jupydroid.app.di.AppSettingsPorts
+import com.jupydroid.app.di.EnteredExecutionPorts
 import com.jupydroid.app.di.EnteredSpacePorts
+import com.jupydroid.app.di.EnteredWorkspacePorts
 import com.jupydroid.app.di.LazyErrorLog
 import com.jupydroid.app.di.LazyErrorLogSharer
 import com.jupydroid.app.domain.model.ActiveTerminals
@@ -213,12 +220,14 @@ class JupydroidApplication : Application() {
     // it, and two entries for one Space would be two processes pretending to be one.
     val servers = spaceServers(this, applicationScope, spaceRepository, kernelSpecsOnDisk)
     return containerFor(
-      servers,
-      spaceRepository,
-      kernelSpecsOnDisk,
-      applicationScope,
-      DiskRecentDocumentsFile(filesDir),
-      spaceShell(this, spaceRepository) ?: FakeSpaceShell(),
+      ContainerSources(
+        servers = servers,
+        spaceRepository = spaceRepository,
+        kernelSpecsOnDisk = kernelSpecsOnDisk,
+        applicationScope = applicationScope,
+        recentsFile = DiskRecentDocumentsFile(filesDir),
+        shell = spaceShell(this, spaceRepository) ?: FakeSpaceShell(),
+      ),
     )
   }
 
@@ -232,8 +241,8 @@ class JupydroidApplication : Application() {
    * server's root_dir, so bookkeeping there would show up in the explorer and in an `ls` from a
    * cell. The reference keeps recents in `IStateDB`, not in the Contents API.
    *
-   * One named argument per port and no logic, so its length grows with the ports - [containerFor]'s
-   * reason for the same suppression.
+   * One named argument per port and no logic, so its length grows with the ports rather than with
+   * what it decides - the reason `config/detekt/detekt.yml` exempts a dispatch-table `when`.
    */
   @Suppress("LongMethod")
   private fun enteredSpacePortsOf(
@@ -252,108 +261,133 @@ class JupydroidApplication : Application() {
     }
     val kernels = SpaceBackedPorts(servers?.server(spaceId), spaceWithId(spaceId), kernelSpecsOnDisk)
     return EnteredSpacePorts(
-      notebookRepository = DiskNotebookRepository(workspace, awaitPreparation = awaitPreparation),
-      workspaceRepository = DiskWorkspaceRepository(workspace, awaitPreparation = awaitPreparation),
-      workspaceFiles = DiskWorkspaceFiles(workspace),
-      workspaceSearcher = DiskWorkspaceSearcher(workspace, awaitPreparation = awaitPreparation),
-      workspaceWatcher = InotifyWorkspaceWatcher(workspace),
-      documentCheckpoints = DiskDocumentCheckpoints(workspace),
-      recentDocuments = DiskRecentDocumentsRepository(recentsFile, spaceId, workspace),
-      documentSharer = IntentDocumentSharer(this, workspace),
-      space = kernels.space,
-      kernelGateway = kernels.kernels,
-      kernelSessions = kernels.sessions,
-      kernelSpecs = kernels.specs,
-      kernelDebugger = kernels.debugger,
-      notebookExporter = kernels.exporter,
-      extensionServer = kernels.extensionServer,
-      terminalGateway = kernels.terminals,
-      activeTerminals = activeTerminals,
+      workspace = EnteredWorkspacePorts(
+        notebookRepository = DiskNotebookRepository(workspace, awaitPreparation = awaitPreparation),
+        workspaceRepository = DiskWorkspaceRepository(workspace, awaitPreparation = awaitPreparation),
+        workspaceFiles = DiskWorkspaceFiles(workspace),
+        workspaceSearcher = DiskWorkspaceSearcher(workspace, awaitPreparation = awaitPreparation),
+        workspaceWatcher = InotifyWorkspaceWatcher(workspace),
+        documentCheckpoints = DiskDocumentCheckpoints(workspace),
+        recentDocuments = DiskRecentDocumentsRepository(recentsFile, spaceId, workspace),
+        documentSharer = IntentDocumentSharer(this, workspace),
+      ),
+      execution = EnteredExecutionPorts(
+        space = kernels.space,
+        kernelGateway = kernels.kernels,
+        kernelSessions = kernels.sessions,
+        kernelSpecs = kernels.specs,
+        kernelDebugger = kernels.debugger,
+        notebookExporter = kernels.exporter,
+        extensionServer = kernels.extensionServer,
+        terminalGateway = kernels.terminals,
+        activeTerminals = activeTerminals,
+      ),
     )
   }
+
+  /** What [containerFor] needs from the Android application and the process's prepared runtime. */
+  private data class ContainerSources(
+    val servers: JupyterSpaceServers?,
+    val spaceRepository: SpaceRepository,
+    val kernelSpecsOnDisk: KernelSpecs,
+    val applicationScope: CoroutineScope,
+    val recentsFile: DiskRecentDocumentsFile,
+    val shell: SpaceShell,
+  )
 
   // One named argument per port and no logic, so its length grows with the ports rather than
   // with what it decides - the reason `config/detekt/detekt.yml` exempts a dispatch-table `when`.
   @Suppress("LongMethod")
-  private fun containerFor(
-    servers: JupyterSpaceServers?,
-    spaceRepository: SpaceRepository,
-    kernelSpecsOnDisk: KernelSpecs,
-    applicationScope: CoroutineScope,
-    recentsFile: DiskRecentDocumentsFile,
-    shell: SpaceShell,
-  ) = AppContainer(
-    enteredSpacePorts = { id, terminals ->
-      enteredSpacePortsOf(id, servers, kernelSpecsOnDisk, recentsFile, terminals)
-    },
-    // Off the servers, unlike the kernels: `pylsp` is a direct stdio process - it never passes
-    // through `jupyter_server`, so it shares only the condition, not the launcher's life. One port
-    // for every Space, since it already keeps one process per Space it is asked about.
-    languageServer = baseSpaceLanguageServerPort(this, spaceRepository) ?: FakeLanguageServerPort(),
-    spaceServers = servers ?: FakeSpaceServers(),
-    spaceRepository = spaceRepository,
-    spaceEnvironments = DiskSpaceEnvironments(spacesDir(this)),
-    stoppedSpaceKernelSpecs = kernelSpecsOnDisk,
-    // The tree off the disk of every Space, image and workspace alike - reads only, so it needs no
-    // running process, exactly as the environments and the records do.
-    spaceSizes = DiskSpaceSizes(spacesDir(this)),
-    // Null where no Space can run, as the servers are - the fake then answers the section's
-    // probes and installs the way every other Space-backed surface does on such a device.
-    spaceShell = shell,
-    spaceEnvironmentCreation = SpaceShellEnvironmentCreation(shell),
-    // Over the same shell as the create: the register IS `jupydroid-env register`, the bytes the
-    // terminal runs by name - and its reads are the Space's disk, like the environments'.
-    spaceKernelRegistration = SpaceShellKernelRegistration(shell, spacesDir(this)),
-    installScripts = AssetInstallScripts(assets::open),
-    // Beside recents' own file rather than inside it, in `filesDir` for the same reason: app
-    // state, not a Contents API file.
-    editorSettings = DiskEditorSettingsRepository(filesDir),
-    terminalSettings = DiskTerminalSettingsRepository(filesDir),
-    explorerSettings = DiskExplorerSettingsRepository(filesDir),
-    themeSettings = DiskThemeSettingsRepository(filesDir),
-    platformNightMode = UiModeManagerPlatformNightMode(getSystemService(UiModeManager::class.java)),
-    launcherSettings = DiskLauncherSettingsRepository(filesDir),
-    appIcon = PackageManagerAppIconRepository(this),
-    // A chat's queued questions are app state too, one file per Space, as VS Code keeps a session's
-    // pending requests in its workspace storage (vscode@3f3380c
-    // `src/vs/workbench/contrib/chat/common/model/chatSessionStore.ts`).
-    extensions = listOf(
-      GitExtension(),
-      AiExtension(queuesFor = { spaceId -> DiskQueuedQuestionsStore(File(filesDir, "chat-queues/$spaceId.json")) }),
-    ),
-    licenceDocuments = AssetLicenceDocuments(
-      openAsset = assets::open,
-      listAssets = { path -> assets.list(path).orEmpty().asList() },
-    ),
-    externalLinkOpener = IntentExternalLinkOpener(this),
-    sharedDocumentReader = ContentResolverSharedDocumentReader(contentResolver),
-    // In `cacheDir`, not `filesDir`: a fetched image is a copy the web still holds.
-    remoteImageReader = OkHttpRemoteImageReader(
-      remoteImageClient(File(cacheDir, "remote-images")),
-      appVersion = BuildConfig.VERSION_NAME,
-    ),
-    // PyPI's own release files, asked once per failed install - what a `%pip` miss pip cannot
-    // explain is explained from (ADR-0165).
-    wheelIndex = PyPiWheelIndex(),
-    // The app-specific external directory, so a person can `adb pull` it on a release build with no
-    // `run-as`; null where the device has no external storage, which the fake covers. Asked once,
-    // by whichever of the two calls needs it first, because the ask is what creates the directory
-    // (ADR-0234).
-    errorLog = LazyErrorLog { externalFilesDir?.let(::DiskErrorLog) ?: FakeErrorLog() },
-    errorLogSharer = LazyErrorLogSharer {
-      externalFilesDir?.let { IntentErrorLogSharer(this, it) } ?: FakeErrorLogSharer()
-    },
-    // A file of its own in `filesDir`, not in the log's directory: clearing the log must not make the
-    // platform's memory of old deaths read as new ones.
-    processExits = ActivityManagerProcessExits(
-      getSystemService(ActivityManager::class.java),
-      File(filesDir, "exit-reasons-mark"),
-    ),
-    errorLogOrigin = errorLogOrigin,
-    applicationScope = applicationScope,
-    // Where no Space can run there is no server import to read, so the default reads nothing.
-    preReadServerImports = servers?.let { { serverImportPreReader(this, spaceRepository, it).preReadAll() } } ?: {},
-  )
+  private fun containerFor(sources: ContainerSources): AppContainer {
+    val servers = sources.servers
+    val spaceRepository = sources.spaceRepository
+    val kernelSpecsOnDisk = sources.kernelSpecsOnDisk
+    val applicationScope = sources.applicationScope
+    val recentsFile = sources.recentsFile
+    val shell = sources.shell
+    return AppContainer(
+      runtime = AppRuntimePorts(
+        // Off the servers, unlike the kernels: `pylsp` is a direct stdio process - it never passes
+        // through `jupyter_server`, so it shares only the condition, not the launcher's life. One port
+        // for every Space, since it already keeps one process per Space it is asked about.
+        languageServer = baseSpaceLanguageServerPort(this, spaceRepository) ?: FakeLanguageServerPort(),
+        spaceServers = servers ?: FakeSpaceServers(),
+        spaceRepository = spaceRepository,
+        spaceEnvironments = DiskSpaceEnvironments(spacesDir(this)),
+        stoppedSpaceKernelSpecs = kernelSpecsOnDisk,
+        // The tree off the disk of every Space, image and workspace alike - reads only, so it needs no
+        // running process, exactly as the environments and the records do.
+        spaceSizes = DiskSpaceSizes(spacesDir(this)),
+        // Null where no Space can run, as the servers are - the fake then answers the section's
+        // probes and installs the way every other Space-backed surface does on such a device.
+        spaceShell = shell,
+        spaceEnvironmentCreation = SpaceShellEnvironmentCreation(shell),
+        // Over the same shell as the create: the register IS `jupydroid-env register`, the bytes the
+        // terminal runs by name - and its reads are the Space's disk, like the environments'.
+        spaceKernelRegistration = SpaceShellKernelRegistration(shell, spacesDir(this)),
+        installScripts = AssetInstallScripts(assets::open),
+      ),
+      settings = AppSettingsPorts(
+        // Beside recents' own file rather than inside it, in `filesDir` for the same reason: app
+        // state, not a Contents API file.
+        editorSettings = DiskEditorSettingsRepository(filesDir),
+        terminalSettings = DiskTerminalSettingsRepository(filesDir),
+        explorerSettings = DiskExplorerSettingsRepository(filesDir),
+        themeSettings = DiskThemeSettingsRepository(filesDir),
+        platformNightMode = UiModeManagerPlatformNightMode(getSystemService(UiModeManager::class.java)),
+        launcherSettings = DiskLauncherSettingsRepository(filesDir),
+        appIcon = PackageManagerAppIconRepository(this),
+      ),
+      platform = AppPlatformPorts(
+        licenceDocuments = AssetLicenceDocuments(
+          openAsset = assets::open,
+          listAssets = { path -> assets.list(path).orEmpty().asList() },
+        ),
+        externalLinkOpener = IntentExternalLinkOpener(this),
+        sharedDocumentReader = ContentResolverSharedDocumentReader(contentResolver),
+        // In `cacheDir`, not `filesDir`: a fetched image is a copy the web still holds.
+        remoteImageReader = OkHttpRemoteImageReader(
+          remoteImageClient(File(cacheDir, "remote-images")),
+          appVersion = BuildConfig.VERSION_NAME,
+        ),
+        // PyPI's own release files, asked once per failed install - what a `%pip` miss pip cannot
+        // explain is explained from (ADR-0165).
+        wheelIndex = PyPiWheelIndex(),
+        // The app-specific external directory, so a person can `adb pull` it on a release build with no
+        // `run-as`; null where the device has no external storage, which the fake covers. Asked once,
+        // by whichever of the two calls needs it first, because the ask is what creates the directory
+        // (ADR-0234).
+        errorLog = LazyErrorLog { externalFilesDir?.let(::DiskErrorLog) ?: FakeErrorLog() },
+        errorLogSharer = LazyErrorLogSharer {
+          externalFilesDir?.let { IntentErrorLogSharer(this, it) } ?: FakeErrorLogSharer()
+        },
+        // A file of its own in `filesDir`, not in the log's directory: clearing the log must not make the
+        // platform's memory of old deaths read as new ones.
+        processExits = ActivityManagerProcessExits(
+          getSystemService(ActivityManager::class.java),
+          File(filesDir, "exit-reasons-mark"),
+        ),
+        errorLogOrigin = errorLogOrigin,
+      ),
+      wiring = AppProcessWiring(
+        enteredSpacePorts = { id, terminals ->
+          enteredSpacePortsOf(id, servers, kernelSpecsOnDisk, recentsFile, terminals)
+        },
+        // A chat's queued questions are app state too, one file per Space, as VS Code keeps a session's
+        // pending requests in its workspace storage (vscode@3f3380c
+        // `src/vs/workbench/contrib/chat/common/model/chatSessionStore.ts`).
+        extensions = listOf(
+          GitExtension(),
+          AiExtension(
+            queuesFor = { spaceId -> DiskQueuedQuestionsStore(File(filesDir, "chat-queues/$spaceId.json")) },
+          ),
+        ),
+        // Where no Space can run there is no server import to read, so the default reads nothing.
+        preReadServerImports = servers?.let { { serverImportPreReader(this, spaceRepository, it).preReadAll() } } ?: {},
+      ),
+      applicationScope = applicationScope,
+    )
+  }
 
   /**
    * The kernel-side ports one Space's server backs, or the fakes where none can run.
@@ -386,15 +420,17 @@ class JupydroidApplication : Application() {
 
     /** `GET`/`DELETE api/sessions`, over the same sockets and registry the gateway uses. */
     val sessions: KernelSessions =
-      kernelSockets?.let { baseSpaceKernelSessions(it, sessionRegistry) } ?: FakeKernelSessions(sessionRegistry)
+      kernelSockets?.let { BaseSpaceKernelSessions(it, sessionRegistry) } ?: FakeKernelSessions(sessionRegistry)
 
     /** `GET api/kernelspecs` while a server is up, the kernelspecs on the Space's disk while it is not. */
     val specs: KernelSpecs =
-      kernelSockets?.let { baseSpaceKernelSpecs(it, kernelSpecsOnDisk) } ?: FakeKernelSpecs()
+      kernelSockets?.let { BaseSpaceKernelSpecs(it, kernelSpecsOnDisk) } ?: FakeKernelSpecs()
 
     val debugger: KernelDebugger = kernelSockets?.let(::baseSpaceKernelDebugger) ?: FakeKernelDebugger()
 
-    val exporter: NotebookExporter = server?.let(::baseSpaceNotebookExporter) ?: FakeNotebookExporter()
+    val exporter: NotebookExporter =
+      server?.let { BaseSpaceNotebookExporter(it) { connection -> OkHttpNotebookExporter(connection) } }
+        ?: FakeNotebookExporter()
 
     /** The same server, as an extension's panel asks it (ADR-0104). */
     val extensionServer: SpaceServerEndpoint? = server?.let(::RunningSpaceServerEndpoint)

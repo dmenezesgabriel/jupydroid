@@ -17,9 +17,12 @@
 # seeded `echo ghost > zsh-suggested.txt` is removed, `echo gh` typed, Ctrl+E accepts the whole
 # suggestion, and only the full accepted line - never the six typed chars - could write `ghost`
 # back into the file.
+# NOT A SUITE FLOW: it starts from a fresh install and wipes the app's data.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -37,7 +40,6 @@ esac
 EVIDENCE="$ROOT/evidence/shell-install/${1:-run}"
 FLOWS="$ROOT/.maestro/shell-install"
 
-fail() { echo "$1" >&2; exit 1; }
 
 trap restore_rotation EXIT
 

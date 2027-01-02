@@ -39,23 +39,17 @@ NOTEBOOK="export-formats"
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/server-reads.sh
+. "$ROOT/scripts/server-reads.sh"
 
 EVIDENCE="$ROOT/evidence/export-formats"
 BODIES="$EVIDENCE/bodies"
-RUN_DIR="files/spaces/base/run"
 
 # The formats this device is required to convert. Anything else the server lists is measured and
 # reported, never required - see the header.
 WORKING=(html markdown notebook python script slides)
 
 mapfile -t DEVICE_ADB < <(device_adb)
-
-# The port and token the running server wrote into its own connection file. Both are per launch -
-# the port is ephemeral (`--ServerApp.port=0`) and the token is minted by `JupyterServerLauncher` -
-# so neither can be guessed. Same read as `shutdown-kernel-driver.sh`.
-server_info() {
-  "${DEVICE_ADB[@]}" shell "run-as $APP sh -c 'cat $RUN_DIR/jpserver-[0-9]*.json'" 2>/dev/null | tr -d '\r'
-}
 
 # Opens a forward to the server for the life of this driver.
 #
@@ -67,7 +61,7 @@ TOKEN=""
 open_forward() {
   local info port
   info="$(server_info)"
-  [ -n "$info" ] || { echo "no jpserver-*.json under $RUN_DIR - the server never started" >&2; return 1; }
+  [ -n "$info" ] || { echo "no jpserver-*.json under $SPACE_RUN_DIR - the server never started" >&2; return 1; }
   printf '%s' "$info" >"$EVIDENCE/jpserver.json"
   port="$(printf '%s' "$info" | python3 -c 'import json,sys; print(json.load(sys.stdin)["port"])')"
   TOKEN="$(printf '%s' "$info" | python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])')"
@@ -157,7 +151,7 @@ done
 } >"$EVIDENCE/summary.md"
 cat "$EVIDENCE/summary.md"
 
-"${DEVICE_ADB[@]}" shell "run-as $APP cat $RUN_DIR/jupyter_server.log" >"$EVIDENCE/jupyter_server.log" 2>/dev/null || true
+"${DEVICE_ADB[@]}" shell "run-as $APP cat $SPACE_RUN_DIR/jupyter_server.log" >"$EVIDENCE/jupyter_server.log" 2>/dev/null || true
 
 # The gate: everything [WORKING] names must have converted.
 broken=()

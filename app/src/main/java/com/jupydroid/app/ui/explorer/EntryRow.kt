@@ -52,14 +52,7 @@ private const val DESCRIPTION_ALPHA = 0.7f
  * `data-isdir` its own menu selectors read.
  */
 @Composable
-internal fun EntryRow(
-  entry: WorkspaceEntry,
-  now: Instant,
-  isOpen: Boolean,
-  onOpen: () -> Unit,
-  onRename: () -> Unit,
-  onDelete: () -> Unit,
-) {
+internal fun EntryRow(entry: WorkspaceEntry, now: Instant, isOpen: Boolean, asks: EntryRowAsks) {
   val directory = entry.kind == WorkspaceEntryKind.DIRECTORY
   val glyph = LocalDensity.current.glyphBesideText(LISTING_ROW_ICON, MaterialTheme.typography.bodyLarge.fontSize)
   // Stated, not inherited: this screen's `Scaffold` derives its content colour from
@@ -73,22 +66,22 @@ internal fun EntryRow(
   val dismiss: () -> Unit = { menuOpen = false }
   val rename: () -> Unit = {
     menuOpen = false
-    onRename()
+    asks.onRename(entry)
   }
   val delete: () -> Unit = {
     menuOpen = false
-    onDelete()
+    asks.onDelete(entry)
   }
   // The same items the long press opens, in the local context menu TalkBack reads. A long press is
   // not reachable by a screen reader at all, which the cell actions already paid to learn.
-  val actions = remember(entry.path, onRename, onDelete) {
+  val actions = remember(entry, asks) {
     listOf(
       CustomAccessibilityAction("Rename") {
-        onRename()
+        asks.onRename(entry)
         true
       },
       CustomAccessibilityAction("Delete") {
-        onDelete()
+        asks.onDelete(entry)
         true
       },
     )
@@ -115,7 +108,7 @@ internal fun EntryRow(
       // Long press for the row's own actions, which is the touch equivalent of the reference's
       // right-click context menu (`filebrowser-extension`) and of Winlator's per-row menu - and is
       // already what a notebook row on Home opens.
-      .combinedClickable(onClick = onOpen, onLongClick = { menuOpen = true })
+      .combinedClickable(onClick = { asks.onOpen(entry) }, onLongClick = { menuOpen = true })
       .padding(horizontal = Spacing.lg, vertical = Spacing.lg),
     verticalAlignment = Alignment.CenterVertically,
   ) {

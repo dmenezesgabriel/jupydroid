@@ -17,12 +17,16 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/device-reads.sh
+. "$ROOT/scripts/device-reads.sh"
 EVIDENCE="$ROOT/evidence/workspace-link"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/device-state.sh
+. "$ROOT/scripts/device-state.sh"
 
 mapfile -t adb < <(device_adb)
 MODEL="$("${adb[@]}" shell getprop ro.product.model | tr -d '\r')"
@@ -31,15 +35,7 @@ case "$MODEL" in
   *) echo "refused: this driver must run on the tablet (SM-X216B); this is '$MODEL'"; exit 1 ;;
 esac
 
-PRIOR_AUTO_ROTATION="$("${adb[@]}" shell settings get system accelerometer_rotation | tr -d '\r')"
-PRIOR_ROTATION="$("${adb[@]}" shell settings get system user_rotation | tr -d '\r')"
-PRIOR_FONT_SCALE="$("${adb[@]}" shell settings get system font_scale | tr -d '\r')"
-# shellcheck disable=SC2329 # invoked by the EXIT trap below
-restore_device() {
-  "${adb[@]}" shell settings put system user_rotation "$PRIOR_ROTATION"
-  "${adb[@]}" shell settings put system accelerometer_rotation "$PRIOR_AUTO_ROTATION"
-  "${adb[@]}" shell settings put system font_scale "$PRIOR_FONT_SCALE"
-}
+save_device_settings
 trap restore_device EXIT
 
 # A relative target on purpose: `../../../..` from the workspace is the app's `files/` directory,
@@ -57,7 +53,6 @@ seed_link() { # seed_link <path> <target>
     { echo "the link did not land at $NOTEBOOK_DIR/$path"; exit 1; }
 }
 
-on_disk() { "${adb[@]}" shell run-as "$APP" "test -e \"$NOTEBOOK_DIR/$1\""; }
 is_link() { "${adb[@]}" shell run-as "$APP" "test -L \"$NOTEBOOK_DIR/$1\""; }
 is_file() { "${adb[@]}" shell run-as "$APP" "test -f \"$NOTEBOOK_DIR/$1\""; }
 

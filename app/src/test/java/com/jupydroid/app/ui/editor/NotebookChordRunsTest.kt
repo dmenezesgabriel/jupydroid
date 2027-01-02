@@ -37,7 +37,7 @@ class NotebookChordRunsTest {
   @Test
   fun runAndAdvance_runsTheCellAndLeavesTheHeadOnTheNext() = runTest {
     val gateway = RecordingKernelGateway()
-    val viewModel = loadedEditor(gateway = gateway, cells = cells("c1", "c2", "c3"))
+    val viewModel = loadedEditor(EditorSetup(gateway = gateway, cells = cells("c1", "c2", "c3")))
     viewModel.cellFocusChanged("c1", focused = true)
 
     viewModel.kernel.chords.runAndAdvance()
@@ -56,7 +56,7 @@ class NotebookChordRunsTest {
   @Test
   fun runAndAdvance_onTheLastCell_appendsACodeCellUnderTheCaret() = runTest {
     val gateway = RecordingKernelGateway()
-    val viewModel = loadedEditor(gateway = gateway, cells = cells("c1", "c2"))
+    val viewModel = loadedEditor(EditorSetup(gateway = gateway, cells = cells("c1", "c2")))
     viewModel.cellFocusChanged("c2", focused = true)
 
     viewModel.kernel.chords.runAndAdvance()
@@ -77,7 +77,7 @@ class NotebookChordRunsTest {
   @Test
   fun runAndAdvance_onTheLastCell_schedulesTheSaveTheInsertIs() = runTest {
     val repository = RecordingNotebookRepository()
-    val viewModel = loadedEditor(repository = repository, cells = cells("c1"))
+    val viewModel = loadedEditor(EditorSetup(repository = repository, cells = cells("c1")))
     viewModel.cellFocusChanged("c1", focused = true)
     val writesBefore = repository.saveCount
 
@@ -100,7 +100,7 @@ class NotebookChordRunsTest {
   @Test
   fun runAndAdvance_fromAMarkedRun_runsThemAllAndLandsPastThem() = runTest {
     val gateway = RecordingKernelGateway()
-    val viewModel = loadedEditor(gateway = gateway, cells = cells("c1", "c2", "c3", "c4"))
+    val viewModel = loadedEditor(EditorSetup(gateway = gateway, cells = cells("c1", "c2", "c3", "c4")))
     viewModel.edits.applyTo("c1", CellAction.StartSelecting)
     viewModel.selection.extendTo("c3")
 
@@ -119,7 +119,7 @@ class NotebookChordRunsTest {
   @Test
   fun runAndInsert_runsTheCellAndOpensACodeCellBelowIt() = runTest {
     val gateway = RecordingKernelGateway()
-    val viewModel = loadedEditor(gateway = gateway, cells = cells("c1", "c2", "c3"))
+    val viewModel = loadedEditor(EditorSetup(gateway = gateway, cells = cells("c1", "c2", "c3")))
     viewModel.cellFocusChanged("c1", focused = true)
 
     viewModel.kernel.chords.runAndInsert()
@@ -139,7 +139,7 @@ class NotebookChordRunsTest {
   /** An undo after `Alt`+`Enter` puts the document back to before the insert - run output aside. */
   @Test
   fun runAndInsert_isUndoneAsOneCellOperation() = runTest {
-    val viewModel = loadedEditor(cells = cells("c1", "c2"))
+    val viewModel = loadedEditor(EditorSetup(cells = cells("c1", "c2")))
     viewModel.cellFocusChanged("c1", focused = true)
 
     viewModel.kernel.chords.runAndInsert()
@@ -158,7 +158,7 @@ class NotebookChordRunsTest {
    */
   @Test
   fun aChord_leavesOnlyTheHeadItLandedOn() = runTest {
-    val viewModel = loadedEditor(cells = cells("c1", "c2", "c3", "c4"))
+    val viewModel = loadedEditor(EditorSetup(cells = cells("c1", "c2", "c3", "c4")))
     viewModel.edits.applyTo("c1", CellAction.StartSelecting)
     viewModel.selection.extendTo("c3")
 

@@ -176,151 +176,129 @@ class StdioLanguageServer(
   }
 
   override suspend fun completion(space: Space, uri: String, position: LanguagePosition): List<LanguageCompletion> =
-    positions.completion(space, uri, position)
+    LspCompletion.completionItems(
+      request(pool.serverFor(space, pool.kernelOf(space, uri)), "textDocument/completion", uri, position)["result"],
+    )
 
-  /** @see LanguageServerPort.hover */
-  override suspend fun hover(space: Space, uri: String, position: LanguagePosition): LanguageHover? =
-    positions.hover(space, uri, position)
+  /**
+   * A server that never advertised `hoverProvider` is never asked - LSP's rule that an
+   * undeclared capability is an unsupported one. The scripted default's `true` is pylsp's.
+   */
+  override suspend fun hover(space: Space, uri: String, position: LanguagePosition): LanguageHover? {
+    val server = pool.serverFor(space, pool.kernelOf(space, uri))
+    val capabilities = server.capabilities
+    if (!capabilities.hoverProvider) return null
+    return LspMarkup.hoverFrom(request(server, "textDocument/hover", uri, position)["result"])
+  }
 
-  /** @see LanguageServerPort.signatureHelp */
-  override suspend fun signatureHelp(space: Space, uri: String, position: LanguagePosition): LanguageSignatureHelp? =
-    positions.signatureHelp(space, uri, position)
+  /**
+   * `hover`'s gate one method later: a server that never advertised `signatureHelpProvider`
+   * is never asked. The scripted default advertises the object form pylsp itself replies.
+   */
+  override suspend fun signatureHelp(space: Space, uri: String, position: LanguagePosition): LanguageSignatureHelp? {
+    val server = pool.serverFor(space, pool.kernelOf(space, uri))
+    val capabilities = server.capabilities
+    if (!capabilities.signatureHelpProvider) return null
+    return LspSignatureHelp.signatureHelpFrom(request(server, "textDocument/signatureHelp", uri, position)["result"])
+  }
 
-  /** @see LanguageServerPort.definition */
-  override suspend fun definition(space: Space, uri: String, position: LanguagePosition): List<LanguageLocation> =
-    positions.definition(space, uri, position)
+  /**
+   * The same gate one method further: a server that never advertised `definitionProvider`
+   * is never asked. An empty list is "nothing defines this" - the miss a go-to-definition
+   * surfaces as such.
+   */
+  override suspend fun definition(space: Space, uri: String, position: LanguagePosition): List<LanguageLocation> {
+    val server = pool.serverFor(space, pool.kernelOf(space, uri))
+    val capabilities = server.capabilities
+    if (!capabilities.definitionProvider) return emptyList()
+    log.reached(
+      "lsp.ask",
+      mapOf("method" to "definition", "uri" to uri, "at" to "${position.line}:${position.character}"),
+    )
+    val locations = LspDefinition.locationsFrom(request(server, "textDocument/definition", uri, position)["result"])
+    log.reached(
+      "lsp.answer",
+      mapOf("method" to "definition", "found" to "${locations.size}", "uris" to locations.joinToString { it.uri }),
+    )
+    return locations
+  }
 
-  /** @see LanguageServerPort.rangeFormatting */
+  /**
+   * The same gate one method further: `documentRangeFormattingProvider` absent is an ask
+   * never sent. `options` is the params' required field - the editor's own indentation
+   * setting, which the shipped pylsp's autopep8 plugin accepts and ignores (its config
+   * comes from `pylsp.plugins.pycodestyle.*`, not this object); a spec-conforming server
+   * would honour it, and the spec leaves no way to ask without it.
+   */
   override suspend fun rangeFormatting(
     space: Space,
     uri: String,
     range: LanguageRange,
     options: LanguageFormatOptions,
-  ): List<LanguageEdit> = positions.rangeFormatting(space, uri, range, options)
+  ): List<LanguageEdit> {
+    val server = pool.serverFor(space, pool.kernelOf(space, uri))
+    val capabilities = server.capabilities
+    if (!capabilities.documentRangeFormattingProvider) return emptyList()
+    log.reached("lsp.ask", mapOf("method" to "rangeFormatting", "uri" to uri))
+    val edits =
+      LspFormatting.editsFrom(
+        request(server, "textDocument/rangeFormatting", LspWire.rangeFormattingParams(uri, range, options))["result"],
+      )
+    log.reached("lsp.answer", mapOf("method" to "rangeFormatting", "edits" to "${edits.size}"))
+    return edits
+  }
 
-  /** @see LanguageServerPort.rename */
+  /**
+   * The same gate one method further: `renameProvider` absent is an ask never sent. The
+   * `RenameParams` extend the position params with `newName`, so this one does not share
+   * the [request] convenience that only takes a position.
+   */
   override suspend fun rename(
     space: Space,
     uri: String,
     position: LanguagePosition,
     newName: String,
-  ): LanguageWorkspaceEdit = positions.rename(space, uri, position, newName)
+  ): LanguageWorkspaceEdit {
+    val server = pool.serverFor(space, pool.kernelOf(space, uri))
+    val capabilities = server.capabilities
+    if (!capabilities.renameProvider) return LanguageWorkspaceEdit(emptyMap())
+    log.reached(
+      "lsp.ask",
+      mapOf("method" to "rename", "uri" to uri, "at" to "${position.line}:${position.character}"),
+    )
+    val edit = LspRename.workspaceEditFrom(
+      request(server, "textDocument/rename", LspWire.renameParams(uri, position, newName))["result"],
+    )
+    logRenameAnswer(edit)
+    return edit
+  }
 
-  /**
-   * The `TextDocumentPositionParams` asks - completion and hover share one wire shape:
-   * params that name a document and a point in it, one request timeout, replies decoded at
-   * the wire objects. An inner class rather than loose methods because it uses
-   * [ServerPool.serverFor] and [requestTimeout], and a holder rather than the class's own scope so the
-   * position-ask shape stays greppable in one place (signature help lands here too).
-   */
-  private val positions = PositionRequests()
+  private fun logRenameAnswer(edit: LanguageWorkspaceEdit) {
+    val changes = edit.changes
+    val editedUris = changes.keys
+    val editedSizes = changes.values
+    log.reached(
+      "lsp.answer",
+      mapOf(
+        "method" to "rename",
+        "uris" to editedUris.joinToString(),
+        "edits" to "${editedSizes.sumOf { it.size }}",
+      ),
+    )
+  }
 
-  private inner class PositionRequests {
-    suspend fun completion(space: Space, uri: String, position: LanguagePosition): List<LanguageCompletion> =
-      LspCompletion.completionItems(
-        request(pool.serverFor(space, pool.kernelOf(space, uri)), "textDocument/completion", uri, position)["result"],
-      )
+  /** One `TextDocumentPositionParams` request - the params every point-in-document method shares. */
+  private suspend fun request(
+    server: RunningServer,
+    method: String,
+    uri: String,
+    position: LanguagePosition,
+  ): JsonObject = request(server, method, LspWire.positionParams(uri, position))
 
-    /**
-     * A server that never advertised `hoverProvider` is never asked - LSP's rule that an
-     * undeclared capability is an unsupported one. The scripted default's `true` is pylsp's.
-     */
-    suspend fun hover(space: Space, uri: String, position: LanguagePosition): LanguageHover? {
-      val server = pool.serverFor(space, pool.kernelOf(space, uri))
-      if (!server.capabilities.hoverProvider) return null
-      return LspMarkup.hoverFrom(request(server, "textDocument/hover", uri, position)["result"])
-    }
-
-    /**
-     * `hover`'s gate one method later: a server that never advertised `signatureHelpProvider`
-     * is never asked. The scripted default advertises the object form pylsp itself replies.
-     */
-    suspend fun signatureHelp(space: Space, uri: String, position: LanguagePosition): LanguageSignatureHelp? {
-      val server = pool.serverFor(space, pool.kernelOf(space, uri))
-      if (!server.capabilities.signatureHelpProvider) return null
-      return LspSignatureHelp.signatureHelpFrom(request(server, "textDocument/signatureHelp", uri, position)["result"])
-    }
-
-    /**
-     * The same gate one method further: a server that never advertised `definitionProvider`
-     * is never asked. An empty list is "nothing defines this" - the miss a go-to-definition
-     * surfaces as such.
-     */
-    suspend fun definition(space: Space, uri: String, position: LanguagePosition): List<LanguageLocation> {
-      val server = pool.serverFor(space, pool.kernelOf(space, uri))
-      if (!server.capabilities.definitionProvider) return emptyList()
-      log.reached(
-        "lsp.ask",
-        mapOf("method" to "definition", "uri" to uri, "at" to "${position.line}:${position.character}"),
-      )
-      val locations = LspDefinition.locationsFrom(request(server, "textDocument/definition", uri, position)["result"])
-      log.reached(
-        "lsp.answer",
-        mapOf("method" to "definition", "found" to "${locations.size}", "uris" to locations.joinToString { it.uri }),
-      )
-      return locations
-    }
-
-    /**
-     * The same gate one method further: `documentRangeFormattingProvider` absent is an ask
-     * never sent. `options` is the params' required field - the editor's own indentation
-     * setting, which the shipped pylsp's autopep8 plugin accepts and ignores (its config
-     * comes from `pylsp.plugins.pycodestyle.*`, not this object); a spec-conforming server
-     * would honour it, and the spec leaves no way to ask without it.
-     */
-    suspend fun rangeFormatting(
-      space: Space,
-      uri: String,
-      range: LanguageRange,
-      options: LanguageFormatOptions,
-    ): List<LanguageEdit> {
-      val server = pool.serverFor(space, pool.kernelOf(space, uri))
-      if (!server.capabilities.documentRangeFormattingProvider) return emptyList()
-      log.reached("lsp.ask", mapOf("method" to "rangeFormatting", "uri" to uri))
-      val edits =
-        LspFormatting.editsFrom(
-          request(server, "textDocument/rangeFormatting", LspWire.rangeFormattingParams(uri, range, options))["result"],
-        )
-      log.reached("lsp.answer", mapOf("method" to "rangeFormatting", "edits" to "${edits.size}"))
-      return edits
-    }
-
-    /**
-     * The same gate one method further: `renameProvider` absent is an ask never sent. The
-     * `RenameParams` extend the position params with `newName`, so this one does not share
-     * the [request] convenience that only takes a position.
-     */
-    suspend fun rename(space: Space, uri: String, position: LanguagePosition, newName: String): LanguageWorkspaceEdit {
-      val server = pool.serverFor(space, pool.kernelOf(space, uri))
-      if (!server.capabilities.renameProvider) return LanguageWorkspaceEdit(emptyMap())
-      log.reached(
-        "lsp.ask",
-        mapOf("method" to "rename", "uri" to uri, "at" to "${position.line}:${position.character}"),
-      )
-      val edit = LspRename.workspaceEditFrom(
-        request(server, "textDocument/rename", LspWire.renameParams(uri, position, newName))["result"],
-      )
-      log.reached(
-        "lsp.answer",
-        mapOf(
-          "method" to "rename",
-          "uris" to edit.changes.keys.joinToString(),
-          "edits" to "${edit.changes.values.sumOf { it.size }}",
-        ),
-      )
-      return edit
-    }
-
-    /** One `TextDocumentPositionParams` request - the params every point-in-document method shares. */
-    private suspend fun request(
-      server: RunningServer,
-      method: String,
-      uri: String,
-      position: LanguagePosition,
-    ): JsonObject = request(server, method, LspWire.positionParams(uri, position))
-
-    private suspend fun request(server: RunningServer, method: String, params: JsonObject): JsonObject = try {
-      server.channel.request(method, params, requestTimeout)
+  private suspend fun request(server: RunningServer, method: String, parameters: JsonObject): JsonObject {
+    val channel = server.channel
+    return try {
+      channel.request(method, parameters, requestTimeout)
     } catch (e: TimeoutCancellationException) {
       throw IllegalStateException("$method returned no reply within $requestTimeout", e)
     }

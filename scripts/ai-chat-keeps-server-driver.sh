@@ -11,9 +11,12 @@
 # evidence directory for a run on a build without the heartbeat, which is expected to fail.
 #
 # TABLET ONLY (SM-X216B): only arm64 ships a Space with a server to stop.
+# NOT A SUITE FLOW: it opens Chat expecting an existing untitled.chat created with a signed-in agent.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -34,7 +37,6 @@ mapfile -t DEVICE_ADB < <(device_adb)
 
 trap 'restore_rotation; close_forward' EXIT
 
-fail() { echo "$1" >&2; exit 1; }
 
 require_installed_app
 mkdir -p "$EVIDENCE"
@@ -43,13 +45,11 @@ rotate_to 1
 
 status=0
 # One directory per part, since each run writes its own maestro.log and logcat.txt.
-run_part() { run_flow "$ROOT/.maestro/ai-chat-keeps-server-$1.yaml" "$EVIDENCE/$1"; }
-
-run_part opened || status=$?
+run_flow "$ROOT/.maestro/ai-chat-keeps-server-opened.yaml" "$EVIDENCE/opened" || status=$?
 [ "$status" -eq 0 ] && sleep "$IDLE_WAIT_SECONDS"
-[ "$status" -eq 0 ] && { run_part still-open || status=$?; }
+[ "$status" -eq 0 ] && { run_flow "$ROOT/.maestro/ai-chat-keeps-server-still-open.yaml" "$EVIDENCE/still-open" || status=$?; }
 pull_server_log "$EVIDENCE/jupyter_server.log"
-run_part idle-restored || fail "the idle setting was not put back"
+run_flow "$ROOT/.maestro/ai-chat-keeps-server-idle-restored.yaml" "$EVIDENCE/idle-restored" || fail "the idle setting was not put back"
 
 require_server_kept_up "$EVIDENCE" || exit 1
 [ "$status" -eq 0 ] || fail "a flow failed ($status)"

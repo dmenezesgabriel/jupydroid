@@ -25,6 +25,7 @@
 # The third argument is the device. `phone` is the `dev36` emulator (w320dp, ANDROID_SERIAL naming it),
 # never the tablet with a forced width: it is already one pane, so it takes no turn and leaves the
 # terminal out, since an x86_64 image ships no rootfs and the app falls back to `FakeKernelGateway`.
+# NOT A SUITE FLOW: it needs a required positional argument that names its mode or evidence.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -121,12 +122,12 @@ export MAESTRO_FILE="$FILE" MAESTRO_NOTEBOOK="$NOTEBOOK.ipynb"
 # The device's own mode is put back as it was found: a forced one would decide the look of every
 # flow that runs after this one, on a tablet someone also uses.
 original_night="$("${adb[@]}" shell cmd uimode night | tr -d '\r' | sed 's/^Night mode: //')"
-restore_device() {
+restore_theme_six_device() {
   if [ "$DEVICE" = tablet ]; then restore_rotation; fi
   "${adb[@]}" shell cmd uimode night "$original_night" >/dev/null
   restore_font_scale
 }
-trap restore_device EXIT
+trap restore_theme_six_device EXIT
 
 # The frame and the dump of the same moment. Taken here and not in the flow: a dump cannot be taken
 # while Maestro holds the device, and a frame taken apart from it need not be the screen it describes.

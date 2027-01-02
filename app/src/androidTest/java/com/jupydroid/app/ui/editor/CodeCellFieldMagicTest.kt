@@ -76,7 +76,7 @@ class CodeCellFieldMagicTest {
   @Composable
   private fun TaggedCellField(source: String) {
     Box(Modifier.testTag(CELL_BOX)) {
-      CodeCellField(state = rememberTextFieldState(source), onSourceEdited = {})
+      CodeCellField(state = rememberTextFieldState(source), asks = CellFieldAsks(onSourceEdited = {}))
     }
   }
 

@@ -25,9 +25,16 @@
 # opens the copy already in `base` rather than importing a second one.
 #
 # A measurement, not a gate. The output stays under the local evidence root and is never committed.
+# NOT A SUITE FLOW: it needs a required positional argument that names its mode or evidence.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/device-reads.sh
+. "$ROOT/scripts/device-reads.sh"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
+# shellcheck source=scripts/device-evidence.sh
+. "$ROOT/scripts/device-evidence.sh"
 ADB="${ADB:-$(command -v adb 2>/dev/null || true)}"
 [ -n "$ADB" ] || ADB="$HOME/Android/Sdk/platform-tools/adb"
 APP="com.jupydroid.app"
@@ -56,9 +63,6 @@ PROFILE_PID=0
 
 ADB_DEVICE=("$ADB")
 [ -z "${ANDROID_SERIAL:-}" ] || ADB_DEVICE+=(-s "$ANDROID_SERIAL")
-
-adb_shell() { "${ADB_DEVICE[@]}" shell "$@"; }
-fail() { echo "$*" >&2; exit 1; }
 
 SERIAL="$("${ADB_DEVICE[@]}" get-serialno | tr -d '\r')"
 MODEL="$(adb_shell getprop ro.product.model | tr -d '\r')"
@@ -193,13 +197,6 @@ focus_cell() { # focus_cell <source-label> [--probe]
 
 gfx_reset() { adb_shell dumpsys gfxinfo "$APP" reset >/dev/null 2>&1 || true; }
 
-app_pid() {
-  local pid
-  pid="$(adb_shell pidof "$APP" | tr -d '\r' | awk '{print $1}')"
-  [ -n "$pid" ] || fail "no pid for $APP; the process is gone"
-  printf '%s\n' "$pid"
-}
-
 # A new process's utime/stime start at zero, so the open reading is the process's whole CPU - the
 # launch, the server wait and the settle - rather than only the part after a second snapshot.
 zero_baseline() { # zero_baseline <state-dir>
@@ -208,22 +205,22 @@ zero_baseline() { # zero_baseline <state-dir>
 }
 
 cpu_before() { # cpu_before <state-dir>
-  adb_shell cat "/proc/$(app_pid)/stat" | tr -d '\r' >"$1/cpu-before.stat"
+  adb_shell cat "/proc/$(require_app_pid)/stat" | tr -d '\r' >"$1/cpu-before.stat"
   START="$(date +%s.%N)"
 }
 
 cpu_after() { # cpu_after <state-dir>
   END="$(date +%s.%N)"
-  adb_shell cat "/proc/$(app_pid)/stat" | tr -d '\r' >"$1/cpu-after.stat"
+  adb_shell cat "/proc/$(require_app_pid)/stat" | tr -d '\r' >"$1/cpu-after.stat"
   awk -v start="$START" -v end="$END" 'BEGIN { printf "%.3f\n", end - start }' >"$1/cpu-elapsed.txt"
   printf '%s\n' "$CLOCK_TICKS" >"$1/cpu-clock-ticks.txt"
 }
 
-capture() { # capture <state-dir>
+capture_notebook_state() { # capture_notebook_state <state-dir>
   adb_shell dumpsys meminfo "$APP" >"$1/meminfo.txt"
   adb_shell dumpsys gfxinfo "$APP" >"$1/gfxinfo.txt"
-  "${ADB_DEVICE[@]}" exec-out screencap -p >"$1/screen.png"
-  dump_ui "$1/ui.xml" || true
+  capture_screenshot "$1/screen.png"
+  dump_hierarchy "$1/ui.xml" || true
   "${ADB_DEVICE[@]}" logcat -d >"$1/logcat.txt" 2>/dev/null || true
   cp "$1/ui.xml" "$WORK/ui.xml" 2>/dev/null || true
 }
@@ -239,7 +236,7 @@ measure_open() { # measure_open <state-dir>
   open_notebook "$ROW"
   sleep "$SETTLE_SECONDS"
   cpu_after "$1"
-  capture "$1"
+  capture_notebook_state "$1"
 }
 
 measure_scroll() { # measure_scroll <state-dir>
@@ -253,7 +250,7 @@ measure_scroll() { # measure_scroll <state-dir>
   done
   cpu_after "$1"
   profile_scroll_stop "$1"
-  capture "$1"
+  capture_notebook_state "$1"
 }
 
 # The keystrokes are put back after the reading, so the next cycle finds the same sources - and so
@@ -324,7 +321,7 @@ measure_typing() { # measure_typing <state-dir> <source-label>
   done
   cpu_after "$dir"
   trace_stop "$dir"
-  capture "$dir"
+  capture_notebook_state "$dir"
   restore_keystrokes "$typed"
 }
 
@@ -345,12 +342,12 @@ measure_run() { # measure_run <state-dir> <cycle>
   hide_keyboard
   if ! wait_center "$token" "$RUN_TIMEOUT_SECONDS" --text-view >/dev/null; then
     cpu_after "$dir"
-    capture "$dir"
+    capture_notebook_state "$dir"
     fail "the run cell never printed $token in ${RUN_TIMEOUT_SECONDS}s"
   fi
   sleep 1
   cpu_after "$dir"
-  capture "$dir"
+  capture_notebook_state "$dir"
   printf 'output token %s printed\n' "$token" >"$dir/run.txt"
 }
 
@@ -360,7 +357,7 @@ measure_idle() { # measure_idle <state-dir> <seconds>
   cpu_before "$1"
   sleep "$2"
   cpu_after "$1"
-  capture "$1"
+  capture_notebook_state "$1"
 }
 
 # --- one cycle -------------------------------------------------------------------------------

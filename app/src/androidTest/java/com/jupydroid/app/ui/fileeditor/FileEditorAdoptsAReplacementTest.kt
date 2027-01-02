@@ -45,13 +45,15 @@ class FileEditorAdoptsAReplacementTest {
     File(temp.root, "notes.py").writeText("cat = 1")
     compose.setThemedContent {
       FileEditorScreen(
-        path = "notes.py",
-        workspaceRepository = DiskWorkspaceRepository(temp.root),
-        workspaceFiles = DiskWorkspaceFiles(temp.root),
-        applicationScope = scope,
-        editorSettingsRepository = FakeEditorSettingsRepository(),
-        onBack = {},
-        openDocuments = open,
+        setup = FileEditorScreenSetup(
+          path = "notes.py",
+          workspaceRepository = DiskWorkspaceRepository(temp.root),
+          workspaceFiles = DiskWorkspaceFiles(temp.root),
+          applicationScope = scope,
+          editorSettingsRepository = FakeEditorSettingsRepository(),
+          openDocuments = open,
+        ),
+        asks = FileEditorScreenAsks(onBack = {}),
       )
     }
     compose.waitUntil(LOAD_TIMEOUT_MILLIS) {

@@ -12,9 +12,14 @@
 # TABLET ONLY (SM-X216B): only arm64 ships a rootfs (ADR-0003), and opencode's musl build is arm64.
 # The app must be built first: `./gradlew :app:assembleDebug`. Installed in place (`adb install -r`),
 # so every sign-in in the app's other Spaces survives.
+# NOT A SUITE FLOW: it needs opencode (or Claude) signed in with a credential a person installs.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
+# shellcheck source=scripts/device-evidence.sh
+. "$ROOT/scripts/device-evidence.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -28,17 +33,6 @@ FLOWS="$ROOT/.maestro"
 APK="$ROOT/app/build/outputs/apk/debug/app-debug.apk"
 ASSERTIONS="$EVIDENCE/assertions.txt"
 
-fail() {
-  echo "$1" >&2
-  exit 1
-}
-
-capture_hierarchy() { # capture_hierarchy <label>
-  local label="$1"
-  "${DEVICE_ADB[@]}" shell uiautomator dump "/sdcard/jd-157-t3.xml" >/dev/null 2>&1 || true
-  "${DEVICE_ADB[@]}" pull "/sdcard/jd-157-t3.xml" "$EVIDENCE/$label.xml" >/dev/null 2>&1 || true
-  "${DEVICE_ADB[@]}" shell rm -f "/sdcard/jd-157-t3.xml" >/dev/null 2>&1 || true
-}
 
 measure() { # measure <label> <frame> <frame dump> <calibration frame>
   local label="$1"
@@ -91,22 +85,15 @@ require_unlocked_device
 # (docs/architecture/cross-cutting.md §8.6). `ROTATION=0` locks the window to portrait for the run;
 # unset leaves the device as it is. Every setting this driver could touch is read before the first
 # write and put back on exit, whichever path the run takes.
-setting() { "${DEVICE_ADB[@]}" shell settings get system "$1" | tr -d '\r'; }
-restore_setting() { # restore_setting <name> <value as read>
-  case "$2" in
-    null | "") return 0 ;;
-  esac
-  "${DEVICE_ADB[@]}" shell settings put system "$1" "$2" || true
+SAVED_USER_ROTATION="$(read_device_setting user_rotation)"
+SAVED_ACCELEROMETER_ROTATION="$(read_device_setting accelerometer_rotation)"
+SAVED_FONT_SCALE="$(read_device_setting font_scale)"
+restore_opencode_splash_device() {
+  restore_device_setting user_rotation "$SAVED_USER_ROTATION"
+  restore_device_setting accelerometer_rotation "$SAVED_ACCELEROMETER_ROTATION"
+  restore_device_setting font_scale "$SAVED_FONT_SCALE"
 }
-SAVED_USER_ROTATION="$(setting user_rotation)"
-SAVED_ACCELEROMETER_ROTATION="$(setting accelerometer_rotation)"
-SAVED_FONT_SCALE="$(setting font_scale)"
-restore_device_settings() {
-  restore_setting user_rotation "$SAVED_USER_ROTATION"
-  restore_setting accelerometer_rotation "$SAVED_ACCELEROMETER_ROTATION"
-  restore_setting font_scale "$SAVED_FONT_SCALE"
-}
-trap restore_device_settings EXIT
+trap restore_opencode_splash_device EXIT
 mkdir -p "$EVIDENCE"
 {
   echo "user_rotation $SAVED_USER_ROTATION"
@@ -123,7 +110,7 @@ reset_notebooks
 
 echo "=== 1. the pitch, drawn by the terminal ==="
 run_flow "$FLOWS/opencode-splash-cells-part1-pitch.yaml" "$EVIDENCE"
-capture_hierarchy 00-grid
+dump_hierarchy "$EVIDENCE/00-grid.xml" || true
 
 # The pty's own `TIOCGWINSZ` answer, written by part 1 after the keyboard closed. `stty size`
 # reports this rootfs's fixed `25 80` rather than the live ioctl
@@ -135,11 +122,11 @@ echo "grid (cols rows): $GRID" | tee "$EVIDENCE/grid.txt"
 
 echo "=== 2. opencode's splash at the full grid ==="
 run_flow "$FLOWS/opencode-splash-cells-part2-splash.yaml" "$EVIDENCE"
-capture_hierarchy 01-splash
+dump_hierarchy "$EVIDENCE/01-splash.xml" || true
 
 echo "=== 3. the same opencode asked a question ==="
 run_flow "$FLOWS/opencode-splash-cells-part3-ask.yaml" "$EVIDENCE"
-capture_hierarchy 02-working
+dump_hierarchy "$EVIDENCE/02-working.xml" || true
 
 measure splash 01-splash.png 01-splash.xml 00-pitch.png
 measure working 02-working.png 02-working.xml 00-pitch.png

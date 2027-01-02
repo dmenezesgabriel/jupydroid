@@ -96,8 +96,17 @@ class TabbedDocumentPaneInsetsTest {
       }
       val closeTab = rememberMainAreaCloseGate(backStack, tabs, open, paths).closeTab
       TabbedDocumentPane(
-        backStack, open, paths, tabs, emptyMap(), FakeWorkspaceRepository(), FakeWorkspaceFiles(),
-        twoPane = true, closeTab, onOpenDocument = {}, documentCheckpoints = FakeDocumentCheckpoints(),
+        setup = TabbedDocumentPaneSetup(
+          backStack = backStack,
+          openDocuments = open,
+          openDocumentPaths = paths,
+          tabs = tabs,
+          liveTabTitles = emptyMap(),
+          workspaceRepository = FakeWorkspaceRepository(),
+          workspaceFiles = FakeWorkspaceFiles(),
+          documentCheckpoints = FakeDocumentCheckpoints(),
+        ),
+        asks = TabbedDocumentPaneAsks(onCloseTab = closeTab, onOpenDocument = {}),
         content = { document() },
       )
     }

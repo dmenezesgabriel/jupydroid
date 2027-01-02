@@ -17,6 +17,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/device-reads.sh
+. "$ROOT/scripts/device-reads.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -39,11 +41,6 @@ reset_notebooks
 "$ADB" ${ANDROID_SERIAL:+-s "$ANDROID_SERIAL"} shell \
   "run-as $APP rm -f '$IT_PROOF' '$WS/docker-demo.txt'"
 run_flow "$ROOT/.maestro/docker-demo.yaml" "$OUT"
-
-read_ws() {
-  "$ADB" ${ANDROID_SERIAL:+-s "$ANDROID_SERIAL"} shell \
-    "run-as $APP sh -c 'test -f \"$WS/$1\" && cat \"$WS/$1\" || echo \"<absent>\"'" | tr -d '\r'
-}
 
 # Pull, build and the relaunch can outrun the flow's waits; poll for the flow's DONE marker.
 deadline=$((SECONDS + 1500))

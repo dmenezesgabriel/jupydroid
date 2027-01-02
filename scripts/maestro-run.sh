@@ -9,6 +9,9 @@
 #   seed_notebook "$ROOT/.maestro/fixtures/x.ipynb" x
 #   run_flow "$ROOT/.maestro/x.yaml" "$OUT"
 
+# shellcheck source=scripts/device-reads.sh
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/device-reads.sh"
+
 # shellcheck disable=SC2034  # the caller uses these
 ADB="${ADB:-$(command -v adb 2>/dev/null || true)}"
 [ -n "$ADB" ] || ADB="$HOME/Android/Sdk/platform-tools/adb"
@@ -239,17 +242,6 @@ newest_run_dir() {
   local flow_name="$1"
   # shellcheck disable=SC2012 # ls -t is the newest-by-mtime pick; run dirs are maestro timestamps
   ls -1dt "$HOME/.maestro/tests"/*/"$flow_name" 2>/dev/null | sed -n '1p'
-}
-
-# The device this driver is driving, as an `adb` invocation.
-#
-# `$ADB` alone honours `ANDROID_SERIAL`, but a driver run with two devices attached and no serial
-# set would ask whichever adb picks - so the serial is passed when there is one, exactly as
-# `record_device` does.
-device_adb() {
-  local adb=("$ADB")
-  if [ -n "$MAESTRO_DEVICE" ]; then adb+=(-s "$MAESTRO_DEVICE"); fi
-  printf '%s\n' "${adb[@]}"
 }
 
 # The package of the activity the device has resumed, e.g. `com.android.chrome`. What a tap handed

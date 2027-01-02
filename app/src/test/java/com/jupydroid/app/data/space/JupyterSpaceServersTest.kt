@@ -49,11 +49,13 @@ class JupyterSpaceServersTest : SpaceServersContract() {
   private fun TestScope.jupyterSpaceServers() = JupyterSpaceServers { id, reportRunning ->
     built += id
     SpaceServer(
-      space = Space(id = id, name = id, kernels = emptyList()),
-      installSpace = {},
-      launcher = FakeServerLauncher(),
-      watchScope = backgroundScope,
-      reportRunning = reportRunning,
+      SpaceServerSetup(
+        space = Space(id = id, name = id, kernels = emptyList()),
+        installSpace = {},
+        launcher = FakeServerLauncher(),
+        watchScope = backgroundScope,
+        reportRunning = reportRunning,
+      ),
     )
   }
 }

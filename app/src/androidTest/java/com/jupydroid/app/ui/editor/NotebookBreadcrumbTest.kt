@@ -160,13 +160,8 @@ class NotebookBreadcrumbTest {
   @Composable
   private fun BreadcrumbBar(onGoToFolder: (String) -> Unit) {
     EditorTopBar(
-      canUndo = false,
-      canRedo = false,
-      onUndo = {},
-      onRedo = {},
-      crumbs = shown.value,
-      collapsibleRegion = collapsed.floatValue,
-      onGoToFolder = onGoToFolder,
+      reading = DocumentBarReading(crumbs = shown.value, collapsibleRegion = collapsed.floatValue),
+      acts = DocumentBarActs(onUndo = {}, onRedo = {}, onGoToFolder = onGoToFolder),
     )
   }
 

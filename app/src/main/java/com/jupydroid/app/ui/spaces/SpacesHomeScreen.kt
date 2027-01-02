@@ -41,22 +41,10 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.jupydroid.app.data.fake.FakeLanguageServerPort
 import com.jupydroid.app.domain.model.BASE_SPACE
-import com.jupydroid.app.domain.model.CHAT_HARNESS_CATALOG
 import com.jupydroid.app.domain.model.CatalogPresence
 import com.jupydroid.app.domain.model.SpaceConfig
-import com.jupydroid.app.domain.model.TERMINAL_SHELL_CATALOG
-import com.jupydroid.app.domain.model.TERMINAL_TOOL_CATALOG
 import com.jupydroid.app.domain.model.TerminalShell
-import com.jupydroid.app.domain.port.InstallScripts
-import com.jupydroid.app.domain.port.KernelSpecs
-import com.jupydroid.app.domain.port.LanguageServerPort
-import com.jupydroid.app.domain.port.SpaceEnvironments
-import com.jupydroid.app.domain.port.SpaceRepository
-import com.jupydroid.app.domain.port.SpaceServers
-import com.jupydroid.app.domain.port.SpaceShell
-import com.jupydroid.app.domain.port.SpaceSizes
 import com.jupydroid.app.theme.Spacing
 import com.jupydroid.extension.api.DeleteFileDialog
 import com.jupydroid.extension.api.FocusRingIconButton
@@ -105,7 +93,7 @@ import java.time.Instant
  *
  * ```
  * SpacesHomeScreen(
- *   appContainer.spaceRepository, appContainer.spaceServers, appContainer.spaceEnvironments,
+ *   setup = SpacesHomeScreenSetup(spaceRepository = container.spaceRepository, …),
  *   onOpen = backStack::enterWorkspace,
  * )
  * ```
@@ -113,42 +101,29 @@ import java.time.Instant
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SpacesHomeScreen(
-  spaceRepository: SpaceRepository,
-  spaceServers: SpaceServers,
-  spaceEnvironments: SpaceEnvironments,
-  stoppedKernelSpecs: KernelSpecs,
-  /** How big each Space's tree is, read on demand and drawn on its row (ADR-0204). */
-  spaceSizes: SpaceSizes,
-  spaceShell: SpaceShell,
-  installScripts: InstallScripts,
+  setup: SpacesHomeScreenSetup,
   onOpen: (spaceId: String) -> Unit,
   /** A Space whose Settings at Harnesses a previous screen asked for, consumed once opened. */
   requestedSpaceSettings: String? = null,
   onSpaceSettingsRequestHandled: () -> Unit = {},
-  /** The app's language server, so a Space's Stop ends the `pylsp` it started too (ADR-0199). */
-  languageServer: LanguageServerPort = FakeLanguageServerPort(),
   modifier: Modifier = Modifier,
-  viewModel: SpacesViewModel = viewModel {
-    SpacesViewModel(spaceRepository, spaceServers, spaceEnvironments, stoppedKernelSpecs, spaceSizes, languageServer)
-  },
-  harnessesViewModel: CatalogInstallsViewModel = viewModel(key = "space-harnesses") {
-    CatalogInstallsViewModel(spaceShell, installScripts, CHAT_HARNESS_CATALOG)
-  },
-  // Two catalogs of one ViewModel class need two keys: the default key is the class's own name,
-  // so unkeyed the second call would be handed the harnesses instance.
-  shellsViewModel: CatalogInstallsViewModel = viewModel(key = "space-shells") {
-    CatalogInstallsViewModel(spaceShell, installScripts, TERMINAL_SHELL_CATALOG)
-  },
-  // Three catalogs of one ViewModel class need three keys: the default key is the class's own
-  // name, so unkeyed a later call would be handed an earlier catalog's instance.
-  toolsViewModel: CatalogInstallsViewModel = viewModel(key = "space-tools") {
-    CatalogInstallsViewModel(spaceShell, installScripts, TERMINAL_TOOL_CATALOG)
-  },
-  /** What an image replacement still has to re-add, read out of the Space's own record (`PendingRestoreLine`). */
-  pendingRestoreViewModel: PendingRestoreViewModel = viewModel(key = "space-pending-restore") {
-    PendingRestoreViewModel(spaceShell)
-  },
+  models: SpacesHomeViewModels = SpacesHomeViewModels(
+    viewModel = viewModel { setup.spacesViewModel() },
+    harnessesViewModel = viewModel(key = "space-harnesses") { setup.harnessesViewModel() },
+    // Two catalogs of one ViewModel class need two keys: the default key is the class's own name,
+    // so unkeyed the second call would be handed the harnesses instance.
+    shellsViewModel = viewModel(key = "space-shells") { setup.shellsViewModel() },
+    // Three catalogs of one ViewModel class need three keys: the default key is the class's own
+    // name, so unkeyed a later call would be handed an earlier catalog's instance.
+    toolsViewModel = viewModel(key = "space-tools") { setup.toolsViewModel() },
+    pendingRestoreViewModel = viewModel(key = "space-pending-restore") { setup.pendingRestoreViewModel() },
+  ),
 ) {
+  val viewModel = models.viewModel
+  val harnessesViewModel = models.harnessesViewModel
+  val shellsViewModel = models.shellsViewModel
+  val toolsViewModel = models.toolsViewModel
+  val pendingRestoreViewModel = models.pendingRestoreViewModel
   val state by viewModel.uiState.collectAsStateWithLifecycle()
   val harnessesState by harnessesViewModel.uiState.collectAsStateWithLifecycle()
   val shellsState by shellsViewModel.uiState.collectAsStateWithLifecycle()
@@ -168,7 +143,7 @@ fun SpacesHomeScreen(
   LaunchedEffect(requestedSpaceSettings, state) {
     // The flow itself is the truth of what is alive now: the state's copy may still be catching up
     // on the first frame the home is shown after the workspace was left.
-    val runningFlow = spaceServers.running
+    val runningFlow = setup.spaceServers.running
     val running = runningFlow.value
     val step = requestedSpaceSettingsStep(requestedSpaceSettings, state, running, stopAttempted)
     when (step) {
@@ -221,10 +196,6 @@ fun SpacesHomeScreen(
       viewModel.rename(space.id, it)
     }
   }
-  val closeSettings: () -> Unit = {
-    configuring = null
-    settingsAtHarnesses = false
-  }
   val configured = configuring
   if (configured != null) {
     LaunchedEffect(configured.id) { viewModel.openSpaceSettings(configured.id) }
@@ -244,26 +215,42 @@ fun SpacesHomeScreen(
       pendingRestoreViewModel.dismiss()
     }
     DisposableEffect(configured.id) { onDispose(dismissCatalogs) }
-    SpaceSettingsDialog(
-      space = configured,
-      environments = state.environments,
-      kernelChoices = state.kernelChoices,
-      shellChoices = installedShells(shellsState),
-      onSave = {
-        closeSettings()
-        viewModel.configure(configured.id, it)
+    fun buildDialogAsks(): SpaceSettingsDialogAsks = SpaceSettingsDialogAsks(
+      onSave = { settings ->
+        configuring = null
+        settingsAtHarnesses = false
+        viewModel.configure(configured.id, settings)
       },
-      onDismiss = closeSettings,
+      onDismiss = {
+        configuring = null
+        settingsAtHarnesses = false
+      },
       onRegister = { viewModel.registerEnvironment(configured.id, it) },
-      startAtHarnesses = settingsAtHarnesses,
-      refusal = failure,
-      harnesses = harnessesState,
       onHarnessInstall = harnessesViewModel::install,
-      shells = shellsState,
       onShellInstall = shellsViewModel::install,
-      tools = toolsState,
       onToolInstall = toolsViewModel::install,
-      restorePending = restorePending,
+    )
+    val dialogAsks = remember(
+      configured,
+      viewModel,
+      harnessesViewModel,
+      shellsViewModel,
+      toolsViewModel,
+    ) { buildDialogAsks() }
+    SpaceSettingsDialog(
+      reading = SpaceSettingsDialogReading(
+        space = configured,
+        environments = state.environments,
+        kernelChoices = state.kernelChoices,
+        shellChoices = installedShells(shellsState),
+        refusal = failure,
+        harnesses = harnessesState,
+        shells = shellsState,
+        tools = toolsState,
+        restorePending = restorePending,
+        startAtHarnesses = settingsAtHarnesses,
+      ),
+      asks = dialogAsks,
     )
   }
   deleting?.let { space ->

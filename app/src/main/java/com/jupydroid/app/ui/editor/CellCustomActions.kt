@@ -6,7 +6,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
-import com.jupydroid.app.domain.model.Cell
 
 /**
  * Puts every cell action in the cell's own accessibility context menu.
@@ -24,41 +23,28 @@ import com.jupydroid.app.domain.model.Cell
  * `contentDescription`, already one move away. This covers what is *behind* something.
  *
  * ```
- * CellFrame(stripe = stripe, modifier = modifier.cellCustomActions(cell, canPaste, onCellAction))
+ * CellFrame(stripe = stripe, modifier = modifier.cellCustomActions(state, onCellAction))
  * ```
  */
 @Composable
-internal fun Modifier.cellCustomActions(
-  cell: Cell,
-  canPaste: Boolean,
-  /** Passed straight through: while a run is marked, offering to start one again is a lie. */
-  selecting: Boolean,
-  /**
-   * How many cells a row will act on, so this menu reads the same as the bar's does.
-   *
-   * A cell's context menu means the marked run when the cell is in it - the same rule
-   * [EditorUiState.applyingFrom] applies - so it has to say so, or TalkBack offers "Delete" on a
-   * cell and deletes three.
-   */
-  count: Int,
-  /** Whether a session can answer the inspect rows - see [cellActionItems]'s own rule. */
-  inspection: Boolean = false,
-  onAction: (CellAction) -> Unit,
-): Modifier {
+internal fun Modifier.cellCustomActions(state: CellActionState, onAction: (CellAction) -> Unit): Modifier {
+  val cell = state.cell
   // Remembered against what the list is made of: rebuilding fifteen CustomAccessibilityAction
   // objects on every recomposition of every cell would allocate on each keystroke, and a changed
-  // identity makes TalkBack re-read the menu it is sitting in.
+  // identity makes TalkBack re-read the menu it is sitting in. Read off the cell's own fields
+  // rather than off the holder, because a `Cell` compares its source too - so a keystroke would
+  // rebuild the list.
   val actions = remember(
     cell.kind,
     cell.sourceHidden,
     cell.outputsHidden,
-    canPaste,
-    selecting,
-    count,
-    inspection,
+    state.canPaste,
+    state.selecting,
+    state.count,
+    state.inspection,
     onAction,
   ) {
-    contextActionItems(cell, canPaste, selecting, count, inspection)
+    contextActionItems(state)
       .map { (label, action) -> accessibilityAction(label, action, onAction) }
   }
   return this.semantics { customActions = actions }
@@ -88,14 +74,8 @@ private fun accessibilityAction(
  * that take the expanded list to it. Then the row the picker stands behind stays, and the surface
  * answers the ask the same way the menu's does.
  */
-internal fun contextActionItems(
-  cell: Cell,
-  canPaste: Boolean,
-  selecting: Boolean,
-  count: Int,
-  inspection: Boolean,
-): List<Pair<String, CellAction>> {
-  val items = cellActionItems(cell, canPaste, selecting, count, inspection)
+internal fun contextActionItems(state: CellActionState): List<Pair<String, CellAction>> {
+  val items = cellActionItems(state)
   val expanded = items.flatMap { item ->
     if (item.second == CellAction.ChooseHeadingLevel) return@flatMap headingLevelItems()
     listOf(item)

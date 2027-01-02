@@ -67,17 +67,25 @@ travels with no clone; the pinned SHAs and clone commands are in [`../README.md`
 | **JupyterLab** | behaviour, the kernel protocol, the command surface | — |
 | **VS Code** | presentation: notebook layout and cell chrome, the palette, the search viewlet | the kernel wire protocol — it reaches a Jupyter server through an extension and speaks no ZMQ |
 | **vscode-jupyter** | kernel selection and status **as an extension contributes them** (`src/kernels`, `src/notebooks/controllers`) | **notebook chrome** — every cell part is core VS Code, not this repo |
-| **IntelliJ** | the editor: syntax, LSP client shape (`platform/lsp`), markdown (`platform/jewel/markdown`), notebook layout (`notebooks/visualization`), terminal **integration** (`plugins/terminal`) | the Jupyter kernel-protocol client; the Jupyter file browser; a terminal **emulator** — that is JediTerm, an external library |
+| **IntelliJ** | the editor: syntax, LSP client shape (`platform/lsp`), markdown (`platform/jewel/markdown`), notebook layout (`notebooks/visualization`), terminal **integration** (`plugins/terminal`) | the Jupyter kernel-protocol client; the Jupyter file browser; a terminal **emulator** — that is JediTerm, an external library; math **typesetting** — its markdown plugin loads MathJax's `tex-svg.js` into the JCEF preview (`MathExtension.kt`) and Jewel's Compose markdown has no math |
 | **Termux** | the **terminal**: a VT emulator (`terminal-emulator/`), drawing a buffer with a monospace font (`terminal-view/TerminalRenderer.java`), the extra-keys row with its latching modifiers | its exec model — it sets `targetSdkVersion=28` |
 | **Winlator** | container lifecycle: install, version-stamp, create/duplicate/remove, browse | its exec model — it sets `targetSdkVersion 28` |
 | **jupyterlab-git** | the Git extension: its REST surface (`specification/Git_REST_API.yml`), what each endpoint answers, and its panel | — |
 | **jupyter-ai** | the AI extension: its chat, personas and providers, across the packages its `.gitmodules` names | — |
 | **colab-vscode** | reaching a Colab runtime: the sign-in (`src/auth/`) and the runtime API (`src/colab/client/`) | — |
 | **Compose docs**, developer.android.com | which component exists and how it behaves on a phone or tablet | — |
+| **JetBrains/markdown** | the math delimiters a markdown document uses — `MathParser.kt` recognises `$…$` and `$$…$$` in GFM, `math.md` the cases it is held to | the typesetting: a span is recognised and carried, nothing is laid out |
+| **iosMath**, **AndroidMath** | math layout — TeX's Appendix G over an OpenType MATH table (`MTTypesetter.m`, `MTFontMathTable.m`), `ALGORITHM.md` mapping each rule onto it, and the Kotlin port (`mathdisplaylib/`) as the one to read for a Compose renderer | a drawing path: AndroidMath draws through native FreeType, which measures nothing Compose can place |
+| **KaTeX** | which commands to support and what each should look like (`src/functions/`, `test/screenshotter`) | delimiters and markdown: it is handed a TeX string, not a document |
 
 **Two references answer for presentation, and the split is deliberate.** VS Code decides how the
 notebook *looks*; JupyterLab decides how it *behaves*. IntelliJ stays the editor reference for
 everything below the palette.
+
+**Math takes three, because no one of them answers "does the equation draw".** The delimiters are a
+markdown question, the layout is TeX's Appendix G, and which commands must work is a coverage
+question. None is a dependency: the parser and the renderer are Kotlin here as the markdown renderer
+is, and the font is an OpenType MATH font the work chooses on measurement.
 
 `box64` and `box86` are x86 userspace emulators, relevant only if this app ever had to run a
 non-native binary — which the exec model does not do: proot translates paths, it does not emulate an

@@ -59,10 +59,30 @@ class DiagnosticMarkTapTest {
     compose.waitUntil(CARET_TIMEOUT_MS) { state.selection.start in RANGE_START..RANGE_END }
   }
 
+  /**
+   * The card is the tapped line's, not the cell's.
+   *
+   * A cell can carry findings on several lines at once - the hint on the line above is what a
+   * tap there opens - and the card has to name only the row the finger landed on.
+   */
+  @Test
+  fun theCardNamesOnlyTheFindingsOnTheLineThatWasTapped() {
+    setContent(FieldSetup(diagnostics = listOf(HINT) + DIAGNOSTICS))
+    focusField()
+
+    compose.onNodeWithTag(FIELD_TAG).performTouchInput { click(Offset(insideRangePx(), rowMiddlePx(line = 2))) }
+
+    compose.onNodeWithContentDescription(DETAIL_DESCRIPTION).assertIsDisplayed()
+    val itsFinding = compose.onNodeWithText("undefined name 'never_defined'", substring = true)
+    itsFinding.assertIsDisplayed()
+    val theLineAbove = compose.onNodeWithText("consider a docstring", substring = true)
+    theLineAbove.assertDoesNotExist()
+  }
+
   @Test
   fun tappingWhereTheOldMarkWasTogglesABreakpointAndShowsNoCard() {
     var tapped: Int? = null
-    setContent(onGutterTap = { tapped = it })
+    setContent(FieldSetup(onGutterTap = { tapped = it }))
 
     compose.onNodeWithTag(FIELD_TAG).performTouchInput { click(Offset(oldMarkPx(), rowMiddlePx(line = 2))) }
 
@@ -73,7 +93,7 @@ class DiagnosticMarkTapTest {
   @Test
   fun tappingTheNumbersOfADiagnosedLineStillTogglesABreakpoint() {
     var tapped: Int? = null
-    setContent(onGutterTap = { tapped = it })
+    setContent(FieldSetup(onGutterTap = { tapped = it }))
 
     compose.onNodeWithTag(FIELD_TAG).performTouchInput { click(Offset(insideNumbersPx(), rowMiddlePx(line = 2))) }
 
@@ -93,7 +113,7 @@ class DiagnosticMarkTapTest {
   /** A hint's span is two characters, 16.5dp: a finger beside it, not on it, still reads the finding. */
   @Test
   fun tappingBesideAHintsTwoCharactersShowsItsFinding() {
-    setContent(diagnostics = listOf(HINT))
+    setContent(FieldSetup(diagnostics = listOf(HINT)))
 
     compose.onNodeWithTag(FIELD_TAG).performTouchInput {
       click(Offset(gutterWidthPx() + HINT_BESIDE.toPx(), rowMiddlePx(line = 1)))
@@ -115,7 +135,7 @@ class DiagnosticMarkTapTest {
   @Test
   fun longPressingAnArmedDiagnosedLinesGutterStillOpensTheConditionEditor() {
     var longPressed: Int? = null
-    setContent(breakpoints = listOf(Breakpoint(line = 2)), onGutterLongPress = { longPressed = it })
+    setContent(FieldSetup(breakpoints = listOf(Breakpoint(line = 2)), onGutterLongPress = { longPressed = it }))
 
     compose.onNodeWithTag(FIELD_TAG).performTouchInput { longClick(Offset(oldMarkPx(), rowMiddlePx(line = 2))) }
 
@@ -131,7 +151,7 @@ class DiagnosticMarkTapTest {
    */
   @Test
   fun theDetailCardsTopClearsTheBottomOfTheLineItDescribes() {
-    setContent(boxed = true)
+    setContent(FieldSetup(boxed = true))
     focusField()
 
     compose.onNodeWithTag(FIELD_TAG).performTouchInput { click(Offset(insideRangePx(), rowMiddlePx(line = 2))) }
@@ -175,9 +195,11 @@ class DiagnosticMarkTapTest {
   private fun bothTargetsAt(width: Dp) {
     var tapped: Int? = null
     setContent(
-      width = width,
-      breakpoints = listOf(Breakpoint(line = 2)),
-      onGutterTap = { tapped = it },
+      FieldSetup(
+        width = width,
+        breakpoints = listOf(Breakpoint(line = 2)),
+        onGutterTap = { tapped = it },
+      ),
     )
 
     compose.onNodeWithTag(FIELD_TAG).performTouchInput { click(Offset(oldMarkPx(), rowMiddlePx(line = 2))) }
@@ -197,19 +219,21 @@ class DiagnosticMarkTapTest {
     compose.waitForIdle()
   }
 
-  private fun setContent(
-    width: Dp = FIELD_WIDTH,
-    text: String = TWO_LINES,
-    breakpoints: List<Breakpoint> = emptyList(),
-    diagnostics: List<CellDiagnostic> = DIAGNOSTICS,
-    onGutterTap: (Int) -> Unit = {},
-    onGutterLongPress: (Int) -> Unit = {},
-    boxed: Boolean = false,
-  ): TextFieldState {
-    val state = TextFieldState(text)
-    val reading = GutterReading(breakpoints, diagnostics, onGutterTap, onGutterLongPress)
+  private data class FieldSetup(
+    val width: Dp = FIELD_WIDTH,
+    val text: String = TWO_LINES,
+    val breakpoints: List<Breakpoint> = emptyList(),
+    val diagnostics: List<CellDiagnostic> = DIAGNOSTICS,
+    val onGutterTap: (Int) -> Unit = {},
+    val onGutterLongPress: (Int) -> Unit = {},
+    val boxed: Boolean = false,
+  )
+
+  private fun setContent(setup: FieldSetup = FieldSetup()): TextFieldState {
+    val state = TextFieldState(setup.text)
+    val reading = GutterReading(setup.breakpoints, setup.diagnostics, setup.onGutterTap, setup.onGutterLongPress)
     compose.setThemedContent {
-      DiagnosticField(state, width, reading, boxed)
+      DiagnosticField(state, setup.width, reading, setup.boxed)
     }
     return state
   }
@@ -234,12 +258,16 @@ class DiagnosticMarkTapTest {
     Box(modifier = Modifier.width(width).testTag(FIELD_TAG)) {
       CodeCellField(
         state = state,
-        onSourceEdited = {},
+        asks = CellFieldAsks(
+          onSourceEdited = {},
+          onGutterTap = reading.onTap,
+          onGutterLongPress = reading.onLongPress,
+        ),
+        reading = CodeFieldReading(
+          breakpoints = reading.breakpoints,
+          diagnostics = reading.diagnostics,
+        ),
         modifier = boxedFieldModifier(boxed),
-        breakpoints = reading.breakpoints,
-        diagnostics = reading.diagnostics,
-        onGutterTap = reading.onTap,
-        onGutterLongPress = reading.onLongPress,
       )
     }
   }

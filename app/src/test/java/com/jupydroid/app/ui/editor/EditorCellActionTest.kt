@@ -44,7 +44,7 @@ class EditorCellActionTest {
    */
   @Test
   fun cellAction_goToDefinition_landsOnTheDefiningCell() = runTest {
-    val viewModel = loadedEditor(cells = definitionCells(), languageServer = definitionAnswering())
+    val viewModel = loadedEditor(EditorSetup(cells = definitionCells(), languageServer = definitionAnswering()))
     // A run is what opens the session the ask reuses - typing alone never boots a runtime.
     viewModel.kernel.runCell(viewModel.uiState.value.cells.first { it.id == "c1" })
     advanceUntilIdle()
@@ -66,7 +66,7 @@ class EditorCellActionTest {
   @Test
   fun cellAction_goToDefinition_withNothingFound_countsAMiss() = runTest {
     val languageServer = FakeLanguageServerPort().apply { definitionAnswer = emptyList() }
-    val viewModel = loadedEditor(languageServer = languageServer)
+    val viewModel = loadedEditor(EditorSetup(languageServer = languageServer))
     viewModel.kernel.runCell(codeCell)
     advanceUntilIdle()
 
@@ -83,7 +83,7 @@ class EditorCellActionTest {
   /** Every other action still arrives at [NotebookCellEdits] through the same door. */
   @Test
   fun cellAction_anythingElse_isTheEditItAlwaysWas() = runTest {
-    val viewModel = loadedEditor(cells = listOf(codeCell, secondCodeCell))
+    val viewModel = loadedEditor(EditorSetup(cells = listOf(codeCell, secondCodeCell)))
 
     viewModel.cellAction("c1", CellAction.Duplicate, CellEditorText.NONE)
 
@@ -100,8 +100,10 @@ class EditorCellActionTest {
   @Test
   fun cellAction_formatCell_rewritesTheCellUndoably() = runTest {
     val viewModel = loadedEditor(
-      cells = listOf(codeCell.copy(source = "x=1"), secondCodeCell),
-      languageServer = FakeLanguageServerPort().apply { formattingAnswer = listOf(formatEdit("x = 1")) },
+      EditorSetup(
+        cells = listOf(codeCell.copy(source = "x=1"), secondCodeCell),
+        languageServer = FakeLanguageServerPort().apply { formattingAnswer = listOf(formatEdit("x = 1")) },
+      ),
     )
     viewModel.kernel.runCell(viewModel.uiState.value.cells.first { it.id == "c1" })
     advanceUntilIdle()
@@ -124,8 +126,10 @@ class EditorCellActionTest {
   fun cellAction_formatCell_sendsTheIndentUnitAsFormattingOptions() = runTest {
     val languageServer = FakeLanguageServerPort()
     val viewModel = loadedEditor(
-      languageServer = languageServer,
-      editorSettings = FakeEditorSettingsRepository(EditorSettings(indentUnit = IndentUnit.SPACES_2)),
+      EditorSetup(
+        languageServer = languageServer,
+        editorSettings = FakeEditorSettingsRepository(EditorSettings(indentUnit = IndentUnit.SPACES_2)),
+      ),
     )
     viewModel.kernel.runCell(codeCell)
     advanceUntilIdle()
@@ -145,7 +149,7 @@ class EditorCellActionTest {
   @Test
   fun cellAction_formatCell_withoutASession_neverAsks() = runTest {
     val languageServer = FakeLanguageServerPort()
-    val viewModel = loadedEditor(languageServer = languageServer)
+    val viewModel = loadedEditor(EditorSetup(languageServer = languageServer))
 
     viewModel.cellAction("c1", CellAction.FormatCell, CellEditorText("print(1) typed", TextRange(0)))
     advanceUntilIdle()
@@ -162,7 +166,7 @@ class EditorCellActionTest {
    */
   @Test
   fun cellAction_anAskOverTheModelsOwnText_leavesTheNotebookClean() = runTest {
-    val viewModel = loadedEditor(cells = listOf(codeCell))
+    val viewModel = loadedEditor(EditorSetup(cells = listOf(codeCell)))
     val loaded = viewModel.uiState.value
     assertFalse("a freshly loaded notebook starts clean", loaded.dirty)
 
@@ -177,8 +181,10 @@ class EditorCellActionTest {
   @Test
   fun cellAction_formatCell_withTheSameText_recordsNothing() = runTest {
     val viewModel = loadedEditor(
-      cells = listOf(codeCell.copy(source = "x = 1"), secondCodeCell),
-      languageServer = FakeLanguageServerPort().apply { formattingAnswer = listOf(formatEdit("x = 1")) },
+      EditorSetup(
+        cells = listOf(codeCell.copy(source = "x = 1"), secondCodeCell),
+        languageServer = FakeLanguageServerPort().apply { formattingAnswer = listOf(formatEdit("x = 1")) },
+      ),
     )
     viewModel.kernel.runCell(codeCell)
     advanceUntilIdle()
@@ -202,8 +208,10 @@ class EditorCellActionTest {
       formattingAnswer = listOf(formatEdit("x = 1"))
     }
     val viewModel = loadedEditor(
-      cells = listOf(codeCell.copy(source = "x=1"), secondCodeCell),
-      languageServer = languageServer,
+      EditorSetup(
+        cells = listOf(codeCell.copy(source = "x=1"), secondCodeCell),
+        languageServer = languageServer,
+      ),
     )
     viewModel.kernel.runCell(codeCell)
     advanceUntilIdle()
@@ -225,7 +233,7 @@ class EditorCellActionTest {
   @Test
   fun cellAction_renameTo_renamesEveryCellUndoably() = runTest {
     val languageServer = renamedServer("def summed(items):\n    return sum(items)\n\n\ntotal = summed([1, 2])\n")
-    val viewModel = loadedEditor(cells = definitionCells(), languageServer = languageServer)
+    val viewModel = loadedEditor(EditorSetup(cells = definitionCells(), languageServer = languageServer))
     viewModel.kernel.runCell(viewModel.uiState.value.cells.first { it.id == "c1" })
     advanceUntilIdle()
 
@@ -249,7 +257,7 @@ class EditorCellActionTest {
   @Test
   fun cellAction_renameTo_withAServerError_reportsTheRefusal() = runTest {
     val languageServer = RefusingRenameServer("no symbol to rename")
-    val viewModel = loadedEditor(cells = definitionCells(), languageServer = languageServer)
+    val viewModel = loadedEditor(EditorSetup(cells = definitionCells(), languageServer = languageServer))
     viewModel.kernel.runCell(viewModel.uiState.value.cells.first { it.id == "c1" })
     advanceUntilIdle()
 
@@ -266,8 +274,10 @@ class EditorCellActionTest {
   @Test
   fun cellAction_renameTo_withNothingToRename_reportsNoResult() = runTest {
     val viewModel = loadedEditor(
-      cells = definitionCells(),
-      languageServer = FakeLanguageServerPort().apply { renameAnswer = LanguageWorkspaceEdit(emptyMap()) },
+      EditorSetup(
+        cells = definitionCells(),
+        languageServer = FakeLanguageServerPort().apply { renameAnswer = LanguageWorkspaceEdit(emptyMap()) },
+      ),
     )
     viewModel.kernel.runCell(viewModel.uiState.value.cells.first { it.id == "c1" })
     advanceUntilIdle()
@@ -284,7 +294,7 @@ class EditorCellActionTest {
   @Test
   fun cellAction_renameTo_withoutASession_neverAsks() = runTest {
     val languageServer = FakeLanguageServerPort()
-    val viewModel = loadedEditor(languageServer = languageServer)
+    val viewModel = loadedEditor(EditorSetup(languageServer = languageServer))
 
     viewModel.cellAction("c1", CellAction.RenameTo("x"), CellEditorText("print(1)", TextRange(1)))
     advanceUntilIdle()
@@ -300,7 +310,7 @@ class EditorCellActionTest {
    */
   @Test
   fun cellAction_renameSymbol_reportsNoResultWithoutEditing() = runTest {
-    val viewModel = loadedEditor(cells = definitionCells())
+    val viewModel = loadedEditor(EditorSetup(cells = definitionCells()))
 
     viewModel.cellAction("c3", CellAction.RenameSymbol, askText())
     advanceUntilIdle()

@@ -43,9 +43,11 @@ class PipExplanationRunEndTest {
   fun aConfirmedMissEndsTheCellWithTheNoteAsItsOwnOutputAndWritesIt() = runTest {
     val repository = WrittenNotebooks()
     val viewModel = loadedEditor(
-      gateway = PipMissKernelGateway(),
-      repository = repository,
-      wheelIndex = FakeWheelIndex(mapOf("muslonly" to muslOnlyReleases)),
+      EditorSetup(
+        gateway = PipMissKernelGateway(),
+        repository = repository,
+        wheelIndex = FakeWheelIndex(mapOf("muslonly" to muslOnlyReleases)),
+      ),
     )
 
     viewModel.kernel.runCell(codeCell)
@@ -63,7 +65,7 @@ class PipExplanationRunEndTest {
   /** pip's text for a typo is pip's text for a platform miss; only PyPI's answer keeps them apart. */
   @Test
   fun aNamePyPiDoesNotHaveEndsTheCellAsItWas() = runTest {
-    val viewModel = loadedEditor(gateway = PipMissKernelGateway(), wheelIndex = FakeWheelIndex())
+    val viewModel = loadedEditor(EditorSetup(gateway = PipMissKernelGateway(), wheelIndex = FakeWheelIndex()))
 
     viewModel.kernel.runCell(codeCell)
     advanceUntilIdle()
@@ -75,10 +77,12 @@ class PipExplanationRunEndTest {
   @Test
   fun aCellThatPrintedSomethingElseGetsNoNote() = runTest {
     val viewModel = loadedEditor(
-      gateway = FakeKernelGateway(),
-      wheelIndex = FakeWheelIndex(
-        mapOf(
-          "muslonly" to muslOnlyReleases,
+      EditorSetup(
+        gateway = FakeKernelGateway(),
+        wheelIndex = FakeWheelIndex(
+          mapOf(
+            "muslonly" to muslOnlyReleases,
+          ),
         ),
       ),
     )

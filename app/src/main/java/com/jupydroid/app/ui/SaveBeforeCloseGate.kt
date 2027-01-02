@@ -13,32 +13,30 @@ import androidx.compose.runtime.setValue
  * and hands back the lambda every other exit - a bar's dismiss, `notebook:close-and-shutdown`'s
  * continuation - goes through.
  *
- * [backAsks] is the screen's own call about whether Back reaches the gate at all: the file editor
- * passes its `dirty`, while the notebook stands down whenever one of its contextual handlers -
- * edit mode, the selection bar, the find bar - is up, because those are registered later and an
- * enabled callback answers first.
+ * [SaveBeforeCloseReading.backAsks] is the screen's own call about whether Back reaches the gate at
+ * all: the file editor passes its `dirty`, while the notebook stands down whenever one of its
+ * contextual handlers - edit mode, the selection bar, the find bar - is up, because those are
+ * registered later and an enabled callback answers first.
  *
  * `context.save()` rejecting propagates out of `onClose` (`widgetmanager.ts:353-365`), so the
  * close is the flush's own continuation: a save that cannot be made never runs it and the
  * document stays.
  *
  * The returned lambda is rebuilt on every recomposition, so it always reads the caller's current
- * [dirty] rather than a remembered snapshot of it.
+ * `dirty` rather than a remembered snapshot of it.
  */
 @Composable
 fun SaveBeforeCloseGate(
-  dirty: Boolean,
-  backAsks: Boolean,
-  title: String,
+  reading: SaveBeforeCloseReading,
   saveNow: (onSaved: () -> Unit) -> Unit,
   discardChanges: () -> Unit,
   onClose: () -> Unit,
 ): () -> Unit {
   var asking by remember { mutableStateOf(false) }
-  BackHandler(enabled = backAsks) { asking = true }
+  BackHandler(enabled = reading.backAsks) { asking = true }
   if (asking) {
     SaveBeforeCloseDialog(
-      name = title,
+      name = reading.title,
       onSave = {
         asking = false
         saveNow(onClose)
@@ -52,7 +50,7 @@ fun SaveBeforeCloseGate(
     )
   }
   return {
-    if (dirty) asking = true
-    if (!dirty) onClose()
+    if (reading.dirty) asking = true
+    if (!reading.dirty) onClose()
   }
 }

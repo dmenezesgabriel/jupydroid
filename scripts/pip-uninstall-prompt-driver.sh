@@ -15,6 +15,10 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/device-reads.sh
+. "$ROOT/scripts/device-reads.sh"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -25,9 +29,6 @@ EVIDENCE="${EVIDENCE_ROOT:-$ROOT/evidence/pip-uninstall-prompt}"
 FLOWS="$ROOT/.maestro"
 
 mapfile -t DEVICE_ADB < <(device_adb)
-
-fail() { echo "$1" >&2; exit 1; }
-in_app() { "${DEVICE_ADB[@]}" shell "run-as $APP sh -c '$1'" | tr -d '\r'; }
 
 # The frame is what a person saw; the dump of the same moment is the tree beside it. The terminal's
 # canvas reads "" in a dump (architecture/cross-cutting.md §8.6), so the PNG is the evidence of the

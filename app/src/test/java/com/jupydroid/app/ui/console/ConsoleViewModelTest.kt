@@ -20,6 +20,7 @@ import com.jupydroid.app.domain.port.SessionType
 import com.jupydroid.app.ui.editor.AskingUntilAnsweredKernelGateway
 import com.jupydroid.app.ui.editor.ExecutionStatus
 import com.jupydroid.app.ui.editor.NotebookKernelSession
+import com.jupydroid.app.ui.editor.NotebookKernelSessionSetup
 import com.jupydroid.app.ui.editor.RecordingKernelGateway
 import com.jupydroid.app.ui.editor.StaleSessionKernelGateway
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -293,7 +294,11 @@ class ConsoleViewModelTest {
     val registry = KernelSessionRegistry()
     val gateway = FakeKernelGateway(registry)
     val minted = gateway.connect(SPACE, "Analysis.ipynb")
-    val session = NotebookKernelSession(gateway, SPACE, attachedTo = minted) { "Analysis.ipynb" }
+    val session = NotebookKernelSession(
+      gateway,
+      SPACE,
+      setup = NotebookKernelSessionSetup(attachedTo = minted),
+    ) { "Analysis.ipynb" }
     ConsoleViewModel(gateway, session, FakeKernelSessions(registry))
     advanceUntilIdle() // the collector subscribes before the emit - `ended` replays nothing
 
@@ -313,7 +318,11 @@ class ConsoleViewModelTest {
     val registry = KernelSessionRegistry()
     val gateway = FakeKernelGateway(registry)
     val minted = gateway.connect(SPACE, "Analysis.ipynb")
-    val session = NotebookKernelSession(gateway, SPACE, attachedTo = minted) { "Analysis.ipynb" }
+    val session = NotebookKernelSession(
+      gateway,
+      SPACE,
+      setup = NotebookKernelSessionSetup(attachedTo = minted),
+    ) { "Analysis.ipynb" }
     ConsoleViewModel(gateway, session, FakeKernelSessions(registry))
     advanceUntilIdle()
 
@@ -406,7 +415,11 @@ class ConsoleViewModelTest {
   }
 
   private fun consoleViewModel(gateway: KernelGateway): ConsoleViewModel {
-    val session = NotebookKernelSession(gateway, SPACE, attachedTo = ATTACHED_SESSION) { "Analysis.ipynb" }
+    val session = NotebookKernelSession(
+      gateway,
+      SPACE,
+      setup = NotebookKernelSessionSetup(attachedTo = ATTACHED_SESSION),
+    ) { "Analysis.ipynb" }
     return ConsoleViewModel(gateway, session)
   }
 

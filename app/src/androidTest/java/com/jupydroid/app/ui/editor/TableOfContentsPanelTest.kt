@@ -91,11 +91,15 @@ class TableOfContentsPanelTest {
   ) {
     compose.setThemedContent {
       TableOfContentsPanel(
-        expanded = expanded,
-        headings = headings,
-        onHeadingSelected = { selected += it },
-        onDismiss = { dismissals++ },
-        presentation = presentation,
+        reading = TableOfContentsReading(
+          expanded = expanded,
+          headings = headings,
+          presentation = presentation,
+        ),
+        asks = TableOfContentsAsks(
+          onHeadingSelected = { selected += it },
+          onDismiss = { dismissals++ },
+        ),
       )
     }
   }

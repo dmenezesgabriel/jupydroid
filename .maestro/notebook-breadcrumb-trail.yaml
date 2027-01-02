@@ -20,7 +20,12 @@ appId: com.jupydroid.app
 - extendedWaitUntil:
     visible: "print('this one is at the root')"
     timeout: 10000
-- assertVisible: "At Root.ipynb"
+# **The tab is the document's title here**, and a tab announces itself by its accessible name:
+# `MainAreaTab` states `contentDescription = "Tab: $title"` and clears its label's own semantics, so
+# plain "At Root.ipynb" matches a *file row in the browser* and nothing else - which in one pane is
+# not on screen once the document is open. Asserting the title as plain text here passed only while
+# the tab still carried it, and failed from the day it did not.
+- assertVisible: "Tab: At Root.ipynb"
 - assertNotVisible: "Workspace"
 - takeScreenshot: 02-at-the-root-there-is-no-trail
 - tapOn: "Back to files"   # the TopAppBar arrow. Not "Back": the system nav bar has that too
@@ -31,7 +36,8 @@ appId: com.jupydroid.app
 - extendedWaitUntil:
     visible: "print('this notebook lives in a folder')"
     timeout: 10000
-- assertVisible: "Nested.ipynb"
+# The same node as above: the open document's title, by the tab's accessible name.
+- assertVisible: "Tab: Nested.ipynb"
 - assertVisible: "Workspace"
 - assertVisible: "reports"
 - takeScreenshot: 03-a-nested-notebook-says-where-it-lives

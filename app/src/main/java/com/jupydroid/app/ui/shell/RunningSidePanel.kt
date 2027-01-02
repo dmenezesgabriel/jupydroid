@@ -25,14 +25,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation3.runtime.NavKey
 import com.jupydroid.app.RunningTab
 import com.jupydroid.app.SidePanel
 import com.jupydroid.app.domain.port.KernelSessionModel
-import com.jupydroid.app.domain.port.KernelSessions
-import com.jupydroid.app.domain.port.TerminalGateway
 import com.jupydroid.app.domain.port.TerminalSession
-import com.jupydroid.extension.api.DocumentContribution
 import com.jupydroid.extension.api.FocusRingIconButton
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.seconds
@@ -56,35 +52,25 @@ import kotlin.time.Duration.Companion.seconds
  * from a session row (the single `consoleSession` holder cannot - a console row reveals its tab
  * where one is open, the way `console:open` does).
  *
- * @param openTabs the main area's entries in opening order - `labShell.widgets('main')`.
- * @param onActivateTab `OpenTab.open()` - `labShell.activateById`.
- * @param onCloseTab `OpenTab.shutdown()` - `widget.close()`, through the caller's dirty gate.
- * @param saveAllEnabled whether any open tab's document owes a write - VS Code's
- *   `DirtyWorkingCopiesContext`.
- * @param onSaveAllTabs `workbench.action.files.saveAll`, which VS Code's Open Editors view draws
- *   beside Close All (vscode@3f3380c `contrib/files/browser/views/openEditorsView.ts`); jupyterlab's
- *   Open Tabs has no save. Unconfirmed, as there: a save loses nothing.
- * @param onOpenSession `running:kernel-open-session` - `docmanager:open`, or `console:open` for a
- *   console row (the caller decides, for the reason the class doc gives).
- * @param onOpenTerminal `terminal:open` - reattaches to the shell the server still holds.
+ * @param setup the panel's five readings, including the two ports its view model is built from.
+ * @param asks the five acts the shell wires for its rows and toolbars.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RunningSidePanel(
-  kernelSessions: KernelSessions,
-  terminalGateway: TerminalGateway,
-  openTabs: List<RunningTab>,
-  onActivateTab: (NavKey) -> Unit,
-  onCloseTab: (NavKey) -> Unit,
-  saveAllEnabled: Boolean,
-  onSaveAllTabs: () -> Unit,
-  onOpenSession: (KernelSessionModel) -> Unit,
-  onOpenTerminal: (TerminalSession) -> Unit,
+  setup: RunningSidePanelSetup,
+  asks: RunningSidePanelAsks,
   modifier: Modifier = Modifier,
-  /** What an extension's tab is drawn with, for its row's glyph - see [tabIcon]. */
-  documentContributions: List<DocumentContribution> = emptyList(),
-  viewModel: RunningPanelViewModel = viewModel { RunningPanelViewModel(kernelSessions, terminalGateway) },
+  viewModel: RunningPanelViewModel = viewModel { setup.runningPanelViewModel() },
 ) {
+  val openTabs = setup.openTabs
+  val saveAllEnabled = setup.saveAllEnabled
+  val documentContributions = setup.documentContributions
+  val onActivateTab = asks.onActivateTab
+  val onCloseTab = asks.onCloseTab
+  val onSaveAllTabs = asks.onSaveAllTabs
+  val onOpenSession = asks.onOpenSession
+  val onOpenTerminal = asks.onOpenTerminal
   val state by viewModel.uiState.collectAsStateWithLifecycle()
   // `Poll{interval: 10s, standby: 'when-hidden'}` - composed *is* visible here, so cancelling the
   // effect when the rail switches away is the whole of the standby half.
@@ -108,11 +94,13 @@ fun RunningSidePanel(
   fun OpenTabRows(tabs: List<RunningTab>) {
     tabs.forEach { tab ->
       RunningRow(
-        icon = tabIcon(tab.key, documentContributions),
-        label = tab.title,
-        detail = null,
-        openDescription = "Open tab: ${tab.title}",
-        shutdownDescription = "Close: ${tab.title}",
+        reading = RunningRowReading(
+          icon = tabIcon(tab.key, documentContributions),
+          label = tab.title,
+          detail = null,
+          openDescription = "Open tab: ${tab.title}",
+          shutdownDescription = "Close: ${tab.title}",
+        ),
         onOpen = { onActivateTab(tab.key) },
         onShutdown = { onCloseTab(tab.key) },
       )
@@ -134,11 +122,13 @@ fun RunningSidePanel(
       SectionActionButton("Save All", OPEN_TABS_SECTION, enabled = saveAllEnabled, onClick = onSaveAllTabs)
     }
     RunningSection(
-      title = OPEN_TABS_SECTION,
-      collapsed = collapsed,
+      reading = RunningSectionReading(
+        title = OPEN_TABS_SECTION,
+        collapsed = collapsed,
+        bulkLabel = "Close All",
+        bulkEnabled = tabs.isNotEmpty(),
+      ),
       onToggle = { setCollapsed(collapsed.toggled(OPEN_TABS_SECTION)) },
-      bulkLabel = "Close All",
-      bulkEnabled = tabs.isNotEmpty(),
       onBulk = closeAll,
       leadingAction = saveAll,
     ) { OpenTabRows(tabs) }
@@ -149,11 +139,13 @@ fun RunningSidePanel(
   fun KernelSessionRows(activeSessions: List<KernelSessionModel>) {
     activeSessions.forEach { session ->
       RunningRow(
-        icon = sessionIcon(session),
-        label = session.name,
-        detail = session.kernelId?.let { "(${it.substringBefore('-')})" },
-        openDescription = "Open kernel session: ${session.name}",
-        shutdownDescription = "Shut Down Kernel: ${session.name}",
+        reading = RunningRowReading(
+          icon = sessionIcon(session),
+          label = session.name,
+          detail = session.kernelId?.let { "(${it.substringBefore('-')})" },
+          openDescription = "Open kernel session: ${session.name}",
+          shutdownDescription = "Shut Down Kernel: ${session.name}",
+        ),
         onOpen = { onOpenSession(session) },
         onShutdown = { viewModel.shutdownSession(session) },
       )
@@ -168,11 +160,13 @@ fun RunningSidePanel(
       askBulk(PendingBulk("Shut Down All?", body, "Shut Down All", viewModel::shutdownAllSessions))
     }
     RunningSection(
-      title = KERNEL_SESSIONS_SECTION,
-      collapsed = collapsed,
+      reading = RunningSectionReading(
+        title = KERNEL_SESSIONS_SECTION,
+        collapsed = collapsed,
+        bulkLabel = "Shut Down All",
+        bulkEnabled = activeSessions.isNotEmpty(),
+      ),
       onToggle = { setCollapsed(collapsed.toggled(KERNEL_SESSIONS_SECTION)) },
-      bulkLabel = "Shut Down All",
-      bulkEnabled = activeSessions.isNotEmpty(),
       onBulk = shutDownAll,
     ) { KernelSessionRows(activeSessions) }
   }
@@ -182,11 +176,13 @@ fun RunningSidePanel(
   fun TerminalRows(shells: List<TerminalSession>) {
     shells.forEach { terminal ->
       RunningRow(
-        icon = Icons.Filled.Terminal,
-        label = "terminals/${terminal.name}",
-        detail = null,
-        openDescription = "Open terminal: terminals/${terminal.name}",
-        shutdownDescription = "Shut Down: terminals/${terminal.name}",
+        reading = RunningRowReading(
+          icon = Icons.Filled.Terminal,
+          label = "terminals/${terminal.name}",
+          detail = null,
+          openDescription = "Open terminal: terminals/${terminal.name}",
+          shutdownDescription = "Shut Down: terminals/${terminal.name}",
+        ),
         onOpen = { onOpenTerminal(terminal) },
         onShutdown = { viewModel.closeTerminal(terminal) },
       )
@@ -200,11 +196,13 @@ fun RunningSidePanel(
       askBulk(PendingBulk("Shut Down All?", body, "Shut Down All", viewModel::shutdownAllTerminals))
     }
     RunningSection(
-      title = TERMINALS_SECTION,
-      collapsed = collapsed,
+      reading = RunningSectionReading(
+        title = TERMINALS_SECTION,
+        collapsed = collapsed,
+        bulkLabel = "Shut Down All",
+        bulkEnabled = shells.isNotEmpty(),
+      ),
       onToggle = { setCollapsed(collapsed.toggled(TERMINALS_SECTION)) },
-      bulkLabel = "Shut Down All",
-      bulkEnabled = shells.isNotEmpty(),
       onBulk = shutDownAll,
     ) { TerminalRows(shells) }
   }

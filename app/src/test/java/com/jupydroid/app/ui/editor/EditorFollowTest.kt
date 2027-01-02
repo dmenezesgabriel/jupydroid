@@ -39,7 +39,7 @@ class EditorFollowTest {
 
   @Test
   fun aCleanNotebookShowsTheCellsWrittenUnderIt() = runTest {
-    val viewModel = loadedEditor(repository = repository, watcher = watcher)
+    val viewModel = loadedEditor(EditorSetup(repository = repository, watcher = watcher))
 
     writtenOutside()
     advanceUntilIdle()
@@ -52,9 +52,11 @@ class EditorFollowTest {
   @Test
   fun aDirtyNotebookKeepsItsEdit() = runTest {
     val viewModel = loadedEditor(
-      repository = repository,
-      watcher = watcher,
-      editorSettings = FakeEditorSettingsRepository(EditorSettings(autosaveEnabled = false)),
+      EditorSetup(
+        repository = repository,
+        watcher = watcher,
+        editorSettings = FakeEditorSettingsRepository(EditorSettings(autosaveEnabled = false)),
+      ),
     )
     viewModel.editCell(codeCell.id, "ours = 2")
 
@@ -71,7 +73,7 @@ class EditorFollowTest {
   /** The editor's own save reaches the watcher like anyone's, and must not rebuild its cells. */
   @Test
   fun theEditorsOwnSaveIsNotFollowed() = runTest {
-    val viewModel = loadedEditor(repository = repository, watcher = watcher)
+    val viewModel = loadedEditor(EditorSetup(repository = repository, watcher = watcher))
     viewModel.editCell(codeCell.id, "ours = 2")
     advanceUntilIdle()
     val afterSave = viewModel.uiState.value.sourceRevisions

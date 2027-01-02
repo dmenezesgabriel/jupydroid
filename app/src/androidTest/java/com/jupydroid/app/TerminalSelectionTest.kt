@@ -32,6 +32,7 @@ import com.jupydroid.app.ui.terminal.TERMINAL_SELECTION_END_TAG
 import com.jupydroid.app.ui.terminal.TERMINAL_SELECTION_START_TAG
 import com.jupydroid.app.ui.terminal.TerminalCellPosition
 import com.jupydroid.app.ui.terminal.TerminalPaneScreen
+import com.jupydroid.app.ui.terminal.TerminalPaneScreenSetup
 import com.jupydroid.app.ui.terminal.TerminalPaneViewModel
 import com.jupydroid.app.ui.terminal.TerminalSelectionEnd
 import com.jupydroid.app.ui.terminal.terminalCellMetrics
@@ -203,9 +204,7 @@ class TerminalSelectionTest {
       cell = terminalCellMetrics()
       CompositionLocalProvider(LocalClipboard provides clipboard, LocalTextToolbar provides toolbar) {
         TerminalPaneScreen(
-          session = session,
-          terminalGateway = gateway,
-          applicationScope = testApplicationScope,
+          setup = TerminalPaneScreenSetup(session, gateway, testApplicationScope),
           viewModel = viewModel,
         )
       }

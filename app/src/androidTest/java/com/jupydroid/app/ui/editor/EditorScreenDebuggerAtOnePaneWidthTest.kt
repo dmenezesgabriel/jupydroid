@@ -18,6 +18,9 @@ import com.jupydroid.app.data.fake.FakeKernelGateway
 import com.jupydroid.app.data.fake.FakeNotebookExporter
 import com.jupydroid.app.data.fake.FakeNotebookRepository
 import com.jupydroid.app.data.fake.FakeWorkspaceRepository
+import com.jupydroid.app.di.EnteredExecutionPorts
+import com.jupydroid.app.di.EnteredSpacePorts
+import com.jupydroid.app.di.EnteredWorkspacePorts
 import com.jupydroid.app.domain.model.ActiveCellRuns
 import com.jupydroid.app.domain.model.Cell
 import com.jupydroid.app.domain.model.CellKind
@@ -133,24 +136,28 @@ class EditorScreenDebuggerAtOnePaneWidthTest {
   private fun EditorScreenUnderTest(viewModel: EditorViewModel, twoPane: Boolean, onShowDebugger: (() -> Unit)?) {
     JupydroidTheme {
       EditorScreen(
-        notebookId = NOTEBOOK_ID,
-        notebookRepository = repository,
-        workspaceRepository = FakeWorkspaceRepository(),
-        kernelGateway = gateway,
-        kernelDebugger = debugger,
-        notebookExporter = FakeNotebookExporter(),
-        documentSharer = FakeDocumentSharer(),
-        applicationScope = scope,
-        activeCellRuns = ActiveCellRuns(),
-        editorSettingsRepository = FakeEditorSettingsRepository(),
-        outline = OpenDocumentOutline(),
-        onShowTableOfContents = null,
-        debugPanel = OpenDebugStack(),
-        notebookCells = OpenNotebookCells(),
-        onShowDebugger = onShowDebugger,
-        twoPane = twoPane,
-        onGoToFolder = {},
-        onBack = {},
+        setup = EditorScreenSetup(
+          notebookId = NOTEBOOK_ID,
+          notebookRepository = repository,
+          workspaceRepository = FakeWorkspaceRepository(),
+          kernelGateway = gateway,
+          kernelDebugger = debugger,
+          notebookExporter = FakeNotebookExporter(),
+          documentSharer = FakeDocumentSharer(),
+          applicationScope = scope,
+          activeCellRuns = ActiveCellRuns(),
+          editorSettingsRepository = FakeEditorSettingsRepository(),
+          outline = OpenDocumentOutline(),
+          debugPanel = OpenDebugStack(),
+          notebookCells = OpenNotebookCells(),
+          twoPane = twoPane,
+        ),
+        asks = EditorScreenAsks(
+          onShowTableOfContents = null,
+          onShowDebugger = onShowDebugger,
+          onGoToFolder = {},
+          onBack = {},
+        ),
         viewModel = viewModel,
       )
     }
@@ -161,17 +168,27 @@ class EditorScreenDebuggerAtOnePaneWidthTest {
     runBlocking { repository.saveNotebook(Notebook(NOTEBOOK_ID, "Data", "python3", listOf(BREAKABLE_CELL))) }
     return EditorViewModel(
       notebookId = NOTEBOOK_ID,
-      notebookRepository = repository,
-      workspaceRepository = FakeWorkspaceRepository(),
-      kernelGateway = gateway,
-      notebookExporter = FakeNotebookExporter(),
-      applicationScope = scope,
-      activeCellRuns = ActiveCellRuns(),
+      ports = editorPorts(),
+      app = EditorAppEnvironment(
+        applicationScope = scope,
+        activeCellRuns = ActiveCellRuns(),
+        notebookBreakpoints = NotebookBreakpoints(),
+      ),
       openDocuments = OpenDocuments(),
-      notebookBreakpoints = NotebookBreakpoints(),
-      kernelDebugger = debugger,
     ).also { it.debugger.toggle(BREAKABLE_CELL.id, line = 1) }
   }
+
+  private fun editorPorts(): EnteredSpacePorts = EnteredSpacePorts(
+    workspace = EnteredWorkspacePorts(
+      notebookRepository = repository,
+      workspaceRepository = FakeWorkspaceRepository(),
+    ),
+    execution = EnteredExecutionPorts(
+      kernelGateway = gateway,
+      kernelDebugger = debugger,
+      notebookExporter = FakeNotebookExporter(),
+    ),
+  )
 
   private companion object {
     const val NOTEBOOK_ID = "nb-1"
