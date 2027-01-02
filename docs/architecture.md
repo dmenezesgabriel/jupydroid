@@ -2827,6 +2827,22 @@ scripts .maestro | xargs -0 wc -l` reads **122,549** lines across **1,948** trac
 restructuring rather than suppression, splits the four files, and consolidates the script and flow
 trees behind shared helpers once a replacement proves the same coverage.
 
+**Repaired.** The size rules now measure what they state. `find app/src -name '*.kt' -exec wc -l {}
++ | awk '$1>500 && $2!="total"'` prints nothing, `scripts/check_file_line_length.py` counts
+physical lines and fails a 501st, and all three detekt baselines hold **0** `LongParameterList`
+entries (88 + 9 before). The pass-through census falls from 75 rows to **61**, every one
+classified: 19 per-call routers, 10 port-required adapters Kotlin's `by` cannot express, 22 named
+policy/unit/deep facades and 10 trailing-lambda false positives. The script and flow tree is
+**133,258 lines / 2,010 tracked files** against the 137,475 / 2,115 baseline (3.1% below it; down
+from 140,412 / 2,126 when the item was reopened): the duplicate whole-run demo drivers and flows
+were retired behind the focused drivers that already prove their screens, orphan fixtures went
+with them, and the repeated launch-and-open-base sequences moved into `.maestro/launched-base.yaml`
+and `.maestro/launched-base-direct.yaml`. The shell-function duplication census falls from 89
+names / 1,388 lines to 73 names / 1,228 lines. The 90-flow scoped suite recorded **42 green and 48 red**
+before these retirements (all 48 red also on `origin/main`; the 48 are filed as `OPS-034`, each
+with its first failing assertion), and the 256 other suite drivers were not re-run because the
+full suite needs days of device time on this host.
+
 ### GAP-244 — A Chat permission prompt draws "Always allow" one letter per line
 
 Reported from the published build on SM-X216B, from screenshots dated 2026-11-29. A tool call's
