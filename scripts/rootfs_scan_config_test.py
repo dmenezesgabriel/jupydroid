@@ -19,7 +19,7 @@ import yaml
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DOCKERFILE = REPO_ROOT / "tools" / "rootfs" / "Dockerfile"
-SECURITY_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "security.yml"
+SECURITY_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "security-images.yml"
 ALPINE_FROM = re.compile(r"^FROM (alpine:3\.23@sha256:[0-9a-f]{64})(?: AS \S+)?$", re.MULTILINE)
 ANY_FROM = re.compile(r"^FROM (\S+)", re.MULTILINE)
 

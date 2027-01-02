@@ -99,6 +99,13 @@ class SeamReadsTest(unittest.TestCase):
         rows = rows_of(runs)
         self.assertEqual(crossing_runs(rows, 15.0), 0)
 
+    def test_aWideJoinedRunIsNotACrossingWhenThePitchIsRounded(self) -> None:
+        # Six joined cells of a 14.166 px grid read as 85 px against a whole-pixel pitch of 14;
+        # the half-pixel pitch reading rounds once per cell, not once per run.
+        runs = [(10, 85, 40), (100, 85, 40)]
+        rows = rows_of(runs)
+        self.assertEqual(crossing_runs(rows, 14.0), 0)
+
     def test_aGapBetweenStackedBlockRowsIsRead(self) -> None:
         # Two rows of block ink, two scanlines apart at the same columns: the seam the report shows.
         mask = mask_of(paint([(20, 26, 40, 12), (20, 40, 40, 12)]))
@@ -117,6 +124,14 @@ class SeamReadsTest(unittest.TestCase):
     def test_aSeamIsReadOnlyWhereTheTwoRowsShareColumns(self) -> None:
         # The band above is ink at other columns: a block row's neighbour is what it can join.
         mask = mask_of(paint([(120, 26, 40, 12), (20, 40, 40, 12)]))
+        self.assertEqual(row_seam_px(mask, AREA, 15.0), 0)
+
+    def test_aTextLineBelowBlockArtIsNotASeam(self) -> None:
+        # An ordinary text line under the wordmark leaves the font's leading inset, not a block
+        # row's seam: its stems are too narrow and its horizontal bars too short to be a block cell.
+        block = [(20, 20, 40, 12)]
+        text_line = [(30, 34, 2, 10), (40, 34, 10, 3), (60, 34, 2, 10), (74, 34, 8, 3)]
+        mask = mask_of(paint(block + text_line))
         self.assertEqual(row_seam_px(mask, AREA, 15.0), 0)
 
     def test_aGapBetweenAdjacentBlocksIsRead(self) -> None:
@@ -177,6 +192,52 @@ class SeamReadsTest(unittest.TestCase):
         self.assertEqual(report["row_seam_px"], 0.0)
         self.assertEqual(report["cell_seam_px"], 2.0)  # 16-pixel ink on an 18-pixel step
         self.assertEqual(report["stroke_seam_px"], 0.0)
+
+    def test_aJoinedBlockRunIsMeasuredWithoutAStepBetweenItsCells(self) -> None:
+        # A seam-free wordmark: the top bar is one 4-cell run while the stems row below has more,
+        # narrower runs. Picking by run count would read the stems row and crash on an empty step.
+        with tempfile.TemporaryDirectory() as directory:
+            calibration = pathlib.Path(directory) / "pitch.png"
+            frame = pathlib.Path(directory) / "splash.png"
+            draw([(10 + 15 * index, 6, 10) for index in range(6)]).save(calibration)
+            paint(
+                [
+                    (10, 40, 60, 20),
+                    (85, 40, 60, 20),
+                    (10, 60, 14, 20),
+                    (55, 60, 14, 20),
+                    (85, 60, 14, 20),
+                    (130, 60, 14, 20),
+                    (10, 80, 60, 20),
+                    (85, 80, 60, 20),
+                ]
+            ).save(frame)
+            report = measure(frame, calibration, area=AREA)
+        self.assertEqual(report["pitch_px"], 15.0)
+        self.assertEqual(report["block_step_px"], 15.0)
+        self.assertEqual(report["row_seam_px"], 0.0)
+        self.assertEqual(report["cell_seam_px"], 0.0)
+        self.assertEqual(report["stroke_seam_px"], 0.0)
+
+    def test_aSeamInsideABandWithMoreStemRunsIsStillRead(self) -> None:
+        # A one-pixel seam splits the top bar into two runs; the stems row still has more runs, so
+        # the band's ink is what must choose the top bar for the seam to be read.
+        with tempfile.TemporaryDirectory() as directory:
+            calibration = pathlib.Path(directory) / "pitch.png"
+            frame = pathlib.Path(directory) / "splash.png"
+            draw([(10 + 15 * index, 6, 10) for index in range(6)]).save(calibration)
+            paint(
+                [
+                    (10, 40, 29, 20),
+                    (40, 40, 30, 20),
+                    (10, 60, 14, 20),
+                    (55, 60, 14, 20),
+                    (85, 60, 14, 20),
+                    (130, 60, 14, 20),
+                ]
+            ).save(frame)
+            report = measure(frame, calibration, area=AREA)
+        self.assertEqual(report["cell_seam_px"], 1.0)
 
 
 if __name__ == "__main__":

@@ -10,7 +10,7 @@ import org.junit.Test
  * What one Space's settings dialog asks its caller is one value, and the acts it does not wire are
  * one value too.
  *
- * [SpaceSettingsDialog] took five acts beside its reading. They travel as
+ * [SpaceSettingsDialog] took six acts beside its reading. They travel as
  * [SpaceSettingsDialogAsks], separate from [SpaceSettingsDialogReading] because a new reading does
  * not arrive with a new act (ADR-0245, ADR-0246).
  *
@@ -28,7 +28,7 @@ class SpaceSettingsDialogAsksTest {
     assertEquals(first.hashCode(), second.hashCode())
   }
 
-  /** The three install and register acts default to one no-op value at every construction. */
+  /** The four install and register acts default to one no-op value at every construction. */
   @Test
   fun theActsNoCallerGaveAreTheSameValueEveryTime() {
     assertEquals(requiredOnly(), requiredOnly())
@@ -37,11 +37,12 @@ class SpaceSettingsDialogAsksTest {
   /** Every act a caller wires is a fact of its own, not something the holder averages away. */
   @Test
   fun everyActIsInTheOneValue() {
-    assertNotEquals(asks(), asks(onSave = { _: SpaceSettings -> }))
-    assertNotEquals(asks(), asks(onDismiss = {}))
-    assertNotEquals(asks(), asks(onRegister = { _: String -> }))
-    assertNotEquals(asks(), asks(onHarnessInstall = { _: CatalogEntry -> }))
-    assertNotEquals(asks(), asks(onShellInstall = { _: CatalogEntry -> }))
+    assertNotEquals(asks(), asks().copy(onSave = { _: SpaceSettings -> }))
+    assertNotEquals(asks(), asks().copy(onDismiss = {}))
+    assertNotEquals(asks(), asks().copy(onRegister = { _: String -> }))
+    assertNotEquals(asks(), asks().copy(onHarnessInstall = { _: CatalogEntry -> }))
+    assertNotEquals(asks(), asks().copy(onShellInstall = { _: CatalogEntry -> }))
+    assertNotEquals(asks(), asks().copy(onToolInstall = { _: CatalogEntry -> }))
   }
 
   /**
@@ -50,21 +51,16 @@ class SpaceSettingsDialogAsksTest {
    */
   @Test
   fun anActBuiltOnTheSpotIsNotTheSameValue() {
-    assertNotEquals(asks(onRegister = {}), asks(onRegister = {}))
+    assertNotEquals(asks().copy(onRegister = {}), asks().copy(onRegister = {}))
   }
 
-  private fun asks(
-    onSave: (SpaceSettings) -> Unit = this.onSave,
-    onDismiss: () -> Unit = this.onDismiss,
-    onRegister: (String) -> Unit = this.onRegister,
-    onHarnessInstall: (CatalogEntry) -> Unit = this.onHarnessInstall,
-    onShellInstall: (CatalogEntry) -> Unit = this.onShellInstall,
-  ) = SpaceSettingsDialogAsks(
+  private fun asks(): SpaceSettingsDialogAsks = SpaceSettingsDialogAsks(
     onSave = onSave,
     onDismiss = onDismiss,
     onRegister = onRegister,
     onHarnessInstall = onHarnessInstall,
     onShellInstall = onShellInstall,
+    onToolInstall = onToolInstall,
   )
 
   private fun requiredOnly() = SpaceSettingsDialogAsks(onSave = onSave, onDismiss = onDismiss)
@@ -74,4 +70,5 @@ class SpaceSettingsDialogAsksTest {
   private val onRegister: (String) -> Unit = {}
   private val onHarnessInstall: (CatalogEntry) -> Unit = {}
   private val onShellInstall: (CatalogEntry) -> Unit = {}
+  private val onToolInstall: (CatalogEntry) -> Unit = {}
 }

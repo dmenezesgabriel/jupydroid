@@ -1,0 +1,37 @@
+appId: com.jupydroid.app
+---
+# Starts the Colab CLI install from the scratch Space's Settings Tools row and stops while the
+# pip stream is on screen: the driver force-stops the app here to test a kill mid-install.
+- launchApp
+- extendedWaitUntil:
+    visible: "Settings jd165 .*"
+    timeout: 30000
+- tapOn: "Settings jd165 .*"
+- extendedWaitUntil:
+    visible: "Idle shutdown \\(minutes\\)"
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      text: "Terminal shell: .*"
+      enabled: true
+    timeout: 120000
+- extendedWaitUntil:
+    notVisible: "Checking…"
+    timeout: 120000
+- scrollUntilVisible:
+    element: "Colab CLI"
+    direction: DOWN
+    timeout: 120000
+    centerElement: true
+- extendedWaitUntil:
+    visible:
+      text: "Not installed"
+      childOf: {id: "space-tools"}
+    timeout: 120000
+- scrollUntilVisible:
+    element: "Install Colab CLI"
+    direction: DOWN
+    timeout: 30000
+    centerElement: true
+- tapOn: "Install Colab CLI"
+- takeScreenshot: 05-install-streaming-before-kill

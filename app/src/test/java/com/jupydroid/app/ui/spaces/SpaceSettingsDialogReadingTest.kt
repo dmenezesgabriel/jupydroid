@@ -12,7 +12,7 @@ import java.time.Instant
 /**
  * What one Space's settings dialog draws is one value when the same state is read twice.
  *
- * [SpaceSettingsDialog] took thirteen parameters - these eight readings and its five acts - and the
+ * [SpaceSettingsDialog] took fifteen parameters - these nine readings and its six acts - and the
  * readings travel as [SpaceSettingsDialogReading] while the acts stay parameters (ADR-0245).
  *
  * ```
@@ -48,9 +48,10 @@ class SpaceSettingsDialogReadingTest {
     assertNotEquals(reading, reading.copy(harnesses = null))
     assertNotEquals(reading, reading.copy(shellChoices = emptyList()))
     assertNotEquals(reading, reading.copy(shells = null))
+    assertNotEquals(reading, reading.copy(tools = null))
   }
 
-  /** What an image replacement still has to re-add is drawn above both install sections. */
+  /** What an image replacement still has to re-add is drawn above the install sections. */
   @Test
   fun anotherPendingRestoreIsAnotherReading() {
     assertNotEquals(reading, reading.copy(restorePending = PendingRestoreState(names = listOf("claude"))))
@@ -65,6 +66,7 @@ class SpaceSettingsDialogReadingTest {
     harnesses = CatalogInstallsState(emptyList()),
     shellChoices = listOf(TERMINAL_SHELL_CATALOG.first()),
     shells = CatalogInstallsState(emptyList()),
+    tools = CatalogInstallsState(emptyList()),
     restorePending = PendingRestoreState(),
   )
 }

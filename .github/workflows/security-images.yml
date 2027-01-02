@@ -1,0 +1,47 @@
+name: Security images
+
+# The rootfs container scan lives here rather than in security.yml because its inputs are one
+# directory: it runs on a push to `main` only when tools/rootfs changed, plus the weekly cron and a
+# manual dispatch. It is not a required check, so a path filter cannot leave a pull request waiting;
+# security.yml keeps every required scanner untouched.
+#
+# The scan itself lives in reusable-actions (`security-container.yml`: pinned grype, build, scan).
+# What stays here is what is this repository's: which Dockerfile, and when. The image is the one
+# tools/rootfs/Dockerfile builds, not its base, because Alpine publishes base images less often than
+# its package repository and a scan of the bare base would stay red however the Dockerfile moved
+# (ADR-0156). The build is the runner's own linux/amd64 (the workflow passes no `--platform`, so
+# it is the host's): the lock's hashes cover both ABIs and apk resolves the same versions for
+# both, so the package set is the one the arm64 rootfs ships. Only a CVE with a fix blocks, and no
+# advisory is waived (ADR-0156): `fail_on` is left at the workflow's `medium`.
+on:
+  push:
+    branches: [main]
+    paths:
+      # tools/rootfs is the whole `docker build` context, plus the Dockerfile's own build inputs.
+      - "tools/rootfs/**"
+      # The workflow file is the scan recipe; editing it exercises the change on merge.
+      - ".github/workflows/security-images.yml"
+  schedule:
+    # Mondays 04:17 UTC, the slot the rootfs scan held in security.yml.
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+
+# Default-deny: the job re-declares the scope it needs.
+permissions: {}
+
+# Keyed like security.yml: a push is keyed on the commit, so consecutive pushes never cancel each other.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  grype:
+    permissions:
+      contents: read
+    uses: dmenezesgabriel/reusable-actions/.github/workflows/security-container.yml@118ddf90db1f678a17760a272999e3d93cadea61 # v0.3.0
+    with:
+      dockerfile: tools/rootfs/Dockerfile
+      context: tools/rootfs
+      image_tag: jupydroid-rootfs:scan
+      # Do not add the ~611 MiB-per-DB-version vulnerability DB cache to the repository cache.
+      db_cache: false

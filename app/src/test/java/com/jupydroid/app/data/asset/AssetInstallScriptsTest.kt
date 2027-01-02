@@ -15,6 +15,7 @@ private val BUNDLED_SCRIPTS = mapOf(
   "install-scripts/opencode.sh" to "#!/bin/sh\necho installing opencode\n",
   "install-scripts/claude-agent-acp.sh" to "#!/bin/sh\necho installing claude-agent-acp\n",
   "install-scripts/zsh.sh" to "#!/bin/sh\necho installing zsh\n",
+  "install-scripts/google-colab-cli.sh" to "#!/bin/sh\necho installing colab\n",
 )
 
 class AssetInstallScriptsTest : InstallScriptsContract() {

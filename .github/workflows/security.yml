@@ -3,8 +3,11 @@ name: Security
 # The scanners that read the tree, its history and what it builds, in a file of their own: a weekly
 # run catches drift that no code change triggers (a new advisory, a new rule), and `ci.yml` stays
 # the commit gate and nothing else. A scanner blocks only where its findings on this tree are real
-# (ADR-0131). `codeql` waits for a public repository: its SARIF upload needs code scanning, which a
-# private one only has with a paid licence. `scorecard` has a file of its own, `scorecard.yml`.
+# (ADR-0131). `codeql` and `scorecard` run because the repository is public: SARIF upload and OIDC
+# publishing need a public repository (or paid code scanning), and their visibility guards keep a
+# private mirror inert. `scorecard` has a file of its own, `scorecard.yml`; the
+# image and APK scans live in `security-images.yml` and `security-apk.yml` (path-filtered main pushes,
+# the weekly cron and manual dispatch, never pull requests) so required checks here stay untouched.
 #
 # Job `name:` values are what a required-check ruleset binds to, so renaming one means updating the
 # ruleset in the same commit.
@@ -30,100 +33,20 @@ jobs:
   security:
     permissions:
       contents: read
-    uses: dmenezesgabriel/reusable-actions/.github/workflows/security-repo.yml@bf6118f25ae70ed93ab9719a26fbd9018d9b6767 # v0.2.0
+    uses: dmenezesgabriel/reusable-actions/.github/workflows/security-repo.yml@118ddf90db1f678a17760a272999e3d93cadea61 # v0.3.0
     with:
       osv_lockfiles: "uv.lock package-lock.json requirements.txt:tools/rootfs/requirements.lock requirements.txt:tools/rootfs/jupyter-ai-tools.lock buildscript-gradle.lockfile app/gradle.lockfile extension-api/gradle.lockfile extensions/ai/gradle.lockfile extensions/git/gradle.lockfile"
       opengrep_configs: "kotlin python bash"
       opengrep_paths: "app/src extension-api/src extensions/ai/src extensions/git/src scripts tools"
-
-  # The scan itself lives in reusable-actions (`security-container.yml`: pinned grype, build, scan).
-  # What stays here is what is this repository's: which Dockerfile, and when. The image is the one
-  # tools/rootfs/Dockerfile builds, not its base, because Alpine publishes base images less often than
-  # its package repository and a scan of the bare base would stay red however the Dockerfile moved
-  # (ADR-0156). The build is the runner's own linux/amd64 (the workflow passes no `--platform`, so
-  # it is the host's): the lock's hashes cover both ABIs and apk resolves the same versions for
-  # both, so the package set is the one the arm64 rootfs ships. Only a CVE with a fix blocks, and no
-  # advisory is waived (ADR-0156): `fail_on` is left at the workflow's `medium`.
-  grype:
-    # Its input changes with the Dockerfile alone and a pull request spends minutes, so it runs on
-    # `main`, the weekly cron and a manual dispatch.
-    if: ${{ github.event_name != 'pull_request' }}
-    permissions:
-      contents: read
-    uses: dmenezesgabriel/reusable-actions/.github/workflows/security-container.yml@bf6118f25ae70ed93ab9719a26fbd9018d9b6767 # v0.2.0
-    with:
-      dockerfile: tools/rootfs/Dockerfile
-      context: tools/rootfs
-      image_tag: jupydroid-rootfs:scan
-
-  mobsf:
-    name: mobsf
-    # A debug build costs minutes and the APK changes with any code, so like grype it runs on `main`,
-    # the weekly cron and a manual dispatch, not on every pull request.
-    if: ${{ github.event_name != 'pull_request' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    permissions:
-      contents: read
-    env:
-      # MobSF v4.6.4, by digest: the tag is movable. The image has no command-line scanner, so
-      # scripts/mobsf_scan.py drives its REST API.
-      MOBSF_IMAGE: "opensecurity/mobile-security-framework-mobsf@sha256:cf1465a3cc0c95488b9a6cdb1c7799d4b576d391ee28232c221f6a196bf2f74c"
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      # The driver is stdlib-only but written for the Python that `pyproject.toml` pins (3.14), which
-      # the runner's own interpreter is not.
-      - uses: dmenezesgabriel/reusable-actions/actions/setup-uv@bf6118f25ae70ed93ab9719a26fbd9018d9b6767 # v0.2.0
-        with:
-          enable-cache: "true"
-          sync: "false"
-
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: "25"
-
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-        with:
-          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
-
-      - name: Assemble the debug APK
-        run: ./gradlew assembleDebug
-
-      # MobSF's decompiler (jadx) is the memory cost: capped at 6 GB the kernel killed it at 5.9 GB of
-      # anonymous memory, so Gradle's daemons stop first to leave the runner's RAM to the container.
-      # The key is generated here and masked, never stored. The step prints the summary and exits 0
-      # on findings (ADR-0131); it fails only when the scan could not run.
-      - name: Scan the APK
-        run: |
-          ./gradlew --stop
-          key="$(openssl rand -hex 32)"
-          echo "::add-mask::${key}"
-          docker run -d --name mobsf -e MOBSF_API_KEY="${key}" -p 127.0.0.1:8000:8000 "${MOBSF_IMAGE}"
-          MOBSF_API_KEY="${key}" uv run --locked --no-default-groups python scripts/mobsf_scan.py \
-            app/build/outputs/apk/debug/app-debug.apk --out-dir "${RUNNER_TEMP}/mobsf"
-
-      - name: Show the container's last lines
-        if: ${{ failure() }}
-        run: docker logs --tail 40 mobsf
-
-      # A plain artifact, not a code-scanning upload: that needs a public repository.
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ !cancelled() }}
-        with:
-          name: mobsf-findings
-          path: |
-            ${{ runner.temp }}/mobsf/mobsf-report.json
-            ${{ runner.temp }}/mobsf/mobsf-summary.txt
-          retention-days: 14
+      # opengrep 2.2.0 reports 281 findings on this tree (mostly unquoted shell variables) and
+      # opengrep_error now defaults to true; keep today's non-blocking check until that follow-up.
+      opengrep_error: false
 
   codeql:
     name: codeql (${{ matrix.language }})
     # SARIF upload needs code scanning, which a private repository only has with a paid licence. The
-    # job is written now and skipped until the repository is public, rather than failing on every run.
+    # visibility guard keeps a private mirror inert instead of failing on every run; this repository is
+    # public, so the job runs.
     if: ${{ github.event.repository.visibility == 'public' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -142,7 +65,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build-mode }}
@@ -153,9 +76,10 @@ jobs:
           distribution: temurin
           java-version: "25"
 
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         if: ${{ matrix.build-mode == 'manual' }}
         with:
+          cache-provider: basic
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
       # The build CodeQL traces to extract the Kotlin. A compiler task that Gradle serves from its build
@@ -166,6 +90,6 @@ jobs:
         if: ${{ matrix.build-mode == 'manual' }}
         run: ./gradlew --no-daemon --no-build-cache assembleDebug
 
-      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           category: /language:${{ matrix.language }}

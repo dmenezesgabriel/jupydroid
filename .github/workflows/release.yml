@@ -3,7 +3,7 @@ name: Release
 # A pushed `vX.Y.Z` tag becomes a GitHub Release: the tag is checked, the arm64 rootfs and its SBOM are built
 # on a runner from the digest-pinned image, a signed APK is built around that rootfs, and the Release is
 # published with the APK, SHA256SUMS, the SBOM, the tag's changelog notes and SOURCE_OFFER.md. Build provenance
-# is attested once the repository is public.
+# is attested because the repository is public.
 #
 # release-tag.yml pushes the tag with the app token, because a tag pushed with GITHUB_TOKEN starts no workflow.
 # Why the pieces are the way they are: ADR-0140.
@@ -52,7 +52,7 @@ jobs:
         with:
           ref: ${{ inputs.ref || github.ref }}
           # The full history brings refs/remotes/origin/main, which the ancestry check below reads. It is not
-          # fetched later: persist-credentials is off and the repository is private, so a fetch has no login.
+          # fetched later: persist-credentials is off, so a later fetch has no login.
           fetch-depth: 0
           persist-credentials: false
 
@@ -76,7 +76,7 @@ jobs:
     needs: version
     if: github.repository == 'dmenezesgabriel/jupydroid'
     runs-on: ubuntu-24.04-arm
-    # The four native builds measured under four minutes together on the arm64 probe (ADR-0173);
+    # The musl build and its SBOM measured ~2.5 min together on the arm64 probe (ADR-0173);
     # fifteen leaves headroom for a cold runner without keeping the qemu era's half hour.
     timeout-minutes: 15
     permissions:
@@ -90,7 +90,7 @@ jobs:
       # sbom.sh ends in `uv run --locked`. No cache: this is a release workflow, and a cache another
       # workflow could have written to is how a release picks up bytes nobody reviewed. This job's
       # runner is arm64; the composite resolves the aarch64 uv checksum itself.
-      - uses: dmenezesgabriel/reusable-actions/actions/setup-uv@bf6118f25ae70ed93ab9719a26fbd9018d9b6767 # v0.2.0
+      - uses: dmenezesgabriel/reusable-actions/actions/setup-uv@118ddf90db1f678a17760a272999e3d93cadea61 # v0.3.0
         with:
           enable-cache: "false"
           sync: "false"
@@ -109,33 +109,12 @@ jobs:
           tools/rootfs/sbom.sh arm64-v8a
           echo "sbom: $((SECONDS - started)) s" >> "$GITHUB_STEP_SUMMARY"
 
-      # The patched proot every Space runs under (ADR-0073): built from the pinned upstream
-      # tarball and the vendored patches under tools/proot/, natively like the rest of the job.
-      - name: Build the patched proot
-        run: |
-          started=$SECONDS
-          tools/proot/build.sh
-          echo "proot build: $((SECONDS - started)) s" >> "$GITHUB_STEP_SUMMARY"
-
-      # The gnu interpreter payload (ADR-0166). stage-app-artifacts.sh arm64-v8a refuses without
-      # gnu-arm64-v8a.tzst and no workflow built it, so the next release would have failed at staging.
-      # Fixes: 946f72d82360 ("build(space): the gnu interpreter payload builds as its own asset beside the rootfs")
-      - name: Build the gnu payload
-        run: |
-          started=$SECONDS
-          tools/rootfs/build-gnu.sh
-          echo "gnu payload build: $((SECONDS - started)) s" >> "$GITHUB_STEP_SUMMARY"
-
-      # The gate over the payload this job just built, before either blob reaches the APK: a Space
-      # runs the tree, so the debug symbols, source maps and generated C a wheel carries are weight
-      # nothing loads (ADR-0201). Both build scripts filter after the export; this refuses a blob
-      # whose filter did not run, naming the member and the class
-      # (scripts/check_rootfs_payload.py).
+      # The gate over the payload this job just built, before it reaches the APK: a Space runs the
+      # tree, so the debug symbols, source maps and generated C a wheel carries are weight nothing
+      # loads (ADR-0201). The build script filters after the export; this refuses a blob whose filter
+      # did not run, naming the member and the class (scripts/check_rootfs_payload.py).
       - name: Check the payload carries no debug symbols, source maps or vendored sources
-        run: |
-          python3 scripts/check_rootfs_payload.py \
-            build/rootfs/rootfs-arm64-v8a.tzst \
-            build/rootfs/gnu-arm64-v8a.tzst
+        run: python3 scripts/check_rootfs_payload.py build/rootfs/rootfs-arm64-v8a.tzst
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -144,10 +123,66 @@ jobs:
             build/rootfs/rootfs-arm64-v8a.tzst
             build/rootfs/rootfs-arm64-v8a.manifest.txt
             build/rootfs/sbom-arm64-v8a.json
+          if-no-files-found: error
+          retention-days: 7
+
+  # The gnu interpreter payload (ADR-0166) is its own arm64 job: it builds from its own pinned
+  # Dockerfile and does not depend on the musl rootfs, so it runs beside it instead of after it.
+  # stage-app-artifacts.sh arm64-v8a refuses without gnu-arm64-v8a.tzst; apk downloads both artifacts.
+  gnu-payload:
+    name: gnu-payload
+    needs: version
+    if: github.repository == 'dmenezesgabriel/jupydroid'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+          persist-credentials: false
+
+      - name: Build the gnu payload
+        run: |
+          started=$SECONDS
+          tools/rootfs/build-gnu.sh
+          echo "gnu payload build: $((SECONDS - started)) s" >> "$GITHUB_STEP_SUMMARY"
+
+      # The same payload gate as the musl rootfs, over this job's blob (ADR-0201).
+      - name: Check the gnu payload carries no debug symbols, source maps or vendored sources
+        run: python3 scripts/check_rootfs_payload.py build/rootfs/gnu-arm64-v8a.tzst
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gnu-arm64-v8a
+          path: |
             build/rootfs/gnu-arm64-v8a.tzst
             build/rootfs/gnu-arm64-v8a.manifest.txt
           if-no-files-found: error
           retention-days: 7
+
+  # The patched proot every Space runs under (ADR-0073): built from the pinned upstream tarball and
+  # the vendored patches under tools/proot/, natively like the rest of the arm jobs, in parallel.
+  proot:
+    name: proot
+    needs: version
+    if: github.repository == 'dmenezesgabriel/jupydroid'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+          persist-credentials: false
+
+      - name: Build the patched proot
+        run: |
+          started=$SECONDS
+          tools/proot/build.sh
+          echo "proot build: $((SECONDS - started)) s" >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -162,7 +197,7 @@ jobs:
   # Gradle use the standard library and the Gradle wrapper, and an empty cache directory is the point.
   apk:
     name: apk
-    needs: [version, rootfs]
+    needs: [version, rootfs, gnu-payload, proot]
     if: github.repository == 'dmenezesgabriel/jupydroid'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -186,13 +221,18 @@ jobs:
 
       # No cache, read or written: a release is built from what the lockfiles name, not from bytes another
       # workflow could have left in a cache.
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           cache-disabled: true
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: rootfs-arm64-v8a
+          path: build/rootfs
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: gnu-arm64-v8a
           path: build/rootfs
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -204,8 +244,8 @@ jobs:
         run: tools/rootfs/stage-app-artifacts.sh arm64-v8a
 
       # An empty secret reads as unset to Gradle and yields an UNSIGNED APK, which cannot update an install
-      # signed by the release key. A release without the key therefore fails here, unlike release-cut.yml
-      # and release-tag.yml, which only warn: those skip a step, this one would publish the wrong artifact.
+      # signed by the release key. A release without the key therefore fails here, unlike release-tag.yml
+      # (whose preflight warns and skips): that one skips a step, this one would publish the wrong artifact.
       - name: Decode the release keystore
         env:
           KEYSTORE_FILE: ${{ runner.temp }}/release.jks
@@ -318,8 +358,8 @@ jobs:
             gh release create "$TAG" "${ASSETS[@]}" --repo "$GITHUB_REPOSITORY" --verify-tag --title "$TAG" --notes-file release-notes.md --latest
           fi
 
-  # Attestation needs a public repository (or a paid plan), so the job is written now and skipped until the
-  # repository is public, rather than failing on every release (the same guard security.yml gives CodeQL).
+  # Attestation needs a public repository (or a paid plan); the visibility guard mirrors the one scorecard.yml
+  # and security.yml's codeql use, so a private mirror stays inert instead of failing on every release.
   # The checksums file is the subject: it names the APK and the SBOM, so one attestation covers both.
   attest:
     name: attest

@@ -102,6 +102,7 @@ private fun JupyterSpaceServers.watchSpaceServices(
 ) {
   watchGnuConsoleScripts(context, watchScope)
   watchSiblingProotSpawns(context, watchScope, nativeLibraryDir)
+  watchSpaceKeyrings(context, watchScope)
 }
 
 /**

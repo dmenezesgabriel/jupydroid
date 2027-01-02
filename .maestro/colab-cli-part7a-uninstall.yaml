@@ -1,0 +1,34 @@
+appId: com.jupydroid.app
+---
+# Opens the scratch Space's terminal and runs the seeded pip-uninstall script; the driver polls
+# jd165-uninstall.out for its done marker, then a second flow opens Settings to see the re-offer.
+- launchApp
+- extendedWaitUntil:
+    visible: "Run jd165 .*|Stop jd165 .*"
+    timeout: 30000
+- runFlow:
+    when:
+      visible: "Run jd165 .*"
+    commands:
+      - tapOn: "Run jd165 .*"
+- extendedWaitUntil:
+    visible: "Stop jd165 .*"
+    timeout: 180000
+- tapOn: "Open jd165 .*"
+- extendedWaitUntil:
+    visible: "Files"
+    timeout: 30000
+- runFlow: open-new-terminal.yaml
+- extendedWaitUntil:
+    visible:
+      id: "terminal-input"
+    timeout: 120000
+- waitForAnimationToEnd:
+    timeout: 20000
+- tapOn:
+    id: "terminal-input"
+- inputText: "sh jd165-uninstall.sh"
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 20000
+- takeScreenshot: 13-terminal-uninstall

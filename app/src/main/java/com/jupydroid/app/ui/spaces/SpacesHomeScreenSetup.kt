@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import com.jupydroid.app.data.fake.FakeLanguageServerPort
 import com.jupydroid.app.domain.model.CHAT_HARNESS_CATALOG
 import com.jupydroid.app.domain.model.TERMINAL_SHELL_CATALOG
+import com.jupydroid.app.domain.model.TERMINAL_TOOL_CATALOG
 import com.jupydroid.app.domain.port.InstallScripts
 import com.jupydroid.app.domain.port.KernelSpecs
 import com.jupydroid.app.domain.port.LanguageServerPort
@@ -16,9 +17,9 @@ import com.jupydroid.app.domain.port.SpaceSizes
 /**
  * What the Spaces home screen is built from: its eight ports and dependencies, as one value.
  *
- * [SpacesHomeScreen] took fourteen parameters - these eight collaborators, its one act, its four
+ * [SpacesHomeScreen] took fifteen parameters - these eight collaborators, its one act, its five
  * view models and its frame's modifier - and the collaborators travel as this setup while the act,
- * the view models and the modifier stay parameters (ADR-0245, ADR-0241). The four view models are
+ * the view models and the modifier stay parameters (ADR-0245, ADR-0241). The five view models are
  * built from the same members through this setup, so the call site names each port once.
  *
  * ```
@@ -39,7 +40,7 @@ data class SpacesHomeScreenSetup(
   val spaceSizes: SpaceSizes,
   /** The Space's shell, used by the catalog and pending-restore probes. */
   val spaceShell: SpaceShell,
-  /** The shipped install scripts the two catalog sections show and run. */
+  /** The shipped install scripts the three catalog sections show and run. */
   val installScripts: InstallScripts,
   /** The app's language server, so a Space's Stop ends the `pylsp` it started too (ADR-0199). */
   val languageServer: LanguageServerPort = FakeLanguageServerPort(),
@@ -55,6 +56,10 @@ data class SpacesHomeScreenSetup(
   /** The terminal shells catalog view model, with the key the screen's own `viewModel` call uses. */
   internal fun shellsViewModel(): CatalogInstallsViewModel =
     CatalogInstallsViewModel(spaceShell, installScripts, TERMINAL_SHELL_CATALOG)
+
+  /** The terminal tools catalog view model, with the key the screen's own `viewModel` call uses. */
+  internal fun toolsViewModel(): CatalogInstallsViewModel =
+    CatalogInstallsViewModel(spaceShell, installScripts, TERMINAL_TOOL_CATALOG)
 
   /** What an image replacement still has to re-add, read out of the Space's own record. */
   internal fun pendingRestoreViewModel(): PendingRestoreViewModel = PendingRestoreViewModel(spaceShell)

@@ -22,7 +22,7 @@ SIGNING_VARIABLES = (
     "JUPYDROID_RELEASE_KEY_PASSWORD",
 )
 ASSET_NAMES = ("-arm64-v8a.apk", "SHA256SUMS", "sbom-arm64-v8a.json", "SOURCE_OFFER.md")
-JOBS = ("version", "rootfs", "apk", "publish", "attest")
+JOBS = ("version", "rootfs", "gnu-payload", "proot", "apk", "publish", "attest")
 
 
 def release() -> dict[Any, Any]:
@@ -63,7 +63,7 @@ class ReleaseTriggersTest(unittest.TestCase):
 
 
 class EveryJobTest(unittest.TestCase):
-    def test_the_workflow_is_the_five_jobs_in_this_file(self) -> None:
+    def test_the_workflow_is_the_seven_jobs_in_this_file(self) -> None:
         self.assertEqual(sorted(release()["jobs"]), sorted(JOBS))
 
     def test_a_fork_never_reaches_any_job(self) -> None:
@@ -98,8 +98,9 @@ class EveryJobTest(unittest.TestCase):
 
 class JobOrderAndScopesTest(unittest.TestCase):
     def test_the_tag_is_checked_before_the_long_build_and_the_build_before_the_publish(self) -> None:
-        self.assertEqual(needs("rootfs"), ["version"])
-        self.assertEqual(sorted(needs("apk")), ["rootfs", "version"])
+        for name in ("rootfs", "gnu-payload", "proot"):
+            self.assertEqual(needs(name), ["version"])
+        self.assertEqual(sorted(needs("apk")), ["gnu-payload", "proot", "rootfs", "version"])
         self.assertEqual(sorted(needs("publish")), ["apk", "version"])
         self.assertEqual(needs("attest"), ["apk"])
 
@@ -130,9 +131,9 @@ class VersionJobTest(unittest.TestCase):
         step_running("version", "merge-base --is-ancestor")
 
     def test_it_reads_main_from_the_checkout_because_a_fetch_has_no_credentials(self) -> None:
-        # Regression: checkout runs with persist-credentials: false and the repository is private, so a later
-        # `git fetch origin` died with "could not read Username" and the first release never started. A full
-        # checkout (fetch-depth: 0) already holds origin/main, which is all the ancestry check reads.
+        # Regression: checkout runs with persist-credentials: false, so a later `git fetch origin` had no
+        # credentials and the first release never started. A full checkout (fetch-depth: 0) already holds
+        # origin/main, which is all the ancestry check reads.
         for step in steps_of(release(), "version"):
             self.assertNotIn("git fetch", str(step.get("run", "")), f"a fetch without credentials in {step!r}")
         self.assertIn("refs/remotes/origin/main", step_running("version", "merge-base --is-ancestor")["run"])

@@ -97,10 +97,11 @@ FROM alpine:3.23@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada1
 RUN apk add --no-cache gcc musl-dev make perl bzip2 linux-headers utmps-dev utmps-static pkgconf
 COPY busybox.config /tmp/busybox.config
 # Alpine's distfiles mirrors the byte-identical archive. GitHub's runners timed out reaching busybox.net
-# on 2026-12-06 while it answered elsewhere, so the build tries it second; the one pinned sha256 below
-# checks whichever source answered, so the fallback changes no shipped byte.
-RUN { wget -T 30 -qO /tmp/busybox.tar.bz2 https://busybox.net/downloads/busybox-1.37.0.tar.bz2 \
-      || wget -T 30 -qO /tmp/busybox.tar.bz2 https://distfiles.alpinelinux.org/distfiles/v3.23/busybox-1.37.0.tar.bz2; } \
+# on 2026-12-06 while it answered elsewhere, so the build tries it second; both sources get three
+# bounded tries (-t 3), and the one pinned sha256 below checks whichever source answered, so the
+# fallback changes no shipped byte.
+RUN { wget -T 30 -t 3 -qO /tmp/busybox.tar.bz2 https://busybox.net/downloads/busybox-1.37.0.tar.bz2 \
+      || wget -T 30 -t 3 -qO /tmp/busybox.tar.bz2 https://distfiles.alpinelinux.org/distfiles/v3.23/busybox-1.37.0.tar.bz2; } \
  && echo "3311dff32e746499f4df0d5df04d7eb396382d7e108bb9250e7b519b837043a4  /tmp/busybox.tar.bz2" \
     | sha256sum -c - \
  && mkdir -p /tmp/busybox \

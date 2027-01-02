@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Tests for the `rootfs` job of .github/workflows/release.yml.
+"""Tests for the arm64 payload jobs of .github/workflows/release.yml.
 
-The job builds the arm64 rootfs, its SBOM, the patched proot and the gnu payload on a hosted runner, so
-the release APK carries artifacts CI built rather than ones from a developer host. Nothing here runs the
-job; each test reads the workflow file and holds it to a rule the repository already states elsewhere
-(ADR-0123 pins, default-deny tokens).
+The musl rootfs, the gnu interpreter payload and the patched proot build on hosted arm64 runners,
+each from its own pinned inputs. They run as parallel jobs; the apk job downloads all three
+artifacts. Nothing here runs a job; each test reads the workflow file and holds it to a rule the
+repository already states elsewhere (ADR-0123 pins, default-deny tokens, the release no-cache rule).
 """
 
 from __future__ import annotations
@@ -15,12 +15,19 @@ from typing import Any
 from workflow_reader import FULL_SHA, Step, triggers_of
 from workflow_reader import load_workflow as read_workflow
 
-ARTIFACT_FILES = (
+ARM_JOBS = ("rootfs", "gnu-payload", "proot")
+ROOTFS_ARTIFACT_FILES = (
     "rootfs-arm64-v8a.tzst",
     "rootfs-arm64-v8a.manifest.txt",
     "sbom-arm64-v8a.json",
+)
+GNU_ARTIFACT_FILES = (
     "gnu-arm64-v8a.tzst",
     "gnu-arm64-v8a.manifest.txt",
+)
+PROOT_ARTIFACT_FILES = (
+    "proot.static",
+    "proot.static.manifest.txt",
 )
 
 
@@ -28,8 +35,12 @@ def load_workflow() -> dict[Any, Any]:
     return read_workflow("release.yml")
 
 
-def rootfs_steps() -> list[Step]:
-    return list(load_workflow()["jobs"]["rootfs"]["steps"])
+def job(name: str) -> dict[str, Any]:
+    return load_workflow()["jobs"][name]
+
+
+def steps_of(name: str) -> list[Step]:
+    return list(job(name)["steps"])
 
 
 def index_of_run(steps: list[Step], command: str) -> int:
@@ -39,52 +50,60 @@ def index_of_run(steps: list[Step], command: str) -> int:
     raise AssertionError(f"no step runs {command!r}; the steps run {[s.get('run') for s in steps]!r}")
 
 
-def index_of_upload(steps: list[Step]) -> int:
-    for position, step in enumerate(steps):
+def upload_stepping(steps: list[Step], artifact: str) -> Step:
+    for step in steps:
         if str(step.get("uses", "")).startswith("actions/upload-artifact@"):
-            return position
-    raise AssertionError("no step uses actions/upload-artifact@")
+            if step.get("with", {}).get("name") == artifact:
+                return step
+    raise AssertionError(f"no actions/upload-artifact step uploads {artifact!r}")
 
 
 class ReleaseRootfsWorkflowTest(unittest.TestCase):
-    def test_it_is_dispatched_by_ref_and_denies_the_token_by_default(self) -> None:
+    def test_the_ref_is_dispatched_and_the_token_denied_by_default(self) -> None:
         workflow = load_workflow()
         self.assertIn("ref", triggers_of(workflow)["workflow_dispatch"]["inputs"])
         self.assertEqual(workflow["permissions"], {})
 
-    def test_the_job_reads_the_repository_and_nothing_else(self) -> None:
-        job = load_workflow()["jobs"]["rootfs"]
-        self.assertEqual(job["permissions"], {"contents": "read"})
-        self.assertEqual(job["runs-on"], "ubuntu-24.04-arm")
-        self.assertIsInstance(job["timeout-minutes"], int)
+    def test_each_arm_job_reads_the_repository_and_nothing_else(self) -> None:
+        for name in ARM_JOBS:
+            with self.subTest(job=name):
+                data = job(name)
+                self.assertEqual(data["permissions"], {"contents": "read"})
+                self.assertEqual(data["runs-on"], "ubuntu-24.04-arm")
+                self.assertIsInstance(data["timeout-minutes"], int)
+                self.assertEqual(data["needs"], "version")
+                self.assertIn("github.repository == 'dmenezesgabriel/jupydroid'", str(data["if"]))
 
     def test_every_action_is_pinned_to_a_full_sha(self) -> None:
-        used = [str(step["uses"]) for step in rootfs_steps() if "uses" in step]
-        self.assertTrue(used, "the job uses no action at all, expected checkout and upload-artifact")
-        unpinned = [reference for reference in used if not FULL_SHA.search(reference.split(" ")[0])]
-        self.assertEqual(unpinned, [], f"expected owner/repo@<40 hex sha>, got {unpinned!r}")
+        for name in ARM_JOBS:
+            used = [str(step["uses"]) for step in steps_of(name) if "uses" in step]
+            self.assertTrue(used, f"{name} uses no action at all")
+            unpinned = [reference for reference in used if not FULL_SHA.search(reference.split(" ")[0])]
+            self.assertEqual(unpinned, [], f"{name}: expected owner/repo@<40 hex sha>, got {unpinned!r}")
 
     def test_no_qemu_handler_is_registered(self) -> None:
-        # The job runs on a native arm64 runner, so every docker build is the platform's own and a
-        # binfmt registration would be dead weight - or worse, a hint the job still believes it is x86.
-        for step in rootfs_steps():
-            for text in (str(step.get("name", "")), str(step.get("run", ""))):
-                self.assertNotIn("binfmt", text, f"qemu scaffolding survives in {step!r}")
-                self.assertNotIn("qemu", text, f"qemu scaffolding survives in {step!r}")
+        for name in ARM_JOBS:
+            for step in steps_of(name):
+                for text in (str(step.get("name", "")), str(step.get("run", ""))):
+                    self.assertNotIn("binfmt", text, f"qemu scaffolding survives in {step!r}")
+                    self.assertNotIn("qemu", text, f"qemu scaffolding survives in {step!r}")
 
-    def test_the_sbom_is_cut_from_the_tarball_the_build_wrote(self) -> None:
-        steps = rootfs_steps()
-        self.assertLess(
-            index_of_run(steps, "tools/rootfs/build.sh arm64-v8a"),
-            index_of_run(steps, "tools/rootfs/sbom.sh arm64-v8a"),
-        )
+    def test_no_arm_job_reads_a_shared_cache(self) -> None:
+        for name in ARM_JOBS:
+            for step in steps_of(name):
+                uses = str(step.get("uses", ""))
+                self.assertFalse(uses.startswith("gradle/actions/setup-gradle@"), f"{name} must not use setup-gradle")
+                if uses.startswith("dmenezesgabriel/reusable-actions/actions/setup-uv@"):
+                    self.assertEqual(step["with"]["enable-cache"], "false")
 
     def test_the_ref_reaches_checkout_through_with_never_a_script(self) -> None:
-        for step in rootfs_steps():
-            self.assertNotIn("inputs.ref", str(step.get("run", "")), f"inputs.ref interpolated into {step!r}")
-        checkout = next(step for step in rootfs_steps() if str(step.get("uses", "")).startswith("actions/checkout@"))
-        self.assertEqual(checkout["with"]["ref"], "${{ inputs.ref || github.ref }}")
-        self.assertIs(checkout["with"]["persist-credentials"], False)
+        for name in ARM_JOBS:
+            steps = steps_of(name)
+            for step in steps:
+                self.assertNotIn("inputs.ref", str(step.get("run", "")), f"inputs.ref interpolated into {step!r}")
+            checkout = next(step for step in steps if str(step.get("uses", "")).startswith("actions/checkout@"))
+            self.assertEqual(checkout["with"]["ref"], "${{ inputs.ref || github.ref }}")
+            self.assertIs(checkout["with"]["persist-credentials"], False)
 
     def test_uv_is_verified_against_the_arm64_tarball(self) -> None:
         # setup-uv verifies one checksum against whichever tarball the runner's arch downloads.
@@ -93,36 +112,65 @@ class ReleaseRootfsWorkflowTest(unittest.TestCase):
         # an x86_64 value pinned here would fail the step before uv exists.
         setup_uv = next(
             step
-            for step in rootfs_steps()
+            for step in steps_of("rootfs")
             if str(step.get("uses", "")).startswith("dmenezesgabriel/reusable-actions/actions/setup-uv@")
         )
         self.assertNotIn("uv-checksum", setup_uv["with"])
 
-    def test_the_gnu_payload_is_built_before_the_artifact_upload(self) -> None:
-        # stage-app-artifacts.sh arm64-v8a refuses without gnu-arm64-v8a.tzst, so the payload has to be
-        # built here - no workflow built it before, and the next release would have failed at staging.
-        steps = rootfs_steps()
-        self.assertLess(index_of_run(steps, "tools/rootfs/build-gnu.sh"), index_of_upload(steps))
 
-    def test_the_payload_gate_reads_both_blobs_before_the_upload(self) -> None:
-        # A Space runs the tree: the debug symbols, source maps and generated C a wheel carries are
-        # weight nothing loads, and the gate is the only step that can refuse the blob the APK is
-        # built around (ADR-0201).
-        steps = rootfs_steps()
+class RootfsJobTest(unittest.TestCase):
+    def test_the_sbom_is_cut_from_the_tarball_the_build_wrote(self) -> None:
+        steps = steps_of("rootfs")
+        self.assertLess(
+            index_of_run(steps, "tools/rootfs/build.sh arm64-v8a"),
+            index_of_run(steps, "tools/rootfs/sbom.sh arm64-v8a"),
+        )
+
+    def test_the_payload_gate_reads_the_musl_blob_before_the_upload(self) -> None:
+        steps = steps_of("rootfs")
         gate = index_of_run(steps, "scripts/check_rootfs_payload.py")
-        self.assertLess(index_of_run(steps, "tools/rootfs/build-gnu.sh"), gate)
-        self.assertLess(gate, index_of_upload(steps))
-        command = str(steps[gate]["run"])
-        for blob in ("build/rootfs/rootfs-arm64-v8a.tzst", "build/rootfs/gnu-arm64-v8a.tzst"):
-            self.assertIn(blob, command)
+        upload = steps.index(upload_stepping(steps, "rootfs-arm64-v8a"))
+        self.assertLess(index_of_run(steps, "tools/rootfs/build.sh arm64-v8a"), gate)
+        self.assertLess(gate, upload)
+        self.assertIn("build/rootfs/rootfs-arm64-v8a.tzst", str(steps[gate]["run"]))
 
     def test_the_artifact_names_the_files_the_apk_job_consumes(self) -> None:
-        upload = next(
-            step for step in rootfs_steps() if str(step.get("uses", "")).startswith("actions/upload-artifact@")
-        )
+        upload = upload_stepping(steps_of("rootfs"), "rootfs-arm64-v8a")
         listed = str(upload["with"]["path"])
-        for name in ARTIFACT_FILES:
+        for name in ROOTFS_ARTIFACT_FILES:
             self.assertIn(f"build/rootfs/{name}", listed)
+        self.assertNotIn("gnu-arm64-v8a", listed)
+        self.assertEqual(upload["with"]["if-no-files-found"], "error")
+
+
+class GnuPayloadJobTest(unittest.TestCase):
+    def test_it_builds_the_gnu_payload_and_gates_it_before_upload(self) -> None:
+        steps = steps_of("gnu-payload")
+        gate = index_of_run(steps, "scripts/check_rootfs_payload.py")
+        upload = steps.index(upload_stepping(steps, "gnu-arm64-v8a"))
+        self.assertLess(index_of_run(steps, "tools/rootfs/build-gnu.sh"), gate)
+        self.assertLess(gate, upload)
+        self.assertIn("build/rootfs/gnu-arm64-v8a.tzst", str(steps[gate]["run"]))
+
+    def test_the_artifact_names_the_files_the_apk_job_consumes(self) -> None:
+        upload = upload_stepping(steps_of("gnu-payload"), "gnu-arm64-v8a")
+        listed = str(upload["with"]["path"])
+        for name in GNU_ARTIFACT_FILES:
+            self.assertIn(f"build/rootfs/{name}", listed)
+        self.assertEqual(upload["with"]["if-no-files-found"], "error")
+
+
+class ProotJobTest(unittest.TestCase):
+    def test_it_builds_proot_and_uploads_its_artifact(self) -> None:
+        steps = steps_of("proot")
+        upload_stepping(steps, "proot-arm64-v8a")
+        index_of_run(steps, "tools/proot/build.sh")
+
+    def test_the_artifact_names_the_files_the_apk_job_consumes(self) -> None:
+        upload = upload_stepping(steps_of("proot"), "proot-arm64-v8a")
+        listed = str(upload["with"]["path"])
+        for name in PROOT_ARTIFACT_FILES:
+            self.assertIn(f"build/proot/{name}", listed)
         self.assertEqual(upload["with"]["if-no-files-found"], "error")
 
 

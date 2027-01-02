@@ -39,6 +39,9 @@ const val SPACE_HARNESSES_TAG = "space-harnesses"
 /** The shells section's tag, for a test and - as a resource id - for a Maestro flow. */
 const val SPACE_SHELLS_TAG = "space-shells"
 
+/** The tools section's tag, for a test and - as a resource id - for a Maestro flow. */
+const val SPACE_TOOLS_TAG = "space-tools"
+
 /**
  * Said once while any install runs: a cold install is measured in tens of seconds
  * (`ChatHarnessInstallProbeDeviceTest`), the section holds the screen on for it, and a stopped
@@ -50,8 +53,8 @@ internal const val INSTALL_KEEP_OPEN_HINT =
   "Keep Jupydroid open while an install runs - it is a download; run Install again to resume where it stopped"
 
 /**
- * One catalog's installables in a stopped Space's Settings - Harnesses, Shells - one row per
- * catalog entry: the live probe's answer beside the name, an expander that shows what the install
+ * One catalog's installables in a stopped Space's Settings - Harnesses, Shells, Tools - one row
+ * per catalog entry: the live probe's answer beside the name, an expander that shows what the install
  * adds and the script's exact bytes - the same string [CatalogInstallsViewModel] hands
  * `SpaceShell`, since the port's text is read once into the row's script state
  * (`CatalogInstallsViewModelTest.anInstallRunsTheScriptBytesTheRowShows`).

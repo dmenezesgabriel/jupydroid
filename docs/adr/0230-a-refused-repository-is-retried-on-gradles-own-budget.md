@@ -103,9 +103,9 @@ that answered everything cannot pass for a fix.
 | shipped budget (7) | eight requests at 0.00/0.23/0.64/1.44/**3.05** s, then the marker, its POM and jar at 3.42/3.49/3.56 s — green in 24 s | six requests at 0.00/0.20/0.61/1.41/**3.02**/3.03 s — green in 7 s |
 | Gradle's default (3) | three requests at 0.00/0.21/0.61 s, `was not found` | three requests at 0.00/0.20/0.61 s, `Could not resolve … 'classpath'` |
 
-`.github/workflows/diagnose-gradle-resolution.yml` is the network-side probe: dispatched by hand, it
-resolves every plugin from an empty `GRADLE_USER_HOME` with `--info` and prints each repository's
-status, which is the one fact the failed runs' logs did not carry.
+The hand-dispatched network-side probe that resolved every plugin from an empty `GRADLE_USER_HOME`
+with `--info` was removed: the replay in `ci.yml`'s `gradle-gate` supersedes it, and the wider budget
+in `gradle.properties` is read back by `scripts/check_gradle_repository_retry_test.py`.
 
 ## Consequences
 

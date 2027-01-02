@@ -25,7 +25,9 @@ PROOT_SHA512="c4d7b7428758c0d8f6a89ecaa01d1d7d5d9663a84b7e730e8160bc2a2385a7e278
 mkdir -p "$OUT_DIR"
 
 if [ ! -f "$TARBALL" ] || ! (cd "$TOOL_DIR" && echo "$PROOT_SHA512  proot-5.4.0.tar.gz" | sha512sum -c - >/dev/null 2>&1); then
-  curl -fsSL -o "$TARBALL" \
+  # A transient GitHub failure must not fail a release: bounded retries, then the unchanged sha512
+  # below still decides whether the bytes may build.
+  curl -fsSL --retry 5 --retry-delay 2 --retry-all-errors -o "$TARBALL" \
     "https://github.com/proot-me/proot/archive/v5.4.0/proot-5.4.0.tar.gz"
 fi
 (cd "$TOOL_DIR" && echo "$PROOT_SHA512  proot-5.4.0.tar.gz" | sha512sum -c -) | tee "$OUT_DIR/proot-tarball-sha512.txt"
