@@ -4,10 +4,7 @@ appId: com.jupydroid.app
 # toolbar has a New widget for exactly these three; this is the same menu adapted to a phone's
 # bar. Nothing below runs a cell, so the emulator - and its FakeKernelGateway - is enough; the
 # disk side of each creation is proven by the driver, not by what a screenshot shows.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 # The workspace opens on its browser, so there is no "Browse files" to tap: Recents
 # stopped being a screen and became a section of this one.
 - assertVisible: "Files"

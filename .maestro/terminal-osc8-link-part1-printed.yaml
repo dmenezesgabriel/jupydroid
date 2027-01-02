@@ -10,8 +10,7 @@ appId: com.jupydroid.app
 # computed it: the command line itself, which the pty echoes, says `sel%s`.
 #
 # TABLET ONLY (SM-X216B): on the x86_64 emulator the terminal is FakeTerminalGateway's echo.
-- launchApp
-- runFlow: open-base-space.yaml
+- runFlow: launched-base-direct.yaml
 - runFlow: open-new-terminal.yaml
 - extendedWaitUntil:
     visible: "Tab: Terminal .*"

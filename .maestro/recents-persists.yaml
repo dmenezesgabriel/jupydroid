@@ -10,8 +10,7 @@ appId: com.jupydroid.app
 # navigating away and back.
 #
 # ONE PANE (<840dp). Runs no cell: the documents are plain files.
-- launchApp
-- runFlow: open-base-space.yaml
+- runFlow: launched-base-direct.yaml
 - extendedWaitUntil:
     visible: "Files"
     timeout: 10000

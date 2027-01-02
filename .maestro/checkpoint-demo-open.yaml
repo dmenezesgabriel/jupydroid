@@ -4,10 +4,7 @@ appId: com.jupydroid.app
 #
 # Opening makes its checkpoint, which the driver then removes by hand while the tab stays open, so
 # part 6 asks for a checkpoint that is gone.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "handmade"
 - extendedWaitUntil:
     visible: "plain.py"

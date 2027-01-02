@@ -14,8 +14,7 @@ appId: com.jupydroid.app
 # "Close" is exactly what that affordance was.
 #
 # ONE PANE (<840dp). Runs no cell.
-- launchApp
-- runFlow: open-base-space.yaml
+- runFlow: launched-base-direct.yaml
 - extendedWaitUntil:
     visible: "Files"
     timeout: 10000

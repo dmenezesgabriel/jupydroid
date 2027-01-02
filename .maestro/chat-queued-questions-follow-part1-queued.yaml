@@ -6,10 +6,7 @@ appId: com.jupydroid.app
 # Two chats each hold a question queued while opencode's bash call waits on approval: "untitled" one
 # about 2+2, "untitled1" one about 3+3. The driver then reads both from the app's own storage and
 # kills the app, so neither is asked.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "Chat"
 - extendedWaitUntil:
     visible: "No chat opened"

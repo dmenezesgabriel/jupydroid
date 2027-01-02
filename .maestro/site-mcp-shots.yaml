@@ -10,10 +10,7 @@ appId: com.jupydroid.app
 # (SM-X216B). site-mcp-shots-seed.sh removes .jupyter/mcp_settings.json - a dot-path reset_notebooks
 # never reaches - and lands quince_mcp.py, the server the typed line names. No chat is opened and
 # no agent is asked anything: the file is the whole surface.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "Chat"
 - extendedWaitUntil:
     visible: "No chat opened"

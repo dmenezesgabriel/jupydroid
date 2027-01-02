@@ -6,10 +6,7 @@ appId: com.jupydroid.app
 # on System.
 #
 # TABLET ONLY (SM-X216B): the terminal is the Space's real shell, which only arm64 ships.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "${MAESTRO_FILE}"
 - extendedWaitUntil:
     visible: "notes = \"seeded\"\\s*"

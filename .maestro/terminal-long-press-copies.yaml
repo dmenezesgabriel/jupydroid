@@ -19,8 +19,7 @@ appId: com.jupydroid.app
 # **What this flow cannot assert, and what does.** The highlight, the view holding while `seq`
 # prints, and the selected word are all drawn, so the screenshots are their evidence;
 # `TerminalSelectionTest` is the instrumented proof that Copy writes the word to the clipboard.
-- launchApp
-- runFlow: open-base-space.yaml
+- runFlow: launched-base-direct.yaml
 - runFlow: open-new-terminal.yaml
 - extendedWaitUntil:
     visible: "Tab: Terminal .*"

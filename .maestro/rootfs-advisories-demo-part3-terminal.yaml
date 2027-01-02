@@ -8,10 +8,7 @@ appId: com.jupydroid.app
 #
 # TABLET ONLY (SM-X216B): the terminal execs the Space's real proot shell, which only arm64 ships
 # a rootfs for.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - runFlow: open-new-terminal.yaml
 # The field, not the tab: the shell's own title escapes race the first prompt.
 - extendedWaitUntil:

@@ -6,10 +6,7 @@ appId: com.jupydroid.app
 # launchApp stops the process, and with it the Space's server. The chat asked nothing, so it has no
 # question to read its agent back from: it opens on "Choose agent", and each agent is picked again for its
 # chips to be measured as parts 1 and 2 measured them.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "More"
 - extendedWaitUntil:
     visible: "Chat"

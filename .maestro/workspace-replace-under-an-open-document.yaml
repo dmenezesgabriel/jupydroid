@@ -21,10 +21,7 @@ appId: com.jupydroid.app
 #
 # **WIDE WINDOW**: this needs two panes at once, which is the whole point. No cell is run, so it
 # needs the width and not the arm64 kernel.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - assertVisible: "Workspace"
 # --- the document, open, in the detail pane -------------------------------------------------------
 - tapOn: "notes.py"

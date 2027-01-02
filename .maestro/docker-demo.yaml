@@ -14,10 +14,7 @@ appId: com.jupydroid.app
 # mid-command waits in the pty buffer for the prompt instead of being forwarded into a
 # still-running guest (the webbox build's long RUN step ate exactly such a line on the
 # first run). The `-it` section alone keeps the real pty - its guest prompt is the proof.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn:
     id: "launcher-card-NEW_TERMINAL"
 - extendedWaitUntil:
@@ -119,10 +116,7 @@ appId: com.jupydroid.app
 # process restart leaves images + installed containers + the build's cache exactly where
 # they were.
 - stopApp
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn:
     id: "launcher-card-NEW_TERMINAL"
 - extendedWaitUntil:

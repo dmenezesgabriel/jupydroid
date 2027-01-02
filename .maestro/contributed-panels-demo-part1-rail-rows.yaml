@@ -4,10 +4,7 @@ appId: com.jupydroid.app
 # lists New terminal, then Source Control and Chat, then Settings at its foot (ADR-0109, `MoreRail`).
 # Ends with the rail open, so the driver reads where its rows sit and that none is selected.
 # Nothing here runs a cell; the driver pins the tablet to portrait, which is one pane.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - assertVisible: "Workspace"
 - assertVisible: "More"
 - assertNotVisible: "Source Control"

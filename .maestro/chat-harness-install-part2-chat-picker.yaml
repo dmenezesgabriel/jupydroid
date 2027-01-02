@@ -9,10 +9,7 @@ appId: com.jupydroid.app
 # harness honestly does: an answer from a free model, the model's own refusal, or the chat's
 # failure line. The flow waits for the turn to end rather than for an answer's text; the frame is
 # the evidence of which it was.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "More"
 - extendedWaitUntil:
     visible: "Chat"

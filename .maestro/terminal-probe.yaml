@@ -14,10 +14,7 @@ appId: com.jupydroid.app
 # The terminal draws to a canvas, so nothing here can be asserted by text - the frames are the
 # record, and `command -v` is run first so that a later failure cannot be mistaken for the name not
 # resolving at all.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn:
     id: "launcher-card-NEW_TERMINAL"
 - extendedWaitUntil:

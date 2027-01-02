@@ -25,10 +25,7 @@ appId: com.jupydroid.app
 # composed just past the viewport for smooth scrolling, and an item's semantics node can still
 # report visible in that window once its pixels are off screen. Two screenshots carry that half
 # instead.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Bounded Output.ipynb"

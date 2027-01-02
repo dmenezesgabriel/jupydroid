@@ -10,10 +10,7 @@ appId: com.jupydroid.app
 #
 # The agent chip and an answer's sender name can read the same, so the chip is tapped as the text below
 # the empty field's "Ask the agent": the toolbar row sits under the field (`QuestionField`).
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "More"
 - extendedWaitUntil:
     visible: "Chat"

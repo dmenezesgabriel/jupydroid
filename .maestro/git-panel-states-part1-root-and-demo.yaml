@@ -9,10 +9,7 @@ appId: com.jupydroid.app
 # The commit after `git init` is what makes the branch `master`: an unborn HEAD reads
 # "No commits yet on …", which jupyterlab-git captions "(initial)"
 # (jupyterlab-git@b62a87b7 `packages/core/jupyterlab_git_core/git.py`).
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 
 - tapOn: "Source Control"
 - extendedWaitUntil:

@@ -5,10 +5,7 @@ appId: com.jupydroid.app
 # FakeKernelGateway - is enough; this flow is sharded across both devices the same way
 # settings-screen.yaml and theme-override.yaml are, since a notebook cell is drawn
 # full-width on the emulator's one pane and beside Files on the tablet's two.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "Code Font Size.ipynb"
 - extendedWaitUntil:
     visible: "import numpy as np"
@@ -48,10 +45,7 @@ appId: com.jupydroid.app
 # The choice survives a relaunch - `EditorSettingsRepositoryContract`'s own
 # `remembersACodeFontSizeChange`, now asked of the real app rather than a `TemporaryFolder`.
 - stopApp
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - runFlow: open-settings.yaml
 - extendedWaitUntil:
     visible: "Code font size"

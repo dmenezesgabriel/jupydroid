@@ -9,10 +9,7 @@ appId: com.jupydroid.app
 # stays empty and whose metadata holds the call (`tool_call_manager.py` in the shipped rootfs). The
 # panel draws that message as the call's row: a check and the title the server gave it,
 # `home/jupydroid/probe.txt`, between the question and the answer.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "Chat"
 - extendedWaitUntil:
     visible: "No chat opened"

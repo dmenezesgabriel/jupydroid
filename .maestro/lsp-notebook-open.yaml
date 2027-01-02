@@ -6,10 +6,7 @@ appId: com.jupydroid.app
 #
 # TABLET ONLY: the notebook's kernel is the gnu payload's venv interpreter, which only arm64 runs
 # (ADR-0003); on x86_64 no kernel session opens, so no document is ever synced and no mark exists.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "0-lsp-magics.ipynb"

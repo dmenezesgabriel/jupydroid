@@ -15,10 +15,7 @@ appId: com.jupydroid.app
 # `FakeNotebookExporter`. The chooser itself is not device-specific.
 #
 # Driven by scripts/share-export-driver.sh.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "share-export.ipynb"

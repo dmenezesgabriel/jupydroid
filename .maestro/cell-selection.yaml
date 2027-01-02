@@ -19,10 +19,7 @@ appId: com.jupydroid.app
 # asserted rather than worked around.
 #
 # Seeded by scripts/cell-selection-driver.sh; clearState would delete the fixture.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Pick A Few.ipynb"

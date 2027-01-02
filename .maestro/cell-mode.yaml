@@ -7,10 +7,7 @@ appId: com.jupydroid.app
 # tap-then-back lost the screen.
 #
 # Seeded by scripts/cell-mode-driver.sh; clearState would delete the fixture.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Cell Mode.ipynb"

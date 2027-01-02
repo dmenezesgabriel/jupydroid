@@ -5,10 +5,7 @@ appId: com.jupydroid.app
 # path that hands the run to the executions registry and stops the Space's `pylsp`. The driver
 # reads the process list after the close and again after the cell's own end, when the retained
 # run's checkpoint lands.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "MidRun.ipynb"
 - extendedWaitUntil:
     visible: '.*time.sleep.*'

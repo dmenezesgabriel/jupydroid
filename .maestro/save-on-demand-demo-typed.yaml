@@ -4,10 +4,7 @@ appId: com.jupydroid.app
 # with autosave off. A file just opened owes nothing, so the strip's save icon is greyed; a typed
 # line puts the dot on the tab and makes the icon live. The driver reads the disk after this - the
 # file is still as seeded.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "${MAESTRO_FILE}"
 - extendedWaitUntil:
     visible: "notes = \"seeded\"\\s*"

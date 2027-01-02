@@ -7,10 +7,7 @@ appId: com.jupydroid.app
 # Runs no cell, so any device will do: what is asserted is a menu row and a file, not a kernel.
 #
 # Seeded by scripts/kernel-history-setting-driver.sh; clearState would delete the fixture.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Kernel History Setting.ipynb"
@@ -40,10 +37,7 @@ appId: com.jupydroid.app
 # The write is what has to survive the app dying. `editorSettingsRepository.update` runs the moment
 # the row is tapped - there is no debounce here, unlike a cell edit.
 - stopApp
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Kernel History Setting.ipynb"

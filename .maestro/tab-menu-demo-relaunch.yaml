@@ -7,10 +7,7 @@ appId: com.jupydroid.app
 # explorer lists and what each copy opens with is read from the disk.
 #
 # TABLET ONLY (SM-X216B): the flow runs a cell.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "other-Copy2.py"
 - extendedWaitUntil:
     visible: "Tab: other-Copy2.py"
@@ -42,10 +39,7 @@ appId: com.jupydroid.app
 - takeScreenshot: 01-copy2-deleted-from-its-tab
 
 # ---- after a kill ----
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - extendedWaitUntil:
     visible: "other-Copy3.py"
     timeout: 15000

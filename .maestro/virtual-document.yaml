@@ -21,10 +21,7 @@ appId: com.jupydroid.app
 # TABLET ONLY, for the same reason `code-size.yaml` states: on the x86_64 emulator
 # `MainActivity` falls back to `FakeKernelGateway`, so a run there proves nothing about the
 # Space's real language-server path.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "Virtual Document.ipynb"
 - extendedWaitUntil:
     visible: ".*import os.*"

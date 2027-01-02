@@ -5,10 +5,7 @@ appId: com.jupydroid.app
 # is tapped back on top, so the stack has it last and the strip first), a tab renamed from its own
 # long press, and a terminal whose shell reported a title - left beneath the top, where its screen
 # does not compose to report it again.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "${MAESTRO_FIRST}"
 - extendedWaitUntil:
     visible: "Tab: ${MAESTRO_FIRST}"

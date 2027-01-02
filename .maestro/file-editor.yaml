@@ -2,10 +2,7 @@ appId: com.jupydroid.app
 ---
 # A file that is not a notebook opens in the plain editor, and typing lands on disk via the
 # debounced save. Seeded by scripts/file-editor-driver.sh.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 # The workspace opens on its browser, so there is no "Browse files" to tap: Recents
 # stopped being a screen and became a section of this one.
 - assertVisible: "Files"

@@ -5,10 +5,7 @@ appId: com.jupydroid.app
 # `launchApp` stops the process first, and the open tabs live in the process's `AppContainer`
 # (ADR-0092), so nothing is held in memory: both documents are opened again from the explorer, and
 # what they show is what Save All wrote to the disk. Each comes up clean.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "notes.py"
 - extendedWaitUntil:
     visible: ".*typed_a # typed_b.*"

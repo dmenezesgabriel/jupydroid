@@ -11,10 +11,7 @@ appId: com.jupydroid.app
 #
 # Runs no cell, so no device rule names a device this needs. It is run on the arm64 tablet because
 # the source-offer link needs a browser, which the emulator does not carry.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - runFlow: open-settings.yaml
 - scrollUntilVisible:
     element:
@@ -92,10 +89,7 @@ appId: com.jupydroid.app
 
 # The screen opens the same after a relaunch: nothing in it is state the process held.
 - stopApp
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - runFlow: open-settings.yaml
 - scrollUntilVisible:
     element:

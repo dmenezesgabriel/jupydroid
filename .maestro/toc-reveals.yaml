@@ -15,10 +15,7 @@ appId: com.jupydroid.app
 # screen now - is true of both. So no `WIDE WINDOW` / `NARROW WINDOW` rule, unlike `table-of-contents-overlay` and `toc-side-panel`.
 #
 # No cell is run, so nothing here needs the tablet.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Folded Contents.ipynb"

@@ -15,10 +15,7 @@ appId: com.jupydroid.app
 # across both devices anyway, per the suite rule for a pure document-save row. The interval poll
 # itself is not observable on disk (its write and the debounce's write land in the same place),
 # which is why `DocumentAutosaveTest` carries it on the test scheduler instead.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 # The workspace opens on its browser - there is no "Browse files" to tap.
 - assertVisible: "Files"
 - tapOn: "autosave_gate.py"

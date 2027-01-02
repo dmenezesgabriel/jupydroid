@@ -15,10 +15,7 @@ appId: com.jupydroid.app
 # Terminal canvas text never reaches the accessibility dump (§8.6), so the shell's work is proven
 # by what Files shows - demo/ and GIT_READY at the root - and by the panel's own rows naming the
 # branch and each file's status, never by reading the echoed command back.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 
 # The workspace root is an ordinary directory, not a repository: the panel says so and offers
 # Retry, which is also what a failed read offers.

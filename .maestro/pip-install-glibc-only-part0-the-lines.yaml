@@ -6,10 +6,7 @@ appId: com.jupydroid.app
 # kernel's longer output; the driver waits for the rc file and frames the finished screen.
 #
 # TABLET ONLY (SM-X216B): the terminal and the kernel exist only under the arm64 rootfs.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - runFlow: open-new-terminal.yaml
 - extendedWaitUntil:
     visible:

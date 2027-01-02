@@ -15,10 +15,7 @@ appId: com.jupydroid.app
 # The flow's own assertions are deliberately thin: its oracle is not a string being on
 # screen, it is the notebook's saved outputs, which the driver pulls off the device and commits
 # verbatim. What the flow has to guarantee is only that every cell really ran.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - extendedWaitUntil:
     visible: "Probe.ipynb"
     timeout: 20000

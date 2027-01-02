@@ -10,10 +10,7 @@ appId: com.jupydroid.app
 # `/review ` in the field. opencode v1.19.3 lists `/customize-opencode`, `/init` and `/review` here,
 # and no `/compact`. The driver reads the field's text from the hierarchy, trailing space included,
 # which no assertion here can see.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 # At one pane the Chat is behind More, as chat-markdown-insert-one-pane.yaml reaches it.
 - tapOn: "More"
 - extendedWaitUntil:

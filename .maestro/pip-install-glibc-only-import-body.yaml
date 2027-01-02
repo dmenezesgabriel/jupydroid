@@ -9,10 +9,7 @@ appId: com.jupydroid.app
 # written once.
 #
 # TABLET ONLY (SM-X216B): the cell runs on the Space's kernel.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - extendedWaitUntil:
     visible: "${NOTEBOOK}\\.ipynb"
     timeout: 60000

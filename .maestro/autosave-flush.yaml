@@ -9,10 +9,7 @@ appId: com.jupydroid.app
 # Self-contained on purpose: `maestro test`'s `launchApp` force-stops the process, so state never
 # survives between flows - the gate half is its own flow (`autosave-gate.yaml`) and this one
 # needs no state from it.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - assertVisible: "Files"
 - tapOn: "autosave_gate.py"
 - assertVisible: "Back to files|Close tab: autosave_gate.py"

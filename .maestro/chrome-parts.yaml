@@ -17,10 +17,7 @@ appId: com.jupydroid.app
 # Runs no cell, so it needs no Space runtime - but the **rail only exists beside two panes**, so
 # the tablet is the device that can show all three parts at once. The emulator's own run is the
 # one-pane half: there the side panel is the window and the activity bar is under it.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 
 # --- the file browser, which is `sideBar.background` ------------------------------------------
 - assertVisible: "Files"

@@ -7,10 +7,7 @@ appId: com.jupydroid.app
 # before window-key-row-chat-keys.yaml types from the row.
 #
 # TABLET ONLY (SM-X216B): portrait and landscape give one pane and two on one device.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - runFlow:
     when:
       visible: "More"

@@ -4,10 +4,7 @@ appId: com.jupydroid.app
 # server in `.jupyter/mcp_settings.json` and killed the app.
 #
 # A file already there is the user's: MCP servers opens it as it is, and writes nothing over it.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "Chat"
 - extendedWaitUntil:
     visible: "No chat opened"

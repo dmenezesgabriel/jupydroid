@@ -10,10 +10,7 @@ appId: com.jupydroid.app
 # kernel - TABLET ONLY (SM-X216B). The notebook it shoots is the one
 # site-notebooks-shots-seed.sh put in the workspace: "Notebook Tour.ipynb", three cell types and
 # four code cells whose prints are computed, the last one sleeping so a run can be caught alive.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - assertVisible: "Workspace"
 - scrollUntilVisible:
     element:

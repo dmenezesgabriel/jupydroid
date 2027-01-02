@@ -5,10 +5,7 @@ appId: com.jupydroid.app
 #
 # launchApp stops the process, and with it the Space's server and opencode. MCP servers opens the file
 # as part 1 left it, and a new chat - a new session, handed the file's servers again - calls quince.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "Chat"
 - extendedWaitUntil:
     visible: "Open an existing chat:"

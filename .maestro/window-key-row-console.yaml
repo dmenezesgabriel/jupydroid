@@ -9,10 +9,7 @@ appId: com.jupydroid.app
 # with the keyboard up.
 #
 # TABLET ONLY (SM-X216B): the flow runs an entry on the kernel.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Symbol Row.ipynb"

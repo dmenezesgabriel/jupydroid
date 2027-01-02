@@ -18,10 +18,7 @@ appId: com.jupydroid.app
 # source and would leave this proving that an echo can be cleared.
 #
 # Seeded by scripts/change-to-raw-driver.sh; clearState would delete the fixture.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Change To Raw.ipynb"

@@ -14,10 +14,7 @@ appId: com.jupydroid.app
 #
 # Whether a menu row is greyed is not readable by Maestro (a Material item reports enabled either
 # way): the lone tab's greyed rows are the screenshot's and TabCloseSiblingsTest's to see.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 
 # ---- a.py, a terminal, b.py with an unsaved edit, c.ipynb, in that order ----
 - tapOn: "a.py"
@@ -115,10 +112,7 @@ appId: com.jupydroid.app
 # ---- after a kill, b.py opens with its last save ----
 # launchApp stops the process, and the open tabs live in the process's AppContainer (ADR-0092), so
 # what b.py opens with is read from the disk.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "b.py"
 - extendedWaitUntil:
     visible: "other = \"other_seeded\"\\s*"

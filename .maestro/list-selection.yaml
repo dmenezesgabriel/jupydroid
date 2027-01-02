@@ -22,10 +22,7 @@ appId: com.jupydroid.app
 #
 # Seeded by scripts/list-selection-driver.sh; clearState would delete the fixture. No cell is
 # run, so this needs the width and not the arm64 kernel.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - assertVisible: "Workspace"
 - assertVisible: "Chrome Check.ipynb"
 - takeScreenshot: 01-no-row-is-marked

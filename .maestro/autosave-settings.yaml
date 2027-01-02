@@ -15,10 +15,7 @@ appId: com.jupydroid.app
 # Scrolled to the *interval* row, not the switch: on the emulator's shorter window the scroll that
 # stops at "Autosave documents" still leaves the row below it clipped, and the switch is tapped by
 # text search which scrolls for itself.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - runFlow: open-settings.yaml
 - scrollUntilVisible:
     element:
@@ -40,10 +37,7 @@ appId: com.jupydroid.app
 # `DiskEditorSettingsRepository.update` writes the in-memory `StateFlow` first, so a store that
 # never landed would still read back right while the process survives.
 - stopApp
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - runFlow: open-settings.yaml
 - scrollUntilVisible:
     element:

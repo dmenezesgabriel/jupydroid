@@ -16,10 +16,7 @@ appId: com.jupydroid.app
 # `FakeKernelGateway` would echo the cell's own source back and no file would ever be written; and
 # it needs a WIDE WINDOW, because the browser has to be *beside* the notebook for the appearing
 # row to be watchable while the cell runs.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - assertVisible: "Files"
 # The browser is showing the root, and the file the cell will write is not there yet. Asserting
 # its absence first is what makes its arrival mean something.

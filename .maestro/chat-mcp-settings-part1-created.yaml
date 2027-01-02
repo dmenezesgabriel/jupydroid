@@ -6,10 +6,7 @@ appId: com.jupydroid.app
 # MCP servers on the chat list writes the file jupyter-ai reads with an empty `mcp_servers` list, and
 # opens it in a tab as the explorer opens any file - which it cannot from the explorer, since
 # `.jupyter/` is hidden there.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "Chat"
 - extendedWaitUntil:
     visible: "No chat opened"

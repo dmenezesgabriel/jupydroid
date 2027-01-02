@@ -18,10 +18,7 @@ appId: com.jupydroid.app
 #
 # Emulator or tablet: this flow runs no cell, so it needs no Space runtime. Driven on the emulator,
 # which is at density 160 - so a bound in `uiautomator dump` is a dp with no arithmetic between.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Touch Targets.ipynb"

@@ -14,10 +14,7 @@ appId: com.jupydroid.app
 # (>= 840dp) is what makes the panes exist, so the driver refuses to run anywhere narrower.
 #
 # Runs no cell: what is on screen is a layout question, and layout needs no kernel.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - extendedWaitUntil:
     visible: "Files"
     timeout: 10000

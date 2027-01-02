@@ -8,10 +8,7 @@ appId: com.jupydroid.app
 # A copy of a copy counts from the original's name, as the server strips `-Copy\d*.` first
 # (`services/contents/manager.py`, `copy`). The explorer lists a copy at its next poll, at most
 # 10 s later. The driver compares each copy with `other.py` on disk.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "other.py"
 - extendedWaitUntil:
     visible: "other = \"seeded\"\\s*"

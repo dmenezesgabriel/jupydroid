@@ -9,10 +9,7 @@ appId: com.jupydroid.app
 #
 # TABLET ONLY: the create runs the gnu payload under the Space's proot, which only arm64 ships a
 # rootfs for (ADR-0003).
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - runFlow: open-new-terminal.yaml
 - extendedWaitUntil:
     visible:

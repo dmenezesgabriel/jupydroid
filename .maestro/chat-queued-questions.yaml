@@ -7,10 +7,7 @@ appId: com.jupydroid.app
 # A question sent while the persona writes would cut its reply short (jupyter_ai_acp_client
 # `default_acp_client.py`, `prompt_and_reply`, in the shipped rootfs), so the panel holds it as a
 # pending row until the reply ends, and asks the next only once the one before has been answered.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "Chat"
 - extendedWaitUntil:
     visible: "No chat opened"

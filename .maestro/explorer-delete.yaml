@@ -7,10 +7,7 @@ appId: com.jupydroid.app
 # go to - which on an app's private files there is not. Winlator asks too. Nothing here runs a
 # cell, so the emulator is enough; the disk side is the driver's, since a row that vanished from a
 # list is not the same claim as a file that left the filesystem.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 # The workspace opens on its browser, so there is no "Browse files" to tap: Recents
 # stopped being a screen and became a section of this one.
 - assertVisible: "Files"

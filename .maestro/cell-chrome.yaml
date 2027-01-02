@@ -10,10 +10,7 @@ appId: com.jupydroid.app
 # What it drives is the three states worth seeing: at rest (nothing drawn), active, and failed.
 #
 # Seeded by scripts/cell-chrome-driver.sh; clearState would delete the fixture.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Cell Chrome.ipynb"

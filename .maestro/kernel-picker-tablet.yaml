@@ -22,10 +22,7 @@ appId: com.jupydroid.app
 #   * `{"name": "echo-kernel"}` - "Start python Kernel" swaps the interpreter, and `_updateSpec`
 #     writes it to `metadata.kernelspec`.
 #   * reopen                - the persisted name seeds the next kernel, which answers `echo`.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 
 # ---- the provider's kernel comes up holding a variable ----
 - scrollUntilVisible:

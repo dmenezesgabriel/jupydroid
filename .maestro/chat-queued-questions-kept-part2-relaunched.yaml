@@ -7,10 +7,7 @@ appId: com.jupydroid.app
 # reply in flight, so it is asked at once: its row is gone before a look for it can land (on SM-X216B
 # the look after the tap found it already answered), so the flow waits for its answer. The driver
 # shows it was not asked before the kill, so only what was kept can have asked it.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "Chat"
 - extendedWaitUntil:
     visible: "Open an existing chat:"

@@ -6,10 +6,7 @@ appId: com.jupydroid.app
 # Run by scripts/run-dir-empty-driver.sh.
 #
 # TABLET ONLY (SM-X216B): on x86_64 MainActivity falls back to FakeKernelGateway and no server starts.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "run-dir-empty.ipynb"

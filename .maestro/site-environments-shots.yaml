@@ -11,10 +11,7 @@ appId: com.jupydroid.app
 # shoots is the one site-environments-shots-seed.sh put down: proj-a holding deps.ipynb and no
 # environment. What the create registers stays in base until the next pass's reset; the seed
 # clears a stale kernelspec of the same name so a re-run never lists one before its env exists.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - assertVisible: "Workspace"
 # The panel reads project folders off the workspace; proj-a's is the seeded one.
 - extendedWaitUntil:

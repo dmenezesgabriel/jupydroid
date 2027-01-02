@@ -5,10 +5,7 @@ appId: com.jupydroid.app
 # the editor, Ctrl+M as Escape's sibling, and a chrome tap as the touch form of the same select.
 #
 # Seeded by scripts/jupyter-keys-focus-driver.sh; clearState would delete the fixture.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Keys.ipynb"

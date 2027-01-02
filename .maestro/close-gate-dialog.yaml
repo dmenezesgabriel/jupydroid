@@ -14,10 +14,7 @@ appId: com.jupydroid.app
 # read (the Discard wrote nothing; the Save wrote before it closed).
 #
 # Nothing runs a cell, so the emulator is enough; sharded across both devices anyway.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - assertVisible: "Files"
 - tapOn: "close_gate.py"
 - assertVisible: "Back to files|Close tab: close_gate.py"

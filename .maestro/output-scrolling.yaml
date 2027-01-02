@@ -16,10 +16,7 @@ appId: com.jupydroid.app
 # output looks like; a one-line result is nowhere near the 24-line bound, so there is nothing to
 # see differently here. What the flow proves is that tapping the row from the *marked run* writes
 # `scrolled` into **both** cells' metadata - the driver dumps each file afterwards.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Turn Scrolling On.ipynb"

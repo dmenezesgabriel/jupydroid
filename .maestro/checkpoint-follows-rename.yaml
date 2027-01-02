@@ -7,10 +7,7 @@ appId: com.jupydroid.app
 # `renamed.py`, and the checkpoint goes with it, as `ContentsManager.rename` carries it with
 # `rename_all_checkpoints` (`usr/lib/python3.12/site-packages/jupyter_server/services/contents/manager.py`).
 # A second edit is reverted under the new name, back to the save. The driver reads the disk.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "notes.py"
 - extendedWaitUntil:
     visible: "notes = \"seeded\"\\s*"

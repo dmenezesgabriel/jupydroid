@@ -12,10 +12,7 @@ appId: com.jupydroid.app
 #
 # Nothing here runs a cell, so the emulator and its FakeKernelGateway are enough; the disk side is
 # the driver's job, because "not nbformat" is not a claim a screenshot can make.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - assertVisible: "Files"
 - takeScreenshot: 01-the-empty-workspace
 

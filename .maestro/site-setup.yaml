@@ -7,10 +7,7 @@ appId: com.jupydroid.app
 # FakeKernelGateway's echo of the source could not.
 #
 # TABLET ONLY (SM-X216B): runs a cell, and pip resolves against PyPI - the tablet must be online.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "site-setup.ipynb"

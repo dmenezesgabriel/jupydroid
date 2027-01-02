@@ -16,8 +16,7 @@ appId: com.jupydroid.app
 # can race the IME's connection setup, and re-tapping between commands is not the established shape
 # (`space-python.yaml` measured it). The lines are short on purpose -
 # `adb shell input text` drops characters out of long ones on this device.
-- launchApp
-- runFlow: open-base-space.yaml
+- runFlow: launched-base-direct.yaml
 - assertVisible: "Files"
 - runFlow: open-new-terminal.yaml
 - extendedWaitUntil:

@@ -7,10 +7,7 @@ appId: com.jupydroid.app
 # background, and part 2 reopens to find the answer.
 # TABLET ONLY: the cell must run against the real kernel on the arm64 tablet; the x86_64
 # emulator's FakeKernelGateway echoes the source and cannot produce "42".
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Backstop.ipynb"

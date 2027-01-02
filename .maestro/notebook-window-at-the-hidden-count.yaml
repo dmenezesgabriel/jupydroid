@@ -3,8 +3,7 @@ appId: com.jupydroid.app
 # Stops with the 300-line stream's windowed head on screen: the "270 lines hidden" row is the
 # window's own label a screen reader announces. Opened by `scripts/notebook-window-reach-driver.sh`,
 # which seeds `.maestro/fixtures/footprint-notebook.ipynb`.
-- launchApp
-- runFlow: open-base-space.yaml
+- runFlow: launched-base-direct.yaml
 - scrollUntilVisible:
     element:
       text: "Footprint Notebook.ipynb"

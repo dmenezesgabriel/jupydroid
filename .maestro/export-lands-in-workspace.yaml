@@ -14,10 +14,7 @@ appId: com.jupydroid.app
 # Driven by scripts/export-lands-in-workspace-driver.sh, which reads the exported file back off the device -
 # the screen can only show that *a* file appeared, and the driver is what says it is HTML
 # nbconvert wrote.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "export-lands-in-workspace.ipynb"

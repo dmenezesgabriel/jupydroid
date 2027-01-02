@@ -8,10 +8,7 @@ appId: com.jupydroid.app
 # redirects each command's output to `docker-front.txt` and the driver reads it back with
 # `run-as`. `docker run`'s magic string is the oracle no pty echo can fake: only a guest
 # that exec'd could print it.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn:
     id: "launcher-card-NEW_TERMINAL"
 - extendedWaitUntil:

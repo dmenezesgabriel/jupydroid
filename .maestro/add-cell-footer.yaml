@@ -11,10 +11,7 @@ appId: com.jupydroid.app
 # the footer's own presence and the undo's reach; the frames and the saved file show the cells.
 #
 # Seeded by the driver; clearState would delete the fixture.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Add Footer.ipynb"
@@ -62,10 +59,7 @@ appId: com.jupydroid.app
 - takeScreenshot: 04-undone-once
 # A real kill. The driver reads the saved file; the footer must be on the screen again.
 - stopApp
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Add Footer.ipynb"

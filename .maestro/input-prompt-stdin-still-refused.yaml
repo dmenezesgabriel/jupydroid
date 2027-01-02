@@ -5,10 +5,7 @@ appId: com.jupydroid.app
 # StdinNotImplementedError rather than blocking on a prompt nothing draws, and the kernel goes on
 # to run the next cell. FakeKernelGateway would echo each cell's source, which holds neither the
 # error's name nor 42. Seeded by scripts/input-prompt-stdin-still-refused-driver.sh.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Stdin Refused.ipynb"

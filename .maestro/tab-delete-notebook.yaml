@@ -9,10 +9,7 @@ appId: com.jupydroid.app
 # `packages/docmanager/src/manager.ts`).
 #
 # TABLET ONLY (SM-X216B): the flow runs a cell.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "kernel.ipynb"
 - extendedWaitUntil:
     visible: "print\\(6 \\* 7\\)"

@@ -9,10 +9,7 @@ appId: com.jupydroid.app
 #
 # No device rule: it is run at every width, and the driver names the evidence from the width it
 # measured rather than from the device.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Heading Sections.ipynb"

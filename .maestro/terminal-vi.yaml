@@ -11,8 +11,7 @@ appId: com.jupydroid.app
 # Not `clearState: true` - `terminal-tablet.yaml`'s own reason: the driver's `reset_notebooks`
 # + `seed_file` already put a clean workspace and the marker file in place, and `clearState` would
 # wipe both and the already-installed Space, forcing a full reinstall this flow does not need.
-- launchApp
-- runFlow: open-base-space.yaml
+- runFlow: launched-base-direct.yaml
 - assertVisible: "Files"
 - tapOn:
     id: "launcher-card-NEW_TERMINAL"

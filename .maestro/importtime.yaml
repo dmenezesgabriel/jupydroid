@@ -6,10 +6,7 @@ appId: com.jupydroid.app
 # assertion (cross-cutting.md §8.6).
 #
 # TABLET ONLY: on the x86_64 emulator no Space runs.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "New Launcher"
 - extendedWaitUntil:
     visible:

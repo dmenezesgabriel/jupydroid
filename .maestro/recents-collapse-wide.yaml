@@ -8,8 +8,7 @@ appId: com.jupydroid.app
 # can show is that collapsing the browser's own section leaves the document alone.
 #
 # WIDE WINDOW (>= 840dp). Runs no cell: the document is a plain file.
-- launchApp
-- runFlow: open-base-space.yaml
+- runFlow: launched-base-direct.yaml
 - extendedWaitUntil:
     visible: "Files"
     timeout: 10000

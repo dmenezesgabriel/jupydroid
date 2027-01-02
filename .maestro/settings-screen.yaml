@@ -4,10 +4,7 @@ appId: com.jupydroid.app
 # the bottom bar's More at one pane, the activity rail's foot beside two (ADR-0109) - and Back
 # returns to it. Nothing below runs a cell, so the emulator - and its FakeKernelGateway - is enough;
 # this flow is sharded across both devices.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - assertVisible: "Files"
 - assertVisible: "Workspace"
 - takeScreenshot: 01-files-with-the-settings-icon

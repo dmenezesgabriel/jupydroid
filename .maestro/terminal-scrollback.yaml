@@ -8,8 +8,7 @@ appId: com.jupydroid.app
 #
 # TABLET ONLY (SM-X216B): a real shell, not `FakeTerminalGateway`'s echo.
 # NOT A SUITE FLOW: the driver rotates the device, which every flow running after it would inherit.
-- launchApp
-- runFlow: open-base-space.yaml
+- runFlow: launched-base-direct.yaml
 - assertVisible: "Files"
 - runFlow: open-new-terminal.yaml
 - extendedWaitUntil:

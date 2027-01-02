@@ -13,10 +13,7 @@ appId: com.jupydroid.app
 # word and the address are printed at the grid's centre column on every row but the last, because
 # the canvas's text never reaches the accessibility dump (§8.6) and a tap on the input field's
 # centre is the only aim a flow has.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 # open-new-terminal.yaml is the one reach both widths share: the launcher's Terminal card at two
 # panes, the More rail's New terminal at one.
 - runFlow: open-new-terminal.yaml

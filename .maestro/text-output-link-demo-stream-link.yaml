@@ -8,10 +8,7 @@ appId: com.jupydroid.app
 # source, `print(...)` and all, which it never matches.
 #
 # TABLET ONLY (SM-X216B): the flow runs a cell.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "New"
 - extendedWaitUntil:
     visible: "New notebook"

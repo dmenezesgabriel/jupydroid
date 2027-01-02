@@ -5,10 +5,7 @@ appId: com.jupydroid.app
 #
 # A notebook reverts as a file does: saved from the strip, edited again, and Revert to Checkpoint
 # puts back the saved cell, with the notebook's own words, and no unsaved changes left.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "target.ipynb"
 - extendedWaitUntil:
     visible: "target_as_seeded = 1"

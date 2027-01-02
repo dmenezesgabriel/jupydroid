@@ -30,10 +30,7 @@ appId: com.jupydroid.app
 # window has no side area at all, and `one-pane-side-panels` is what covers it there.
 #
 # No cell is run, so this needs the width and not the arm64 kernel.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 # The browser is what the shell opens on - `filebrowser` is the lowest rank and VS Code's
 # `isDefault: true`. `Workspace` is the breadcrumb only the browser draws.
 - assertVisible: "Workspace"

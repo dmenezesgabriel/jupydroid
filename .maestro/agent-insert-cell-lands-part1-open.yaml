@@ -10,10 +10,7 @@ appId: com.jupydroid.app
 # starts one.
 #
 # TABLET ONLY: on the x86_64 emulator no Space runs and no server is started.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 # Files toggles the explorer, so it is tapped only when the explorer is not already showing.
 - runFlow:
     when:

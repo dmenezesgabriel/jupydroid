@@ -11,10 +11,7 @@ appId: com.jupydroid.app
 # Runs a real cell, so the TABLET is where this runs - the x86_64 emulator's FakeKernelGateway
 # echoes and would still draw the session row (the fakes share the registry), but "the kernel died
 # and the notebook saw it" is only real on arm64.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - assertVisible: "Files"
 
 # ---- the rail's second item opens the panel ----

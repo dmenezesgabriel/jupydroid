@@ -8,10 +8,7 @@ appId: com.jupydroid.app
 # The workspace only exists inside a running Space, so base's real server boots - TABLET ONLY
 # (SM-X216B). The files it shoots are the ones site-interface-shots-seed.sh put in the workspace:
 # a notebook whose headings fill the outline, and two files the search finds.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - assertVisible: "Workspace"
 
 # The launcher fill: an empty main area draws it as a tab of its own, cards and all. Waited for

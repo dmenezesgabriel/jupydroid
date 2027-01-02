@@ -10,10 +10,7 @@ appId: com.jupydroid.app
 #
 # reset_notebooks seeds launcherSeen, so this is a returning user - and at this window the detail
 # area has already auto-filled with the Launcher, so the card is on screen on launch.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - extendedWaitUntil:
     visible: "Console"
     timeout: 30000

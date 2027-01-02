@@ -6,10 +6,7 @@ appId: com.jupydroid.app
 # command writes its answer into the workspace for the driver to read back.
 #
 # TABLET ONLY (SM-X216B): base is entered, and only arm64 ships its rootfs.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - extendedWaitUntil:
     visible: "survives.ipynb"
     timeout: 10000

@@ -10,10 +10,7 @@ appId: com.jupydroid.app
 #
 # Both names are also rows under Recent by now, and either row opens the document.
 - stopApp
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "${MAESTRO_NOTEBOOK}.ipynb"
 - extendedWaitUntil:
     visible: "ADDED ON DISK 3"

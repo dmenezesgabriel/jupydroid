@@ -7,10 +7,7 @@ appId: com.jupydroid.app
 #
 # TABLET ONLY (SM-X216B): every part of this demo runs cells, and on x86_64 the app falls back to
 # `FakeKernelGateway`, which echoes a cell's source back as its output.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "New"
 - extendedWaitUntil:
     visible: "New notebook"

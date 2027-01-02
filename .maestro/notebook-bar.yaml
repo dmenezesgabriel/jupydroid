@@ -12,10 +12,7 @@ appId: com.jupydroid.app
 # that silently did nothing would be invisible.
 #
 # Seeded by scripts/notebook-bar-driver.sh; clearState would delete the fixture.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Notebook Bar.ipynb"

@@ -9,10 +9,7 @@ appId: com.jupydroid.app
 # TABLET ONLY (SM-X216B): only arm64 ships a rootfs. The terminal draws to a `Canvas`, so
 # nothing here is asserted by Maestro text - the flow redirects the probe's output to a file
 # and the driver reads it back.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 
 - tapOn:
     id: "launcher-card-NEW_TERMINAL"

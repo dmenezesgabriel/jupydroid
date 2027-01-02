@@ -3,10 +3,7 @@ appId: com.jupydroid.app
 # Opens ${MAESTRO_FILE}, which writes the recents, then picks Dark in Settings, which writes the
 # theme store. Seeded by scripts/state-write-settings-driver.sh, which reads both files' inodes
 # before and after.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "${MAESTRO_FILE}"
 - extendedWaitUntil:
     visible: ".*this one is at the root.*"

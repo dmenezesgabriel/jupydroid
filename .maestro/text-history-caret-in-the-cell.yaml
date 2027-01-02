@@ -7,10 +7,7 @@ appId: com.jupydroid.app
 #
 # Runs no cell, so nothing here waits on a kernel. Seeded by the driver; clearState would delete
 # the fixture.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Text History.ipynb"

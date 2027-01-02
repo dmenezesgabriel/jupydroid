@@ -15,10 +15,7 @@ appId: com.jupydroid.app
 #
 # **What this flow does not claim.** On x86_64 there is no rootfs, so nothing here runs a cell:
 # every assertion is about placement and about the resting state of a notebook nobody has run.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Kernel Indicator.ipynb"

@@ -17,10 +17,7 @@ appId: com.jupydroid.app
 # on for the numbering shot. Nothing else is changed: the theme stays System (the driver resets
 # theme-settings.json per flow) and the app icon stays Blue orbit, whose PackageManager state
 # reset_notebooks does not reach.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - runFlow: open-settings.yaml
 - extendedWaitUntil:
     visible: "Back to files|Close tab: Settings"

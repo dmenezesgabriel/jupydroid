@@ -7,10 +7,7 @@ appId: com.jupydroid.app
 # **This flow cannot say the shell wrote anything.** A pty echoes the typed line whether or not a
 # shell ran it, and the terminal is drawn rather than composed. The driver reads the file back
 # through run-as before the next flow starts, and that read is the only proof.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "${MAESTRO_FILE}"
 - extendedWaitUntil:
     visible: "notes for the conflict test\\s*"

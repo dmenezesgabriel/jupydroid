@@ -6,10 +6,7 @@ appId: com.jupydroid.app
 # Opening still opens it - a checkpoint that cannot be made is dropped, as the reference drops a
 # read-only folder's 403 - and Revert to Checkpoint says there is none, the command's own
 # "No checkpoints" (jupyterlab@7f0e690 `packages/docmanager-extension/src/index.tsx`).
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "blocked"
 - extendedWaitUntil:
     visible: "plain.py"

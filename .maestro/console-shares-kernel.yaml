@@ -11,10 +11,7 @@ appId: com.jupydroid.app
 # holds no session and would echo `shared + 1` back as text rather than evaluate it.
 #
 # Seeded by scripts/console-shares-kernel-driver.sh; clearState would delete the fixture.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Console Kernel Share.ipynb"

@@ -6,10 +6,7 @@ appId: com.jupydroid.app
 # is exactly what has to tear it down, which the driver asserts after waiting.
 # TABLET ONLY: the cell must run on the arm64 tablet (FakeKernelGateway on the emulator
 # cannot produce "42").
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Lifecycle.ipynb"

@@ -6,10 +6,7 @@ appId: com.jupydroid.app
 #
 # TABLET ONLY (SM-X216B): it is the demo of a theme that reaches the terminal, run where the
 # terminal is real, and the Space it enters is the real one.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - runFlow: open-settings.yaml
 - extendedWaitUntil:
     visible: "Back to files|Close tab: Settings"

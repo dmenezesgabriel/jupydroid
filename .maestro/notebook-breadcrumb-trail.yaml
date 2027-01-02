@@ -6,10 +6,7 @@ appId: com.jupydroid.app
 # name is never said twice. VS Code ends its trail with the file (`breadcrumbsModel.ts:142`)
 # because its breadcrumb sits under a *tab bar*; ours sits under a title row, which is neither a
 # close target nor a document selector.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - assertVisible: "Files"
 - takeScreenshot: 01-the-workspace
 

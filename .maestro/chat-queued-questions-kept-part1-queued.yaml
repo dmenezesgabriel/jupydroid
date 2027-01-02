@@ -5,10 +5,7 @@ appId: com.jupydroid.app
 #
 # A question sent while opencode's bash call waits on approval is held as a pending row. The driver
 # then reads it from the app's own storage and kills the app with the reply still unfinished.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "Chat"
 - extendedWaitUntil:
     visible: "No chat opened"

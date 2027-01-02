@@ -8,10 +8,7 @@ appId: com.jupydroid.app
 # writer.ipynb rewrites notes.py and target.ipynb while both are open; each tab still shows what it
 # opened until the strip's reload icon is tapped. The values the cell writes are computed, so only a
 # kernel can put `after_42` and `reloaded_42` on screen.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "notes.py"
 - extendedWaitUntil:
     visible: "notes = \"seeded\"\\s*"

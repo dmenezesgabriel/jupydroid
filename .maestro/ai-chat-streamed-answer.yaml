@@ -7,10 +7,7 @@ appId: com.jupydroid.app
 # which appends each of the agent's chunks to one chat message by id (`_handle_agent_message_chunk`,
 # `usr/lib/python3.12/site-packages/jupyter_ai_acp_client/default_acp_client.py` in the shipped
 # rootfs). The question asks for no tool, so no permission request stands between it and the answer.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "Chat"
 - extendedWaitUntil:
     visible: "Ask the agent"

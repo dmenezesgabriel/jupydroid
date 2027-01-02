@@ -13,10 +13,7 @@ appId: com.jupydroid.app
 # The fixture's stored outputs are what open without running anything; the run and the numbers are
 # `scripts/footprint-notebook-driver.sh`'s. Opened by `scripts/notebook-draws-driver.sh`, which
 # seeds `.maestro/fixtures/footprint-notebook.ipynb`.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Footprint Notebook.ipynb"

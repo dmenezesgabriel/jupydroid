@@ -16,10 +16,7 @@ appId: com.jupydroid.app
 #
 # Driven by scripts/shutdown-kernel-driver.sh, which reads the server's session list between
 # every part. The parts run on **one app process**: only this one launches it.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Shutdown.ipynb"

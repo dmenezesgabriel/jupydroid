@@ -6,10 +6,7 @@ appId: com.jupydroid.app
 # At one pane the side panel is the window, and the Chat is behind More (ADR-0109). The chat is moved
 # to a tab, which is then the window, and the tab's menu moves it back: the window is the Chat panel on
 # that chat, with its answer, and no tab is left.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "More"
 - extendedWaitUntil:
     visible: "Chat"

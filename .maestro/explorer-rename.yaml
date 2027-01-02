@@ -7,10 +7,7 @@ appId: com.jupydroid.app
 # an inline caret on a 48dp row sits under the keyboard. Nothing here runs a cell, so the emulator
 # and its FakeKernelGateway are enough - and the *disk* side is proven by the driver, since a
 # rename that copied instead of moving would look identical on screen.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 # The workspace opens on its browser, so there is no "Browse files" to tap: Recents
 # stopped being a screen and became a section of this one.
 - assertVisible: "Files"

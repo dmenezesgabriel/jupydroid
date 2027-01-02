@@ -5,10 +5,7 @@ appId: com.jupydroid.app
 # no navigation in between. The tab's own menu opens the rename, not the browser's row.
 #
 # Runs no cell - a rename is a filesystem question and the mark is a semantics one.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - extendedWaitUntil:
     visible: "Files"
     timeout: 10000

@@ -6,10 +6,7 @@ appId: com.jupydroid.app
 #
 # TABLET ONLY (SM-X216B). On the x86_64 emulator MainActivity falls back to FakeKernelDebugger,
 # which has no condition evaluator of its own to prove anything against.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Debugger Conditional Loop.ipynb"

@@ -6,8 +6,7 @@ appId: com.jupydroid.app
 # rules out the two ways this could be faked: 01 is the same text with nothing lit, and 03 is a
 # different pair lit after the cursor moved, so the highlight is neither always-on nor baked in
 # when the cell loaded.
-- launchApp
-- runFlow: open-base-space.yaml
+- runFlow: launched-base-direct.yaml
 # Home's list is populated by a disk scan, and a scroll started before it has rendered ends
 # rather than retrying - so let the launch settle first.
 - waitForAnimationToEnd:

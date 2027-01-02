@@ -23,10 +23,7 @@ appId: com.jupydroid.app
 #
 # Runs no cell, so it needs no Space runtime, and the search panel is reachable at both widths -
 # `toggle-wash-driver.sh` runs it on the tablet and on the emulator for that reason.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - assertVisible: "Workspace"
 
 # --- the search panel, where the three toggles live --------------------------------------------

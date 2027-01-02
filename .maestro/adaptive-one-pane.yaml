@@ -7,10 +7,7 @@ appId: com.jupydroid.app
 # catches it is asserting that a narrow window does *not* get the second pane.
 #
 # Seeded by scripts/adaptive-panes-driver.sh, which chooses between the two by measured width.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Switch Alpha.ipynb"

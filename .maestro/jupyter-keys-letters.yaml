@@ -7,10 +7,7 @@ appId: com.jupydroid.app
 # command-mode `Ctrl`+`Enter`, `Ctrl`+`Shift`+`-`, and `Ctrl`+`S`/`Ctrl`+`Shift`+`S`.
 #
 # Seeded by scripts/jupyter-keys-letters-driver.sh; clearState would delete the fixture.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Letter Keys.ipynb"

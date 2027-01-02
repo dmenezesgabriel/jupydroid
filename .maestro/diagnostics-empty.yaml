@@ -5,10 +5,7 @@ appId: com.jupydroid.app
 #
 # Runs no cell, so the emulator is enough (AGENTS.md rule 2). Run by scripts/diagnostics-clear-driver.sh,
 # which empties the log first and then crashes the app for diagnostics-clear.yaml.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - runFlow: open-settings.yaml
 # To the end of the list, the Licences row after Diagnostics: at 2.0 the section is taller than what
 # a scroll to its own title leaves on screen.

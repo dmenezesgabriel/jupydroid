@@ -8,10 +8,7 @@ appId: com.jupydroid.app
 # asked for from inside `## Part A` lands after Part A's own cell and *before* `# Chapter two`,
 # never directly under the cell it was asked from. That is the rule a first guess gets wrong, and it
 # is what the ordering assertions below are for.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Insert Heading.ipynb"

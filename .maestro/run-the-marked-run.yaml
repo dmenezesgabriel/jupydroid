@@ -16,8 +16,7 @@ appId: com.jupydroid.app
 #      while the cells are still going.
 #
 # Seeded by scripts/run-the-marked-run-driver.sh; clearState would delete the fixture.
-- launchApp
-- runFlow: open-base-space.yaml
+- runFlow: launched-base-direct.yaml
 # Home's list is populated by a disk scan, and a scroll started before it has rendered ends
 # rather than retrying - so let the launch settle first.
 - waitForAnimationToEnd:

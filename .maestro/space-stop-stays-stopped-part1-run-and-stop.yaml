@@ -16,10 +16,7 @@ appId: com.jupydroid.app
 #
 # TABLET ONLY (SM-X216B): only arm64 ships a rootfs; on x86_64 `MainActivity` falls back to
 # `FakeKernelGateway`, which echoes the cell's source and never really runs the loop.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - waitForAnimationToEnd:
     timeout: 5000
 - scrollUntilVisible:

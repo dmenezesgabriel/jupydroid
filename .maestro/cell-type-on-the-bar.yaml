@@ -21,10 +21,7 @@ appId: com.jupydroid.app
 # with an item that does not fit (`packages/ui-components/src/components/toolbar.tsx:570-700`).
 #
 # No cell is run, so this needs the width and not the arm64 kernel.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Cell Types.ipynb"

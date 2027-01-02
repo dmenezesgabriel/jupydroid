@@ -9,10 +9,7 @@ appId: com.jupydroid.app
 # here: the screen would look correct either way.
 #
 # Runs no cell - a rename is a filesystem question, and the panes are a layout one.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 # The workspace opens on its browser, so there is no "Browse files" to tap: Recents
 # stopped being a screen and became a section of this one.
 - extendedWaitUntil:

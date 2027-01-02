@@ -13,10 +13,7 @@ appId: com.jupydroid.app
 # notebook. The saved file caught it; the screenshot alone would have looked reasonable.
 #
 # Seeded by scripts/cell-actions-driver.sh; clearState would delete the fixture.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Cell Actions.ipynb"

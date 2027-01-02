@@ -8,10 +8,7 @@ appId: com.jupydroid.app
 # waits on those and frames the finished screen (the Files pane's refresh is not an oracle).
 #
 # TABLET ONLY (SM-X216B): the terminal and the kernel exist only under the arm64 rootfs.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - runFlow: open-new-terminal.yaml
 - extendedWaitUntil:
     visible:

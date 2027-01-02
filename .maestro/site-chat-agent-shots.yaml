@@ -11,10 +11,7 @@ appId: com.jupydroid.app
 # rootfs; the persona's session starts unsigned - is_authed() answers true and the session's
 # config options do not wait on a sign-in (jupyter-ai-acp-client acp_personas/opencode.py). What
 # needs a credential is a live answer, which no frame here asks for.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "Chat"
 - extendedWaitUntil:
     visible: "No chat opened"

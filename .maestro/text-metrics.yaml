@@ -13,10 +13,7 @@ appId: com.jupydroid.app
 #
 # The code cell is ten short lines on purpose: a per-line metric difference is a rounding error
 # once and a measurable block height ten times over.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Text Metrics.ipynb"

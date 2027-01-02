@@ -12,10 +12,7 @@ appId: com.jupydroid.app
 # reports/ folder holding a notebook and a CSV, and At Root.ipynb and script.py at the root.
 # At two panes the browser is the side panel beside the document area - the shots show the
 # arrangement a tablet actually has, the panel staying up while a file opens next to it.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 # "Workspace" is the root crumb and only the browser draws it - its presence is what says the
 # Files panel is the side area up. The seeded rows are waited for, not assumed: the listing is
 # a read of a running server's tree.

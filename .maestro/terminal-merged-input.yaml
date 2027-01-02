@@ -7,8 +7,7 @@ appId: com.jupydroid.app
 # tablet run is a real shell answering the same input. Not `clearState` on either device -
 # `terminal-tablet.yaml`'s own reason: it would wipe the tablet's already installed Space,
 # forcing a full rootfs reinstall this flow does not need.
-- launchApp
-- runFlow: open-base-space.yaml
+- runFlow: launched-base-direct.yaml
 - assertVisible: "Files"
 - takeScreenshot: 01-the-workspace
 

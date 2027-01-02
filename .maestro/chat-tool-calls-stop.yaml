@@ -7,10 +7,7 @@ appId: com.jupydroid.app
 # The persona says it writes when its reply starts and says it stopped once the reply ends or is
 # stopped (jupyter_ai_acp_client `default_acp_client.py`, `prompt_and_reply` and `stop_streaming`, in
 # the shipped rootfs), so Stop is beside Send exactly while the answer arrives.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "Chat"
 - extendedWaitUntil:
     visible: "No chat opened"

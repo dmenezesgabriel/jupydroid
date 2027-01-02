@@ -22,10 +22,7 @@ appId: com.jupydroid.app
 # position that would have looked the same either way.
 #
 # No cell is run, so this needs the width and not the arm64 kernel.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 # Files is the panel that opens with the shell, which is the reference's own default.
 - assertVisible: "Workspace"
 - takeScreenshot: 01-files-is-the-panel-the-shell-opens-with

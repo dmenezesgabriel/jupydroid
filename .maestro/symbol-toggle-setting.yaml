@@ -15,10 +15,7 @@ appId: com.jupydroid.app
 # pos_tab") - so `assertNotVisible: "Tab"` passed on the emulator and failed on the tablet the
 # moment the keyboard was actually up, against the wrong element. `SYMBOL_ROW_TAG` is this row's
 # own, unambiguous handle (`SymbolRow.kt`, `SymbolRowTest.theRowCarriesItsOwnTag`).
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "Symbol Row Visibility.ipynb"
 - extendedWaitUntil:
     visible: ".*x = 1.*"
@@ -96,10 +93,7 @@ appId: com.jupydroid.app
     timeout: 5000
 - tapOn: "Symbol row"
 - stopApp
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - runFlow: open-settings.yaml
 - extendedWaitUntil:
     visible: "Symbol row"

@@ -4,10 +4,7 @@ appId: com.jupydroid.app
 # statistics before the run it measures. Seeded by scripts/output-caps-baseline-driver.sh.
 #
 # TABLET ONLY (SM-X216B): the run that follows needs a real kernel.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "${MAESTRO_NOTEBOOK}.ipynb"

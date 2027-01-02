@@ -13,10 +13,7 @@ appId: com.jupydroid.app
 # The notebook half covers the paddings inside a cell, the folded-cell pill and the hidden-cells
 # row - the last two being bare `clickable` rows, which is the shape `CellTouchTargetTest` says it
 # exists to watch.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 # A folder, so the breadcrumb has two crumbs and a separator to draw.
 - assertVisible: "reports"
 - takeScreenshot: 01-rows-and-recents

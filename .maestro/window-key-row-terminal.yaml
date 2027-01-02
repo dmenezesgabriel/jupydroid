@@ -13,10 +13,7 @@ appId: com.jupydroid.app
 # Gboard carries keys of its own with the same text.
 #
 # TABLET ONLY (SM-X216B): a real shell to interrupt; FakeTerminalGateway has no process to signal.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - runFlow: open-new-terminal.yaml
 - extendedWaitUntil:
     visible: "Tab: Terminal .*"

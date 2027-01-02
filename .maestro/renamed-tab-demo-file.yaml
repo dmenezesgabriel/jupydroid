@@ -4,10 +4,7 @@ appId: com.jupydroid.app
 # `second.py` is opened and a terminal opened over it, then the file is renamed from its own tab's
 # long press. The terminal stays on top, and the tab beneath it and the Running panel's Open Tabs
 # row both read the new name without the strip being touched.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "${MAESTRO_FILE}"
 - extendedWaitUntil:
     visible: "Tab: ${MAESTRO_FILE}"

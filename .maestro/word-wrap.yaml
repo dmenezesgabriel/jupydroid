@@ -16,10 +16,7 @@ appId: com.jupydroid.app
 # Nothing here runs a cell, so the emulator - and its FakeKernelGateway - is enough; sharded
 # across both devices anyway, `editor-code-font-size.yaml`'s own precedent for a pure
 # UI-rendering row.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "Word Wrap.ipynb"
 - extendedWaitUntil:
     visible: ".*x = 1.*"
@@ -87,10 +84,7 @@ appId: com.jupydroid.app
     timeout: 5000
 - tapOn: "Wrap code lines"
 - stopApp
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - runFlow: open-settings.yaml
 - extendedWaitUntil:
     visible: "Wrap code lines"

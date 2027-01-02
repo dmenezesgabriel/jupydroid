@@ -12,10 +12,7 @@ appId: com.jupydroid.app
 # so a title reading "Collapse All Headings.ipynb" would not actually collide with the menu row -
 # but a flow whose tap target is one character from the document's own name is a flow nobody can
 # read.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Heading Sections.ipynb"

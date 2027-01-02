@@ -12,10 +12,7 @@ appId: com.jupydroid.app
 # **No screenshot.** The stop can land at any step after the open, and a frame taken after it
 # captures whatever app the device brings forward - another app's photos, the home screen's
 # location. The reopen flow's frames are the evidence.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "${MAESTRO_NOTEBOOK}.ipynb"

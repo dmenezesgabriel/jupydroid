@@ -8,5 +8,4 @@ appId: com.jupydroid.app
 # instead: importNotebook keeps the Space already entered
 # (app/src/main/java/com/jupydroid/app/DocumentOpeners.kt), so the copy and the open meet a
 # server that already answers.
-- launchApp
-- runFlow: open-base-space.yaml
+- runFlow: launched-base-direct.yaml

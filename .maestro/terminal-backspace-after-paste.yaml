@@ -10,8 +10,7 @@ appId: com.jupydroid.app
 # types into is empty - the driver's README records that tap on the tablet's own keyboard.
 #
 # TABLET ONLY (SM-X216B): on the x86_64 emulator the terminal is FakeTerminalGateway's echo.
-- launchApp
-- runFlow: open-base-space.yaml
+- runFlow: launched-base-direct.yaml
 - runFlow: open-new-terminal.yaml
 - extendedWaitUntil:
     visible: "Tab: Terminal .*"

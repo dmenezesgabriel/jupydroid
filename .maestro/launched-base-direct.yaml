@@ -1,0 +1,5 @@
+appId: com.jupydroid.app
+---
+# Launches the app and enters base from the Spaces home, for flows that do not wait first.
+- launchApp
+- runFlow: open-base-space.yaml

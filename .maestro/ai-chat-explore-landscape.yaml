@@ -8,10 +8,7 @@ appId: com.jupydroid.app
 # beside the panel, and the question holds "comprehension" but not "Python". Four paragraphs are
 # taller than the panel. The reader scrolls up while the answer may still be growing, and
 # the two frames 8 s apart say whether the panel left them where they were.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "Chat"
 - extendedWaitUntil:
     visible: "Ask the agent"

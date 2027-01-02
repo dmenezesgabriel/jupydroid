@@ -5,10 +5,7 @@ appId: com.jupydroid.app
 # Run by scripts/shared-notebook-driver.sh.
 #
 # TABLET ONLY (SM-X216B): the notebook ran a cell before the relaunch.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - extendedWaitUntil:
     visible: "Shared analysis1\\.ipynb"
     timeout: 20000

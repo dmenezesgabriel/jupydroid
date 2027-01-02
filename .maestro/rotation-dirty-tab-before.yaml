@@ -3,10 +3,7 @@ appId: com.jupydroid.app
 # Landscape, two panes. Seeded by scripts/rotation-dirty-tab-driver.sh with autosave off, so a
 # typed line stays owed rather than racing a debounce. `second.py` is typed into and then left
 # beneath `first.py`: a dirty tab that is not on top, the case whose screen does not compose.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "${MAESTRO_FIRST}"
 - extendedWaitUntil:
     visible: "Tab: ${MAESTRO_FIRST}"

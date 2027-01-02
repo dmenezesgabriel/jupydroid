@@ -64,7 +64,7 @@ trap restore_rotation EXIT
 # landscape within a minute, and `user_rotation 0` does nothing when it already reads 0
 # (diagnostic-detail-driver.sh's own words).
 
-# The run's own end, read off the disk the way image-formats-demo-driver.sh reads its save: the
+# The run's own end, read off the disk the way the image-formats drivers read their saved outputs: the
 # notebook is compact JSON, and `tick 359` - the loop's last line - is in it only once the save
 # after the run lands. The count itself is not gated on a value: a Space's kernel outlives the
 # app, so a rerun on the same server continues the kernel's own numbering.

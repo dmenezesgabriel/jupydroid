@@ -13,8 +13,7 @@ appId: com.jupydroid.app
 # screenshots are its evidence; `TerminalSelectionTest` is the instrumented proof that a dragged
 # handle changes what Copy takes. Each swipe goes from a handle, found by its resource id, to the
 # screen's edge in one direction, since the drawn text gives Maestro no point of its own to aim at.
-- launchApp
-- runFlow: open-base-space.yaml
+- runFlow: launched-base-direct.yaml
 - runFlow: open-new-terminal.yaml
 - extendedWaitUntil:
     visible: "Tab: Terminal .*"

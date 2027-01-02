@@ -10,10 +10,7 @@ appId: com.jupydroid.app
 # the text instead. `scripts/run-all-flows.sh` reads the marker and skips the flow elsewhere.
 #
 # Seeded by scripts/autoclosing-brackets-driver.sh; clearState would delete the fixture.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Autoclose Brackets.ipynb"
@@ -51,10 +48,7 @@ appId: com.jupydroid.app
 # Never mind the toggle itself: the write is what has to survive the app dying, not the debounce
 # a cell edit needs - `editorSettingsRepository.update` runs the moment the row is tapped.
 - stopApp
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Autoclose Brackets.ipynb"

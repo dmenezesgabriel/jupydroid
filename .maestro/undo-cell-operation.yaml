@@ -18,10 +18,7 @@ appId: com.jupydroid.app
 # "Cell actions" description, and a first attempt at `index: 1` tapped the first cell twice.
 #
 # Seeded by scripts/undo-cell-operation-driver.sh; clearState would delete the fixture.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Take It Back.ipynb"
@@ -96,10 +93,7 @@ appId: com.jupydroid.app
 # ViewModel is gone by the relaunch - and the driver prints the saved file afterwards, which is
 # where the cell count and the typed characters are checked rather than merely looked at.
 - stopApp
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Take It Back.ipynb"

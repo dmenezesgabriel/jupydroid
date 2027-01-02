@@ -7,10 +7,7 @@ appId: com.jupydroid.app
 # Nothing is typed here, so the edit can only have come off the disk. The driver reads the image's
 # sha256 after this flow for the half no screen shows.
 - stopApp
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "${MAESTRO_IMAGE}"
 - extendedWaitUntil:
     visible: ".*is not UTF-8 text.*"

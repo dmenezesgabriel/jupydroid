@@ -7,10 +7,7 @@ appId: com.jupydroid.app
 # so a `#`, a `-` or a fence on screen can only be the answer's, shown rather than drawn. Maestro
 # matches a node's whole text: "Persimmon" alone is the heading drawn as its own line, which the
 # question, holding the word inside a sentence, cannot match.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "Chat"
 - extendedWaitUntil:
     visible: "No chat opened"

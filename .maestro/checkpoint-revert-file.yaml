@@ -8,10 +8,7 @@ appId: com.jupydroid.app
 # `packages/docregistry/src/context.ts`, `packages/docmanager-extension/src/index.tsx`). A second
 # edit is then reverted from the tab's long-press menu: asked first, and the tab comes back clean
 # with the saved edit and without the second. The driver reads the file and the checkpoint.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "notes.py"
 - extendedWaitUntil:
     visible: "notes = \"seeded\"\\s*"

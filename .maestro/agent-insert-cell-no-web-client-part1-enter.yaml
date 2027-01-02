@@ -8,10 +8,7 @@ appId: com.jupydroid.app
 # extension no longer loads at server start (ADR-0242).
 #
 # TABLET ONLY: on the x86_64 emulator no Space runs and no server is started.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "Chat"
 - extendedWaitUntil:
     visible: "No chat opened"

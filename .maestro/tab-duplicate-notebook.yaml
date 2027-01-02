@@ -7,10 +7,7 @@ appId: com.jupydroid.app
 # The copy is a notebook in its own right: it opens and its cell runs.
 #
 # TABLET ONLY (SM-X216B): the flow runs a cell.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "kernel.ipynb"
 - extendedWaitUntil:
     visible: "print\\(6 \\* 7\\)"

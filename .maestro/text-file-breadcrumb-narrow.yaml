@@ -11,10 +11,7 @@ appId: com.jupydroid.app
 # One pane, deliberately: in two panes the browser draws a trail of its own, so "Workspace" and
 # "reports" are each on screen twice and a selector would be a coin toss. The two-pane half is
 # `text-file-breadcrumb-wide`, which hides the browser behind the outline to disambiguate.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - assertVisible: "Files"
 - takeScreenshot: 01-the-workspace
 

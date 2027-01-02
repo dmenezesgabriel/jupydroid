@@ -6,10 +6,7 @@ appId: com.jupydroid.app
 # **This flow cannot say the file was left alone.** Typing where a field would be is what an
 # unrepaired editor saves over the image, and no screen shows what the file holds: the driver
 # compares the file's sha256 against the fixture's before the next flow starts.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "${MAESTRO_IMAGE}"
 - extendedWaitUntil:
     visible: ".*is not UTF-8 text.*"
