@@ -103,8 +103,6 @@ import java.time.Instant
 fun SpacesHomeScreen(
   setup: SpacesHomeScreenSetup,
   onOpen: (spaceId: String) -> Unit,
-  /** A Space whose Settings at Harnesses a previous screen asked for, consumed once opened. */
-  requestedSpaceSettings: String? = null,
   onSpaceSettingsRequestHandled: () -> Unit = {},
   modifier: Modifier = Modifier,
   models: SpacesHomeViewModels = SpacesHomeViewModels(
@@ -137,13 +135,15 @@ fun SpacesHomeScreen(
   var deleting by remember { mutableStateOf<SpaceConfig?>(null) }
   var configuring by remember { mutableStateOf<SpaceConfig?>(null) }
   var settingsAtHarnesses by remember { mutableStateOf(false) }
+  val requestedSpaceSettings = setup.requestedSpaceSettings
   // Keyed on the request so a second ask for the same Space tries a fresh Stop, and a retry
   // inside one ask cannot loop when Stop refused.
   var stopAttempted by remember(requestedSpaceSettings) { mutableStateOf(false) }
   LaunchedEffect(requestedSpaceSettings, state) {
     // The flow itself is the truth of what is alive now: the state's copy may still be catching up
     // on the first frame the home is shown after the workspace was left.
-    val runningFlow = setup.spaceServers.running
+    val spaceServers = setup.spaceServers
+    val runningFlow = spaceServers.running
     val running = runningFlow.value
     val step = requestedSpaceSettingsStep(requestedSpaceSettings, state, running, stopAttempted)
     when (step) {

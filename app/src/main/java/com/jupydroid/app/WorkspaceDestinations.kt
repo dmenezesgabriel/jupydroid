@@ -107,9 +107,9 @@ private fun SpacesHomeDestination(shell: WorkspaceShell) {
       spaceShell = container.spaceShell,
       installScripts = container.installScripts,
       languageServer = container.languageServer,
+      requestedSpaceSettings = shell.spaceSettingsRequest(),
     ),
     onOpen = backStack::enterWorkspace,
-    requestedSpaceSettings = shell.spaceSettingsRequest(),
     onSpaceSettingsRequestHandled = shell.onSpaceSettingsRequestHandled,
   )
 }

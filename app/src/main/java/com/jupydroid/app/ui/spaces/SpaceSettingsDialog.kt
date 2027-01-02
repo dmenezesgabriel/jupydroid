@@ -60,14 +60,12 @@ internal const val SAVE_SETTINGS = "Save"
 /** The Space's two install catalogs, each drawn only while its probe has answered. */
 @Composable
 private fun CatalogSettingsSections(
-  restorePending: PendingRestoreState,
   harnesses: CatalogInstallsState?,
   onHarnessInstall: (CatalogEntry) -> Unit,
   shells: CatalogInstallsState?,
   onShellInstall: (CatalogEntry) -> Unit,
   harnessesModifier: Modifier = Modifier,
 ) {
-  PendingRestoreLine(restorePending)
   if (harnesses != null) {
     Box(harnessesModifier) {
       CatalogInstallsSection("Harnesses", SPACE_HARNESSES_TAG, harnesses, onHarnessInstall)
@@ -185,8 +183,8 @@ fun SpaceSettingsDialog(reading: SpaceSettingsDialogReading, asks: SpaceSettings
         SpaceDefaultKernelField(kernelChoices, selected = defaultKernel, onPick = onKernelPick)
         SpaceDefaultShellField(shellChoices, selected = defaultShell, onPick = onShellPick)
         SpaceEnvironmentsSection(environments, onRegister, refusal)
+        PendingRestoreLine(restorePending)
         CatalogSettingsSections(
-          restorePending,
           harnesses,
           onHarnessInstall,
           shells,

@@ -16,7 +16,7 @@ import kotlinx.coroutines.plus
  *
  * ```
  * val host = rememberContributionHost(
- *   appContainer, spacePorts, browsedDirectory, notebookCells, openDocument, harnessInstaller,
+ *   appContainer, spacePorts, browsedDirectory, notebookCells, ContributionHostAsks(openDocument, harnessInstaller),
  * )
  * ContributedSidePanel(contribution, host)
  * ```
@@ -27,9 +27,9 @@ internal fun rememberContributionHost(
   spacePorts: EnteredSpacePorts,
   browsedDirectory: String,
   notebookCells: OpenNotebookCells,
-  openDocument: (String) -> Unit,
-  harnessInstaller: SpaceHarnessInstallerOpener,
+  asks: ContributionHostAsks,
 ): SidePanelHost {
+  val openDocument = asks.openDocument
   val fileOpener = remember(spacePorts.workspaceFiles, openDocument) {
     EditorWorkspaceFileOpener(
       spacePorts.workspaceFiles,
@@ -44,6 +44,12 @@ internal fun rememberContributionHost(
     RichTextMarkdownRenderer,
     notebookCells,
     fileOpener,
-    harnessInstaller,
+    asks.harnessInstaller,
   )
 }
+
+/** What a contributed panel's host calls back into the shell: opening a file and the harness pointer. */
+internal data class ContributionHostAsks(
+  val openDocument: (String) -> Unit,
+  val harnessInstaller: SpaceHarnessInstallerOpener,
+)

@@ -127,8 +127,7 @@ private fun PanelContent(setup: ShellSidePaneSetup, asks: ShellSidePaneAsks) {
         ports,
         setup.browsedDirectory,
         setup.notebookCells,
-        asks.openDocument,
-        asks.harnessInstaller,
+        ContributionHostAsks(asks.openDocument, asks.harnessInstaller),
       ),
     )
     return

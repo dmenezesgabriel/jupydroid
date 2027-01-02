@@ -179,18 +179,8 @@ class ChatNoHarnessNavigationTest {
   private fun container(): AppContainer {
     val base = defaultSpaceConfig(BASE_SPACE.id, Instant.EPOCH)
     val spaces = listOf(base, scratch)
-    val environments = FakeSpaceEnvironments(mapOf(BASE_SPACE.id to emptyList(), SCRATCH_ID to emptyList()))
-    val sizes = FakeSpaceSizes(mapOf(BASE_SPACE.id to 0L, SCRATCH_ID to 0L))
     return AppContainer(
-      runtime = AppRuntimePorts(
-        spaceRepository = FakeSpaceRepository(spaces),
-        spaceServers = servers,
-        spaceEnvironments = environments,
-        stoppedSpaceKernelSpecs = FakeKernelSpecs(),
-        spaceSizes = sizes,
-        spaceShell = FakeSpaceShell(),
-        installScripts = FakeInstallScripts(),
-      ),
+      runtime = runtimePorts(spaces),
       settings = AppSettingsPorts(
         launcherSettings = FakeLauncherSettingsRepository(LauncherSettings(launcherSeen = true)),
       ),
@@ -200,6 +190,16 @@ class ChatNoHarnessNavigationTest {
       ),
     )
   }
+
+  private fun runtimePorts(spaces: List<SpaceConfig>): AppRuntimePorts = AppRuntimePorts(
+    spaceRepository = FakeSpaceRepository(spaces),
+    spaceServers = servers,
+    spaceEnvironments = FakeSpaceEnvironments(mapOf(BASE_SPACE.id to emptyList(), SCRATCH_ID to emptyList())),
+    stoppedSpaceKernelSpecs = FakeKernelSpecs(),
+    spaceSizes = FakeSpaceSizes(mapOf(BASE_SPACE.id to 0L, SCRATCH_ID to 0L)),
+    spaceShell = FakeSpaceShell(),
+    installScripts = FakeInstallScripts(),
+  )
 
   private fun enteredSpacePorts(): EnteredSpacePorts = EnteredSpacePorts(
     workspace = EnteredWorkspacePorts(

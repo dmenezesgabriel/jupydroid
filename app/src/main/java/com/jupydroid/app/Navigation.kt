@@ -145,8 +145,7 @@ fun MainNavigation(
     spacePorts,
     browsedDirectory,
     notebookCells,
-    openDocument,
-    harnessInstaller,
+    ContributionHostAsks(openDocument, harnessInstaller),
   )
 
   /**
