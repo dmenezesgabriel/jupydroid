@@ -6,15 +6,15 @@ import com.jupydroid.app.domain.model.SpaceSettings
 
 /**
  * What one Space's settings dialog asks its caller: saving the edited settings, dismissing, and the
- * three catalog and environment acts, as one value.
+ * four catalog and environment acts, as one value.
  *
- * [SpaceSettingsDialog] took these five acts beside its reading. They are a value of their own
+ * [SpaceSettingsDialog] took these six acts beside its reading. They are a value of their own
  * because a new reading does not arrive with a new act, and because the caller already holds the
  * view models and state they act on (ADR-0245, ADR-0246).
  *
  * **Values only, and every act a caller already holds**, so two wirings of one dialog compare
- * equal. The three acts with a default are the ones a caller may leave unwired, and each default
- * is one no-op value.
+ * equal. The four acts with a default are the ones a caller may leave unwired, and each default is
+ * one no-op value.
  *
  * ```
  * SpaceSettingsDialog(reading = …, asks = SpaceSettingsDialogAsks(onSave = { … }, onDismiss = { … }))
@@ -32,4 +32,6 @@ data class SpaceSettingsDialogAsks(
   val onHarnessInstall: (CatalogEntry) -> Unit = {},
   /** Hands a catalog shell to the same port's `install`. */
   val onShellInstall: (CatalogEntry) -> Unit = {},
+  /** Hands a catalog tool to the same port's `install`. */
+  val onToolInstall: (CatalogEntry) -> Unit = {},
 )

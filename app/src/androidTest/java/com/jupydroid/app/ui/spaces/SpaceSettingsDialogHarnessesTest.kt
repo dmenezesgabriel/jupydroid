@@ -24,6 +24,7 @@ import com.jupydroid.app.domain.model.CatalogPresence
 import com.jupydroid.app.domain.model.CatalogVersion
 import com.jupydroid.app.domain.model.SpaceConfig
 import com.jupydroid.app.domain.model.TERMINAL_SHELL_CATALOG
+import com.jupydroid.app.domain.model.TERMINAL_TOOL_CATALOG
 import com.jupydroid.app.domain.model.defaultSpaceConfig
 import com.jupydroid.app.domain.port.SpaceShellEvent
 import com.jupydroid.app.ui.setThemedContent
@@ -306,6 +307,7 @@ class SpaceSettingsDialogHarnessesTest {
       viewModel = spacesModel,
       harnessesViewModel = harnessesModel,
       shellsViewModel = CatalogInstallsViewModel(shell, scripts, TERMINAL_SHELL_CATALOG),
+      toolsViewModel = CatalogInstallsViewModel(shell, scripts, TERMINAL_TOOL_CATALOG),
       pendingRestoreViewModel = PendingRestoreViewModel(shell),
     )
     compose.setThemedContent {

@@ -66,6 +66,12 @@ private fun CatalogSettingsSections(
   if (shells != null) CatalogInstallsSection("Shells", SPACE_SHELLS_TAG, shells, onShellInstall)
 }
 
+/** The Tools section, drawn only while its probe has answered. */
+@Composable
+private fun CatalogToolsSection(tools: CatalogInstallsState?, onToolInstall: (CatalogEntry) -> Unit) {
+  if (tools != null) CatalogInstallsSection("Tools", SPACE_TOOLS_TAG, tools, onToolInstall)
+}
+
 /**
  * Edits one stopped Space's [SpaceSettings], opened from its row's Settings on the home.
  *
@@ -85,8 +91,10 @@ private fun CatalogSettingsSections(
  * `CatalogInstallsViewModel.install`. `shellChoices` are the catalog shells the shells probe
  * answered Installed for, null while they are read, and the terminal shell is picked among them;
  * `shells` is the shells section's own live state, and [SpaceSettingsDialogAsks.onShellInstall]
- * hands a catalog shell to the same port's `install`. `restorePending` is what an image
- * replacement still has to re-add, drawn once above both sections.
+ * hands a catalog shell to the same port's `install`. `tools` is the terminal tools section's live
+ * state, and [SpaceSettingsDialogAsks.onToolInstall] hands a catalog tool to the same port's
+ * `install`. `restorePending` is what an image replacement still has to re-add, drawn once above
+ * the install sections.
  *
  * ```
  * SpaceSettingsDialog(
@@ -109,6 +117,8 @@ fun SpaceSettingsDialog(reading: SpaceSettingsDialogReading, asks: SpaceSettings
   val shellChoices = reading.shellChoices
   val shells = reading.shells
   val onShellInstall = asks.onShellInstall
+  val tools = reading.tools
+  val onToolInstall = asks.onToolInstall
   val restorePending = reading.restorePending
   var idleText by remember(space) { mutableStateOf(space.settings.idleShutdownMinutes.toString()) }
   var capText by remember(space) { mutableStateOf(space.settings.threadCap?.toString().orEmpty()) }
@@ -154,6 +164,7 @@ fun SpaceSettingsDialog(reading: SpaceSettingsDialogReading, asks: SpaceSettings
         SpaceDefaultShellField(shellChoices, selected = defaultShell, onPick = onShellPick)
         SpaceEnvironmentsSection(environments, onRegister, refusal)
         CatalogSettingsSections(restorePending, harnesses, onHarnessInstall, shells, onShellInstall)
+        CatalogToolsSection(tools, onToolInstall)
       }
     },
     confirmButton = {

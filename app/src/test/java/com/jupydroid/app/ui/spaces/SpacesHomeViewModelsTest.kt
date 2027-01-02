@@ -10,13 +10,14 @@ import com.jupydroid.app.data.fake.FakeSpaceShell
 import com.jupydroid.app.data.fake.FakeSpaceSizes
 import com.jupydroid.app.domain.model.CHAT_HARNESS_CATALOG
 import com.jupydroid.app.domain.model.TERMINAL_SHELL_CATALOG
+import com.jupydroid.app.domain.model.TERMINAL_TOOL_CATALOG
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Rule
 import org.junit.Test
 
 /**
- * The four view models the Spaces home screen is handed travel as one value.
+ * The five view models the Spaces home screen is handed travel as one value.
  *
  * [SpacesHomeScreen]'s view models stay injectable for a test that drives one itself, and the
  * holder keeps them in a single argument beside the setup, the act and the modifier (ADR-0245,
@@ -36,6 +37,7 @@ class SpacesHomeViewModelsTest {
       viewModel = models.viewModel,
       harnessesViewModel = models.harnessesViewModel,
       shellsViewModel = models.shellsViewModel,
+      toolsViewModel = models.toolsViewModel,
       pendingRestoreViewModel = models.pendingRestoreViewModel,
     )
 
@@ -50,6 +52,7 @@ class SpacesHomeViewModelsTest {
     assertNotEquals(models, models(viewModel = freshModels().viewModel))
     assertNotEquals(models, models(harnessesViewModel = freshModels().harnessesViewModel))
     assertNotEquals(models, models(shellsViewModel = freshModels().shellsViewModel))
+    assertNotEquals(models, models(toolsViewModel = freshModels().toolsViewModel))
     assertNotEquals(models, models(pendingRestoreViewModel = freshModels().pendingRestoreViewModel))
   }
 
@@ -57,8 +60,15 @@ class SpacesHomeViewModelsTest {
     viewModel: SpacesViewModel = fresh.viewModel,
     harnessesViewModel: CatalogInstallsViewModel = fresh.harnessesViewModel,
     shellsViewModel: CatalogInstallsViewModel = fresh.shellsViewModel,
+    toolsViewModel: CatalogInstallsViewModel = fresh.toolsViewModel,
     pendingRestoreViewModel: PendingRestoreViewModel = fresh.pendingRestoreViewModel,
-  ) = SpacesHomeViewModels(viewModel, harnessesViewModel, shellsViewModel, pendingRestoreViewModel)
+  ) = SpacesHomeViewModels(
+    viewModel,
+    harnessesViewModel,
+    shellsViewModel,
+    toolsViewModel,
+    pendingRestoreViewModel,
+  )
 
   private fun freshModels(): SpacesHomeViewModels {
     val repository = FakeSpaceRepository()
@@ -72,6 +82,7 @@ class SpacesHomeViewModelsTest {
       viewModel = SpacesViewModel(repository, servers, environments, kernelSpecs, sizes),
       harnessesViewModel = CatalogInstallsViewModel(shell, scripts, CHAT_HARNESS_CATALOG),
       shellsViewModel = CatalogInstallsViewModel(shell, scripts, TERMINAL_SHELL_CATALOG),
+      toolsViewModel = CatalogInstallsViewModel(shell, scripts, TERMINAL_TOOL_CATALOG),
       pendingRestoreViewModel = PendingRestoreViewModel(shell),
     )
   }

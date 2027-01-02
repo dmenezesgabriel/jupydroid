@@ -1,0 +1,27 @@
+appId: com.jupydroid.app
+---
+# Deletes the scratch Space this demo created: it is stopped first, then its Delete is confirmed.
+- launchApp
+- extendedWaitUntil:
+    visible: "Delete jd165 .*"
+    timeout: 30000
+    optional: true
+- runFlow:
+    when:
+      visible: "Stop jd165 .*"
+    commands:
+      - tapOn: "Stop jd165 .*"
+- extendedWaitUntil:
+    visible: "Delete jd165 .*"
+    timeout: 60000
+- tapOn: "Delete jd165 .*"
+- extendedWaitUntil:
+    visible: "Are you sure.*"
+    timeout: 10000
+- tapOn:
+    text: "Delete"
+    below: "Are you sure.*"
+- extendedWaitUntil:
+    notVisible: "jd165"
+    timeout: 60000
+- takeScreenshot: 17-scratch-deleted

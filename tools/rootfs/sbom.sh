@@ -30,8 +30,25 @@ trap 'rm -rf "$EXTRACTED"' EXIT
 echo "==> extracting $TARBALL"
 zstd -dc "$TARBALL" | tar -x --no-same-owner --exclude='dev/*' -C "$EXTRACTED"
 
+echo "==> pulling $SYFT_IMAGE"
+pulled=0
+for attempt in 1 2 3 4 5; do
+  if docker pull "$SYFT_IMAGE" >/dev/null; then
+    pulled=1
+    break
+  fi
+  echo "pull attempt ${attempt}/5 failed for ${SYFT_IMAGE}" >&2
+  if [ "$attempt" -lt 5 ]; then
+    sleep 2
+  fi
+done
+if [ "$pulled" != 1 ]; then
+  echo "could not pull ${SYFT_IMAGE}; expected the digest-pinned image after 5 attempts" >&2
+  exit 1
+fi
+
 echo "==> cataloguing with $SYFT_IMAGE"
-docker run --rm -v "$EXTRACTED:/rootfs:ro" -v "$OUT_DIR:/out" "$SYFT_IMAGE" \
+docker run --rm --pull=never -v "$EXTRACTED:/rootfs:ro" -v "$OUT_DIR:/out" "$SYFT_IMAGE" \
   dir:/rootfs -o "syft-json=/out/sbom-$ABI.json"
 
 echo "==> rendering THIRD_PARTY.md"

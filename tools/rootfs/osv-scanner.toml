@@ -16,5 +16,5 @@
 # `--upgrade-package bleach`, re-run the scanner, and delete this entry.
 [[IgnoredVulns]]
 id = "GHSA-g75f-g53v-794x"
-ignoreUntil = 2027-01-20
+effectiveUntil = 2027-01-20
 reason = "bleach 6.4.0 (no patched release exists) is nbconvert's HTML sanitizer in the Space image; the advisory needs linkify(parse_email=True), and nbconvert calls only bleach.clean and nothing here calls linkify."

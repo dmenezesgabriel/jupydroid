@@ -110,16 +110,22 @@ fun SpacesHomeScreen(
     // Two catalogs of one ViewModel class need two keys: the default key is the class's own name,
     // so unkeyed the second call would be handed the harnesses instance.
     shellsViewModel = viewModel(key = "space-shells") { setup.shellsViewModel() },
+    // Three catalogs of one ViewModel class need three keys: the default key is the class's own
+    // name, so unkeyed a later call would be handed an earlier catalog's instance.
+    toolsViewModel = viewModel(key = "space-tools") { setup.toolsViewModel() },
     pendingRestoreViewModel = viewModel(key = "space-pending-restore") { setup.pendingRestoreViewModel() },
   ),
 ) {
   val viewModel = models.viewModel
   val harnessesViewModel = models.harnessesViewModel
   val shellsViewModel = models.shellsViewModel
+  val toolsViewModel = models.toolsViewModel
   val pendingRestoreViewModel = models.pendingRestoreViewModel
   val state by viewModel.uiState.collectAsStateWithLifecycle()
   val harnessesState by harnessesViewModel.uiState.collectAsStateWithLifecycle()
   val shellsState by shellsViewModel.uiState.collectAsStateWithLifecycle()
+  val toolsUi = toolsViewModel.uiState
+  val toolsState by toolsUi.collectAsStateWithLifecycle()
   val restoreFlow = pendingRestoreViewModel.uiState
   val restorePending by restoreFlow.collectAsStateWithLifecycle()
   WeighUnreadRowsWhenTheHomeIsShown(viewModel::weighUnread)
@@ -169,11 +175,13 @@ fun SpacesHomeScreen(
     LaunchedEffect(configured.id) {
       harnessesViewModel.open(configured.id)
       shellsViewModel.open(configured.id)
+      toolsViewModel.open(configured.id)
       pendingRestoreViewModel.open(configured.id)
     }
     val dismissCatalogs: () -> Unit = {
       harnessesViewModel.dismiss()
       shellsViewModel.dismiss()
+      toolsViewModel.dismiss()
       pendingRestoreViewModel.dismiss()
     }
     DisposableEffect(configured.id) { onDispose(dismissCatalogs) }
@@ -186,8 +194,15 @@ fun SpacesHomeScreen(
       onRegister = { viewModel.registerEnvironment(configured.id, it) },
       onHarnessInstall = harnessesViewModel::install,
       onShellInstall = shellsViewModel::install,
+      onToolInstall = toolsViewModel::install,
     )
-    val dialogAsks = remember(configured, viewModel, harnessesViewModel, shellsViewModel) { buildDialogAsks() }
+    val dialogAsks = remember(
+      configured,
+      viewModel,
+      harnessesViewModel,
+      shellsViewModel,
+      toolsViewModel,
+    ) { buildDialogAsks() }
     SpaceSettingsDialog(
       reading = SpaceSettingsDialogReading(
         space = configured,
@@ -197,6 +212,7 @@ fun SpacesHomeScreen(
         refusal = failure,
         harnesses = harnessesState,
         shells = shellsState,
+        tools = toolsState,
         restorePending = restorePending,
       ),
       asks = dialogAsks,

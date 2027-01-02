@@ -1,7 +1,7 @@
 package com.jupydroid.app.ui.spaces
 
 /**
- * The four view models the Spaces home screen is handed, as one value.
+ * The five view models the Spaces home screen is handed, as one value.
  *
  * [SpacesHomeScreen] keeps them injectable for a test that drives one itself, while collecting
  * them into one parameter beside the setup, the act and the modifier (ADR-0245, ADR-0241). They
@@ -19,6 +19,8 @@ data class SpacesHomeViewModels(
   val harnessesViewModel: CatalogInstallsViewModel,
   /** The terminal shells catalog section, keyed `space-shells`. */
   val shellsViewModel: CatalogInstallsViewModel,
+  /** The terminal tools catalog section, keyed `space-tools`. */
+  val toolsViewModel: CatalogInstallsViewModel,
   /** What an image replacement still has to re-add, keyed `space-pending-restore`. */
   val pendingRestoreViewModel: PendingRestoreViewModel,
 )

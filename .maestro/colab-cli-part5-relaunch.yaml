@@ -1,0 +1,63 @@
+appId: com.jupydroid.app
+---
+# After the app was killed, upgraded with `adb install --no-incremental -r`, and relaunched:
+# Settings still reads Installed from the live probe, and a terminal command on the scratch Space
+# runs the seeded second script to read the token stored before the restart/upgrade.
+- launchApp
+- extendedWaitUntil:
+    visible: "Settings jd165 .*"
+    timeout: 30000
+- tapOn: "Settings jd165 .*"
+- extendedWaitUntil:
+    visible: "Idle shutdown \\(minutes\\)"
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      text: "Terminal shell: .*"
+      enabled: true
+    timeout: 120000
+- extendedWaitUntil:
+    notVisible: "Checking…"
+    timeout: 120000
+- scrollUntilVisible:
+    element: "Colab CLI"
+    direction: DOWN
+    timeout: 120000
+    centerElement: true
+- extendedWaitUntil:
+    visible:
+      text: "Installed"
+      childOf: {id: "space-tools"}
+    timeout: 120000
+- takeScreenshot: 10-installed-after-relaunch-and-upgrade
+- tapOn: "Cancel"
+- runFlow:
+    when:
+      visible: "Stop jd165 .*"
+    commands:
+      - tapOn: "Stop jd165 .*"
+- extendedWaitUntil:
+    visible: "Run jd165 .*"
+    timeout: 60000
+- tapOn: "Run jd165 .*"
+- extendedWaitUntil:
+    visible: "Stop jd165 .*"
+    timeout: 180000
+- tapOn: "Open jd165 .*"
+- extendedWaitUntil:
+    visible: "Files"
+    timeout: 30000
+- runFlow: open-new-terminal.yaml
+- extendedWaitUntil:
+    visible:
+      id: "terminal-input"
+    timeout: 120000
+- waitForAnimationToEnd:
+    timeout: 20000
+- tapOn:
+    id: "terminal-input"
+- inputText: "sh jd165-second.sh"
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 20000
+- takeScreenshot: 11-keyring-second-command

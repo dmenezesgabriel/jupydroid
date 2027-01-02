@@ -1,0 +1,31 @@
+appId: com.jupydroid.app
+---
+# Starts `colab new` in the scratch Space's terminal: its copy-paste OAuth URL is printed and the
+# CLI waits for the authorization code. The driver reads the URL from colab-signin.log, opens it
+# in Chrome as a pop-up (`--windowingMode 5`), and stops at Google's consent screen.
+- launchApp
+- extendedWaitUntil:
+    visible: "Run jd165 .*"
+    timeout: 30000
+- tapOn: "Run jd165 .*"
+- extendedWaitUntil:
+    visible: "Stop jd165 .*"
+    timeout: 180000
+- tapOn: "Open jd165 .*"
+- extendedWaitUntil:
+    visible: "Files"
+    timeout: 30000
+- runFlow: open-new-terminal.yaml
+- extendedWaitUntil:
+    visible:
+      id: "terminal-input"
+    timeout: 120000
+- waitForAnimationToEnd:
+    timeout: 20000
+- tapOn:
+    id: "terminal-input"
+- inputText: "sh jd165-signin.sh"
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 25000
+- takeScreenshot: 09-colab-new-oauth-url

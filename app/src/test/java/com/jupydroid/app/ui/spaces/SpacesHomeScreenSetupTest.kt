@@ -12,6 +12,7 @@ import com.jupydroid.app.data.fake.FakeSpaceSizes
 import com.jupydroid.app.domain.model.BASE_SPACE
 import com.jupydroid.app.domain.model.CHAT_HARNESS_CATALOG
 import com.jupydroid.app.domain.model.TERMINAL_SHELL_CATALOG
+import com.jupydroid.app.domain.model.TERMINAL_TOOL_CATALOG
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -21,10 +22,10 @@ import org.junit.Test
 /**
  * What the Spaces home screen is built from is one value when the same dependencies are named twice.
  *
- * [SpacesHomeScreen] took fourteen parameters - these eight collaborators, its one act, its view
+ * [SpacesHomeScreen] took fifteen parameters - these eight collaborators, its one act, its view
  * models and its frame's modifier - and the collaborators travel as [SpacesHomeScreenSetup] while
  * the act, the view models and the modifier stay parameters (ADR-0245, ADR-0241). The setup also
- * hides which members build each of the four view models, so the call site names each port once.
+ * hides which members build each of the five view models, so the call site names each port once.
  *
  * ```
  * SpacesHomeScreen(setup = SpacesHomeScreenSetup(spaceRepository = …, …), onOpen = { … })
@@ -92,6 +93,21 @@ class SpacesHomeScreenSetupTest {
 
     assertEquals(CHAT_HARNESS_CATALOG.map { it.id }, harnessIds)
     assertEquals(TERMINAL_SHELL_CATALOG.map { it.id }, shellIds)
+  }
+
+  /** The tools view model reads its own catalog from the same shell and scripts ports. */
+  @Test
+  fun itsToolsViewModelOffersTheTerminalToolCatalog() {
+    val model = setup.toolsViewModel()
+    val state = model.uiState
+    val panel = state.value
+    val rows = panel.rows
+    val ids = rows.map { row ->
+      val entry = row.entry
+      entry.id
+    }
+
+    assertEquals(TERMINAL_TOOL_CATALOG.map { it.id }, ids)
   }
 
   /** A newly opened dialog has nothing pending to restore until its record is read. */
