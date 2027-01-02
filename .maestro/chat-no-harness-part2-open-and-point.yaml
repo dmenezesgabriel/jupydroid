@@ -1,0 +1,73 @@
+appId: com.jupydroid.app
+---
+# Part 2 of the tablet demo, on the landscape two-pane tablet: run the fresh scratch Space,
+# enter it, open the Chat panel and a new chat - the chat lists no persona, so it explains why and
+# offers "Open Space Settings". Tapping that asks first: Cancel keeps the Space running in Chat; confirming
+# "Stop and open Settings" stops the running Space and opens its Settings dialog at the
+# Harnesses section with both harness rows still "Not installed". No Install is pressed and
+# nothing is signed in.
+- launchApp
+- extendedWaitUntil:
+    visible: "Run jd137 .*|Stop jd137 .*"
+    timeout: 30000
+- runFlow:
+    when:
+      visible: "Run jd137 .*"
+    commands:
+      - tapOn: "Run jd137 .*"
+      - extendedWaitUntil:
+          visible: "Stop jd137 .*"
+          timeout: 240000
+- tapOn: "Open jd137 .*"
+- extendedWaitUntil:
+    visible: "Chat"
+    timeout: 60000
+- tapOn: "Chat"
+- extendedWaitUntil:
+    visible: "New chat"
+    timeout: 30000
+- tapOn: "New chat"
+- extendedWaitUntil:
+    visible: "No chat harness installed"
+    timeout: 30000
+- assertVisible: "Open Space Settings"
+- takeScreenshot: 02-empty-chat-no-harness
+- tapOn: "Open Space Settings"
+- extendedWaitUntil:
+    visible: "Stop jd137 to open its Settings\\?"
+    timeout: 10000
+- assertVisible: "Running kernels and terminals in this Space will end\\."
+- assertVisible: "Stop and open Settings"
+- assertVisible: "Cancel"
+- takeScreenshot: 03-stop-space-confirmation
+- tapOn: "Cancel"
+- extendedWaitUntil:
+    visible: "No chat harness installed"
+    timeout: 5000
+- assertVisible: "Open Space Settings"
+- takeScreenshot: 04-chat-kept-running-after-cancel
+# The question returns only while the Space is still running, so its second
+# appearance proves Cancel left the Space running.
+- tapOn: "Open Space Settings"
+- extendedWaitUntil:
+    visible: "Stop jd137 to open its Settings\\?"
+    timeout: 10000
+- tapOn: "Stop and open Settings"
+- extendedWaitUntil:
+    visible: "Settings · jd137 .*"
+    timeout: 60000
+- extendedWaitUntil:
+    visible: "Harnesses"
+    timeout: 15000
+- takeScreenshot: 05-settings-at-harnesses
+- extendedWaitUntil:
+    visible:
+      text: "Not installed"
+      childOf: {id: "space-harnesses"}
+    timeout: 120000
+- takeScreenshot: 06-harnesses-not-installed
+- tapOn: "Cancel"
+- extendedWaitUntil:
+    visible: "Run jd137 .*"
+    timeout: 30000
+- takeScreenshot: 07-home-space-stopped

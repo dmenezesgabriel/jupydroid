@@ -74,11 +74,14 @@ import kotlinx.coroutines.launch
  *
  * ```
  * val chat = FakeAgentChat(replies = mapOf("hello?" to "hi"))
- * ChatPanel(chat, ChatFile("untitled.chat"), FakeQueuedQuestionsStore(), host.markdown, host.notebookCells)
+ * ChatPanel(chat, ChatFile("untitled.chat"), FakeQueuedQuestionsStore(), host.markdown, host.notebookCells,
+ *   onOpenSpaceSettings = { host.harnessInstaller.open() })
  * ```
  *
  * @param file the chat's file, by which [queues] keeps the questions waiting in it, so they are there
  *   when it is opened again, as after the app was killed, and asked once no reply arrives.
+ * @param onOpenSpaceSettings opens the entered Space's Settings at its Harnesses section, which the
+ *   no-harness empty state offers as its one action.
  */
 @Composable
 fun ChatPanel(
@@ -87,6 +90,7 @@ fun ChatPanel(
   queues: QueuedQuestionsStore,
   markdown: MarkdownRenderer,
   notebookCells: NotebookCells,
+  onOpenSpaceSettings: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val readingState = remember(chat) { mutableStateOf<ChatReading>(ChatReading.Opening) }
@@ -162,7 +166,7 @@ fun ChatPanel(
   val stopWriting: () -> Unit = { attempt { chat.stop() } }
   val chooseAgent: (AgentPick) -> Unit = { pick = it }
   Column(modifier = modifier.fillMaxSize()) {
-    ChatBody(reading, markdown, notebookCells, choose)
+    ChatBody(reading, markdown, notebookCells, choose, onOpenSpaceSettings)
     QueuedQuestions(
       shownQueue.pending,
       editing = shownQueue.held,

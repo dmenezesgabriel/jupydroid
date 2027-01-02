@@ -25,6 +25,7 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jupydroid.app.RecordingNotebookCells
+import com.jupydroid.app.RecordingSpaceHarnessInstallerOpener
 import com.jupydroid.app.RecordingWorkspaceFileOpener
 import com.jupydroid.app.ui.setThemedContent
 import com.jupydroid.app.ui.shell.UntitledChatPanel.Companion.TIMEOUT_MILLIS
@@ -387,6 +388,7 @@ class ChatListSidePanelTest {
             RichTextMarkdownRenderer,
             RecordingNotebookCells(available = false),
             fileOpener,
+            RecordingSpaceHarnessInstallerOpener(),
           ),
         )
       }

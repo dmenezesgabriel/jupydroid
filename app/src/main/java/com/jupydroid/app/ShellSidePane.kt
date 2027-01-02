@@ -122,7 +122,13 @@ private fun PanelContent(setup: ShellSidePaneSetup, asks: ShellSidePaneAsks) {
   if (contributed != null) {
     ContributedSidePanel(
       contributed,
-      rememberContributionHost(container, ports, setup.browsedDirectory, setup.notebookCells, asks.openDocument),
+      rememberContributionHost(
+        container,
+        ports,
+        setup.browsedDirectory,
+        setup.notebookCells,
+        ContributionHostAsks(asks.openDocument, asks.harnessInstaller),
+      ),
     )
     return
   }

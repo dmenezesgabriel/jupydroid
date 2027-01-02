@@ -46,7 +46,13 @@ class FakeAgentChat(
   personas: List<AgentPersona> = listOf(AgentPersona(OPENCODE_PERSONA_ID, "OpenCode")),
 ) : AgentChat {
   private val shown = MutableStateFlow(
-    ChatTranscript(history, writing, senderNames = personas.associate { it.id to it.name }, agentPersonas = personas),
+    ChatTranscript(
+      history,
+      writing,
+      senderNames = personas.associate { it.id to it.name },
+      agentPersonas = personas,
+      agentPersonasListed = true,
+    ),
   )
   private var offeredModels = models
   private var offeredSettings = settings

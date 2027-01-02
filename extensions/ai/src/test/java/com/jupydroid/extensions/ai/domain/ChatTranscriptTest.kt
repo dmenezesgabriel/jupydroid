@@ -1,6 +1,8 @@
 package com.jupydroid.extensions.ai.domain
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ChatTranscriptTest {
@@ -78,6 +80,36 @@ class ChatTranscriptTest {
     val answer = ChatMessage(id = "r", body = "hi", fromMe = false, sender = OPENCODE)
 
     assertEquals(OPENCODE, ChatTranscript(listOf(answer)).senderName(answer))
+  }
+
+  /** A fresh chat whose server answered with no personas is the state that points at Space Settings. */
+  @Test
+  fun aListedEmptyPersonaListOnAnEmptyChatAwaitsAHarness() {
+    assertTrue(ChatTranscript(agentPersonasListed = true).awaitsHarnessInstallation)
+  }
+
+  /** Until the persona list arrives, an empty list is loading rather than proof no harness is installed. */
+  @Test
+  fun aPersonaListNotYetReadIsNotTakenAsNoHarness() {
+    assertFalse(ChatTranscript().awaitsHarnessInstallation)
+  }
+
+  @Test
+  fun aListedPersonaIsNotANoHarnessChat() {
+    val transcript = ChatTranscript(
+      agentPersonas = listOf(AgentPersona("claude", "Claude")),
+      agentPersonasListed = true,
+    )
+
+    assertFalse(transcript.awaitsHarnessInstallation)
+  }
+
+  /** An older chat must keep showing its messages even when the Space now lists no harness. */
+  @Test
+  fun aChatHoldingMessagesKeepsShowingThemWithNoHarness() {
+    val transcript = ChatTranscript(listOf(question), agentPersonasListed = true)
+
+    assertFalse(transcript.awaitsHarnessInstallation)
   }
 
   private val read = ToolCall(id = "c", title = "probe.txt", status = ToolCallStatus.Completed)

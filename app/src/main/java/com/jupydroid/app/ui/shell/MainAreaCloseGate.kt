@@ -86,27 +86,41 @@ fun rememberMainAreaCloseGate(
     if (closing.isPending(key)) return
     closing += PendingTabClose(key, document, key.tabTitle(openDocuments, openDocumentPaths), onClosed)
   }
+  val leaveThen: (() -> Unit) -> Unit = { onLeft ->
+    leaveAfterAsking(backStack, tabs, openDocuments, ::requestClose, onLeft)
+  }
   return MainAreaCloseGate(
     closeTab = { key -> requestClose(key) {} },
-    leaveWorkspace = { leaveAfterAsking(backStack, tabs, openDocuments, ::requestClose) },
+    leaveWorkspace = { leaveThen {} },
+    leaveWorkspaceThen = leaveThen,
   )
 }
 
-/** Leaves once the answers to the queued asks are done - the last one is what drops the workspace. */
+/**
+ * Leaves once the answers to the queued asks are done - the last one is what drops the workspace -
+ * then runs [onLeft]. A Cancel never reaches either, so the continuation runs only on a real leave.
+ */
 private fun leaveAfterAsking(
   backStack: MutableList<NavKey>,
   tabs: List<NavKey>,
   openDocuments: OpenDocuments,
   requestClose: (NavKey, () -> Unit) -> Unit,
+  onLeft: () -> Unit,
 ) {
   val dirtyTabs = tabs.filter { it.documentIn(openDocuments)?.dirty?.value == true }
-  if (dirtyTabs.isEmpty()) return backStack.leaveWorkspace()
+  if (dirtyTabs.isEmpty()) return leaveNow(backStack, onLeft)
   var unanswered = dirtyTabs.size
-  val onAnswered = {
+  val onAnswered: () -> Unit = {
     unanswered--
-    if (unanswered == 0) backStack.leaveWorkspace()
+    if (unanswered == 0) leaveNow(backStack, onLeft)
   }
   dirtyTabs.forEach { key -> requestClose(key, onAnswered) }
+}
+
+/** Leaves the workspace and runs the leave's continuation, once the dirty asks are answered. */
+private fun leaveNow(backStack: MutableList<NavKey>, onLeft: () -> Unit) {
+  backStack.leaveWorkspace()
+  onLeft()
 }
 
 /** Whether this tab already has a question in the queue - the same ask does not join it twice. */
@@ -131,9 +145,14 @@ private fun PendingCloseAsk(
 
 /**
  * The two acts that empty a main-area slot: close one tab, or leave the workspace, each asking
- * about a dirty document first.
+ * about a dirty document first. [leaveWorkspaceThen] is the same leave with a continuation that
+ * runs only once the workspace has actually been left.
  */
-class MainAreaCloseGate(val closeTab: (NavKey) -> Unit, val leaveWorkspace: () -> Unit)
+class MainAreaCloseGate(
+  val closeTab: (NavKey) -> Unit,
+  val leaveWorkspace: () -> Unit,
+  val leaveWorkspaceThen: (onLeft: () -> Unit) -> Unit,
+)
 
 /**
  * What a tab's close is still deciding - the entry, its document, the label the dialog names, and

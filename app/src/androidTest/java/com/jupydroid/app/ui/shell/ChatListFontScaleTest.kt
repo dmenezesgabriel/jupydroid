@@ -9,6 +9,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jupydroid.app.RecordingNotebookCells
+import com.jupydroid.app.RecordingSpaceHarnessInstallerOpener
 import com.jupydroid.app.RecordingWorkspaceFileOpener
 import com.jupydroid.app.ui.PHONE_WIDTH
 import com.jupydroid.app.ui.breaksInsideAWord
@@ -95,6 +96,7 @@ class ChatListFontScaleTest {
     RichTextMarkdownRenderer,
     RecordingNotebookCells(available = false),
     RecordingWorkspaceFileOpener(),
+    RecordingSpaceHarnessInstallerOpener(),
   )
 
   /** The text node of the unmerged tree: a button merges its descendants, so only the node itself carries a layout. */

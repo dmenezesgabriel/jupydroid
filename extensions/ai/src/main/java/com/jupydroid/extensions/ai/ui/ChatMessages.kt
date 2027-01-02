@@ -47,6 +47,7 @@ internal fun ColumnScope.ChatBody(
   markdown: MarkdownRenderer,
   notebookCells: NotebookCells,
   choose: suspend (ToolCall, PermissionOption) -> Boolean,
+  onOpenSpaceSettings: () -> Unit,
 ) {
   when (reading) {
     ChatReading.Opening -> Spacer(Modifier.weight(1f))
@@ -55,9 +56,9 @@ internal fun ColumnScope.ChatBody(
       color = MaterialTheme.colorScheme.error,
       modifier = Modifier.weight(1f),
     )
-    is ChatReading.Open -> Messages(reading.transcript, markdown, notebookCells, choose, Modifier.weight(1f))
+    is ChatReading.Open -> Messages(reading.transcript, markdown, notebookCells, choose, onOpenSpaceSettings)
     is ChatReading.Reconnecting -> {
-      Messages(reading.transcript, markdown, notebookCells, choose, Modifier.weight(1f))
+      Messages(reading.transcript, markdown, notebookCells, choose, onOpenSpaceSettings)
       Text(
         "Reconnecting: ${reading.reason}",
         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -68,20 +69,24 @@ internal fun ColumnScope.ChatBody(
 }
 
 @Composable
-private fun Messages(
+private fun ColumnScope.Messages(
   transcript: ChatTranscript,
   markdown: MarkdownRenderer,
   notebookCells: NotebookCells,
   onChoose: suspend (ToolCall, PermissionOption) -> Boolean,
-  modifier: Modifier,
+  onOpenSpaceSettings: () -> Unit,
 ) {
+  if (transcript.awaitsHarnessInstallation) {
+    NoHarnessEmptyState(onOpenSpaceSettings, Modifier.weight(1f))
+    return
+  }
   val shown = transcript.messagesShown
   val names = transcript.namesAbove
   val list = rememberLazyListState()
   FollowTheNewest(list, shown)
   LazyColumn(
     state = list,
-    modifier = modifier.chatMessages(),
+    modifier = Modifier.weight(1f).chatMessages(),
     verticalArrangement = Arrangement.spacedBy(8.dp),
   ) {
     itemsIndexed(shown, key = { _, message -> message.id }) { index, message ->

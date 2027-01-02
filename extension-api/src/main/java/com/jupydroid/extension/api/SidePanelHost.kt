@@ -19,6 +19,8 @@ package com.jupydroid.extension.api
  *   (jupyter-chat@2c224bc `packages/jupyterlab-chat-extension/src/index.ts`).
  * @param fileOpener opens a workspace file in the host's editor, for settings a panel keeps in a file
  *   the explorer does not list, as jupyter-ai keeps its MCP servers in `.jupyter/mcp_settings.json`.
+ * @param harnessInstaller opens the entered Space's Settings at Harnesses, for a panel whose work
+ *   needs a Chat harness installed and cannot reach the Spaces home itself.
  */
 public data class SidePanelHost(
   public val browsedDirectory: String,
@@ -27,6 +29,7 @@ public data class SidePanelHost(
   public val markdown: MarkdownRenderer,
   public val notebookCells: NotebookCells,
   public val fileOpener: WorkspaceFileOpener,
+  public val harnessInstaller: SpaceHarnessInstallerOpener,
 )
 
 /**

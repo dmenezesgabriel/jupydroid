@@ -5,6 +5,7 @@ import androidx.navigation3.runtime.NavKey
 import com.jupydroid.app.domain.model.MatchedLine
 import com.jupydroid.app.domain.port.KernelSessionModel
 import com.jupydroid.app.domain.port.TerminalSession
+import com.jupydroid.extension.api.SpaceHarnessInstallerOpener
 
 /**
  * What the side pane asks of the shell: every act the pane and its bar can take, as one value. The
@@ -60,4 +61,6 @@ data class ShellSidePaneAsks(
   val onOpenLauncher: () -> Unit = {},
   /** Reports the directory the explorer is showing, the launcher's cwd, hoisted to the navigation. */
   val onBrowsedDirectory: (String) -> Unit = {},
+  /** Opens the entered Space's Settings at Harnesses, for a contributed panel's no-harness pointer. */
+  val harnessInstaller: SpaceHarnessInstallerOpener = SpaceHarnessInstallerOpener {},
 )

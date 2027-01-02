@@ -15,10 +15,13 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberNavBackStack
 import com.jupydroid.app.di.AppContainer
 import com.jupydroid.app.domain.model.MatchedLine
+import com.jupydroid.app.domain.model.Space
 import com.jupydroid.app.ui.shell.TabbedDocumentPane
 import com.jupydroid.app.ui.shell.TabbedDocumentPaneAsks
 import com.jupydroid.app.ui.shell.TabbedDocumentPaneSetup
 import com.jupydroid.app.ui.shell.rememberMainAreaCloseGate
+import com.jupydroid.app.ui.spaces.StopSpaceForSettingsDialog
+import com.jupydroid.extension.api.SpaceHarnessInstallerOpener
 
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
@@ -44,7 +47,17 @@ fun MainNavigation(
   // workspace's own root, which has no separate recents screen beside it, as JupyterLab has none.
   val backStack = rememberNavBackStack(SpacesHome)
   // The entered Space's ports, off the browser's key: every workspace entry binds to that one Space.
-  val spacePorts = appContainer.portsOf(backStack.enteredSpaceId())
+  val enteredSpaceId = backStack.enteredSpaceId()
+  val spacePorts = appContainer.portsOf(enteredSpaceId)
+  // `EnteredSpacePorts.space` carries only the id as its name for non-base Spaces; the stop
+  // confirmation names the Space the user made, read from its record.
+  var enteredSpaceName by remember(enteredSpaceId) { mutableStateOf<String?>(null) }
+  LaunchedEffect(enteredSpaceId) {
+    val spaceRepository = appContainer.spaceRepository
+    val spaces = spaceRepository.spaces()
+    val enteredSpace = spaces.firstOrNull { it.id == enteredSpaceId }
+    enteredSpaceName = enteredSpace?.name
+  }
   // Which side panel is showing, or null when the area is collapsed - see [SidePanel.chosen].
   // Saved rather than remembered, because a rotation is what most often brings the rail into range
   // in the first place, and `SidePanel?` round-trips through a Bundle unaided.
@@ -107,8 +120,33 @@ fun MainNavigation(
   // widget's). Saveable so a rotation does not send the launcher back to the root the explorer
   // left.
   var browsedDirectory by rememberSaveable { mutableStateOf("") }
-  val contributionHost =
-    rememberContributionHost(appContainer, spacePorts, browsedDirectory, notebookCells, openDocument)
+  // A Chat panel with no harness asks the Spaces home for this Space's Settings at Harnesses; the
+  // request travels beside the back stack, as `browseRequest` and `revealRequest` do, and is
+  // consumed once the home has opened the dialog.
+  var spaceSettingsRequest by remember { mutableStateOf<String?>(null) }
+  // A running Space is asked about before leaving, so Cancel stays in Chat with the Space running.
+  var stopSpaceForSettings by remember { mutableStateOf<Space?>(null) }
+  val leaveForSpaceSettings: (String) -> Unit = { spaceId ->
+    closeGate.leaveWorkspaceThen { spaceSettingsRequest = spaceId }
+  }
+  val harnessInstaller = SpaceHarnessInstallerOpener {
+    val space = spacePorts.space
+    val spaceId = space.id
+    val servers = appContainer.spaceServers
+    val runningIds = servers.running
+    val isRunning = spaceId in runningIds.value
+    when (isRunning) {
+      true -> stopSpaceForSettings = space
+      false -> leaveForSpaceSettings(spaceId)
+    }
+  }
+  val contributionHost = rememberContributionHost(
+    appContainer,
+    spacePorts,
+    browsedDirectory,
+    notebookCells,
+    ContributionHostAsks(openDocument, harnessInstaller),
+  )
 
   /**
    * Whether the launcher on top of the stack got there by `maybeCreate` rather than by a tap.
@@ -200,7 +238,13 @@ fun MainNavigation(
   // The composition root's facts, grouped for the destinations in `WorkspaceDestinations.kt`:
   // each destination names the same few things, and the groups keep every signature under
   // detekt's parameter cap without hiding which facts it reads.
-  val shell = WorkspaceShell(backStack, appContainer, spacePorts)
+  val shell = WorkspaceShell(
+    backStack,
+    appContainer,
+    spacePorts,
+    spaceSettingsRequest = { spaceSettingsRequest },
+    onSpaceSettingsRequestHandled = { spaceSettingsRequest = null },
+  )
   val strip = DocumentStrip(
     openDocuments = openDocuments,
     openDocumentPaths = openDocumentPaths,
@@ -224,6 +268,7 @@ fun MainNavigation(
     onChoosePanel = { chosen -> sidePanel = chosen },
     closeTab = closeGate.closeTab,
     leaveWorkspace = closeGate.leaveWorkspace,
+    harnessInstaller = harnessInstaller,
     openDocumentPath = openDocumentPath,
     browseRequest = { browseRequest },
     onBrowseRequestHandled = { browseRequest = null },
@@ -259,5 +304,15 @@ fun MainNavigation(
     // shrinks everything it contains by the keyboard's height, and inside it the rail's foot
     // rows rode the inset up over the destinations (`RailAnchoredAboveKeyboardTest`).
     WorkspaceNavDisplay(shell, strip, handles, chrome, NavSurface(backStack, onBack, directive))
+  }
+  stopSpaceForSettings?.let { space ->
+    StopSpaceForSettingsDialog(
+      spaceName = enteredSpaceName ?: space.name,
+      onStop = {
+        stopSpaceForSettings = null
+        leaveForSpaceSettings(space.id)
+      },
+      onDismiss = { stopSpaceForSettings = null },
+    )
   }
 }

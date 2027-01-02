@@ -10,6 +10,8 @@ import com.jupydroid.extensions.ai.domain.ChatMessage
 import com.jupydroid.extensions.ai.domain.ChatTranscript
 import kotlinx.coroutines.channels.Channel
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TranscriptFoldTest {
@@ -125,6 +127,23 @@ class TranscriptFoldTest {
     fold.changed { it.with(ChatMessage("q", "hello?", fromMe = true)) }
 
     assertEquals(PERSONAS, latest().agentPersonas)
+  }
+
+  /** Before the persona-list event arrives, an empty chat is still loading, not known to lack a harness. */
+  @Test
+  fun anEmptyChatBeforeItsPersonaListArrivesDoesNotAwaitAHarnessYet() {
+    fold.opened(CHAT_ID, ChatTranscript())
+
+    assertFalse(latest().awaitsHarnessInstallation)
+  }
+
+  @Test
+  fun anEmptyListedPersonaListOnAnEmptyChatAwaitsAHarness() {
+    fold.opened(CHAT_ID, ChatTranscript())
+
+    fold.listed(PersonaList(CHAT_ID, emptyList()))
+
+    assertTrue(latest().awaitsHarnessInstallation)
   }
 
   @Test
