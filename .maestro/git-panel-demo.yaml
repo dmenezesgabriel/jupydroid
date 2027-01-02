@@ -12,10 +12,7 @@ appId: com.jupydroid.app
 # carry. A file's bare name proves nothing: the explorer lists it, and the terminal echoes the line
 # that made it. A pty echoes the typed line whether or not a shell ran it, so the branch the panel
 # names is what says the commands ran; the driver also reads `demo/.git/HEAD` back afterwards.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 
 # ---- a repository with one commit, one modified file and one untracked one ----
 - tapOn: "New Launcher"
@@ -90,10 +87,7 @@ appId: com.jupydroid.app
 
 # ---- after a kill: the same repository reads the same ----
 # launchApp stops the process, so the Space's server is started again and the panel asks the new one.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - extendedWaitUntil:
     visible: "demo"
     timeout: 30000

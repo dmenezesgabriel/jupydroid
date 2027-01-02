@@ -6,10 +6,7 @@ appId: com.jupydroid.app
 #
 # The screenshot is taken before the wait, so a notebook that fails to open still leaves a frame
 # saying what the app drew instead.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "${MAESTRO_NOTEBOOK}.ipynb"

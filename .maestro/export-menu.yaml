@@ -13,10 +13,7 @@ appId: com.jupydroid.app
 # What is honest here is the menu, the picker's rows and the report - none of which needs a Space.
 #
 # Driven by scripts/export-menu-driver.sh.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "export-lands-in-workspace.ipynb"

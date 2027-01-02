@@ -12,10 +12,7 @@ appId: com.jupydroid.app
 #
 # TABLET ONLY (SM-X216B), the reason `hover.yaml` states: the ask is session-gated and
 # the emulator's `FakeKernelGateway` never opens a Space, so no `pylsp` runs there.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "Format Cell.ipynb"
 - extendedWaitUntil:
     visible: ".*lsp_warmup.*"

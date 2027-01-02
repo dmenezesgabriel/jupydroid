@@ -22,10 +22,7 @@ appId: com.jupydroid.app
 # does not count.
 #
 # No cell is run, so nothing here needs the tablet.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Printed Matches.ipynb"

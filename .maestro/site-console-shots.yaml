@@ -11,10 +11,7 @@ appId: com.jupydroid.app
 # of evaluating it. The notebook the second half shoots is the one
 # site-console-shots-seed.sh put in the workspace: "Console Kernel Share.ipynb", one cell that
 # defines `shared` and prints it.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 # The launcher auto-fills the detail area at this window, so the Console card is on screen -
 # standalone-console.yaml's own reach.
 - extendedWaitUntil:

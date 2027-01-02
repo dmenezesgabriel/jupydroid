@@ -10,10 +10,7 @@ appId: com.jupydroid.app
 # keeps the session's kernel, `jupyter_server/services/sessions/handlers.py` in the shipped rootfs).
 #
 # TABLET ONLY (SM-X216B): the flow runs cells.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - runFlow:
     file: recreated-path-demo-create-as.yaml
     env:

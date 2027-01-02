@@ -8,10 +8,7 @@ appId: com.jupydroid.app
 # FakeKernelGateway would echo the source instead.
 #
 # TABLET ONLY (SM-X216B): the flow runs Console entries.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "Tab: Launcher"
 - tapOn:
     id: "launcher-card-NEW_CONSOLE-python3"

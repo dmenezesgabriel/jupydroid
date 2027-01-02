@@ -16,8 +16,7 @@ appId: com.jupydroid.app
 # workspace and the marker file in place, and `clearState` would wipe both **and** the already
 # installed Space, forcing a full rootfs reinstall this flow does not need - `empty-notebook`'s
 # own precedent, a bare `launchApp` after the driver's cleanup.
-- launchApp
-- runFlow: open-base-space.yaml
+- runFlow: launched-base-direct.yaml
 - assertVisible: "Files"
 - tapOn:
     id: "launcher-card-NEW_TERMINAL"

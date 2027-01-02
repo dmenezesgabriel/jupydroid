@@ -4,10 +4,7 @@ appId: com.jupydroid.app
 # autosave off, so a typed line stays owed rather than racing a debounce. Three documents are
 # opened in an order the strip must keep, and `second.py` is typed into and left beneath the
 # notebook: a dirty tab that is not on top, the case whose screen does not compose.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "${MAESTRO_FIRST}"
 - extendedWaitUntil:
     visible: "Tab: ${MAESTRO_FIRST}"

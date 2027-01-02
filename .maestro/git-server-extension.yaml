@@ -9,8 +9,5 @@ appId: com.jupydroid.app
 # TABLET ONLY: on the x86_64 emulator no Space runs and no server is started.
 #
 # Driven by scripts/git-server-extension-driver.sh.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - takeScreenshot: 01-base-entered

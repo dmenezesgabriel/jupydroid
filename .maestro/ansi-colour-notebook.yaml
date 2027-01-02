@@ -10,10 +10,7 @@ appId: com.jupydroid.app
 #
 # Each assertion full-matches one output node, so an escape left in the text - `[31m` or the ESC
 # byte Compose draws as nothing - fails it.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Ansi Colour.ipynb"

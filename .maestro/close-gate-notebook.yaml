@@ -9,10 +9,7 @@ appId: com.jupydroid.app
 # `autosaveEnabled: false` is seeded by the driver, so the edit stays dirty until the answer.
 # The Save arm is the one taken, because it is the one with something to prove on disk: after it
 # the ipynb must carry `answer = 420` - the edit - which no other writer could have put there.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - assertVisible: "Files"
 - tapOn: "Close Gate.ipynb"
 - assertVisible: "Back to files|Close tab: Close Gate.ipynb"

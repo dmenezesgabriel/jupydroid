@@ -11,10 +11,7 @@ appId: com.jupydroid.app
 # in - edit mode, keyboard up, caret in the last cell - so the picture is of the right thing.
 #
 # Seeded by scripts/ime-layout-driver.sh. Runs no cell: this is a layout question.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Ime Layout.ipynb"

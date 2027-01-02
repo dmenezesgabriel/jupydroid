@@ -8,10 +8,7 @@ appId: com.jupydroid.app
 # and the editor saves it. A new chat's session is handed the servers in the file
 # (`_get_mcp_servers`, usr/lib/python3.12/site-packages/jupyter_ai_acp_client/default_acp_client.py
 # in the shipped rootfs), so opencode can call quince's one tool, whose answer no question holds.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "Chat"
 - extendedWaitUntil:
     visible: "No chat opened"

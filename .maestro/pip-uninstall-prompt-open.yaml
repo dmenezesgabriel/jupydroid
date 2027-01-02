@@ -5,10 +5,7 @@ appId: com.jupydroid.app
 #
 # TABLET ONLY (SM-X216B): the terminal, the kernel and the two user bases exist only under the
 # arm64 rootfs.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - runFlow: open-new-terminal.yaml
 - extendedWaitUntil:
     visible:

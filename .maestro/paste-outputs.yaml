@@ -8,10 +8,7 @@ appId: com.jupydroid.app
 # No cell is run on purpose: the results are seeded into the fixture's file, so the paste - the
 # thing being measured - is the only thing in the story. Seeded by
 # scripts/paste-outputs-driver.sh.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 # Scrolled to rather than asserted on: Home is sorted by recency, so a seeded notebook sinks
 # below the fold as soon as anything else is saved.
 - scrollUntilVisible:

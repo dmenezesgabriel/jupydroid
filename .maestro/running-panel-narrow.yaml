@@ -11,10 +11,7 @@ appId: com.jupydroid.app
 # its output - so the run's assertion is scoped under "Cell output" and waived accordingly; the
 # panel's loop itself (run -> row -> shut down -> No Kernel) is still real, because the fake
 # gateway and the fake session list share the app's one KernelSessionRegistry.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - assertVisible: "Files"
 
 # ---- the bar's second item is the panel ----

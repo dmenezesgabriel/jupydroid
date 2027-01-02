@@ -6,8 +6,7 @@ appId: com.jupydroid.app
 # and Maestro cannot assert them - deliberately, since a line number must never be selectable
 # or copyable with the code. The screenshots are the evidence; the fixture is built so they
 # cannot be read two ways.
-- launchApp
-- runFlow: open-base-space.yaml
+- runFlow: launched-base-direct.yaml
 # Home's list is populated by a disk scan, and a scroll started before it has rendered ends
 # rather than retrying - so let the launch settle first.
 - waitForAnimationToEnd:

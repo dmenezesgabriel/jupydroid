@@ -5,8 +5,7 @@ appId: com.jupydroid.app
 # before this, so no output saved by the first part can satisfy the wait.
 #
 # TABLET ONLY (SM-X216B): the notebook runs a cell.
-- launchApp
-- runFlow: open-base-space.yaml
+- runFlow: launched-base-direct.yaml
 - extendedWaitUntil:
     visible: "Versions.ipynb"
     timeout: 10000

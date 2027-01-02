@@ -4,10 +4,7 @@ appId: com.jupydroid.app
 # Tabs - what the candidates for Settings' place at one pane are measured against (`SidePanelBar`,
 # ADR-0055). Settings is reachable only from the Files bar's gear here, and this records that.
 # Nothing here runs a cell; the driver pins the tablet to portrait, which is one pane.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - assertVisible: "New Launcher"
 - assertVisible: "Settings"
 - takeScreenshot: 01-files-at-one-pane

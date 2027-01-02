@@ -7,10 +7,7 @@ appId: com.jupydroid.app
 # after this part and requires another app's, then presses back and requires this app's.
 #
 # TABLET ONLY (SM-X216B): the parts after this one run a cell.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "New"
 - extendedWaitUntil:
     visible: "New notebook"

@@ -14,10 +14,7 @@ appId: com.jupydroid.app
 # debounce live the document is clean 500 ms after the last keystroke and the marker a race.
 #
 # Runs no cell, so the emulator is evidence.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - assertVisible: "Files"
 # ---- three documents -> three tabs ----
 - tapOn: "reports"

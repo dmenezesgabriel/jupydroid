@@ -3,10 +3,7 @@ appId: com.jupydroid.app
 # The workspace as files. Recents lists notebooks wherever they are and cannot show a folder
 # at all, so everything below - the folder, the notebook inside it, the data file beside it - is
 # invisible to every other flow in the suite.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 # The workspace opens on its browser - there is no second door to walk through, because
 # Recents stopped being a screen and became a section of this one.
 - assertVisible: "Files"

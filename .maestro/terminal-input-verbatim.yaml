@@ -14,10 +14,7 @@ appId: com.jupydroid.app
 # what arrived. The terminal draws to a `Canvas`, so nothing here is asserted by Maestro text -
 # the flow writes what the shell parsed to files and the driver reads them back off the device,
 # the same oracle `scripts/space-python-driver.sh` uses.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn:
     id: "launcher-card-NEW_TERMINAL"
 - extendedWaitUntil:

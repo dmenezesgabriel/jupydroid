@@ -13,10 +13,7 @@ appId: com.jupydroid.app
 #
 # Seeded by scripts/heading-numbers-driver.sh; the setting is app-wide and persisted, so this
 # flow puts it back at the end - `reset_notebooks` clears editor-settings.json for the same reason.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Heading Sections.ipynb"
@@ -54,10 +51,7 @@ appId: com.jupydroid.app
 # document first, because stopApp is a force-stop and would test the save debounce instead.
 - tapOn: "Back to files"
 - stopApp
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Heading Sections.ipynb"

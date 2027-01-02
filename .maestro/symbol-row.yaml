@@ -10,10 +10,7 @@ appId: com.jupydroid.app
 # it was given; only the .ipynb shows the characters reached the notebook.
 #
 # Seeded by scripts/symbol-row-driver.sh; clearState would delete the fixture.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Symbol Row.ipynb"

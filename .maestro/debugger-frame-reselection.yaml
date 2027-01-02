@@ -9,10 +9,7 @@ appId: com.jupydroid.app
 #
 # TABLET ONLY (SM-X216B). On the x86_64 emulator MainActivity falls back to FakeKernelDebugger,
 # which never genuinely pauses anything for a frame tap to reselect.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Debugger Nested Call.ipynb"

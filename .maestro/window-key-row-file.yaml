@@ -10,10 +10,7 @@ appId: com.jupydroid.app
 # Both keys are matched inside `id: "symbol_row"`: Gboard's own Tab key carries the same text
 # (`SYMBOL_ROW_TAG`'s KDoc in `SymbolRow.kt`), and in portrait a bare ":" tapped Gboard's "v", whose
 # hint is ":", so the file read "def areav".
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "window_key_row.py"

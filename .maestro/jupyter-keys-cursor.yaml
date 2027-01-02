@@ -6,10 +6,7 @@ appId: com.jupydroid.app
 # `←`/`→`, `Shift`+`J` marking and `Shift`+`End` to the bottom.
 #
 # Seeded by scripts/jupyter-keys-cursor-driver.sh; clearState would delete the fixture.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Cursor Keys.ipynb"

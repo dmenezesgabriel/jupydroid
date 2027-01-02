@@ -7,10 +7,7 @@ appId: com.jupydroid.app
 # (jupyterlab@7f0e690 `packages/docmanager-extension/schema/plugin.json`): asked in the browser's
 # words, Cancel keeps the tab and its unsaved edit, and Delete closes the tab without asking about
 # that edit, as `deleteWidgets` disposes it. The driver reads the disk.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "notes.py"
 - extendedWaitUntil:
     visible: "notes = \"seeded\"\\s*"

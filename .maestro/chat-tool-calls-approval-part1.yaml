@@ -7,10 +7,7 @@ appId: com.jupydroid.app
 # call's row offers opencode's own options under "Allow?". The commands print 6*7 through the shell's
 # arithmetic: `permission-42` is text only the command's output holds, where the question's own
 # `permission-$((6*7))` would match a word written into it.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "Chat"
 - extendedWaitUntil:
     visible: "No chat opened"

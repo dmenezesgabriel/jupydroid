@@ -17,10 +17,7 @@ appId: com.jupydroid.app
 # types with nothing tapped. Markdown's gutter needs the cell opened for editing, which would take
 # the keyboard over the notebook; that the markdown field honours the same flag is
 # `LineNumberGutterTest`, which drives all three.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Gutter.ipynb"

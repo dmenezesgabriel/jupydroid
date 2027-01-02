@@ -5,10 +5,7 @@ appId: com.jupydroid.app
 # opencode-in-a-space.yaml has installed opencode into base.
 #
 # TABLET ONLY (SM-X216B): base is entered, and only arm64 ships its rootfs.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - extendedWaitUntil:
     visible: "survives.ipynb"
     timeout: 10000

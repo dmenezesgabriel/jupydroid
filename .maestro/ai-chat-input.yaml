@@ -6,10 +6,7 @@ appId: com.jupydroid.app
 # The input as jupyter-chat draws it: one bordered box, the field above, Send in a row beneath it
 # (jupyter-chat@2c224bc `packages/jupyter-chat/src/components/input/chat-input.tsx`). The question
 # reaches the chat through base's server; no agent need answer it, so opencode is not required.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "Chat"
 - extendedWaitUntil:
     visible: "Ask the agent"

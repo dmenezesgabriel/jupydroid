@@ -13,10 +13,7 @@ appId: com.jupydroid.app
 #
 # TABLET ONLY - `language-completion.yaml`'s header states the reason: the emulator's `FakeKernelGateway` never
 # opens a Space, so no `pylsp` runs there to answer with a signature-bearing label.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "Completion Fidelity.ipynb"
 - extendedWaitUntil:
     visible: ".*lsp_warmup.*"

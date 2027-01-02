@@ -17,8 +17,7 @@ appId: com.jupydroid.app
 #   3. **Below includes it.** The same head then produces 121 *and* 169.
 #
 # Seeded by scripts/ranged-runs-driver.sh; clearState would delete the fixture.
-- launchApp
-- runFlow: open-base-space.yaml
+- runFlow: launched-base-direct.yaml
 # Home's list is populated by a disk scan, and a scroll started before it has rendered ends
 # rather than retrying - so let the launch settle first.
 - waitForAnimationToEnd:

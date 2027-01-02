@@ -6,10 +6,7 @@ appId: com.jupydroid.app
 # launchApp stops the process, and with it the Space's server, opencode and the pick the panel held.
 # What the chip names now can only be what the persona publishes for the chat: the model it kept
 # with the chat and applies to the session it opens again.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "Chat"
 - extendedWaitUntil:
     visible: "Open an existing chat:"

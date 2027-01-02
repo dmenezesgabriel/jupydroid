@@ -7,10 +7,7 @@ appId: com.jupydroid.app
 # overwrite accepted: as `DocumentManager.overwrite` deletes the target and renames ours into place
 # (jupyterlab@7f0e690 `packages/docmanager/src/manager.ts`), the target's checkpoint goes with it
 # and ours moves onto its name. The driver reads which one is left.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "taken.py"
 - extendedWaitUntil:
     visible: "Tab: taken.py"

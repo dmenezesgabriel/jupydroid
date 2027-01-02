@@ -9,10 +9,7 @@ appId: com.jupydroid.app
 # each crop removes the system bars off what is captured.
 #
 # TABLET ONLY (SM-X216B): the flow runs cells.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Jupydroid tour.ipynb"

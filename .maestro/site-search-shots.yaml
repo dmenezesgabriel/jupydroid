@@ -14,10 +14,7 @@ appId: com.jupydroid.app
 # Replace All at the end rewrites every "cat" it finds: "Printed Matches.ipynb" keeps its word
 # in a stored output the source rewrite does not reach, and a later "cat" query would read half
 # of what it did before.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - extendedWaitUntil:
     visible: "notes.py"
     timeout: 30000

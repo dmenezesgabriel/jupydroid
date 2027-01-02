@@ -24,8 +24,7 @@ appId: com.jupydroid.app
 # case `reveal-the-symbol-row-arrows.yaml`'s own reason names as safe to skip.
 #
 # Not `clearState` - `terminal-tablet.yaml`'s own reason: wipes the already-installed Space.
-- launchApp
-- runFlow: open-base-space.yaml
+- runFlow: launched-base-direct.yaml
 - assertVisible: "Files"
 - tapOn:
     id: "launcher-card-NEW_TERMINAL"

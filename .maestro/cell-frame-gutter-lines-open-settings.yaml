@@ -9,10 +9,7 @@ appId: com.jupydroid.app
 # tap is a state the tap could have been claimed to produce.
 #
 # Runs no cell; landscape is two panes on SM-X216B and the driver pins it there.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - assertVisible: "Files"
 - scrollUntilVisible:
     element:

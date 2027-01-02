@@ -9,10 +9,7 @@ appId: com.jupydroid.app
 # The workspace only exists inside a running Space, so base's real server boots - TABLET ONLY
 # (SM-X216B). site-chat-shots-seed.sh writes the three .chat files and the queue file; no harness
 # is installed, so the queue holds and no agent chips join the transcript frames.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "Chat"
 - extendedWaitUntil:
     visible: "Open an existing chat:"

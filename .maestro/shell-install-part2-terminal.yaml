@@ -17,10 +17,7 @@ appId: com.jupydroid.app
 # with `ghost` inside, which `echo gh` could never have written.
 #
 # Not `clearState` - `terminal-tablet.yaml`'s own reason: wipes the already-installed Space.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - runFlow: open-new-terminal.yaml
 # The terminal field, not its tab: zsh sets the tab's own title by xterm escapes (oh-my-zsh
 # prints the cwd there), so a wait on "Tab: Terminal" races the first prompt.

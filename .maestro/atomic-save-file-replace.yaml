@@ -14,10 +14,7 @@ appId: com.jupydroid.app
 # forward.
 #
 # **WIDE WINDOW**: the search panel is drawn only where there is room for two panes.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn:
     text: "^Search$"
 - tapOn: "Show replace"

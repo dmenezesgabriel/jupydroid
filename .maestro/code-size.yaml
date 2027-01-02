@@ -15,10 +15,7 @@ appId: com.jupydroid.app
 # `complete_request`, and on the x86_64 emulator `MainActivity` falls back to `FakeKernelGateway`,
 # which has none. A run there would screenshot a source and an echo and prove nothing about the
 # third surface.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Code Size.ipynb"

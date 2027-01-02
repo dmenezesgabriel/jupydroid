@@ -10,10 +10,7 @@ appId: com.jupydroid.app
 #
 # The assertion full-matches one output node, so it fails on any of: a row per stored output, a
 # `\r` drawn literally, or `42`/`56` in an output of their own.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Progress Bar Split.ipynb"

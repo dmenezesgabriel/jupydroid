@@ -9,10 +9,7 @@ appId: com.jupydroid.app
 #
 # Six commands behind one row, because the cell menu is eighteen rows already. The picker replaces
 # the list rather than nesting inside it, so there is never a question of which surface a tap means.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Change To Heading.ipynb"

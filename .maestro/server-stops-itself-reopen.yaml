@@ -4,10 +4,7 @@ appId: com.jupydroid.app
 # kernel back - a fresh server, a fresh session, a fresh answer. Runs only after the
 # driver has shown the process gone.
 # TABLET ONLY: same reason as `server-stops-itself-open-and-close.yaml`.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Lifecycle.ipynb"

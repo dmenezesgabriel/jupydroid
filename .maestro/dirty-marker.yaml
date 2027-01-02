@@ -10,10 +10,7 @@ appId: com.jupydroid.app
 #
 # Each arm closes through Discard so the flow leaves nothing behind; nothing runs a cell, so the
 # emulator is enough and the driver shards across both devices.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - assertVisible: "Files"
 # ---- Arm 1: the file editor's own bar ----
 - tapOn: "marker_file.py"

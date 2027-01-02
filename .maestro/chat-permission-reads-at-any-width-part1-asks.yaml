@@ -8,10 +8,7 @@ appId: com.jupydroid.app
 # reads the window here (`dump_named_bounds`, `read_touch_targets.py`), which a frame cannot: the
 # prompt's own line count is what the instrumented test asserts, and this is the same prompt on the
 # device's screen.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "Chat"
 - extendedWaitUntil:
     visible: "No chat opened"

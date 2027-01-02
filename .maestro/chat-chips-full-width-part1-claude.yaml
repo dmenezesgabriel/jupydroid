@@ -7,10 +7,7 @@ appId: com.jupydroid.app
 # Claude is picked and nothing is asked: its chips are what the driver measures. Each wait names a chip's
 # whole value, which Maestro matches in full even where the chip draws an ellipsis, so the screenshot,
 # not the wait, says whether it is cut.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "More"
 - extendedWaitUntil:
     visible: "Chat"

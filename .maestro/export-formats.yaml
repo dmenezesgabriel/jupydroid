@@ -17,10 +17,7 @@ appId: com.jupydroid.app
 #
 # Driven by scripts/export-formats-driver.sh, which reads `GET /api/nbconvert` and then
 # converts this notebook to every format that list names.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "export-formats.ipynb"

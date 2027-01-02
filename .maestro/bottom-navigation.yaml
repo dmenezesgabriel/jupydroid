@@ -39,10 +39,7 @@ appId: com.jupydroid.app
 # pane, and exactly where the bar is drawn.
 #
 # No cell is run, so this needs the width and not the arm64 kernel.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 # --- 1. the bar is under the panel, and not under the document ------------------------------------
 # `Workspace` is the breadcrumb only the file browser draws.
 - assertVisible: "Workspace"

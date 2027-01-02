@@ -6,10 +6,7 @@ appId: com.jupydroid.app
 # short cell is dense in strings, comments, f-strings, triple quotes, unicode and magics, and
 # the large cell is the 300-line shape whose per-keystroke scan was quadratic: the screenshots
 # show the roles the highlighter paints, before and after a keystroke changes the text.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "IPython Highlight.ipynb"

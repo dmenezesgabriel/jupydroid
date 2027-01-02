@@ -9,10 +9,7 @@ appId: com.jupydroid.app
 # (`tabs-narrow.yaml` explains why Back would pop the document instead).
 #
 # Runs no cell, so the emulator is evidence.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - assertVisible: "Files"
 - tapOn: "reports"
 - tapOn: "tab-a.txt"

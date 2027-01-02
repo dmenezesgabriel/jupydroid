@@ -27,10 +27,7 @@ appId: com.jupydroid.app
 # defect, separate from this flow;
 # what this flow does about it is type short lines with no punctuation directly after a word, so
 # that what it is here to show is what its frames show.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn:
     id: "launcher-card-NEW_TERMINAL"
 - extendedWaitUntil:

@@ -6,10 +6,7 @@ appId: com.jupydroid.app
 # A notebook saved as a name already taken: `_maybeOverWrite` asks before anything is replaced
 # (jupyterlab@7f0e690 `packages/docregistry/src/context.ts`), and Overwrite writes the edited cells
 # over `other.ipynb`, which opens with them. The driver reads both notebooks afterwards.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "target.ipynb"
 - extendedWaitUntil:
     visible: "target_as_seeded = 1"

@@ -10,10 +10,7 @@ appId: com.jupydroid.app
 #
 # "OpenCode" is matched as a whole text: no chip reads only that (they read "Default / OpenCode/…" and
 # "OpenRouter/…"), and the question does not hold it.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "More"
 - extendedWaitUntil:
     visible: "Chat"

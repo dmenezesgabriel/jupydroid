@@ -3,10 +3,7 @@ appId: com.jupydroid.app
 # Landscape, two panes. Seeded by scripts/recreated-path-two-tabs-driver.sh. `second.py` is opened
 # and renamed from its own tab's long press, so its tab keeps the key it opened under while the
 # file moves. The driver then writes a new `second.py` and runs the reopen half.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "${MAESTRO_SECOND}"
 - extendedWaitUntil:
     visible: "Tab: ${MAESTRO_SECOND}"

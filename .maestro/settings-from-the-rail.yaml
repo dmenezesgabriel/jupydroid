@@ -4,10 +4,7 @@ appId: com.jupydroid.app
 # Files showing - Search, then Sessions and Tabs - and closing it leaves that panel where it was
 # (`SidePanelRail`, `SettingsNavigationTest.atTwoPanesSettingsOpensFromTheRailWithSearchShowing`).
 # Nothing here runs a cell; the driver pins the tablet to landscape, which is two panes.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - assertVisible: "Workspace"
 - takeScreenshot: 01-the-gear-at-the-rails-foot
 

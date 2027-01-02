@@ -12,10 +12,7 @@ appId: com.jupydroid.app
 #
 # Seeded by scripts/output-headings-driver.sh; the setting is app-wide and persisted, so this
 # flow puts it back at the end.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Printed Headings.ipynb"

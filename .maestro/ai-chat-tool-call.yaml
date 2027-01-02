@@ -8,10 +8,7 @@ appId: com.jupydroid.app
 # body stays empty (`usr/lib/python3.12/site-packages/jupyter_ai_acp_client/tool_call_manager.py` in
 # the shipped rootfs). This flow waits only for the answer; the call's row is
 # chat-tool-calls-row.yaml's.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "Chat"
 - extendedWaitUntil:
     visible: "Ask the agent"

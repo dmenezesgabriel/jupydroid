@@ -19,10 +19,7 @@ appId: com.jupydroid.app
 # two resumes without stopping the app so its Run pays the whole bring-up - server boot, session
 # POST, kernel spawn - inside the connect. `cell-stop-part3-connect-stop` spends the same window on
 # the Stop button.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Kernel Indicator.ipynb"

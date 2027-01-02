@@ -13,10 +13,7 @@ appId: com.jupydroid.app
 # Same scaffold as `hover.yaml`: the warmup cell runs first because the ask is
 # session-gated - no kernel session, no language-server asks - and this must be the tablet:
 # the emulator's `FakeKernelGateway` never opens a Space, so no `pylsp` runs there to answer.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "Go to Definition.ipynb"
 - extendedWaitUntil:
     visible: ".*lsp_warmup.*"

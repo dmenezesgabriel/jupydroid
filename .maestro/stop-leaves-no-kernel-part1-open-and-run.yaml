@@ -10,10 +10,7 @@ appId: com.jupydroid.app
 #
 # 42 is computed (`print(6 * 7)`), never in the cell's source, so a fake gateway that echoes the
 # source cannot produce it.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - assertVisible: "Files"
 - tapOn: "reports"
 - extendedWaitUntil:

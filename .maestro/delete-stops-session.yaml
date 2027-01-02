@@ -11,10 +11,7 @@ appId: com.jupydroid.app
 # `keep.ipynb` is the control, and every absence below is read beside its row: a panel that listed
 # nothing at all would pass "the row is gone" for a reason that is not this one. Its second run
 # printing `run_74` at the end is the same kernel, so the stops took only what they were aimed at.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "keep.ipynb"
 - extendedWaitUntil:
     visible: "Tab: keep.ipynb"

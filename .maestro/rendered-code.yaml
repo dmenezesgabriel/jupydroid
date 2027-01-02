@@ -16,10 +16,7 @@ appId: com.jupydroid.app
 #
 # No cell is run - a markdown cell renders on open and a saved output is drawn from the file - so
 # this needs no Space runtime and no kernel.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Rendered Code.ipynb"

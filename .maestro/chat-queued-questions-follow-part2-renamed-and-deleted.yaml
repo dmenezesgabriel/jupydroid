@@ -6,10 +6,7 @@ appId: com.jupydroid.app
 # From the Chat list, "untitled" is renamed "notes" and "untitled1" is deleted, with no chat open, so
 # nothing is asked. The driver then reads the app's own storage: the 2+2 question is kept under
 # notes.chat, and nothing under either old path.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "Chat"
 - extendedWaitUntil:
     visible: "Open an existing chat:"

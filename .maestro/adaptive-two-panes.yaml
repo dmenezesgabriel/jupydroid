@@ -7,10 +7,7 @@ appId: com.jupydroid.app
 # for one. clearState would delete the fixtures.
 #
 # Runs no cell: what is on screen is a layout question, and layout needs no kernel.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Switch Alpha.ipynb"

@@ -30,10 +30,7 @@ appId: com.jupydroid.app
 # screen, so the jump is a movement rather than a scroll position that looked the same either way.
 #
 # No cell is run, so this needs the width and not the arm64 kernel.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - assertVisible: "Workspace"
 - scrollUntilVisible:
     element:

@@ -8,10 +8,7 @@ appId: com.jupydroid.app
 #
 # TABLET ONLY (SM-X216B). On the x86_64 emulator MainActivity falls back to FakeKernelDebugger,
 # which never genuinely pauses anything for Terminate to free.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Debugger Step.ipynb"

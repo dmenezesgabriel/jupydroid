@@ -17,10 +17,7 @@ appId: com.jupydroid.app
 # TABLET ONLY (SM-X216B). On the x86_64 emulator MainActivity falls back to FakeKernelDebugger,
 # whose attach/setBreakpoints are no-ops - there is no real debugpy session to re-attach to, so
 # this flow's own central claim (a *second* kernel-side re-attach) would be untested by it.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Debugger Step.ipynb"

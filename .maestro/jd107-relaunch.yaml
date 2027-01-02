@@ -12,10 +12,7 @@ appId: com.jupydroid.app
 # the whole uid's process tree - measured: the row then reads Stopped and every python3.12 is
 # gone - so that is the kill a relaunch can follow.
 - launchApp
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - waitForAnimationToEnd:
     timeout: 10000
 # A stop ended every terminal pty, so the reopened space may come back without its tab - the

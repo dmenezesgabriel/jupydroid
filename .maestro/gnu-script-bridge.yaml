@@ -7,10 +7,7 @@ appId: com.jupydroid.app
 # TABLET ONLY (SM-X216B): a cell runs - `%pip` needs the real kernel, and on x86_64 the app
 # falls back to FakeKernelGateway. The terminal draws to a `Canvas`, so nothing here is asserted
 # by Maestro text - the flow redirects the script's output to a file and the driver reads it back.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 
 # The terminal comes FIRST - the bridge must answer in a terminal that predates the install.
 - tapOn:

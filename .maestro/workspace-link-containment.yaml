@@ -9,10 +9,7 @@ appId: com.jupydroid.app
 # last on purpose: a listing that fails leaves the browser where it was and says so, so the acts on
 # the tree are done while the root is the directory on screen, and the tap is followed by the
 # crumb that returns to it.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - assertVisible: "Files"
 - assertVisible: "escape"
 - assertVisible: "follow"

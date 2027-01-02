@@ -16,10 +16,7 @@ appId: com.jupydroid.app
 # which the transcript shows too, cannot match the wait for it. A word did not serve: asked for plum
 # backwards, North Mini Code wrote "mlup", and asked for PLUM in capitals, the wait matched the
 # question's "plum" before any answer arrived. Three digits, as two have matched the status bar's clock.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 # At one pane the Chat is behind More, as chat-markdown-insert-one-pane.yaml reaches it.
 - tapOn: "More"
 - extendedWaitUntil:

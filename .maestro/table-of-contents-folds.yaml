@@ -13,10 +13,7 @@ appId: com.jupydroid.app
 # Reuses `collapse-all-headings`'s fixture: `# Chapter one` owns `## Part A`, which is the one nesting this needs.
 #
 # No cell is run, so this needs the width and not the arm64 kernel.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Heading Sections.ipynb"

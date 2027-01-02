@@ -13,10 +13,7 @@ appId: com.jupydroid.app
 # notebook puts three output containers on screen and Maestro resolves the scope against the first
 # of them, so a later cell's output can never match. Measured here too: `captured True` was on
 # screen and fully visible while the scoped wait reported it missing.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Shell Escapes.ipynb"

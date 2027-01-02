@@ -7,10 +7,7 @@ appId: com.jupydroid.app
 #
 # TABLET ONLY (SM-X216B): the cells run - on x86_64 FakeKernelGateway echoes the source back, so
 # none of the outputs below could match, and `%%sh` would never reach a shell.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Magics.ipynb"

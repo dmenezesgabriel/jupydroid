@@ -17,10 +17,7 @@ appId: com.jupydroid.app
 # kernel session opens, the sync gate never opens, and no `pylsp` runs. Run at both of the tablet's
 # widths by `scripts/diagnostic-detail-driver.sh`, which names where each target is
 # in the `MAESTRO_*` points below, since the two widths put them at different places.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "Diagnostics.ipynb"
 - extendedWaitUntil:
     # matches-source: the warm-up cell's source anchors the notebook being open; what is asserted

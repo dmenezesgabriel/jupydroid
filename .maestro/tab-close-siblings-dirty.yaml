@@ -13,10 +13,7 @@ appId: com.jupydroid.app
 #
 # Whether a menu row is greyed is not readable by Maestro (a Material item reports enabled either
 # way): the lone tab's greyed rows are the screenshot's and TabCloseSiblingsTest's to see.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 
 # ---- a terminal, a.py, b.py with an unsaved edit, c.py, in that order ----
 - tapOn:

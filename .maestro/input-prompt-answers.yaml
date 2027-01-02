@@ -12,10 +12,7 @@ appId: com.jupydroid.app
 #
 # No `hideKeyboard` after a submit: the field goes with the answer and takes the keyboard with it,
 # and `hideKeyboard` with no keyboard up presses Back - which closed the notebook's tab here once.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Input Prompt.ipynb"

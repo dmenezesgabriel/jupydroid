@@ -9,10 +9,7 @@ appId: com.jupydroid.app
 # panes are site-interface-shots.yaml's. base's real server boots to reach the workspace -
 # TABLET ONLY (SM-X216B). The files it lists are the ones
 # site-interface-one-pane-shots-seed.sh put in the workspace.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - assertVisible: "Workspace"
 
 # The bar is the window's own bottom edge at one pane: Files, Sessions and Tabs, Search, the

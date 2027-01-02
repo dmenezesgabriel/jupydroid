@@ -10,10 +10,7 @@ appId: com.jupydroid.app
 # shell removed, which the app never heard. Each must say why, and the tab keep its name.
 #
 # The dialog keeps the extension when its stem is typed over, so typing `full` asks for `full.py`.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 
 # ---- an overwrite onto a folder with something in it ----
 - tapOn: "a.py"

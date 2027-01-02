@@ -18,8 +18,7 @@ appId: com.jupydroid.app
 # `ps` check to find.
 # NOT A SUITE FLOW: the driver's own sleep past the grace is the gate; running this alone proves
 # nothing without `scripts/idle-stopper-terminal-driver.sh` around it.
-- launchApp
-- runFlow: open-base-space.yaml
+- runFlow: launched-base-direct.yaml
 - assertVisible: "Files"
 - runFlow: open-new-terminal.yaml
 - extendedWaitUntil:

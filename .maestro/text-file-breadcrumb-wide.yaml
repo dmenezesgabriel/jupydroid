@@ -9,10 +9,7 @@ appId: com.jupydroid.app
 # Driving it with the outline up is also what makes the assertions unambiguous. In two panes the
 # browser draws a crumb trail of its own, so "Workspace" and "reports" are each on screen twice.
 # Behind the outline the file's trail is the only one.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - extendedWaitUntil:
     visible: "Files"
     timeout: 10000

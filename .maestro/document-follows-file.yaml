@@ -9,10 +9,7 @@ appId: com.jupydroid.app
 # are open; every value it writes carries the kernel's own count of runs, so only a kernel can put
 # `after_42_1` or `after_42_2` on screen. **No Reload is tapped until the last part**, where it shows
 # the dirty tab is still dirty.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "notes.py"
 - extendedWaitUntil:
     visible: "notes = \"seeded\"\\s*"

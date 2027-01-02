@@ -12,10 +12,7 @@ appId: com.jupydroid.app
 # listing shows that.
 #
 # Runs no cell: where the file is, is not a kernel question.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 # The notebook is on Home at all, which means the repository found it at the new root.
 - scrollUntilVisible:
     element:

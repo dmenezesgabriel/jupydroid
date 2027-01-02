@@ -12,10 +12,7 @@ appId: com.jupydroid.app
 # driver reads it from untitled.chat, where the question's metadata carries the pick and the persona
 # keeps the model it switched to (`_record_config_choice`,
 # usr/lib/python3.12/site-packages/jupyter_ai_acp_client/base_acp_persona.py in the shipped rootfs).
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "Chat"
 - extendedWaitUntil:
     visible: "No chat opened"

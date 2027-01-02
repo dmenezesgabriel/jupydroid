@@ -11,10 +11,7 @@ appId: com.jupydroid.app
 # third is never reached (SKIPPED). QUEUED is the state the others pass through on the way.
 #
 # Seeded by scripts/execution-status-driver.sh; clearState would delete the fixture.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Execution Status.ipynb"

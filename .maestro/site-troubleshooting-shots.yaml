@@ -11,10 +11,7 @@ appId: com.jupydroid.app
 # the app with `am crash`, so the entries the section counts are ones the app's own handlers
 # wrote, not a fixture's. The flow ends having confirmed the clear: the log is app state
 # reset_notebooks never reaches, and an emptied one is what the next flow's Diagnostics reads.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - runFlow: open-settings.yaml
 - extendedWaitUntil:
     visible: "Back to files|Close tab: Settings"

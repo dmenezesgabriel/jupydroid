@@ -11,10 +11,7 @@ appId: com.jupydroid.app
 # own precedent. `FakeKernelGateway.complete()` answers from a real BUILTINS list
 # (`data/fake/FakeKernelGateway.kt:82`, includes "print"), so this reaches a real (if fake)
 # completion path on the emulator too.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "Code Completion.ipynb"
 - extendedWaitUntil:
     visible: "1 \\+ 1"
@@ -124,10 +121,7 @@ appId: com.jupydroid.app
     timeout: 5000
 - tapOn: "Code completion"
 - stopApp
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - runFlow: open-settings.yaml
 - extendedWaitUntil:
     visible: "Code completion"

@@ -8,10 +8,7 @@ appId: com.jupydroid.app
 #
 # TABLET ONLY (SM-X216B): the console half boots a real kernel; on x86_64 FakeKernelGateway echoes
 # the source and the env marker proves nothing.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 
 # The launcher auto-fills the detail area at this window, so all four kernel cards are on screen.
 - extendedWaitUntil:

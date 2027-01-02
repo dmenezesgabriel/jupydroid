@@ -7,10 +7,7 @@ appId: com.jupydroid.app
 # placeholder does (`placeholder.tsx`, `createChat`). A question asked there is answered, so the
 # server's persona joined a chat the app created. Back on the list it is listed, and a second
 # New chat is `untitled1`, open and empty.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "Chat"
 - extendedWaitUntil:
     visible: "No chat opened"

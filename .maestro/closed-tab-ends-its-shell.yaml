@@ -16,8 +16,7 @@ appId: com.jupydroid.app
 # tab under test and, one more press, leaves the workspace. The cover step below opens a file from
 # the browser instead of a second Terminal card, because the card lives in the rail under the IME
 # and cannot be tapped while the keyboard is up.
-- launchApp
-- runFlow: open-base-space.yaml
+- runFlow: launched-base-direct.yaml
 - assertVisible: "Files"
 
 # ---- one real shell answers ----
@@ -85,10 +84,7 @@ appId: com.jupydroid.app
 
 # ---- the end is the server's, so it survives a relaunch ----
 - stopApp
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - assertVisible: "Files"
 - tapOn: "Sessions and Tabs"
 - extendedWaitUntil:

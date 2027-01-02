@@ -7,10 +7,7 @@ appId: com.jupydroid.app
 # Runs on EITHER device: nothing below needs a kernel - the file card lands in the file editor,
 # the terminal card lands on the shell screen whether the Space's gateway answered or the fake
 # did. The launcher itself is what is under test.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - assertVisible: "Files"
 
 # The `+` - `launcher-extension`'s `addButtonEnabled` button, "New Launcher".

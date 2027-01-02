@@ -8,10 +8,7 @@ appId: com.jupydroid.app
 # path with the leaf's stem selected, so typing `notes-copy` asks for `notes-copy.py`. The edit goes
 # to the copy, the old tab closes unwritten and the copy opens clean; the driver reads both files.
 # Then a copy into a folder that is not there says why, and the tab stays.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "notes.py"
 - extendedWaitUntil:
     visible: "notes = \"seeded\"\\s*"

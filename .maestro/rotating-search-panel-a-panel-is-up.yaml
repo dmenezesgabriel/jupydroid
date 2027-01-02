@@ -4,10 +4,7 @@ appId: com.jupydroid.app
 #
 # Landscape on the tablet is 1280dp - two panes, and the rail is drawn. The driver rotates to
 # portrait after this, where the window is 800dp and the shell draws one pane.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - assertVisible: "Workspace"
 - tapOn:
     text: "^Search$"

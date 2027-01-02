@@ -6,10 +6,7 @@ appId: com.jupydroid.app
 # launchApp stops the process, and with it the Space's server: the name above the answer can now only
 # come from the `users` map the `.chat` file kept (jupyterlab_chat `ychat.py`), sent in the new
 # socket's `connection` frame.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "More"
 - extendedWaitUntil:
     visible: "Chat"

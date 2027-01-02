@@ -18,10 +18,7 @@ appId: com.jupydroid.app
 # TABLET ONLY, for the same reason `language-completion.yaml` states: on the x86_64
 # emulator `MainActivity` falls back to `FakeKernelGateway` - no kernel session opens, the
 # sync gate never opens, and no `pylsp` ever runs to push a diagnostic.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "Diagnostics.ipynb"
 - extendedWaitUntil:
     # The warm-up cell's own source is the anchor, not an observation - what is asserted

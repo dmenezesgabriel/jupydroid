@@ -9,10 +9,7 @@ appId: com.jupydroid.app
 # so on a device without a Space the dialog never appears and this flow times out on it. The marker
 # is in `diskwriter.py`, not in any cell's source, so only a re-read of the file can put it on
 # screen. The driver reads the file back for the half no screen shows.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "${MAESTRO_NOTEBOOK}.ipynb"

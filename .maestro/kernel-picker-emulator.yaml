@@ -10,10 +10,7 @@ appId: com.jupydroid.app
 # 320dp window has to show for it.
 #
 # Driven by scripts/kernel-picker-emulator-driver.sh.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Kernel Picker Emulator.ipynb"

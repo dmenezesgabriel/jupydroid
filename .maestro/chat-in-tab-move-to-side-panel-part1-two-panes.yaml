@@ -9,10 +9,7 @@ appId: com.jupydroid.app
 #
 # The answer waited for holds digits the question does not, so the question, which the transcript
 # shows too, cannot match the wait for it.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "Chat"
 - tapOn: "New chat"
 - extendedWaitUntil:

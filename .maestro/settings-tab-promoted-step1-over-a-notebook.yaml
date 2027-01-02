@@ -12,10 +12,7 @@ appId: com.jupydroid.app
 # has no "Tab: Launcher" to be left of.
 #
 # Runs no cell. Landscape is two panes on SM-X216B and the driver pins it there.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - assertVisible: "Files"
 - scrollUntilVisible:
     element:

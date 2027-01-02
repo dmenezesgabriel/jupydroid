@@ -11,10 +11,7 @@ appId: com.jupydroid.app
 # Save All's greyed state is read from the screenshots, not asserted: uiautomator reports every
 # section toolbar button enabled, Shut Down All over an empty section included, though Compose's own
 # semantics carry the disabled state (`RunningSidePanelTest.saveAllIsDisabledWhileNoTabOwesAWrite`).
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "notes.py"
 - extendedWaitUntil:
     visible: "notes = \"seeded\"\\s*"

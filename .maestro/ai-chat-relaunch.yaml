@@ -10,10 +10,7 @@ appId: com.jupydroid.app
 # colour each row is drawn in is read by the driver off frame 02, since no flow can read a colour.
 #
 # The answer is waited for as the whole text "42", which the question's own text cannot match.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "Chat"
 - extendedWaitUntil:
     visible: "Ask the agent"
@@ -30,10 +27,7 @@ appId: com.jupydroid.app
 
 # ---- after a kill: the same chat, read back by a new server through a new socket ----
 # launchApp stops the process, so the Space's server is started again and the panel asks the new one.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "Chat"
 - extendedWaitUntil:
     visible: "What is 6 times 7.*"

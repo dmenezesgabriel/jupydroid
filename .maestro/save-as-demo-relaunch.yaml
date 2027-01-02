@@ -7,10 +7,7 @@ appId: com.jupydroid.app
 # they show is what Save As wrote to the disk. Each comes up clean. Then the notebook's copy is run:
 # the copied cell assigns and prints nothing, so a print is appended that only a kernel which ran
 # the copy's own `target_as_seeded = 10` can answer 70 to.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "notes-copy.py"
 - extendedWaitUntil:
     visible: ".*typed_a.*"

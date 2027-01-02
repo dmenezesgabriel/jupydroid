@@ -12,10 +12,7 @@ appId: com.jupydroid.app
 # **Deliberately driven with the section folded away.** The three cells that disappear are not on
 # screen when Delete is tapped, which is exactly the case a menu row acting on "this cell" gets
 # wrong.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Collapsed Section.ipynb"

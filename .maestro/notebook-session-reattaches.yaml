@@ -21,10 +21,7 @@ appId: com.jupydroid.app
 # FakeKernelGateway, which echoes the source back and never holds a session at all.
 #
 # Seeded by scripts/notebook-session-reattaches-driver.sh.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Session Reattaches.ipynb"

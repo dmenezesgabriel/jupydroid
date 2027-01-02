@@ -4,10 +4,7 @@ appId: com.jupydroid.app
 #
 # Opening it makes its checkpoint in `old/.ipynb_checkpoints`, which the driver then reads, so the
 # delete that follows has one to remove.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "old"
 - extendedWaitUntil:
     visible: "gone.py"

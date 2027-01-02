@@ -18,10 +18,7 @@ appId: com.jupydroid.app
 # is also what lets this flow assert the option is *on*.
 #
 # No cell is run, so nothing here needs the tablet.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Search Options.ipynb"

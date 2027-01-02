@@ -25,8 +25,7 @@ appId: com.jupydroid.app
 # TABLET ONLY (SM-X216B): a real shell, not `FakeTerminalGateway`'s echo.
 # NOT A SUITE FLOW: it leaves a `vi` session running, which a flow run after it in the same sweep
 # would inherit.
-- launchApp
-- runFlow: open-base-space.yaml
+- runFlow: launched-base-direct.yaml
 - assertVisible: "Files"
 - runFlow: open-new-terminal.yaml
 - extendedWaitUntil:

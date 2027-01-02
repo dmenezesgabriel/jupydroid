@@ -12,10 +12,7 @@ appId: com.jupydroid.app
 # tapped, which asks first.
 #
 # TABLET ONLY (SM-X216B): the cells and the shell need a real Space.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - runFlow:
     file: recreated-path-demo-create-as.yaml
     env:

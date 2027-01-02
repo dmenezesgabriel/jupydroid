@@ -8,10 +8,7 @@ appId: com.jupydroid.app
 # shows the new name and not the old. Opened again, the chat still holds its answer, and a second
 # question is answered under the new path, so the server moved the live chat with its file
 # (jupyterlab_chat's `rename` handler in `websocket_model.py`).
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "Chat"
 - extendedWaitUntil:
     visible: "No chat opened"

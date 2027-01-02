@@ -1,0 +1,8 @@
+appId: com.jupydroid.app
+---
+# Launches the app, waits for the launch to settle, then enters base from the Spaces home.
+# Shared by the flows that begin that way, so the three steps are written once.
+- launchApp
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow: open-base-space.yaml

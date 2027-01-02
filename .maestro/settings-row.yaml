@@ -9,10 +9,7 @@ appId: com.jupydroid.app
 # `reopen-forgot`, `setting-off-reattaches`) pin, `shutdown-kernel-shut-it-down`'s own shape.
 # TABLET ONLY - the row itself needs no kernel, but the gate it feeds does, and there is no point
 # in a two-device sweep of one flow's head.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - runFlow: open-settings.yaml
 - scrollUntilVisible:
     element:

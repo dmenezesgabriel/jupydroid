@@ -10,10 +10,7 @@ appId: com.jupydroid.app
 # The driver seeds the workspace it reads: `proj-a` holding a `.venv` with ipykernel, `proj-b`
 # holding nothing, and `envs/stats` without ipykernel - every row state on one screen. Nothing
 # here runs a cell; the panel reads the disk, so the emulator's fake kernel is answer enough.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - assertVisible: "Workspace"
 - assertVisible: "More"
 - assertNotVisible: "Environments"

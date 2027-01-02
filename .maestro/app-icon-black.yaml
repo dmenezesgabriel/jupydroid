@@ -3,10 +3,7 @@ appId: com.jupydroid.app
 # Settings' App icon row selecting the black orbit design. What the launcher, Recents and
 # Settings > Apps then draw is the driver script's adb evidence - those surfaces are outside
 # the app, so no assertion here can see them. Nothing below runs a cell.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - assertVisible: "Files"
 - runFlow: open-settings.yaml
 - extendedWaitUntil:

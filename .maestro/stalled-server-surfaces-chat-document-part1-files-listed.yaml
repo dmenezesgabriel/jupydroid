@@ -5,10 +5,7 @@ appId: com.jupydroid.app
 # lands on it - so there is nothing to tap: a tap on its rail row would close it again.
 # The driver freezes the server between this flow and part 2, so the document's transcript
 # read is what meets the stall.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - extendedWaitUntil:
     visible: "talk.chat"
     timeout: 30000

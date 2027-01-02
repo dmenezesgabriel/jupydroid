@@ -11,8 +11,7 @@ appId: com.jupydroid.app
 # **What this flow cannot assert, and what does.** The terminal's text is drawn, so the line Paste
 # typed and the shell's answer are read off the screenshots; `TerminalSelectionTest` is the
 # instrumented proof that Paste reaches the shell and that OSC 52 reaches the clipboard.
-- launchApp
-- runFlow: open-base-space.yaml
+- runFlow: launched-base-direct.yaml
 - runFlow: open-new-terminal.yaml
 - extendedWaitUntil:
     visible: "Tab: Terminal .*"

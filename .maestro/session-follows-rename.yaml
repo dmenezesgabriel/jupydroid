@@ -8,10 +8,7 @@ appId: com.jupydroid.app
 # `packages/docregistry/src/context.ts`): after the notebook is renamed from its tab, the kernel row
 # names it as it is now, and after the folder above it is renamed, the row still opens the live
 # tab rather than the path the folder left.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "f"
 - tapOn: "a.ipynb"
 - extendedWaitUntil:

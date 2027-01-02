@@ -9,10 +9,7 @@ appId: com.jupydroid.app
 # **Each row is asserted by its description, `"<path> • <status>"`**, which only the panel's rows
 # carry. A file's bare name proves nothing: the explorer lists it, and the terminal echoes the line
 # that made it.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 
 - tapOn: "New Launcher"
 - extendedWaitUntil:

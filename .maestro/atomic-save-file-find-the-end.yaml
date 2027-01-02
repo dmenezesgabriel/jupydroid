@@ -8,10 +8,7 @@ appId: com.jupydroid.app
 # is taken before the wait, so a file that has lost its end still leaves a frame of what was found.
 #
 # **WIDE WINDOW**: the search panel is drawn only where there is room for two panes.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn:
     text: "^Search$"
 - tapOn: "Search the workspace"

@@ -17,10 +17,7 @@ appId: com.jupydroid.app
 # The wrap is `loop = true`, which is `highlightNext()`'s own default (`:314-322`).
 #
 # No cell is run, so nothing here needs the tablet.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Folded Matches.ipynb"

@@ -16,10 +16,7 @@ appId: com.jupydroid.app
 # emulator's**, and it mattered on the tablet: see the note on the scroll below.
 #
 # No cell is run, so nothing here needs the tablet.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Heading Sections.ipynb"

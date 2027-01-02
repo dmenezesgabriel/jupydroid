@@ -7,10 +7,7 @@ appId: com.jupydroid.app
 # and the explorer's "permanently delete" confirm asks first. The list then holds only the other
 # chat, and so does the explorer. A New chat after it takes the freed name and opens empty, so the
 # server did not hand back the deleted chat's live model (jupyterlab_chat's `chat_manager.py`).
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - tapOn: "Chat"
 - extendedWaitUntil:
     visible: "No chat opened"

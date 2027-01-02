@@ -25,10 +25,7 @@ appId: com.jupydroid.app
 # than a text field, and it is reached by unrendering the cell.
 #
 # No cell is run, so nothing here needs the tablet.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Find And Replace.ipynb"

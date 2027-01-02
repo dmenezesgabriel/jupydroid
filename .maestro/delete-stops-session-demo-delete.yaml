@@ -12,10 +12,7 @@ appId: com.jupydroid.app
 # Sessions" header on screen: a panel that never opened would pass "the row is gone" too.
 #
 # TABLET ONLY (SM-X216B): the flow runs cells.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - runFlow:
     file: recreated-path-demo-create-as.yaml
     env:

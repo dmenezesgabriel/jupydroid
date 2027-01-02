@@ -5,10 +5,7 @@ appId: com.jupydroid.app
 # tab owes a write, then renamed to `b.ipynb` from the strip. A second notebook is created as
 # `a.ipynb` and opened: it gets a tab of its own beside `b.ipynb`, which keeps its typed cell and
 # its dot. The driver reads the strip and the disk after this.
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - runFlow:
     file: recreated-path-demo-create-as.yaml
     env:

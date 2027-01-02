@@ -9,10 +9,7 @@ appId: com.jupydroid.app
 #
 # Matched by `id: "symbol_row"`, not by "Tab": Gboard's own Tab key carries the same text
 # (`SYMBOL_ROW_TAG`'s KDoc in `SymbolRow.kt`).
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow: open-base-space.yaml
+- runFlow: launched-base.yaml
 - scrollUntilVisible:
     element:
       text: "Symbol Row.ipynb"
