@@ -28,7 +28,7 @@ class NotebookKernelShutdownTest {
   @Test
   fun shuttingDownEndsTheSessionRatherThanOnlyClosingTheSocket() = runTest {
     val gateway = RecordingKernelGateway()
-    val viewModel = loadedEditor(gateway = gateway, applicationScope = this)
+    val viewModel = loadedEditor(EditorSetup(gateway = gateway))
     viewModel.kernel.runCell(codeCell)
     advanceUntilIdle()
 
@@ -46,7 +46,7 @@ class NotebookKernelShutdownTest {
   @Test
   fun shuttingDownANotebookThatNeverRanOpensNoKernel() = runTest {
     val gateway = RecordingKernelGateway()
-    val viewModel = loadedEditor(gateway = gateway, applicationScope = this)
+    val viewModel = loadedEditor(EditorSetup(gateway = gateway))
 
     viewModel.kernel.shutdown()
     advanceUntilIdle()
@@ -61,7 +61,7 @@ class NotebookKernelShutdownTest {
   @Test
   fun aShutDownKernelIsNotDisconnectedAgainOnTheWayOut() = runTest {
     val gateway = RecordingKernelGateway()
-    val viewModel = loadedEditor(gateway = gateway, applicationScope = this)
+    val viewModel = loadedEditor(EditorSetup(gateway = gateway))
     viewModel.kernel.runCell(codeCell)
     advanceUntilIdle()
     viewModel.kernel.shutdown()
@@ -81,7 +81,7 @@ class NotebookKernelShutdownTest {
   @Test
   fun closingAfterAShutdownWaitsForTheShutdownToFinish() = runTest {
     val gateway = RecordingKernelGateway()
-    val viewModel = loadedEditor(gateway = gateway, applicationScope = this)
+    val viewModel = loadedEditor(EditorSetup(gateway = gateway))
     viewModel.kernel.runCell(codeCell)
     advanceUntilIdle()
     var sessionsWhenClosed: Int? = null
@@ -95,7 +95,7 @@ class NotebookKernelShutdownTest {
   /** A notebook with no kernel still closes: the command is Close *and* shut down. */
   @Test
   fun closingStillHappensWhenThereWasNoKernelToShutDown() = runTest {
-    val viewModel = loadedEditor(gateway = RecordingKernelGateway(), applicationScope = this)
+    val viewModel = loadedEditor(EditorSetup(gateway = RecordingKernelGateway()))
     var closed = false
 
     viewModel.kernel.shutdown(then = { closed = true })
@@ -114,9 +114,10 @@ class NotebookKernelShutdownTest {
   fun closingShutsDownTheKernelWhenTheSettingSaysSo() = runTest {
     val gateway = RecordingKernelGateway()
     val viewModel = loadedEditor(
-      gateway = gateway,
-      applicationScope = this,
-      editorSettings = FakeEditorSettingsRepository(EditorSettings(shutdownKernelOnClose = true)),
+      EditorSetup(
+        gateway = gateway,
+        editorSettings = FakeEditorSettingsRepository(EditorSettings(shutdownKernelOnClose = true)),
+      ),
     )
     viewModel.kernel.runCell(codeCell)
     advanceUntilIdle()
@@ -137,7 +138,8 @@ class NotebookKernelShutdownTest {
   fun theSettingIsReadWhenTheCloseHappens() = runTest {
     val settings = FakeEditorSettingsRepository(EditorSettings(shutdownKernelOnClose = false))
     val gateway = RecordingKernelGateway()
-    val viewModel = loadedEditor(gateway = gateway, applicationScope = this, editorSettings = settings)
+    val viewModel =
+      loadedEditor(EditorSetup(gateway = gateway, editorSettings = settings))
     viewModel.kernel.runCell(codeCell)
     advanceUntilIdle()
 
@@ -157,9 +159,10 @@ class NotebookKernelShutdownTest {
   fun closingWithTheSettingOnStillLeavesANotebookThatNeverRanAlone() = runTest {
     val gateway = RecordingKernelGateway()
     val viewModel = loadedEditor(
-      gateway = gateway,
-      applicationScope = this,
-      editorSettings = FakeEditorSettingsRepository(EditorSettings(shutdownKernelOnClose = true)),
+      EditorSetup(
+        gateway = gateway,
+        editorSettings = FakeEditorSettingsRepository(EditorSettings(shutdownKernelOnClose = true)),
+      ),
     )
 
     viewModel.onCleared()

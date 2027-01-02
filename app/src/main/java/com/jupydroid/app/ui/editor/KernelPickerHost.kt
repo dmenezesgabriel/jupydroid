@@ -19,12 +19,15 @@ internal fun KernelPickerHost(state: EditorUiState, kernel: NotebookKernel) {
   LaunchedEffect(state.kernelPickRequired) {
     if (state.kernelPickRequired > 0) kernel.picker.open()
   }
-  state.kernelPicker?.let { groups ->
+  val pickerGroups = state.kernelPicker
+  if (pickerGroups != null) {
     KernelPickerDialog(
-      groups = groups,
-      notebookTitle = state.title,
-      noKernel = !state.kernelConnected,
-      kernelDisplayName = state.kernelDisplayName,
+      reading = KernelPickerReading(
+        groups = pickerGroups,
+        notebookTitle = state.title,
+        noKernel = !state.kernelConnected,
+        kernelDisplayName = state.kernelDisplayName,
+      ),
       onPick = kernel.picker::pick,
       onDismiss = kernel.picker::dismiss,
     )

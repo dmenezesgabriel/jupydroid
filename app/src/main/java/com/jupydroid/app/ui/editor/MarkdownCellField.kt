@@ -23,7 +23,6 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
-import com.jupydroid.app.domain.model.CodeFontSize
 import com.jupydroid.app.syntax.MarkdownSyntax
 import com.jupydroid.app.syntax.SyntaxHighlighter
 import com.jupydroid.app.theme.editorPalette
@@ -46,46 +45,43 @@ internal const val MARKDOWN_PLACEHOLDER = "Write markdown…"
  * field is drawing it. That is what lets a markdown cell be split, and it is why the caret survives
  * a cell being rendered and opened again.
  *
+ * What it draws with - the font size, the gutter's toggle, the find bar's match - arrives as one
+ * [CellFieldReading] rather than as a parameter each, so the six settings a cell was told one by one
+ * travel as the [com.jupydroid.app.domain.model.EditorSettings] the caller already holds. What it is
+ * asked to do arrives as the [CellFieldAsks] [RawCellField] takes too.
+ *
  * ```
- * MarkdownCellField(state = state, source = cell.source, onSourceEdited = { … })
+ * MarkdownCellField(state = state, asks = CellFieldAsks(onSourceEdited), reading = CellFieldReading(settings))
  * ```
  */
 @Composable
-fun MarkdownCellField(
+internal fun MarkdownCellField(
   state: TextFieldState,
-  onSourceEdited: (String) -> Unit,
+  asks: CellFieldAsks,
   modifier: Modifier = Modifier,
-  highlighter: SyntaxHighlighter = remember { MarkdownSyntax() },
   /** Null where no symbol row is on screen, which is every test that drives a field alone. */
   input: FocusedCellInput? = null,
-  /**
-   * Whether this editor was asked for, rather than merely composed - see
-   * [EditorUiState.markdownTakingCaret]. Defaults to false, so a field that nobody asked for
-   * leaves the caret where it is.
-   */
-  takesCaret: Boolean = false,
-  /** `notebook:toggle-all-cell-line-numbers`, the notebook's - see [gutterWidth]. */
-  lineNumbersShown: Boolean = true,
-  /** See [codeSourceStyle]. */
-  codeFontSizeSp: Int = CodeFontSize.DEFAULT,
-  /** What the find bar found in this cell - see [CellSearchHighlight]. */
-  search: CellSearchHighlight = CellSearchHighlight.NONE,
-  /** Whether this is the cell the caret is in - see [cellIsBeingEdited] and [cellEditorBox]. */
-  editing: Boolean = false,
+  /** The settings, the find bar's match, whether this is the cell being typed into, the caret ask. */
+  reading: CellFieldReading = CellFieldReading(),
 ) {
+  val settings = reading.settings
+  val codeFontSizeSp = settings.codeFontSizeSp
+  val lineNumbersShown = settings.lineNumbersShown
   val styles = syntaxStyles()
   val caret = remember { FocusRequester() }
   val interactions = remember { MutableInteractionSource() }
   val focused = interactions.collectIsFocusedAsState()
   val empty by remember { derivedStateOf { state.text.isEmpty() } }
   var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+  val highlighter: SyntaxHighlighter = remember { MarkdownSyntax() }
   val sourceStyle = codeSourceStyle(fontSize = codeFontSizeSp.sp)
   val numberStyle = sourceStyle.copy(color = editorPalette.lineNumber)
   val gutter = gutterWidth(state.text, numberStyle, lineNumbersShown)
+  val gutterReading = GutterReading(text = state.text, layout = layout, style = numberStyle, width = gutter)
   val searchStyles = searchMatchStyles()
-  val searching = rememberUpdatedState(search)
+  val searching = rememberUpdatedState(reading.search)
 
-  reportCellEdits(state, onSourceEdited)
+  reportCellEdits(state, asks.onSourceEdited)
   // The row is on screen in edit mode whatever the cell is, so a markdown cell has to be reachable
   // from it. Without this it sat above the keyboard doing nothing.
   input.attachWhileFocused(state, focused.value)
@@ -98,7 +94,7 @@ fun MarkdownCellField(
   // unrenders every cell it visits (`actions.tsx:3308-3312`) and ends in command mode, so a run
   // changed to markdown composed several of these at once - each asking for the caret, one of them
   // winning it, and the soft keyboard up over a notebook nobody was typing in.
-  LaunchedEffect(takesCaret) { if (takesCaret) caret.requestFocus() }
+  LaunchedEffect(reading.takesCaret) { if (reading.takesCaret) caret.requestFocus() }
 
   // Prose, but typed as source: JupyterLab's editor turns autocorrect and suggestions off for every
   // cell type (`@codemirror/view@6.39.14`, `contentAttrs`), and on SM-X216B the keyboard rewrote a
@@ -114,9 +110,9 @@ fun MarkdownCellField(
       // `colorScheme.surfaceVariant` while the code and raw fields used `cellBackground` - one role,
       // two colours, and nothing that would have caught the divergence.
       modifier = modifier
-        .cellEditorBox(editing)
+        .cellEditorBox(reading.editing)
         .focusRequester(caret)
-        .lineNumbers(state.text, layout, numberStyle, gutter),
+        .lineNumbers(gutterReading),
       onTextLayout = { getResult -> layout = getResult() },
       textStyle = sourceStyle,
       interactionSource = interactions,

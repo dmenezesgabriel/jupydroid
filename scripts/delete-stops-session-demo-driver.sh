@@ -14,11 +14,15 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/flow-helpers.sh
+. "$ROOT/scripts/flow-helpers.sh"
 # shellcheck source=scripts/rotation-reads.sh
 . "$ROOT/scripts/rotation-reads.sh"
 
@@ -27,20 +31,16 @@ FLOWS="$ROOT/.maestro/delete-stops-session-demo"
 
 trap restore_rotation EXIT
 
-run_part() { run_flow "$FLOWS-${1#part*-}.yaml" "$EVIDENCE/$1" || exit 1; }
-record() { echo "$1" | tee -a "$EVIDENCE/disk.txt"; }
-fail() { echo "$1" >&2; exit 1; }
-
 mkdir -p "$EVIDENCE"
 rm -f "$EVIDENCE/disk.txt"
 reset_notebooks
 rotate_to 1
 
-run_part part1-delete
+run_part "$FLOWS-delete.yaml" part1-delete
 started_pid="$(app_pid)"
-run_part part2-overwrite
+run_part "$FLOWS-overwrite.yaml" part2-overwrite
 [ "$(app_pid)" = "$started_pid" ] || fail "the process was restarted; keep.ipynb's kernel measured nothing"
 disk="$("${adb[@]}" shell "run-as $APP ls '$NOTEBOOK_DIR'" | tr -d '\r' | tr '\n' ' ')"
-record "workspace on disk: $disk"
+record "$EVIDENCE/disk.txt" "workspace on disk: $disk"
 [ "$disk" = "c.ipynb keep.ipynb " ] || fail "expected c.ipynb and keep.ipynb alone on disk, found: $disk"
-record "app pid throughout: $started_pid"
+record "$EVIDENCE/disk.txt" "app pid throughout: $started_pid"

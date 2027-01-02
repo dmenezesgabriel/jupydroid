@@ -9,6 +9,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/device-reads.sh
+. "$ROOT/scripts/device-reads.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"   # maestro is a JVM tool and needs JAVA_HOME too
@@ -22,7 +24,6 @@ seed_file "$ROOT/.maestro/fixtures/explorer-data.csv" "reports/data.csv"
 run_flow "$ROOT/.maestro/explorer-create.yaml" "$ROOT/evidence/explorer-create"
 
 # A creation may land a little after the row shows, so poll rather than assert once.
-on_disk() { "$ADB" shell run-as "$APP" "test -e \"$NOTEBOOK_DIR/$1\""; }
 wait_for_disk() {
   for _ in {1..20}; do
     if on_disk "$1"; then return 0; fi

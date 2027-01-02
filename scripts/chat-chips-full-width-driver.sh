@@ -10,9 +10,12 @@
 # scripts/agent-pick-driver.sh requires. Nothing is asked, so no agent's quota is spent.
 #
 # TABLET ONLY (SM-X216B): an agent lists its chips from a running Space's server, which only arm64 ships.
+# NOT A SUITE FLOW: it needs a required positional argument that names its mode or evidence; it needs opencode (or Claude) signed in with a credential a person installs.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -28,7 +31,6 @@ mapfile -t DEVICE_ADB < <(device_adb)
 
 trap restore_rotation EXIT
 
-fail() { echo "$1" >&2; exit 1; }
 
 require_installed_app
 "${DEVICE_ADB[@]}" shell "run-as $APP test -x files/spaces/base/usr/local/bin/opencode" ||

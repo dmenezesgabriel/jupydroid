@@ -74,12 +74,14 @@ class CellInputPromptTest {
   private fun show(request: KernelInputRequest?, onAnswer: (String) -> Unit) {
     compose.setThemedContent {
       CellOutputs(
-        outputs = emptyList(),
-        hidden = false,
-        scrolled = false,
-        search = emptyList(),
+        state = CellOutputsState(
+          outputs = emptyList(),
+          hidden = false,
+          scrolled = false,
+          search = emptyList(),
+          inputRequest = request,
+        ),
         onExpand = {},
-        inputRequest = request,
         onAnswerInput = onAnswer,
       )
     }

@@ -30,6 +30,7 @@
 # its path alone, so the crop is what keeps the clock and the notifications out. The bars' heights
 # are read from the device at capture time (crop_system_bars.py). Every frame is still looked at.
 # The produce-both-schemes contract this driver serves is ADR-0170's.
+# NOT A SUITE FLOW: it starts from a fresh install and wipes the app's data.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

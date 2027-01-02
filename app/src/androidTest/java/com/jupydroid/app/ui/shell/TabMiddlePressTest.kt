@@ -59,9 +59,17 @@ class TabMiddlePressTest {
   private fun StripInWindow(window: Dp, tabs: List<NavKey>) {
     Box(Modifier.width(window)) {
       TabbedDocumentPane(
-        backStack, open, paths, tabs, emptyMap(), FakeWorkspaceRepository(), FakeWorkspaceFiles(),
-        twoPane = true, onCloseTab = { closed += it }, onOpenDocument = {},
-        documentCheckpoints = FakeDocumentCheckpoints(),
+        setup = TabbedDocumentPaneSetup(
+          backStack = backStack,
+          openDocuments = open,
+          openDocumentPaths = paths,
+          tabs = tabs,
+          liveTabTitles = emptyMap(),
+          workspaceRepository = FakeWorkspaceRepository(),
+          workspaceFiles = FakeWorkspaceFiles(),
+          documentCheckpoints = FakeDocumentCheckpoints(),
+        ),
+        asks = TabbedDocumentPaneAsks(onCloseTab = { closed += it }, onOpenDocument = {}),
       ) { Text("the document") }
     }
   }

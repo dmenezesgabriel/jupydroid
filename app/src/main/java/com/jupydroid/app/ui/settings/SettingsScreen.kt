@@ -31,12 +31,8 @@ import com.jupydroid.app.domain.model.EditorSettings
 import com.jupydroid.app.domain.model.IndentUnit
 import com.jupydroid.app.domain.model.ThemeOverride
 import com.jupydroid.app.domain.model.ThemeSettings
-import com.jupydroid.app.domain.port.AppIconRepository
-import com.jupydroid.app.domain.port.EditorSettingsRepository
-import com.jupydroid.app.domain.port.ThemeSettingsRepository
 import com.jupydroid.app.theme.editorPalette
 import com.jupydroid.extension.api.FocusRingIconButton
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 /** [SettingsScreen]'s own root, so a test can find it without depending on its title text. */
@@ -60,24 +56,24 @@ const val SETTINGS_SCREEN_TAG = "settings_screen"
  * open rather than replacing it - see that function's own doc comment.
  *
  * ```
- * SettingsScreen(editorSettingsRepository, themeSettingsRepository, appIconRepository,
- *   applicationScope, onOpenLicences, diagnostics)
+ * SettingsScreen(setup = SettingsScreenSetup(editorSettingsRepository, …), onOpenLicences,
+ *   diagnostics)
  * ```
  */
 @Composable
 fun SettingsScreen(
-  editorSettingsRepository: EditorSettingsRepository,
-  themeSettingsRepository: ThemeSettingsRepository,
-  /** The launcher-icon choice - the platform's component state behind the port, not a settings file. */
-  appIconRepository: AppIconRepository,
-  /** Writes must outlive this screen's own composition - a tap and a navigate-away can race. */
-  applicationScope: CoroutineScope,
+  /** The repositories and application scope the screen is built from - see [SettingsScreenSetup]. */
+  setup: SettingsScreenSetup,
   /** Opens the Licences screen over this one; the back stack stays with the caller. */
   onOpenLicences: () -> Unit,
   /** The error log's summary and its confirmed clear. */
   diagnostics: DiagnosticsViewModel,
   modifier: Modifier = Modifier,
 ) {
+  val editorSettingsRepository = setup.editorSettingsRepository
+  val themeSettingsRepository = setup.themeSettingsRepository
+  val appIconRepository = setup.appIconRepository
+  val applicationScope = setup.applicationScope
   val settings by editorSettingsRepository.observeSettings().collectAsStateWithLifecycle(EditorSettings())
   fun update(changed: EditorSettings) {
     applicationScope.launch { editorSettingsRepository.update(changed) }
@@ -148,13 +144,15 @@ private fun EditorRows(
     update(settings.copy(symbolRowShown = it))
   }
   SettingsStepperRow(
-    label = CODE_FONT_SIZE,
-    value = settings.codeFontSizeSp,
-    unit = "sp",
-    minimum = CodeFontSize.MIN,
-    maximum = CodeFontSize.MAX,
-    decreaseDescription = DECREASE_CODE_FONT_SIZE,
-    increaseDescription = INCREASE_CODE_FONT_SIZE,
+    reading = SettingsStepperReading(
+      label = CODE_FONT_SIZE,
+      value = settings.codeFontSizeSp,
+      unit = "sp",
+      minimum = CodeFontSize.MIN,
+      maximum = CodeFontSize.MAX,
+      decreaseDescription = DECREASE_CODE_FONT_SIZE,
+      increaseDescription = INCREASE_CODE_FONT_SIZE,
+    ),
     onIncrease = { onChangeCodeFontSize(CodeFontSize.STEP) },
     onDecrease = { onChangeCodeFontSize(-CodeFontSize.STEP) },
   )
@@ -186,13 +184,15 @@ private fun DocumentsRows(
   // Stays visible with autosave off: the schema's own pair both show in its settings editor,
   // and an interval set ahead of the toggle is still the interval it starts with.
   SettingsStepperRow(
-    label = AUTOSAVE_INTERVAL,
-    value = settings.autosaveIntervalSeconds,
-    unit = "s",
-    minimum = AutosaveInterval.MIN,
-    maximum = AutosaveInterval.MAX,
-    decreaseDescription = DECREASE_AUTOSAVE_INTERVAL,
-    increaseDescription = INCREASE_AUTOSAVE_INTERVAL,
+    reading = SettingsStepperReading(
+      label = AUTOSAVE_INTERVAL,
+      value = settings.autosaveIntervalSeconds,
+      unit = "s",
+      minimum = AutosaveInterval.MIN,
+      maximum = AutosaveInterval.MAX,
+      decreaseDescription = DECREASE_AUTOSAVE_INTERVAL,
+      increaseDescription = INCREASE_AUTOSAVE_INTERVAL,
+    ),
     onIncrease = { onChangeAutosaveInterval(AutosaveInterval.STEP) },
     onDecrease = { onChangeAutosaveInterval(-AutosaveInterval.STEP) },
   )
@@ -244,17 +244,14 @@ internal fun SettingsToggleRow(label: String, checked: Boolean, onCheckedChange:
  * size, the reference's own `isEnabled` gate read through a screen row instead of a menu one.
  */
 @Composable
-private fun SettingsStepperRow(
-  label: String,
-  value: Int,
-  unit: String,
-  minimum: Int,
-  maximum: Int,
-  decreaseDescription: String,
-  increaseDescription: String,
-  onIncrease: () -> Unit,
-  onDecrease: () -> Unit,
-) {
+private fun SettingsStepperRow(reading: SettingsStepperReading, onIncrease: () -> Unit, onDecrease: () -> Unit) {
+  val label = reading.label
+  val value = reading.value
+  val unit = reading.unit
+  val minimum = reading.minimum
+  val maximum = reading.maximum
+  val decreaseDescription = reading.decreaseDescription
+  val increaseDescription = reading.increaseDescription
   ListItem(
     headlineContent = { Text(label) },
     trailingContent = {

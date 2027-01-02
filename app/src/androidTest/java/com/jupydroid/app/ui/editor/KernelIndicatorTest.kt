@@ -128,10 +128,8 @@ class KernelIndicatorTest {
   ) {
     compose.setThemedContentAt(size) {
       EditorTopBar(
-        canUndo = false,
-        canRedo = false,
-        onUndo = {},
-        onRedo = {},
+        reading = DocumentBarReading(),
+        acts = DocumentBarActs(onUndo = {}, onRedo = {}),
         kernelIndicator = {
           KernelIndicator(
             status = status,

@@ -19,7 +19,8 @@
 # hazard (`architecture/cross-cutting.md` §8.6), so the keyboard is only ever dismissed once `vi` is
 # already idle, in part2.
 #
-# TABLET ONLY (SM-X216B). NOT A SUITE FLOW: part1 leaves a `vi` session running, which any flow
+# TABLET ONLY (SM-X216B).
+# NOT A SUITE FLOW: part1 leaves a `vi` session running, which any flow
 # run after it on the same device would inherit.
 set -euo pipefail
 

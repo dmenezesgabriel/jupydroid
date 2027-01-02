@@ -59,16 +59,17 @@ class TabSaveAsTest {
     backStack.add(FileEditor("dir/notes.py"))
     compose.setThemedContent {
       TabbedDocumentPane(
-        backStack = backStack,
-        openDocuments = open,
-        openDocumentPaths = paths,
-        tabs = backStack.mainAreaTabs(),
-        liveTabTitles = emptyMap(),
-        workspaceRepository = workspace,
-        workspaceFiles = FakeWorkspaceFiles(),
-        onCloseTab = {},
-        onOpenDocument = { opened += it },
-        documentCheckpoints = FakeDocumentCheckpoints(workspace),
+        setup = TabbedDocumentPaneSetup(
+          backStack = backStack,
+          openDocuments = open,
+          openDocumentPaths = paths,
+          tabs = backStack.mainAreaTabs(),
+          liveTabTitles = emptyMap(),
+          workspaceRepository = workspace,
+          workspaceFiles = FakeWorkspaceFiles(),
+          documentCheckpoints = FakeDocumentCheckpoints(workspace),
+        ),
+        asks = TabbedDocumentPaneAsks(onCloseTab = {}, onOpenDocument = { opened += it }),
       ) { Text("the document") }
     }
   }

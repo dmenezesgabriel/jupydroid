@@ -19,6 +19,10 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/flow-helpers.sh
+. "$ROOT/scripts/flow-helpers.sh"
+# shellcheck source=scripts/device-state.sh
+. "$ROOT/scripts/device-state.sh"
 # shellcheck source=scripts/not-text-reads.sh
 . "$ROOT/scripts/not-text-reads.sh"
 
@@ -29,11 +33,9 @@ IMAGE="plot.png"
 NOTES="notes.txt"
 export MAESTRO_IMAGE="$IMAGE" MAESTRO_FILE="$NOTES"
 
-run_part() { run_flow "$1" "$EVIDENCE/$2" || exit 1; }
-
 # An empty workspace, then both files seeded, since seeding force-stops the app.
-cold_start() {
-  reset_notebooks
+cold_start_not_text() {
+  cold_start
   seed_file "$FIXTURE" "$IMAGE"
   seed_file "$ROOT/.maestro/fixtures/not-text-notes.txt" "$NOTES"
   record_image_disk seeded
@@ -72,7 +74,7 @@ mkdir -p "$EVIDENCE"
 rm -f "$EVIDENCE/disk.txt"
 expected="$(sha256sum "$FIXTURE" | cut -d' ' -f1)"
 echo "the fixture: $expected" | tee -a "$EVIDENCE/disk.txt"
-cold_start
+cold_start_not_text
 open_and_close_the_image
 edit_the_text_file
 relaunch

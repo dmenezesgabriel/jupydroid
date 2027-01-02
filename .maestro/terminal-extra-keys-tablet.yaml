@@ -1,9 +1,9 @@
 appId: com.jupydroid.app
 ---
 # The extra-keys gate: "tap Ctrl then tap C to interrupt a running one" - a real shell (TABLET ONLY,
-# SM-X216B), not `FakeTerminalGateway`'s echo. `sleep 30`, not `yes` -
-# `terminal-ctrl-c-running-command.yaml`'s own reason: `yes`'s screen-filling output makes two screenshots
-# indistinguishable whether or not it was interrupted; `sleep` prints nothing on its own, so `^C`
+# SM-X216B), not `FakeTerminalGateway`'s echo. `sleep 30`, not `yes`:
+# `yes`'s screen-filling output makes two screenshots indistinguishable whether or not it was
+# interrupted; `sleep` prints nothing on its own, so `^C`
 # and a fresh prompt is proof only a real interrupt byte can produce.
 #
 # That proof is a file oracle now, not `extendedWaitUntil: visible:` -

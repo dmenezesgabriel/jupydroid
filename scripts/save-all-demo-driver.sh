@@ -15,6 +15,10 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/device-reads.sh
+. "$ROOT/scripts/device-reads.sh"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -27,21 +31,14 @@ EVIDENCE="$ROOT/evidence/save-all-demo"
 
 trap restore_rotation EXIT
 
-record() { echo "$1" | tee -a "$EVIDENCE/disk.txt"; }
-fail() { echo "$1" >&2; exit 1; }
-
-read_on_disk() { # read_on_disk <file in the workspace>
-  "${adb[@]}" shell "run-as $APP cat '$NOTEBOOK_DIR/$1'" | tr -d '\r'
-}
-
 expect_both_saved() { # expect_both_saved <when>
   local notes
   notes="$(read_on_disk notes.py)"
-  record "$1, notes.py on disk: $notes"
+  record "$EVIDENCE/disk.txt" "$1, notes.py on disk: $notes"
   [[ "$notes" == *typed_a* && "$notes" == *typed_b* && "$notes" != *cell_42* ]] ||
     fail "expected the editor's notes.py with both edits over the cell's, found: $notes"
   read_on_disk target.ipynb | grep -qF 'target_as_seeded = 100' || fail "expected target.ipynb's second edit on disk"
-  record "$1, target.ipynb on disk: holds target_as_seeded = 100"
+  record "$EVIDENCE/disk.txt" "$1, target.ipynb on disk: holds target_as_seeded = 100"
 }
 
 mkdir -p "$EVIDENCE"
@@ -57,10 +54,10 @@ rotate_to 1
 
 run_flow "$ROOT/.maestro/save-all-both.yaml" "$EVIDENCE/part1-both"
 notes="$(read_on_disk notes.py)"
-record "after part 1, notes.py on disk: $notes"
+record "$EVIDENCE/disk.txt" "after part 1, notes.py on disk: $notes"
 [[ "$notes" == *typed_a* ]] || fail "expected Save All to have written notes.py, found: $notes"
 read_on_disk target.ipynb | grep -qF 'target_as_seeded = 10' || fail "expected Save All to have written target.ipynb"
-record "after part 1, target.ipynb on disk: holds target_as_seeded = 10"
+record "$EVIDENCE/disk.txt" "after part 1, target.ipynb on disk: holds target_as_seeded = 10"
 
 run_flow "$ROOT/.maestro/save-all-refused.yaml" "$EVIDENCE/part2-refused"
 expect_both_saved "after part 2"

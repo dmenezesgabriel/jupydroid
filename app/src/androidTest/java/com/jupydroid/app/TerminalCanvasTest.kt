@@ -24,6 +24,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jupydroid.app.terminal.CellStyle
+import com.jupydroid.app.terminal.TerminalDimensions
 import com.jupydroid.app.terminal.TerminalEmulator
 import com.jupydroid.app.terminal.TerminalNotices
 import com.jupydroid.app.terminal.TerminalPalette
@@ -31,6 +32,7 @@ import com.jupydroid.app.terminal.TerminalReplies
 import com.jupydroid.app.ui.editor.codeTextStyle
 import com.jupydroid.app.ui.setThemedContent
 import com.jupydroid.app.ui.terminal.TerminalCanvas
+import com.jupydroid.app.ui.terminal.TerminalCanvasReading
 import com.jupydroid.app.ui.terminal.TerminalTextSelection
 import com.jupydroid.app.ui.terminal.rememberTerminalGlyphAdvances
 import org.junit.Assert.assertEquals
@@ -91,7 +93,9 @@ class TerminalCanvasTest {
         emulator,
         onGridSizeChanged = { _, measured -> cell = measured },
         modifier = Modifier.fillMaxSize(),
-        selection = TerminalTextSelection(startColumn = 0, startRow = 0, endColumn = 0, endRow = 0),
+        reading = TerminalCanvasReading(
+          selection = TerminalTextSelection(startColumn = 0, startRow = 0, endColumn = 0, endRow = 0),
+        ),
       )
     }
     val (cellWidth, cellHeight) = wholePixels(cell)
@@ -398,7 +402,7 @@ class TerminalCanvasTest {
     key(redrawKey) {
       TerminalCanvas(
         emulator,
-        topRow = topRow,
+        reading = TerminalCanvasReading(topRow = topRow),
         onGridSizeChanged = { _, measured -> onCell(measured) },
         modifier = Modifier.fillMaxSize(),
       )
@@ -411,8 +415,7 @@ class TerminalCanvasTest {
   }
 
   private fun silentEmulator(palette: TerminalPalette) = TerminalEmulator(
-    columns = 5,
-    rows = 3,
+    TerminalDimensions(columns = 5, rows = 3),
     notices = object : TerminalNotices {
       override fun onBell() = Unit
       override fun onTitleChanged(oldTitle: String?, newTitle: String?) = Unit

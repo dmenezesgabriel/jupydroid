@@ -13,6 +13,10 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/device-reads.sh
+. "$ROOT/scripts/device-reads.sh"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -23,8 +27,6 @@ EVIDENCE="$ROOT/evidence/proot-l2s"
 APK="$ROOT/app/build/outputs/apk/debug/app-debug.apk"
 OPEN="$ROOT/.maestro/link2symlink-open.yaml"
 COMMAND_FLOW="$ROOT/.maestro/terminal-command.yaml"
-
-fail() { echo "$1" >&2; exit 1; }
 
 MODEL="$("$ADB" shell getprop ro.product.model | tr -d '\r')"
 case "$MODEL" in
@@ -37,7 +39,6 @@ require_installed_app
 mkdir -p "$EVIDENCE"
 mapfile -t DEVICE_ADB < <(device_adb)
 
-in_app() { "${DEVICE_ADB[@]}" shell "run-as $APP sh -c '$1'" | tr -d '\r'; }
 read_back() { # read_back <name> - what the command wrote, beside the frame it took
   in_app "cat \"$NOTEBOOK_DIR/00-$1.txt\"" >"$EVIDENCE/00-$1.txt" 2>&1 || true
 }

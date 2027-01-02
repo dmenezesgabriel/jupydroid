@@ -7,6 +7,9 @@ import com.jupydroid.app.data.fake.FakeKernelGateway
 import com.jupydroid.app.data.fake.FakeNotebookExporter
 import com.jupydroid.app.data.fake.FakeNotebookRepository
 import com.jupydroid.app.data.fake.FakeWorkspaceRepository
+import com.jupydroid.app.di.EnteredExecutionPorts
+import com.jupydroid.app.di.EnteredSpacePorts
+import com.jupydroid.app.di.EnteredWorkspacePorts
 import com.jupydroid.app.domain.model.ActiveCellRuns
 import com.jupydroid.app.domain.model.CellKind
 import com.jupydroid.app.domain.model.CellOutput
@@ -14,6 +17,7 @@ import com.jupydroid.app.domain.model.StreamName
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -47,7 +51,7 @@ class EditorViewModelTest {
    */
   @Test
   fun uiState_makesTheFirstCellActiveOnLoad() = runTest {
-    val viewModel = loadedEditor(cells = listOf(codeCell, secondCodeCell))
+    val viewModel = loadedEditor(EditorSetup(cells = listOf(codeCell, secondCodeCell)))
 
     assertEquals("c1", viewModel.uiState.value.selectedCellId)
     // Active, not *marked*: an anchor would put the selection bar up over a notebook nobody has
@@ -58,15 +62,7 @@ class EditorViewModelTest {
 
   @Test
   fun uiState_reportsErrorForMissingNotebook() = runTest {
-    val viewModel = EditorViewModel(
-      notebookId = "ghost",
-      notebookRepository = FakeNotebookRepository(),
-      workspaceRepository = FakeWorkspaceRepository(),
-      kernelGateway = FakeKernelGateway(),
-      notebookExporter = FakeNotebookExporter(),
-      applicationScope = this,
-      activeCellRuns = ActiveCellRuns(),
-    )
+    val viewModel = missingNotebookEditor()
     val uiState = viewModel.uiState
     val collector = launch { uiState.collect() }
     advanceUntilIdle()
@@ -75,13 +71,31 @@ class EditorViewModelTest {
     collector.cancel()
   }
 
+  private fun TestScope.missingNotebookEditor(): EditorViewModel = EditorViewModel(
+    notebookId = "ghost",
+    ports = EnteredSpacePorts(
+      workspace = EnteredWorkspacePorts(
+        notebookRepository = FakeNotebookRepository(),
+        workspaceRepository = FakeWorkspaceRepository(),
+      ),
+      execution = EnteredExecutionPorts(
+        kernelGateway = FakeKernelGateway(),
+        notebookExporter = FakeNotebookExporter(),
+      ),
+    ),
+    app = EditorAppEnvironment(
+      applicationScope = this,
+      activeCellRuns = ActiveCellRuns(),
+    ),
+  )
+
   @Test
   fun uiState_showsOutputsSavedByAPreviousSession() = runTest {
     val saved = codeCell.copy(
       outputs = listOf(CellOutput.Stream(StreamName.STDOUT, "from last time")),
       executionCount = 9,
     )
-    val viewModel = loadedEditor(cells = listOf(saved))
+    val viewModel = loadedEditor(EditorSetup(cells = listOf(saved)))
 
     assertEquals(saved.outputs, viewModel.uiState.value.outputs["c1"])
     assertEquals(9, viewModel.uiState.value.executionCounts["c1"])
@@ -94,7 +108,7 @@ class EditorViewModelTest {
    */
   @Test
   fun openingANotebookWithNoCellsGivesItOneToTypeIn() = runTest {
-    val viewModel = loadedEditor(cells = emptyList())
+    val viewModel = loadedEditor(EditorSetup(cells = emptyList()))
 
     val cell = viewModel.uiState.value.cells.single()
     assertEquals(CellKind.CODE, cell.kind)
@@ -106,7 +120,7 @@ class EditorViewModelTest {
   @Test
   fun openingANotebookWithNoCellsDoesNotWriteItBack() = runTest {
     val repository = FakeNotebookRepository()
-    loadedEditor(cells = emptyList(), repository = repository)
+    loadedEditor(EditorSetup(cells = emptyList(), repository = repository))
     advanceUntilIdle()
 
     assertTrue(repository.readNotebook("nb-1").cells.isEmpty())
@@ -114,7 +128,10 @@ class EditorViewModelTest {
 
   @Test
   fun openingANotebookWithNoCellsIsNotAnEdit() = runTest {
-    assertTrue("nothing was typed", !loadedEditor(cells = emptyList()).uiState.value.dirty)
+    val viewModel = loadedEditor(EditorSetup(cells = emptyList()))
+    val uiState = viewModel.uiState
+    val state = uiState.value
+    assertTrue("nothing was typed", !state.dirty)
   }
 
   // --- The cell-management half ---

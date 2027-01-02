@@ -129,7 +129,7 @@ private fun fixture(name: String): ByteArray {
 }
 
 private fun replay(size: RecordedSize = recordedSize()): TerminalEmulator {
-  val emulator = TerminalEmulator(size.columns, size.rows, RecordingNotices(), RecordingReplies())
+  val emulator = TerminalEmulator(TerminalDimensions(size.columns, size.rows), RecordingNotices(), RecordingReplies())
   val stream = fixture("stream.bin")
   emulator.append(stream, stream.size)
   return emulator

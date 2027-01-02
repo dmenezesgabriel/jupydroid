@@ -10,6 +10,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/device-reads.sh
+. "$ROOT/scripts/device-reads.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"   # maestro is a JVM tool and needs JAVA_HOME too
@@ -22,12 +24,11 @@ run_flow "$ROOT/.maestro/new-python-file.yaml" "$ROOT/evidence/new-python-file"
 # The flow proves the editor opened on `untitled.py`; these prove what the creation actually
 # wrote. The debounced save flushes before the back-navigation screenshot, so the file holds the
 # typed line by the time we look - poll anyway, because the write is asynchronous.
-on_disk() { "$ADB" shell run-as "$APP" "test -e \"$NOTEBOOK_DIR/untitled.py\""; }
 for _ in {1..20}; do
-  on_disk && break
+  on_disk untitled.py && break
   sleep 0.25
 done
-on_disk || { echo "untitled.py never appeared on disk" >&2; exit 1; }
+on_disk untitled.py || { echo "untitled.py never appeared on disk" >&2; exit 1; }
 
 content="$("$ADB" shell run-as "$APP" cat "$NOTEBOOK_DIR/untitled.py" | tr -d '\r')"
 if ! grep -q "print('from the browser')" <<<"$content"; then

@@ -9,6 +9,7 @@
 # behind. The APK is the one `:app:assembleDebug` last built; this driver installs, never builds.
 #
 # A measurement, not a gate. The output stays under the local evidence root and is never committed.
+# NOT A SUITE FLOW: it needs a required positional argument that names its mode or evidence.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

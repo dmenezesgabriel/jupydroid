@@ -20,7 +20,7 @@ class EditorKeyMoveTest {
    */
   @Test
   fun notebookKey_j_movesTheHeadAndCountsTheKeyMove() = runTest {
-    val viewModel = loadedEditor(cells = listOf(codeCell, markdownCell, secondCodeCell))
+    val viewModel = loadedEditor(EditorSetup(cells = listOf(codeCell, markdownCell, secondCodeCell)))
 
     viewModel.notebookKey(NotebookChordIntent.SelectBelow, FocusedCellInput())
 
@@ -32,7 +32,7 @@ class EditorKeyMoveTest {
   /** `Shift J` extends the marked run from the head's side - twice means twice counted. */
   @Test
   fun notebookKey_shiftJ_extendsTheRunByKey() = runTest {
-    val viewModel = loadedEditor(cells = listOf(codeCell, markdownCell, secondCodeCell))
+    val viewModel = loadedEditor(EditorSetup(cells = listOf(codeCell, markdownCell, secondCodeCell)))
 
     viewModel.notebookKey(NotebookChordIntent.ExtendMarked(SelectionReach.BELOW), FocusedCellInput())
     viewModel.notebookKey(NotebookChordIntent.ExtendMarked(SelectionReach.BELOW), FocusedCellInput())
@@ -50,7 +50,7 @@ class EditorKeyMoveTest {
    */
   @Test
   fun notebookKey_ctrlA_marksEveryCellAndCountsTheKeyMove() = runTest {
-    val viewModel = loadedEditor(cells = listOf(codeCell, markdownCell, secondCodeCell))
+    val viewModel = loadedEditor(EditorSetup(cells = listOf(codeCell, markdownCell, secondCodeCell)))
 
     viewModel.notebookKey(NotebookChordIntent.SelectAllCells, FocusedCellInput())
 
@@ -62,7 +62,7 @@ class EditorKeyMoveTest {
   /** `ArrowLeft` on a markdown heading folds it - and the persisted flag is what the save writes. */
   @Test
   fun notebookKey_arrowLeft_onAHeading_collapsesIt() = runTest {
-    val viewModel = loadedEditor(cells = listOf(markdownCell, codeCell))
+    val viewModel = loadedEditor(EditorSetup(cells = listOf(markdownCell, codeCell)))
 
     viewModel.notebookKey(NotebookChordIntent.SelectHeadingAboveOrCollapse, FocusedCellInput())
 

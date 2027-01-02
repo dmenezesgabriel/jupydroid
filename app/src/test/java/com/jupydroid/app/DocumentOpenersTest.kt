@@ -6,7 +6,9 @@ import com.jupydroid.app.data.fake.FakeSharedDocumentReader
 import com.jupydroid.app.data.fake.FakeSpaceServers
 import com.jupydroid.app.data.fake.FakeTerminalGateway
 import com.jupydroid.app.data.fake.FakeWorkspaceRepository
+import com.jupydroid.app.di.EnteredExecutionPorts
 import com.jupydroid.app.di.EnteredSpacePorts
+import com.jupydroid.app.di.EnteredWorkspacePorts
 import com.jupydroid.app.domain.model.BASE_SPACE
 import com.jupydroid.app.domain.model.WorkspaceEntry
 import com.jupydroid.app.domain.model.WorkspaceEntryKind
@@ -175,7 +177,15 @@ class DocumentOpenersTest {
     private val bySpace = mutableMapOf<String, EnteredSpacePorts>()
 
     fun of(spaceId: String): EnteredSpacePorts = bySpace.getOrPut(spaceId) {
-      EnteredSpacePorts(FakeNotebookRepository(), workspaceRepository = workspace(), space = spaceWithId(spaceId))
+      EnteredSpacePorts(
+        workspace = EnteredWorkspacePorts(
+          notebookRepository = FakeNotebookRepository(),
+          workspaceRepository = workspace(),
+        ),
+        execution = EnteredExecutionPorts(
+          space = spaceWithId(spaceId),
+        ),
+      )
     }
 
     private fun workspace(): FakeWorkspaceRepository {

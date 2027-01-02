@@ -53,7 +53,10 @@ class SpaceSettingsDialogDefaultKernelTest {
 
   private fun show(space: SpaceConfig) {
     compose.setThemedContent {
-      SpaceSettingsDialog(space, kernelChoices = CHOICES, onSave = { saved = it }, onDismiss = {})
+      SpaceSettingsDialog(
+        reading = SpaceSettingsDialogReading(space = space, kernelChoices = CHOICES),
+        asks = SpaceSettingsDialogAsks(onSave = { saved = it }, onDismiss = {}),
+      )
     }
   }
 

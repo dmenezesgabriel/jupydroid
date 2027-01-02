@@ -224,7 +224,10 @@ class KernelRegisterDeviceTest {
    */
   private suspend fun assertSpecWritten(name: String, interpreter: String, display: String, isGnu: Boolean) {
     val referenceDir = File(dirs.tmp, "$REFERENCE_DIR/$name").apply { mkdirs() }
-    SpaceKernelSpec.installEnvironment(referenceDir, name, interpreter, display, isGnu)
+    SpaceKernelSpec.installEnvironment(
+      referenceDir,
+      EnvironmentKernelSpec(name = name, interpreter = interpreter, displayName = display, isGnu = isGnu),
+    )
     val written = File(spaceDir, "${SpaceKernelSpec.ENVIRONMENT_KERNELS_PATH}/$name/kernel.json")
     val expected = File(referenceDir, "${SpaceKernelSpec.ENVIRONMENT_KERNELS_PATH}/$name/kernel.json")
     assertEquals(

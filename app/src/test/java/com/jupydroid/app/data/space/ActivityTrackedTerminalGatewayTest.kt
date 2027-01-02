@@ -2,9 +2,11 @@ package com.jupydroid.app.data.space
 
 import com.jupydroid.app.data.fake.FakeTerminalGateway
 import com.jupydroid.app.domain.model.ActiveTerminals
+import com.jupydroid.app.domain.port.TerminalEvent
 import com.jupydroid.app.domain.port.TerminalSession
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -54,6 +56,23 @@ class ActivityTrackedTerminalGatewayTest {
     val session = gateway.open()
 
     assertEquals(listOf(session), gateway.running())
+  }
+
+  @Test
+  fun sendAndResizeStillReachTheWrappedGateway() = runTest {
+    val fake = FakeTerminalGateway()
+    val gateway = ActivityTrackedTerminalGateway(fake, ActiveTerminals(), spaceId = "base")
+    val session = gateway.open()
+    val attached = gateway.attach(session)
+    val firstEvents = attached.take(2)
+    val output = async { firstEvents.toList() }
+
+    gateway.send(session, "hi")
+    gateway.resize(session, 24, 80)
+
+    val received = output.await()
+    assertEquals(TerminalEvent.Output("hi"), received.last())
+    assertEquals(24 to 80, fake.sizeOf(session))
   }
 
   /**

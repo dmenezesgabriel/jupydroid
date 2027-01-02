@@ -125,12 +125,20 @@ class WhenCheckingBacklogAndLifecycle(unittest.TestCase):
             "| M2 | Next | test | **open ← next** |\n"
             "| not-an-id | Ignore | — | open |\n\n"
             "| Milestone | Capability | State |\n| --- | --- | --- |\n"
-            "| Classes and skills | Seven classes | open |\n"
+            "| Classes and skills | Seven classes | open |\n\n"
+            "| Slice | Capability | State |\n| --- | --- | --- |\n"
+            "| SL-010 | Vertical slice | open |\n"
         )
         rows = parse_backlog_rows(md)
         self.assertEqual(
             [(r.item_id, r.is_shipped, r.is_next) for r in rows],
-            [("M1", True, False), ("R1b1", True, False), ("M2", False, True), ("Classes and skills", False, False)],
+            [
+                ("M1", True, False),
+                ("R1b1", True, False),
+                ("M2", False, True),
+                ("Classes and skills", False, False),
+                ("SL-010", False, False),
+            ],
         )
 
     def test_flags_multiple_next_shipped_next_dangling_prd_and_oversized_row(self) -> None:

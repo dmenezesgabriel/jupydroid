@@ -11,7 +11,10 @@ import com.jupydroid.app.data.disk.DiskWorkspaceFiles
 import com.jupydroid.app.data.disk.DiskWorkspaceRepository
 import com.jupydroid.app.data.fake.FakeLauncherSettingsRepository
 import com.jupydroid.app.di.AppContainer
+import com.jupydroid.app.di.AppProcessWiring
+import com.jupydroid.app.di.AppSettingsPorts
 import com.jupydroid.app.di.EnteredSpacePorts
+import com.jupydroid.app.di.EnteredWorkspacePorts
 import com.jupydroid.app.domain.model.Cell
 import com.jupydroid.app.domain.model.CellKind
 import com.jupydroid.app.domain.model.LauncherSettings
@@ -75,18 +78,22 @@ class DocumentOutlineNavigationTest {
     compose.startAppAt {
       MainNavigation(
         appContainer = AppContainer(
-          launcherSettings = FakeLauncherSettingsRepository(LauncherSettings(launcherSeen = true)),
-          enteredSpacePorts = { _, _ ->
-            EnteredSpacePorts(
-              notebookRepository = repository,
-              workspaceRepository = DiskWorkspaceRepository(tempFolder.root),
-              workspaceFiles = DiskWorkspaceFiles(tempFolder.root),
-            )
-          },
+          settings = AppSettingsPorts(
+            launcherSettings = FakeLauncherSettingsRepository(LauncherSettings(launcherSeen = true)),
+          ),
+          wiring = AppProcessWiring(
+            enteredSpacePorts = { _, _ ->
+              EnteredSpacePorts(
+                workspace = EnteredWorkspacePorts(
+                  notebookRepository = repository,
+                  workspaceRepository = DiskWorkspaceRepository(tempFolder.root),
+                  workspaceFiles = DiskWorkspaceFiles(tempFolder.root),
+                ),
+              )
+            },
+          ),
         ),
-        sharedNotebook = null,
-        onImportConsumed = {},
-        outline = outline,
+        seams = rememberDocumentSeams(outline = outline),
         // Pinned narrow, the same pin OpenDocumentsNavigationTest carries: the strip's arrow
         // reads "Back to files" only at one pane - an unpinned test on the tablet's wide
         // window would hunt for it beside a browser that never draws it.

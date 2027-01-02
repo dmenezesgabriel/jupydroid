@@ -130,10 +130,12 @@ class KernelPickerDialogTest {
   ) {
     compose.setThemedContent {
       KernelPickerDialog(
-        groups = groups,
-        notebookTitle = "Data.ipynb",
-        noKernel = !bound,
-        kernelDisplayName = "Python 3".takeIf { bound } ?: "No Kernel",
+        reading = KernelPickerReading(
+          groups = groups,
+          notebookTitle = "Data.ipynb",
+          noKernel = !bound,
+          kernelDisplayName = "Python 3".takeIf { bound } ?: "No Kernel",
+        ),
         onPick = onPick,
         onDismiss = onDismiss,
       )

@@ -195,10 +195,12 @@ class KernelModelProbeDeviceTest {
     appendPip(report, venv)
     SpaceKernelSpec.installEnvironment(
       spaceDir,
-      ENV_SPEC_NAME,
-      "$venv/bin/python",
-      ENV_DISPLAY_NAME,
-      isGnu = true,
+      EnvironmentKernelSpec(
+        name = ENV_SPEC_NAME,
+        interpreter = "$venv/bin/python",
+        displayName = ENV_DISPLAY_NAME,
+        isGnu = true,
+      ),
     )
     appendRegisteredSpec(lifecycle, report)
     writeNotebook(ENV_NOTEBOOK, ENV_SPEC_NAME, ENV_DISPLAY_NAME)

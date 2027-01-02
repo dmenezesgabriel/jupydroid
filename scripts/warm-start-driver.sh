@@ -13,6 +13,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -23,7 +25,6 @@ EVIDENCE="${EVIDENCE:-$ROOT/evidence/jd144-warm-start}"
 FLOW="$ROOT/.maestro/space-stop-run-once.yaml"
 STARTS=5
 
-fail() { echo "$1" >&2; exit 1; }
 
 while [ $# -gt 0 ]; do
   case "$1" in

@@ -58,7 +58,7 @@ internal suspend fun TestScope.stoppedAtInnerFrame(
   fake: FakeKernelDebugger,
   debugger: KernelDebugger = fake,
 ): Pair<EditorViewModel, Job> {
-  val viewModel = loadedEditor(cells = listOf(codeCell), debugger = debugger)
+  val viewModel = loadedEditor(EditorSetup(cells = listOf(codeCell), debugger = debugger))
   val watcher = launch { viewModel.debugger.watchForStop(session, codeCell) }
   advanceUntilIdle()
   fake.emit(session, DebugEvent.Stopped(threadId = 9))

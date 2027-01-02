@@ -85,7 +85,12 @@ class SpaceSettingsDialogStartupScriptTest {
   }
 
   private fun show(space: SpaceConfig) {
-    compose.setThemedContent { SpaceSettingsDialog(space, onSave = { saved = it }, onDismiss = {}) }
+    compose.setThemedContent {
+      SpaceSettingsDialog(
+        reading = SpaceSettingsDialogReading(space = space),
+        asks = SpaceSettingsDialogAsks(onSave = { saved = it }, onDismiss = {}),
+      )
+    }
   }
 
   /** The x of every pixel within a rounding of [colour]: a glyph's core is its colour, its edges blended. */

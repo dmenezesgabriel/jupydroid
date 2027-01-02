@@ -247,7 +247,7 @@ step runs this loop start to finish; no stage is skipped or reordered.
 | pre-commit | commit gate | `.pre-commit-config.yaml` |
 | python lint and format | ruff `E,F,I,B,UP` and `ruff format --check` over `scripts/` and `tools/`; each exception a named `per-file-ignores` entry | `pyproject.toml` `[tool.ruff]`, `tools/rootfs/ruff.toml` (py312, the image's interpreter) |
 | python types | mypy `--strict` over `scripts/` sources (the `_test.py` files are out: 74 findings of Optional narrowing and unittest fakes beyond unannotated methods) and over `tools/rootfs/` as py312, its image-only imports named one by one | `pyproject.toml` `[tool.mypy]`, `tools/rootfs/mypy.ini` |
-| file-length gate | ≤500 lines/file | `scripts/check-file-line-length.sh` |
+| file-length gate | ≤500 physical lines/file, blank lines counted | `scripts/check_file_line_length.py` (+ `_test.py`) |
 | ShellCheck | every shell script, followed into what it sources | `.pre-commit-config.yaml` (`koalaman/shellcheck-precommit` v0.11.0, needs Docker) + `.shellcheckrc` |
 | workflow lint | expressions, contexts and the `run:` shell of every workflow; upstream's image, its tag fixed by the hook's `rev` | `.pre-commit-config.yaml` (`rhysd/actionlint` `actionlint-docker`, needs Docker) |
 | workflow audit | unpinned actions, token scopes, persisted credentials, template injection; offline | `.pre-commit-config.yaml` (`zizmor`), `uv.lock` |

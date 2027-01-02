@@ -14,6 +14,7 @@
 # driver's own rotation states then measure the same two widths the tablet does.
 #
 # A measurement, not a gate. The output stays under the local evidence root and is never committed.
+# NOT A SUITE FLOW: it needs a required positional argument that names its mode or evidence.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

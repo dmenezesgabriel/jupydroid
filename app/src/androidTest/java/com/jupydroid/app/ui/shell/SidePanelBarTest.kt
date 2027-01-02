@@ -332,13 +332,14 @@ class SidePanelBarTest {
   private fun show(selected: ShownPanel) {
     compose.setThemedContent {
       SidePanelBar(
-        selected = selected,
-        onChoose = { chosen += it },
-        onOpenLauncher = {},
-        onNewTerminal = { terminals += "terminal" },
-        onOpenSettings = { settingsOpened++ },
-        onLeaveWorkspace = { workspaceLeft++ },
-        contributions = CONTRIBUTIONS,
+        reading = SidePanelBarReading(selected = selected, contributions = CONTRIBUTIONS),
+        asks = SidePanelBarAsks(
+          onChoose = { chosen += it },
+          onOpenLauncher = {},
+          onNewTerminal = { terminals += "terminal" },
+          onOpenSettings = { settingsOpened++ },
+          onLeaveWorkspace = { workspaceLeft++ },
+        ),
       )
     }
   }
@@ -367,13 +368,14 @@ class SidePanelBarTest {
   private fun showAt(size: DpSize) {
     compose.setThemedContentAt(size) {
       SidePanelBar(
-        selected = ShownPanel.Shell(SidePanel.FILES),
-        onChoose = { chosen += it },
-        onOpenLauncher = {},
-        onNewTerminal = { terminals += "terminal" },
-        onOpenSettings = { settingsOpened++ },
-        onLeaveWorkspace = { workspaceLeft++ },
-        contributions = CONTRIBUTIONS,
+        reading = SidePanelBarReading(selected = ShownPanel.Shell(SidePanel.FILES), contributions = CONTRIBUTIONS),
+        asks = SidePanelBarAsks(
+          onChoose = { chosen += it },
+          onOpenLauncher = {},
+          onNewTerminal = { terminals += "terminal" },
+          onOpenSettings = { settingsOpened++ },
+          onLeaveWorkspace = { workspaceLeft++ },
+        ),
       )
     }
   }

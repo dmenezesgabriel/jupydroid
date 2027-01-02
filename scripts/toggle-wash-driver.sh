@@ -37,6 +37,8 @@ EVIDENCE="${EVIDENCE_ROOT:-$ROOT/evidence/toggle-wash}/$LAYOUT"
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/flow-helpers.sh
+. "$ROOT/scripts/flow-helpers.sh"
 
 mapfile -t adb < <(device_adb)
 
@@ -49,23 +51,6 @@ declare -A WASH=([dark]="#313233" [light]="#D6D6D6")
 #: The *on* toggle, named for what a tap would do - see the flow's own note on why not "Match case".
 ON_TOGGLE="Ignore case"
 
-run_in_theme() {
-  local theme="$1" night="$2"
-  local out="$EVIDENCE/$theme"
-  echo "=== $theme (uimode night $night) ==="
-  # Set before the launch, not after: a mid-flow change recreates the activity and loses the panel.
-  "${adb[@]}" shell cmd uimode night "$night"
-  # Nothing is seeded - a toggle's own fill is not a function of what the workspace holds - but the
-  # workspace is cleared anyway so the frame is the same on the tenth run as on the first.
-  reset_notebooks
-  run_flow "$FLOW" "$out"
-
-  # Taken after the flow rather than inside it: maestro leaves the app where the last step put it,
-  # and the last step is the frame holding the toggle on.
-  "${adb[@]}" shell uiautomator dump /sdcard/toggle-wash.xml >/dev/null
-  "${adb[@]}" pull /sdcard/toggle-wash.xml "$out/hierarchy.xml" >/dev/null
-  "${adb[@]}" shell rm -f /sdcard/toggle-wash.xml
-}
 
 read_the_wash() {
   local theme="$1"
@@ -80,7 +65,12 @@ read_the_wash() {
 
 for theme in dark light; do
   case "$theme" in dark) night=yes ;; light) night=no ;; esac
+  # Nothing is seeded - a toggle's own fill is not a function of what the workspace holds - but the
+  # workspace is cleared anyway so the frame is the same on the tenth run as on the first.
   run_in_theme "$theme" "$night"
+  # Taken after the flow rather than inside it: maestro leaves the app where the last step put it,
+  # and the last step is the frame holding the toggle on.
+  dump_hierarchy "$EVIDENCE/$theme/hierarchy.xml" || true
 done
 
 # Left on auto rather than forced back to a value this script invented.

@@ -45,14 +45,14 @@ class CellHeaderTest {
 
   @Test
   fun showsAVisibleMenuButton() {
-    compose.setContent { CellHeader(CODE_CELL, null, execution = null, canPaste = false, mark = null, {}, {}, {}, {}) }
+    compose.setContent { CellHeader(CellHeaderState(CODE_CELL), {}, {}, {}, {}) }
 
     compose.onNodeWithContentDescription(MENU_BUTTON).assertIsDisplayed()
   }
 
   @Test
   fun tappingTheMenuButtonOpensTheActions() {
-    compose.setContent { CellHeader(CODE_CELL, null, execution = null, canPaste = false, mark = null, {}, {}, {}, {}) }
+    compose.setContent { CellHeader(CellHeaderState(CODE_CELL), {}, {}, {}, {}) }
 
     compose.onNodeWithContentDescription(MENU_BUTTON).performClick()
 
@@ -72,7 +72,7 @@ class CellHeaderTest {
   @Test
   fun aMarkdownCellHasTheMenuButtonToo() {
     compose.setContent {
-      CellHeader(MARKDOWN_CELL, null, execution = null, canPaste = false, mark = null, {}, {}, {}, {})
+      CellHeader(CellHeaderState(MARKDOWN_CELL), {}, {}, {}, {})
     }
 
     compose.onNodeWithContentDescription(MENU_BUTTON).performClick()
@@ -89,7 +89,7 @@ class CellHeaderTest {
    */
   @Test
   fun aRawCellHasNoRunControlButKeepsItsMenu() {
-    compose.setContent { CellHeader(RAW_CELL, null, execution = null, canPaste = false, mark = null, {}, {}, {}, {}) }
+    compose.setContent { CellHeader(CellHeaderState(RAW_CELL), {}, {}, {}, {}) }
 
     compose.onNodeWithContentDescription(RUN_BUTTON).assertDoesNotExist()
     compose.onNodeWithContentDescription(MENU_BUTTON).assertIsDisplayed()
@@ -99,7 +99,7 @@ class CellHeaderTest {
   @Test
   fun aMarkdownCellDoesHaveARunControl() {
     compose.setContent {
-      CellHeader(MARKDOWN_CELL, null, execution = null, canPaste = false, mark = null, {}, {}, {}, {})
+      CellHeader(CellHeaderState(MARKDOWN_CELL), {}, {}, {}, {})
     }
 
     compose.onNodeWithContentDescription(RUN_BUTTON).assertIsDisplayed()
@@ -109,7 +109,7 @@ class CellHeaderTest {
   fun choosingAnActionReportsItAndClosesTheMenu() {
     val chosen = mutableListOf<CellAction>()
     compose.setContent {
-      CellHeader(CODE_CELL, null, execution = null, canPaste = false, mark = null, {}, {}, {}, {
+      CellHeader(CellHeaderState(CODE_CELL), {}, {}, {}, {
         chosen +=
           it
       })
@@ -130,7 +130,7 @@ class CellHeaderTest {
   @Test
   fun whileSelecting_theCellShowsATickInsteadOfTheMenuButton() {
     compose.setContent {
-      CellHeader(CODE_CELL, null, execution = null, canPaste = false, mark = MARK, {}, {}, {}, {})
+      CellHeader(CellHeaderState(CODE_CELL, mark = MARK), {}, {}, {}, {})
     }
 
     compose.onNodeWithContentDescription("Select cell 2").assertIsDisplayed()
@@ -140,7 +140,7 @@ class CellHeaderTest {
   @Test
   fun withNoSelection_thereIsNoTick() {
     compose.setContent {
-      CellHeader(CODE_CELL, null, execution = null, canPaste = false, mark = null, {}, {}, {}, {})
+      CellHeader(CellHeaderState(CODE_CELL), {}, {}, {}, {})
     }
 
     compose.onNodeWithContentDescription("Select cell 2").assertDoesNotExist()
@@ -150,7 +150,7 @@ class CellHeaderTest {
   @Test
   fun theTickCarriesWhetherTheCellIsInTheRun() {
     compose.setContent {
-      CellHeader(CODE_CELL, null, execution = null, canPaste = false, mark = MARK, {}, {}, {}, {})
+      CellHeader(CellHeaderState(CODE_CELL, mark = MARK), {}, {}, {}, {})
     }
 
     compose.onNodeWithContentDescription("Select cell 2").assertIsOn()
@@ -160,7 +160,7 @@ class CellHeaderTest {
   fun tappingTheTickReportsIt() {
     var toggled = 0
     compose.setContent {
-      CellHeader(CODE_CELL, null, execution = null, canPaste = false, MARK, { toggled++ }, {}, {}, {})
+      CellHeader(CellHeaderState(CODE_CELL, mark = MARK), { toggled++ }, {}, {}, {})
     }
 
     compose.onNodeWithContentDescription("Select cell 2").performClick()
@@ -251,7 +251,7 @@ class CellHeaderTest {
     execution: CellExecution? = null,
     mark: CellMark? = null,
   ) {
-    CellHeader(cell, executionCount, execution, canPaste = false, mark = mark, {}, {}, {}, {})
+    CellHeader(CellHeaderState(cell, executionCount, execution, mark = mark), {}, {}, {}, {})
   }
 
   /** Four code and prose headers in the narrowest window, which is where the prompts must line up. */

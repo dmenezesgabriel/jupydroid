@@ -66,7 +66,7 @@ class NotebookExecutionRetentionTest {
     val gateway = RecordingKernelGateway()
     val executions = NotebookExecutions()
     val viewModel =
-      loadedEditor(gateway = gateway, applicationScope = this, notebookExecutions = executions)
+      loadedEditor(EditorSetup(gateway = gateway, notebookExecutions = executions))
     viewModel.kernel.runCell(codeCell)
     advanceUntilIdle()
 
@@ -99,11 +99,12 @@ class NotebookExecutionRetentionTest {
     val repository = RecordingNotebookRepository()
     val viewModel =
       loadedEditor(
-        gateway = gateway,
-        repository = repository,
-        activeCellRuns = runs,
-        applicationScope = this,
-        notebookExecutions = executions,
+        EditorSetup(
+          gateway = gateway,
+          repository = repository,
+          activeCellRuns = runs,
+          notebookExecutions = executions,
+        ),
       )
     viewModel.kernel.runCell(codeCell)
     advanceUntilIdle()

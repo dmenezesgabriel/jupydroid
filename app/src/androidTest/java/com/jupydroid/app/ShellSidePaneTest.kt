@@ -9,6 +9,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jupydroid.app.data.fake.FakeNotebookRepository
 import com.jupydroid.app.di.AppContainer
 import com.jupydroid.app.di.EnteredSpacePorts
+import com.jupydroid.app.di.EnteredWorkspacePorts
 import com.jupydroid.app.theme.DarkChromePalette
 import com.jupydroid.app.ui.setThemedContent
 import org.junit.Assert.assertEquals
@@ -63,34 +64,27 @@ class ShellSidePaneTest {
   private fun startSidePane(twoPane: Boolean) {
     compose.setThemedContent(darkTheme = true) {
       ShellSidePane(
-        showingPanel = ShownPanel.Shell(SidePanel.TABLE_OF_CONTENTS),
-        onePanePanel = ShownPanel.Shell(SidePanel.TABLE_OF_CONTENTS),
-        twoPane = twoPane,
-        onChoosePanel = {},
-        appContainer = AppContainer(),
-        spacePorts = EnteredSpacePorts(FakeNotebookRepository()),
-        outline = OpenDocumentOutline(),
-        debugStack = OpenDebugStack(),
-        notebookCells = OpenNotebookCells(),
-        openDocuments = OpenDocuments(),
-        openDocument = {},
-        openDocumentPath = null,
-        openTabs = emptyList(),
-        onActivateTab = {},
-        onCloseTab = {},
-        saveAllEnabled = false,
-        onSaveAllTabs = {},
-        onOpenSession = {},
-        onOpenTerminal = {},
-        browseRequest = null,
-        onBrowseRequestHandled = {},
-        onRevealMatch = {},
-        onNewTerminal = {},
-        onOpenSettings = {},
-        onLeaveWorkspace = {},
-        onOpenLauncher = {},
-        onBrowsedDirectory = {},
-        browsedDirectory = "",
+        setup = ShellSidePaneSetup(
+          showingPanel = ShownPanel.Shell(SidePanel.TABLE_OF_CONTENTS),
+          onePanePanel = ShownPanel.Shell(SidePanel.TABLE_OF_CONTENTS),
+          twoPane = twoPane,
+          appContainer = AppContainer(),
+          spacePorts = EnteredSpacePorts(
+            workspace = EnteredWorkspacePorts(
+              notebookRepository = FakeNotebookRepository(),
+            ),
+          ),
+          outline = OpenDocumentOutline(),
+          debugStack = OpenDebugStack(),
+          notebookCells = OpenNotebookCells(),
+          openDocuments = OpenDocuments(),
+          openDocumentPath = null,
+          openTabs = emptyList(),
+          saveAllEnabled = false,
+          browseRequest = null,
+          browsedDirectory = "",
+        ),
+        asks = ShellSidePaneAsks(),
       )
     }
   }

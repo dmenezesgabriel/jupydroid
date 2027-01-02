@@ -15,6 +15,10 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/device-reads.sh
+. "$ROOT/scripts/device-reads.sh"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -27,19 +31,12 @@ EVIDENCE="$ROOT/evidence/save-as-demo"
 
 trap restore_rotation EXIT
 
-record() { echo "$1" | tee -a "$EVIDENCE/disk.txt"; }
-fail() { echo "$1" >&2; exit 1; }
-
-read_on_disk() { # read_on_disk <file in the workspace>
-  "${adb[@]}" shell "run-as $APP cat '$NOTEBOOK_DIR/$1'" | tr -d '\r'
-}
-
 expect_file_copied() { # expect_file_copied <when>
   local copy notes
   copy="$(read_on_disk notes-copy.py)"
   notes="$(read_on_disk notes.py)"
-  record "$1, notes-copy.py on disk: $copy"
-  record "$1, notes.py on disk: $notes"
+  record "$EVIDENCE/disk.txt" "$1, notes-copy.py on disk: $copy"
+  record "$EVIDENCE/disk.txt" "$1, notes.py on disk: $notes"
   [[ "$copy" == *typed_a* ]] || fail "expected Save As to have written the edit to notes-copy.py, found: $copy"
   [[ "$notes" != *typed_a* ]] || fail "expected notes.py to keep what was last saved, found: $notes"
 }
@@ -50,9 +47,9 @@ expect_notebook_copied() { # expect_notebook_copied <when>
   [[ "$other" == *'target_as_seeded = 10'* ]] ||
     fail "expected Overwrite to have written target's edited cell over other.ipynb"
   [[ "$other" != *wrote_* ]] || fail "expected other.ipynb's own cells to be gone"
-  record "$1, other.ipynb on disk: holds target_as_seeded = 10, none of its own cells"
+  record "$EVIDENCE/disk.txt" "$1, other.ipynb on disk: holds target_as_seeded = 10, none of its own cells"
   read_on_disk target.ipynb | grep -qF 'target_as_seeded = 10' && fail "expected target.ipynb to keep its seed"
-  record "$1, target.ipynb on disk: holds its seed, target_as_seeded = 1"
+  record "$EVIDENCE/disk.txt" "$1, target.ipynb on disk: holds its seed, target_as_seeded = 1"
 }
 
 mkdir -p "$EVIDENCE"

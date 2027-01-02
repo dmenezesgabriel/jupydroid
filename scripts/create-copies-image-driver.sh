@@ -10,6 +10,10 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/device-reads.sh
+. "$ROOT/scripts/device-reads.sh"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -27,22 +31,15 @@ DISK="$EVIDENCE/disk.txt"
 FLOW="$ROOT/.maestro/create-copies-image.yaml"
 mkdir -p "$EVIDENCE"
 
-# Appends one labelled capture to disk.txt, so the evidence holds what each claim was checked on.
-capture() { # capture <label> <remote command>
-  { echo "# $1"; "$ADB" shell run-as "$APP" sh -c "'$2'"; echo; } >>"$DISK"
-}
+present() { app_path_exists "files/spaces/$1" || { echo "never appeared on disk: files/spaces/$1" >&2; exit 1; }; }
 
-on_disk() { "$ADB" shell run-as "$APP" test -e "files/spaces/$1"; }
-
-present() { on_disk "$1" || { echo "never appeared on disk: files/spaces/$1" >&2; exit 1; }; }
-
-gone() { ! on_disk "$1" || { echo "still on disk: files/spaces/$1" >&2; exit 1; }; }
+gone() { ! app_path_exists "files/spaces/$1" || { echo "still on disk: files/spaces/$1" >&2; exit 1; }; }
 
 require_installed_app
 "$ADB" shell am force-stop "$APP"
 "$ADB" shell "run-as $APP sh -c 'rm -rf files/spaces/space-*'"
 : >"$DISK"
-capture "before: only base" "ls files/spaces"
+capture "$DISK" "before: only base" "$ADB" shell run-as "$APP" sh -c "'ls files/spaces'"
 
 run_flow "$FLOW" "$EVIDENCE" || exit 1
 
@@ -56,7 +53,7 @@ present "space-1/usr/share/jupyter/kernels/python3/kernel.json"
 "$ADB" shell run-as "$APP" cat "files/spaces/space-1/config.json" | grep -qF '"Thesis"' ||
   { echo "files/spaces/space-1/config.json does not name Thesis" >&2; exit 1; }
 gone ".installing"
-capture "after create: a full rootfs under space-1, no staging left" \
-  "ls files/spaces; ls files/spaces/space-1; cat files/spaces/space-1/config.json"
+capture "$DISK" "after create: a full rootfs under space-1, no staging left" \
+  "$ADB" shell run-as "$APP" sh -c "'ls files/spaces; ls files/spaces/space-1; cat files/spaces/space-1/config.json'"
 
 echo "the created Space holds a copied image, named, with our kernelspec, and no staging remains"

@@ -10,6 +10,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/device-reads.sh
+. "$ROOT/scripts/device-reads.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -33,10 +35,6 @@ run_flow "$ROOT/.maestro/terminal-input-verbatim.yaml" "$OUT"
 # this must report (the redirect never ran because the line did not tokenise), not a reason to
 # abort. Each read prints "<absent>" rather than an adb error when the file is not there.
 set +e
-read_ws() {
-  "$ADB" ${ANDROID_SERIAL:+-s "$ANDROID_SERIAL"} shell \
-    "run-as $APP sh -c 'test -f \"$WS/$1\" && cat \"$WS/$1\" || echo \"<absent>\"'" | tr -d '\r'
-}
 py="$(read_ws verbatim-python.txt)"
 rc="$(read_ws verbatim-rc.txt)"
 ec="$(read_ws verbatim-echo.txt)"

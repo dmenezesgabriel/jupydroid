@@ -12,6 +12,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -24,7 +26,6 @@ EVIDENCE="$ROOT/evidence/tab-reload-icon"
 
 trap restore_rotation EXIT
 
-fail() { echo "$1" >&2; exit 1; }
 
 # The strip as the window reports it: every tab, close slot, Up arrow and trailing icon, left to
 # right, with its bounds. Appended to strip.txt under a heading.

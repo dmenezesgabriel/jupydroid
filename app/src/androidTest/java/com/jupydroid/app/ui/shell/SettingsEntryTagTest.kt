@@ -28,12 +28,16 @@ class SettingsEntryTagTest {
   fun theTwoPaneRailsGearAnswersToTheSettingsTag() {
     compose.setThemedContent {
       SidePanelRail(
-        selected = ShownPanel.Shell(SidePanel.SEARCH),
-        onChoose = {},
-        onOpenLauncher = {},
-        onOpenSettings = {},
-        onLeaveWorkspace = {},
-        contributions = emptyList(),
+        reading = SidePanelRailReading(
+          selected = ShownPanel.Shell(SidePanel.SEARCH),
+          contributions = emptyList(),
+        ),
+        asks = SidePanelRailAsks(
+          onChoose = {},
+          onOpenLauncher = {},
+          onOpenSettings = {},
+          onLeaveWorkspace = {},
+        ),
       )
     }
 
@@ -46,12 +50,16 @@ class SettingsEntryTagTest {
     compose.setThemedContent {
       MoreRail(
         state = rememberWideNavigationRailState(WideNavigationRailValue.Expanded),
-        contributions = emptyList(),
-        selected = ShownPanel.Shell(SidePanel.SEARCH),
-        onChoose = {},
-        onNewTerminal = {},
-        onOpenSettings = {},
-        onLeaveWorkspace = {},
+        reading = MoreRailReading(
+          selected = ShownPanel.Shell(SidePanel.SEARCH),
+          contributions = emptyList(),
+        ),
+        asks = MoreRailAsks(
+          onChoose = {},
+          onNewTerminal = {},
+          onOpenSettings = {},
+          onLeaveWorkspace = {},
+        ),
       )
     }
 

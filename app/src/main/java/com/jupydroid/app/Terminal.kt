@@ -10,6 +10,7 @@ import com.jupydroid.app.domain.port.TerminalGateway
 import com.jupydroid.app.domain.port.TerminalSession
 import com.jupydroid.app.domain.port.TerminalSettingsRepository
 import com.jupydroid.app.ui.terminal.TerminalPaneScreen
+import com.jupydroid.app.ui.terminal.TerminalPaneScreenSetup
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.serialization.Serializable
 
@@ -45,11 +46,13 @@ internal fun EntryProviderScope<NavKey>.terminalEntry(
     val onTitleChanged: (String?) -> Unit = { title -> liveTabTitles.titleChanged(terminal, title) }
     tabbedPane {
       TerminalPaneScreen(
-        session = TerminalSession(terminal.name),
-        terminalGateway = terminalGateway,
-        applicationScope = applicationScope,
+        setup = TerminalPaneScreenSetup(
+          TerminalSession(terminal.name),
+          terminalGateway,
+          applicationScope,
+          terminalSettings,
+        ),
         onTitleChanged = onTitleChanged,
-        terminalSettingsRepository = terminalSettings,
       )
     }
   }

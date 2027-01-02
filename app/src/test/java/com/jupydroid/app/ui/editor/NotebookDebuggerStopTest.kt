@@ -33,7 +33,7 @@ class NotebookDebuggerStopTest {
   @Test
   fun watchForStopReflectsAStoppedEventsLineFromTheTopStackFrame() = runTest {
     val fake = FakeKernelDebugger()
-    val viewModel = loadedEditor(cells = listOf(codeCell), debugger = fake)
+    val viewModel = loadedEditor(EditorSetup(cells = listOf(codeCell), debugger = fake))
     val watcher = launch { viewModel.debugger.watchForStop(session, codeCell) }
     advanceUntilIdle()
 
@@ -50,7 +50,7 @@ class NotebookDebuggerStopTest {
   @Test
   fun watchForStopClearsOnAContinuedEvent() = runTest {
     val fake = FakeKernelDebugger()
-    val viewModel = loadedEditor(cells = listOf(codeCell), debugger = fake)
+    val viewModel = loadedEditor(EditorSetup(cells = listOf(codeCell), debugger = fake))
     val watcher = launch { viewModel.debugger.watchForStop(session, codeCell) }
     advanceUntilIdle()
     fake.emit(session, DebugEvent.Stopped(threadId = 7))
@@ -79,7 +79,7 @@ class NotebookDebuggerStopTest {
         variablesByReference = mapOf(201 to localsVariables)
       }
     val recorder = RecordingKernelDebugger(fake)
-    val viewModel = loadedEditor(cells = listOf(codeCell), debugger = recorder)
+    val viewModel = loadedEditor(EditorSetup(cells = listOf(codeCell), debugger = recorder))
     val watcher = launch { viewModel.debugger.watchForStop(session, codeCell) }
     advanceUntilIdle()
 
@@ -98,7 +98,7 @@ class NotebookDebuggerStopTest {
   fun aRunReflectsAStopThatArrivesWhileTheCellIsExecuting() = runTest {
     val fake = FakeKernelDebugger()
     val gateway = RecordingKernelGateway(runsUntilInterrupted = true)
-    val viewModel = loadedEditor(gateway = gateway, cells = listOf(codeCell), debugger = fake)
+    val viewModel = loadedEditor(EditorSetup(gateway = gateway, cells = listOf(codeCell), debugger = fake))
     viewModel.debugger.toggle(codeCell.id, line = 1)
 
     viewModel.kernel.runCell(codeCell)
@@ -120,7 +120,7 @@ class NotebookDebuggerStopTest {
   @Test
   fun stepDoesNothingWhenNothingIsStopped() = runTest {
     val fake = FakeKernelDebugger()
-    val viewModel = loadedEditor(cells = listOf(codeCell), debugger = fake)
+    val viewModel = loadedEditor(EditorSetup(cells = listOf(codeCell), debugger = fake))
 
     viewModel.debugger.step(SteppingCommand.NEXT)
 
@@ -131,7 +131,7 @@ class NotebookDebuggerStopTest {
   @Test
   fun stepSendsTheStoppedThreadsCommandToTheKernel() = runTest {
     val fake = FakeKernelDebugger()
-    val viewModel = loadedEditor(cells = listOf(codeCell), debugger = fake)
+    val viewModel = loadedEditor(EditorSetup(cells = listOf(codeCell), debugger = fake))
     val watcher = launch { viewModel.debugger.watchForStop(session, codeCell) }
     advanceUntilIdle()
     fake.emit(session, DebugEvent.Stopped(threadId = 7))
@@ -150,7 +150,7 @@ class NotebookDebuggerStopTest {
   @Test
   fun stepMarksSteppingUntilTheNextEventResolves() = runTest {
     val fake = FakeKernelDebugger()
-    val viewModel = loadedEditor(cells = listOf(codeCell), debugger = fake)
+    val viewModel = loadedEditor(EditorSetup(cells = listOf(codeCell), debugger = fake))
     val watcher = launch { viewModel.debugger.watchForStop(session, codeCell) }
     advanceUntilIdle()
     fake.emit(session, DebugEvent.Stopped(threadId = 7))
@@ -173,7 +173,7 @@ class NotebookDebuggerStopTest {
   @Test
   fun clearStopResetsStoppedAtDebugStackAndStepping() = runTest {
     val fake = FakeKernelDebugger()
-    val viewModel = loadedEditor(cells = listOf(codeCell), debugger = fake)
+    val viewModel = loadedEditor(EditorSetup(cells = listOf(codeCell), debugger = fake))
     val watcher = launch { viewModel.debugger.watchForStop(session, codeCell) }
     advanceUntilIdle()
     fake.emit(session, DebugEvent.Stopped(threadId = 7))
@@ -196,7 +196,7 @@ class NotebookDebuggerStopTest {
   fun kernelStepReachesTheDebuggerForARunThatIsStoppedMidExecution() = runTest {
     val fake = FakeKernelDebugger()
     val gateway = RecordingKernelGateway(runsUntilInterrupted = true)
-    val viewModel = loadedEditor(gateway = gateway, cells = listOf(codeCell), debugger = fake)
+    val viewModel = loadedEditor(EditorSetup(gateway = gateway, cells = listOf(codeCell), debugger = fake))
     viewModel.debugger.toggle(codeCell.id, line = 1)
     viewModel.kernel.runCell(codeCell)
     advanceUntilIdle()

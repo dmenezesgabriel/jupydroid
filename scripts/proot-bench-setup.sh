@@ -14,6 +14,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 ADB="${ADB:-$(command -v adb 2>/dev/null || true)}"
 [ -n "$ADB" ] || ADB="$HOME/Android/Sdk/platform-tools/adb"
 SERIAL="${ANDROID_SERIAL:-}"
@@ -22,7 +24,6 @@ WHEEL_URL="https://files.pythonhosted.org/packages/40/44/4a5f08c96eb108af5cb50b4
 WHEEL_SHA256="024ca478df22e9340661486f85298cff5f6dcdba14f3813e8830015b9ed1948f"
 STAGE="$ROOT/build/proot-bench"
 
-fail() { echo "$1" >&2; exit 1; }
 device() { "$ADB" ${SERIAL:+-s "$SERIAL"} "$@"; }
 
 FORCE=0
@@ -87,6 +88,7 @@ device push "$ROOT/scripts/proot-bench-case.sh" "$PB/case.sh" >/dev/null
 device push "$ROOT/scripts/proot-orphan-probe.sh" "$PB/orphan-probe.sh" >/dev/null
 device push "$ROOT/scripts/proot-link-probe.sh" "$PB/link-probe.sh" >/dev/null
 device push "$ROOT/scripts/proot-affinity-probe.sh" "$PB/affinity-probe.sh" >/dev/null
+device push "$ROOT/scripts/reporting-helpers.sh" "$PB/reporting-helpers.sh" >/dev/null
 device shell "chmod 755 $PB/case.sh $PB/orphan-probe.sh $PB/link-probe.sh $PB/affinity-probe.sh"
 
 if [ ! -f "$STAGE/$(basename "$WHEEL_URL")" ] ||

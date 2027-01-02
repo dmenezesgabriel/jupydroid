@@ -4,6 +4,7 @@ package com.jupydroid.app.ui.fileeditor
 
 import com.jupydroid.app.MainDispatcherRule
 import com.jupydroid.app.data.fake.FakeWorkspaceRepository
+import com.jupydroid.app.di.EnteredWorkspacePorts
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -77,7 +78,7 @@ class FileEditorReloadTest {
   }
 
   private suspend fun TestScope.openedEditor(): FileEditorViewModel {
-    val viewModel = FileEditorViewModel(NOTES, workspace, this)
+    val viewModel = FileEditorViewModel(NOTES, EnteredWorkspacePorts(workspaceRepository = workspace), this)
     advanceUntilIdle()
     return viewModel
   }

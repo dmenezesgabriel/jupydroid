@@ -24,9 +24,16 @@
 # TABLET ONLY (SM-X216B): the harnesses, apk and the Chat run inside the Space's real proot shell,
 # which only arm64 ships a rootfs for. Needs the tablet online: two harness downloads, apk add and
 # a model answer.
+# NOT A SUITE FLOW: it needs opencode (or Claude) signed in with a credential a person installs.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/device-reads.sh
+. "$ROOT/scripts/device-reads.sh"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
+# shellcheck source=scripts/device-evidence.sh
+. "$ROOT/scripts/device-evidence.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -62,26 +69,8 @@ CAPTURES="$EVIDENCE/captures.txt"
 
 mapfile -t DEVICE_ADB < <(device_adb)
 
-fail() { echo "$1" >&2; exit 1; }
-
-in_app() { "${DEVICE_ADB[@]}" shell "run-as $APP sh -c '$1'" | tr -d '\r'; }
-
-capture() { # capture <label> <command...>
-  # A capture records what was there, absence included, so a non-zero status is written, not fatal.
-  local label="$1"
-  shift
-  { echo "# $label"; "$@" || echo "(exit $?)"; echo; } >>"$CAPTURES"
-}
-
 # The tree beside the frame, per docs/architecture/cross-cutting.md §8.6: a screenshot shows what a
 # person sees, the dump names what a screen reader would.
-capture_hierarchy() { # capture_hierarchy <evidence directory>
-  local out="$1"
-  mkdir -p "$out"
-  "${DEVICE_ADB[@]}" shell uiautomator dump /sdcard/update-keeps.xml >/dev/null 2>&1 || true
-  "${DEVICE_ADB[@]}" pull /sdcard/update-keeps.xml "$out/hierarchy.xml" >/dev/null 2>&1 || true
-  "${DEVICE_ADB[@]}" shell rm -f /sdcard/update-keeps.xml >/dev/null 2>&1 || true
-}
 
 bundled_version() {
   grep -oP 'BUNDLED_ROOTFS_VERSION = \K[0-9]+' "$CONSTANT_FILE"
@@ -201,8 +190,8 @@ AFTER_VERSION="$(bundled_version)"
 build_apk "$AFTER_APK"
 restore_constant
 require_constant_clean
-capture "the tree's bundled stamp" echo "$BEFORE_VERSION"
-capture "the second build's bundled stamp" echo "$AFTER_VERSION"
+capture "$CAPTURES" "the tree's bundled stamp" echo "$BEFORE_VERSION"
+capture "$CAPTURES" "the second build's bundled stamp" echo "$AFTER_VERSION"
 [ "$(sha256sum <"$BEFORE_APK")" != "$(sha256sum <"$AFTER_APK")" ] ||
   fail "the two builds are one artifact: a cached build carries no newer stamp"
 
@@ -218,18 +207,18 @@ reset_notebooks
 rotate_to 1
 run_flow "$FLOWS-part1-install-harnesses.yaml" "$EVIDENCE/harnesses" ||
   fail "the harness install failed"
-capture_hierarchy "$EVIDENCE/harnesses"
+dump_hierarchy "$EVIDENCE/harnesses/hierarchy.xml" || true
 push_auth
 run_flow "$FLOWS-part2-terminal-adds-jq.yaml" "$EVIDENCE/before" ||
   fail "the terminal's own adds failed"
-capture_hierarchy "$EVIDENCE/before"
+dump_hierarchy "$EVIDENCE/before/hierarchy.xml" || true
 require_answer jq-before.txt "jq-" "jq's version before the update"
 require_answer opencode-before.txt "1." "opencode's version before the update"
 require_answer claude-before.txt "claude-agent-acp" "claude-agent-acp before the update"
-capture "the stamp before the update" in_app "cat $STAMP"
+capture "$CAPTURES" "the stamp before the update" in_app "cat $STAMP"
 [ "$(in_app "cat $STAMP")" = "$BEFORE_VERSION" ] ||
   fail "the before build's stamp is $(in_app "cat $STAMP"), not $BEFORE_VERSION"
-capture "the packages apk records, the image's own aside" in_app "cat $SPACE/etc/apk/world"
+capture "$CAPTURES" "the packages apk records, the image's own aside" in_app "cat $SPACE/etc/apk/world"
 in_app "mkdir -p $SPACE/usr/local/share && echo kept > $KEPT_SENTINEL"
 in_app "mkdir -p $SPACE/usr/lib && echo replaced > $REPLACED_SENTINEL"
 
@@ -239,24 +228,24 @@ in_app "mkdir -p $SPACE/usr/lib && echo replaced > $REPLACED_SENTINEL"
   fail "the after build did not install over the first: $EVIDENCE/install-after.txt"
 run_flow "$FLOWS-part3-start-after-update.yaml" "$EVIDENCE/after-start" ||
   fail "the Space did not start after the update"
-capture_hierarchy "$EVIDENCE/after-start"
-capture "the replacement's own record right after the Space started" in_app "cat $PENDING"
-capture "the stamp right after the Space started" in_app "cat $STAMP"
+dump_hierarchy "$EVIDENCE/after-start/hierarchy.xml" || true
+capture "$CAPTURES" "the replacement's own record right after the Space started" in_app "cat $PENDING"
+capture "$CAPTURES" "the stamp right after the Space started" in_app "cat $STAMP"
 [ "$(in_app "cat $STAMP")" = "$AFTER_VERSION" ] ||
   fail "the stamp reads $(in_app "cat $STAMP") after the update, not $AFTER_VERSION"
 wait_for_restore 1200 || fail "the apk restore did not finish"
 "${DEVICE_ADB[@]}" logcat -d -v threadtime >"$EVIDENCE/logcat-after-update.txt"
-capture "what the restore logged" grep -F 'apk restore finished' "$EVIDENCE/logcat-after-update.txt"
+capture "$CAPTURES" "what the restore logged" grep -F 'apk restore finished' "$EVIDENCE/logcat-after-update.txt"
 in_app "test -e $PENDING" && fail "the record is still owed after a finished restore"
 in_app "test -f $KEPT_SENTINEL" || fail "the Space's own usr/local did not survive the replacement"
 if in_app "test -f $REPLACED_SENTINEL"; then
   fail "a file of the old image survived in usr/lib: the replacement did not happen"
 fi
-capture "the three answers the Space's own usr/local now holds" in_app "ls -l $SPACE/usr/local/bin"
+capture "$CAPTURES" "the three answers the Space's own usr/local now holds" in_app "ls -l $SPACE/usr/local/bin"
 
 # Part 3: the answers and the Chat, then a kill and the same three answers from the relaunch.
 run_flow "$FLOWS-part4-checks.yaml" "$EVIDENCE/checks" || fail "the checks flow failed"
-capture_hierarchy "$EVIDENCE/checks"
+dump_hierarchy "$EVIDENCE/checks/hierarchy.xml" || true
 require_answer after-update-opencode.txt "1." "opencode's version after the update"
 require_answer after-update-claude.txt "claude-agent-acp" "claude-agent-acp after the update"
 require_answer after-update-jq.txt "jq-" "jq's version after the update"
@@ -269,7 +258,7 @@ require_chat_counted_to_40 "$EVIDENCE/checks"
 "${DEVICE_ADB[@]}" shell am force-stop "$APP"
 run_flow "$FLOWS-part5-relaunched.yaml" "$EVIDENCE/relaunched" ||
   fail "the relaunched flow failed"
-capture_hierarchy "$EVIDENCE/relaunched"
+dump_hierarchy "$EVIDENCE/relaunched/hierarchy.xml" || true
 require_answer relaunched-opencode.txt "1." "opencode's version after the relaunch"
 require_answer relaunched-claude.txt "claude-agent-acp" "claude-agent-acp after the relaunch"
 require_answer relaunched-jq.txt "jq-" "jq's version after the relaunch"

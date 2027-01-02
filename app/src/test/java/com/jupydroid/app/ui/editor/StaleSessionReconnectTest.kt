@@ -31,7 +31,7 @@ class StaleSessionReconnectTest {
   @Test
   fun aRunWhoseServerWasStopped_reconnectsAndProducesItsOutput() = runTest {
     val gateway = StaleSessionKernelGateway(refusals = 1)
-    val editor = loadedEditor(gateway = gateway)
+    val editor = loadedEditor(EditorSetup(gateway = gateway))
 
     editor.kernel.runCell(codeCell)
     advanceUntilIdle()
@@ -49,7 +49,7 @@ class StaleSessionReconnectTest {
   @Test
   fun aSessionThatStaysStale_isReportedInTheCellAndTriedOnceMore() = runTest {
     val gateway = StaleSessionKernelGateway(refusals = Int.MAX_VALUE)
-    val editor = loadedEditor(gateway = gateway)
+    val editor = loadedEditor(EditorSetup(gateway = gateway))
 
     editor.kernel.runCell(codeCell)
     advanceUntilIdle()
@@ -69,7 +69,7 @@ class StaleSessionReconnectTest {
   @Test
   fun aRestartWhoseServerWasReplaced_reconnectsAndRestartsTheFreshKernel() = runTest {
     val gateway = StaleSessionKernelGateway(refusals = 0)
-    val editor = loadedEditor(gateway = gateway)
+    val editor = loadedEditor(EditorSetup(gateway = gateway))
     editor.kernel.runCell(codeCell)
     advanceUntilIdle()
     gateway.serverWasReplaced()
@@ -91,7 +91,7 @@ class StaleSessionReconnectTest {
   @Test
   fun aStopWhoseServerWasReplaced_landsOnNoKernel() = runTest {
     val gateway = StaleSessionKernelGateway(refusals = 0).also { it.holdRuns() }
-    val editor = loadedEditor(gateway = gateway)
+    val editor = loadedEditor(EditorSetup(gateway = gateway))
     editor.kernel.runCell(codeCell)
     advanceUntilIdle()
     gateway.serverWasReplaced()

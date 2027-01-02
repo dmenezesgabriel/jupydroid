@@ -80,7 +80,7 @@ class RectangularAreas(private val screen: TerminalScreen) {
     val height = minOf(screen.rows - toTop, sourceBottom - sourceTop)
     val width = minOf(screen.columns - toLeft, sourceRight - sourceLeft)
     val grid = screen.grid
-    grid.blockCopy(sourceLeft, sourceTop, width, height, toLeft, toTop)
+    grid.blockCopy(GridRectangle(sourceLeft, sourceTop, width, height), GridCursor(toTop, toLeft))
   }
 
   /** The reference's `min(max(value, floor), ceiling)`, which keeps an inverted rectangle empty. */

@@ -30,12 +30,16 @@ set -euo pipefail
 # NOT A SUITE FLOW: the waits are ~2 minutes of wall time and are the gate itself.
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/device-reads.sh
+. "$ROOT/scripts/device-reads.sh"
 FIXTURE="$ROOT/.maestro/fixtures/app-death-backstop.ipynb"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/server-reads.sh
+. "$ROOT/scripts/server-reads.sh"
 
 # Overridable, so a later step that re-proves the backstop keeps its own evidence and not this one.
 EVIDENCE="${EVIDENCE:-$ROOT/evidence/app-death-backstop}"
@@ -49,12 +53,6 @@ CELL_WAIT=120
 # The server runs under the app as a proot tracee, the image's own python3 carrying
 # `-m jupyter_server ...` on its command line. Grep'd out of `ps -A` rather than counted by
 # name, because `ps` reports the executable, not the module.
-server_pids() {
-  "$ADB" shell "ps -A -o PID,CMDLINE | grep -- '-m jupyter_server' | grep -v grep" 2>/dev/null || true
-}
-
-app_pid() { "$ADB" shell pidof "$APP" 2>/dev/null | tr -d '\r'; }
-
 # Fails loudly if the app was restarted. Everything after part 1 is about one process surviving,
 # so a new pid does not mean "the check failed" - it means the gate stopped measuring anything.
 same_app() {

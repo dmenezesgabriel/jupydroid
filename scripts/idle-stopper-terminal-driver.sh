@@ -46,18 +46,18 @@ set -euo pipefail
 # NOT A SUITE FLOW: the wait is ~60s of wall time and is the gate itself.
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/device-reads.sh
+. "$ROOT/scripts/device-reads.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/server-reads.sh
+. "$ROOT/scripts/server-reads.sh"
+# shellcheck source=scripts/device-state.sh
+. "$ROOT/scripts/device-state.sh"
 
-rotate_to() { # rotate_to <0=portrait|1=landscape>
-  "$ADB" shell settings put system accelerometer_rotation 0
-  "$ADB" shell settings put system user_rotation "$1"
-  sleep 5
-}
-restore_rotation() { "$ADB" shell settings put system accelerometer_rotation 1; }
 trap restore_rotation EXIT
 
 EVIDENCE="$ROOT/evidence/idle-stopper-terminal"
@@ -72,12 +72,6 @@ IDLE_WAIT=60
 # `-m jupyter_server ...` on its command line. Grep'd out of `ps -A` rather than counted by name,
 # because `ps` reports the executable, not the module - the same helper
 # `app-death-backstop-driver.sh` uses.
-server_pids() {
-  "$ADB" shell "ps -A -o PID,CMDLINE | grep -- '-m jupyter_server' | grep -v grep" 2>/dev/null || true
-}
-
-app_pid() { "$ADB" shell pidof "$APP" 2>/dev/null | tr -d '\r'; }
-
 # Fails loudly if the app was restarted - a new pid would make the `ps` check meaningless, exactly
 # as it would for the cell gate.
 same_app() {

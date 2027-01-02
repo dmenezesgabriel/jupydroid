@@ -172,10 +172,9 @@ class SymbolInfoPopupTest {
       onField(field)
       CodeCellField(
         state = field,
-        onSourceEdited = {},
+        asks = CellFieldAsks(onSourceEdited = {}, hoverAt = hoverAt),
+        reading = CodeFieldReading(symbolAsk = symbolAsk),
         modifier = boxedFieldModifier(boxed),
-        hoverAt = hoverAt,
-        symbolAsk = symbolAsk,
       )
     }
   }

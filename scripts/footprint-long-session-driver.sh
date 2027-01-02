@@ -24,9 +24,18 @@
 # back to a fake terminal that echoes its input (`ADR-0003`). `TRANSCRIPT=0` skips those states.
 #
 # A measurement, not a gate. The output stays under the local evidence root and is never committed.
+# NOT A SUITE FLOW: it needs a required positional argument that names its mode or evidence.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/device-reads.sh
+. "$ROOT/scripts/device-reads.sh"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
+# shellcheck source=scripts/device-evidence.sh
+. "$ROOT/scripts/device-evidence.sh"
+# shellcheck source=scripts/device-state.sh
+. "$ROOT/scripts/device-state.sh"
 ADB="${ADB:-$(command -v adb 2>/dev/null || true)}"
 [ -n "$ADB" ] || ADB="$HOME/Android/Sdk/platform-tools/adb"
 APP="com.jupydroid.app"
@@ -53,9 +62,6 @@ TRANSCRIPT_SETTLE_SECONDS="${TRANSCRIPT_SETTLE_SECONDS:-20}"
 
 ADB_DEVICE=("$ADB")
 [ -z "${ANDROID_SERIAL:-}" ] || ADB_DEVICE+=(-s "$ANDROID_SERIAL")
-
-adb_shell() { "${ADB_DEVICE[@]}" shell "$@"; }
-fail() { echo "$*" >&2; exit 1; }
 
 SERIAL="$("${ADB_DEVICE[@]}" get-serialno | tr -d '\r')"
 MODEL="$(adb_shell getprop ro.product.model | tr -d '\r')"
@@ -112,34 +118,9 @@ adb_shell dumpsys display |
   sed -n 's/.*logicalFrame=Rect(0, 0 - \([0-9]*\), \([0-9]*\)).*/\1x\2/p' | head -1 |
   tr -d '\r' >"$OUT/logical-frame.txt"
 
-PRIOR_AUTO_ROTATION="$(adb_shell settings get system accelerometer_rotation | tr -d '\r')"
-PRIOR_ROTATION="$(adb_shell settings get system user_rotation | tr -d '\r')"
-
-# shellcheck disable=SC2329 # called from the caller's EXIT trap
-restore_rotation() {
-  if [ -n "$PRIOR_AUTO_ROTATION" ]; then
-    adb_shell settings put system accelerometer_rotation "$PRIOR_AUTO_ROTATION" >/dev/null 2>&1 || true
-  fi
-  if [ -n "$PRIOR_ROTATION" ]; then
-    adb_shell settings put system user_rotation "$PRIOR_ROTATION" >/dev/null 2>&1 || true
-  fi
-}
 trap restore_rotation EXIT
 
 # --- the device -------------------------------------------------------------------------------
-
-rotate_to() { # rotate_to <0=narrow/portrait|1=wide/landscape>
-  adb_shell settings put system accelerometer_rotation 0
-  adb_shell settings put system user_rotation "$1"
-  sleep "$ROTATE_SECONDS"
-}
-
-app_pid() {
-  local pid
-  pid="$(adb_shell pidof "$APP" | tr -d '\r' | awk '{print $1}')"
-  [ -n "$pid" ] || fail "no pid for $APP; the process is gone"
-  printf '%s\n' "$pid"
-}
 
 keyboard_shown() { adb_shell dumpsys input_method | grep -q 'mInputShown=true'; }
 
@@ -209,12 +190,12 @@ close_active_tab() {
   tap_center "$center"
 }
 
-capture() { # capture <state-dir>
+capture_session_state() { # capture_session_state <state-dir>
   mkdir -p "$1"
-  app_pid >/dev/null
+  require_app_pid >/dev/null
   adb_shell dumpsys meminfo "$APP" >"$1/meminfo.txt"
-  "${ADB_DEVICE[@]}" exec-out screencap -p >"$1/screen.png"
-  if dump_ui "$1/ui.xml"; then
+  capture_screenshot "$1/screen.png"
+  if dump_hierarchy "$1/ui.xml"; then
     python3 "$ROOT/scripts/read_ui_labels.py" "$1/ui.xml" "Tab: " >"$1/tabs.txt" || true
     cp "$1/ui.xml" "$WORK/ui.xml"
   fi
@@ -227,23 +208,23 @@ measure_cold() { # measure_cold <state-dir>
   mkdir -p "$dir"
   adb_shell am force-stop "$APP"
   sleep 1
-  rotate_to 1
+  rotate_to 1 "$ROTATE_SECONDS"
   adb_shell am start -W -S -n "$ACTIVITY" >"$dir/am-start.txt"
   sleep "$SETTLE_SECONDS"
-  capture "$dir"
+  capture_session_state "$dir"
 }
 
 measure_workspace() { # measure_workspace <state-dir>
   mkdir -p "$1"
   open_space
   sleep "$SETTLE_SECONDS"
-  capture "$1"
+  capture_session_state "$1"
 }
 
 measure_open() { # measure_open <state-dir>
   mkdir -p "$1"
   open_tab
-  capture "$1"
+  capture_session_state "$1"
 }
 
 measure_transcript() { # measure_transcript <state-dir> <input-text-command>
@@ -259,13 +240,13 @@ measure_transcript() { # measure_transcript <state-dir> <input-text-command>
   # capture keeps, and the settle is generous for 22,000 rows.
   sleep "$TRANSCRIPT_SETTLE_SECONDS"
   hide_keyboard
-  capture "$dir"
+  capture_session_state "$dir"
 }
 
 measure_rotate() { # measure_rotate <state-dir> <0|1>
   mkdir -p "$1"
   hide_keyboard
-  rotate_to "$2"
+  rotate_to "$2" "$ROTATE_SECONDS"
   sleep "$SETTLE_SECONDS"
   # The relaunch's field asks for focus again, so the IME is back over the frame the capture is
   # for; hide it once the activity has settled, not only before the turn. The old activity is
@@ -273,7 +254,7 @@ measure_rotate() { # measure_rotate <state-dir> <0|1>
   hide_keyboard
   sleep 3
   wait_single_activity || true
-  capture "$1"
+  capture_session_state "$1"
 }
 
 measure_background() { # measure_background <state-dir>
@@ -281,7 +262,7 @@ measure_background() { # measure_background <state-dir>
   hide_keyboard
   adb_shell input keyevent KEYCODE_HOME
   sleep "$SETTLE_SECONDS"
-  capture "$1"
+  capture_session_state "$1"
 }
 
 measure_foreground() { # measure_foreground <state-dir>
@@ -291,7 +272,7 @@ measure_foreground() { # measure_foreground <state-dir>
   hide_keyboard
   sleep 3
   wait_single_activity || true
-  capture "$1"
+  capture_session_state "$1"
 }
 
 measure_close() { # measure_close <state-dir>
@@ -312,13 +293,13 @@ measure_close() { # measure_close <state-dir>
     sleep 0.5
     hide_keyboard
   done
-  capture "$1"
+  capture_session_state "$1"
 }
 
 measure_closed() { # measure_closed <state-dir>
   mkdir -p "$1"
   sleep "$SETTLE_SECONDS"
-  capture "$1"
+  capture_session_state "$1"
 }
 
 capture_panel() { # capture_panel <dir> - what the server still holds after the tabs closed

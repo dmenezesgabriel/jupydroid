@@ -47,6 +47,9 @@ class MarkdownCellFieldKeyboardTest {
   }
 
   private fun askedInputType(): Int = compose.inputTypeAskedBy {
-    MarkdownCellField(state = rememberTextFieldState("see https://jupyter.org"), onSourceEdited = {})
+    MarkdownCellField(
+      state = rememberTextFieldState("see https://jupyter.org"),
+      asks = CellFieldAsks(onSourceEdited = {}),
+    )
   }
 }

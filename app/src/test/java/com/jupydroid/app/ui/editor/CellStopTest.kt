@@ -37,7 +37,7 @@ class CellStopTest {
   @Test
   fun aStopDuringConnect_neverReachesTheKernelAndReportsCancelled() = runTest {
     val gateway = SlowToConnectKernelGateway()
-    val editor = loadedEditor(gateway = gateway)
+    val editor = loadedEditor(EditorSetup(gateway = gateway))
 
     editor.kernel.runCell(codeCell)
     advanceUntilIdle()
@@ -69,7 +69,7 @@ class CellStopTest {
       runsUntilInterrupted = true,
       interruptFailure = IOException("POST api/kernels/kernel-1/interrupt failed: HTTP 500"),
     )
-    val editor = loadedEditor(gateway = gateway)
+    val editor = loadedEditor(EditorSetup(gateway = gateway))
 
     editor.kernel.runCell(codeCell)
     advanceUntilIdle()

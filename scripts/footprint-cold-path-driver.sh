@@ -10,6 +10,7 @@
 # package: the tablet's Space data is the user's, and a cold launch is a force-stop, not a wipe.
 #
 # A measurement, not a gate. The output stays under the local evidence root and is never committed.
+# NOT A SUITE FLOW: it needs a required positional argument that names its mode or evidence.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

@@ -16,6 +16,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
+# shellcheck source=scripts/device-evidence.sh
+. "$ROOT/scripts/device-evidence.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
 
@@ -23,21 +25,12 @@ OUT="$ROOT/evidence/text-output-link/demo"
 FLOWS="$ROOT/.maestro/text-output-link-demo"
 mapfile -t DEVICE < <(device_adb)
 
-# The screen's hierarchy into <dir>/hierarchy.xml, for the bounds of the output a link is in.
-# `uiautomator dump` writes to the device, so it is read back rather than piped.
-dump_hierarchy() {
-  local dir="$1"
-  "${DEVICE[@]}" shell uiautomator dump /sdcard/text-output-link-hierarchy.xml >/dev/null
-  "${DEVICE[@]}" shell cat /sdcard/text-output-link-hierarchy.xml >"$dir/hierarchy.xml"
-  "${DEVICE[@]}" shell rm -f /sdcard/text-output-link-hierarchy.xml
-}
-
 # Nothing but the module the traceback names: the demo makes its own notebook beside it.
 reset_notebooks
 seed_file "$ROOT/.maestro/fixtures/mod.py" "mod.py"
 
 run_flow "$FLOWS-stream-link.yaml" "$OUT/part1-stream-link" || exit 1
-dump_hierarchy "$OUT/part1-stream-link"
+dump_hierarchy "$OUT/part1-stream-link/hierarchy.xml"
 package="$(resumed_package)"
 echo "resumed after the tap beside the link: $package" | tee "$OUT/part1-stream-link/resumed-activity.txt"
 [ "$package" = "$APP" ] || { echo "expected $APP resumed after a tap beside the link, got '$package'" >&2; exit 1; }
@@ -48,7 +41,7 @@ back_to_app "$OUT/part2-stream-url"
 run_flow "$FLOWS-error-url.yaml" "$OUT/part3-error-url" || exit 1
 require_another_app_resumed "$OUT/part3-error-url"
 back_to_app "$OUT/part3-error-url"
-dump_hierarchy "$OUT/part3-error-url"
+dump_hierarchy "$OUT/part3-error-url/hierarchy.xml"
 run_flow "$FLOWS-error-path.yaml" "$OUT/part4-error-path" || exit 1
 run_flow "$FLOWS-console-url.yaml" "$OUT/part5-console-url" || exit 1
 require_another_app_resumed "$OUT/part5-console-url"

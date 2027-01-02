@@ -40,20 +40,15 @@ import com.jupydroid.extension.api.MarginedAlertDialog
  * `selected` option; the first row stands in when nothing is marked, the browser's own default.
  *
  * ```
- * state.kernelPicker?.let { KernelPickerDialog(groups = it, notebookTitle = state.title, …) }
+ * state.kernelPicker?.let { KernelPickerDialog(reading = KernelPickerReading(groups = it, …), …) }
  * ```
  */
 @Composable
-internal fun KernelPickerDialog(
-  groups: List<KernelPickGroup>,
-  /** `sessionContext.name` - the file the session answers for, in the dialog's label line. */
-  notebookTitle: String,
-  /** `sessionContext.hasNoKernel` - relabels the cancel button with the kernel name shown. */
-  noKernel: Boolean,
-  kernelDisplayName: String,
-  onPick: (KernelChoice?) -> Unit,
-  onDismiss: () -> Unit,
-) {
+internal fun KernelPickerDialog(reading: KernelPickerReading, onPick: (KernelChoice?) -> Unit, onDismiss: () -> Unit) {
+  val groups = reading.groups
+  val notebookTitle = reading.notebookTitle
+  val noKernel = reading.noKernel
+  val kernelDisplayName = reading.kernelDisplayName
   // The `<select>`'s untouched answer: the marked row, or the first - the browser picks one
   // either way, so "Select" on a dialog nobody tapped still has an answer.
   var picked by remember(groups) { mutableStateOf(groups.initialPick()) }

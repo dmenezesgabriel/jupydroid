@@ -138,15 +138,22 @@ private fun LazyListScope.searchBox(state: WorkspaceSearchUiState, viewModel: Wo
 /** `.replace-container`, which `renderReplaceInput` puts between the box and the query details. */
 private fun LazyListScope.searchReplaceRow(state: WorkspaceSearchUiState, viewModel: WorkspaceSearchViewModel) {
   item {
+    // Remembered on the `viewModel` so the row compares one value rather than four lambdas, which
+    // is what keeps it skipped when the panel's lazy scope recomposes for another section.
+    val asks = remember(viewModel) {
+      SearchReplaceAsks(
+        onToggleShown = viewModel::toggleReplaceShown,
+        onReplaceTextChanged = viewModel::replaceTextChanged,
+        onTogglePreserveCase = viewModel::togglePreserveCase,
+        onReplaceAll = viewModel.replaceAll::requested,
+      )
+    }
     SearchReplaceRow(
       shown = state.replaceShown,
       replaceText = state.replaceText,
       preserveCase = state.preserveCase,
-      onToggleShown = viewModel::toggleReplaceShown,
-      onReplaceTextChanged = viewModel::replaceTextChanged,
-      onTogglePreserveCase = viewModel::togglePreserveCase,
       replaceAllEnabled = state.replaceAllEnabled,
-      onReplaceAll = viewModel.replaceAll::requested,
+      asks = asks,
     )
   }
 }

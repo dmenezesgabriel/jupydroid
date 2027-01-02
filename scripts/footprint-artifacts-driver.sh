@@ -12,9 +12,14 @@
 # shipped, not of a working-tree asset that may have moved since the tag.
 #
 # A measurement, not a gate. The output stays under the local evidence root and is never committed.
+# NOT A SUITE FLOW: it needs a required positional argument that names its mode or evidence.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/device-reads.sh
+. "$ROOT/scripts/device-reads.sh"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 ADB="${ADB:-$(command -v adb 2> /dev/null || true)}"
 [ -n "$ADB" ] || ADB="$HOME/Android/Sdk/platform-tools/adb"
 APP="com.jupydroid.app"
@@ -24,8 +29,6 @@ LABEL="${1:-}"
 
 ADB_DEVICE=("$ADB")
 [ -z "${ANDROID_SERIAL:-}" ] || ADB_DEVICE+=(-s "$ANDROID_SERIAL")
-adb_shell() { "${ADB_DEVICE[@]}" shell "$@"; }
-fail() { echo "$*" >&2; exit 1; }
 
 DEBUG_APK="$ROOT/app/build/outputs/apk/debug/app-debug.apk"
 RELEASE_APK="$ROOT/app/build/outputs/apk/release/app-release-unsigned.apk"

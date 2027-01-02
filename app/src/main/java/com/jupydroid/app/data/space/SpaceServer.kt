@@ -1,9 +1,7 @@
 package com.jupydroid.app.data.space
 
-import com.jupydroid.app.domain.model.Space
 import com.jupydroid.app.domain.port.ServerConnection
 import com.jupydroid.app.domain.port.ServerLauncher
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -47,25 +45,28 @@ data class StartedServer(val connection: ServerConnection, val generation: Int)
  *
  * ```
  * val space = SpaceServer(
- *   space = BASE_SPACE,
- *   installSpace = { baseSpaceInstaller(context).installIfNeeded() },
- *   launcher = spaceServerLauncher(context),
- *   watchScope = applicationScope,
- *   reportRunning = { up -> println("base running: $up") },
+ *   SpaceServerSetup(
+ *     space = BASE_SPACE,
+ *     installSpace = { baseSpaceInstaller(context).installIfNeeded() },
+ *     launcher = spaceServerLauncher(context),
+ *     watchScope = applicationScope,
+ *     reportRunning = { up -> println("base running: $up") },
+ *   ),
  * )
  * PerRunningServer(space) { RealKernelGateway(OkHttpKernelSocketOpener(it), OkHttpKernelLifecycle(it)) }
  * ```
  */
 class SpaceServer(
-  private val space: Space,
-  private val installSpace: suspend () -> Unit,
-  private val launcher: ServerLauncher,
-  private val watchScope: CoroutineScope,
-  private val reportRunning: (Boolean) -> Unit,
+  setup: SpaceServerSetup,
   private val log: SpaceLifecycleLog = SpaceLifecycleLog.Silent,
   /** The Space's spare kernel - start and end; null means this Space has no spare. */
   private val spareKernel: SpareKernelLifecycle? = null,
 ) {
+  private val space = setup.space
+  private val installSpace = setup.installSpace
+  private val launcher = setup.launcher
+  private val watchScope = setup.watchScope
+  private val reportRunning = setup.reportRunning
   private var started: StartedServer? = null
 
   // The count outlives a stop on purpose: `PerRunningServer` keys its client cache on it, so a

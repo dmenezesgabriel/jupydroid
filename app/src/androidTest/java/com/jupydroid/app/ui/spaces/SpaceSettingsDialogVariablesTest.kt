@@ -66,7 +66,12 @@ class SpaceSettingsDialogVariablesTest {
   }
 
   private fun show(space: SpaceConfig) {
-    compose.setThemedContent { SpaceSettingsDialog(space, onSave = { saved = it }, onDismiss = {}) }
+    compose.setThemedContent {
+      SpaceSettingsDialog(
+        reading = SpaceSettingsDialogReading(space = space),
+        asks = SpaceSettingsDialogAsks(onSave = { saved = it }, onDismiss = {}),
+      )
+    }
   }
 
   private companion object {

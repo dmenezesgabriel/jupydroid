@@ -42,14 +42,21 @@ class ScrollMargins(private val screen: TerminalScreen) {
   fun applyColumnEdit(finalByte: Int, parameters: EscapeParameters) {
     val afterCursor = cursor.rightMargin - cursor.column
     val count = minOf(parameters.at(0, default = 1, treatZeroAsDefault = true), afterCursor)
+    val grid = screen.grid
     when (finalByte) {
       INSERT_COLUMNS -> {
-        screen.grid.blockCopy(cursor.column, 0, afterCursor - count, screen.rows, cursor.column + count, 0)
+        grid.blockCopy(
+          GridRectangle(left = cursor.column, top = 0, width = afterCursor - count, height = screen.rows),
+          GridCursor(row = 0, column = cursor.column + count),
+        )
         screen.blockClear(cursor.column, 0, count, screen.rows)
       }
 
       DELETE_COLUMNS ->
-        screen.grid.blockCopy(cursor.column + count, 0, afterCursor - count, screen.rows, cursor.column, 0)
+        grid.blockCopy(
+          GridRectangle(left = cursor.column + count, top = 0, width = afterCursor - count, height = screen.rows),
+          GridCursor(row = 0, column = cursor.column),
+        )
     }
   }
 

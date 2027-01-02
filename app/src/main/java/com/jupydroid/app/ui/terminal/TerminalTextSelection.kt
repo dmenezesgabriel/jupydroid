@@ -2,6 +2,8 @@ package com.jupydroid.app.ui.terminal
 
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import com.jupydroid.app.terminal.GridCursor
+import com.jupydroid.app.terminal.GridTextSpan
 import com.jupydroid.app.terminal.TerminalGrid
 import com.jupydroid.app.terminal.wordColumnsAt
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,7 +27,12 @@ data class TerminalTextSelection(val startColumn: Int, val startRow: Int, val en
     return (row != startRow || column >= startColumn) && (row != endRow || column <= endColumn)
   }
 
-  fun textIn(grid: TerminalGrid): String = grid.selectedText(startColumn, startRow, endColumn, endRow)
+  fun textIn(grid: TerminalGrid): String = grid.selectedText(
+    GridTextSpan(
+      start = GridCursor(row = startRow, column = startColumn),
+      end = GridCursor(row = endRow, column = endColumn),
+    ),
+  )
 
   /**
    * The span with [end] moved to [cell], pinned to the other end rather than swapped past it -

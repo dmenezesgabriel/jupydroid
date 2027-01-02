@@ -21,83 +21,36 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import com.jupydroid.app.domain.model.Cell
-import com.jupydroid.app.domain.model.CellKind
-import com.jupydroid.app.domain.model.IndentUnit
-import com.jupydroid.app.domain.port.CompletionResult
-import com.jupydroid.app.domain.port.LanguageHover
-import com.jupydroid.app.domain.port.LanguageSignatureHelp
 
 /**
  * The notebook's own cell list, split out of [EditorScreen] for the same reason
  * [EditorTopBars]/[EditorBottomBars] were: a file-length gate, not a change in responsibility -
  * this is still [EditorScreen]'s own body, drawn by the `Scaffold` slot that used to hold it
  * inline.
+ *
+ * It is told two things: what it draws, as one [EditorContentReading], and what it is asked, as one
+ * [EditorContentAsks] - which carries the acts on each cell, so the value the list hands every cell
+ * is the one the screen built rather than a second copy of the wiring (ADR-0245, ADR-0246).
+ *
+ * ```
+ * EditorContent(reading = reading, asks = editorContentAsks(viewModel, onNotebookChord, onAddCell))
+ * ```
  */
 @Composable
-internal fun EditorContent(
-  state: EditorUiState,
-  onRunCell: (Cell) -> Unit,
-  onStopCell: () -> Unit,
-  /** `(cellId, answer)` - a cell's prompt field submitted. */
-  onAnswerInput: (String, String) -> Unit,
-  onEditCell: (String, String) -> Unit,
-  /** A tap in a cell's gutter, reporting which cell and which one-based line it hit. */
-  onToggleBreakpoint: (String, Int) -> Unit,
-  /** A long-press on an armed line's gutter, confirmed through [BreakpointConditionDialog]. */
-  onSetCondition: (cellId: String, line: Int, condition: String?) -> Unit,
-  /** `(cellId, code, cursorOffset)` - the cell keys the language server's document. */
-  completionsAt: suspend (cellId: String, code: String, cursorOffset: Int) -> CompletionResult,
-  /** `(cellId, code, cursorOffset)` - the "Symbol info" ask - see [EditorCell]. */
-  hoverAt: suspend (cellId: String, code: String, cursorOffset: Int) -> LanguageHover?,
-  /** `(cellId, code, cursorOffset)` - the signature-help ask - see [EditorCell]. */
-  signatureHelpAt: suspend (cellId: String, code: String, cursorOffset: Int) -> LanguageSignatureHelp?,
-  onCellAction: (String, CellAction, CellEditorText) -> Unit,
-  onCellFocusChanged: (String, Boolean) -> Unit,
-  onToggleSelected: (String) -> Unit,
-  onMarkdownEditRequested: (String) -> Unit,
-  cellInput: FocusedCellInput,
-  /** `notebook:toggle-autoclosing-brackets`, universal - code cells only, like the reference's. */
-  autoClosingBrackets: Boolean,
-  /** `indentUnit` - the level a `:` line adds; see [EditorSettings.indentUnit]. */
-  indentUnit: IndentUnit,
-  /** `notebook:toggle-all-cell-line-numbers` - app-wide and persisted. */
-  lineNumbersShown: Boolean,
-  /** App-wide and persisted, see [codeSourceStyle]. */
-  codeFontSizeSp: Int,
-  /** App-wide and persisted, code cells only. See [EditorCell]. */
-  wrapEnabled: Boolean,
-  /** App-wide and persisted, code cells only. See [EditorCell]. */
-  completionEnabled: Boolean,
-  /** `toc:display-numbering` / `toc:display-h1-numbering` - see [MarkdownCell]. */
-  tocNumbering: TocNumbering,
-  /** Every heading in the notebook, numbered as one document - see [tableOfContentsHeadings]. */
-  tocHeadings: List<TocHeading>,
-  /** Hoisted so the table of contents' click-to-jump drives the same list a tap does. */
-  listState: LazyListState,
-  /**
-   * The one [FocusRequester] the head cell's frame attaches - hoisted for the same reason
-   * [listState] is: `enter-command-mode` and the focus-following effect are asked of it from
-   * here and from [EditorScreen]'s BackHandler, and a requester a caller cannot reach is one it
-   * cannot aim.
-   */
-  headFocus: FocusRequester,
-  /** The frame's `_evtFocusIn` report - routed to `NotebookCellSelection.activate`. */
-  onCellFrameFocused: (String) -> Unit,
-  /** Told once a landing field took its caret - `NotebookCellEdits.caretLanded` wired through. */
-  onCaretLanded: () -> Unit,
-  /** Told once a caret-asked field took it - `NotebookCellEdits.caretTaken` wired through. */
-  onCaretTaken: () -> Unit,
-  /**
-   * A hardware key chord resolved to a notebook command - see [notebookChord]. Wired once on the
-   * list rather than per cell, which is where a focused field's key events surface on their way
-   * up: `onPreviewKeyEvent` runs before the editor's own Enter handling, so a claimed chord never
-   * reaches the field that would have made it a newline.
-   */
-  onNotebookChord: (NotebookChordIntent) -> Unit,
-  /** A tap on the footer's "Code" or "Markdown", reporting the kind to append - see [AddCellFooter]. */
-  onAddCell: (CellKind) -> Unit,
-  modifier: Modifier = Modifier,
-) {
+internal fun EditorContent(reading: EditorContentReading, asks: EditorContentAsks, modifier: Modifier = Modifier) {
+  // Read back into the names the body below uses: `reading.state.selecting` and its neighbours are
+  // two links each, which the one-link rule refuses, and every expression further down keeps the
+  // exact text its `OneDotPerExpression` entry is keyed on.
+  val state = reading.state
+  val cellInput = reading.cellInput
+  val settings = reading.settings
+  val tocNumbering = reading.tocNumbering
+  val tocHeadings = reading.tocHeadings
+  val listState = reading.listState
+  val headFocus = reading.headFocus
+  // The frame's own report is the one act read twice below; the three the body asks once are read
+  // off [asks] where they are asked.
+  val onCellFrameFocused = asks.onCellFrameFocused
   // Which cell/line's condition is being edited, or null while the dialog is closed - ephemeral
   // UI state, not something `EditorUiState` itself needs to carry: nothing outside this composable
   // reads it, the same reason `settled`/`tocOpen`-shaped flags in this file's siblings stay local.
@@ -110,7 +63,7 @@ internal fun EditorContent(
     BreakpointConditionDialog(
       currentCondition = existing,
       onConfirm = { condition ->
-        onSetCondition(cellId, line, condition)
+        asks.onSetCondition(cellId, line, condition)
         conditionPrompt = null
       },
       onDismiss = { conditionPrompt = null },
@@ -188,6 +141,15 @@ internal fun EditorContent(
       state.cells.firstOrNull { it.id == state.selectedCellId }?.kind,
     )
   }
+  // The acts on every cell arrive as the screen's one value - see [EditorCellAsks] - and the
+  // long-press is the one member this list replaces, because it writes the dialog state above.
+  // The replacement is remembered against the value it came from: a bound reference compares
+  // structurally, so the screen's holder reaches this list equal at every recomposition and the
+  // copy is rebuilt only when the wiring itself changes, which is what ADR-0246 asks of an act a
+  // caller has to make while composing.
+  val openCondition = remember { { cellId: String, line: Int -> conditionPrompt = cellId to line } }
+  val cells = asks.cells
+  val cellAsks = remember(cells) { cells.copy(onGutterLongPress = openCondition) }
   // **Beside the notebook, never instead of it** - see [EditorUiState.saveFailure]. A failure to
   // save is a state that goes on being true, so it is a banner over the document rather than
   // the snackbar an export's outcome gets, and there is nothing to remember having shown.
@@ -197,73 +159,65 @@ internal fun EditorContent(
   // levels down.
   val cellRow: @Composable (Int, Cell) -> Unit = { at, cell ->
     EditorCell(
-      cell = cell,
-      outputs = state.outputs[cell.id].orEmpty(),
-      inputRequest = state.inputRequests[cell.id],
-      executionCount = state.executionCounts[cell.id],
-      sourceRevision = state.sourceRevisions[cell.id] ?: 0,
-      execution = state.executionOf(cell.id),
-      canPaste = state.clipboard.isNotEmpty(),
-      selected = state.selectedCellId == cell.id,
-      // Null unless a run is being marked, which is what keeps the tick and the `⋮` from
-      // ever being on screen together. The position is 1-based and is the screen reader's,
-      // not the eye's - see [CellMark].
-      mark = CellMark(cell.id in marked, position = at + 1).takeIf { state.selecting },
-      markedCount = marked.size,
-      // The reference's rule, read literally: the tint is on the cell node and the active
-      // cell only joins it once the run holds more than one - `jp-mod-multiSelected` is
-      // added at `count > 1` (`packages/notebook/src/widget.ts:2763-2765`).
-      tinted = marked.size > 1 && cell.id in marked,
-      mode = state.mode,
-      onRun = { onRunCell(cell) },
-      onStop = onStopCell,
-      onAnswerInput = { answer -> onAnswerInput(cell.id, answer) },
-      onSourceEdited = { source -> onEditCell(cell.id, source) },
-      completionsAt = completionsAt,
-      hoverAt = hoverAt,
-      signatureHelpAt = signatureHelpAt,
-      // The asks can only answer while a session stands - `cellActionItems`'s own rule
-      // about promising nothing that cannot come back.
-      inspectionOffered = state.kernelConnected,
-      onCellAction = { action, editor -> onCellAction(cell.id, action, editor) },
-      onFocusChanged = { focused -> onCellFocusChanged(cell.id, focused) },
-      onToggleSelected = { onToggleSelected(cell.id) },
-      // Rendered unless somebody opened this one - see [MarkdownEditing]. Read from the state
-      // rather than remembered in the cell, because a run has to be able to close the editor.
-      markdownRendered = state.isMarkdownRendered(cell.id),
-      // Only the cell a tap asked for - a command that unrenders leaves the caret alone.
-      markdownTakesCaret = state.markdownTakingCaret == cell.id,
-      onMarkdownEditRequested = { onMarkdownEditRequested(cell.id) },
-      // Only ever non-zero on a collapsed heading, which is the reference's own condition for
-      // drawing the row at all (`packages/cells/src/widget.ts:2424-2427`).
-      hiddenBelow = state.hiddenSectionSize(cell.id),
-      // One flag for the whole notebook and all three cell types, which is what the command
-      // is: `toggleAllLineNumbers` writes code, markdown and raw together.
-      lineNumbersShown = lineNumbersShown,
-      codeFontSizeSp = codeFontSizeSp,
-      wrapEnabled = wrapEnabled,
-      completionEnabled = completionEnabled,
-      breakpoints = state.breakpointsByCellId[cell.id].orEmpty(),
-      // The language server's own marks - see [EditorUiState.diagnosticsByCellId].
-      diagnostics = state.diagnosticsByCellId[cell.id].orEmpty(),
-      onGutterTap = { line -> onToggleBreakpoint(cell.id, line) },
-      onGutterLongPress = { line -> conditionPrompt = cell.id to line },
-      stoppedLine = state.stoppedLineOf(cell.id),
-      headingPrefix = headingPrefixes[cell.id].orEmpty(),
-      // Per cell rather than sliced once for the list, unlike the numbers above: a cell's
-      // matches depend only on that cell - see [searchHighlightOf].
-      search = state.searchHighlightOf(cell.id),
-      outputSearch = state.outputSearchHighlightsOf(cell.id),
-      autoClosingBrackets = autoClosingBrackets,
-      indentUnit = indentUnit,
-      cellInput = cellInput,
-      // A pending jump names exactly one cell, so the state's landing is filtered to it
-      // before it is handed down - every other cell's field sees null and does nothing.
-      caretLanding = state.caretLanding?.takeIf { it.cellId == cell.id },
-      onCaretLanded = onCaretLanded,
-      // The chord's caret ask names exactly one cell, filtered the way `caretLanding` is.
-      takesCaret = state.cellTakingCaret == cell.id,
-      onCaretTaken = onCaretTaken,
+      // What this cell draws by, as one reading - see [EditorCellReading]. The header's and the
+      // output area's own holders are built here rather than in the cell, because they are what
+      // the cell is and the list is what reads the document they come from.
+      reading = EditorCellReading(
+        header = CellHeaderState(
+          cell = cell,
+          executionCount = state.executionCounts[cell.id],
+          execution = state.executionOf(cell.id),
+          canPaste = state.clipboard.isNotEmpty(),
+          // Null unless a run is being marked, which is what keeps the tick and the `⋮` from
+          // ever being on screen together. The position is 1-based and is the screen reader's,
+          // not the eye's - see [CellMark].
+          mark = CellMark(cell.id in marked, position = at + 1).takeIf { state.selecting },
+          // The asks can only answer while a session stands - `cellActionItems`'s own rule
+          // about promising nothing that cannot come back.
+          inspection = state.kernelConnected,
+        ),
+        outputs = CellOutputsState(
+          outputs = state.outputs[cell.id].orEmpty(),
+          hidden = cell.outputsHidden,
+          scrolled = cell.outputsScrolled,
+          search = state.outputSearchHighlightsOf(cell.id),
+          inputRequest = state.inputRequests[cell.id],
+        ),
+        sourceRevision = state.sourceRevisions[cell.id] ?: 0,
+        selected = state.selectedCellId == cell.id,
+        markedCount = marked.size,
+        // The reference's rule, read literally: the tint is on the cell node and the active
+        // cell only joins it once the run holds more than one - `jp-mod-multiSelected` is
+        // added at `count > 1` (`packages/notebook/src/widget.ts:2763-2765`).
+        tinted = marked.size > 1 && cell.id in marked,
+        mode = state.mode,
+        // Rendered unless somebody opened this one - see [MarkdownEditing]. Read from the state
+        // rather than remembered in the cell, because a run has to be able to close the editor.
+        markdownRendered = state.isMarkdownRendered(cell.id),
+        // Only the cell a tap asked for - a command that unrenders leaves the caret alone.
+        markdownTakesCaret = state.markdownTakingCaret == cell.id,
+        // Only ever non-zero on a collapsed heading, which is the reference's own condition for
+        // drawing the row at all (`packages/cells/src/widget.ts:2424-2427`).
+        hiddenBelow = state.hiddenSectionSize(cell.id),
+        // One object for the whole notebook and all three cell types, which is what the command
+        // is: `toggleAllLineNumbers` writes code, markdown and raw together.
+        settings = settings,
+        breakpoints = state.breakpointsByCellId[cell.id].orEmpty(),
+        // The language server's own marks - see [EditorUiState.diagnosticsByCellId].
+        diagnostics = state.diagnosticsByCellId[cell.id].orEmpty(),
+        stoppedLine = state.stoppedLineOf(cell.id),
+        headingPrefix = headingPrefixes[cell.id].orEmpty(),
+        // Per cell rather than sliced once for the list, unlike the numbers above: a cell's
+        // matches depend only on that cell - see [searchHighlightOf].
+        search = state.searchHighlightOf(cell.id),
+        cellInput = cellInput,
+        // A pending jump names exactly one cell, so the state's landing is filtered to it
+        // before it is handed down - every other cell's field sees null and does nothing.
+        caretLanding = state.caretLanding?.takeIf { it.cellId == cell.id },
+        // The chord's caret ask names exactly one cell, filtered the way `caretLanding` is.
+        takesCaret = state.cellTakingCaret == cell.id,
+      ),
+      asks = cellAsks,
       modifier = state.cellFrameModifier(
         cellId = cell.id,
         headFocus = headFocus,
@@ -280,7 +234,7 @@ internal fun EditorContent(
     itemsIndexed(onScreen, key = { _, cell -> cell.id }, contentType = { _, cell -> cell.kind }) { at, cell ->
       cellRow(at, cell)
     }
-    item(key = ADD_CELL_FOOTER_KEY, contentType = ADD_CELL_FOOTER_KEY) { AddCellFooter(onAdd = onAddCell) }
+    item(key = ADD_CELL_FOOTER_KEY, contentType = ADD_CELL_FOOTER_KEY) { AddCellFooter(onAdd = asks.onAddCell) }
   }
   Column(modifier = modifier.fillMaxSize()) {
     state.saveFailure?.let { SaveFailureBanner(it) }
@@ -290,7 +244,7 @@ internal fun EditorContent(
       // the head frame's tag rides the accessibility dump a flow or a `uiautomator` capture
       // reads, which is how the focus owner is named from outside the app.
       modifier = Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }.onPreviewKeyEvent { event ->
-        dispatchNotebookKey(event, keyContext(), keyState, requestHeadFocus, onNotebookChord)
+        dispatchNotebookKey(event, keyContext(), keyState, requestHeadFocus, asks.onNotebookChord)
       },
       content = rows,
     )

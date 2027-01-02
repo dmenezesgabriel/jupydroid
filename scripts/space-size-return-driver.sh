@@ -15,10 +15,15 @@
 # MainActivity falls back to the fakes, so a figure there reads base's fake tree (ADR-0003).
 #
 # It sets no device setting, so there is nothing to restore; what it read is recorded beside its
-# evidence. NOT A SUITE FLOW: it writes 64 MiB into base's scratch and force-stops the app.
+# evidence.
+# NOT A SUITE FLOW: it writes 64 MiB into base's scratch and force-stops the app.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/device-reads.sh
+. "$ROOT/scripts/device-reads.sh"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -38,19 +43,11 @@ START_CLEANUP_BOUND=1048576
 EVIDENCE="$ROOT/evidence/space-size-return/$LABEL"
 mkdir -p "$EVIDENCE"
 
-fail() { echo "$*" >&2; exit 1; }
-
 # The adb binary with this device's `-s`, for the host-side subcommands and the shell.
 adb_host() {
   local adb
   mapfile -t adb < <(device_adb)
   "${adb[@]}" "$@"
-}
-
-adb_shell() {
-  local adb
-  mapfile -t adb < <(device_adb)
-  "${adb[@]}" shell "$@"
 }
 
 # The 64 MiB the return must not see, and the app's process (which carries the server this run

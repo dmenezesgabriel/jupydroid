@@ -45,29 +45,37 @@ class BaseSpaceKernelDebugger(
     synchronized(state) { attachedSessions += session.id }
   }
 
+  /** Routes through [resolveDebugger] so a session from a replaced server is refused. */
   override suspend fun configurationDone(session: KernelSession) = resolveDebugger(session).configurationDone(session)
 
+  /** Routes through [resolveDebugger] so a session from a replaced server is refused. */
   override suspend fun dumpCell(session: KernelSession, code: String): String =
     resolveDebugger(session).dumpCell(session, code)
 
+  /** Routes through [resolveDebugger] so a session from a replaced server is refused. */
   override suspend fun setBreakpoints(
     session: KernelSession,
     codeId: String,
     breakpoints: List<BreakpointRequest>,
   ): List<VerifiedBreakpoint> = resolveDebugger(session).setBreakpoints(session, codeId, breakpoints)
 
+  /** Routes through [resolveDebugger] so a session from a replaced server is refused. */
   override suspend fun stackTrace(session: KernelSession, threadId: Int): List<DebugStackFrame> =
     resolveDebugger(session).stackTrace(session, threadId)
 
+  /** Routes through [resolveDebugger] so a session from a replaced server is refused. */
   override suspend fun scopes(session: KernelSession, frameId: Int): List<DebugScope> =
     resolveDebugger(session).scopes(session, frameId)
 
+  /** Routes through [resolveDebugger] so a session from a replaced server is refused. */
   override suspend fun variables(session: KernelSession, variablesReference: Int): List<DebugVariable> =
     resolveDebugger(session).variables(session, variablesReference)
 
+  /** Routes through [resolveDebugger] so a session from a replaced server is refused. */
   override suspend fun step(session: KernelSession, threadId: Int, command: SteppingCommand) =
     resolveDebugger(session).step(session, threadId, command)
 
+  /** Routes through [resolveDebugger] so a session from a replaced server is refused. */
   override suspend fun evaluate(session: KernelSession, expression: String, frameId: Int): DebugVariable =
     resolveDebugger(session).evaluate(session, expression, frameId)
 

@@ -81,9 +81,11 @@ class MainActivity : ComponentActivity() {
     Box(Modifier.fillMaxSize()) {
       MainNavigation(
         appContainer = appContainer,
-        sharedNotebook = sharedNotebook,
-        onImportConsumed = { sharedNotebook = null },
-        importReports = importReports,
+        importRequest = ImportRequest(
+          shared = sharedNotebook,
+          onConsumed = { sharedNotebook = null },
+          reports = importReports,
+        ),
       )
       // navigationBarsPadding: under edge-to-edge the tablet's taskbar is drawn over the bottom edge,
       // and a snackbar without it sits behind the taskbar's icons.

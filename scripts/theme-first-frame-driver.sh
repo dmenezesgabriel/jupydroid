@@ -9,6 +9,7 @@
 #   scripts/theme-first-frame-driver.sh <evidence directory, relative to the repo>
 #
 # The theme is picked inside the real Space, so this goes on the arm64 tablet.
+# NOT A SUITE FLOW: it needs a required positional argument that names its mode or evidence.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -26,11 +27,11 @@ FLOW="$ROOT/.maestro/theme-first-frame-set-theme.yaml"
 # The device's own mode is put back as it was found, for the reason the six-combination driver
 # gives: a forced one decides the look of every flow after this one.
 original_night="$("${adb[@]}" shell cmd uimode night | tr -d '\r' | sed 's/^Night mode: //')"
-restore_device() {
+restore_theme_first_frame_device() {
   restore_rotation
   "${adb[@]}" shell cmd uimode night "$original_night" >/dev/null
 }
-trap restore_device EXIT
+trap restore_theme_first_frame_device EXIT
 # A driver stopped from outside still puts the device back: without this, bash exits on the signal
 # and skips the EXIT trap, leaving the tablet locked in landscape and in a forced night mode.
 trap 'exit 130' INT TERM

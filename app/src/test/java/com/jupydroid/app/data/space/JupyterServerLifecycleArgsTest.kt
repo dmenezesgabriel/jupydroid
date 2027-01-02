@@ -79,14 +79,15 @@ class JupyterServerLifecycleArgsTest {
    */
   @Test
   fun aSpacesDefaultKernelIsTheServersDefaultKernelName() {
-    val args =
-      jupyterServerArgs(
+    val args = jupyterServerArguments(
+      JupyterServerLaunch(
         rootDir = "/home/jupydroid",
         token = "t",
         idleShutdownMinutes = 2,
         defaultKernel = "stats",
-        debuggable = true,
-      )
+      ),
+      debuggable = true,
+    )
 
     assertTrue(args.toString(), args.contains("--MappingKernelManager.default_kernel_name=stats"))
   }
@@ -111,10 +112,12 @@ class JupyterServerLifecycleArgsTest {
     assertTrue(args.toString(), args.contains("--ServerApp.log_level=DEBUG"))
   }
 
-  private fun argsFor(idleShutdownMinutes: Int, debuggable: Boolean = true) = jupyterServerArgs(
-    rootDir = "/home/jupydroid",
-    token = "t",
-    idleShutdownMinutes = idleShutdownMinutes,
+  private fun argsFor(idleShutdownMinutes: Int, debuggable: Boolean = true) = jupyterServerArguments(
+    JupyterServerLaunch(
+      rootDir = "/home/jupydroid",
+      token = "t",
+      idleShutdownMinutes = idleShutdownMinutes,
+    ),
     debuggable = debuggable,
   )
 }

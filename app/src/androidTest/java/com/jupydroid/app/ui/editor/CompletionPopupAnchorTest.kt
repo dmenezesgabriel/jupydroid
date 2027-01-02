@@ -87,9 +87,11 @@ class CompletionPopupAnchorTest {
     Box(modifier = Modifier.width(FIELD_WIDTH).testTag(FIELD_TAG)) {
       CodeCellField(
         state = field,
-        onSourceEdited = {},
+        asks = CellFieldAsks(
+          onSourceEdited = {},
+          completionsAt = { _, _ -> CompletionResult(MATCHES, 0, QUERY.length) },
+        ),
         modifier = Modifier.fillMaxWidth().cellEditorBox(editing = true),
-        completionsAt = { _, _ -> CompletionResult(MATCHES, 0, QUERY.length) },
       )
     }
   }

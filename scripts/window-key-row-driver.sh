@@ -21,6 +21,7 @@
 # through adb rather than Gradle, and restores auto-rotate on exit. [out-dir] defaults to
 # `<target>/` under the window-key-row evidence root, and is how a build from before the change is
 # measured somewhere else.
+# NOT A SUITE FLOW: it starts from a fresh install and wipes the app's data.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

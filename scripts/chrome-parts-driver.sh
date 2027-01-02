@@ -26,6 +26,8 @@ EVIDENCE="$ROOT/evidence/chrome-parts/$LAYOUT"
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/flow-helpers.sh
+. "$ROOT/scripts/flow-helpers.sh"
 
 mapfile -t adb < <(device_adb)
 
@@ -38,15 +40,8 @@ declare -A PAGE_COLOUR=([dark]="#121314" [light]="#FFFFFF")
 # for two seams, one value. Both seams draw it.
 declare -A BORDER_COLOUR=([dark]="#2A2B2C" [light]="#F0F1F2")
 
-run_in_theme() {
-  local theme="$1" night="$2"
-  echo "=== $theme (uimode night $night) ==="
-  # Set before the launch, not after: a mid-flow change recreates the activity and loses the
-  # opened notebook.
-  "${adb[@]}" shell cmd uimode night "$night"
-  reset_notebooks
+seed_chrome_parts() {
   seed_notebook "$ROOT/.maestro/fixtures/app-chrome.ipynb" "Chrome Check"
-  run_flow "$FLOW" "$EVIDENCE/$theme"
 }
 
 # Reports every frame's bands, then holds them to the shape the reference draws.
@@ -74,7 +69,7 @@ read_the_frames() {
 
 for theme in dark light; do
   case "$theme" in dark) night=yes ;; light) night=no ;; esac
-  run_in_theme "$theme" "$night"
+  run_in_theme "$theme" "$night" seed_chrome_parts
 done
 
 # Left on auto rather than forced back to a value this script invented.

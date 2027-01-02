@@ -41,17 +41,12 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.jupydroid.app.data.fake.FakeTerminalSettingsRepository
 import com.jupydroid.app.domain.model.TerminalFontSize
-import com.jupydroid.app.domain.port.TerminalGateway
-import com.jupydroid.app.domain.port.TerminalSession
-import com.jupydroid.app.domain.port.TerminalSettingsRepository
 import com.jupydroid.app.terminal.TerminalPalette
 import com.jupydroid.app.theme.LocalAnsiPalette
 import com.jupydroid.app.theme.editorPalette
 import com.jupydroid.app.ui.editor.codeSourceStyle
 import com.jupydroid.extension.api.KeyRowPublished
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.drop
 
 /** So a Compose test - and a Maestro flow, through `testTagsAsResourceId` - can reach the field. */
@@ -66,23 +61,13 @@ internal const val TERMINAL_INPUT_NAME = "Terminal input"
  * to the app's own dark/light theme, and a cell measured on this device rather than restated.
  *
  * ```
- * TerminalPaneScreen(session = TerminalSession("1"), terminalGateway, applicationScope)
+ * TerminalPaneScreen(TerminalPaneScreenSetup(TerminalSession("1"), terminalGateway, applicationScope))
  * ```
  */
 @Composable
 fun TerminalPaneScreen(
-  session: TerminalSession,
-  terminalGateway: TerminalGateway,
-  /**
-   * Where the shell's end runs when this screen's tab closes - the app's own scope, because the
-   * close must outlive `ViewModel.clear()` the way a discarded edit's write does. It is handed
-   * down rather than made here: a scope this screen created would die with the composition that
-   * is already gone when the close is owed.
-   */
-  applicationScope: CoroutineScope,
+  setup: TerminalPaneScreenSetup,
   modifier: Modifier = Modifier,
-  /** The terminal's own font-size setting - 3c. */
-  terminalSettingsRepository: TerminalSettingsRepository = FakeTerminalSettingsRepository(),
   // Read here, not inside the factory lambda below - `LocalAnsiPalette` is read in composition and
   // the factory runs once, outside recomposition, the way `viewModel {}` always does. It follows the
   // app's Theme row through `JupydroidTheme`, where the device's night mode would not.
@@ -94,15 +79,7 @@ fun TerminalPaneScreen(
    * to "Terminal N".
    */
   onTitleChanged: (String?) -> Unit = {},
-  viewModel: TerminalPaneViewModel = viewModel {
-    TerminalPaneViewModel(
-      session,
-      terminalGateway,
-      terminalSettingsRepository,
-      spec = TerminalEmulatorSpec(palette = palette),
-      applicationScope = applicationScope,
-    )
-  },
+  viewModel: TerminalPaneViewModel = viewModel { setup.terminalPaneViewModel(palette) },
 ) {
   val state by viewModel.uiState.collectAsStateWithLifecycle()
   // The ViewModel outlives the activity a theme change relaunches (ADR-0092), so the palette it was
@@ -122,7 +99,9 @@ fun TerminalPaneScreen(
   val inputState = remember { TextFieldState() }
   val emulator = viewModel.emulator
   val applicationCursorKeys: () -> Boolean = { emulator.isApplicationCursorKeys }
-  val onTypeText: (String) -> Unit = { text -> inputState.edit { typeTextAtCaret(text) } }
+  // Remembered on the view model and the field they act on: the symbol keys' `onTypeText` is a new
+  // lambda at every composition, so unremembered asks would compare unequal and redraw the row.
+  val extraKeysAsks = remember(viewModel, inputState) { terminalExtraKeysAsks(viewModel, inputState) }
 
   Scaffold(
     modifier = modifier.fillMaxSize(),
@@ -147,11 +126,8 @@ fun TerminalPaneScreen(
       KeyRowPublished {
         TerminalExtraKeysRow(
           latches = state.latches,
+          asks = extraKeysAsks,
           applicationCursorKeys = applicationCursorKeys,
-          onTapModifier = viewModel::tapModifier,
-          onLongPressModifier = viewModel::longPressModifier,
-          onKey = viewModel::type,
-          onTypeText = onTypeText,
         )
       }
     },
@@ -307,6 +283,15 @@ internal fun TerminalInputField(
       .testTag(TERMINAL_INPUT_TAG),
   )
 }
+
+/** The extra-keys row's acts on [viewModel], and the typed-text act that edits [inputState] at its caret. */
+private fun terminalExtraKeysAsks(viewModel: TerminalPaneViewModel, inputState: TextFieldState): TerminalExtraKeysAsks =
+  TerminalExtraKeysAsks(
+    onTapModifier = viewModel::tapModifier,
+    onLongPressModifier = viewModel::longPressModifier,
+    onKey = viewModel::type,
+    onTypeText = { text -> inputState.edit { typeTextAtCaret(text) } },
+  )
 
 /**
  * [text] over the buffer's selection, the caret after it - what `FocusedCellInput.type` does for a

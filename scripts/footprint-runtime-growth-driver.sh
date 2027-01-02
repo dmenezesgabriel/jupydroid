@@ -26,9 +26,16 @@
 # once; the cell prints when its run started, so the output a previous cycle saved in the notebook is
 # never read as this cycle's. No device is rebooted, powered off or wiped: the tablet is the user's
 # own.
+# NOT A SUITE FLOW: it needs a required positional argument that names its mode or evidence.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/device-reads.sh
+. "$ROOT/scripts/device-reads.sh"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
+# shellcheck source=scripts/device-evidence.sh
+. "$ROOT/scripts/device-evidence.sh"
 ADB="${ADB:-$(command -v adb 2> /dev/null || true)}"
 [ -n "$ADB" ] || ADB="$HOME/Android/Sdk/platform-tools/adb"
 APP="com.jupydroid.app"
@@ -48,11 +55,9 @@ RUN_TIMEOUT_SECONDS="${RUN_TIMEOUT_SECONDS:-600}"
 
 ADB_DEVICE=("$ADB")
 [ -z "${ANDROID_SERIAL:-}" ] || ADB_DEVICE+=(-s "$ANDROID_SERIAL")
-adb_shell() { "${ADB_DEVICE[@]}" shell -n "$@"; }
-fail() { echo "$*" >&2; exit 1; }
 
 SERIAL="$("${ADB_DEVICE[@]}" get-serialno | tr -d '\r')"
-MODEL="$(adb_shell getprop ro.product.model | tr -d '\r')"
+MODEL="$(adb_shell -n getprop ro.product.model | tr -d '\r')"
 case "$MODEL" in
   SM_X216B|SM-X216B) ;;
   *) fail "refused: $MODEL has no arm64 Space rootfs; a cell run there echoes its source (ADR-0003)" ;;
@@ -66,23 +71,23 @@ mkdir -p "$OUT" "$WORK"
 
 {
   echo "serial=$SERIAL"
-  adb_shell getprop ro.product.model
-  adb_shell getprop ro.product.cpu.abi
-  adb_shell getprop ro.build.version.sdk
-  adb_shell getprop ro.build.type
-  adb_shell dumpsys package "$APP" | grep -m1 versionName
+  adb_shell -n getprop ro.product.model
+  adb_shell -n getprop ro.product.cpu.abi
+  adb_shell -n getprop ro.build.version.sdk
+  adb_shell -n getprop ro.build.type
+  adb_shell -n dumpsys package "$APP" | grep -m1 versionName
   echo "commit=$(git -C "$ROOT" rev-parse HEAD)"
 } | tr -d '\r' >"$OUT/device.txt"
 # Recorded, not changed: this driver sets no device setting, so there is nothing to restore.
 for name in user_rotation accelerometer_rotation font_scale; do
-  printf '%s=%s\n' "$name" "$(adb_shell settings get system "$name" | tr -d '\r')"
+  printf '%s=%s\n' "$name" "$(adb_shell -n settings get system "$name" | tr -d '\r')"
 done >"$OUT/settings-before.txt"
-adb_shell wm size | tr -d '\r' >"$OUT/wm-size.txt"
-adb_shell wm density | tr -d '\r' >"$OUT/wm-density.txt"
+adb_shell -n wm size | tr -d '\r' >"$OUT/wm-size.txt"
+adb_shell -n wm density | tr -d '\r' >"$OUT/wm-density.txt"
 # The swipe coordinates come from the logical frame, not `wm size`: the tablet's natural frame is
 # portrait and the app runs rotated, so a physical-size y would fall outside the window.
 read -r SCREEN_W SCREEN_H < <(
-  adb_shell dumpsys display | sed -n 's/.*logicalFrame=Rect(0, 0 - \([0-9]*\), \([0-9]*\)).*/\1 \2/p' | head -1
+  adb_shell -n dumpsys display | sed -n 's/.*logicalFrame=Rect(0, 0 - \([0-9]*\), \([0-9]*\)).*/\1 \2/p' | head -1
 )
 [[ "$SCREEN_W" =~ ^[1-9][0-9]*$ && "$SCREEN_H" =~ ^[1-9][0-9]*$ ]] ||
   fail "no logical frame from dumpsys display; got '${SCREEN_W:-}'x'${SCREEN_H:-}'"
@@ -111,11 +116,6 @@ close_forward() {
 }
 trap close_forward EXIT
 
-capture_state() { # capture_state <path-without-extension> - the frame and the tree at one moment
-  "${ADB_DEVICE[@]}" exec-out screencap -p >"$1.png"
-  dump_ui "$1.xml" || true
-}
-
 focus_cell() { # focus_cell <source-label> - the cell's EditText takes the input, scrolling to it
   local label="$1" center
   for _ in 1 2 3 4 5 6; do
@@ -126,7 +126,7 @@ focus_cell() { # focus_cell <source-label> - the cell's EditText takes the input
         return 0
       fi
     fi
-    adb_shell input swipe "$SWIPE_X" "$SWIPE_BOTTOM" "$SWIPE_X" "$SWIPE_TOP" 250 > /dev/null
+    adb_shell -n input swipe "$SWIPE_X" "$SWIPE_BOTTOM" "$SWIPE_X" "$SWIPE_TOP" 250 > /dev/null
     sleep 0.4
   done
   return 1
@@ -144,10 +144,10 @@ run_growth_cell() { # run_growth_cell <cycle-dir> - Ctrl+Enter, then this run's 
   local dir="$1" start waited=0
   # A saved output from an earlier cycle is on screen before the new run replaces it; the cell's
   # own RUN-AT line is what tells the driver the output is this run's and not the one before it.
-  start="$(( $(adb_shell date +%s | tr -d '\r') - 1 ))"
+  start="$(( $(adb_shell -n date +%s | tr -d '\r') - 1 ))"
   hide_keyboard || true
   focus_cell "$GROWTH_LABEL" || fail "the $GROWTH_LABEL cell never took input"
-  adb_shell input keycombination 113 66 > /dev/null
+  adb_shell -n input keycombination 113 66 > /dev/null
   # The keyboard covers the cell and its output; the run continues without it.
   hide_keyboard || true
   while [ "$waited" -lt "$RUN_TIMEOUT_SECONDS" ]; do
@@ -157,7 +157,7 @@ run_growth_cell() { # run_growth_cell <cycle-dir> - Ctrl+Enter, then this run's 
       "${ADB_DEVICE[@]}" exec-out screencap -p >"$dir/04-growth-output.png"
       return 0
     fi
-    adb_shell input swipe "$SWIPE_X" "$SWIPE_BOTTOM" "$SWIPE_X" "$SWIPE_TOP" 250 > /dev/null
+    adb_shell -n input swipe "$SWIPE_X" "$SWIPE_BOTTOM" "$SWIPE_X" "$SWIPE_TOP" 250 > /dev/null
     sleep 3
     waited=$((waited + 3))
   done
@@ -211,15 +211,15 @@ run_cycle() { # run_cycle <n> - one runtime, its directories read, then the Spac
   ensure_spaces_home || fail "the Spaces home never came back after launch"
   capture_state "$dir/01-spaces-home"
   # The moment this start is asked for: every entry a start leaves in run/ must be stamped after it.
-  echo "START-EPOCH $(adb_shell date +%s | tr -d '\r')" >"$dir/START-EPOCH"
+  echo "START-EPOCH $(adb_shell -n date +%s | tr -d '\r')" >"$dir/START-EPOCH"
   open_notebook "$ROW" || fail "$ROW never opened after base started"
   capture_state "$dir/03-notebook"
   run_growth_cell "$dir" || fail "the growth cell never printed this run's blocks"
   echo "=== cycle $number: the contents-API transfer ===" >&2
   fetch_profiles "$dir" || fail "the profiles never reached the host"
   read_profiles "$dir"
-  adb_shell dumpsys diskstats >"$dir/diskstats.txt"
-  adb_shell logcat -d >"$dir/logcat.txt" 2> /dev/null || true
+  adb_shell -n dumpsys diskstats >"$dir/diskstats.txt"
+  adb_shell -n logcat -d >"$dir/logcat.txt" 2> /dev/null || true
   # Even cycles end killed, so the next start is the reading that proves the clear.
   if [ $((number % 2)) -eq 0 ]; then
     echo "force-stop" >"$dir/ended.txt"

@@ -14,6 +14,7 @@ import com.jupydroid.app.domain.port.TerminalSession
 import com.jupydroid.app.theme.JupydroidTheme
 import com.jupydroid.app.ui.terminal.TERMINAL_INPUT_TAG
 import com.jupydroid.app.ui.terminal.TerminalPaneScreen
+import com.jupydroid.app.ui.terminal.TerminalPaneScreenSetup
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -63,9 +64,7 @@ class TerminalHardwareKeyTest {
     compose.setContent {
       JupydroidTheme {
         TerminalPaneScreen(
-          session = TerminalSession("1"),
-          terminalGateway = gateway,
-          applicationScope = testApplicationScope,
+          setup = TerminalPaneScreenSetup(TerminalSession("1"), gateway, testApplicationScope),
         )
       }
     }

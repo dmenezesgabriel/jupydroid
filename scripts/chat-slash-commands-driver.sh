@@ -12,9 +12,14 @@
 # `/review ` and no other node naming `/review`, so the list has closed.
 #
 # TABLET ONLY (SM-X216B): the commands come from opencode in a running Space's server, which only arm64 ships.
+# NOT A SUITE FLOW: it needs opencode (or Claude) signed in with a credential a person installs.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
+# shellcheck source=scripts/device-evidence.sh
+. "$ROOT/scripts/device-evidence.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -31,13 +36,6 @@ mapfile -t DEVICE_ADB < <(device_adb)
 
 trap 'restore_rotation; close_forward' EXIT
 
-fail() { echo "$1" >&2; exit 1; }
-
-dump_hierarchy() { # dump_hierarchy <dest>
-  "${DEVICE_ADB[@]}" shell uiautomator dump /sdcard/chat-slash-commands.xml >/dev/null
-  "${DEVICE_ADB[@]}" shell cat /sdcard/chat-slash-commands.xml >"$1"
-  "${DEVICE_ADB[@]}" shell rm -f /sdcard/chat-slash-commands.xml
-}
 
 require_installed_app
 "${DEVICE_ADB[@]}" shell "run-as $APP test -x files/spaces/base/usr/local/bin/opencode" ||

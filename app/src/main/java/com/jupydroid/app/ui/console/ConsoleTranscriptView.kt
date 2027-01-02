@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import com.jupydroid.app.domain.model.CellKind
 import com.jupydroid.app.theme.Spacing
 import com.jupydroid.app.ui.editor.CellOutputs
+import com.jupydroid.app.ui.editor.CellOutputsState
 import com.jupydroid.app.ui.editor.codeSourceStyle
 import com.jupydroid.app.ui.editor.executionLabel
 
@@ -56,12 +57,8 @@ private fun ConsoleTranscriptEntry(entry: ConsoleEntry, onAnswerInput: (String) 
     }
     Text(text = entry.input, style = codeSourceStyle())
     CellOutputs(
-      outputs = entry.outputs,
-      hidden = false,
-      scrolled = false,
-      search = emptyList(),
+      state = CellOutputsState(outputs = entry.outputs, inputRequest = entry.inputRequest),
       onExpand = {},
-      inputRequest = entry.inputRequest,
       onAnswerInput = onAnswerInput,
     )
   }

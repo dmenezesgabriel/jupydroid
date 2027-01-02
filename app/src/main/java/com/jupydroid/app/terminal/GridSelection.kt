@@ -12,23 +12,26 @@ package com.jupydroid.app.terminal
  */
 internal class GridSelection(private val grid: TerminalGrid) {
   /**
-   * The text of `[x1, x2]` on rows `[y1, y2]` inclusive, one `\n` per logical line.
+   * The text of [span], one `\n` per logical line.
    *
-   * [joinBackLines] treats a wrapped row and its continuation as one line; [joinFullLines] does
-   * the same for a row that merely fills its width without the wrap flag.
+   * [GridTextSpan.joinBackLines] treats a wrapped row and its continuation as one line;
+   * [GridTextSpan.joinFullLines] does the same for a row that merely fills its width without the
+   * wrap flag.
    */
-  fun textIn(x1: Int, y1: Int, x2: Int, y2: Int, joinBackLines: Boolean, joinFullLines: Boolean): String {
-    val firstRow = maxOf(y1, -grid.activeTranscriptRows)
-    val lastRow = minOf(y2, grid.screenRows - 1)
+  fun textIn(span: GridTextSpan): String {
+    val start = span.start
+    val end = span.end
+    val firstRow = maxOf(start.row, -grid.activeTranscriptRows)
+    val lastRow = minOf(end.row, grid.screenRows - 1)
     val builder = StringBuilder()
     for (row in firstRow..lastRow) {
       var fromColumn = 0
-      if (row == firstRow) fromColumn = x1
+      if (row == firstRow) fromColumn = start.column
       var toColumn = grid.columns
-      if (row == lastRow) toColumn = minOf(x2 + 1, grid.columns)
+      if (row == lastRow) toColumn = minOf(end.column + 1, grid.columns)
       val fillsWidth = appendRow(builder, row, fromColumn, toColumn)
       val wrapped = grid.rowAt(row).lineWrap
-      val joined = (joinBackLines && wrapped) || (joinFullLines && fillsWidth)
+      val joined = (span.joinBackLines && wrapped) || (span.joinFullLines && fillsWidth)
       if (!joined && row < lastRow && row < grid.screenRows - 1) builder.append('\n')
     }
     return builder.toString()

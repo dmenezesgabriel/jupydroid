@@ -31,7 +31,7 @@ class ActivityTrackedTerminalGateway(
   private val activeTerminals: ActiveTerminals,
   /** The Space whose server [gateway] talks to - what its names are counted under. */
   private val spaceId: String,
-) : TerminalGateway {
+) : TerminalGateway by gateway {
   override suspend fun open(cwd: String?): TerminalSession =
     gateway.open(cwd).also { activeTerminals.minted(spaceId, it.name) }
 
@@ -48,10 +48,6 @@ class ActivityTrackedTerminalGateway(
   override fun attach(session: TerminalSession): Flow<TerminalEvent> = gateway.attach(session).onEach { event ->
     if (event is TerminalEvent.Ended) reconcile()
   }
-
-  override suspend fun send(session: TerminalSession, text: String) = gateway.send(session, text)
-
-  override suspend fun resize(session: TerminalSession, rows: Int, cols: Int) = gateway.resize(session, rows, cols)
 
   override suspend fun close(session: TerminalSession) {
     gateway.close(session)

@@ -17,12 +17,13 @@
 set -u
 
 B=/data/local/tmp/pb
+# shellcheck source=scripts/reporting-helpers.sh
+. "$B/reporting-helpers.sh"
 V="$B/v/$1"
 ROOT="$B/rootfs"
 TMP="$B/tmp"
 LOG="$TMP/orphan-probe.log"
 
-fail() { echo "FAIL $1" >&2; exit 1; }
 now_ms() { awk '{ printf "%d", $1 * 1000 }' /proc/uptime; }
 
 # Every process below <pid>, breadth first, from one snapshot of the process table.

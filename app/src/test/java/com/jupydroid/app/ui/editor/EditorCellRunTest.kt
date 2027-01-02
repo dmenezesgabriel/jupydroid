@@ -67,7 +67,7 @@ class EditorCellRunTest {
   @Test
   fun runCell_outsideTheMarkedRun_collapsesTheRunOntoThatCellFirst() = runTest {
     val fourth = secondCodeCell.copy(id = "c4", source = "print(4)")
-    val viewModel = loadedEditor(cells = listOf(codeCell, markdownCell, secondCodeCell, fourth))
+    val viewModel = loadedEditor(EditorSetup(cells = listOf(codeCell, markdownCell, secondCodeCell, fourth)))
     viewModel.selection.extendTo("c3")
 
     viewModel.kernel.runCell(fourth)
@@ -81,7 +81,7 @@ class EditorCellRunTest {
   /** Inside the marked run, the press moves the head and keeps the run - `_evtMouseDown`'s rule. */
   @Test
   fun runCell_insideTheMarkedRun_movesTheHeadAndKeepsTheRun() = runTest {
-    val viewModel = loadedEditor(cells = listOf(codeCell, markdownCell, secondCodeCell))
+    val viewModel = loadedEditor(EditorSetup(cells = listOf(codeCell, markdownCell, secondCodeCell)))
     viewModel.selection.extendTo("c3")
 
     viewModel.kernel.runCell(markdownCell)
@@ -111,7 +111,7 @@ class EditorCellRunTest {
    */
   @Test
   fun runCell_surfacesAKernelFailureAsCellOutputAndStopsRunning() = runTest {
-    val viewModel = loadedEditor(gateway = UnreachableKernelGateway())
+    val viewModel = loadedEditor(EditorSetup(gateway = UnreachableKernelGateway()))
 
     viewModel.kernel.runCell(codeCell)
     advanceUntilIdle()
@@ -127,7 +127,7 @@ class EditorCellRunTest {
   @Test
   fun runCell_savesItsOutputSoItSurvivesReopening() = runTest {
     val repository = FakeNotebookRepository()
-    val viewModel = loadedEditor(repository = repository)
+    val viewModel = loadedEditor(EditorSetup(repository = repository))
 
     viewModel.kernel.runCell(codeCell)
     advanceUntilIdle()
@@ -143,7 +143,7 @@ class EditorCellRunTest {
   @Test
   fun runCell_executesTheEditedSourceRatherThanTheSavedOne() = runTest {
     val gateway = RecordingKernelGateway()
-    val viewModel = loadedEditor(gateway = gateway)
+    val viewModel = loadedEditor(EditorSetup(gateway = gateway))
 
     viewModel.editCell("c1", "print('edited')")
     viewModel.kernel.runCell(viewModel.uiState.value.cells.single())
@@ -162,7 +162,7 @@ class EditorCellRunTest {
   @Test
   fun stopRunningCell_asksTheKernelToInterrupt() = runTest {
     val gateway = RecordingKernelGateway(runsUntilInterrupted = true)
-    val viewModel = loadedEditor(gateway = gateway)
+    val viewModel = loadedEditor(EditorSetup(gateway = gateway))
 
     viewModel.kernel.runCell(codeCell)
     advanceUntilIdle()
@@ -179,7 +179,7 @@ class EditorCellRunTest {
   @Test
   fun stopRunningCell_doesNothingWhenNoCellIsRunning() = runTest {
     val gateway = RecordingKernelGateway()
-    val viewModel = loadedEditor(gateway = gateway)
+    val viewModel = loadedEditor(EditorSetup(gateway = gateway))
 
     viewModel.kernel.stopRunningCell()
     advanceUntilIdle()

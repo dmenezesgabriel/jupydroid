@@ -27,20 +27,15 @@ EVIDENCE="$ROOT/evidence/palette${1:+/$1}"
 . "$ROOT/scripts/java-home.sh"   # maestro is a JVM tool and needs JAVA_HOME too
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/flow-helpers.sh
+. "$ROOT/scripts/flow-helpers.sh"
 
-run_in_theme() {
-  local theme="$1" night="$2"
-  echo "=== $theme (uimode night $night) ==="
-  # `cmd uimode night` is the system-wide setting isSystemInDarkTheme() reads. Set before the
-  # launch, not after: a mid-flow change recreates the activity and loses the opened notebook.
-  "$ADB" shell cmd uimode night "$night"
-  reset_notebooks
+seed_palette() {
   seed_notebook "$FIXTURE" "Palette Check"
-  run_flow "$FLOW" "$EVIDENCE/$theme"
 }
 
-run_in_theme dark yes
-run_in_theme light no
+run_in_theme dark yes seed_palette
+run_in_theme light no seed_palette
 
 # Left on auto rather than forced back to a value this script invented, so a subsequent flow
 # inherits the device's own setting.

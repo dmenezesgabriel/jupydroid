@@ -64,22 +64,16 @@ internal const val TERMINAL_EXTRA_KEYS_TAG = "terminal_extra_keys"
  * ```
  * TerminalExtraKeysRow(
  *   latches = state.latches,
+ *   asks = TerminalExtraKeysAsks(viewModel::tapModifier, viewModel::longPressModifier, viewModel::type, ...),
  *   applicationCursorKeys = { viewModel.emulator.isApplicationCursorKeys },
- *   onTapModifier = viewModel::tapModifier,
- *   onLongPressModifier = viewModel::longPressModifier,
- *   onKey = viewModel::type,
- *   onTypeText = { text -> inputState.edit { ... } },
  * )
  * ```
  */
 @Composable
 internal fun TerminalExtraKeysRow(
   latches: TerminalModifierLatches,
+  asks: TerminalExtraKeysAsks,
   applicationCursorKeys: () -> Boolean,
-  onTapModifier: (TerminalModifierKey) -> Unit,
-  onLongPressModifier: (TerminalModifierKey) -> Unit,
-  onKey: (String) -> Unit,
-  onTypeText: (String) -> Unit,
   modifier: Modifier = Modifier,
 ) {
   Surface(
@@ -95,11 +89,11 @@ internal fun TerminalExtraKeysRow(
         .imePadding()
         .navigationBarsPadding(),
     ) {
-      PlainTerminalKeys(applicationCursorKeys, onKey)
-      ModifierKeys(latches, onTapModifier, onLongPressModifier)
-      ArrowKeys(applicationCursorKeys, onKey)
-      NavigationKeys(applicationCursorKeys, onKey)
-      SymbolKeys(onTypeText)
+      PlainTerminalKeys(applicationCursorKeys, asks.onKey)
+      ModifierKeys(latches, asks.onTapModifier, asks.onLongPressModifier)
+      ArrowKeys(applicationCursorKeys, asks.onKey)
+      NavigationKeys(applicationCursorKeys, asks.onKey)
+      SymbolKeys(asks.onTypeText)
     }
   }
 }

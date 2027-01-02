@@ -457,10 +457,12 @@ class SettingsScreenTest {
     diagnostics: DiagnosticsViewModel,
   ) {
     SettingsScreen(
-      editorSettingsRepository = editorSettingsRepository,
-      themeSettingsRepository = themeSettingsRepository,
-      appIconRepository = appIconRepository,
-      applicationScope = scope,
+      setup = SettingsScreenSetup(
+        editorSettingsRepository = editorSettingsRepository,
+        themeSettingsRepository = themeSettingsRepository,
+        appIconRepository = appIconRepository,
+        applicationScope = scope,
+      ),
       onOpenLicences = onOpenLicences,
       diagnostics = diagnostics,
     )

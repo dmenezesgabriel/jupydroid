@@ -226,12 +226,16 @@ class SidePanelRailTest {
   private fun ShortRail() {
     Box(Modifier.height(SHORT_RAIL)) {
       SidePanelRail(
-        selected = ShownPanel.Shell(SidePanel.FILES),
-        onChoose = { chosen += it },
-        onOpenLauncher = {},
-        onOpenSettings = { settingsOpened++ },
-        onLeaveWorkspace = { workspaceLeft++ },
-        contributions = manyPanels(),
+        reading = SidePanelRailReading(
+          selected = ShownPanel.Shell(SidePanel.FILES),
+          contributions = manyPanels(),
+        ),
+        asks = SidePanelRailAsks(
+          onChoose = { chosen += it },
+          onOpenLauncher = {},
+          onOpenSettings = { settingsOpened++ },
+          onLeaveWorkspace = { workspaceLeft++ },
+        ),
       )
     }
   }
@@ -244,12 +248,16 @@ class SidePanelRailTest {
   private fun show(selected: ShownPanel?) {
     compose.setThemedContent {
       SidePanelRail(
-        selected = selected,
-        onChoose = { chosen += it },
-        onOpenLauncher = {},
-        onOpenSettings = { settingsOpened++ },
-        onLeaveWorkspace = { workspaceLeft++ },
-        contributions = listOf(SidePanelContribution(SOURCE_CONTROL_ID, SOURCE_CONTROL, Icons.Filled.AccountTree) {}),
+        reading = SidePanelRailReading(
+          selected = selected,
+          contributions = listOf(SidePanelContribution(SOURCE_CONTROL_ID, SOURCE_CONTROL, Icons.Filled.AccountTree) {}),
+        ),
+        asks = SidePanelRailAsks(
+          onChoose = { chosen += it },
+          onOpenLauncher = {},
+          onOpenSettings = { settingsOpened++ },
+          onLeaveWorkspace = { workspaceLeft++ },
+        ),
       )
     }
   }

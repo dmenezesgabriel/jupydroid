@@ -27,4 +27,9 @@ fun TerminalGrid.wordColumnsAt(column: Int, row: Int): IntRange {
  * Not blank rather than not empty: a wrapped row reads a blank last column back as a space, since
  * [GridSelection] keeps a wrapped row's trailing spaces.
  */
-private fun TerminalGrid.printsAt(column: Int, row: Int): Boolean = selectedText(column, row, column, row).isNotBlank()
+private fun TerminalGrid.printsAt(column: Int, row: Int): Boolean = selectedText(
+  GridTextSpan(
+    start = GridCursor(row = row, column = column),
+    end = GridCursor(row = row, column = column),
+  ),
+).isNotBlank()

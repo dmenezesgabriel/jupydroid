@@ -29,6 +29,8 @@ FIXTURE="$ROOT/.maestro/fixtures/server-stops-itself.ipynb"
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/server-reads.sh
+. "$ROOT/scripts/server-reads.sh"
 
 EVIDENCE="$ROOT/evidence/server-stops-itself"
 mkdir -p "$EVIDENCE"
@@ -38,10 +40,6 @@ SERVER_LOG_PATH="files/spaces/base/run/jupyter_server.log"
 # `-m jupyter_server ...` on its command line; the kernel carries `-m jupydroid_kernel ...`.
 # Both are grep'd out of `ps -A` rather than counted by name, because `ps` reports the
 # executable, not the module.
-server_pids() {
-  "$ADB" shell "ps -A -o PID,CMDLINE | grep -- '-m jupyter_server' | grep -v grep" 2>/dev/null || true
-}
-
 reset_notebooks
 seed_notebook "$FIXTURE" "Lifecycle"
 

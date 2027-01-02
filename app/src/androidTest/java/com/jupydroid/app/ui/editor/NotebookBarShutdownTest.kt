@@ -116,10 +116,6 @@ class NotebookBarShutdownTest {
     compose.setThemedContent {
       NotebookBar(
         busy = false,
-        onRunAll = {},
-        onInterrupt = {},
-        onRestart = {},
-        onRestartAndRunAll = {},
         commands = NotebookKernelCommands(
           notebookTitle = "Data",
           onShutdown = { asked += "shutdown" },

@@ -14,6 +14,7 @@
 # Every tap is `input tap` on bounds read out of a uiautomator dump, the same coordinates a
 # finger would land on; the only injected text is the terminal's `cat` command itself, which
 # walks the same InputConnection path a typed character does.
+# NOT A SUITE FLOW: it starts from a fresh install and wipes the app's data.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -21,6 +22,8 @@ EVIDENCE="$ROOT/evidence/symbol-rows-demo"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
+# shellcheck source=scripts/device-evidence.sh
+. "$ROOT/scripts/device-evidence.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
 # shellcheck source=scripts/rotation-reads.sh
@@ -47,13 +50,6 @@ ALL_SYMS="$(cat <<'EOF'
 EOF
 )"
 
-capture() {
-  "${adb[@]}" exec-out screencap -p >"$EVIDENCE/$1.png"
-  "${adb[@]}" shell uiautomator dump /sdcard/sr.xml >/dev/null
-  "${adb[@]}" exec-out cat /sdcard/sr.xml >"$EVIDENCE/$1.xml"
-  "${adb[@]}" shell rm -f /sdcard/sr.xml
-}
-
 # Greps dump $1's `<node>` elements (one per line, see jupyter-keys-driver.sh) for text $2 -
 # a dump with no node lines reads as not-on-screen, which is the failure either way.
 require_text() {
@@ -69,7 +65,7 @@ require_text() {
 wait_row() {
   local tries=0
   while [ "$tries" -lt 12 ]; do
-    capture "$1"
+    capture_state "$EVIDENCE/$1"
     require_text "$1" "$2" && return 0
     sleep 1
     tries=$(( tries + 1 ))
@@ -83,7 +79,7 @@ wait_row() {
 until_bar() {
   local tries=0
   while [ "$tries" -lt 8 ]; do
-    capture "$1"
+    capture_state "$EVIDENCE/$1"
     require_text "$1" 'More' && return 0
     "${adb[@]}" shell input keyevent KEYCODE_BACK
     sleep 1
@@ -97,7 +93,7 @@ until_bar() {
 tap_until_row() {
   local tries=0 xy
   while [ "$tries" -lt 12 ]; do
-    capture "$1"
+    capture_state "$EVIDENCE/$1"
     require_text "$1" "$3" && return 0
     xy="$(node_xy "$1" "$2")"
     [ -n "$xy" ] && tap_at "$xy"
@@ -242,7 +238,7 @@ tap_all_symbols() {
   local tag="$1" pass=0
   local -A done_keys=()
   while [ "${#done_keys[@]}" -lt 31 ] && [ "$pass" -lt 16 ]; do
-    capture "row-$tag-$pass"
+    capture_state "$EVIDENCE/row-$tag-$pass"
     local line c x y
     while IFS= read -r line; do
       read -r c x y <<<"$line"
@@ -271,7 +267,7 @@ tap_all_symbols() {
 rewind_row() {
   local bounds
   for _ in 1 2 3 4 5 6 7 8; do
-    capture "rewind-$1"
+    capture_state "$EVIDENCE/rewind-$1"
     bounds="$(row_bounds "rewind-$1" "$1")"
     [ -n "$bounds" ] || return 1
     read -r x1 y1 x2 y2 <<<"$bounds"
@@ -288,7 +284,7 @@ collect_count() {
   local pass=0 line c _x _y
   rewind_row "$1"
   while [ "$pass" -lt 16 ] && [ "${#seen[@]}" -lt 31 ]; do
-    capture "collect-$1"
+    capture_state "$EVIDENCE/collect-$1"
     while IFS= read -r line; do
       read -r c _x _y <<<"$line"
       seen[$c]=1
@@ -305,7 +301,7 @@ collect_count() {
 poll_tap() {
   local mode="$1" label="$2" want="$3" xmax="${4:-0}" xy="" tries=0
   while [ "$tries" -lt 12 ]; do
-    capture "$label"
+    capture_state "$EVIDENCE/$label"
     xy="$(dump_query "$mode" "$label" "$want" "$xmax")"
     [ -n "$xy" ] && break
     sleep 1
@@ -330,7 +326,7 @@ reset_notebooks
 seed_notebook "$ROOT/.maestro/fixtures/jupyter-keys.ipynb" "Keys"
 run_flow "$ROOT/.maestro/symbol-rows-demo.yaml" "$EVIDENCE"
 
-capture 03-row-up
+capture_state "$EVIDENCE/03-row-up"
 require_text 03-row-up 'symbol_row' ||
   { echo "03: the symbol row did not publish with the caret in the cell" >&2; exit 1; }
 
@@ -347,7 +343,7 @@ fi
 "${adb[@]}" shell input keyevent KEYCODE_MOVE_END
 tap_all_symbols "symbol_row"
 
-capture 04-cell-typed
+capture_state "$EVIDENCE/04-cell-typed"
 cell_text="$(field_text 04-cell-typed 'beta = 2')"
 # The literal trace PythonTypingRules leaves: `:` then `()[]{}` (each closer stepping over its
 # partner), `'`, `"` literal (`'` after it is not a pair-opening context), and the remaining
@@ -363,7 +359,7 @@ echo "04: the cell holds every character, pairs and all"
 if [ "$TABLET" -eq 1 ]; then
   "${adb[@]}" shell input keyevent KEYCODE_BACK
   sleep 1
-  capture 05-keyboard-down
+  capture_state "$EVIDENCE/05-keyboard-down"
   spaces_down="$(desc_bounds 05-keyboard-down 'Spaces')"
   settings_down="$(desc_bounds 05-keyboard-down 'Settings')"
   [ "$spaces_up" = "$spaces_down" ] && [ "$settings_up" = "$settings_down" ] ||
@@ -380,14 +376,14 @@ else
   tap_node 06-chat-rail "Chat" 0
 fi
 # A fresh install opens no chat: the list's own New chat makes one.
-capture 07-chat-list
+capture_state "$EVIDENCE/07-chat-list"
 xy="$(node_xy 07-chat-list 'New chat')"
 [ -n "$xy" ] && tap_at "$xy" && sleep 1
 tap_until_row 08-question "Ask the agent" 'chat_key_row' ||
   { echo "08: the chat row did not publish with the caret in the question" >&2; exit 1; }
 tap_all_symbols "chat_key_row"
 
-capture 09-chat-typed
+capture_state "$EVIDENCE/09-chat-typed"
 question="$(id_text 09-chat-typed 'chat-input')"
 # The Chat's insert pairs nothing: all thirty-one land literally, in the row's own order.
 [ "$question" = "$ALL_SYMS" ] ||
@@ -417,7 +413,7 @@ sleep 1
 "${adb[@]}" shell input keyevent KEYCODE_ENTER
 sleep 1
 tap_all_symbols "terminal_extra_keys"
-capture 13-terminal-typed
+capture_state "$EVIDENCE/13-terminal-typed"
 field="$(id_text 13-terminal-typed 'terminal-input')"
 [ "$field" = "$ALL_SYMS" ] ||
   { echo "13: the terminal field holds '$field', expected the thirty-one" >&2; exit 1; }
@@ -425,7 +421,7 @@ field="$(id_text 13-terminal-typed 'terminal-input')"
 # Ctrl+D: the row's own latch - rewind to the head where Ctrl lives, arm it, and `input text d`
 # walks the field->typeCharacters->latch path to the 0x04 the shell reads as EOF.
 rewind_row "terminal_extra_keys"
-capture 14-row-head
+capture_state "$EVIDENCE/14-row-head"
 ctrl_xy="$(node_xy 14-row-head 'Ctrl')"
 [ -n "$ctrl_xy" ] || { echo "14: the Ctrl latch is not on the row's head" >&2; exit 1; }
 tap_at "$ctrl_xy"
@@ -455,7 +451,7 @@ fi
 reset_notebooks
 seed_notebook "$ROOT/.maestro/fixtures/jupyter-keys.ipynb" "Keys"
 run_flow "$ROOT/.maestro/symbol-rows-demo.yaml" "$EVIDENCE"
-capture 15-relaunched-cell
+capture_state "$EVIDENCE/15-relaunched-cell"
 [ "$(collect_count symbol_row)" -eq 31 ] ||
   { echo "15: the cell row does not carry the set after relaunch" >&2; exit 1; }
 echo "15: the cell row still carries the thirty-one"
@@ -467,7 +463,7 @@ else
   tap_node 16-chat "More" 0
   tap_node 16-chat-rail "Chat" 0
 fi
-capture 17-chat-relaunched
+capture_state "$EVIDENCE/17-chat-relaunched"
 # Reopen the chat if the file survived the re-seed; otherwise the list's New chat makes one.
 xy="$(node_xy_prefix 17-chat-relaunched 'untitled')"
 [ -z "$xy" ] && xy="$(node_xy 17-chat-relaunched 'New chat')"

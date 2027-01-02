@@ -129,12 +129,14 @@ class DebuggerControlBarTest {
     compose.setThemedContent {
       DebuggerControlBar(
         stepping = stepping,
-        onContinue = { calls += "continue" },
-        onNext = { calls += "next" },
-        onStepIn = { calls += "stepIn" },
-        onStepOut = { calls += "stepOut" },
-        onTerminate = { calls += "terminate" },
-        onToggleVariables = onToggleVariables,
+        asks = DebuggerControlAsks(
+          onContinue = { calls += "continue" },
+          onNext = { calls += "next" },
+          onStepIn = { calls += "stepIn" },
+          onStepOut = { calls += "stepOut" },
+          onTerminate = { calls += "terminate" },
+          onToggleVariables = onToggleVariables,
+        ),
       )
     }
   }

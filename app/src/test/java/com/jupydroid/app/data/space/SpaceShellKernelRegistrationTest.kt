@@ -43,10 +43,12 @@ class SpaceShellKernelRegistrationTest {
   fun interpreters_marksOneRegisteredUnderTheSpecThatRunsIt() = runTest {
     SpaceKernelSpec.installEnvironment(
       spaceDir,
-      "usr-bin-python3",
-      SPACE_INTERPRETER,
-      "Python (/usr/bin/python3)",
-      isGnu = false,
+      EnvironmentKernelSpec(
+        name = "usr-bin-python3",
+        interpreter = SPACE_INTERPRETER,
+        displayName = "Python (/usr/bin/python3)",
+        isGnu = false,
+      ),
     )
 
     val listed = registration.interpreters("space-1")

@@ -1,11 +1,8 @@
 package com.jupydroid.app.data.space
 
-import com.jupydroid.app.domain.model.DEFAULT_KERNEL_ID
-import com.jupydroid.app.domain.model.DEFAULT_TERMINAL_SHELL_ENTRY
 import com.jupydroid.app.domain.model.ErrorLogCaps
 import com.jupydroid.app.domain.model.Space
 import com.jupydroid.app.domain.model.SpaceSettings
-import com.jupydroid.app.domain.model.TerminalShell
 import com.jupydroid.app.domain.port.ServerConnection
 import com.jupydroid.app.domain.port.ServerLauncher
 import kotlinx.coroutines.CoroutineDispatcher
@@ -21,10 +18,8 @@ import java.io.File
 import java.security.SecureRandom
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
-import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Duration.Companion.seconds
 
 /**
  * Runs stock `jupyter_server` out of a Space, on loopback.
@@ -59,36 +54,10 @@ import kotlin.time.Duration.Companion.seconds
  * ```
  */
 class JupyterServerLauncher(
-  /** How a process runs in the Space under the settings it starts with - its variables among them. */
-  private val runtimeFor: (Space, SpaceSettings) -> SpaceRuntime,
-  /** Where a Space's server writes its runtime files and roots its Contents API. */
-  private val dirsFor: (Space) -> SpaceDirs,
-  /** The Space's settings as stored now - asked once per [start]. */
-  private val settingsFor: suspend (Space) -> SpaceSettings,
-  /**
-   * The kernel the Space's server starts by default - asked once per [start], like [settingsFor], and
-   * already checked against the Space's catalogue (`data/disk/DiskKernelSpecs.kt`).
-   */
-  private val defaultKernelFor: suspend (Space) -> String = { DEFAULT_KERNEL_ID },
-  /**
-   * A free loopback port for the Space's MCP server - asked once per [start], like [settingsFor], and
-   * as late as it can be, just before the server starts, so another process has the least time to take it.
-   */
-  private val mcpPortFor: () -> Int = ::freeLoopbackPort,
-  /**
-   * Whether the app this server runs under is a debug build - `ApplicationInfo.FLAG_DEBUGGABLE`,
-   * read once in the composition root. It decides the server's own log level: a release APK reports
-   * no such flag and logs at INFO, while a debug build keeps DEBUG ([jupyterServerArgs]).
-   */
-  private val debuggable: Boolean,
-  private val startTimeout: Duration = START_TIMEOUT,
-  private val startupScriptTimeout: Duration = STARTUP_SCRIPT_TIMEOUT,
-  private val stopTimeout: Duration = STOP_TIMEOUT,
-  private val log: SpaceLifecycleLog = SpaceLifecycleLog.Silent,
+  private val sources: JupyterServerSpaceSources,
+  private val timeouts: JupyterServerTimeouts = JupyterServerTimeouts(),
+  private val logging: JupyterServerLogging = JupyterServerLogging(),
   private val client: OkHttpClient = OkHttpClient(),
-  /** The caps the Space's server-log archive is pruned under at every start (ADR-0167). */
-  private val serverLogCaps: ErrorLogCaps = ErrorLogCaps.DEFAULT,
-  private val clock: () -> Long = System::currentTimeMillis,
   private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : ServerLauncher {
   /**
@@ -119,19 +88,35 @@ class JupyterServerLauncher(
 
   override suspend fun start(space: Space): ServerConnection {
     stop()
-    val dirs = dirsFor(space)
-    val settings = settingsFor(space)
-    val defaultKernel = defaultKernelFor(space)
-    val runtime = runtimeFor(space, settings)
-    prepareWritableDirs(dirs, runtime, ioDispatcher, serverLogCaps, clock)
+    val dirs = sources.dirsFor(space)
+    val settings = sources.settingsFor(space)
+    val defaultKernel = sources.defaultKernelFor(space)
+    val runtime = sources.runtimeFor(space, settings)
+    prepareWritableDirs(dirs, runtime, ioDispatcher, logging.archiveCaps, logging.clock)
     runStartupScript(runtime, dirs.runtime, settings.startupScript)
+    val launch = launchFor(dirs, settings, runtime, defaultKernel)
     val started = withContext(ioDispatcher) {
-      jupyterServerProcess(runtime, dirs, token, settings, defaultKernel, mcpPortFor(), debuggable).start()
+      jupyterServerProcess(runtime, dirs, launch, sources.debuggable).start()
     }
     process.set(started)
     val reported = awaitConnection(dirs.runtime) ?: failStart(started, dirs.runtime)
     return reported.also { connection = it }
   }
+
+  /** The launch one [start] hands its command line and process, from what the Space resolved. */
+  private fun launchFor(
+    dirs: SpaceDirs,
+    settings: SpaceSettings,
+    runtime: SpaceRuntime,
+    defaultKernel: String,
+  ): JupyterServerLaunch = JupyterServerLaunch(
+    rootDir = dirs.inRoot(dirs.workspace),
+    token = token,
+    idleShutdownMinutes = settings.idleShutdownMinutes,
+    terminalShell = runtime.terminalShell,
+    defaultKernel = defaultKernel,
+    mcpPort = sources.mcpPortFor(),
+  )
 
   /**
    * Runs [script], when there is one, and waits for it: blocking a thread as [awaitExit] does, and
@@ -139,14 +124,17 @@ class JupyterServerLauncher(
    */
   private suspend fun runStartupScript(runtime: SpaceRuntime, runtimeDir: File, script: String) {
     if (script.isBlank()) return
+    val startupTimeout = timeouts.startupScriptTimeout
+    val scriptProcess = startupScriptProcess(runtime, runtimeDir, script, startupTimeout)
     val status = runInterruptible(ioDispatcher) {
-      startupScriptProcess(runtime, runtimeDir, script, startupScriptTimeout).start().waitFor()
+      val started = scriptProcess.start()
+      started.waitFor()
     }
-    requireStartupScriptSucceeded(status, runtimeDir, startupScriptTimeout)
+    requireStartupScriptSucceeded(status, runtimeDir, startupTimeout)
   }
 
   /**
-   * Asks the server to stop and waits up to [stopTimeout] for its process to exit.
+   * Asks the server to stop and waits up to [JupyterServerTimeouts.stopTimeout] for its process to exit.
    *
    * A server that outlives the wait, or one that never reported a port to ask, is logged and kept
    * rather than thrown about: [isRunning] stays true, which is what the process actually is, and
@@ -158,8 +146,9 @@ class JupyterServerLauncher(
     connection?.takeIf { running != null }?.let { postShutdown(it) }
     if (running != null && !exitsWithinStopTimeout(running)) {
       val cause =
-        IllegalStateException("$running still alive $stopTimeout after api/shutdown; expected exit")
-      return log.failed(OUTLIVED_SHUTDOWN, cause)
+        IllegalStateException("$running still alive ${timeouts.stopTimeout} after api/shutdown; expected exit")
+      val lifecycleLog = logging.lifecycle
+      return lifecycleLog.failed(OUTLIVED_SHUTDOWN, cause)
     }
     process.set(null)
     connection = null
@@ -203,16 +192,19 @@ class JupyterServerLauncher(
     withContext(ioDispatcher) { runCatching { client.newCall(request).execute().close() } }
   }
 
-  private suspend fun exitsWithinStopTimeout(running: Process): Boolean = withContext(ioDispatcher) {
-    running.waitFor(stopTimeout.inWholeMilliseconds, TimeUnit.MILLISECONDS)
+  private suspend fun exitsWithinStopTimeout(running: Process): Boolean {
+    val stopTimeout = timeouts.stopTimeout
+    return withContext(ioDispatcher) {
+      running.waitFor(stopTimeout.inWholeMilliseconds, TimeUnit.MILLISECONDS)
+    }
   }
 
-  private suspend fun awaitConnection(runtimeDir: File): ServerConnection? = withTimeoutOrNull(startTimeout) {
+  private suspend fun awaitConnection(runtimeDir: File): ServerConnection? = withTimeoutOrNull(timeouts.startTimeout) {
     /** Polls for a port that answers, or for the process dying first, until the timeout ends it. */
     suspend fun poll(): ServerConnection? {
       while (true) {
         val reported = withContext(ioDispatcher) { JupyterRuntimeFile.read(runtimeDir) }
-        val server = reported?.toConnection()
+        val server = reported?.toConnection(token)
         if (server != null && servingProbe.answers(server)) return server
         val launched = process.get()
         if (launched?.isAlive != true) return null
@@ -226,27 +218,20 @@ class JupyterServerLauncher(
     stop()
     val log = withContext(ioDispatcher) { logTail(jupyterServerLogFile(runtimeDir)) }
     error(
-      "jupyter_server did not answer api/status within $startTimeout (alive=${started.isAlive}); " +
+      "jupyter_server did not answer api/status within ${timeouts.startTimeout} (alive=${started.isAlive}); " +
         "expected a 2xx; log:\n$log",
     )
   }
 
-  private fun JupyterRuntimeFile.toConnection() =
-    ServerConnection(baseUrl = url.ifBlank { "http://127.0.0.1:$port/" }, port = port, token = token)
-
   private companion object {
     const val TOKEN_BYTES = 32
-    val START_TIMEOUT = 60.seconds
-
-    /**
-     * The whole tree went 772-991 ms after `api/shutdown` in `TwoSpacesAtOnceDeviceTest`, so ten
-     * times that is slack.
-     */
-    val STOP_TIMEOUT = 10.seconds
     const val OUTLIVED_SHUTDOWN = "jupyter_server outlived api/shutdown"
     val POLL_INTERVAL = 100.milliseconds
   }
 }
+
+private fun JupyterRuntimeFile.toConnection(token: String) =
+  ServerConnection(baseUrl = url.ifBlank { "http://127.0.0.1:$port/" }, port = port, token = token)
 
 /**
  * The Space's writable state as a start leaves it: directories provisioned, both pip.confs in
@@ -272,8 +257,8 @@ private suspend fun prepareWritableDirs(
 }
 
 /**
- * The server process, configured but not started - the launch as a value, the way
- * [jupyterServerArgs] makes the command line one.
+ * The server process, configured but not started - [launch] is the launch as a value, the way
+ * [jupyterServerArguments] makes the command line one.
  *
  * Separated for the same reason and asserted the same way: starting a real jupyter_server is a
  * tablet gate, so what a JVM test can own is how the process was set up before anyone ran it.
@@ -281,10 +266,7 @@ private suspend fun prepareWritableDirs(
 internal fun jupyterServerProcess(
   runtime: SpaceRuntime,
   dirs: SpaceDirs,
-  token: String,
-  settings: SpaceSettings,
-  defaultKernel: String,
-  mcpPort: Int,
+  launch: JupyterServerLaunch,
   debuggable: Boolean,
 ): ProcessBuilder {
   val builder = runtime.processBuilder(
@@ -297,15 +279,7 @@ internal fun jupyterServerProcess(
     // disagree, because both are derived from [dirs]. A terminal is the client that proves it:
     // `PtyWithClients` inherits this cwd whenever the POST carries none
     // (`terminado/management.py:225-232`). See [JupyterServerWorkingDirTest].
-    jupyterServerArgs(
-      dirs.inRoot(dirs.workspace),
-      token,
-      settings.idleShutdownMinutes,
-      runtime.terminalShell,
-      defaultKernel,
-      mcpPort,
-      debuggable,
-    ),
+    jupyterServerArguments(launch, debuggable),
     // Server-process-only, unlike everything SpaceRuntime.environment() sets: fastmcp is loaded by
     // this process alone, and a person's own `fastmcp` in a terminal keeps its notice. Laid last,
     // so a Space's own variable of the same name cannot turn it back on.
@@ -325,84 +299,95 @@ internal fun jupyterServerLogFile(runtimeDir: File): File = File(runtimeDir, "ju
  * The server's command line, as a value rather than a side effect of starting one.
  *
  * Separated so it can be asserted without a Space: starting a real jupyter_server is a tablet
- * gate. [rootDir] is what makes the server and the app agree about where a notebook is - it went
- * unset for eight steps, which left the Contents API rooted at whatever cwd `ProcessBuilder` gave
- * it, and nothing noticed because nothing but the app read the files.
+ * gate. [JupyterServerLaunch.rootDir] is what makes the server and the app agree about where a
+ * notebook is - it went unset for eight steps, which left the Contents API rooted at whatever cwd
+ * `ProcessBuilder` gave it, and nothing noticed because nothing but the app read the files.
  */
-internal fun jupyterServerArgs(
-  rootDir: String,
-  token: String,
-  idleShutdownMinutes: Int,
-  terminalShell: TerminalShell = DEFAULT_TERMINAL_SHELL_ENTRY,
-  defaultKernel: String = DEFAULT_KERNEL_ID,
-  mcpPort: Int = UPSTREAM_MCP_PORT,
-  debuggable: Boolean,
-): List<String> = listOf(
-  "-m", "jupyter_server",
-  "--ServerApp.ip=$LOOPBACK_HOST",
-  "--ServerApp.port=0", // the OS picks; the runtime file reports what was bound
-  "--ServerApp.root_dir=$rootDir",
-  // proot's `-0` makes every process see uid 0, which `apk add` needs, and jupyter_server refuses
-  // to start as root without this flag (jupyter_server 2.20.0 `serverapp.py` `ServerApp.start_app`).
-  "--allow-root",
-  // Unix domain sockets rather than TCP for the kernel transport. Everything here
-  // is one app on one device, so kernels need no ports and no network stack at all.
-  // It also avoids jupyter_client validating the kernel IP against every local
-  // interface, which it does via psutil.net_if_addrs() - that segfaults on Android.
-  "--KernelManager.transport=ipc",
-  "--IdentityProvider.token=$token", // ServerApp.token is deprecated since jupyter_server 2.0
-  // Terminado spawns *this* shell, rather than whatever a PATH search turns up. Unpinned,
-  // `jupyter_server_terminals/app.py:initialize_configurables` resolves it as
-  //   [os.environ.get("SHELL") or which("sh")]
-  // and then appends `-l`, because that append is guarded on `shell_override is None` and this
-  // server's stdout is a file rather than a tty (`start` calls `redirectOutput`). The login shell
-  // is the wrong half: it would source a profile out of the image that nothing has audited.
-  //
-  // A **list**, never a string: the same function runs `shlex.split` over a string value, so a
-  // path would be one quoting rule away from being torn in two, while a list reaches ptyprocess
-  // as the argv it already is. Measured against jupyter_server 2.20.0 and
-  // jupyter_server_terminals 0.5.4 - the versions in `tools/rootfs/requirements.lock` - rather
-  // than assumed to parse. [terminalShell] is the runtime's resolved pick - the same
-  // entry `SHELL` names, so the two can never disagree.
-  """--ServerApp.terminado_settings={"shell_command": ["${terminalShell.path}"]}""",
-  // The server may stop itself. `shutdown_no_activity_timeout` fires only while **no
-  // kernels** exist (serverapp.py `shutdown_no_activity` returns early when `len(km) != 0`),
-  // and idle kernels are culled first by `MappingKernelManager.cull_idle_timeout`. Culling
-  // skips kernels with a connected websocket (`cull_connected` defaults False), so an open
-  // notebook keeps its kernel no matter how long it idles - and once every kernel is gone the
-  // server follows within ~a minute. Both timers take the Space's one idle setting, since
-  // neither fires without the other, and both read `0` as never; a closed notebook's kernel
-  // survives at most the setting plus the 60 s cull poll, which is what makes it measurable.
-  "--ServerApp.shutdown_no_activity_timeout=${idleShutdownMinutes.minutes.inWholeSeconds}",
-  "--MappingKernelManager.cull_idle_timeout=${idleShutdownMinutes.minutes.inWholeSeconds}",
-  "--MappingKernelManager.cull_interval=60",
-  // What a session asked for no kernel starts, and what `GET api/kernelspecs` answers as `default`
-  // (`usr/lib/python3.12/site-packages/jupyter_client/multikernelmanager.py` `default_kernel_name`;
-  // `jupyter_server/services/kernelspecs/handlers.py`) - so the kernel a new notebook records.
-  "--MappingKernelManager.default_kernel_name=$defaultKernel",
-  // A file deleted through the Contents API is gone, as one the explorer deletes is. Left on, the
-  // default, `send2trash` (in the rootfs) moves it into a hidden `~/.local/share/Trash` nothing empties
-  // (`usr/lib/python3.12/site-packages/jupyter_server/services/contents/filemanager.py`, `delete_file`).
-  "--FileContentsManager.delete_to_trash=False",
-  "--no-browser",
-  // The server's own account, at the level the build can use. A release APK reports no
-  // `ApplicationInfo.FLAG_DEBUGGABLE`, and nobody holding a phone has the debugger session DEBUG
-  // exists for, so a release logs at INFO: the start, the warnings and a traceback, without the
-  // per-request and per-extension chatter of the boot.
-  //
-  // The debug build keeps DEBUG because the server's own account is the half of every kernel
-  // investigation we could not otherwise see: the execution stall cost six sightings partly for
-  // this reason, because our log could say "nothing came back" and never which of
-  // `Nudge: attempt N`, `No such channel` or `Received message on closed websocket` the server was
-  // reporting at the time - three mutually exclusive causes with three different fixes. It costs
-  // nothing on screen: `redirectOutput` sends it to `run/jupyter_server.log`, this run's file alone
-  // - each start first archives the run before it under the Space's `server-logs/` (ADR-0167) - so
-  // it never touches logcat. Read it with
-  //   adb shell run-as com.jupydroid.app cat files/spaces/base/run/jupyter_server.log
-  serverLogArgument(debuggable),
-) + mcpServerArgs(token, mcpPort)
+internal fun jupyterServerArguments(launch: JupyterServerLaunch, debuggable: Boolean): List<String> {
+  val connection = serverConnectionArguments(launch)
+  val lifecycle = serverLifecycleArguments(launch)
+  return connection + lifecycle + serverLogArgument(debuggable) + mcpServerArgs(launch.token, launch.mcpPort)
+}
+
+/** The server's address, root, auth and shell - the arguments that make it this Space's server. */
+private fun serverConnectionArguments(launch: JupyterServerLaunch): List<String> {
+  val terminalShell = launch.terminalShell
+  return listOf(
+    "-m", "jupyter_server",
+    "--ServerApp.ip=$LOOPBACK_HOST",
+    "--ServerApp.port=0", // the OS picks; the runtime file reports what was bound
+    "--ServerApp.root_dir=${launch.rootDir}",
+    // proot's `-0` makes every process see uid 0, which `apk add` needs, and jupyter_server refuses
+    // to start as root without this flag (jupyter_server 2.20.0 `serverapp.py` `ServerApp.start_app`).
+    "--allow-root",
+    // Unix domain sockets rather than TCP for the kernel transport. Everything here
+    // is one app on one device, so kernels need no ports and no network stack at all.
+    // It also avoids jupyter_client validating the kernel IP against every local
+    // interface, which it does via psutil.net_if_addrs() - that segfaults on Android.
+    "--KernelManager.transport=ipc",
+    "--IdentityProvider.token=${launch.token}", // ServerApp.token is deprecated since jupyter_server 2.0
+    // Terminado spawns *this* shell, rather than whatever a PATH search turns up. Unpinned,
+    // `jupyter_server_terminals/app.py:initialize_configurables` resolves it as
+    //   [os.environ.get("SHELL") or which("sh")]
+    // and then appends `-l`, because that append is guarded on `shell_override is None` and this
+    // server's stdout is a file rather than a tty (`start` calls `redirectOutput`). The login shell
+    // is the wrong half: it would source a profile out of the image that nothing has audited.
+    //
+    // A **list**, never a string: the same function runs `shlex.split` over a string value, so a
+    // path would be one quoting rule away from being torn in two, while a list reaches ptyprocess
+    // as the argv it already is. Measured against jupyter_server 2.20.0 and
+    // jupyter_server_terminals 0.5.4 - the versions in `tools/rootfs/requirements.lock` - rather
+    // than assumed to parse. [JupyterServerLaunch.terminalShell] is the runtime's resolved pick - the
+    // same entry `SHELL` names, so the two can never disagree.
+    """--ServerApp.terminado_settings={"shell_command": ["${terminalShell.path}"]}""",
+  )
+}
+
+/** The server's idle cull, default kernel and delete semantics - how it treats what is in its root. */
+private fun serverLifecycleArguments(launch: JupyterServerLaunch): List<String> {
+  val idleShutdownMinutes = launch.idleShutdownMinutes
+  val idleShutdown = idleShutdownMinutes.minutes
+  val idleTimeoutSeconds = idleShutdown.inWholeSeconds
+  return listOf(
+    // The server may stop itself. `shutdown_no_activity_timeout` fires only while **no
+    // kernels** exist (serverapp.py `shutdown_no_activity` returns early when `len(km) != 0`),
+    // and idle kernels are culled first by `MappingKernelManager.cull_idle_timeout`. Culling
+    // skips kernels with a connected websocket (`cull_connected` defaults False), so an open
+    // notebook keeps its kernel no matter how long it idles - and once every kernel is gone the
+    // server follows within ~a minute. Both timers take the Space's one idle setting, since
+    // neither fires without the other, and both read `0` as never; a closed notebook's kernel
+    // survives at most the setting plus the 60 s cull poll, which is what makes it measurable.
+    "--ServerApp.shutdown_no_activity_timeout=$idleTimeoutSeconds",
+    "--MappingKernelManager.cull_idle_timeout=$idleTimeoutSeconds",
+    "--MappingKernelManager.cull_interval=60",
+    // What a session asked for no kernel starts, and what `GET api/kernelspecs` answers as `default`
+    // (`usr/lib/python3.12/site-packages/jupyter_client/multikernelmanager.py` `default_kernel_name`;
+    // `jupyter_server/services/kernelspecs/handlers.py`) - so the kernel a new notebook records.
+    "--MappingKernelManager.default_kernel_name=${launch.defaultKernel}",
+    // A file deleted through the Contents API is gone, as one the explorer deletes is. Left on, the
+    // default, `send2trash` (in the rootfs) moves it into a hidden `~/.local/share/Trash` nothing empties
+    // (`usr/lib/python3.12/site-packages/jupyter_server/services/contents/filemanager.py`, `delete_file`).
+    "--FileContentsManager.delete_to_trash=False",
+    "--no-browser",
+  )
+}
 
 /**
+ * The server's own account, at the level the build can use. A release APK reports no
+ * `ApplicationInfo.FLAG_DEBUGGABLE`, and nobody holding a phone has the debugger session DEBUG
+ * exists for, so a release logs at INFO: the start, the warnings and a traceback, without the
+ * per-request and per-extension chatter of the boot.
+ *
+ * The debug build keeps DEBUG because the server's own account is the half of every kernel
+ * investigation we could not otherwise see: the execution stall cost six sightings partly for
+ * this reason, because our log could say "nothing came back" and never which of
+ * `Nudge: attempt N`, `No such channel` or `Received message on closed websocket` the server was
+ * reporting at the time - three mutually exclusive causes with three different fixes. It costs
+ * nothing on screen: `redirectOutput` sends it to `run/jupyter_server.log`, this run's file alone
+ * - each start first archives the run before it under the Space's `server-logs/` (ADR-0167) - so
+ * it never touches logcat. Read it with
+ *   adb shell run-as com.jupydroid.app cat files/spaces/base/run/jupyter_server.log
+ *
  * The level the server logs at, as the one argument that names it.
  *
  * The literals are whole rather than assembled from a `--ServerApp.log_level=` prefix, so a
@@ -455,9 +440,6 @@ private fun mcpServerArgs(token: String, mcpPort: Int): List<String> = listOf(
  * Nothing on a phone reads an upgrade notice for a library it cannot upgrade.
  */
 private fun mcpServerEnvironment(): Map<String, String> = mapOf("FASTMCP_CHECK_FOR_UPDATES" to "off")
-
-/** `MCPExtensionApp.mcp_port`'s default (`usr/lib/python3.12/site-packages/jupyter_server_mcp/extension.py`). */
-private const val UPSTREAM_MCP_PORT = 3001
 
 /** `MCPExtensionApp.mcp_name`'s default, which the persona manager's own entry also uses. */
 private const val MCP_SERVER_NAME = "Jupyter MCP Server"

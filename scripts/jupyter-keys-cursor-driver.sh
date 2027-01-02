@@ -19,8 +19,12 @@ mkdir -p "$EVIDENCE"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
+# shellcheck source=scripts/device-evidence.sh
+. "$ROOT/scripts/device-evidence.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/device-state.sh
+. "$ROOT/scripts/device-state.sh"
 
 reset_notebooks
 seed_notebook "$ROOT/.maestro/fixtures/jupyter-keys-cursor.ipynb" "Cursor Keys"
@@ -28,21 +32,9 @@ run_flow "$ROOT/.maestro/jupyter-keys-cursor.yaml" "$EVIDENCE"
 
 mapfile -t adb < <(device_adb)
 
-capture() {
-  "${adb[@]}" exec-out screencap -p >"$EVIDENCE/$1.png"
-  "${adb[@]}" shell uiautomator dump /sdcard/jk.xml >/dev/null
-  "${adb[@]}" exec-out cat /sdcard/jk.xml >"$EVIDENCE/$1.xml"
-  "${adb[@]}" shell rm -f /sdcard/jk.xml
-}
-
 # The `<node>` elements of the last dump, one per line - see jupyter-keys-focus-driver.sh.
 node_lines() {
   tr '<' '\n' <"$EVIDENCE/$1.xml" | grep '^node ' 2>/dev/null || true
-}
-
-key() {
-  "${adb[@]}" shell input keyevent "$1"
-  sleep 1
 }
 
 # The top edge of the first node carrying [2] in its text - a substring, not an attribute match:
@@ -96,7 +88,7 @@ require_hidden_row() {
 # 03 - Escape leaves edit mode on the first cell's frame; the hidden section is already a fact of
 # the fixture - `folded_a`'s source is nowhere in the tree.
 key KEYCODE_ESCAPE
-capture 03-command-mode
+capture_state "$EVIDENCE/03-command-mode"
 if node_lines 03-command-mode | grep -q 'folded_a'; then
   echo "folded_a is on screen - the seeded section is not collapsed" >&2; exit 1
 fi
@@ -104,14 +96,14 @@ echo "03: the collapsed section hid its cells"
 
 # 04 - `J` (selectBelow) steps the head onto the `##` heading.
 key KEYCODE_J
-capture 04-j-heading
+capture_state "$EVIDENCE/04-j-heading"
 require_frame_on 04-j-heading 'Folded section'
 
 # 05 - `J` again skips the whole hidden section - upstream `selectBelow` scans to the first cell
 # that is neither `sourceHidden` nor section-hidden (`actions.tsx:1099-1120`), which is the `#`
 # heading past the fold, not `folded_a`.
 key KEYCODE_J
-capture 05-j-skips-fold
+capture_state "$EVIDENCE/05-j-skips-fold"
 require_frame_on 05-j-skips-fold 'After fold'
 if node_lines 05-j-skips-fold | grep -q 'folded_a'; then
   echo "folded_a appeared - J landed inside the hidden section" >&2; exit 1
@@ -121,14 +113,14 @@ echo "05: J skipped the hidden section"
 # 06 - `←` on an uncollapsed heading collapses it (`notebook:move-cursor-heading-up`): its section
 # is the ten rows up to the next `#`, so the `N cells hidden` row appears under it.
 key KEYCODE_DPAD_LEFT
-capture 06-left-collapses
+capture_state "$EVIDENCE/06-left-collapses"
 require_hidden_row 06-left-collapses '10 cells'
 require_frame_on 06-left-collapses 'After fold'
 
 # 07 - `→` on a collapsed heading expands it back (`notebook:move-cursor-heading-down`). The
 # `##` fold's own `2 cells hidden` row is up the whole run, so the check names the count.
 key KEYCODE_DPAD_RIGHT
-capture 07-right-expands
+capture_state "$EVIDENCE/07-right-expands"
 if node_lines 07-right-expands | grep -q 'text="10 cells hidden"'; then
   echo "the section's hidden row is still up - ArrowRight did not expand" >&2; exit 1
 fi
@@ -139,7 +131,7 @@ require_frame_on 07-right-expands 'After fold'
 
 # 08 - `J` once more puts the head on `print("run-one")`.
 key KEYCODE_J
-capture 08-j-code
+capture_state "$EVIDENCE/08-j-code"
 require_frame_on 08-j-code 'print('
 
 # 09 - A tap on a *non-head* cell's Run is `_evtMouseDown`'s operand rule: the cell is selected
@@ -156,11 +148,11 @@ done < <(node_lines 08-j-code | grep 'content-desc="Run cell"' | grep -oE 'bound
 [ "$run_y" -gt 0 ] || { echo "no Run cell button above run-two" >&2; exit 1; }
 "${adb[@]}" shell input tap "$run_x" "$run_y"
 sleep 2
-capture 09-run-selects-first
+capture_state "$EVIDENCE/09-run-selects-first"
 require_frame_on 09-run-selects-first 'run-two'
 tries=0
 until node_lines 09-run-selects-first | grep -q 'text="run-two"'; do
-  sleep 3; capture 09-run-selects-first; tries=$((tries + 1))
+  sleep 3; capture_state "$EVIDENCE/09-run-selects-first"; tries=$((tries + 1))
   [ "$tries" -lt 40 ] || { echo "run-two never printed - the kernel never ran it" >&2; exit 1; }
 done
 echo "09: the tapped cell ran - 'run-two' is in its outputs"
@@ -170,11 +162,11 @@ echo "09: the tapped cell ran - 'run-two' is in its outputs"
 # selecting→clearFocus effect exists for.
 "${adb[@]}" shell input keycombination KEYCODE_SHIFT_LEFT KEYCODE_J
 sleep 1
-capture 10-shiftj-two
+capture_state "$EVIDENCE/10-shiftj-two"
 require_marked 10-shiftj-two 6
 "${adb[@]}" shell input keycombination KEYCODE_SHIFT_LEFT KEYCODE_J
 sleep 1
-capture 11-shiftj-three
+capture_state "$EVIDENCE/11-shiftj-three"
 require_marked 11-shiftj-three 6 7
 
 # 12 - `Shift`+`End` extends to the last cell - the head was off the composed list, so it landing
@@ -182,7 +174,7 @@ require_marked 11-shiftj-three 6 7
 # scroll+refocus half of the move.
 "${adb[@]}" shell input keycombination KEYCODE_SHIFT_LEFT KEYCODE_MOVE_END
 sleep 2
-capture 12-shiftend-bottom
+capture_state "$EVIDENCE/12-shiftend-bottom"
 require_marked 12-shiftend-bottom 15
 node_lines 12-shiftend-bottom | grep -q 'last = 99' ||
   { echo "the last cell is not on screen after Shift+End" >&2; exit 1; }
@@ -190,16 +182,16 @@ echo "12: Shift+End marked to the bottom and scrolled the head in"
 
 # 13 - `K` drops the marks and steps up - onto the `# Tail` heading.
 key KEYCODE_K
-capture 13-k-tail
+capture_state "$EVIDENCE/13-k-tail"
 require_no_marks 13-k-tail
 require_frame_on 13-k-tail 'Tail'
 
 # 14 - `←`/`→` once more on the shallow section: one cell hidden, then back.
 key KEYCODE_DPAD_LEFT
-capture 14-left-collapses
+capture_state "$EVIDENCE/14-left-collapses"
 require_hidden_row 14-left-collapses '1 cell'
 key KEYCODE_DPAD_RIGHT
-capture 15-right-expands
+capture_state "$EVIDENCE/15-right-expands"
 node_lines 15-right-expands | grep -q 'last = 99' ||
   { echo "last = 99 did not come back" >&2; exit 1; }
 echo "15: the tail section expanded again"

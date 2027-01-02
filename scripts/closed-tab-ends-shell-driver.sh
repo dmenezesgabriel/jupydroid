@@ -23,6 +23,7 @@
 # gateway that echoes what it is sent, so a "shell" there proves nothing about the server.
 #
 # A measurement and a demo, not a suite flow: each cycle spends its time in a real Space's terminal.
+# NOT A SUITE FLOW: it needs a required positional argument that names its mode or evidence.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

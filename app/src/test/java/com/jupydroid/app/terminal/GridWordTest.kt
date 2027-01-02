@@ -14,7 +14,15 @@ class GridWordTest {
   fun aPressOnALetterTakesEveryPrintingNeighbourOnItsRow() {
     val grid = gridWith("ab cde f")
     assertEquals(3..5, grid.wordColumnsAt(column = 4, row = 0))
-    assertEquals("cde", grid.selectedText(3, 0, 5, 0))
+    assertEquals(
+      "cde",
+      grid.selectedText(
+        GridTextSpan(
+          start = GridCursor(row = 0, column = 3),
+          end = GridCursor(row = 0, column = 5),
+        ),
+      ),
+    )
   }
 
   @Test

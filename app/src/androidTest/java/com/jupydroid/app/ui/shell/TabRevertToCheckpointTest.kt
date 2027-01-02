@@ -49,16 +49,17 @@ class TabRevertToCheckpointTest {
     backStack.add(FileEditor("notes.py"))
     compose.setThemedContent {
       TabbedDocumentPane(
-        backStack = backStack,
-        openDocuments = open,
-        openDocumentPaths = paths,
-        tabs = backStack.mainAreaTabs(),
-        liveTabTitles = emptyMap(),
-        workspaceRepository = workspace,
-        workspaceFiles = FakeWorkspaceFiles(),
-        onCloseTab = {},
-        onOpenDocument = {},
-        documentCheckpoints = checkpoints,
+        setup = TabbedDocumentPaneSetup(
+          backStack = backStack,
+          openDocuments = open,
+          openDocumentPaths = paths,
+          tabs = backStack.mainAreaTabs(),
+          liveTabTitles = emptyMap(),
+          workspaceRepository = workspace,
+          workspaceFiles = FakeWorkspaceFiles(),
+          documentCheckpoints = checkpoints,
+        ),
+        asks = TabbedDocumentPaneAsks(onCloseTab = {}, onOpenDocument = {}),
       ) { Text("the document") }
     }
   }

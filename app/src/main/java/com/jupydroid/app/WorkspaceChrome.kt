@@ -72,7 +72,16 @@ internal data class WorkspaceChrome(
    * is not rebuilt for that (`SidePaneNavigationTest.theRailSwapsTheFileBrowserForTheTableOfContents`).
    */
   val openDocumentPath: () -> String?,
-  val browseRequest: String?,
+  /**
+   * Where the browser has been asked to go, **read where the pane composes**, like [sidePanel].
+   *
+   * A `String?` here was the request as of the moment `NavDisplay` built the entry that reads it,
+   * which for a document is the moment it was opened - so a crumb tapped afterwards arrived as
+   * null and the browser never moved. The lambda closes over the state, so the read happens inside
+   * the pane's own composition and the request reaches it as it arrives
+   * (`SidePaneNavigationTest.aBreadcrumbTappedInAnOpenNotebookMovesTheBrowser`).
+   */
+  val browseRequest: () -> String?,
   val onBrowseRequestHandled: () -> Unit,
   val revealRequest: MatchedLine?,
   val onRevealMatch: (MatchedLine) -> Unit,

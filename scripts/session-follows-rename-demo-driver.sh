@@ -14,11 +14,15 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/flow-helpers.sh
+. "$ROOT/scripts/flow-helpers.sh"
 # shellcheck source=scripts/rotation-reads.sh
 . "$ROOT/scripts/rotation-reads.sh"
 
@@ -27,9 +31,6 @@ FLOWS="$ROOT/.maestro/session-follows-rename-demo"
 
 trap restore_rotation EXIT
 
-run_part() { run_flow "$FLOWS-${1#part*-}.yaml" "$EVIDENCE/$1" || exit 1; }
-record() { echo "$1" | tee -a "$EVIDENCE/strip.txt"; }
-fail() { echo "$1" >&2; exit 1; }
 # Dotfiles are left out: the workspace is the kernel's HOME, and IPython keeps its profile there.
 tree() {
   "${adb[@]}" shell "run-as $APP sh -c 'cd $NOTEBOOK_DIR && find . -mindepth 1 -not -path \"*/.*\"'" |
@@ -40,7 +41,7 @@ tree() {
 require_one_tab() { # require_one_tab <tab title> <when>
   local tabs
   tabs="$(tab_order)"
-  record "tabs $2, left to right: $tabs"
+  record "$EVIDENCE/strip.txt" "tabs $2, left to right: $tabs"
   [ "$(grep -oF "$1" <<<"$tabs" | wc -l)" -eq 1 ] || fail "expected one '$1' tab $2, got: $tabs"
 }
 
@@ -53,14 +54,14 @@ rm -f "$EVIDENCE/strip.txt"
 reset_notebooks
 rotate_to 1
 
-run_part part1-tab
+run_part "$FLOWS-tab.yaml" part1-tab
 started_pid="$(app_pid)"
 require_one_tab b.ipynb "after b.ipynb's row was tapped"
-run_part part2-folder
+run_part "$FLOWS-folder.yaml" part2-folder
 require_one_tab Untitled.ipynb "after the row was tapped beneath the renamed folder"
 require_one_tab b.ipynb "at the end"
 require_same_pid
 disk="$(tree)"
-record "workspace on disk: $disk"
+record "$EVIDENCE/strip.txt" "workspace on disk: $disk"
 [ "$disk" = "./b.ipynb ./g ./g/Untitled.ipynb " ] || fail "expected b.ipynb and g/Untitled.ipynb alone, got: $disk"
-record "app pid throughout: $started_pid"
+record "$EVIDENCE/strip.txt" "app pid throughout: $started_pid"

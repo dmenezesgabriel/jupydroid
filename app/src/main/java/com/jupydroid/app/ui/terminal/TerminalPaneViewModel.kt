@@ -11,6 +11,7 @@ import com.jupydroid.app.domain.port.TerminalEvent
 import com.jupydroid.app.domain.port.TerminalGateway
 import com.jupydroid.app.domain.port.TerminalSession
 import com.jupydroid.app.domain.port.TerminalSettingsRepository
+import com.jupydroid.app.terminal.TerminalDimensions
 import com.jupydroid.app.terminal.TerminalEmulator
 import com.jupydroid.app.terminal.TerminalNotices
 import com.jupydroid.app.terminal.TerminalPalette
@@ -133,8 +134,7 @@ class TerminalPaneViewModel(
 
   /** The VT100 state this screen draws - `terminal/`'s, fed bytes by this class and not owned. */
   val emulator = TerminalEmulator(
-    columns = spec.columns,
-    rows = spec.rows,
+    TerminalDimensions(spec.columns, spec.rows),
     notices = notices,
     replies = replies,
     palette = spec.palette,

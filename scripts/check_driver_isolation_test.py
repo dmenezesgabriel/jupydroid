@@ -49,9 +49,22 @@ class DriverIsolationTest(unittest.TestCase):
     def test_a_driver_that_seeds_and_resets_is_clean(self) -> None:
         self.assertOffences(f"{RESETS}\n{SEEDS}", 0)
 
+    def test_a_driver_that_resets_through_the_shared_cold_start_is_clean(self) -> None:
+        self.assertOffences(f"{'cold_start'}\n{SEEDS}", 0)
+
     def test_a_driver_that_seeds_without_resetting_is_reported(self) -> None:
         found = self.assertOffences(SEEDS, 1)
         self.assertIn("reset_notebooks", found[0])
+
+    def test_a_seed_passed_to_run_in_theme_is_reset_first(self) -> None:
+        """run_in_theme clears the workspace before it calls the seed function it was handed."""
+        body = f"seed_theme() {{\n  {SEEDS}\n}}\nrun_in_theme dark yes seed_theme"
+        self.assertOffences(body, 0)
+
+    def test_a_seed_in_a_function_not_passed_to_run_in_theme_is_still_reported(self) -> None:
+        """The exception is the shared wrapper's own ordering, not any seed hidden in a function."""
+        body = f"seed_theme() {{\n  {SEEDS}\n}}\nseed_theme"
+        self.assertOffences(body, 1)
 
     def test_a_driver_that_seeds_a_plain_file_without_resetting_is_reported(self) -> None:
         """`seed_file` puts a folder in the workspace, which the explorer lists like any other."""

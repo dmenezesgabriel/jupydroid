@@ -83,13 +83,15 @@ class FileEditorSaveConflictScreenTest {
     notes.writeText("cat = 1")
     compose.setThemedContent {
       FileEditorScreen(
-        path = "notes.py",
-        workspaceRepository = DiskWorkspaceRepository(temp.root),
-        workspaceFiles = DiskWorkspaceFiles(temp.root),
-        applicationScope = scope,
-        editorSettingsRepository = FakeEditorSettingsRepository(),
-        onBack = {},
-        openDocuments = open,
+        setup = FileEditorScreenSetup(
+          path = "notes.py",
+          workspaceRepository = DiskWorkspaceRepository(temp.root),
+          workspaceFiles = DiskWorkspaceFiles(temp.root),
+          applicationScope = scope,
+          editorSettingsRepository = FakeEditorSettingsRepository(),
+          openDocuments = open,
+        ),
+        asks = FileEditorScreenAsks(onBack = {}),
       )
     }
     compose.waitUntil(TIMEOUT_MILLIS) { compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }

@@ -18,6 +18,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 ADB="${ADB:-$(command -v adb 2>/dev/null || true)}"
 [ -n "$ADB" ] || ADB="$HOME/Android/Sdk/platform-tools/adb"
 SERIAL="${ANDROID_SERIAL:-}"
@@ -29,7 +31,6 @@ COUNT_PROOT="$ROOT/build/proot/proot-count.static"
 IMAGE="jupydroid-proot:arm64-v8a"
 CASES="warm-boot kernel-first-reply import-pandas pip-wheel ls-lR"
 
-fail() { echo "$1" >&2; exit 1; }
 device() { "$ADB" -s "$SERIAL" "$@"; }
 
 REBUILD=0

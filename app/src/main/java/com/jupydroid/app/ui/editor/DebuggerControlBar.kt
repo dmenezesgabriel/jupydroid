@@ -37,44 +37,47 @@ import com.jupydroid.extension.api.FocusRingIconButton
  * restart) to get free of a debug session Interrupt alone could not touch, so the one control
  * meant to work when everything else is stuck cannot be the one still waiting on it.
  *
- * **[onToggleVariables] is null on a two-pane window**, the same rule [EditorTopBar]'s own
- * `onShowTableOfContents` already states:
+ * **[DebuggerControlAsks.onToggleVariables] is null on a two-pane window**, the same rule
+ * [EditorTopBar]'s own `onShowTableOfContents` already states:
  * [DebuggerSidePanel][com.jupydroid.app.ui.shell.DebuggerSidePanel] shows the call stack and
  * variables there instead, so a one-pane window is the only one with a surface to toggle at all.
  *
  * ```
- * DebuggerControlBar(stepping = state.stepping, onContinue = { … }, onNext = { … }, …)
+ * DebuggerControlBar(stepping = state.stepping, asks = DebuggerControlAsks(onContinue = { … }, …))
  * ```
  */
 @Composable
 internal fun DebuggerControlBar(
+  /** Whether one DAP round trip is in flight, which disables every command but Terminate. */
   stepping: Boolean,
-  onContinue: () -> Unit,
-  onNext: () -> Unit,
-  onStepIn: () -> Unit,
-  onStepOut: () -> Unit,
-  onTerminate: () -> Unit,
-  onToggleVariables: (() -> Unit)? = null,
+  /** The six acts the bar offers - see [DebuggerControlAsks]. */
+  asks: DebuggerControlAsks,
   modifier: Modifier = Modifier,
 ) {
   BottomAppBar(modifier = modifier.imePadding()) {
     // Disabled for the length of one DAP round trip - a second tap before the kernel reports
     // where it landed would send a stale command for a stop it has already left.
-    DebugControl(glyph = Icons.Filled.PlayArrow, description = "Continue", onClick = onContinue, enabled = !stepping)
-    DebugControl(glyph = Icons.Filled.SkipNext, description = "Step over", onClick = onNext, enabled = !stepping)
+    DebugControl(
+      glyph = Icons.Filled.PlayArrow,
+      description = "Continue",
+      onClick = asks.onContinue,
+      enabled = !stepping,
+    )
+    DebugControl(glyph = Icons.Filled.SkipNext, description = "Step over", onClick = asks.onNext, enabled = !stepping)
     DebugControl(
       glyph = Icons.Filled.ArrowDownward,
       description = "Step into",
-      onClick = onStepIn,
+      onClick = asks.onStepIn,
       enabled = !stepping,
     )
     DebugControl(
       glyph = Icons.Filled.ArrowUpward,
       description = "Step out",
-      onClick = onStepOut,
+      onClick = asks.onStepOut,
       enabled = !stepping,
     )
-    DebugControl(glyph = Icons.Filled.Stop, description = "Terminate", onClick = onTerminate)
+    DebugControl(glyph = Icons.Filled.Stop, description = "Terminate", onClick = asks.onTerminate)
+    val onToggleVariables = asks.onToggleVariables
     if (onToggleVariables != null) {
       DebugControl(
         glyph = Icons.AutoMirrored.Filled.List,

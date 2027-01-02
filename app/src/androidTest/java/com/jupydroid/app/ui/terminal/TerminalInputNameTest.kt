@@ -30,7 +30,7 @@ class TerminalInputNameTest {
     val session = runBlocking { gateway.open() }
     compose.setContent {
       JupydroidTheme {
-        TerminalPaneScreen(session = session, terminalGateway = gateway, applicationScope = testApplicationScope)
+        TerminalPaneScreen(TerminalPaneScreenSetup(session, gateway, testApplicationScope))
       }
     }
     compose.waitForIdle()

@@ -25,10 +25,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jupydroid.app.SidePanel
 import com.jupydroid.app.domain.model.PythonEnvironment
-import com.jupydroid.app.domain.port.SpaceEnvironmentCreation
-import com.jupydroid.app.domain.port.SpaceEnvironments
-import com.jupydroid.app.domain.port.SpaceKernelRegistration
-import com.jupydroid.app.domain.port.WorkspaceRepository
 import com.jupydroid.app.theme.Spacing
 import com.jupydroid.app.ui.shell.SideBarScaffold
 import com.jupydroid.app.ui.shell.label
@@ -57,27 +53,15 @@ import kotlin.time.Duration.Companion.seconds
  * is owed for.
  *
  * ```
- * EnvironmentsSidePanel(appContainer.spaceEnvironments, appContainer.spaceEnvironmentCreation,
- *   appContainer.spaceKernelRegistration, spacePorts.workspaceRepository, spacePorts.space.id)
+ * EnvironmentsSidePanel(setup = EnvironmentsSidePanelSetup(spaceId = spacePorts.space.id, …))
  * ```
  */
 @Composable
 fun EnvironmentsSidePanel(
-  spaceEnvironments: SpaceEnvironments,
-  spaceEnvironmentCreation: SpaceEnvironmentCreation,
-  spaceKernelRegistration: SpaceKernelRegistration,
-  workspaceRepository: WorkspaceRepository,
-  spaceId: String,
+  /** The five dependencies the panel and its view model are built from - see [EnvironmentsSidePanelSetup]. */
+  setup: EnvironmentsSidePanelSetup,
   modifier: Modifier = Modifier,
-  viewModel: EnvironmentsPanelViewModel = viewModel {
-    EnvironmentsPanelViewModel(
-      spaceId,
-      spaceEnvironments,
-      spaceEnvironmentCreation,
-      spaceKernelRegistration,
-      workspaceRepository,
-    )
-  },
+  viewModel: EnvironmentsPanelViewModel = viewModel { setup.environmentsPanelViewModel() },
 ) {
   val state by viewModel.uiState.collectAsStateWithLifecycle()
   // Composed *is* visible here, so cancelling the effect when the rail switches away is the whole

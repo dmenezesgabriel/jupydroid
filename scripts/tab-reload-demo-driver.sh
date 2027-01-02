@@ -15,6 +15,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -27,8 +29,6 @@ EVIDENCE="$ROOT/evidence/tab-reload-demo"
 
 trap restore_rotation EXIT
 
-record() { echo "$1" | tee -a "$EVIDENCE/disk.txt"; }
-fail() { echo "$1" >&2; exit 1; }
 
 mkdir -p "$EVIDENCE"
 rm -f "$EVIDENCE/disk.txt"
@@ -40,11 +40,11 @@ rotate_to 1
 
 run_flow "$ROOT/.maestro/tab-reload-demo.yaml" "$EVIDENCE/reload" || exit 1
 disk="$("${adb[@]}" shell "run-as $APP ls '$NOTEBOOK_DIR'" | tr -d '\r' | tr '\n' ' ')"
-record "workspace on disk: $disk"
+record "$EVIDENCE/disk.txt" "workspace on disk: $disk"
 [ "$disk" = "a.ipynb b.ipynb notes.txt " ] || fail "expected a.ipynb, b.ipynb and notes.txt alone, found: $disk"
 notes="$("${adb[@]}" shell "run-as $APP cat '$NOTEBOOK_DIR/notes.txt'" | tr -d '\r')"
-record "notes.txt on disk: $notes"
+record "$EVIDENCE/disk.txt" "notes.txt on disk: $notes"
 [ "$notes" = "after" ] || fail "expected notes.txt as the cell wrote it, found: $notes"
 "${adb[@]}" shell "run-as $APP grep -qF reloaded_42 '$NOTEBOOK_DIR/b.ipynb'" ||
   fail "b.ipynb no longer holds the cell the kernel added"
-record "b.ipynb on disk: holds reloaded_42"
+record "$EVIDENCE/disk.txt" "b.ipynb on disk: holds reloaded_42"

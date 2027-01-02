@@ -26,7 +26,7 @@ class NotebookDebuggerTest {
 
   @Test
   fun toggleArmsALineNotYetMarked() = runTest {
-    val viewModel = loadedEditor(cells = listOf(codeCell))
+    val viewModel = loadedEditor(EditorSetup(cells = listOf(codeCell)))
 
     viewModel.debugger.toggle(codeCell.id, line = 2)
 
@@ -38,7 +38,7 @@ class NotebookDebuggerTest {
 
   @Test
   fun toggleOnAnArmedLineDisarmsIt() = runTest {
-    val viewModel = loadedEditor(cells = listOf(codeCell))
+    val viewModel = loadedEditor(EditorSetup(cells = listOf(codeCell)))
     viewModel.debugger.toggle(codeCell.id, line = 2)
 
     viewModel.debugger.toggle(codeCell.id, line = 2)
@@ -54,10 +54,10 @@ class NotebookDebuggerTest {
   @Test
   fun aBreakpointSurvivesTheViewModelBeingRebuiltForTheSameNotebook() = runTest {
     val shared = NotebookBreakpoints()
-    val first = loadedEditor(cells = listOf(codeCell), notebookBreakpoints = shared)
+    val first = loadedEditor(EditorSetup(cells = listOf(codeCell), notebookBreakpoints = shared))
     first.debugger.toggle(codeCell.id, line = 4)
 
-    val second = loadedEditor(cells = listOf(codeCell), notebookBreakpoints = shared)
+    val second = loadedEditor(EditorSetup(cells = listOf(codeCell), notebookBreakpoints = shared))
 
     assertEquals(
       listOf(Breakpoint(line = 4)),
@@ -67,7 +67,7 @@ class NotebookDebuggerTest {
 
   @Test
   fun eachCellsBreakpointsAreKeptApart() = runTest {
-    val viewModel = loadedEditor(cells = listOf(codeCell, secondCodeCell))
+    val viewModel = loadedEditor(EditorSetup(cells = listOf(codeCell, secondCodeCell)))
 
     viewModel.debugger.toggle(codeCell.id, line = 1)
 

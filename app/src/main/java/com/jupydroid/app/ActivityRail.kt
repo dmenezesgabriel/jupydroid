@@ -4,6 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.jupydroid.app.theme.chromePalette
 import com.jupydroid.app.ui.shell.SidePanelRail
+import com.jupydroid.app.ui.shell.SidePanelRailAsks
+import com.jupydroid.app.ui.shell.SidePanelRailReading
 import com.jupydroid.app.ui.shell.trailingBorder
 
 /**
@@ -33,12 +35,16 @@ internal fun ActivityRail(shell: WorkspaceShell, chrome: WorkspaceChrome) {
   // divider took `DividerDefaults.color`, which resolves to `panel.border` - the same hex as
   // this id in both default themes, a different id, and nothing holding it.
   SidePanelRail(
-    selected = sidePanel,
-    onChoose = { chosen -> choose(sidePanel.chosen(chosen)) },
-    contributions = container.sidePanelContributions,
-    onOpenLauncher = launcher,
-    onOpenSettings = settings,
-    onLeaveWorkspace = leave,
+    reading = SidePanelRailReading(
+      selected = sidePanel,
+      contributions = container.sidePanelContributions,
+    ),
+    asks = SidePanelRailAsks(
+      onChoose = { chosen -> choose(sidePanel.chosen(chosen)) },
+      onOpenLauncher = launcher,
+      onOpenSettings = settings,
+      onLeaveWorkspace = leave,
+    ),
     modifier = Modifier.trailingBorder(chromePalette.activityBarBorder),
   )
 }

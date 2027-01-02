@@ -79,12 +79,14 @@ class FileEditorSymbolRowTest {
     File(temp.root, path).writeText("")
     compose.setThemedContent {
       FileEditorScreen(
-        path = path,
-        workspaceRepository = DiskWorkspaceRepository(temp.root),
-        workspaceFiles = DiskWorkspaceFiles(temp.root),
-        applicationScope = scope,
-        editorSettingsRepository = FakeEditorSettingsRepository(settings),
-        onBack = {},
+        setup = FileEditorScreenSetup(
+          path = path,
+          workspaceRepository = DiskWorkspaceRepository(temp.root),
+          workspaceFiles = DiskWorkspaceFiles(temp.root),
+          applicationScope = scope,
+          editorSettingsRepository = FakeEditorSettingsRepository(settings),
+        ),
+        asks = FileEditorScreenAsks(onBack = {}),
       )
     }
     compose.waitUntil(LOAD_TIMEOUT_MILLIS) {

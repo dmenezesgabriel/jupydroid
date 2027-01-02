@@ -27,7 +27,7 @@ class NotebookKernelRestartTest {
   @Test
   fun restartingReplacesTheKernel() = runTest {
     val gateway = RecordingKernelGateway()
-    val viewModel = loadedEditor(gateway = gateway, applicationScope = this)
+    val viewModel = loadedEditor(EditorSetup(gateway = gateway))
     viewModel.kernel.runCell(codeCell)
     advanceUntilIdle()
 
@@ -47,7 +47,8 @@ class NotebookKernelRestartTest {
   @Test
   fun theContinuationRunsAfterTheKernelHasBeenReplaced() = runTest {
     val gateway = RecordingKernelGateway()
-    val viewModel = loadedEditor(gateway = gateway, cells = listOf(codeCell), applicationScope = this)
+    val viewModel =
+      loadedEditor(EditorSetup(gateway = gateway, cells = listOf(codeCell)))
     viewModel.kernel.runCell(codeCell)
     advanceUntilIdle()
     gateway.executed.clear()
@@ -70,7 +71,7 @@ class NotebookKernelRestartTest {
   @Test
   fun theContinuationRunsEvenWithNoKernelToReplace() = runTest {
     val gateway = RecordingKernelGateway()
-    val viewModel = loadedEditor(gateway = gateway, applicationScope = this)
+    val viewModel = loadedEditor(EditorSetup(gateway = gateway))
 
     var ran = false
     viewModel.kernel.restart(then = { ran = true })
@@ -88,7 +89,8 @@ class NotebookKernelRestartTest {
   @Test
   fun restartThenClearLeavesTheClearOnTheUndoStack() = runTest {
     val gateway = RecordingKernelGateway()
-    val viewModel = loadedEditor(gateway = gateway, cells = listOf(codeCell), applicationScope = this)
+    val viewModel =
+      loadedEditor(EditorSetup(gateway = gateway, cells = listOf(codeCell)))
     viewModel.kernel.runCell(codeCell)
     advanceUntilIdle()
 
@@ -108,7 +110,7 @@ class NotebookKernelRestartTest {
   fun restartAndRunToSelectedRunsTheHeadAndEverythingAboveIt() = runTest {
     val gateway = RecordingKernelGateway()
     val cells = listOf(codeCell, secondCodeCell, Cell3)
-    val viewModel = loadedEditor(gateway = gateway, cells = cells, applicationScope = this)
+    val viewModel = loadedEditor(EditorSetup(gateway = gateway, cells = cells))
     viewModel.cellFocusChanged(secondCodeCell.id, focused = true)
     advanceUntilIdle()
     gateway.executed.clear()

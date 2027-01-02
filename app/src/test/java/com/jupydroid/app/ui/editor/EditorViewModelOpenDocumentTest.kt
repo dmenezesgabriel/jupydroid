@@ -33,7 +33,7 @@ class EditorViewModelOpenDocumentTest {
   @Test
   fun theOpenNotebookIsReachedByItsPath() = runTest {
     val open = OpenDocuments()
-    val viewModel = loadedEditor(cells = cells, openDocuments = open)
+    val viewModel = loadedEditor(EditorSetup(cells = cells, openDocuments = open))
 
     assertSame(viewModel.document, open.at("nb-1"))
   }
@@ -42,7 +42,7 @@ class EditorViewModelOpenDocumentTest {
   @Test
   fun eachCellIsAResourceAndTheNotebookItselfIsNot() = runTest {
     val open = OpenDocuments()
-    loadedEditor(cells = cells, openDocuments = open)
+    loadedEditor(EditorSetup(cells = cells, openDocuments = open))
 
     assertEquals(codeCell.source, open.at("nb-1")?.sourceOf(cell = 0))
     assertEquals(secondCodeCell.source, open.at("nb-1")?.sourceOf(cell = 1))
@@ -53,7 +53,7 @@ class EditorViewModelOpenDocumentTest {
   @Test
   fun aCellThatIsNotThereReadsAsNothing() = runTest {
     val open = OpenDocuments()
-    loadedEditor(cells = cells, openDocuments = open)
+    loadedEditor(EditorSetup(cells = cells, openDocuments = open))
 
     assertNull(open.at("nb-1")?.sourceOf(cell = 9))
   }
@@ -61,7 +61,7 @@ class EditorViewModelOpenDocumentTest {
   @Test
   fun anEditRewritesTheCellItNames() = runTest {
     val open = OpenDocuments()
-    val viewModel = loadedEditor(cells = cells, openDocuments = open)
+    val viewModel = loadedEditor(EditorSetup(cells = cells, openDocuments = open))
 
     open.at("nb-1")?.applyEdits(cell = 0, edits = listOf(TextEdit(0..4, "dog")))
     advanceUntilIdle()
@@ -77,7 +77,7 @@ class EditorViewModelOpenDocumentTest {
   @Test
   fun anEditTellsTheRewrittenCellsFieldItsTextChanged() = runTest {
     val open = OpenDocuments()
-    val viewModel = loadedEditor(cells = cells, openDocuments = open)
+    val viewModel = loadedEditor(EditorSetup(cells = cells, openDocuments = open))
     val before = viewModel.uiState.value.sourceRevisions[codeCell.id] ?: 0
 
     open.at("nb-1")?.applyEdits(cell = 0, edits = listOf(TextEdit(0..4, "dog")))
@@ -95,7 +95,7 @@ class EditorViewModelOpenDocumentTest {
   @Test
   fun anEditIsNotAnEntryInTheNotebooksOwnUndoHistory() = runTest {
     val open = OpenDocuments()
-    val viewModel = loadedEditor(cells = cells, openDocuments = open)
+    val viewModel = loadedEditor(EditorSetup(cells = cells, openDocuments = open))
 
     open.at("nb-1")?.applyEdits(cell = 0, edits = listOf(TextEdit(0..4, "dog")))
 
@@ -107,7 +107,7 @@ class EditorViewModelOpenDocumentTest {
   fun anEditMakesTheNotebookDirtyAndIsSavedOut() = runTest {
     val open = OpenDocuments()
     val repository = com.jupydroid.app.data.fake.FakeNotebookRepository()
-    loadedEditor(cells = cells, repository = repository, openDocuments = open)
+    loadedEditor(EditorSetup(cells = cells, repository = repository, openDocuments = open))
 
     open.at("nb-1")?.applyEdits(cell = 0, edits = listOf(TextEdit(0..4, "dog")))
     advanceUntilIdle()
@@ -118,7 +118,7 @@ class EditorViewModelOpenDocumentTest {
   @Test
   fun aClosedNotebookIsNotOpenAnyMore() = runTest {
     val open = OpenDocuments()
-    val viewModel = loadedEditor(cells = cells, openDocuments = open)
+    val viewModel = loadedEditor(EditorSetup(cells = cells, openDocuments = open))
 
     viewModel.onCleared()
 
@@ -134,7 +134,7 @@ class EditorViewModelOpenDocumentTest {
   fun aRenamedNotebookIsReachedByWhereItLivesNow() = runTest {
     val workspace = AnnouncingWorkspaceFiles()
     val open = OpenDocuments()
-    val viewModel = loadedEditor(cells = cells, files = workspace, openDocuments = open)
+    val viewModel = loadedEditor(EditorSetup(cells = cells, files = workspace, openDocuments = open))
 
     workspace.announce("nb-1", "Renamed")
     advanceUntilIdle()
@@ -151,7 +151,7 @@ class EditorViewModelOpenDocumentTest {
   @Test
   fun aRenameInvalidatesAComposedReadOfThePath() = runTest {
     val workspace = AnnouncingWorkspaceFiles()
-    val viewModel = loadedEditor(cells = cells, files = workspace, openDocuments = OpenDocuments())
+    val viewModel = loadedEditor(EditorSetup(cells = cells, files = workspace, openDocuments = OpenDocuments()))
     val watch = SnapshotReadWatch { viewModel.document.path }
 
     workspace.announce("nb-1", "Renamed")

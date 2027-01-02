@@ -312,21 +312,24 @@ class RunningSidePanelTest {
 
   private fun show(tabs: List<RunningTab> = emptyList(), saveAllEnabled: Boolean = false) {
     viewModel = RunningPanelViewModel(kernelSessions, terminalGateway)
+    val setup = RunningSidePanelSetup(
+      kernelSessions = kernelSessions,
+      terminalGateway = terminalGateway,
+      openTabs = tabs,
+      saveAllEnabled = saveAllEnabled,
+    )
     compose.setThemedContent {
-      RunningSidePanel(
-        kernelSessions = kernelSessions,
-        terminalGateway = terminalGateway,
-        openTabs = tabs,
-        onActivateTab = { activated += it },
-        onCloseTab = { closed += it },
-        saveAllEnabled = saveAllEnabled,
-        onSaveAllTabs = { saveAllPresses++ },
-        onOpenSession = { opened += it },
-        onOpenTerminal = { reattached += it },
-        viewModel = viewModel,
-      )
+      RunningSidePanel(setup = setup, asks = panelAsks(), viewModel = viewModel)
     }
   }
+
+  private fun panelAsks() = RunningSidePanelAsks(
+    onActivateTab = { activated += it },
+    onCloseTab = { closed += it },
+    onSaveAllTabs = { saveAllPresses++ },
+    onOpenSession = { opened += it },
+    onOpenTerminal = { reattached += it },
+  )
 
   /** The first poll tick has to land before rows exist - `refresh()` is a suspend behind Main. */
   private fun awaitSessions(count: Int) =

@@ -7,6 +7,7 @@
 #   scripts/renamed-tab-under-terminal-driver.sh before|after
 #
 # The terminal runs the Space's real shell, so this goes on the arm64 tablet.
+# NOT A SUITE FLOW: it needs a required positional argument that names its mode or evidence.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

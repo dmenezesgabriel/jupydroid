@@ -47,7 +47,7 @@ class NotebookExecutionAdoptionTest {
     val repository = RecordingNotebookRepository()
     val retained = detachMidRun(gateway, repository, executions, runs, documents)
 
-    val second = reopenedEditor(gateway, repository, executions, runs, documents)
+    val second = reopenedEditor(ReopenedEditor(gateway, repository, executions, runs, documents))
 
     assertSame("the kernel is the retained one", retained.kernel, second.kernel)
     assertNull("the holder was taken, not left to drain underneath the screen", executions.at(key))
@@ -74,7 +74,7 @@ class NotebookExecutionAdoptionTest {
     val gateway = StreamingUntilInterruptedKernelGateway()
     detachMidRun(gateway, firstRepository, executions, runs, documents)
 
-    val second = reopenedEditor(gateway, secondRepository, executions, runs, documents)
+    val second = reopenedEditor(ReopenedEditor(gateway, secondRepository, executions, runs, documents))
     assertTrue(outputsOf(second).any { it == "one\n" })
     gateway.letSecondOutputArrive()
     advanceUntilIdle()
@@ -97,7 +97,7 @@ class NotebookExecutionAdoptionTest {
     val repository = RecordingNotebookRepository()
     detachMidRun(gateway, repository, executions, runs, documents)
 
-    val second = reopenedEditor(gateway, repository, executions, runs, documents)
+    val second = reopenedEditor(ReopenedEditor(gateway, repository, executions, runs, documents))
 
     assertEquals(AskingUntilAnsweredKernelGateway.ASKED, second.uiState.value.inputRequests["c1"])
     second.kernel.answerInput("c1", "Ada")
@@ -119,11 +119,31 @@ class NotebookExecutionAdoptionTest {
     detachMidRun(gateway, repository, executions, runs, documents)
     val grown = Notebook("nb-1", "Data", "python3", listOf(codeCell, secondCodeCell))
 
-    val second = reopenedEditor(gateway, repository, executions, runs, documents, notebook = grown)
+    val second = reopenedEditor(ReopenedEditor(gateway, repository, executions, runs, documents, grown))
 
     assertEquals(listOf("c1", "c3"), second.uiState.value.cells.map { it.id })
     assertEquals(ExecutionStatus.RUNNING, second.uiState.value.executions["c1"]?.status)
   }
+
+  private data class ReopenedEditor(
+    val gateway: KernelGateway,
+    val repository: NotebookRepository,
+    val executions: NotebookExecutions,
+    val runs: ActiveCellRuns,
+    val documents: OpenDocuments,
+    val notebook: Notebook? = null,
+  )
+
+  private fun TestScope.reopenedEditor(reopen: ReopenedEditor): EditorViewModel = loadedEditor(
+    EditorSetup(
+      gateway = reopen.gateway,
+      repository = reopen.repository,
+      notebook = reopen.notebook,
+      activeCellRuns = reopen.runs,
+      openDocuments = reopen.documents,
+      notebookExecutions = reopen.executions,
+    ),
+  )
 
   /** An editor whose screen has just cleared mid-run, reduced to the holder it left behind. */
   private fun TestScope.detachMidRun(
@@ -134,38 +154,13 @@ class NotebookExecutionAdoptionTest {
     documents: OpenDocuments,
   ): NotebookExecution {
     val first =
-      loadedEditor(
-        gateway = gateway,
-        repository = repository,
-        activeCellRuns = runs,
-        applicationScope = this,
-        openDocuments = documents,
-        notebookExecutions = executions,
-      )
+      reopenedEditor(ReopenedEditor(gateway, repository, executions, runs, documents))
     first.kernel.runCell(codeCell)
     advanceUntilIdle()
     first.onCleared()
     advanceUntilIdle()
     return checkNotNull(executions.at(key)) { "the run was handed to the registry" }
   }
-
-  /** The screen coming back for the same `(Space, DocumentOpening)`. */
-  private fun TestScope.reopenedEditor(
-    gateway: KernelGateway,
-    repository: NotebookRepository,
-    executions: NotebookExecutions,
-    runs: ActiveCellRuns,
-    documents: OpenDocuments,
-    notebook: Notebook? = null,
-  ): EditorViewModel = loadedEditor(
-    gateway = gateway,
-    repository = repository,
-    notebook = notebook,
-    activeCellRuns = runs,
-    applicationScope = this,
-    openDocuments = documents,
-    notebookExecutions = executions,
-  )
 
   /** Stop ends the adopted run, and its checkpoint is the reopened document's rather than the cleared one's. */
   private fun TestScope.stopAndAssertCheckpoint(

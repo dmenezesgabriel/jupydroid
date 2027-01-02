@@ -28,6 +28,10 @@ import com.jupydroid.app.data.fake.FakeNotebookExporter
 import com.jupydroid.app.data.fake.FakeNotebookRepository
 import com.jupydroid.app.data.fake.FakeWorkspaceFiles
 import com.jupydroid.app.data.fake.FakeWorkspaceRepository
+import com.jupydroid.app.di.AppSettingsPorts
+import com.jupydroid.app.di.EnteredExecutionPorts
+import com.jupydroid.app.di.EnteredSpacePorts
+import com.jupydroid.app.di.EnteredWorkspacePorts
 import com.jupydroid.app.domain.model.ActiveCellRuns
 import com.jupydroid.app.domain.model.BASE_SPACE
 import com.jupydroid.app.domain.model.Cell
@@ -38,6 +42,8 @@ import com.jupydroid.app.mainAreaTabs
 import com.jupydroid.app.orderedAsOpened
 import com.jupydroid.app.theme.JupydroidTheme
 import com.jupydroid.app.ui.shell.TabbedDocumentPane
+import com.jupydroid.app.ui.shell.TabbedDocumentPaneAsks
+import com.jupydroid.app.ui.shell.TabbedDocumentPaneSetup
 import com.jupydroid.app.ui.shell.rememberMainAreaCloseGate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -162,22 +168,35 @@ class EditorCloseGateTest {
 
   private fun show() {
     runBlocking { repository.saveNotebook(Notebook(NOTEBOOK_ID, "Data", "python3", listOf(CELL))) }
-    viewModel =
-      EditorViewModel(
-        notebookId = NOTEBOOK_ID,
-        notebookRepository = repository,
-        workspaceRepository = FakeWorkspaceRepository(),
-        kernelGateway = FakeKernelGateway(),
-        notebookExporter = FakeNotebookExporter(),
-        kernelDebugger = FakeKernelDebugger(),
-        applicationScope = scope,
-        activeCellRuns = ActiveCellRuns(),
-        editorSettings = FakeEditorSettingsRepository(EditorSettings(autosaveEnabled = false)),
-        openDocuments = open,
-      )
+    viewModel = editorViewModel()
     compose.setContent { EditorScreenUnderTest(viewModel, onBack = { left += 1 }) }
     compose.waitUntil(LOAD_TIMEOUT_MILLIS) { viewModel.uiState.value.cells.isNotEmpty() }
   }
+
+  private fun editorViewModel(): EditorViewModel = EditorViewModel(
+    notebookId = NOTEBOOK_ID,
+    ports = editorPorts(),
+    app = EditorAppEnvironment(
+      applicationScope = scope,
+      settings = AppSettingsPorts(
+        editorSettings = FakeEditorSettingsRepository(EditorSettings(autosaveEnabled = false)),
+      ),
+      activeCellRuns = ActiveCellRuns(),
+    ),
+    openDocuments = open,
+  )
+
+  private fun editorPorts(): EnteredSpacePorts = EnteredSpacePorts(
+    workspace = EnteredWorkspacePorts(
+      notebookRepository = repository,
+      workspaceRepository = FakeWorkspaceRepository(),
+    ),
+    execution = EnteredExecutionPorts(
+      kernelGateway = FakeKernelGateway(),
+      kernelDebugger = FakeKernelDebugger(),
+      notebookExporter = FakeNotebookExporter(),
+    ),
+  )
 
   /**
    * [EditorScreen] under the real `TabbedDocumentPane` at one-pane width - the strip above it is
@@ -199,38 +218,43 @@ class EditorCloseGateTest {
       }
       val closeTab = rememberMainAreaCloseGate(backStack, tabs, open, paths).closeTab
       TabbedDocumentPane(
-        backStack,
-        open,
-        paths,
-        tabs,
-        liveTitles,
-        FakeWorkspaceRepository(),
-        FakeWorkspaceFiles(),
-        twoPane = false,
-        closeTab,
-        onOpenDocument = {},
-        documentCheckpoints = FakeDocumentCheckpoints(),
+        setup = TabbedDocumentPaneSetup(
+          backStack = backStack,
+          openDocuments = open,
+          openDocumentPaths = paths,
+          tabs = tabs,
+          liveTabTitles = liveTitles,
+          workspaceRepository = FakeWorkspaceRepository(),
+          workspaceFiles = FakeWorkspaceFiles(),
+          twoPane = false,
+          documentCheckpoints = FakeDocumentCheckpoints(),
+        ),
+        asks = TabbedDocumentPaneAsks(onCloseTab = closeTab, onOpenDocument = {}),
       ) {
         EditorScreen(
-          notebookId = NOTEBOOK_ID,
-          notebookRepository = repository,
-          workspaceRepository = FakeWorkspaceRepository(),
-          kernelGateway = FakeKernelGateway(),
-          kernelDebugger = FakeKernelDebugger(),
-          notebookExporter = FakeNotebookExporter(),
-          documentSharer = FakeDocumentSharer(),
-          applicationScope = scope,
-          activeCellRuns = ActiveCellRuns(),
-          editorSettingsRepository = FakeEditorSettingsRepository(EditorSettings(autosaveEnabled = false)),
-          openDocuments = open,
-          outline = OpenDocumentOutline(),
-          onShowTableOfContents = null,
-          debugPanel = OpenDebugStack(),
-          notebookCells = OpenNotebookCells(),
-          onShowDebugger = null,
-          twoPane = false,
-          onGoToFolder = onGoToFolder,
-          onBack = onBack,
+          setup = EditorScreenSetup(
+            notebookId = NOTEBOOK_ID,
+            notebookRepository = repository,
+            workspaceRepository = FakeWorkspaceRepository(),
+            kernelGateway = FakeKernelGateway(),
+            kernelDebugger = FakeKernelDebugger(),
+            notebookExporter = FakeNotebookExporter(),
+            documentSharer = FakeDocumentSharer(),
+            applicationScope = scope,
+            activeCellRuns = ActiveCellRuns(),
+            editorSettingsRepository = FakeEditorSettingsRepository(EditorSettings(autosaveEnabled = false)),
+            openDocuments = open,
+            outline = OpenDocumentOutline(),
+            debugPanel = OpenDebugStack(),
+            notebookCells = OpenNotebookCells(),
+            twoPane = false,
+          ),
+          asks = EditorScreenAsks(
+            onShowTableOfContents = null,
+            onShowDebugger = null,
+            onGoToFolder = onGoToFolder,
+            onBack = onBack,
+          ),
           viewModel = viewModel,
         )
       }

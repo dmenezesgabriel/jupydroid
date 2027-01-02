@@ -37,7 +37,7 @@ class NotebookKeyDispatchTest {
    */
   @Test
   fun b_insertsBelowTheHeadAndLandsOnIt() = runTest {
-    val viewModel = loadedEditor(cells = listOf(codeCell, secondCodeCell))
+    val viewModel = loadedEditor(EditorSetup(cells = listOf(codeCell, secondCodeCell)))
 
     viewModel.notebookKey(NotebookChordIntent.ApplyCellAction(CellAction.Insert(CellKind.CODE)), input)
 
@@ -49,7 +49,7 @@ class NotebookKeyDispatchTest {
   /** `M` is `change-cell-to-markdown`: the same kind change the menu's Type row does. */
   @Test
   fun m_changesTheHeadCellsKind() = runTest {
-    val viewModel = loadedEditor(cells = listOf(codeCell))
+    val viewModel = loadedEditor(EditorSetup(cells = listOf(codeCell)))
 
     viewModel.notebookKey(
       NotebookChordIntent.ApplyCellAction(CellAction.ChangeKind(CellKind.MARKDOWN)),
@@ -62,7 +62,7 @@ class NotebookKeyDispatchTest {
   /** `D`,`D` then `Z`: `notebook:undo-cell-action` puts the deleted cell back. */
   @Test
   fun z_undoesTheLastCellAction() = runTest {
-    val viewModel = loadedEditor(cells = listOf(codeCell, secondCodeCell))
+    val viewModel = loadedEditor(EditorSetup(cells = listOf(codeCell, secondCodeCell)))
 
     viewModel.notebookKey(NotebookChordIntent.ApplyCellAction(CellAction.Delete), input)
     assertEquals(listOf("c3"), viewModel.uiState.value.cells.map { it.id })
@@ -75,7 +75,7 @@ class NotebookKeyDispatchTest {
   /** `Shift Z` is `redo-cell-action`: what `Z` took back comes back. */
   @Test
   fun shiftZ_redoesTheCellAction() = runTest {
-    val viewModel = loadedEditor(cells = listOf(codeCell, secondCodeCell))
+    val viewModel = loadedEditor(EditorSetup(cells = listOf(codeCell, secondCodeCell)))
     viewModel.notebookKey(NotebookChordIntent.ApplyCellAction(CellAction.Delete), input)
     viewModel.notebookKey(NotebookChordIntent.UndoCellAction, input)
 
@@ -87,7 +87,7 @@ class NotebookKeyDispatchTest {
   /** `Ctrl A` is `notebook:select-all`: the whole notebook marked, head on the first cell. */
   @Test
   fun ctrlA_selectsEveryCell() = runTest {
-    val viewModel = loadedEditor(cells = listOf(codeCell, markdownCell, secondCodeCell))
+    val viewModel = loadedEditor(EditorSetup(cells = listOf(codeCell, markdownCell, secondCodeCell)))
 
     viewModel.notebookKey(NotebookChordIntent.SelectAllCells, input)
 
@@ -105,7 +105,7 @@ class NotebookKeyDispatchTest {
       Cell("h2", CellKind.MARKDOWN, "# Two"),
       codeCell,
     )
-    val viewModel = loadedEditor(cells = headings)
+    val viewModel = loadedEditor(EditorSetup(cells = headings))
 
     viewModel.notebookKey(NotebookChordIntent.SetAllHeadingsCollapsed(true), input)
 
@@ -123,7 +123,7 @@ class NotebookKeyDispatchTest {
    */
   @Test
   fun ctrlShiftMinus_splitsAtTheFieldsCaret() = runTest {
-    val viewModel = loadedEditor(cells = listOf(codeCell))
+    val viewModel = loadedEditor(EditorSetup(cells = listOf(codeCell)))
     val field = TextFieldState("print(1)\nprint(2)", TextRange(8)).also(input::attach)
 
     viewModel.notebookKey(NotebookChordIntent.ApplyCellAction(CellAction.Split), input)
@@ -140,7 +140,7 @@ class NotebookKeyDispatchTest {
   @Test
   fun shiftL_togglesLineNumbersInTheSettings() = runTest {
     val settings = FakeEditorSettingsRepository(EditorSettings(lineNumbersShown = true))
-    val viewModel = loadedEditor(editorSettings = settings)
+    val viewModel = loadedEditor(EditorSetup(editorSettings = settings))
 
     viewModel.notebookKey(NotebookChordIntent.ToggleAllCellLineNumbers, input)
     advanceUntilIdle()
@@ -155,7 +155,7 @@ class NotebookKeyDispatchTest {
   @Test
   fun ctrlS_flushesAWriteNow() = runTest {
     val repository = RecordingNotebookRepository()
-    val viewModel = loadedEditor(repository = repository)
+    val viewModel = loadedEditor(EditorSetup(repository = repository))
     val writtenBefore = repository.saveCount
 
     viewModel.notebookKey(NotebookChordIntent.SaveDocument, input)
@@ -171,7 +171,7 @@ class NotebookKeyDispatchTest {
   @Test
   fun ctrlShiftS_isNotTheViewModelsToAnswer() = runTest {
     val repository = RecordingNotebookRepository()
-    val viewModel = loadedEditor(repository = repository)
+    val viewModel = loadedEditor(EditorSetup(repository = repository))
     val before = viewModel.uiState.value
     val writtenBefore = repository.saveCount
 
@@ -203,7 +203,7 @@ class NotebookKeyDispatchTest {
   @Test
   fun altUp_withTheSettingOn_recallsTheLastRun() = runTest {
     val settings = FakeEditorSettingsRepository(EditorSettings(accessKernelHistory = true))
-    val viewModel = loadedEditor(editorSettings = settings)
+    val viewModel = loadedEditor(EditorSetup(editorSettings = settings))
     viewModel.kernel.run(RunRange.MARKED)
     advanceUntilIdle()
     val field = TextFieldState("x + 1", TextRange(5)).also(input::attach)
@@ -223,7 +223,7 @@ class NotebookKeyDispatchTest {
   @Test
   fun altDown_withTheSettingOn_returnsToWhatWasTyped() = runTest {
     val settings = FakeEditorSettingsRepository(EditorSettings(accessKernelHistory = true))
-    val viewModel = loadedEditor(editorSettings = settings)
+    val viewModel = loadedEditor(EditorSetup(editorSettings = settings))
     viewModel.kernel.run(RunRange.MARKED)
     advanceUntilIdle()
     val field = TextFieldState("x + 1", TextRange(5)).also(input::attach)

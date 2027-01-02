@@ -47,14 +47,15 @@ class FileEditorRevealTest {
     File(temp.root, "notes.py").writeText(text)
     compose.setThemedContent {
       FileEditorScreen(
-        path = "notes.py",
-        workspaceRepository = DiskWorkspaceRepository(temp.root),
-        workspaceFiles = DiskWorkspaceFiles(temp.root),
-        applicationScope = scope,
-        editorSettingsRepository = FakeEditorSettingsRepository(),
-        onBack = {},
-        reveal = reveal,
-        onRevealHandled = { handled += 1 },
+        setup = FileEditorScreenSetup(
+          path = "notes.py",
+          workspaceRepository = DiskWorkspaceRepository(temp.root),
+          workspaceFiles = DiskWorkspaceFiles(temp.root),
+          applicationScope = scope,
+          editorSettingsRepository = FakeEditorSettingsRepository(),
+          reveal = reveal,
+        ),
+        asks = FileEditorScreenAsks(onBack = {}, onRevealHandled = { handled += 1 }),
       )
     }
     compose.waitUntil(LOAD_TIMEOUT_MILLIS) {

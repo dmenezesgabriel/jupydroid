@@ -1,5 +1,6 @@
 package com.jupydroid.app
 
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
@@ -22,7 +23,13 @@ import com.jupydroid.app.data.fake.FakeSpaceRepository
 import com.jupydroid.app.data.fake.FakeSpaceServers
 import com.jupydroid.app.data.fake.FakeSpaceSizes
 import com.jupydroid.app.di.AppContainer
+import com.jupydroid.app.di.AppPlatformPorts
+import com.jupydroid.app.di.AppProcessWiring
+import com.jupydroid.app.di.AppRuntimePorts
+import com.jupydroid.app.di.AppSettingsPorts
+import com.jupydroid.app.di.EnteredExecutionPorts
 import com.jupydroid.app.di.EnteredSpacePorts
+import com.jupydroid.app.di.EnteredWorkspacePorts
 import com.jupydroid.app.domain.model.BASE_SPACE
 import com.jupydroid.app.domain.model.Cell
 import com.jupydroid.app.domain.model.CellKind
@@ -237,8 +244,7 @@ class SpacesHomeNavigationTest {
     compose.startAppAt(windowFor(twoPane)) {
       MainNavigation(
         appContainer = container,
-        sharedNotebook = sharedNotebook,
-        onImportConsumed = {},
+        importRequest = ImportRequest(shared = sharedNotebook, onConsumed = {}, reports = SnackbarHostState()),
         twoPane = twoPane,
       )
     }
@@ -246,24 +252,36 @@ class SpacesHomeNavigationTest {
 
   private val container by lazy {
     AppContainer(
-      enteredSpacePorts = { spaceId, _ ->
-        EnteredSpacePorts(
-          notebookRepository = DiskNotebookRepository(workspaceOf(spaceId)),
-          workspaceRepository = DiskWorkspaceRepository(workspaceOf(spaceId)),
-          workspaceFiles = DiskWorkspaceFiles(workspaceOf(spaceId)),
-          space = spaceWithId(spaceId),
-        )
-      },
-      spaceRepository = FakeSpaceRepository(
-        listOf(
-          defaultSpaceConfig(BASE_SPACE.id, Instant.EPOCH),
-          SpaceConfig(id = THESIS_ID, name = THESIS_NAME, created = Instant.EPOCH),
+      runtime = AppRuntimePorts(
+        spaceRepository = FakeSpaceRepository(
+          listOf(
+            defaultSpaceConfig(BASE_SPACE.id, Instant.EPOCH),
+            SpaceConfig(id = THESIS_ID, name = THESIS_NAME, created = Instant.EPOCH),
+          ),
         ),
+        spaceSizes = sizePort,
+        spaceServers = spaceServers,
       ),
-      spaceSizes = sizePort,
-      launcherSettings = FakeLauncherSettingsRepository(LauncherSettings(launcherSeen = true)),
-      spaceServers = spaceServers,
-      sharedDocumentReader = FakeSharedDocumentReader(mapOf(SHARED_URI to SHARED_JSON.toByteArray())),
+      settings = AppSettingsPorts(
+        launcherSettings = FakeLauncherSettingsRepository(LauncherSettings(launcherSeen = true)),
+      ),
+      platform = AppPlatformPorts(
+        sharedDocumentReader = FakeSharedDocumentReader(mapOf(SHARED_URI to SHARED_JSON.toByteArray())),
+      ),
+      wiring = AppProcessWiring(
+        enteredSpacePorts = { spaceId, _ ->
+          EnteredSpacePorts(
+            workspace = EnteredWorkspacePorts(
+              notebookRepository = DiskNotebookRepository(workspaceOf(spaceId)),
+              workspaceRepository = DiskWorkspaceRepository(workspaceOf(spaceId)),
+              workspaceFiles = DiskWorkspaceFiles(workspaceOf(spaceId)),
+            ),
+            execution = EnteredExecutionPorts(
+              space = spaceWithId(spaceId),
+            ),
+          )
+        },
+      ),
     )
   }
 

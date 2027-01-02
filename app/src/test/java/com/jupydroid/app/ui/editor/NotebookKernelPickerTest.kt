@@ -33,10 +33,11 @@ class NotebookKernelPickerTest {
     val registry = KernelSessionRegistry()
     val gateway = FakeKernelGateway(registry)
     val viewModel = loadedEditor(
-      gateway = gateway,
-      kernelSessions = FakeKernelSessions(registry),
-      kernelSpecs = FakeKernelSpecs(CATALOGUE),
-      applicationScope = this,
+      EditorSetup(
+        gateway = gateway,
+        kernelSessions = FakeKernelSessions(registry),
+        kernelSpecs = FakeKernelSpecs(CATALOGUE),
+      ),
     )
     gateway.connect(BASE_SPACE, "Other.ipynb")
 
@@ -55,7 +56,7 @@ class NotebookKernelPickerTest {
   @Test
   fun openingThePickerStartsNothing() = runTest {
     val gateway = FakeKernelGateway()
-    val viewModel = loadedEditor(gateway = gateway, applicationScope = this)
+    val viewModel = loadedEditor(EditorSetup(gateway = gateway))
 
     viewModel.kernel.picker.open()
     advanceUntilIdle()
@@ -68,7 +69,7 @@ class NotebookKernelPickerTest {
   @Test
   fun pickingASpecChangesTheKernel() = runTest {
     val gateway = FakeKernelGateway()
-    val viewModel = loadedEditor(gateway = gateway, applicationScope = this)
+    val viewModel = loadedEditor(EditorSetup(gateway = gateway))
     viewModel.kernel.runCell(codeCell)
     advanceUntilIdle()
     val before = viewModel.kernel.attachConsole().opened
@@ -87,7 +88,7 @@ class NotebookKernelPickerTest {
   @Test
   fun pickingAKernelOnAnUnboundNotebookStartsIt() = runTest {
     val gateway = FakeKernelGateway()
-    val viewModel = loadedEditor(gateway = gateway, applicationScope = this)
+    val viewModel = loadedEditor(EditorSetup(gateway = gateway))
 
     viewModel.kernel.picker.pick(KernelChoice.Spec("julia"))
     advanceUntilIdle()
@@ -102,7 +103,7 @@ class NotebookKernelPickerTest {
   @Test
   fun pickingNoKernelShutsTheSessionDown() = runTest {
     val gateway = FakeKernelGateway()
-    val viewModel = loadedEditor(gateway = gateway, applicationScope = this)
+    val viewModel = loadedEditor(EditorSetup(gateway = gateway))
     viewModel.kernel.runCell(codeCell)
     advanceUntilIdle()
 
@@ -117,7 +118,7 @@ class NotebookKernelPickerTest {
   @Test
   fun pickingNoKernelWithNoneBoundEndsNothing() = runTest {
     val gateway = FakeKernelGateway()
-    val viewModel = loadedEditor(gateway = gateway, applicationScope = this)
+    val viewModel = loadedEditor(EditorSetup(gateway = gateway))
 
     viewModel.kernel.picker.pick(null)
     advanceUntilIdle()
@@ -130,7 +131,7 @@ class NotebookKernelPickerTest {
   @Test
   fun dismissingThePickerChangesNothing() = runTest {
     val gateway = FakeKernelGateway()
-    val viewModel = loadedEditor(gateway = gateway, applicationScope = this)
+    val viewModel = loadedEditor(EditorSetup(gateway = gateway))
 
     viewModel.kernel.picker.open()
     advanceUntilIdle()
@@ -147,7 +148,7 @@ class NotebookKernelPickerTest {
   @Test
   fun aKernelChangeReadsAsStartingWhileInFlight() = runTest {
     val gateway = SlowToChangeKernelGateway()
-    val viewModel = loadedEditor(gateway = gateway, applicationScope = this)
+    val viewModel = loadedEditor(EditorSetup(gateway = gateway))
     viewModel.kernel.runCell(codeCell)
     advanceUntilIdle()
 
@@ -165,11 +166,7 @@ class NotebookKernelPickerTest {
   fun pickingARunningKernelAttachesTheSessionToIt() = runTest {
     val registry = KernelSessionRegistry()
     val gateway = FakeKernelGateway(registry)
-    val viewModel = loadedEditor(
-      gateway = gateway,
-      kernelSessions = FakeKernelSessions(registry),
-      applicationScope = this,
-    )
+    val viewModel = loadedEditor(EditorSetup(gateway = gateway, kernelSessions = FakeKernelSessions(registry)))
     val other = gateway.connect(BASE_SPACE, "Other.ipynb")
     viewModel.kernel.runCell(codeCell)
     advanceUntilIdle()

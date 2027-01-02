@@ -17,18 +17,14 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/device-state.sh
+. "$ROOT/scripts/device-state.sh"
 
 EVIDENCE="$ROOT/evidence/spaces-home"
 mkdir -p "$EVIDENCE/two-panes" "$EVIDENCE/one-pane"
 
 # The accelerometer off first, or the device turns itself back the moment it is set down.
-rotate_to() { # rotate_to <0=portrait|1=landscape>
-  "$ADB" shell settings put system accelerometer_rotation 0
-  "$ADB" shell settings put system user_rotation "$1"
-  sleep 5
-}
 
-restore_rotation() { "$ADB" shell settings put system accelerometer_rotation 1; }
 trap restore_rotation EXIT
 
 list_spaces() { "$ADB" shell run-as "$APP" ls -la files/spaces; }

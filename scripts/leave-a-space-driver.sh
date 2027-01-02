@@ -19,24 +19,17 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/java-home.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
+# shellcheck source=scripts/device-state.sh
+. "$ROOT/scripts/device-state.sh"
 
 mapfile -t adb < <(device_adb)
-PRIOR_AUTO_ROTATION="$("${adb[@]}" shell settings get system accelerometer_rotation | tr -d '\r')"
-PRIOR_ROTATION="$("${adb[@]}" shell settings get system user_rotation | tr -d '\r')"
 
-restore_device() {
-  "${adb[@]}" shell settings put system user_rotation "$PRIOR_ROTATION"
-  "${adb[@]}" shell settings put system accelerometer_rotation "$PRIOR_AUTO_ROTATION"
+restore_leave_a_space() {
+  restore_rotation
   # Autosave off was this driver's, and `reset_notebooks` is what every other driver starts from.
-  "${adb[@]}" shell "run-as $APP rm -f '$EDITOR_SETTINGS_STORE'" || true
+  adb_shell "run-as $APP rm -f '$EDITOR_SETTINGS_STORE'" || true
 }
-trap restore_device EXIT
-
-rotate_to() { # rotate_to <0=portrait|1=landscape>
-  "${adb[@]}" shell settings put system accelerometer_rotation 0
-  "${adb[@]}" shell settings put system user_rotation "$1"
-  sleep 5
-}
+trap restore_leave_a_space EXIT
 
 # `autosaveEnabled` off, as `close-gate-driver.sh` does it and for the same reason: with the debounce
 # live the file is clean 500 ms after the last keystroke and the ask is a race, not a state.

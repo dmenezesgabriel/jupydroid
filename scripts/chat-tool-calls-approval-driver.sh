@@ -12,9 +12,12 @@
 #
 # TABLET ONLY (SM-X216B): the chat is answered in a running Space's server, which only arm64 ships.
 # Needs opencode installed in base (scripts/opencode-in-a-space-driver.sh).
+# NOT A SUITE FLOW: it needs opencode (or Claude) signed in with a credential a person installs.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/reporting-helpers.sh
+. "$ROOT/scripts/reporting-helpers.sh"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"
@@ -33,7 +36,6 @@ mapfile -t DEVICE_ADB < <(device_adb)
 
 trap 'restore_rotation; close_forward' EXIT
 
-fail() { echo "$1" >&2; exit 1; }
 
 require_installed_app
 "${DEVICE_ADB[@]}" shell "run-as $APP test -x files/spaces/base/usr/local/bin/opencode" ||
@@ -44,10 +46,9 @@ reset_notebooks
 rotate_to 1
 
 status=0
-run_part() { run_flow "$ROOT/.maestro/chat-tool-calls-approval-part$1.yaml" "$EVIDENCE/part$1"; }
-run_part 1 || status=$?
+run_flow "$ROOT/.maestro/chat-tool-calls-approval-part1.yaml" "$EVIDENCE/part1" || status=$?
 [ "$status" -eq 0 ] && sleep "$AFTER_SECONDS"
-[ "$status" -eq 0 ] && { run_part 2 || status=$?; }
+[ "$status" -eq 0 ] && { run_flow "$ROOT/.maestro/chat-tool-calls-approval-part2.yaml" "$EVIDENCE/part2" || status=$?; }
 pull_server_log "$EVIDENCE/jupyter_server.log"
 "${DEVICE_ADB[@]}" shell "run-as $APP cat \"$NOTEBOOK_DIR/untitled.chat\"" | tr -d '\r' >"$EVIDENCE/untitled.chat"
 [ "$status" -eq 0 ] || fail "a flow failed ($status)"

@@ -18,10 +18,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jupydroid.app.domain.model.EditorSettings
-import com.jupydroid.app.domain.port.EditorSettingsRepository
-import com.jupydroid.app.domain.port.WorkspaceRepository
 import com.jupydroid.app.theme.editorPalette
 import com.jupydroid.app.ui.editor.ExecutionStatus
+import com.jupydroid.app.ui.editor.WorkspaceLinkAsks
 import com.jupydroid.app.ui.editor.WorkspaceLinksFollowed
 
 /**
@@ -38,21 +37,19 @@ import com.jupydroid.app.ui.editor.WorkspaceLinksFollowed
  * here, as it does from a notebook, and a link to nothing is said on this screen's snackbar.
  *
  * ```kotlin
- * ConsoleScreen(consoleViewModel, editorSettings, "nb.ipynb", workspaceRepository, openDocument, goToFolder)
+ * ConsoleScreen(consoleViewModel, ConsoleScreenSetup(editorSettings, "nb.ipynb", workspace), asks)
  * ```
  */
 @Composable
 fun ConsoleScreen(
   viewModel: ConsoleViewModel,
-  /** `fileeditor:toggle-…-universal` reaches the Console too - its field's rules come from here. */
-  editorSettingsRepository: EditorSettingsRepository,
-  /** The session's path, which a relative link in an output is resolved against. */
-  sessionPath: String,
-  workspaceRepository: WorkspaceRepository,
-  openDocument: (String) -> Unit,
-  onGoToFolder: (String) -> Unit,
+  /** The editor settings, the session path and the workspace links are followed in. */
+  setup: ConsoleScreenSetup,
+  /** Opening a document and browsing to a folder; a Console has no headings to land on. */
+  asks: WorkspaceLinkAsks,
   modifier: Modifier = Modifier,
 ) {
+  val (editorSettingsRepository, sessionPath, workspaceRepository) = setup
   val entries by viewModel.entries.collectAsStateWithLifecycle()
   val running = entries.lastOrNull()?.status == ExecutionStatus.RUNNING
   // The universal toggle's own scope: the notebook's cells, the file editor and this field all
@@ -60,10 +57,15 @@ fun ConsoleScreen(
   val editorSettings by editorSettingsRepository.observeSettings()
     .collectAsStateWithLifecycle(EditorSettings())
   val linkMisses = remember { SnackbarHostState() }
+  val input = ConsoleInputReading(
+    running = running,
+    autoClosingBrackets = editorSettings.autoClosingBrackets,
+    indentUnit = editorSettings.indentUnit,
+    symbolRowShown = editorSettings.symbolRowShown,
+  )
 
-  // A Console has no headings, so a `#heading` link is always a miss and says so.
-  WorkspaceLinksFollowed(sessionPath, workspaceRepository, openDocument, onGoToFolder, { false }, linkMisses) {
-    ConsoleScaffold(viewModel, entries, running, editorSettings, linkMisses, modifier)
+  WorkspaceLinksFollowed(sessionPath, workspaceRepository, asks, linkMisses) {
+    ConsoleScaffold(viewModel, entries, input, linkMisses, modifier)
   }
 }
 
@@ -72,11 +74,19 @@ fun ConsoleScreen(
 private fun ConsoleScaffold(
   viewModel: ConsoleViewModel,
   entries: List<ConsoleEntry>,
-  running: Boolean,
-  editorSettings: EditorSettings,
+  input: ConsoleInputReading,
   linkMisses: SnackbarHostState,
   modifier: Modifier,
 ) {
+  // The view model's own acts, remembered so the row's holder is one value across recompositions.
+  val inputAsks = remember(viewModel) {
+    ConsoleInputAsks(
+      onSubmit = viewModel::submit,
+      onSourceEdited = viewModel::inputEdited,
+      onRecallPreviousEntry = viewModel::recallPreviousEntry,
+      onRecallNextEntry = viewModel::recallNextEntry,
+    )
+  }
   Scaffold(
     modifier = modifier.fillMaxSize(),
     snackbarHost = { SnackbarHost(linkMisses) },
@@ -94,7 +104,7 @@ private fun ConsoleScaffold(
         // a bare "Back" label here kept reaching the system navigation bar's own button in
         // `uiautomator` dumps.
         actions = {
-          ConsoleActionsMenu(onClear = viewModel::clear, onInterrupt = viewModel::interrupt, running = running)
+          ConsoleActionsMenu(onClear = viewModel::clear, onInterrupt = viewModel::interrupt, running = input.running)
         },
       )
     },
@@ -107,14 +117,8 @@ private fun ConsoleScaffold(
         HorizontalDivider()
         ConsoleInputRow(
           state = viewModel.input,
-          running = running,
-          onSubmit = viewModel::submit,
-          onSourceEdited = viewModel::inputEdited,
-          onRecallPreviousEntry = viewModel::recallPreviousEntry,
-          onRecallNextEntry = viewModel::recallNextEntry,
-          autoClosingBrackets = editorSettings.autoClosingBrackets,
-          indentUnit = editorSettings.indentUnit,
-          symbolRowShown = editorSettings.symbolRowShown,
+          reading = input,
+          asks = inputAsks,
           // `TerminalExtraKeysRow`'s own rule: the bar docked below the content owns the
           // keyboard's inset, so `Scaffold`'s own `padding` already reflects it and the content
           // area does not pay for it twice.

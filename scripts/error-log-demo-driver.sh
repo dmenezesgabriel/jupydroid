@@ -11,6 +11,7 @@
 # Emulator: nothing here runs a cell, so no Space runtime is needed (AGENTS.md rule 2).
 #
 #   ANDROID_SERIAL=<serial> scripts/error-log-demo-driver.sh
+# NOT A SUITE FLOW: it starts from a fresh install and wipes the app's data.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

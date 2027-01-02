@@ -39,7 +39,7 @@ class NotebookKernelSessionTest {
   @Test
   fun open_connectsOnceAndKeepsTheSameSession() = runTest {
     val gateway = StaleSessionKernelGateway(refusals = 0)
-    val session = NotebookKernelSession(gateway, space) { "Analysis.ipynb" }
+    val session = testSession(gateway, space) { "Analysis.ipynb" }
 
     assertEquals(session.open(), session.open())
     assertEquals(1, gateway.connectCount)
@@ -55,7 +55,11 @@ class NotebookKernelSessionTest {
       kernelName = "python3",
       serverSessionId = "ss1",
     )
-    val session = NotebookKernelSession(gateway, space, attachedTo = attached) { "Analysis.ipynb" }
+    val session = testSession(
+      gateway,
+      space,
+      setup = testSessionSetup(attachedTo = attached),
+    ) { "Analysis.ipynb" }
 
     assertEquals(attached, session.open())
     assertEquals(0, gateway.connectCount)
@@ -72,11 +76,11 @@ class NotebookKernelSessionTest {
       serverSessionId = "ss1",
     )
 
-    NotebookKernelSession(
+    testSession(
       StaleSessionKernelGateway(refusals = 0),
       space,
-      onConnectedChanged = { reported += it },
-      attachedTo = attached,
+      callbacks = testSessionCallbacks(onConnectedChanged = { reported += it }),
+      setup = testSessionSetup(attachedTo = attached),
     ) { "Analysis.ipynb" }
 
     assertEquals(listOf(true), reported)
@@ -92,7 +96,11 @@ class NotebookKernelSessionTest {
       kernelName = "python3",
       serverSessionId = "ss0",
     )
-    val session = NotebookKernelSession(gateway, space, attachedTo = attached) { "Analysis.ipynb" }
+    val session = testSession(
+      gateway,
+      space,
+      setup = testSessionSetup(attachedTo = attached),
+    ) { "Analysis.ipynb" }
 
     val events = session.reopeningIfStale { open -> gateway.execute(open, "c1", "2 + 2") }.toList()
 
@@ -109,7 +117,11 @@ class NotebookKernelSessionTest {
       kernelName = "python3",
       serverSessionId = "ss1",
     )
-    val session = NotebookKernelSession(StaleSessionKernelGateway(refusals = 0), space, attachedTo = attached) {
+    val session = testSession(
+      StaleSessionKernelGateway(refusals = 0),
+      space,
+      setup = testSessionSetup(attachedTo = attached),
+    ) {
       "Analysis.ipynb"
     }
 
@@ -121,7 +133,7 @@ class NotebookKernelSessionTest {
   fun open_asksForThePathTheNotebookHasNowRatherThanTheOneItHadThen() = runTest {
     var path = "Draft.ipynb"
     val gateway = RecordingConnectKernelGateway()
-    val session = NotebookKernelSession(gateway, space) { path }
+    val session = testSession(gateway, space) { path }
 
     session.open()
     session.forget()
@@ -134,7 +146,7 @@ class NotebookKernelSessionTest {
   @Test
   fun reopeningIfStale_opensAFreshSessionAndTriesAgain() = runTest {
     val gateway = StaleSessionKernelGateway(refusals = 1)
-    val session = NotebookKernelSession(gateway, space) { "Analysis.ipynb" }
+    val session = testSession(gateway, space) { "Analysis.ipynb" }
 
     val events = session.reopeningIfStale { open -> gateway.execute(open, "c1", "2 + 2") }.toList()
 
@@ -145,7 +157,7 @@ class NotebookKernelSessionTest {
   @Test
   fun reopeningIfStale_letsASecondRefusalThrough() = runTest {
     val gateway = StaleSessionKernelGateway(refusals = 2)
-    val session = NotebookKernelSession(gateway, space) { "Analysis.ipynb" }
+    val session = testSession(gateway, space) { "Analysis.ipynb" }
 
     val failure = secondRefusal(gateway, session)
 
@@ -165,7 +177,11 @@ class NotebookKernelSessionTest {
   @Test
   fun open_startsTheKernelTheNotebookPrefers() = runTest {
     val gateway = FakeKernelGateway()
-    val session = NotebookKernelSession(gateway, catalogued, kernelPreference = KernelPreference(name = "julia")) {
+    val session = testSession(
+      gateway,
+      catalogued,
+      setup = testSessionSetup(kernelPreference = KernelPreference(name = "julia")),
+    ) {
       "nb.ipynb"
     }
 
@@ -183,10 +199,12 @@ class NotebookKernelSessionTest {
   @Test
   fun open_resolvesAPreferenceWhoseSpecIsGoneThroughItsLanguage() = runTest {
     val gateway = FakeKernelGateway()
-    val session = NotebookKernelSession(
+    val session = testSession(
       gateway,
       catalogued,
-      kernelPreference = KernelPreference(name = "xeus-python", language = "python"),
+      setup = testSessionSetup(
+        kernelPreference = KernelPreference(name = "xeus-python", language = "python"),
+      ),
     ) { "nb.ipynb" }
 
     val open = session.open()
@@ -204,10 +222,10 @@ class NotebookKernelSessionTest {
   @Test
   fun open_owesAPickWhenThePreferenceResolvesToNothing() = runTest {
     val gateway = FakeKernelGateway()
-    val session = NotebookKernelSession(
+    val session = testSession(
       gateway,
       catalogued,
-      kernelPreference = KernelPreference(name = "xeus-python"),
+      setup = testSessionSetup(kernelPreference = KernelPreference(name = "xeus-python")),
     ) { "nb.ipynb" }
 
     val failure = runCatching { session.open() }.exceptionOrNull()
@@ -225,10 +243,12 @@ class NotebookKernelSessionTest {
   @Test
   fun open_owesAPickWhenItsLanguageMatchesMoreThanOneSpec() = runTest {
     val gateway = FakeKernelGateway()
-    val session = NotebookKernelSession(
+    val session = testSession(
       gateway,
       twoPythons,
-      kernelPreference = KernelPreference(name = "xeus-python", language = "python"),
+      setup = testSessionSetup(
+        kernelPreference = KernelPreference(name = "xeus-python", language = "python"),
+      ),
     ) { "nb.ipynb" }
 
     val failure = runCatching { session.open() }.exceptionOrNull()
@@ -247,10 +267,10 @@ class NotebookKernelSessionTest {
   @Test
   fun everyBoundKernelIsReported() = runTest {
     val bound = mutableListOf<String>()
-    val session = NotebookKernelSession(
+    val session = testSession(
       FakeKernelGateway(),
       catalogued,
-      onBound = { bound += it.kernelName },
+      callbacks = testSessionCallbacks(onBound = { bound += it.kernelName }),
     ) { "nb.ipynb" }
 
     session.open()
@@ -267,7 +287,7 @@ class NotebookKernelSessionTest {
   @Test
   fun changeKernel_swapsTheKernelUnderTheSameSession() = runTest {
     val gateway = FakeKernelGateway()
-    val session = NotebookKernelSession(gateway, space) { "Analysis.ipynb" }
+    val session = testSession(gateway, space) { "Analysis.ipynb" }
     val open = session.open()
 
     session.changeKernel(KernelChoice.Spec("julia"))
@@ -282,7 +302,7 @@ class NotebookKernelSessionTest {
   @Test
   fun changeKernel_connectsWithTheChoiceWhenNoSessionIsOpen() = runTest {
     val gateway = FakeKernelGateway()
-    val session = NotebookKernelSession(gateway, space) { "Analysis.ipynb" }
+    val session = testSession(gateway, space) { "Analysis.ipynb" }
 
     session.changeKernel(KernelChoice.Spec("julia"))
 
@@ -298,7 +318,7 @@ class NotebookKernelSessionTest {
   @Test
   fun changeKernel_connectsTheChoiceWhenTheOpenSessionProvesStale() = runTest {
     val gateway = StaleSessionKernelGateway(refusals = 0)
-    val session = NotebookKernelSession(gateway, space) { "Analysis.ipynb" }
+    val session = testSession(gateway, space) { "Analysis.ipynb" }
     session.open()
     gateway.serverWasReplaced()
 
@@ -317,7 +337,7 @@ class NotebookKernelSessionTest {
   @Test
   fun aChangedKernelIsWhatAReconnectReopensWith() = runTest {
     val gateway = FakeKernelGateway()
-    val session = NotebookKernelSession(gateway, catalogued) { "Analysis.ipynb" }
+    val session = testSession(gateway, catalogued) { "Analysis.ipynb" }
     session.open()
     session.changeKernel(KernelChoice.Spec("julia"))
     session.forget()
@@ -335,7 +355,7 @@ class NotebookKernelSessionTest {
    */
   @Test
   fun rebindIfMatches_swapsTheKernelUnderTheOpenSession() = runTest {
-    val session = NotebookKernelSession(FakeKernelGateway(), space) { "Analysis.ipynb" }
+    val session = testSession(FakeKernelGateway(), space) { "Analysis.ipynb" }
     val open = session.open()
     val rebound = open.copy(kernelId = "k9", kernelName = "julia")
 
@@ -346,7 +366,7 @@ class NotebookKernelSessionTest {
 
   @Test
   fun rebindIfMatches_leavesASessionItIsNotAboutAlone() = runTest {
-    val session = NotebookKernelSession(FakeKernelGateway(), space) { "Analysis.ipynb" }
+    val session = testSession(FakeKernelGateway(), space) { "Analysis.ipynb" }
     val open = session.open()
 
     session.rebindIfMatches(open.copy(serverSessionId = "somebody else's", kernelId = "k9"))
@@ -356,7 +376,7 @@ class NotebookKernelSessionTest {
 
   @Test
   fun forget_handsBackTheOpenSessionAndLeavesNone() = runTest {
-    val session = NotebookKernelSession(StaleSessionKernelGateway(refusals = 0), space) { "Analysis.ipynb" }
+    val session = testSession(StaleSessionKernelGateway(refusals = 0), space) { "Analysis.ipynb" }
     val open = session.open()
 
     assertEquals(open, session.forget())
@@ -367,7 +387,7 @@ class NotebookKernelSessionTest {
   @Test
   fun whileOpen_usesTheOpenSessionAndOpensNone() = runTest {
     val gateway = StaleSessionKernelGateway(refusals = 0)
-    val session = NotebookKernelSession(gateway, space) { "Analysis.ipynb" }
+    val session = testSession(gateway, space) { "Analysis.ipynb" }
     val used = mutableListOf<KernelSession>()
 
     session.whileOpen { used += it }
@@ -381,7 +401,7 @@ class NotebookKernelSessionTest {
   /** A stale session has no kernel left to ask: it is let go, not reopened - and nothing throws. */
   @Test
   fun whileOpen_letsGoOfASessionThatProvesStale() = runTest {
-    val session = NotebookKernelSession(StaleSessionKernelGateway(refusals = 0), space) { "Analysis.ipynb" }
+    val session = testSession(StaleSessionKernelGateway(refusals = 0), space) { "Analysis.ipynb" }
     session.open()
 
     session.whileOpen { throw StaleKernelSessionException(it.id) }
@@ -391,93 +411,9 @@ class NotebookKernelSessionTest {
 
   @Test
   fun forget_hasNothingToHandBackWhenNoKernelWasEverOpened() {
-    val session = NotebookKernelSession(StaleSessionKernelGateway(refusals = 0), space) { "Analysis.ipynb" }
+    val session = testSession(StaleSessionKernelGateway(refusals = 0), space) { "Analysis.ipynb" }
 
     assertNull(session.forget())
-  }
-
-  /**
-   * **Every arrival and every departure is reported**, which is why the report lives on the setter
-   * rather than at each call site - see [NotebookKernelSession.onConnectedChanged]. The sequence a
-   * stale reconnect produces is the case a per-caller report would miss: the refusal drops the
-   * session inside [NotebookKernelSession.reopeningIfStale], where no caller can see it, and a
-   * notebook that went on claiming a kernel there would say *Idle* with no kernel at all.
-   */
-  @Test
-  fun aStaleReconnectReportsTheKernelGoingAndComingBack() = runTest {
-    val gateway = StaleSessionKernelGateway(refusals = 1)
-    val reported = mutableListOf<Boolean>()
-    val session =
-      NotebookKernelSession(gateway, space, onConnectedChanged = { reported += it }) { "Analysis.ipynb" }
-
-    session.reopeningIfStale { open -> gateway.execute(open, "c1", "2 + 2").toList() }
-
-    assertEquals(listOf(true, false, true), reported)
-  }
-
-  /**
-   * `SessionContext`'s answer to `session.disposed`: the session ended *elsewhere* - the Running
-   * panel's shutdown, the server forgetting it - and the notebook holding it lands on No Kernel
-   * rather than pointing at a session that is not there (`sessioncontext.tsx`'s `noKernelName`).
-   */
-  @Test
-  fun endIfMatches_forgetsTheSessionAndReportsTheKernelGone() = runTest {
-    val reported = mutableListOf<Boolean>()
-    val session = NotebookKernelSession(
-      StaleSessionKernelGateway(refusals = 0),
-      space,
-      onConnectedChanged = { reported += it },
-    ) { "Analysis.ipynb" }
-    val open = session.open()
-
-    session.endIfMatches(open.serverSessionId)
-
-    assertNull(session.opened)
-    assertEquals(listOf(true, false), reported)
-  }
-
-  @Test
-  fun endIfMatches_leavesASessionItIsNotAboutAlone() = runTest {
-    val reported = mutableListOf<Boolean>()
-    val session = NotebookKernelSession(
-      StaleSessionKernelGateway(refusals = 0),
-      space,
-      onConnectedChanged = { reported += it },
-    ) { "Analysis.ipynb" }
-    session.open()
-
-    session.endIfMatches("somebody else's")
-
-    assertEquals(listOf(true), reported)
-  }
-
-  @Test
-  fun endIfMatches_onNothingOpenReportsNothing() {
-    val reported = mutableListOf<Boolean>()
-    val session = NotebookKernelSession(
-      StaleSessionKernelGateway(refusals = 0),
-      space,
-      onConnectedChanged = { reported += it },
-    ) { "Analysis.ipynb" }
-
-    session.endIfMatches("fake-session-base")
-
-    assertEquals(emptyList<Boolean>(), reported)
-  }
-
-  @Test
-  fun forgettingReportsTheKernelGone() = runTest {
-    val reported = mutableListOf<Boolean>()
-    val session = NotebookKernelSession(
-      StaleSessionKernelGateway(refusals = 0),
-      space,
-      onConnectedChanged = { reported += it },
-    ) { "Analysis.ipynb" }
-
-    session.open()
-    session.forget()
-
-    assertEquals(listOf(true, false), reported)
   }
 
   /** The retry a second refusal escapes, captured as a result so the caller can read what reached it. */

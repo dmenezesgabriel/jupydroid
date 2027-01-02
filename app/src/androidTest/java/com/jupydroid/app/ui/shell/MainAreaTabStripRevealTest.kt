@@ -60,8 +60,18 @@ class MainAreaTabStripRevealTest {
   private fun StripAtWidth(twoPane: Boolean, shown: List<NavKey>) {
     Box(Modifier.width(PHONE_WIDTH)) {
       TabbedDocumentPane(
-        backStack, open, paths, shown, liveTitles, FakeWorkspaceRepository(), FakeWorkspaceFiles(),
-        twoPane = twoPane, onCloseTab = {}, onOpenDocument = {}, documentCheckpoints = FakeDocumentCheckpoints(),
+        setup = TabbedDocumentPaneSetup(
+          backStack = backStack,
+          openDocuments = open,
+          openDocumentPaths = paths,
+          tabs = shown,
+          liveTabTitles = liveTitles,
+          workspaceRepository = FakeWorkspaceRepository(),
+          workspaceFiles = FakeWorkspaceFiles(),
+          twoPane = twoPane,
+          documentCheckpoints = FakeDocumentCheckpoints(),
+        ),
+        asks = TabbedDocumentPaneAsks(onCloseTab = {}, onOpenDocument = {}),
       ) {
         Text("the document")
       }

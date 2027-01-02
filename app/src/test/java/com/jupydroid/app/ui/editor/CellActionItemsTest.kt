@@ -65,7 +65,7 @@ class CellActionItemsTest {
   /** The rows carry the action, not only the words. */
   @Test
   fun theRawRowAsksForARawCell() {
-    val items = cellActionItems(Cell("c1", CellKind.CODE, "x = 1"), canPaste = false, selecting = false)
+    val items = cellActionItems(stateFor(Cell("c1", CellKind.CODE, "x = 1")))
 
     assertEquals(CellAction.ChangeKind(CellKind.RAW), items.single { it.first == CHANGE_TO_RAW }.second)
   }
@@ -84,7 +84,7 @@ class CellActionItemsTest {
    */
   @Test
   fun everyCellAlsoOffersTheHeadingLevels() {
-    val items = cellActionItems(Cell("c1", CellKind.CODE, "x = 1"), canPaste = false, selecting = false)
+    val items = cellActionItems(stateFor(Cell("c1", CellKind.CODE, "x = 1")))
     val labels = items.map { it.first }
 
     assertEquals(CellAction.ChooseHeadingLevel, items.single { it.first == CHANGE_TO_HEADING }.second)
@@ -102,7 +102,7 @@ class CellActionItemsTest {
    */
   @Test
   fun theTwoHeadingInsertsSitWithTheOtherInserts() {
-    val items = cellActionItems(Cell("c1", CellKind.CODE, "x = 1"), canPaste = false, selecting = false)
+    val items = cellActionItems(stateFor(Cell("c1", CellKind.CODE, "x = 1")))
     val labels = items.map { it.first }
 
     assertEquals(CellAction.InsertHeading(SectionReach.ABOVE), items.single { it.first == INSERT_HEADING_ABOVE }.second)
@@ -129,10 +129,10 @@ class CellActionItemsTest {
   }
 
   /** The two *type* rows, which is what [everyCellOffersTheTwoTypesItIsNot] is about. */
-  private fun changeRowsFor(kind: CellKind) =
-    cellActionItems(Cell("c1", kind, "x = 1"), canPaste = false, selecting = false)
-      .map { it.first }
-      .filter { it.startsWith("Change to") && it != CHANGE_TO_HEADING }
+  private fun changeRowsFor(kind: CellKind): List<String> {
+    val labels = cellActionItems(stateFor(Cell("c1", kind, "x = 1"))).map { it.first }
+    return labels.filter { it.startsWith("Change to") && it != CHANGE_TO_HEADING }
+  }
 
   /**
    * **The two directional merges become one row, because the direction stops applying.**
@@ -158,11 +158,23 @@ class CellActionItemsTest {
   }
 
   private fun itemsFor(count: Int) = cellActionItems(
-    Cell("c1", CellKind.CODE, "x = 1"),
-    canPaste = false,
-    selecting = count > 1,
-    count = count,
+    stateFor(Cell("c1", CellKind.CODE, "x = 1"), selecting = count > 1, count = count),
   ).map { it.first }
+
+  /** The five values a cell-action surface reads, built from the defaults these tests do not vary. */
+  private fun stateFor(
+    cell: Cell,
+    canPaste: Boolean = false,
+    selecting: Boolean = false,
+    count: Int = 1,
+    inspection: Boolean = false,
+  ) = CellActionState(
+    cell = cell,
+    canPaste = canPaste,
+    selecting = selecting,
+    count = count,
+    inspection = inspection,
+  )
 
   // --- the session-ask rows: "Symbol info", "Go to definition", "Format cell" ---
 
@@ -176,12 +188,7 @@ class CellActionItemsTest {
    */
   @Test
   fun aCodeCellWithASession_offersTheInspectRows() {
-    val items = cellActionItems(
-      Cell("c1", CellKind.CODE, "x = 1"),
-      canPaste = false,
-      selecting = false,
-      inspection = true,
-    )
+    val items = cellActionItems(stateFor(Cell("c1", CellKind.CODE, "x = 1"), inspection = true))
     val labels = items.map { it.first }
 
     assertEquals(CellAction.GoToDefinition, items.single { it.first == GO_TO_DEFINITION }.second)
@@ -202,11 +209,7 @@ class CellActionItemsTest {
    */
   @Test
   fun noSession_offersNoInspectRows() {
-    val labels = cellActionItems(
-      Cell("c1", CellKind.CODE, "x = 1"),
-      canPaste = false,
-      selecting = false,
-    ).map { it.first }
+    val labels = cellActionItems(stateFor(Cell("c1", CellKind.CODE, "x = 1"))).map { it.first }
 
     assertFalse(labels.contains(GO_TO_DEFINITION))
     assertFalse(labels.contains(SYMBOL_INFO))
@@ -216,12 +219,8 @@ class CellActionItemsTest {
   /** The virtual document maps code cells only - a markdown cell's ask could never resolve. */
   @Test
   fun aMarkdownCell_offersNoInspectRows() {
-    val labels = cellActionItems(
-      Cell("c1", CellKind.MARKDOWN, "# notes"),
-      canPaste = false,
-      selecting = false,
-      inspection = true,
-    ).map { it.first }
+    val labels = cellActionItems(stateFor(Cell("c1", CellKind.MARKDOWN, "# notes"), inspection = true))
+      .map { it.first }
 
     assertFalse(labels.contains(GO_TO_DEFINITION))
     assertFalse(labels.contains(SYMBOL_INFO))
@@ -235,12 +234,8 @@ class CellActionItemsTest {
    */
   @Test
   fun aSessionedCodeCell_offersRenameBeforeFormat() {
-    val labels = cellActionItems(
-      Cell("c1", CellKind.CODE, "x = 1"),
-      canPaste = false,
-      selecting = false,
-      inspection = true,
-    ).map { it.first }
+    val labels = cellActionItems(stateFor(Cell("c1", CellKind.CODE, "x = 1"), inspection = true))
+      .map { it.first }
 
     val rename = labels.indexOf(RENAME_SYMBOL)
     assertTrue(rename >= 0 && rename < labels.indexOf(FORMAT_CELL))
@@ -248,11 +243,7 @@ class CellActionItemsTest {
 
   @Test
   fun noSession_offersNoRenameEither() {
-    val labels = cellActionItems(
-      Cell("c1", CellKind.CODE, "x = 1"),
-      canPaste = false,
-      selecting = false,
-    ).map { it.first }
+    val labels = cellActionItems(stateFor(Cell("c1", CellKind.CODE, "x = 1"))).map { it.first }
 
     assertFalse(labels.contains(RENAME_SYMBOL))
   }
@@ -272,7 +263,7 @@ class CellActionItemsTest {
   @Test
   fun aCodeCellOffersToEnableOutputScrolling() {
     val cell = Cell("c1", CellKind.CODE, "x = 1", outputsScrolled = true)
-    val items = cellActionItems(cell, canPaste = false, selecting = false)
+    val items = cellActionItems(stateFor(cell))
 
     assertEquals(CellAction.ToggleOutputsScrolled, items.single { it.first == ENABLE_OUTPUT_SCROLLING }.second)
   }
@@ -287,7 +278,7 @@ class CellActionItemsTest {
   @Test
   fun aFoldedCellOffersToExpandWhatIsFolded() {
     val folded = Cell("c1", CellKind.CODE, "x = 1", sourceHidden = true, outputsHidden = true)
-    val labels = cellActionItems(folded, canPaste = false, selecting = false).map { it.first }
+    val labels = cellActionItems(stateFor(folded)).map { it.first }
 
     assertTrue(labels.containsAll(listOf(EXPAND_CODE, EXPAND_OUTPUTS)))
     assertFalse(labels.contains(COLLAPSE_CODE))
@@ -298,7 +289,7 @@ class CellActionItemsTest {
   @Test
   fun aMarkdownCellOffersNoOutputScrollingRow() {
     val cell = Cell("c1", CellKind.MARKDOWN, "# h")
-    val labels = cellActionItems(cell, canPaste = false, selecting = false).map { it.first }
+    val labels = cellActionItems(stateFor(cell)).map { it.first }
 
     assertFalse(labels.contains(ENABLE_OUTPUT_SCROLLING))
   }

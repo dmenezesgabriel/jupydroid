@@ -26,17 +26,35 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
-/**
- * A named fake [Process] that speaks Content-Length-framed JSON-RPC over real piped streams,
- * so [StdioLanguageServer] is exercised against actual byte I/O - not a stubbed channel - in a
- * plain JVM test. Everything the client sent lands in [received], in wire order, for a test to
- * assert on (`didOpen` before `didChange`, versions that count up, `exit` after `shutdown`).
- *
- * Canned replies are minimal-but-real: `initialize` answers a capability set, `completion`
- * answers [completionItems], `shutdown` answers null, and `exit` closes the server's end the
- * way pylsp does - a read on its stdout then sees a clean EOF.
- */
-internal class ScriptedLanguageServer(
+internal val INITIALIZE_RESULT = buildJsonObject {
+  putJsonObject("capabilities") {
+    put("completionProvider", true)
+    put("hoverProvider", true)
+    put("definitionProvider", true)
+    // pylsp's own reply: a plain `true`, measured off the shipped server.
+    put("documentRangeFormattingProvider", true)
+    put("renameProvider", true)
+    // pylsp's real reply: an options object, not a boolean - `["(", ",", "="]` measured.
+    putJsonObject("signatureHelpProvider") {
+      putJsonArray("triggerCharacters") {
+        add("(")
+        add(",")
+        add("=")
+      }
+    }
+    putJsonObject("textDocumentSync") {
+      put("openClose", true)
+      put("change", 2)
+    }
+  }
+  putJsonObject("serverInfo") {
+    put("name", "scripted")
+    put("version", "0.1")
+  }
+}
+
+/** The canned replies a [ScriptedLanguageServer] gives, replaceable per test. */
+internal data class ScriptedLanguageReplies(
   /** What `textDocument/completion` replies carry; tests set their own when they need to. */
   var completionItems: JsonElement = DEFAULT_COMPLETION_ITEMS,
   /** What `textDocument/hover` replies carry - the whole `result`, so a test can send null. */
@@ -72,7 +90,57 @@ internal class ScriptedLanguageServer(
 
   /** The `initialize` reply, replaceable for capability-gate tests (defaults advertise pylsp's). */
   var initializeResult: JsonElement = INITIALIZE_RESULT,
-) : Process() {
+)
+
+/**
+ * A named fake [Process] that speaks Content-Length-framed JSON-RPC over real piped streams,
+ * so [StdioLanguageServer] is exercised against actual byte I/O - not a stubbed channel - in a
+ * plain JVM test. Everything the client sent lands in [received], in wire order, for a test to
+ * assert on (`didOpen` before `didChange`, versions that count up, `exit` after `shutdown`).
+ *
+ * Canned replies are minimal-but-real: `initialize` answers a capability set, `completion`
+ * answers [ScriptedLanguageReplies.completionItems], `shutdown` answers null, and `exit` closes the
+ * server's end the way pylsp does - a read on its stdout then sees a clean EOF.
+ */
+internal class ScriptedLanguageServer(private val replies: ScriptedLanguageReplies = ScriptedLanguageReplies()) :
+  Process() {
+  var completionItems: JsonElement
+    get() = replies.completionItems
+    set(value) {
+      replies.completionItems = value
+    }
+  var hoverResult: JsonElement
+    get() = replies.hoverResult
+    set(value) {
+      replies.hoverResult = value
+    }
+  var signatureHelpResult: JsonElement
+    get() = replies.signatureHelpResult
+    set(value) {
+      replies.signatureHelpResult = value
+    }
+  var definitionResult: JsonElement?
+    get() = replies.definitionResult
+    set(value) {
+      replies.definitionResult = value
+    }
+  var formattingResult: JsonElement
+    get() = replies.formattingResult
+    set(value) {
+      replies.formattingResult = value
+    }
+  var renameResult: JsonElement?
+    get() = replies.renameResult
+    set(value) {
+      replies.renameResult = value
+    }
+  val errors: MutableMap<String, JsonObject> get() = replies.errors
+  var initializeResult: JsonElement
+    get() = replies.initializeResult
+    set(value) {
+      replies.initializeResult = value
+    }
+
   /** Every frame the client sent, in arrival order - requests and notifications alike. */
   val received: MutableList<JsonObject> = Collections.synchronizedList(mutableListOf())
 
@@ -233,33 +301,6 @@ internal class ScriptedLanguageServer(
       "textDocument/rangeFormatting",
       "textDocument/rename",
     )
-
-    val INITIALIZE_RESULT = buildJsonObject {
-      putJsonObject("capabilities") {
-        put("completionProvider", true)
-        put("hoverProvider", true)
-        put("definitionProvider", true)
-        // pylsp's own reply: a plain `true`, measured off the shipped server.
-        put("documentRangeFormattingProvider", true)
-        put("renameProvider", true)
-        // pylsp's real reply: an options object, not a boolean - `["(", ",", "="]` measured.
-        putJsonObject("signatureHelpProvider") {
-          putJsonArray("triggerCharacters") {
-            add("(")
-            add(",")
-            add("=")
-          }
-        }
-        putJsonObject("textDocumentSync") {
-          put("openClose", true)
-          put("change", 2)
-        }
-      }
-      putJsonObject("serverInfo") {
-        put("name", "scripted")
-        put("version", "0.1")
-      }
-    }
   }
 }
 

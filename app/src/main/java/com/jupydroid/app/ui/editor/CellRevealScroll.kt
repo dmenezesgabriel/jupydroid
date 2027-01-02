@@ -92,7 +92,13 @@ internal fun LazyListState.isFullyVisible(index: Int): Boolean {
  * nothing was hidden, so the ordinary jump is the computation it always was.
  *
  * ```
- * TableOfContentsPanel(onHeadingSelected = { id -> jumpToHeadingIn(id, state, reveal, scope, listState) })
+ * TableOfContentsPanel(
+ *   reading = TableOfContentsReading(expanded = true, headings = rows),
+ *   asks = TableOfContentsAsks(
+ *     onHeadingSelected = { id -> jumpToHeadingIn(id, state, reveal, scope, listState) },
+ *     onDismiss = {},
+ *   ),
+ * )
  * ```
  */
 internal fun jumpToHeadingIn(

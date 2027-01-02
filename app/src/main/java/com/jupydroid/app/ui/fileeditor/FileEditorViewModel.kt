@@ -9,16 +9,12 @@ import com.jupydroid.app.DocumentOpening
 import com.jupydroid.app.OpenDocument
 import com.jupydroid.app.OpenDocuments
 import com.jupydroid.app.data.fake.FakeEditorSettingsRepository
-import com.jupydroid.app.data.fake.FakeWorkspaceFiles
-import com.jupydroid.app.data.fake.FakeWorkspaceWatcher
+import com.jupydroid.app.di.EnteredWorkspacePorts
 import com.jupydroid.app.domain.model.EditorSettings
 import com.jupydroid.app.domain.model.TextEdit
 import com.jupydroid.app.domain.model.notebookLeafOf
 import com.jupydroid.app.domain.model.withEditsApplied
 import com.jupydroid.app.domain.port.EditorSettingsRepository
-import com.jupydroid.app.domain.port.WorkspaceFiles
-import com.jupydroid.app.domain.port.WorkspaceRepository
-import com.jupydroid.app.domain.port.WorkspaceWatcher
 import com.jupydroid.app.syntax.SyntaxHighlighter
 import com.jupydroid.app.syntax.syntaxForFile
 import com.jupydroid.app.ui.editor.DocumentAutosave
@@ -75,7 +71,7 @@ data class FileEditorUiState(
  * notebook factory does not claim (`packages/fileeditor`).
  *
  * ```
- * FileEditorViewModel("reports/data.csv", workspaceRepository, applicationScope)
+ * FileEditorViewModel("reports/data.csv", workspacePorts, applicationScope)
  * ```
  *
  * @param applicationScope for the write that must finish after the screen is gone: closing the
@@ -85,7 +81,8 @@ data class FileEditorUiState(
 class FileEditorViewModel(
   /** The file this editor opened - where it lives from then on is [livePath]. */
   filePath: String,
-  private val workspaceRepository: WorkspaceRepository,
+  /** The entered Space's workspace ports, owned by `EnteredWorkspacePorts`. */
+  private val workspace: EnteredWorkspacePorts,
   private val applicationScope: CoroutineScope,
   /**
    * Where this document says it is open, so a workspace replace edits the model rather than the
@@ -102,12 +99,16 @@ class FileEditorViewModel(
   private val editorSettings: EditorSettingsRepository = FakeEditorSettingsRepository(),
   /** Which of [filePath]'s opens this editor is - its tab's key says; see [DocumentOpening]. */
   opening: Int = 0,
-  /** Hears the file written by anything else, so a clean editor shows it; defaulted as [openDocuments] is. */
-  private val workspaceWatcher: WorkspaceWatcher = FakeWorkspaceWatcher(),
-  /** Announces a rename or delete made beside this editor, so it follows; defaulted as [workspaceWatcher] is. */
-  private val workspaceFiles: WorkspaceFiles = FakeWorkspaceFiles(),
 ) : ViewModel(),
   OpenDocument {
+  private val workspaceRepository get() = workspace.workspaceRepository
+
+  /** Hears the file written by anything else, so a clean editor shows it. */
+  private val workspaceWatcher get() = workspace.workspaceWatcher
+
+  /** Announces a rename or delete made beside this editor, so it follows. */
+  private val workspaceFiles get() = workspace.workspaceFiles
+
   /**
    * Where this file lives - **mutable**, because a rename made anywhere moves it.
    *
@@ -250,11 +251,13 @@ class FileEditorViewModel(
 
   /** What to do about a refused save. Driven straight from the screen; see [FileSaveConflict]. */
   val conflict = FileSaveConflict(
-    uiState = _uiState,
-    scope = viewModelScope,
-    repository = workspaceRepository,
-    filePath = { livePath },
-    writes = writes.lock,
+    FileSaveConflictContext(
+      uiState = _uiState,
+      scope = viewModelScope,
+      repository = workspaceRepository,
+      filePath = { livePath },
+      writes = writes.lock,
+    ),
     saveOver = { writes.persist(overwriting = true) },
     dropOwedWrite = { save.cancelPending() },
     adopt = { writes.stamp = it },

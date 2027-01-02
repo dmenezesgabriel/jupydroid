@@ -45,16 +45,17 @@ class MainAreaTabSaveTest {
     val backStack = mutableStateListOf(Explorer(BASE_SPACE.id), *entries)
     compose.setThemedContent {
       TabbedDocumentPane(
-        backStack = backStack,
-        openDocuments = open,
-        openDocumentPaths = paths,
-        tabs = backStack.mainAreaTabs(),
-        liveTabTitles = emptyMap(),
-        workspaceRepository = FakeWorkspaceRepository(),
-        workspaceFiles = FakeWorkspaceFiles(),
-        onCloseTab = {},
-        onOpenDocument = {},
-        documentCheckpoints = FakeDocumentCheckpoints(),
+        setup = TabbedDocumentPaneSetup(
+          backStack = backStack,
+          openDocuments = open,
+          openDocumentPaths = paths,
+          tabs = backStack.mainAreaTabs(),
+          liveTabTitles = emptyMap(),
+          workspaceRepository = FakeWorkspaceRepository(),
+          workspaceFiles = FakeWorkspaceFiles(),
+          documentCheckpoints = FakeDocumentCheckpoints(),
+        ),
+        asks = TabbedDocumentPaneAsks(onCloseTab = {}, onOpenDocument = {}),
       ) { Text("the document") }
     }
   }

@@ -10,12 +10,15 @@
 # change what the launcher draws and only this device's evidence counts. Installs through
 # fresh_install, so the run starts from no app data at all - which is also what makes the blue
 # default a measurement rather than a leftover.
+# NOT A SUITE FLOW: it starts from a fresh install and wipes the app's data.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 # shellcheck source=scripts/java-home.sh
 . "$ROOT/scripts/java-home.sh"   # maestro is a JVM tool and needs JAVA_HOME too
+# shellcheck source=scripts/device-evidence.sh
+. "$ROOT/scripts/device-evidence.sh"
 # shellcheck source=scripts/maestro-run.sh
 . "$ROOT/scripts/maestro-run.sh"
 
@@ -47,14 +50,6 @@ require_alias() {
   }
 }
 
-# A screenshot plus the window hierarchy of whatever is on screen, so the frame and the tree
-# that produced it land together - the dump is what says which surface the frame actually is.
-capture() {
-  "${DEVICE_ADB[@]}" exec-out screencap -p >"$1"
-  "${DEVICE_ADB[@]}" shell uiautomator dump /sdcard/app-icon.xml >/dev/null 2>&1 || true
-  "${DEVICE_ADB[@]}" exec-out cat /sdcard/app-icon.xml >"${1%.png}.xml" 2>/dev/null || true
-}
-
 # Home, then a swipe up into the app drawer - retried, because whether the first swipe lands on
 # the drawer or a home page depends on where the launcher was left. The dump, not the frame, is
 # what says Jupydroid is listed.
@@ -78,18 +73,18 @@ open_app_drawer() {
 surface_captures() {
   local label="$1"
   open_app_drawer
-  capture "$OUT/$label-launcher.png"
+  capture_state "$OUT/$label-launcher"
 
   "${DEVICE_ADB[@]}" shell input keyevent KEYCODE_APP_SWITCH
   sleep 2
-  capture "$OUT/$label-recents.png"
+  capture_state "$OUT/$label-recents"
   "${DEVICE_ADB[@]}" shell input keyevent KEYCODE_BACK
   sleep 1
 
   "${DEVICE_ADB[@]}" shell am start \
     -a android.settings.APPLICATION_DETAILS_SETTINGS -d "package:$APP" >/dev/null
   sleep 3
-  capture "$OUT/$label-appinfo.png"
+  capture_state "$OUT/$label-appinfo"
   "${DEVICE_ADB[@]}" shell input keyevent KEYCODE_BACK
   sleep 1
 }

@@ -36,7 +36,7 @@ class NotebookLetterKeyTest : NotebookKeyFixture() {
   @Test
   fun d_d_deletesTheHead_andTheFirstDDeletesNothing() {
     showEditing(CELL, SECOND_CELL)
-    field(0).performKeyInput { pressKey(Key.Escape) }
+    escapeToCommandMode()
 
     headFrame().performKeyInput { pressKey(Key.D) }
     compose.runOnIdle { assertEquals(2, viewModel.uiState.value.cells.size) }
@@ -58,7 +58,7 @@ class NotebookLetterKeyTest : NotebookKeyFixture() {
   @Test
   fun d_thenB_spendsThePendingChordAndInserts() {
     showEditing(CELL, SECOND_CELL)
-    field(0).performKeyInput { pressKey(Key.Escape) }
+    escapeToCommandMode()
 
     headFrame().performKeyInput { pressKey(Key.D) }
     headFrame().performKeyInput { pressKey(Key.B) }
@@ -79,7 +79,7 @@ class NotebookLetterKeyTest : NotebookKeyFixture() {
   @Test
   fun b_insertsBelow_andTheFrameFollowsTheNewHead() {
     showEditing(CELL, SECOND_CELL)
-    field(0).performKeyInput { pressKey(Key.Escape) }
+    escapeToCommandMode()
 
     headFrame().performKeyInput { pressKey(Key.B) }
 
@@ -98,7 +98,7 @@ class NotebookLetterKeyTest : NotebookKeyFixture() {
   @Test
   fun m_turnsTheHeadToMarkdown_andOneMakesItAHeading() {
     showEditing(CELL)
-    field(0).performKeyInput { pressKey(Key.Escape) }
+    escapeToCommandMode()
 
     headFrame().performKeyInput { pressKey(Key.M) }
     compose.runOnIdle { assertEquals(CellKind.MARKDOWN, viewModel.uiState.value.cells[0].kind) }
@@ -111,7 +111,7 @@ class NotebookLetterKeyTest : NotebookKeyFixture() {
   @Test
   fun one_onACodeHead_isNotAChord() {
     showEditing(CELL)
-    field(0).performKeyInput { pressKey(Key.Escape) }
+    escapeToCommandMode()
 
     headFrame().performKeyInput { pressKey(Key.One) }
 
@@ -127,7 +127,7 @@ class NotebookLetterKeyTest : NotebookKeyFixture() {
   @Test
   fun z_undoesTheDeletion() {
     showEditing(CELL, SECOND_CELL)
-    field(0).performKeyInput { pressKey(Key.Escape) }
+    escapeToCommandMode()
     headFrame().performKeyInput { pressKey(Key.D) }
     headFrame().performKeyInput { pressKey(Key.D) }
 
@@ -146,7 +146,7 @@ class NotebookLetterKeyTest : NotebookKeyFixture() {
   @Test
   fun x_thenV_movesTheHeadUnderTheNextCell() {
     showEditing(CELL, SECOND_CELL, THIRD_CELL)
-    field(0).performKeyInput { pressKey(Key.Escape) }
+    escapeToCommandMode()
 
     headFrame().performKeyInput { pressKey(Key.X) }
     compose.runOnIdle {
@@ -164,7 +164,7 @@ class NotebookLetterKeyTest : NotebookKeyFixture() {
   @Test
   fun shiftM_mergesTheNextCellIntoTheHead() {
     showEditing(CELL, SECOND_CELL)
-    field(0).performKeyInput { pressKey(Key.Escape) }
+    escapeToCommandMode()
 
     headFrame().performKeyInput { withKeyDown(Key.ShiftLeft) { pressKey(Key.M) } }
 
@@ -204,7 +204,7 @@ class NotebookLetterKeyTest : NotebookKeyFixture() {
   @Test
   fun ctrlA_marksEveryCell() {
     showEditing(CELL, SECOND_CELL, THIRD_CELL)
-    field(0).performKeyInput { pressKey(Key.Escape) }
+    escapeToCommandMode()
 
     headFrame().performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.A) } }
 
@@ -220,7 +220,7 @@ class NotebookLetterKeyTest : NotebookKeyFixture() {
   @Test
   fun ctrlEnter_onTheFrame_runsTheHeadWhereItStands() {
     showEditing(CELL, SECOND_CELL)
-    field(0).performKeyInput { pressKey(Key.Escape) }
+    escapeToCommandMode()
 
     headFrame().performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.Enter) } }
 
@@ -240,7 +240,7 @@ class NotebookLetterKeyTest : NotebookKeyFixture() {
   @Test
   fun shiftL_givesTheFieldBackItsGutterRoom() {
     showEditing(CELL)
-    field(0).performKeyInput { pressKey(Key.Escape) }
+    escapeToCommandMode()
     val withGutter = field(0).getUnclippedBoundsInRoot().left
 
     headFrame().performKeyInput { withKeyDown(Key.ShiftLeft) { pressKey(Key.L) } }
@@ -270,7 +270,7 @@ class NotebookLetterKeyTest : NotebookKeyFixture() {
   fun ctrlShiftS_asksTheShellForSaveAs() {
     var asked = 0
     showEditing(CELL, onSaveAs = { asked++ })
-    field(0).performKeyInput { pressKey(Key.Escape) }
+    escapeToCommandMode()
 
     headFrame().performKeyInput {
       withKeysDown(listOf(Key.CtrlLeft, Key.ShiftLeft)) { pressKey(Key.S) }
