@@ -184,6 +184,41 @@ class NewlyShippedHistoryTest(unittest.TestCase):
 
             self.assertEqual([], gate.check_repository(repo))
 
+    def test_accepts_a_row_whose_prd_lived_and_died_inside_a_merged_branch(self) -> None:
+        # A pull request opens and deletes its PRD on its own branch; merged with --no-ff, the path
+        # is unchanged across the merge, so git log's default history simplification hides it.
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            _init_repo(repo)
+            backlog = repo / "docs" / "backlog.md"
+            prd = repo / "docs" / "prd" / "JD-904-example.md"
+            backlog.parent.mkdir(parents=True)
+            backlog.write_text(_table(_row("JD-904", "open ← next")), encoding="utf-8")
+            _git(repo, "add", ".")
+            _git(repo, "commit", "-m", "chore: seed backlog")
+            _git(repo, "branch", "-M", "trunk")
+            _git(repo, "switch", "-c", "feature")
+            (repo / "notes.txt").write_text("feature work\n", encoding="utf-8")
+            _git(repo, "add", ".")
+            _git(repo, "commit", "-m", "feat: unrelated work")
+
+            _git(repo, "switch", "-c", "pull-request", "trunk")
+            prd.parent.mkdir(parents=True)
+            prd.write_text("# example\n", encoding="utf-8")
+            _git(repo, "add", ".")
+            _git(repo, "commit", "-m", "docs: open item with prd")
+            prd.unlink()
+            backlog.write_text(_table(_row("JD-904", "shipped")), encoding="utf-8")
+            _git(repo, "add", "-A")
+            _git(repo, "commit", "-m", "docs: item ships")
+            _git(repo, "switch", "trunk")
+            _git(repo, "merge", "--no-ff", "-m", "Merge pull-request", "pull-request")
+
+            _git(repo, "switch", "feature")
+            _git(repo, "merge", "--no-commit", "--no-ff", "trunk")
+
+            self.assertEqual([], gate.check_repository(repo))
+
 
 class LiveRepositoryTest(unittest.TestCase):
     def test_live_repository_passes_the_gate(self) -> None:

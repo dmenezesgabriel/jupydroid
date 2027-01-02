@@ -134,7 +134,11 @@ def _history_tips(root: Path) -> list[str]:
 
 
 def _prd_ever_existed(root: Path, item_id: str) -> bool:
-    output = _git_output(root, "log", "-n", "1", "--format=%H", *_history_tips(root), "--", f"{PRD_PREFIX}{item_id}-*")
+    # --full-history: a PRD opened and deleted inside a merged branch leaves the path unchanged
+    # across the merge, and the default history simplification prunes that branch.
+    tips = _history_tips(root)
+    pathspec = f"{PRD_PREFIX}{item_id}-*"
+    output = _git_output(root, "log", "--full-history", "-n", "1", "--format=%H", *tips, "--", pathspec)
     return bool(output and output.strip())
 
 
