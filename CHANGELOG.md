@@ -2,6 +2,22 @@
 
 <!-- version list -->
 
+## v0.15.0 (2027-01-02)
+
+### Bug Fixes
+
+- **space**: Keep early language-server notifications and stale wrappers in step
+  ([`650b015`](https://github.com/dmenezesgabriel/jupydroid/commit/650b015c2f32d9e5201d7e6469da7785d725d5dd))
+
+### Features
+
+- **chat**: An empty chat with no harness points to Space Settings
+  ([`3cec63e`](https://github.com/dmenezesgabriel/jupydroid/commit/3cec63e9180e3814db82a56b8c2ceafcee12812b))
+
+- **spaces**: Install the official Colab CLI from Space Settings
+  ([`65670c0`](https://github.com/dmenezesgabriel/jupydroid/commit/65670c036a2efc332636b25ffe15ea54d3bf6353))
+
+
 ## v0.14.2 (2026-12-30)
 
 ### Bug Fixes
