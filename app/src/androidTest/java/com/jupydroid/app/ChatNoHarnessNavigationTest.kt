@@ -1,5 +1,6 @@
 package com.jupydroid.app
 
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.isRoot
@@ -37,6 +38,7 @@ import com.jupydroid.extensions.ai.AiExtension
 import com.jupydroid.extensions.ai.data.fake.FakeAgentChat
 import com.jupydroid.extensions.ai.data.fake.FakeChatFiles
 import com.jupydroid.extensions.ai.data.fake.FakeQueuedQuestionsStore
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -46,9 +48,10 @@ import org.junit.runner.RunWith
 import java.time.Instant
 
 /**
- * The Chat's no-harness pointer across the real navigation: a running Space with no harness opens
- * the empty chat, the button leaves the workspace, stops that Space, and opens that Space's
- * Settings dialog with the Harnesses section on screen.
+ * The Chat's no-harness pointer across the real navigation: a running Space with no harness asks
+ * before its running kernels and terminals are stopped, Cancel keeps it running in Chat, and
+ * "Stop and open Settings" lands on that Space's Settings at Harnesses; a stopped Space skips the
+ * question.
  */
 @RunWith(AndroidJUnit4::class)
 class ChatNoHarnessNavigationTest {
@@ -59,15 +62,57 @@ class ChatNoHarnessNavigationTest {
   private val servers = FakeSpaceServers()
 
   @Test
-  fun theNoHarnessButtonOpensThatSpacesSettingsAtHarnessesAndStopsIt() {
+  fun aRunningSpaceAsksBeforeStoppingAndCancelStaysInChat() {
     startApp()
     openNoHarnessChat()
 
     tapText(OPEN_SPACE_SETTINGS)
 
+    compose.waitUntil(TIMEOUT_MILLIS) { hasTextNode(STOP_TITLE) }
+    assertShown(STOP_TITLE)
+    assertShown(STOP_BODY)
+    assertShown(STOP_CONFIRM)
+    assertAbsentByTag(SPACE_HARNESSES_TAG)
+    val running = servers.running
+    assertTrue("$SCRATCH_ID stopped before the question was answered", SCRATCH_ID in running.value)
+
+    tapText(CANCEL)
+
+    assertAbsentByText(STOP_TITLE)
+    assertShown(NO_HARNESS_TITLE)
+    assertAbsentByTag(SPACE_HARNESSES_TAG)
+    val runningAfter = servers.running
+    assertTrue("$SCRATCH_ID stopped on Cancel", SCRATCH_ID in runningAfter.value)
+  }
+
+  @Test
+  fun confirmingStopsTheRunningSpaceAndOpensSettingsAtHarnesses() {
+    startApp()
+    openNoHarnessChat()
+
+    tapText(OPEN_SPACE_SETTINGS)
+    compose.waitUntil(TIMEOUT_MILLIS) { hasTextNode(STOP_TITLE) }
+    assertShown(STOP_TITLE)
+    tapText(STOP_CONFIRM)
+
     compose.waitUntil(TIMEOUT_MILLIS) { hasTagNode(SPACE_HARNESSES_TAG) }
     val running = servers.running
-    assertFalse("$SCRATCH_ID is still running after the pointer", SCRATCH_ID in running.value)
+    assertFalse("$SCRATCH_ID is still running after confirming", SCRATCH_ID in running.value)
+    assertHarnessesOnScreen()
+  }
+
+  @Test
+  fun aStoppedSpaceSkipsTheStopQuestion() {
+    startApp()
+    openNoHarnessChat()
+    runBlocking { servers.stop(SCRATCH_ID) }
+
+    tapText(OPEN_SPACE_SETTINGS)
+
+    compose.waitUntil(TIMEOUT_MILLIS) { hasTagNode(SPACE_HARNESSES_TAG) }
+    assertAbsentByText(STOP_TITLE)
+    val running = servers.running
+    assertFalse("$SCRATCH_ID is running after entering its Settings", SCRATCH_ID in running.value)
     assertHarnessesOnScreen()
   }
 
@@ -82,24 +127,38 @@ class ChatNoHarnessNavigationTest {
   }
 
   private fun assertHarnessesOnScreen() {
+    compose.waitUntil(TIMEOUT_MILLIS) { harnessesFitInsideRoot() }
     val harnessNode = compose.onNodeWithTag(SPACE_HARNESSES_TAG)
-    val harnesses = harnessNode.fetchSemanticsNode()
-    val harnessBounds = harnesses.boundsInRoot
-    val rootNodes = compose.onAllNodes(isRoot())
-    val roots = rootNodes.fetchSemanticsNodes()
-    val rootBounds = roots.map { it.boundsInRoot }
-    val onScreen = rootBounds.any { root ->
-      harnessBounds.left >= root.left &&
-        harnessBounds.right <= root.right &&
-        harnessBounds.top >= root.top &&
-        harnessBounds.bottom <= root.bottom
-    }
-    assertTrue("Harnesses $harnessBounds is outside every root $rootBounds", onScreen)
+    val harness = harnessNode.fetchSemanticsNode()
+    val harnessBounds = harness.boundsInRoot
+    val rootBounds = allRootBounds()
+    assertTrue("Harnesses $harnessBounds is outside every root $rootBounds", fitsInside(harnessBounds, rootBounds))
     assertShown("OpenCode")
     // The dialog opened scrolled to Harnesses, not at its top where the first field lives.
     harnessNode.assertIsDisplayed()
     val idleNode = compose.onNodeWithTag(IDLE_SHUTDOWN_FIELD_TAG)
     idleNode.assertIsNotDisplayed()
+  }
+
+  private fun harnessesFitInsideRoot(): Boolean {
+    val harnessNodes = compose.onAllNodesWithTag(SPACE_HARNESSES_TAG)
+    val nodes = harnessNodes.fetchSemanticsNodes()
+    if (nodes.isEmpty()) return false
+    val roots = allRootBounds()
+    return nodes.all { fitsInside(it.boundsInRoot, roots) }
+  }
+
+  private fun allRootBounds(): List<Rect> {
+    val rootNodes = compose.onAllNodes(isRoot())
+    val nodes = rootNodes.fetchSemanticsNodes()
+    return nodes.map { it.boundsInRoot }
+  }
+
+  private fun fitsInside(node: Rect, roots: List<Rect>): Boolean = roots.any { root ->
+    node.left >= root.left &&
+      node.right <= root.right &&
+      node.top >= root.top &&
+      node.bottom <= root.bottom
   }
 
   private fun startApp() {
@@ -163,6 +222,16 @@ class ChatNoHarnessNavigationTest {
     node.assertIsDisplayed()
   }
 
+  private fun assertAbsentByText(text: String) {
+    val node = compose.onNodeWithText(text)
+    node.assertDoesNotExist()
+  }
+
+  private fun assertAbsentByTag(tag: String) {
+    val node = compose.onNodeWithTag(tag)
+    node.assertDoesNotExist()
+  }
+
   private fun tapText(text: String) {
     val node = compose.onNodeWithText(text)
     node.performClick()
@@ -175,6 +244,10 @@ class ChatNoHarnessNavigationTest {
     const val TIMEOUT_MILLIS = 5_000L
     const val NO_HARNESS_TITLE = "No chat harness installed"
     const val OPEN_SPACE_SETTINGS = "Open Space Settings"
+    const val STOP_TITLE = "Stop Scratch to open its Settings?"
+    const val STOP_BODY = "Running kernels and terminals in this Space will end."
+    const val STOP_CONFIRM = "Stop and open Settings"
+    const val CANCEL = "Cancel"
     val scratch = SpaceConfig(id = SCRATCH_ID, name = SCRATCH_NAME, created = Instant.EPOCH)
   }
 }

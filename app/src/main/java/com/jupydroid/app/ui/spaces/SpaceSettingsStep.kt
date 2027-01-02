@@ -10,7 +10,7 @@ internal sealed interface SpaceSettingsStep {
   /** The requested Space is gone, or its Stop failed; drop the request. */
   data object Done : SpaceSettingsStep
 
-  /** Stop the running Space, which Settings cannot open until it is stopped. */
+  /** Stop the running Space the confirmation accepted, before Settings opens. */
   data class Stop(val spaceId: String) : SpaceSettingsStep
 
   /** Open this stopped Space's Settings at Harnesses. */

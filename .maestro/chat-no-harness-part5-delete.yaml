@@ -24,4 +24,4 @@ appId: com.jupydroid.app
 - extendedWaitUntil:
     notVisible: "jd137"
     timeout: 60000
-- takeScreenshot: 11-scratch-deleted
+- takeScreenshot: 12-scratch-deleted

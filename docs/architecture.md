@@ -2078,11 +2078,14 @@ chat holds no shown message, `ChatTranscript.awaitsHarnessInstallation`
 (`extensions/ai/src/main/java/com/jupydroid/extensions/ai/ui/NoHarnessEmptyState.kt`) above the
 disabled composer — why, and "Open Space Settings". The button leaves through
 `SpaceHarnessInstallerOpener`
-(`extension-api/src/main/java/com/jupydroid/extension/api/SpaceHarnessInstallerOpener.kt`) and the
-dirty-document gate (`MainAreaCloseGate.leaveWorkspaceThen`), stops the running Space, and opens
-that Space's `SpaceSettingsDialog` at Harnesses (`app/src/main/java/com/jupydroid/app/ui/spaces/
-SpaceSettingsStep.kt`, `SpaceSettingsDialog.kt`). Verified on the tablet on a fresh Space in Light,
-Dark and portrait; a Space listing a harness draws no state, and an older chat keeps its messages.
+(`extension-api/src/main/java/com/jupydroid/extension/api/SpaceHarnessInstallerOpener.kt`); a
+running Space asks first in `StopSpaceForSettingsDialog` (kernels and terminals will end; Cancel
+stays in Chat), then the dirty-document gate (`MainAreaCloseGate.leaveWorkspaceThen`) leaves, the
+confirmed Space stops, and that Space's `SpaceSettingsDialog` opens at Harnesses
+(`app/src/main/java/com/jupydroid/app/ui/spaces/StopSpaceForSettingsDialog.kt`,
+`SpaceSettingsStep.kt`, `SpaceSettingsDialog.kt`). Verified on the tablet on a fresh Space in
+Light, Dark and portrait; a Space listing a harness draws no state, and an older chat keeps its
+messages.
 
 ### GAP-202 — Keyboard focus is a pale plate at 1.14:1, not an indicator
 

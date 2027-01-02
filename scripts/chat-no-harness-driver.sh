@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # The tablet demo: on a fresh scratch Space with no Chat harness installed, an empty chat
-# explains why the composer is disabled and offers "Open Space Settings"; the button leaves the
-# workspace, stops the running Space and opens that Space's Settings dialog at its Harnesses
-# section, with both harness rows still "Not installed". No Install is pressed and nothing is
-# signed in. The relaunch opens the persisted chat, sees the same state, and shows it in Light,
-# Dark and portrait one-pane; the scratch Space is deleted at cleanup.
+# explains why the composer is disabled and offers "Open Space Settings"; tapping it asks before
+# stopping the running Space (Cancel keeps it running in Chat), and confirming "Stop and open
+# Settings" opens that Space's Settings dialog at its Harnesses section, with both harness rows
+# still "Not installed". No Install is pressed and nothing is signed in. The relaunch opens the
+# persisted chat, sees the same state, and shows it in Light, Dark and portrait one-pane; the
+# scratch Space is deleted at cleanup.
 #
 #   STEP=create|open|relaunch|portrait|delete|all scripts/chat-no-harness-driver.sh
 #

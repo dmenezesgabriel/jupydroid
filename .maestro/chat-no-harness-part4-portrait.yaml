@@ -2,7 +2,8 @@ appId: com.jupydroid.app
 ---
 # Part 4 of the tablet demo, in portrait at one pane (the driver rotated the tablet to 0 and
 # restored it afterwards): the Chat panel is behind More; the persisted chat again shows the
-# no-harness empty state, and its button still stops the Space and lands on Settings at Harnesses.
+# no-harness empty state, and its button asks before stopping the Space, then lands on
+# Settings at Harnesses.
 - launchApp
 - extendedWaitUntil:
     visible: "Run jd137 .*|Stop jd137 .*"
@@ -34,10 +35,16 @@ appId: com.jupydroid.app
 - takeScreenshot: 09-portrait-one-pane-empty-chat
 - tapOn: "Open Space Settings"
 - extendedWaitUntil:
+    visible: "Stop jd137 to open its Settings\\?"
+    timeout: 10000
+- assertVisible: "Running kernels and terminals in this Space will end\\."
+- takeScreenshot: 10-portrait-stop-space-confirmation
+- tapOn: "Stop and open Settings"
+- extendedWaitUntil:
     visible: "Settings · jd137 .*"
     timeout: 60000
 - extendedWaitUntil:
     visible: "Harnesses"
     timeout: 15000
-- takeScreenshot: 10-portrait-settings-at-harnesses
+- takeScreenshot: 11-portrait-settings-at-harnesses
 - tapOn: "Cancel"
