@@ -25,7 +25,7 @@ host = [
 # hypothesis runs the property suites in scripts/: imported by them, never by a gate (ADR-0211).
 dev = [
     "hypothesis>=6.170,<7",
-    "mypy>=2.0,<3",
+    "mypy>=2.5.0,<3",
     "pre-commit>=4.6,<5",
     "python-semantic-release>=10.7,<11",
     "ruff>=0.17.6,<0.18",
